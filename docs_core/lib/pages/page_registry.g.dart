@@ -95,6 +95,9 @@ import 'progress/progress_page.dart' as progress;
 import 'radio_group/radio_group_page.dart' as radio_group;
 import 'range/range_page.dart' as range;
 import 'refresh_trigger/refresh_trigger_page.dart' as refresh_trigger;
+import 'responsive_container/responsive_container_page.dart' as responsive_container;
+import 'responsive_grid/responsive_grid_page.dart' as responsive_grid;
+import 'responsive_row_column/responsive_row_column_page.dart' as responsive_row_column;
 import 'rich_editor/rich_editor_page.dart' as rich_editor;
 import 'scroll_area/scroll_area_page.dart' as scroll_area;
 import 'scrollbar/scrollbar_page.dart' as scrollbar;
@@ -104,6 +107,8 @@ import 'sidebar/sidebar_page.dart' as sidebar;
 import 'skeleton/skeleton_page.dart' as skeleton;
 import 'slider/slider_page.dart' as slider;
 import 'sortable/sortable_page.dart' as sortable;
+import 'stack_layout/stack_layout_page.dart' as stack_layout;
+import 'stage_container/stage_container_page.dart' as stage_container;
 import 'star_rating/star_rating_page.dart' as star_rating;
 import 'stat/stat_page.dart' as stat;
 import 'status/status_page.dart' as status;
@@ -226,6 +231,9 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (radio_group.playground case final spec?) radio_group.slug: spec,
   if (range.playground case final spec?) range.slug: spec,
   if (refresh_trigger.playground case final spec?) refresh_trigger.slug: spec,
+  if (responsive_container.playground case final spec?) responsive_container.slug: spec,
+  if (responsive_grid.playground case final spec?) responsive_grid.slug: spec,
+  if (responsive_row_column.playground case final spec?) responsive_row_column.slug: spec,
   if (rich_editor.playground case final spec?) rich_editor.slug: spec,
   if (scroll_area.playground case final spec?) scroll_area.slug: spec,
   if (scrollbar.playground case final spec?) scrollbar.slug: spec,
@@ -235,6 +243,8 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (skeleton.playground case final spec?) skeleton.slug: spec,
   if (slider.playground case final spec?) slider.slug: spec,
   if (sortable.playground case final spec?) sortable.slug: spec,
+  if (stack_layout.playground case final spec?) stack_layout.slug: spec,
+  if (stage_container.playground case final spec?) stage_container.slug: spec,
   if (star_rating.playground case final spec?) star_rating.slug: spec,
   if (stat.playground case final spec?) stat.slug: spec,
   if (status.playground case final spec?) status.slug: spec,
@@ -358,6 +368,9 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (radio_group.sizeSpec case final spec?) radio_group.slug: spec,
   if (range.sizeSpec case final spec?) range.slug: spec,
   if (refresh_trigger.sizeSpec case final spec?) refresh_trigger.slug: spec,
+  if (responsive_container.sizeSpec case final spec?) responsive_container.slug: spec,
+  if (responsive_grid.sizeSpec case final spec?) responsive_grid.slug: spec,
+  if (responsive_row_column.sizeSpec case final spec?) responsive_row_column.slug: spec,
   if (rich_editor.sizeSpec case final spec?) rich_editor.slug: spec,
   if (scroll_area.sizeSpec case final spec?) scroll_area.slug: spec,
   if (scrollbar.sizeSpec case final spec?) scrollbar.slug: spec,
@@ -367,6 +380,8 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (skeleton.sizeSpec case final spec?) skeleton.slug: spec,
   if (slider.sizeSpec case final spec?) slider.slug: spec,
   if (sortable.sizeSpec case final spec?) sortable.slug: spec,
+  if (stack_layout.sizeSpec case final spec?) stack_layout.slug: spec,
+  if (stage_container.sizeSpec case final spec?) stage_container.slug: spec,
   if (star_rating.sizeSpec case final spec?) star_rating.slug: spec,
   if (stat.sizeSpec case final spec?) stat.slug: spec,
   if (status.sizeSpec case final spec?) status.slug: spec,

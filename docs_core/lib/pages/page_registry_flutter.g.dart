@@ -96,6 +96,9 @@ import 'progress/progress_flutter.dart' as progress;
 import 'radio_group/radio_group_flutter.dart' as radio_group;
 import 'range/range_flutter.dart' as range;
 import 'refresh_trigger/refresh_trigger_flutter.dart' as refresh_trigger;
+import 'responsive_container/responsive_container_flutter.dart' as responsive_container;
+import 'responsive_grid/responsive_grid_flutter.dart' as responsive_grid;
+import 'responsive_row_column/responsive_row_column_flutter.dart' as responsive_row_column;
 import 'rich_editor/rich_editor_flutter.dart' as rich_editor;
 import 'scroll_area/scroll_area_flutter.dart' as scroll_area;
 import 'scrollbar/scrollbar_flutter.dart' as scrollbar;
@@ -105,6 +108,8 @@ import 'sidebar/sidebar_flutter.dart' as sidebar;
 import 'skeleton/skeleton_flutter.dart' as skeleton;
 import 'slider/slider_flutter.dart' as slider;
 import 'sortable/sortable_flutter.dart' as sortable;
+import 'stack_layout/stack_layout_flutter.dart' as stack_layout;
+import 'stage_container/stage_container_flutter.dart' as stage_container;
 import 'star_rating/star_rating_flutter.dart' as star_rating;
 import 'stat/stat_flutter.dart' as stat;
 import 'status/status_flutter.dart' as status;
@@ -227,6 +232,9 @@ final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
   if (radio_group.propPreview case final builder?) 'radio-group': builder,
   if (range.propPreview case final builder?) 'range': builder,
   if (refresh_trigger.propPreview case final builder?) 'refresh-trigger': builder,
+  if (responsive_container.propPreview case final builder?) 'responsive-container': builder,
+  if (responsive_grid.propPreview case final builder?) 'responsive-grid': builder,
+  if (responsive_row_column.propPreview case final builder?) 'responsive-row-column': builder,
   if (rich_editor.propPreview case final builder?) 'rich-editor': builder,
   if (scroll_area.propPreview case final builder?) 'scroll-area': builder,
   if (scrollbar.propPreview case final builder?) 'scrollbar': builder,
@@ -236,6 +244,8 @@ final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
   if (skeleton.propPreview case final builder?) 'skeleton': builder,
   if (slider.propPreview case final builder?) 'slider': builder,
   if (sortable.propPreview case final builder?) 'sortable': builder,
+  if (stack_layout.propPreview case final builder?) 'stack-layout': builder,
+  if (stage_container.propPreview case final builder?) 'stage-container': builder,
   if (star_rating.propPreview case final builder?) 'star-rating': builder,
   if (stat.propPreview case final builder?) 'stat': builder,
   if (status.propPreview case final builder?) 'status': builder,
@@ -359,6 +369,9 @@ final Map<String, Widget Function()> kFlutterDocDemos = {
   ...radio_group.demos,
   ...range.demos,
   ...refresh_trigger.demos,
+  ...responsive_container.demos,
+  ...responsive_grid.demos,
+  ...responsive_row_column.demos,
   ...rich_editor.demos,
   ...scroll_area.demos,
   ...scrollbar.demos,
@@ -368,6 +381,8 @@ final Map<String, Widget Function()> kFlutterDocDemos = {
   ...skeleton.demos,
   ...slider.demos,
   ...sortable.demos,
+  ...stack_layout.demos,
+  ...stage_container.demos,
   ...star_rating.demos,
   ...stat.demos,
   ...status.demos,
