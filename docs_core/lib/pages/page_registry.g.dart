@@ -29,6 +29,7 @@ import 'checkbox/checkbox_page.dart' as checkbox;
 import 'chip/chip_page.dart' as chip;
 import 'chip_group/chip_group_page.dart' as chip_group;
 import 'chip_input/chip_input_page.dart' as chip_input;
+import 'clickable/clickable_page.dart' as clickable;
 import 'code_diff/code_diff_page.dart' as code_diff;
 import 'code_snippet/code_snippet_page.dart' as code_snippet;
 import 'collapsible/collapsible_page.dart' as collapsible;
@@ -47,6 +48,7 @@ import 'disclosure_badge/disclosure_badge_page.dart' as disclosure_badge;
 import 'divider/divider_page.dart' as divider;
 import 'dock/dock_page.dart' as dock;
 import 'dot_indicator/dot_indicator_page.dart' as dot_indicator;
+import 'drag/drag_page.dart' as drag;
 import 'draggable_panel/draggable_panel_page.dart' as draggable_panel;
 import 'drawer/drawer_page.dart' as drawer;
 import 'dropdown_menu/dropdown_menu_page.dart' as dropdown_menu;
@@ -56,6 +58,7 @@ import 'fade_scroll/fade_scroll_page.dart' as fade_scroll;
 import 'fieldset/fieldset_page.dart' as fieldset;
 import 'file_input/file_input_page.dart' as file_input;
 import 'filter/filter_page.dart' as filter;
+import 'focus_outline/focus_outline_page.dart' as focus_outline;
 import 'form/form_page.dart' as form;
 import 'form_field/form_field_page.dart' as form_field;
 import 'form_label/form_label_page.dart' as form_label;
@@ -99,6 +102,7 @@ import 'number_ticker/number_ticker_page.dart' as number_ticker;
 import 'object_input/object_input_page.dart' as object_input;
 import 'option_item/option_item_page.dart' as option_item;
 import 'option_list/option_list_page.dart' as option_list;
+import 'outlined_container/outlined_container_page.dart' as outlined_container;
 import 'overflow_marquee/overflow_marquee_page.dart' as overflow_marquee;
 import 'page_header/page_header_page.dart' as page_header;
 import 'pagination/pagination_page.dart' as pagination;
@@ -134,7 +138,9 @@ import 'status/status_page.dart' as status;
 import 'step_item/step_item_page.dart' as step_item;
 import 'stepper/stepper_page.dart' as stepper;
 import 'steps/steps_page.dart' as steps;
+import 'subfocus/subfocus_page.dart' as subfocus;
 import 'swap/swap_page.dart' as swap;
+import 'swipe_actions/swipe_actions_page.dart' as swipe_actions;
 import 'swiper/swiper_page.dart' as swiper;
 import 'switch_field/switch_field_page.dart' as switch_field;
 import 'switcher/switcher_page.dart' as switcher;
@@ -190,6 +196,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (chip.playground case final spec?) chip.slug: spec,
   if (chip_group.playground case final spec?) chip_group.slug: spec,
   if (chip_input.playground case final spec?) chip_input.slug: spec,
+  if (clickable.playground case final spec?) clickable.slug: spec,
   if (code_diff.playground case final spec?) code_diff.slug: spec,
   if (code_snippet.playground case final spec?) code_snippet.slug: spec,
   if (collapsible.playground case final spec?) collapsible.slug: spec,
@@ -208,6 +215,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (divider.playground case final spec?) divider.slug: spec,
   if (dock.playground case final spec?) dock.slug: spec,
   if (dot_indicator.playground case final spec?) dot_indicator.slug: spec,
+  if (drag.playground case final spec?) drag.slug: spec,
   if (draggable_panel.playground case final spec?) draggable_panel.slug: spec,
   if (drawer.playground case final spec?) drawer.slug: spec,
   if (dropdown_menu.playground case final spec?) dropdown_menu.slug: spec,
@@ -217,6 +225,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (fieldset.playground case final spec?) fieldset.slug: spec,
   if (file_input.playground case final spec?) file_input.slug: spec,
   if (filter.playground case final spec?) filter.slug: spec,
+  if (focus_outline.playground case final spec?) focus_outline.slug: spec,
   if (form.playground case final spec?) form.slug: spec,
   if (form_field.playground case final spec?) form_field.slug: spec,
   if (form_label.playground case final spec?) form_label.slug: spec,
@@ -260,6 +269,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (object_input.playground case final spec?) object_input.slug: spec,
   if (option_item.playground case final spec?) option_item.slug: spec,
   if (option_list.playground case final spec?) option_list.slug: spec,
+  if (outlined_container.playground case final spec?) outlined_container.slug: spec,
   if (overflow_marquee.playground case final spec?) overflow_marquee.slug: spec,
   if (page_header.playground case final spec?) page_header.slug: spec,
   if (pagination.playground case final spec?) pagination.slug: spec,
@@ -295,7 +305,9 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (step_item.playground case final spec?) step_item.slug: spec,
   if (stepper.playground case final spec?) stepper.slug: spec,
   if (steps.playground case final spec?) steps.slug: spec,
+  if (subfocus.playground case final spec?) subfocus.slug: spec,
   if (swap.playground case final spec?) swap.slug: spec,
+  if (swipe_actions.playground case final spec?) swipe_actions.slug: spec,
   if (swiper.playground case final spec?) swiper.slug: spec,
   if (switch_field.playground case final spec?) switch_field.slug: spec,
   if (switcher.playground case final spec?) switcher.slug: spec,
@@ -352,6 +364,7 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (chip.sizeSpec case final spec?) chip.slug: spec,
   if (chip_group.sizeSpec case final spec?) chip_group.slug: spec,
   if (chip_input.sizeSpec case final spec?) chip_input.slug: spec,
+  if (clickable.sizeSpec case final spec?) clickable.slug: spec,
   if (code_diff.sizeSpec case final spec?) code_diff.slug: spec,
   if (code_snippet.sizeSpec case final spec?) code_snippet.slug: spec,
   if (collapsible.sizeSpec case final spec?) collapsible.slug: spec,
@@ -370,6 +383,7 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (divider.sizeSpec case final spec?) divider.slug: spec,
   if (dock.sizeSpec case final spec?) dock.slug: spec,
   if (dot_indicator.sizeSpec case final spec?) dot_indicator.slug: spec,
+  if (drag.sizeSpec case final spec?) drag.slug: spec,
   if (draggable_panel.sizeSpec case final spec?) draggable_panel.slug: spec,
   if (drawer.sizeSpec case final spec?) drawer.slug: spec,
   if (dropdown_menu.sizeSpec case final spec?) dropdown_menu.slug: spec,
@@ -379,6 +393,7 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (fieldset.sizeSpec case final spec?) fieldset.slug: spec,
   if (file_input.sizeSpec case final spec?) file_input.slug: spec,
   if (filter.sizeSpec case final spec?) filter.slug: spec,
+  if (focus_outline.sizeSpec case final spec?) focus_outline.slug: spec,
   if (form.sizeSpec case final spec?) form.slug: spec,
   if (form_field.sizeSpec case final spec?) form_field.slug: spec,
   if (form_label.sizeSpec case final spec?) form_label.slug: spec,
@@ -422,6 +437,7 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (object_input.sizeSpec case final spec?) object_input.slug: spec,
   if (option_item.sizeSpec case final spec?) option_item.slug: spec,
   if (option_list.sizeSpec case final spec?) option_list.slug: spec,
+  if (outlined_container.sizeSpec case final spec?) outlined_container.slug: spec,
   if (overflow_marquee.sizeSpec case final spec?) overflow_marquee.slug: spec,
   if (page_header.sizeSpec case final spec?) page_header.slug: spec,
   if (pagination.sizeSpec case final spec?) pagination.slug: spec,
@@ -457,7 +473,9 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (step_item.sizeSpec case final spec?) step_item.slug: spec,
   if (stepper.sizeSpec case final spec?) stepper.slug: spec,
   if (steps.sizeSpec case final spec?) steps.slug: spec,
+  if (subfocus.sizeSpec case final spec?) subfocus.slug: spec,
   if (swap.sizeSpec case final spec?) swap.slug: spec,
+  if (swipe_actions.sizeSpec case final spec?) swipe_actions.slug: spec,
   if (swiper.sizeSpec case final spec?) swiper.slug: spec,
   if (switch_field.sizeSpec case final spec?) switch_field.slug: spec,
   if (switcher.sizeSpec case final spec?) switcher.slug: spec,
