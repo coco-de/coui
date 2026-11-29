@@ -1,58 +1,159 @@
 ---
 title: Listing
-description: 행 기반 리스트 컨테이너 (ListRow + ListCol)
+description: 행을 세로로 쌓고, 행 안의 열 가운데 하나가 남는 폭을 차지하는 목록 레이아웃입니다.
 category: layout
 platforms: [flutter, web]
-related: [table, accordion]
+related: [basic, table, accordion]
 tags: [list, row, column, layout]
+template: v2
+source: layout/listing
 ---
 
 # Listing
 
-데이터 행(row)을 세로로 쌓는 **CoUI 리스트 컨테이너**입니다. 각 행은 여러 [ListCol]을 담고, 지정이 없으면 두 번째 열이 자동으로 남은 공간을 채웁니다. 행 사이에는 기본으로 얇은 구분선(Divider)이 들어가고, `itemBorder: false`로 끌 수 있습니다.
+<a id="live-preview"></a>
+<a id="기본-사용법-basic-usage"></a>
 
-## Live Preview
+## 플레이그라운드
 
-<LivePreview component="listing" />
+남는 폭을 차지할 열을 바꾸고, 행 사이의 구분선을 꺼 보세요.
 
-## 사용 시기 (When to Use)
+<Playground component="listing" />
 
-**이 컴포넌트를 사용하세요:**
-- 간단한 행/열 구조의 리스트 (사용자·연락처·파일 등)
-- Card/Table만큼 무겁지 않은 경량 리스트 뷰
+## 구조
 
-**대신 다른 컴포넌트를 사용하세요:**
-- **[Sortable](/components/sortable)**: 고정 행 나열 대신 같은 목록의 순서 편집이 필요할 때
-- **[Table](/components/table)**: 행·열별 셀과 헤더·고정·리사이즈 등 표 계약이 필요할 때
-- **[Accordion](/components/accordion)**: 일반 행 나열 대신 접힘 트리거·본문 목록이 필요할 때
+`Listing` 안에 `ListRow`를 놓고, `ListRow` 안에 `ListCol`을 놓습니다.
 
-## 기본 사용법 (Basic Usage)
+<Anatomy demo="listing/anatomy">
+<AnatomyItem part="container" name="Listing">
+
+행을 세로로 쌓고, 행 사이에 구분선을 넣습니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=row]" side="right" name="ListRow">
+
+한 행. 위아래 안쪽 여백 12, 열 간격 12가 기본이고 좌우 안쪽 여백은 없습니다. 열은 세로 가운데에 맞춥니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=col]" name="ListCol">
+
+한 열. 기본은 내용만큼의 폭입니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=grow]" side="top" name="ListCol (grow)">
+
+남는 폭을 차지하는 열입니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=row] + *" side="right" name="Divider">
+
+행 사이의 구분선. `itemBorder: false`로 끕니다.
+
+</AnatomyItem>
+</Anatomy>
+
+<a id="동작-스펙-behavior"></a>
+
+## 열 너비
+
+`grow: true`인 `ListCol`이 하나도 없으면 두 번째 `ListCol`이 남는 폭을 차지합니다. 순서를 셀 때는 `ListCol`만 셉니다. 어느 열에든 `grow: true`를 지정하면 지정한 열만 늘어납니다.
+
+<Preview demo="listing/columns" />
+
+| 설정 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| `grow: true`인 열이 여럿 | 남는 폭을 똑같이 나눠 같은 폭이 됩니다. | 내용 폭에 남는 폭을 똑같이 더합니다. |
+| `wrap: true` | 열이 남은 폭 안으로 줄어들어 긴 글이 줄을 바꿉니다. | 영향이 없습니다. |
+| `shrink: true` | 열의 폭을 내용 폭에 맞춰 잽니다. | 열이 줄어들지 않습니다. |
+
+> Flutter에서는 늘어나지 않고 `wrap`도 없는 열의 긴 글이 줄을 바꾸지 않고 행 밖으로 넘칩니다. 긴 글이 올 수 있는 열에는 `grow: true`나 `wrap: true`를 지정하세요. Jaspr Web은 줄을 바꿀 자리가 있는 글이면 줄을 바꿉니다. `shrink: true` 열과, 띄어쓰기 없이 긴 파일 이름 같은 글은 행 밖으로 넘칠 수 있습니다.
+
+> Flutter의 `wrap: true` 열은 늘어나는 열과 남는 폭을 같은 몫으로 나눕니다. 늘어나는 열과 `wrap` 열이 하나씩이면 각각 절반까지 씁니다. `wrap` 열의 글이 짧아 남긴 폭은 늘어나는 열로 가지 않고 행 끝에 빈칸으로 남습니다.
+
+<a id="사용-시기-when-to-use"></a>
+<a id="사용-가이드라인-usage-guidelines"></a>
+<a id="do"></a>
+<a id="dont"></a>
+
+## 사용 가이드
+
+파일, 연락처, 설정처럼 같은 모양의 행을 몇 개 쌓을 때 씁니다. 선택, 정렬, 페이지 나누기, 행 클릭 콜백은 없습니다.
+
+### 다른 컴포넌트가 더 맞는 경우
+
+| 이런 경우에는 | 대신 쓸 것 |
+| --- | --- |
+| 헤더와 열 맞춤이 있는 표 | [Table](/components/table) |
+| 행을 눌러 본문을 펼치는 목록 | [Accordion](/components/accordion) |
+| 사용자가 순서를 바꾸는 목록 | [Sortable](/components/sortable) |
+| 아이콘 · 제목 · 설명이 정해진 자리에 놓이는 한 줄 | [Basic](/components/basic) |
+| 말풍선과 보낸 사람이 있는 메시지 | [Chat](/components/chat) |
+
+### 행의 여백은 `ListRow`나 테마에
+
+`padding`과 `colSpacing`은 `ListRow`가 읽습니다. `Listing`에 넘기거나 `Listing.contentPadding(…)`을 쓰면 행이 달라지지 않습니다. 목록 하나에 줄 때는 같은 `listingStyle`을 그 목록의 `ListRow`마다 넘기고, 앱의 모든 목록에 같은 값을 주려면 [테마](#테마와-스타일)를 쓰세요.
+
+<Split>
+
+<Code language="dart" title="이렇게 하세요">
+ListRow(
+  listingStyle: CoreListingStyle(colSpacing: CoreSpace.space24),
+  children: columns,
+)
+</Code>
+
+<Code language="dart" title="이렇게 하지 마세요">
+// 행의 열 간격이 바뀌지 않습니다.
+Listing(
+  listingStyle: CoreListingStyle(colSpacing: CoreSpace.space24),
+  children: rows,
+)
+</Code>
+
+</Split>
+
+<Preview demo="listing/row-padding" />
+
+## 배치
+
+- 행은 부모의 폭을 채웁니다. Flutter에서는 가로 스크롤 안이나 `Row` 바로 아래처럼 폭이 정해지지 않은 곳에 두면 늘어나는 열 때문에 레이아웃 오류가 납니다. `Row` 아래에서는 `SizedBox`나 `Expanded`로, 가로 스크롤 안에서는 `SizedBox`로 폭을 정하세요.
+- 행의 좌우 안쪽 여백은 0입니다. `Card`는 안쪽 여백(기본 좌우 24, 위아래 20)이 이미 있어 그 안에서는 좌우 여백을 더하지 않아도 됩니다. 안쪽 여백이 없는 테두리 상자에 놓을 때는 `ListRow`에 좌우 여백을 주거나 부모에 여백을 둡니다. `padding`은 네 방향을 한꺼번에 바꾸므로, `ListRow`에 줄 때는 위아래 값(기본 12)도 함께 적으세요. `CoreEdgeInsets.directional`은 두 플랫폼 모두 오류가 나니 쓰지 마세요.
+- 목록은 스크롤하지 않습니다. 긴 목록은 스크롤하는 부모 안에 놓습니다.
+
+<a id="스타일-시스템-style-system"></a>
+
+## 테마와 스타일
+
+값은 `CoreListingStyle` 하나에 담지만, 읽는 곳이 다릅니다. 값은 기본값, 테마(`CoreListingTheme`), `listingStyle` 순으로 겹치고, 뒤의 것에 적은 필드만 앞의 값을 덮습니다.
+
+| 필드 | `Listing`의 `listingStyle` | `ListRow`의 `listingStyle` | `CoreListingTheme` |
+| --- | --- | --- | --- |
+| `itemBorder` | 적용 | — | 적용 |
+| `dividerStyle` | 적용 | — | 적용 |
+| `padding` | 적용 안 함 | 적용 | 행에 적용 |
+| `colSpacing` | 적용 안 함 | 적용 | 행에 적용 |
+
+`Listing`의 `itemBorder` 속성에 값을 주면 스타일과 테마의 `itemBorder`보다 앞섭니다.
 
 ```dart
-Listing(
-  itemBorder: true,
-  children: [
-    ListRow(
-      children: [
-        ListCol(child: Avatar(...)),
-        ListCol(child: Text('김코드')),
-        ListCol(child: Text('관리자')),
-      ],
+final theme = ThemeData.fromCore(
+  CoreThemePresets.light,
+  coreComponentTheme: const CoreComponentTheme(
+    listing: CoreListingTheme(
+      style: CoreListingStyle(
+        padding: CoreEdgeInsets.symmetric(vertical: CoreSpace.space8),
+        colSpacing: CoreSpace.space16,
+      ),
     ),
-    ListRow(
-      children: [
-        ListCol(child: Avatar(...)),
-        ListCol(child: Text('이코드')),
-        ListCol(child: Text('멤버')),
-      ],
-    ),
-  ],
-)
+  ),
+);
 ```
 
-### 빠른 오버라이드 (Chain)
+<a id="빠른-오버라이드-chain"></a>
 
-이미 만든 `Listing` 인스턴스에 스타일을 빠르게 덧붙이고 싶다면 `withStyle` 체인을 쓸 수 있습니다. 생성자의 style 슬롯 인자와 동일하게 동작하지만, 이미 구성된 위젯 위에서 바로 이어 쓸 수 있습니다.
+### 빠른 덮어쓰기
+
+`withStyle(…)`은 이미 만든 `Listing`에 스타일을 겹칩니다. 아래 예의 값 가운데 화면에 반영되는 것은 `dividerStyle`입니다. 위 표처럼 `padding`과 `colSpacing`은 `Listing`에서는 행에 전해지지 않습니다.
 
 <!-- CHAIN_SNIPPET:BEGIN — auto-generated by `dart run tool/generate_chain_artifacts.dart` (write mode). Do not hand-edit between these markers; edit the chain example sources (`*_chain_example.dart` / `*_code.dart`) and regenerate. -->
 <Tabs groupId="platform">
@@ -168,18 +269,109 @@ class ListingChainExample extends StatelessComponent {
 </Tabs>
 <!-- CHAIN_SNIPPET:END -->
 
-## Props / Parameters
+<a id="접근성-accessibility"></a>
 
-`W` 는 Flutter의 Widget / Web의 Jaspr Component입니다. 각 행·열의 콘텐츠도 같은 플랫폼 타입입니다.
+## 접근성
 
-### `Listing`
+### 역할
 
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `children` | `List<W>` | 필수 | `ListRow` 자식들 |
-| `itemBorder` | `bool?` | true | 행 사이의 얇은 구분선. `false`면 그리지 않습니다 |
-| `semanticLabel` | `String?` | null | 스크린리더 list landmark 라벨 |
-| `listingStyle` | `CoreListingStyle?` | `null` | 겉모습을 바꾸는 값 묶음 (아래 표 참고) |
+| 플랫폼 | 목록 |
+| --- | --- |
+| Flutter | 목록 역할을 붙이지 않습니다. `semanticLabel`을 주면 이름이 있는 항목 하나를 만듭니다. |
+| Jaspr Web | 루트에 `role="list"`를 붙이고, `semanticLabel`을 주면 `aria-label`로 씁니다. |
+
+`ListRow`와 `ListCol`, 구분선에는 역할이 없습니다.
+
+### 키보드
+
+처리하는 키가 없습니다. 화살표 키로 행을 옮겨 다니는 기능도 없습니다.
+
+### 스크린 리더
+
+Flutter의 `Listing`은 `semanticLabel`이 없으면 행이나 글을 묶지 않아, 읽히는 단위는 놓인 자리에 따라 달라집니다. `semanticLabel`을 주면 이름과 모든 행의 글이 한 항목으로 합쳐집니다. 목록에 이름만 붙이고 글을 나눠 읽게 하려면 `semanticLabel` 대신 아래처럼 감싸세요.
+
+```dart
+// Flutter
+Semantics(
+  container: true,
+  explicitChildNodes: true,
+  label: '파일 목록',
+  child: Listing(children: rows),
+)
+```
+
+Flutter의 `ListRow`는 행을 한 단위로 묶지 않습니다. 글만 있는 행을 한 번에 읽게 하려면 그 `ListRow`를 `MergeSemantics`로 감싸세요.
+
+Jaspr Web의 행에는 `listitem` 역할이 없습니다. 행을 목록의 항목으로 알리려면 `ListRow`의 `attributes`에 `{'role': 'listitem'}`을 넘기세요.
+
+### 포커스 관리
+
+목록과 행은 포커스를 받지 않습니다. 열에 넣은 컨트롤의 포커스 동작은 그대로입니다.
+
+### 알려진 제약
+
+| 플랫폼 | 내용 |
+| --- | --- |
+| 공통 | `Listing`에 준 `padding` · `colSpacing`과 `Listing.contentPadding(…)`은 행에 적용되지 않습니다. |
+| 공통 | 두 번째 열이 자동으로 늘어나면 그 `ListCol`에 준 `key`가 적용되지 않습니다. Jaspr Web에서는 `classes` · `css` · `attributes` · `eventHandlers`도 적용되지 않습니다. 두 번째 열에 이 값을 줄 때는 그 열에 `grow: true`를 직접 지정하세요. |
+| Flutter | `semanticLabel`을 주면 모든 행의 글이 한 항목으로 합쳐져 읽힙니다. |
+| Flutter | `ListRow.withStyle(…)` · `ListRow.contentPadding(…)`은 `key`를 유지하지 않습니다. |
+| Jaspr Web | 루트의 `role`은 늘 `list`입니다. `attributes`로 넘긴 `role`은 쓰이지 않습니다. |
+
+> 동작 줄이기 · 고대비 · 색 강제 모드 · 최소 터치 영역처럼 모든 컴포넌트에 걸리는 내용은 [접근성](/accessibility) 페이지가 다룹니다.
+
+<a id="크로스-플랫폼-차이점-platform-differences"></a>
+
+## 플랫폼 차이
+
+| 항목 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 늘어나지 않고 `wrap`도 없는 열의 긴 글 | 행 밖으로 넘칩니다. | 줄을 바꿀 자리가 있으면 줄을 바꿉니다(`shrink: true` 열은 제외). |
+| `grow` 열이 여럿 | 같은 폭 | 내용에 따라 다른 폭 |
+| `wrap` | 열이 남은 폭 안으로 줄어듭니다. | 영향이 없습니다. |
+| 목록 역할 | 없음 | `role="list"` |
+| 웹 전용 속성 | — | `id` · `classes` · `css` · `attributes` · `eventHandlers` |
+
+<a id="props"></a>
+<a id="props-parameters"></a>
+<a id="레거시-vs-통일-비교-migration-notes"></a>
+
+## API
+
+`W`는 Flutter에서는 `Widget`, Jaspr Web에서는 `Component`입니다.
+
+### 생성자
+
+#### `Listing`
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `children` | `List<W>` | 필수 | 행. 보통 `ListRow`를 넣습니다. |
+| `itemBorder` | `bool?` | `null` | 행 사이의 구분선. `null`이면 스타일 · 테마를 따르고, 기본은 켜짐입니다. |
+| `semanticLabel` | `String?` | `null` | 목록의 이름 |
+| `listingStyle` | `CoreListingStyle?` | `null` | 구분선 켜기와 모양 |
+
+#### `ListRow`
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `children` | `List<W>` | 필수 | 열. 보통 `ListCol`을 넣습니다. |
+| `listingStyle` | `CoreListingStyle?` | `null` | 이 행의 안쪽 여백과 열 간격 |
+
+#### `ListCol`
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `child` | `W` | 필수 | 열의 내용 |
+| `grow` | `bool` | `false` | 남는 폭을 차지합니다. |
+| `wrap` | `bool` | `false` | 남은 폭 안으로 줄어들 수 있게 합니다(Flutter). |
+| `shrink` | `bool` | `false` | Flutter는 폭을 내용 폭에 맞춰 재고, Jaspr Web은 줄어들지 않게 합니다. |
+
+### 그 밖의 멤버
+
+- `Listing.copyWith(…)`는 `null`을 넘긴 속성의 기존 값을 그대로 둡니다. Web은 `ListRow`와 `ListCol`에도 `copyWith`가 있습니다.
+- `Listing`과 `ListRow`는 `contentPadding(CoreEdgeInsets)`과 `withStyle(CoreListingStyle)`을 제공합니다.
+- Web은 세 컴포넌트 모두 `id`(HTML id) · `classes` · `css` · `attributes` · `eventHandlers` 같은 HTML 속성도 받습니다.
 
 <!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
 
@@ -194,121 +386,21 @@ class ListingChainExample extends StatelessComponent {
 
 <!-- STYLE_TABLE:END -->
 
-### `ListRow`
+<a id="관련-컴포넌트-related-components"></a>
 
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `children` | `List<W>` | 필수 | `ListCol` 자식들 |
-| `listingStyle` | `CoreListingStyle?` | `null` | 이 행의 rowPadding / colSpacing 등 스타일 |
+## 관련 컴포넌트
 
-> Smart container: 어떤 `ListCol`도 `grow: true`를 지정하지 않으면 **두 번째 열**이 자동으로 grow 됩니다.
+<Cards columns="2">
+<Card demo="listing/related-basic" title="Basic">
 
-### `ListCol`
+정해진 자리에 슬롯을 놓는 한 줄입니다.
 
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `child` | `W` | 필수 | 열 내용 |
-| `grow` | `bool` | false | 남은 수평 공간을 채움 |
-| `wrap` | `bool` | false | 다음 줄로 wrap 허용 |
-| `shrink` | `bool` | false | 내용 크기 미만으로 축소되지 않음 |
+</Card>
+<Card demo="listing/related-accordion" title="Accordion">
 
-## 동작 스펙 (Behavior)
+눌러서 펼치는 목록입니다.
 
-- Listing은 children을 순서대로 쌓고 itemBorder가 켜져 있으면(기본값) 인접 행 사이에 Divider를 삽입합니다. 자체 선택·정렬·페이지네이션·행 클릭 콜백은 없습니다.
-- ListRow는 ListCol 중 명시적인 grow가 하나도 없으면 두 번째 ListCol만 자동으로 grow로 바꿉니다. 일반 자식이 섞여 있어도 ListCol 기준으로 셉니다.
-- ListCol의 grow는 남은 너비를 채우고 wrap은 유연한 폭을 허용하며 shrink는 고유 크기 제한을 정합니다. 셀의 클릭·키보드·의미는 child가 담당합니다.
-- 말풍선·발신자 정렬이 필요한 메시지 행이면 **[Chat](/components/chat)**, 열별 표 데이터이면 **[Table](/components/table)** 입니다.
+</Card>
+</Cards>
 
-## 사용 가이드라인 (Usage Guidelines)
-
-### ✅ Do
-
-<Callout type="tip">
-
-**두 번째 열의 자동 grow 에 맡기고, 필요한 열에만 명시**
-
-```dart
-ListRow(
-  children: [
-    ListCol(child: Avatar(...)),
-    ListCol(child: Text('김코드')),  // grow 미지정 → 자동으로 남은 공간 채움
-    ListCol(child: Text('관리자')),
-  ],
-)
-```
-
-이유: `Listing` 은 smart container 라 어떤 `ListCol` 도 `grow: true` 를 지정하지 않으면 **두 번째 열**이 자동으로 남은 수평 공간을 채웁니다. 매 열마다 `grow` 를 직접 지정할 필요가 없습니다.
-
-</Callout>
-
----
-
-### ❌ Don't
-
-<Callout type="warning">
-
-**attributes 로 루트 `role` 을 덮어쓰려 하지 않기**
-
-```dart
-// ❌ role="table" 로 덮어쓰려는 시도 — 조용히 무시됨
-Listing(attributes: {'role': 'table'}, children: [...])
-```
-
-이유: Web 루트의 `role` 은 호출자가 넘긴 attributes **뒤에** 병합되어, 호출자가 지정한 role 이 조용히 덮어써집니다. `role="list"` 가 아닌 구조가 필요하다면 `Listing` 대신 `Table` 같이 그 구조를 실제로 그리는 컴포넌트를 사용해야 합니다.
-
-</Callout>
-
-## 접근성 (Accessibility)
-
-`Listing` 은 레이아웃 컨테이너이고, 항목 자체의 시맨틱은 각 `ListCol` 의 `child` 가 가진 것이 전부입니다. 리스트 역할 노출이 두 플랫폼에서 다르므로 아래를 확인하고 필요한 부분은 직접 채워야 합니다.
-
-### 역할
-
-- **Web**: 루트 `<div>` 에 `role="list"` 를 **항상** 붙입니다. `semanticLabel` 을 주면 `aria-label` 이 함께 나갑니다.
-- **Flutter**: list 역할을 **전혀 내보내지 않습니다.** `semanticLabel` 을 준 경우에만 `Semantics(container: true, label: ...)` 로 묶이고, 기본값(`null`)에서는 아무 노드도 추가되지 않습니다.
-- `ListRow` / `ListCol` / 행 사이의 `Divider` 는 양쪽 모두 아무 역할도 내보내지 않습니다 — **`role="listitem"` 에 해당하는 것이 없습니다.**
-
-### 키보드
-
-없습니다. 화살표 키 · Home · End 로 항목을 오가는 roving 이 구현되어 있지 않습니다. Web 생성자의 일반 이벤트 맵에 `keydown` 을 넣는 것은 가능하지만, 컴포넌트 자신이 처리하는 키는 하나도 없습니다.
-
-### 포커스 관리
-
-없습니다. 리스트도 각 행도 포커스 대상이 아니며, roving tabindex 나 포커스 링이 없습니다.
-
-### 스크린 리더
-
-- **Web**: 목록으로 announce 됩니다(`semanticLabel` 을 주면 그 라벨과 함께). 다만 자식이 `role="listitem"` 없는 일반 `<div>` 라 **항목 수와 "N / M 번째" 위치는 안내되지 않습니다.**
-- **Flutter**: `semanticLabel` 을 준 경우 라벨 붙은 컨테이너 노드 하나로 자식이 묶입니다. 기본값에서는 그룹화도 라벨도 추가되지 않습니다.
-
-### 알려진 제약
-
-- **같은 코드가 Web 에서는 항상 "목록"으로, Flutter 에서는 결코 목록으로 읽히지 않습니다.** `semanticLabel` 역시 Web 에서는 `aria-label` 이 되지만 Flutter 에서는 값을 주지 않으면 아무것도 남기지 않습니다.
-- `role="list"` 에 `listitem` 자식이 없어 ARIA 구조가 불완전합니다. 항목 수와 위치가 안내되어야 한다면 각 `ListRow` 의 내용 쪽에 `role="listitem"`(Web) / `Semantics`(Flutter)를 호출자가 직접 넣어야 합니다.
-- **Web 루트의 `role` 은 호출자가 넘긴 attributes 뒤에 병합되어, 호출자가 지정한 `role` 이 조용히 덮어써집니다.** 다른 속성은 호출자 값이 이기는 것과 반대 방향이므로, `role="list"` 가 아닌 구조(예: `role="table"`)로 바꾸는 것은 이 컴포넌트로는 불가능합니다.
-
-## 크로스 플랫폼 차이점 (Platform Differences)
-
-| 항목 | Flutter | Web |
-|------|---------|-----|
-| 클래스명 | `Listing`/`ListRow`/`ListCol` | 동일 |
-| 컨테이너 | `Column` | `<div role="list" class="flex flex-col w-full">` |
-| Row | `Padding(Row)` | `<div class="flex flex-row ...">` |
-| Col grow | `Expanded` | `grow` class |
-| Divider | `Divider` 위젯 삽입 | `Divider` 컴포넌트 삽입 |
-
-## 레거시 vs 통일 비교 (Migration Notes)
-
-이전 버전의 Web CoUI 를 참조하는 코드에는 이 컴포넌트가 `List` 라는 이름이었을 수 있습니다. Flutter 쪽 이름(`Listing`)에 맞춰 Web 도 `Listing` 으로 개명되었습니다 — Dart/Flutter 의 `List` 타입과 이름이 겹쳐 혼동을 주지 않기 위함이기도 합니다.
-
-| 항목 | 레거시 (구 Web `List`) | 통일 `Listing` |
-|------|--------------------------|------------------|
-| API | 동일 named properties | 동일 named properties |
-| 이름만 변경 | — | Flutter 와 동일 이름으로 통일 |
-
-**마이그레이션**: `List(...)` → `Listing(...)` — 파라미터는 그대로이므로 클래스명만 바꾸면 됩니다.
-
-## 관련 컴포넌트 (Related Components)
-
-- **[Table](/components/table)**: 풍부한 테이블 구조
-- **[Accordion](/components/accordion)**: 펼침/접힘 리스트
+표가 필요하면 [Table](/components/table)을 씁니다.

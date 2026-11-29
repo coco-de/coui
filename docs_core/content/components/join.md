@@ -1,103 +1,173 @@
 ---
 title: Join
-description: 여러 요소를 구분자 없이 시각적으로 결합하는 레이아웃 컴포넌트
+description: 버튼이나 입력처럼 이웃한 컨트롤을 붙여, 바깥 모서리만 둥근 한 묶음으로 보이게 하는 레이아웃입니다.
 category: layout
 platforms: [flutter, web]
-related: [gap, divider]
+related: [button, text-field, gap]
 tags: [join, group, layout, button-group]
+template: v2
+source: layout/join
 ---
 
 # Join
 
-버튼·입력 필드 등 여러 요소를 **동일한 외곽 반경으로 묶어** 하나의 툴바/그룹처럼 보이게 하는 레이아웃 컴포넌트입니다.
+<a id="live-preview"></a>
+<a id="기본-사용법-basic-usage"></a>
 
-`Row` / `Column`은 각 자식의 모서리를 그대로 두지만, `Join`은 **첫 번째 아이템만 시작 측 radius**, **마지막 아이템만 끝 측 radius**, **중간 아이템은 radius 0**으로 자식의 모서리를 평탄화합니다. 외곽 코너는 자식이 아닌 **Join 의 radius** 를 따르며, 결과적으로 버튼 그룹의 외곽만 둥글고 내부는 평평하게 이어진 시각적 단위가 됩니다.
+## 플레이그라운드
 
-### 자식 radius 평탄화 범위
+방향과 바깥 모서리 반경을 바꿔 보세요.
 
-- **Web**: 모든 직계 자식의 루트 요소에 position-aware `border-radius` 가 강제됩니다 (scoped CSS).
-- **Flutter**: 통일 컴포넌트가 Join 이 내려 준 `JoinItemData` 를 읽어 스스로 평탄화합니다 — `Button` · `TextField` 가 참여하고, `Select` 는 트리거가 `Button` 합성이라 자동 참여합니다. 참여하지 않는 임의 위젯은 clip 으로 근사되어 자식이 스스로 그린 둥근 모서리가 이음새에 남을 수 있습니다. 모서리 반경을 가진 새 통일 컴포넌트는 스타일을 계산할 때 `JoinItemData` 를 읽어서 참여합니다.
-- **포커스 링**: 평탄화는 박스와 포커스 링에 함께 적용되어, 가운데 항목의 링도 이음새 쪽이 각집니다. Web 은 링이 자식 루트의 `box-shadow` 라 덮어쓴 `border-radius` 를 그대로 따르고, Flutter 는 `JoinItemData.coreBorderRadius`(스케일 전 값)를 링에 넘겨 `FocusOutline` 이 한 번만 스케일합니다 — 박스용 `JoinItemData.borderRadius` 는 이미 스케일된 값이라 링에 넘기면 두 번 스케일됩니다.
+<Playground component="join" />
 
-> 보더 두께 자체를 겹치거나 제거하는 처리(`border-collapse` 동작)는 하지 않습니다. 각 자식은 자신의 보더를 그대로 가진 채 외곽 반경만 통일됩니다.
+## 구조
 
-## Live Preview
+첫 항목은 시작 쪽 모서리만, 마지막 항목은 끝 쪽 모서리만 둥글고, 가운데 항목은 네 모서리가 모두 평평합니다. 이웃한 항목은 1만큼 겹쳐 테두리가 두 겹으로 보이지 않습니다.
 
-<LivePreview component="join" variants="default,input,vertical" />
+<Anatomy demo="join/anatomy">
+<AnatomyItem part="container" name="Container">
 
-## 사용 시기 (When to Use)
+항목을 가로나 세로로 붙여 놓는 묶음. 자신의 배경이나 테두리는 없습니다.
 
-**이 컴포넌트를 사용하세요:**
-- 여러 버튼을 하나의 그룹처럼 붙여 툴바를 구성할 때
-- 입력 필드와 버튼을 하나의 검색 바로 결합할 때
-- 서로 연관된 버튼들이 독립적이지 않고 하나의 컨트롤로 인식되어야 할 때
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=first]" side="top" name="첫 항목">
 
-**대신 다른 컴포넌트를 사용하세요:**
-- **[Gap](/components/gap)**: 모서리를 이어 붙이지 않고 자식 사이 공간만 필요할 때
-- `Row` / `Column`: 각 자식이 독립된 모서리를 유지해야 할 때. Join은 외곽 반경 clip만 다르다
+시작 쪽 두 모서리에 묶음의 반경을 씁니다.
 
-## 기본 사용법 (Basic Usage)
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=middle]" side="top" name="가운데 항목">
+
+네 모서리의 반경이 0입니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=last]" side="top" name="마지막 항목">
+
+끝 쪽 두 모서리에 묶음의 반경을 씁니다.
+
+</AnatomyItem>
+</Anatomy>
+
+<a id="변형-variants"></a>
+<a id="수평-기본"></a>
+<a id="수직"></a>
+
+## 형태
+
+### 방향
+
+`vertical: true`면 위에서 아래로 붙입니다.
+
+<Preview demo="join/directions" />
+
+### 모서리 반경
+
+바깥 모서리의 기본 반경은 10입니다. `joinStyle.borderRadius`나 `radius0` … `radius9999`로 바꿉니다.
+
+<Preview demo="join/radius" />
+
+<a id="입력-버튼"></a>
+
+### 입력과 버튼
+
+입력의 폭은 감싸서 정합니다. 배경 · 테두리 · 안쪽 여백은 넣은 컨트롤을 따르고, `Join`은 모서리를 맞추고 항목을 겹치고 높이를 맞춥니다. 다만 Jaspr Web에서는 `TextField`의 입력 상자 높이가 늘어나지 않습니다. 입력의 모서리도 [플랫폼마다 다르게](#자식-radius-평탄화-범위) 처리됩니다.
+
+<Preview demo="join/input" />
 
 ```dart
-// 수평 버튼 그룹 (기본).
+// Flutter. Jaspr Web은 SizedBox 대신 폭을 정한 div로 감쌉니다.
 Join(
   children: [
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('1')),
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('2')),
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('3')),
-  ],
-)
-
-// 수직 결합.
-Join(
-  vertical: true,
-  children: [
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('A')),
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('B')),
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('C')),
+    SizedBox(width: 200, child: TextField(placeholder: Text('이메일 주소'))),
+    Button(variant: CoreButtonVariant.outline, onPressed: subscribe, child: Text('구독')),
   ],
 )
 ```
 
-## Props / Parameters
+<a id="사용-시기-when-to-use"></a>
+<a id="사용-가이드라인-usage-guidelines"></a>
+<a id="do-의미적으로-연관된-버튼들만-묶기"></a>
+<a id="dont-관련-없는-버튼을-묶지-않기"></a>
+<a id="동작-스펙-behavior"></a>
+<a id="인터랙션"></a>
+<a id="상태-전환"></a>
 
-`W` 는 Flutter의 `Widget`, Web의 Jaspr `Component` 입니다. `List<W>` 는 콘텐츠 목록입니다.
+## 사용 가이드
 
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `children` | `List<W>` | 필수 | 결합할 위젯 목록 |
-| `vertical` | `bool` | `false` | `true`이면 수직 결합 |
-| `joinStyle` | `CoreJoinStyle?` | `null` | 외곽 모서리 반경을 바꾸는 값 묶음 |
+서로 이어지는 버튼 몇 개를 도구 막대처럼 보이게 하거나, 입력과 실행 버튼을 한 줄로 붙일 때 씁니다. `Join`은 선택 상태를 관리하지 않고, 항목마다의 누름 · 포인터 올림 상태는 항목이 처리합니다.
 
-## 스타일 시스템 (Style System)
+### 다른 컴포넌트가 더 맞는 경우
 
-겉모습을 바꾸는 값은 모두 `joinStyle` 하나로 넣습니다.
+| 이런 경우에는 | 대신 쓸 것 |
+| --- | --- |
+| 모서리를 잇지 않고 사이만 띄울 때 | [Gap](/components/gap) |
+| 항목 사이에 선을 긋고 싶을 때 | [Divider](/components/divider) |
+| 하나를 고르는 전환 컨트롤이 필요할 때 | [Tabs](/components/tabs) · [ToggleGroup](/components/toggle-group) |
 
-<!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
+### 관련 있는 것만 묶기
 
-### `CoreJoinStyle` 필드
+<Split>
 
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| `borderRadius` | `CoreBorderRadius?` | Outer border radius for the first / last joined items. |
-| `itemOverlap` | `double?` | How far each item overlaps the one before it, in logical pixels. |
+<Code language="dart" title="이렇게 하세요">
+// 같은 대상에 하는 일
+Join(
+  children: [
+    Button(variant: CoreButtonVariant.outline, onPressed: bold, child: Text('굵게')),
+    Button(variant: CoreButtonVariant.outline, onPressed: italic, child: Text('기울임')),
+  ],
+)
+</Code>
 
-<!-- STYLE_TABLE:END -->
+<Code language="dart" title="이렇게 하지 마세요">
+// 성격이 다른 일을 붙이면 한 컨트롤로 보입니다.
+Join(
+  children: [
+    Button(variant: CoreButtonVariant.primary, onPressed: save, child: Text('저장')),
+    Button(variant: CoreButtonVariant.destructive, onPressed: remove, child: Text('삭제')),
+  ],
+)
+</Code>
 
+</Split>
+
+## 배치
+
+- 가로 묶음은 남는 폭을 항목에 나눠 주지 않으니 폭은 각 항목에서 정합니다. 세로 묶음은 부모가 폭을 늘려 주면(Flutter의 폭을 정한 상자나 stretch `Column`, Jaspr Web의 세로 flex · grid 부모) 항목도 그 폭까지 늘어납니다.
+- 가로 묶음의 항목은 가장 높은 항목의 높이에, 세로 묶음의 항목은 가장 넓은 항목의 폭에 맞춰 늘어납니다. Jaspr Web에서 `Join`이 늘리는 것은 넣은 컴포넌트의 가장 바깥 요소입니다. `div`로 감싼 버튼은 원래 크기로 남고, `TextField`의 입력 상자는 가로 묶음에서 높이가 늘어나지 않으며 세로 묶음에서는 폭을 채웁니다.
+- 이웃 항목은 `itemOverlap`(기본 1)만큼 겹칩니다. `0`이면 겹치지 않습니다.
+
+<a id="스타일-시스템-style-system"></a>
 <a id="resolve-chain"></a>
+
+## 테마와 스타일
+
+겉모습은 `CoreJoinStyle`로 바꿉니다.
 
 ### 값이 정해지는 순서
 
 ```text
-design system default (CoreRadius.radius10)
-  → CoreJoinTheme.style                           // 프로젝트 공통
-  → parent component slot override
-  → widget.joinStyle                              // 인스턴스별
+기본값 (borderRadius 10, itemOverlap 1)
+  → CoreJoinTheme.style    // 테마
+  → widget.joinStyle       // 인스턴스 (체인도 여기에 쌓입니다)
 ```
 
-### 빠른 오버라이드 (Chain)
+<a id="자식-radius-평탄화-범위"></a>
 
-이미 만든 `Join` 인스턴스에 스타일을 빠르게 덧붙이고 싶다면 `withStyle` 체인을 쓸 수 있습니다. 생성자의 style 슬롯 인자와 동일하게 동작하지만, 이미 구성된 위젯 위에서 바로 이어 쓸 수 있습니다. `.radius16`처럼 Core 토큰 상수 이름과 똑같은 이름의 getter도 있습니다 — `withStyle`을 한 번 더 줄인 sugar로, 이름이 곧 값이라(radius16 == `CoreRadius.radius16`) 어느 컴포넌트에서 써도 뜻이 갈리지 않습니다.
+### 모서리가 평평해지는 범위
+
+두 플랫폼이 모서리를 맞추는 방법이 다릅니다.
+
+| 플랫폼 | 맞추는 대상 |
+| --- | --- |
+| Flutter | `Button`과 `TextField`는 `Join`이 알려 주는 위치를 읽어 스스로 모서리를 맞춥니다. 감싼 위젯 안에 있어도 맞춥니다. `Select`의 트리거는 `TextField`라서 함께 맞춥니다. 그 밖의 위젯은 항목 모양으로 잘라 낼 뿐이라, 위젯이 스스로 그린 둥근 모서리가 이음새에 남을 수 있습니다. |
+| Jaspr Web | `children`에 넣은 컴포넌트의 가장 바깥 HTML 요소의 모서리 반경을 위치에 맞게 덮어씁니다. 그 안쪽 요소의 반경은 바뀌지 않습니다. `Button`을 바로 넣으면 맞춰지지만, `div`로 감싼 `Button`과 `TextField`의 입력 상자는 네 모서리가 둥근 채로 남습니다. `Select`도 트리거 상자가 안쪽에 있어 맞춰지지 않습니다. |
+
+모서리를 맞춘 곳에 링을 그리는 항목은 포커스 링도 같은 모서리를 따릅니다. Flutter의 `Button` · `TextField`와, Jaspr Web의 `Button`처럼 맞춘 가장 바깥 요소에 링을 그리는 컴포넌트가 그렇습니다. 그 밖의 항목은 링이 컴포넌트 자신의 모서리를 따릅니다. 포커스를 받은 항목은 다른 항목 위에 그리고 잘라 내지 않아 링이 이음새에서 잘리지 않습니다. 대신 잘라 내기로만 가려졌던 모서리는 포커스가 있는 동안 원래 모양으로 보입니다.
+
+<a id="빠른-오버라이드-chain"></a>
+
+### 빠른 덮어쓰기
+
+`withStyle(…)`은 이미 만든 `Join`에 스타일을 겹칩니다. `radius16`처럼 이름이 곧 값인 getter도 있습니다(`radius16`은 `CoreRadius.radius16`). 뒤에 붙인 것이 앞의 값을 덮습니다.
 
 <!-- CHAIN_SNIPPET:BEGIN — auto-generated by `dart run tool/generate_chain_artifacts.dart` (write mode). Do not hand-edit between these markers; edit the chain example sources (`*_chain_example.dart` / `*_code.dart`) and regenerate. -->
 <Tabs groupId="platform">
@@ -180,135 +250,113 @@ class JoinChainExample extends StatelessComponent {
 </Tabs>
 <!-- CHAIN_SNIPPET:END -->
 
-## 변형 (Variants)
+<a id="접근성-accessibility"></a>
 
-### 수평 (기본)
-
-```dart
-Join(
-  children: [
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('1')),
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('2')),
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('3')),
-  ],
-)
-```
-
-### 입력 + 버튼
-
-입력 상자와 버튼을 한 줄로 붙입니다. 칸의 모양은 넣은 `TextField` 와 `Button` 의 값을 그대로 따르고, Join 은 바깥 모서리만 둥글게 합니다.
-
-```dart
-Join(
-  children: [
-    SizedBox(width: 200, child: TextField(placeholder: const Text('이메일 주소'))),
-    Button(onPressed: () {}, child: const Text('구독하기')),
-  ],
-)
-```
-
-### 수직
-
-```dart
-Join(
-  vertical: true,
-  children: [
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('A')),
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('B')),
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('C')),
-  ],
-)
-```
-
-## 동작 스펙 (Behavior)
-
-### 인터랙션
-
-- Join 컨테이너 자체는 인터랙션 없음
-- 각 자식 위젯이 독립적으로 인터랙션 처리
-- 첫 번째/마지막 아이템만 외곽 radius 유지. 중간 아이템은 radius 0으로 이어 붙여진 느낌 제공
-
-### 상태 전환
-
-- Join 컨테이너 자체 상태 없음
-- 선택·활성 상태를 그룹에서 바꾸지 않습니다. Flutter의 내부 포커스 추적은 겹친 링의 그리기 순서를 정할 뿐, 항목 이동이나 그룹 키보드 단축키를 등록하지 않습니다.
-- 자식 버튼의 hover/pressed 상태는 각 버튼이 독립 처리
-
-## 사용 가이드라인 (Usage Guidelines)
-
-### ✅ Do — 의미적으로 연관된 버튼들만 묶기
-
-```dart
-Join(
-  children: [
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('굵게')),
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('기울임')),
-    Button(variant: CoreButtonVariant.outline, onPressed: () {}, child: const Text('밑줄')),
-  ],
-)
-```
-
-### ❌ Don't — 관련 없는 버튼을 묶지 않기
-
-```dart
-Join(
-  children: [
-    Button(variant: CoreButtonVariant.primary, onPressed: () {}, child: const Text('저장')),
-    Button(variant: CoreButtonVariant.destructive, onPressed: () {}, child: const Text('삭제')),
-  ],
-)
-```
-
-관련 없는 버튼을 하나로 묶으면 사용자가 기능 관계를 잘못 이해할 수 있습니다.
-
-## 접근성 (Accessibility)
+## 접근성
 
 ### 역할
 
-어느 플랫폼도 Join 자신을 위한 역할을 내보내지 않습니다 — 묶음은 시각적 표현이고, 그 안의 자식들이 각자 자기 역할을 유지합니다.
+`Join`은 두 플랫폼 모두 자신의 역할이나 이름을 붙이지 않습니다. 자식이 각자의 역할을 유지합니다. 묶음 이름이 필요하면 직접 붙이세요.
 
-- **Flutter**: `join.dart` 전체에 `Semantics` 가 없습니다. `ClipRRect` · `Data.inherit` · `Row`/`Column` 만 쌓으므로 시맨틱 트리에는 자식들이 형제로 나란히 노출됩니다. 묶음 자체를 설명해야 하면 호출자가 `Semantics(container: true, label: ...)` 로 감싸세요.
-- **Web**: 루트 `<div>` 에 `configureAttributes` override 가 없어 컴포넌트가 강제하는 `role` / `aria-*` 가 없고, `attributes: componentAttributes` 로 호출자 속성이 그대로 통과합니다. 툴바나 라디오 묶음처럼 읽혀야 하면 `Join(attributes: {'role': 'group', 'aria-label': '...'})` 로 직접 실으세요.
-- 루트의 첫 자식은 자식 radius 를 평탄화하는 scoped `<style>` 요소입니다 — 렌더도 통보도 되지 않습니다.
+```dart
+// Flutter
+Semantics(
+  container: true,
+  explicitChildNodes: true,
+  label: '글자 모양',
+  child: formattingJoin,
+)
+
+// Jaspr Web
+Join(
+  attributes: {'role': 'group', 'aria-label': '글자 모양'},
+  children: formattingButtons,
+)
+```
 
 ### 키보드
 
-| 키 | 동작 |
-|----|------|
-| 없음 | Join 이 처리하는 키가 없습니다 |
+`Join`이 따로 처리하는 키는 없습니다. <kbd>Tab</kbd>은 자식을 놓인 순서대로 옮겨 갑니다. 버튼에 포커스가 있으면 <kbd>Enter</kbd>와 <kbd>Space</kbd>가 그 버튼을 누르고, 다른 항목의 키 동작은 넣은 컨트롤을 따릅니다.
 
-Flutter 에는 `Focus` / `onKeyEvent` 가 없고, Web 생성자는 `onKeyDown` 을 노출조차 하지 않습니다 (`super.eventHandlers` 만 받습니다). 그래서 `Tab` 은 자식 선언 순서대로 흐르고 `Enter` / `Space` 는 포커스된 자식 자신의 동작으로 갑니다.
-
-항목 사이를 화살표로 옮기는 roving tabindex 는 **구현되어 있지 않습니다** — 버튼이 N 개면 묶음을 빠져나가는 데 `Tab` 을 N 번 눌러야 합니다.
+`Join`은 화살표 키를 처리하지 않습니다. 넣은 컨트롤이 화살표 키를 쓰면 그 동작을 따릅니다(`Select`는 위 · 아래 키로 값을 고릅니다). 그 밖에는 앱의 기본 단축키를 따릅니다. Flutter 데스크톱 · 모바일 앱에서는 Flutter의 기본 단축키가 누른 방향의 컨트롤로 포커스를 옮기고, 글을 입력하는 칸에서는 커서를 옮깁니다. Flutter Web과 Jaspr Web에는 화살표로 항목을 옮기는 기능이 없습니다.
 
 ### 스크린 리더
 
-접근 가능한 이름의 출처는 전적으로 각 자식입니다. Join 은 이름도 설명도 만들지 않습니다.
-
-상태 통보는 없습니다 — 양 플랫폼 모두 live region 이 없고, Join 은 자식 배치와 모서리 마스킹만 하는 정적 컴포넌트라 통보할 상태가 없습니다.
+이름과 설명은 각 자식에서 옵니다. `Join`은 상태 변화를 따로 알리지 않습니다.
 
 ### 포커스 관리
 
-오버레이가 아니므로 진입 · 이탈 · 트랩이 모두 없습니다. Join 은 포커스를 요청하지도, 자식의 traversal 순서를 바꾸지도 않습니다 — 포커스는 자식들을 선언 순서대로 통과합니다.
+`Join`은 포커스를 받지 않고, 자식의 포커스 순서를 바꾸지 않습니다.
 
 ### 알려진 제약
 
-**항목 바깥으로 그려지는 것이 이음매에서 잘립니다.** Join 은 자식마다 클립을 씌웁니다 — Flutter 는 `ClipRRect(borderRadius: itemRadius)`, Web 은 항목 래퍼의 `overflow: hidden`. 그런데 포커스 링은 양 플랫폼 모두 자식 박스 **바깥**에 그려집니다 (Flutter `FocusOutline` 이 `Stacks(clipBehavior: .none)` 안에서 `Position(top: -align, ...)` 으로 띄우고, Web 은 `outline` 으로 border box 밖에 얹습니다). 그래서 포커스 표시 중 항목 경계를 넘어가는 부분은 지워집니다. 같은 클립이 24px 최소 포인터 타깃의 **바깥 확장**도 자릅니다 (Web 의 `::after` `width: max(100%, 24px)`, Flutter `TouchTarget` 의 외부 히트 허용) — 24px 보다 작은 자식이 밖으로 넓히려던 만큼은 도달하지 않습니다.
+| 플랫폼 | 내용 |
+| --- | --- |
+| 공통 | 오른쪽에서 왼쪽으로 읽는 로케일의 가로 묶음에서는 항목 순서는 뒤집히지만 둥근 모서리는 뒤집히지 않아, 이음새 쪽이 둥글고 바깥쪽이 평평해집니다. 세로 묶음은 영향이 없습니다. |
+| 공통 | 포커스를 받지 않은 항목은 자기 자리 밖이 잘립니다. 그림자나 모서리에 걸친 배지처럼 바깥에 그리는 부분이 보이지 않을 수 있습니다. |
+| Flutter | 항목이 여는 팝오버 패널 안의 `Button`과 `TextField`도 그 항목의 모서리 모양을 따릅니다. |
+| Flutter | 묶음은 항목의 내용 크기를 먼저 잽니다. 부모가 가로 묶음의 높이(세로 묶음은 폭)를 정확한 값으로 정해 주지 않으면, `LayoutBuilder`를 쓰는 위젯을 항목에 넣었을 때 레이아웃 오류가 납니다. `Center`처럼 최대 크기만 있는 자리도 해당합니다. |
+| Jaspr Web | `TextField`처럼 테두리가 있는 상자가 안쪽에 있는 컴포넌트는 모서리가 평평해지지 않습니다. |
 
-> 대안: 링 offset 이 큰 자식은 `focusOutlineStyle` 로 offset 을 줄이거나 묶음 밖에 두고, 24px 미만인 컨트롤은 자기 Style 슬롯으로 실제 크기를 키워 넣으세요. `joinStyle.borderRadius` 를 키우는 것은 클립 모양만 바꿀 뿐 해결이 아닙니다.
+> 동작 줄이기 · 고대비 · 색 강제 모드 · 최소 터치 영역처럼 모든 컴포넌트에 걸리는 내용은 [접근성](/accessibility) 페이지가 다룹니다.
 
-**RTL 로케일에서 좌우가 뒤집히지 않습니다.** 항목별 모서리 마스킹이 물리 좌우로 고정되어 있습니다 — Flutter 는 `radius.resolve(.ltr)` 로 방향을 못 박은 뒤 첫 항목에 `topLeft`/`bottomLeft` 를 주고, Web 은 첫 항목에 `edgeFlushValue('right')` 를 준 뒤 `:first-of-type` 로 선택합니다. 반면 `Row` 와 `flex-row` 는 RTL 에서 시각 순서를 뒤집으므로, 첫 항목이 오른쪽 끝에 놓이는데 둥근 모서리는 왼쪽(이음매 쪽)에 남습니다. 기본값이 네 모서리 대칭(`CoreRadius.radius10`)이어도 발생합니다.
+<a id="크로스-플랫폼-차이점-platform-differences"></a>
 
-> 대안: `vertical: true` 는 영향을 받지 않습니다 — 세로 묶음은 위/아래 모서리를 쓰고 그건 읽기 방향과 무관합니다. 가로 묶음에는 우회로가 없습니다.
+## 플랫폼 차이
 
-## 크로스 플랫폼 차이점 (Platform Differences)
+| 항목 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 모서리를 맞추는 대상 | `Button` · `TextField`(감싼 경우 포함), 그 밖은 잘라 냄 | 넣은 컴포넌트의 가장 바깥 요소 |
+| 웹 전용 속성 | — | `id` · `classes` · `css` · `attributes` · `eventHandlers` |
 
-| 항목 | Flutter | Web |
-|------|---------|-----|
-| 렌더링 | `IntrinsicHeight`/`IntrinsicWidth` + `Row`/`Column`(`crossAxisAlignment: .stretch`) + 자식별 `ClipRRect` | `<div>` flex strip + inline `border-radius` + `overflow: hidden` |
-| 자식 radius 평탄화 | Join 이 내려 준 `JoinItemData` (참여 컴포넌트가 스스로 평탄화) + `ClipRRect` fallback | scoped CSS 규칙이 직계 자식 루트의 `border-radius` 를 덮어씀 |
+<a id="props"></a>
+<a id="props-parameters"></a>
 
-## 관련 컴포넌트 (Related Components)
+## API
 
-- **[Gap](/components/gap)**: 요소 사이에 단순 여백을 추가할 때 사용
-- **[Divider](/components/divider)**: 구분선이 필요할 때 사용
+`W`는 Flutter에서는 `Widget`, Jaspr Web에서는 `Component`입니다.
+
+### 생성자
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `children` | `List<W>` | 필수 | 붙일 항목 |
+| `vertical` | `bool` | `false` | 세로로 붙입니다. |
+| `joinStyle` | `CoreJoinStyle?` | `null` | 바깥 모서리 반경과 겹침 |
+
+### 그 밖의 멤버
+
+- `copyWith(…)`는 `null`을 넘긴 속성의 기존 값을 그대로 둡니다.
+- `withStyle(CoreJoinStyle)`과 `radius0` · `radius2` · `radius4` · `radius6` · `radius8` · `radius10` · `radius12` · `radius14` · `radius16` · `radius20` · `radius24` · `radius28` · `radius32` · `radius36` · `radius40` · `radius48` · `radius56` · `radius64` · `radius9999` getter는 스타일을 겹친 새 `Join`을 만듭니다.
+- Flutter: 직접 만든 위젯은 `Data.maybeOf<JoinItemData>(context)`로 자기 자리의 모서리를 읽어 맞출 수 있습니다. `borderRadius`는 테마의 모서리 규칙과 크기 배율(`theme.scaling`)을 적용한 값입니다. `coreBorderRadius`는 적용하기 전의 값이라, 두 가지를 스스로 적용하는 `FocusOutline`의 `focusOutlineStyle.borderRadius` 같은 곳에 씁니다.
+- Web은 `id`(HTML id) · `classes` · `css` · `attributes` · `eventHandlers` 같은 HTML 속성도 받습니다.
+
+<!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
+
+### `CoreJoinStyle` 필드
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `borderRadius` | `CoreBorderRadius?` | Outer border radius for the first / last joined items. |
+| `itemOverlap` | `double?` | How far each item overlaps the one before it, in logical pixels. |
+
+<!-- STYLE_TABLE:END -->
+
+<a id="관련-컴포넌트-related-components"></a>
+
+## 관련 컴포넌트
+
+<Cards columns="2">
+<Card demo="join/related-button" title="Button">
+
+묶음에 가장 자주 넣는 컨트롤입니다.
+
+</Card>
+<Card demo="join/related-text-field" title="TextField">
+
+버튼과 한 줄로 붙이는 입력입니다.
+
+</Card>
+</Cards>
+
+모서리를 잇지 않고 사이를 띄울 때는 [Gap](/components/gap)을 씁니다.

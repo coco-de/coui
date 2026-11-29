@@ -1,55 +1,188 @@
 ---
 title: Basic
-description: 다섯 개의 슬롯(leading, title, subtitle, content, trailing)을 가진 공통 슬롯 기반 레이아웃 컴포넌트
+description: 앞 아이콘, 제목, 부제, 본문, 끝 영역을 정해진 자리에 놓는 한 줄짜리 레이아웃입니다.
 category: layout
 platforms: [flutter, web]
-related: [card, gap]
+related: [card, listing, gap]
 tags: [layout, slot, row, list-item]
+template: v2
+source: layout/basic
 ---
 
 # Basic
 
-리스트 아이템, 설정 행, 썸네일 + 텍스트 + 액션 등 **leading / title / subtitle / content / trailing** 다섯 슬롯을 한 줄에 배치해야 하는 공통 패턴을 위한 레이아웃 컴포넌트입니다.
+<a id="live-preview"></a>
+<a id="기본-사용법-basic-usage"></a>
 
-- title/subtitle/content는 **가운데 셀** 안에 세로로 쌓입니다.
-- leading/trailing은 **양쪽 끝 셀**에 독립된 alignment로 배치됩니다.
-- 제공된 슬롯만 렌더링됩니다. 누락된 슬롯은 공간을 차지하지 않습니다.
+## 플레이그라운드
 
-레거시 `Basic` / `BasicLayout` 두 클래스가 있었는데, 통일된 `Basic`의 `forceTextStyle` 플래그로 두 동작을 모두 포괄합니다.
+슬롯을 켜고 끄고, 끝 영역을 바꿔 보세요. 미리보기는 줄이 부모의 폭을 채우도록 놓습니다.
 
-- `forceTextStyle: true` (기본값): CoUI 기본 타이포그래피 강제 적용 (레거시 `Basic`).
-- `forceTextStyle: false`: 슬롯은 전달받은 위젯을 있는 그대로 렌더 (레거시 `BasicLayout`).
+<Playground component="basic" />
 
-## Live Preview
+## 구조
 
-<LivePreview component="basic" />
+부분 이름은 위젯 속성 이름과 같습니다. 끝 영역은 `trailingText`와 `trailing`이 놓이는 자리입니다.
 
-## 사용 시기 (When to Use)
+<Anatomy demo="basic/anatomy">
+<AnatomyItem part="container" name="Container">
 
-**이 컴포넌트를 사용하세요:**
-- 리스트 아이템 / 설정 행 / 알림 카드처럼 **아이콘 + 제목 + 본문 + 액션** 구조가 반복될 때
-- 여러 화면에서 같은 슬롯 배치를 재사용하고 싶을 때
-- Card, Accordion 등 상위 컴포넌트의 header 슬롯에 일관된 구조를 넣고 싶을 때
+한 줄 전체. 안쪽 여백의 기본값은 0입니다.
 
-**대신 다른 컴포넌트를 사용하세요:**
-- **[Card](/components/card)**: 슬롯 배치 외에 배경·보더·그림자를 갖는 콘텐츠 표면이 필요할 때 (`Basic` 을 header 안에 조합 가능)
-- `Row`/`Column`: 슬롯 개념이 필요 없는 자유 배치
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=leading]" name="leading">
 
-## 기본 사용법 (Basic Usage)
+줄 앞의 아이콘이나 아바타. 줄의 세로 가운데에 놓습니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=title]" side="top" name="title">
+
+제목. `labelXl`(15) 굵기 600, `onSurface`입니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=subtitle]" side="right" name="subtitle">
+
+부제. `bodySmall`(13), `onSurfaceSubtle`입니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=content]" side="right" name="content">
+
+본문. `bodySmall`(13), `onSurface`입니다.
+
+</AnatomyItem>
+<AnatomyItem select="div:has(> div > [data-docs-part=trailing-text])" side="right" name="trailing">
+
+줄 끝. 값(`trailingText`) 뒤에 `trailing`을 놓고, `trailing`이 없으면 chevron을 그립니다.
+
+</AnatomyItem>
+</Anatomy>
+
+## 형태
+
+### 끝 영역
+
+<Preview demo="basic/end" />
+
+| 지정 | 줄 끝에 그리는 것 |
+| --- | --- |
+| 아무것도 지정하지 않음 | 오른쪽 chevron(`onSurfaceSubtle`) |
+| `trailingText` | 값(`labelXl` 15 · 500, `onSurface`)과 chevron. 둘 사이는 4입니다. |
+| `trailing` | 넣은 위젯 · 컴포넌트를 chevron 대신 그립니다. `trailingText`가 있으면 그 뒤에 놓습니다. |
+| `showTrailingIcon: false` | chevron을 그리지 않습니다. `trailing`과 `trailingText`가 없으면 끝 영역이 없습니다. |
+
+위 장면의 `button`처럼 `trailing`에 버튼을 넣을 수 있습니다. 부제는 `showSubtitle: false`로 값을 남긴 채 숨길 수 있습니다.
+
+<a id="사용-시기-when-to-use"></a>
+<a id="사용-가이드라인-usage-guidelines"></a>
+<a id="do"></a>
+<a id="dont"></a>
+
+## 사용 가이드
+
+설정 줄, 계정 요약, 알림 한 건처럼 아이콘 · 제목 · 설명 · 끝 영역이 같은 모양으로 반복될 때 씁니다. 비운 슬롯은 그리지 않습니다. 다만 끝의 chevron은 `showTrailingIcon: false`를 주지 않으면 `trailing`을 비워도 그립니다.
+
+### 다른 컴포넌트가 더 맞는 경우
+
+| 이런 경우에는 | 대신 쓸 것 |
+| --- | --- |
+| 여러 줄을 하나의 목록으로 묶고, 남는 폭을 차지할 열을 고를 때 | [Listing](/components/listing) |
+| 배경 · 테두리 · 그림자가 있는 면이 필요할 때 | [Card](/components/card) |
+| 정해진 자리 없이 자유롭게 놓을 때 | Flutter는 `Row` · `Column`, Jaspr Web은 flex 컨테이너 |
+
+### 누를 수 없는 줄에는 chevron을 끄기
+
+기본 chevron은 "누르면 다음 화면으로 간다"는 표시처럼 보입니다. `Basic`에는 `onPressed`가 없으니, 누를 수 없는 줄이면 끄고, 누르게 하려면 줄 전체를 누를 수 있는 위젯 · 컴포넌트로 감싸세요.
+
+<Split>
+
+<Code language="dart" title="이렇게 하세요">
+// 값만 보여 주는 줄
+Basic(
+  title: Text('앱 버전'),
+  trailingText: Text('1.4.0'),
+  showTrailingIcon: false,
+)
+</Code>
+
+<Code language="dart" title="이렇게 하지 마세요">
+// 눌러도 아무 일이 없는데 chevron이 보입니다.
+Basic(
+  title: Text('앱 버전'),
+  trailingText: Text('1.4.0'),
+)
+</Code>
+
+</Split>
+
+### 제목은 머리글이 아닙니다
+
+`title`은 제목처럼 보이는 글자 모양만 입힙니다. 제목 단위로 건너다닐 수 있어야 하면 머리글 의미를 직접 붙이세요. Flutter에서는 `title`에 넣는 위젯을 `Semantics(header: true, child: …)`로 감싸고, Jaspr Web에서는 `role="heading"`과 `aria-level`을 준 `div`를 `title`에 넣으세요. CoUI Web은 브라우저의 기본 스타일을 지우지 않아, `h2`–`h6` 요소를 넣으면 브라우저의 기본 제목 글자 모양이 적용됩니다.
+
+<a id="동작-스펙-behavior"></a>
+
+## 배치
+
+### 폭
+
+기본 설정의 `Basic`은 내용만큼의 폭을 차지하고, 부모가 폭을 늘려 줄 때만 넓어집니다. Flutter에서 `forceTextStyle: false`이면 `title` · `subtitle` · `content` 가운데 하나라도 있는 줄은 부모의 최대 폭을 채웁니다. 목록의 줄로 쓸 때는 Flutter는 `Column(crossAxisAlignment: CrossAxisAlignment.stretch)`나 `ListView`에, Jaspr Web은 `flex-direction: column` 컨테이너에 놓으세요. Jaspr Web의 일반 블록 컨테이너에서는 자리가 넓어도 내용만큼만 차지합니다. 안쪽 여백은 `contentPadding`으로 줍니다.
+
+<Preview demo="basic/list" />
+
+### 간격
+
+간격 필드는 이름만으로 자리를 알기 어려우니 표에서 확인하세요.
+
+| 사이 | 기본값 | 스타일 필드 |
+| --- | --- | --- |
+| `leading`과 본문, 본문과 끝 영역 | 12 | `titleContentGapStyle` |
+| `title`과 `subtitle` | 2 | `titleSubtitleGapStyle` |
+| `title` · `subtitle`과 `content` | 4 | `leadingTitleGapStyle` |
+| `trailingText`와 그 뒤의 `trailing` · chevron | 4 | `trailingGapStyle` |
+
+> Flutter에서는 `leading`과 `trailing`을 모두 비우면 본문과 끝 영역 사이의 12 간격이 생기지 않습니다. `Basic`이 내용만큼의 폭일 때는 글이 짧아도, 폭이 늘어났을 때는 글이 본문 폭을 다 채우면 chevron이나 `trailingText`에 붙어 보입니다.
+
+### 정렬
+
+정렬 값은 모두 `basicStyle`(`CoreBasicStyle`)에 담습니다. `leading`과 끝 영역은 줄의 세로 가운데에 놓고, `leadingAlignment` · `trailingAlignment`로 각 칸 안의 위치를 바꿉니다.
+
+<Preview demo="basic/align" />
+
+`title` · `subtitle` · `content`의 기본 정렬은 `topStart`입니다. Flutter에서는 늘 본문 칸의 왼쪽 위이고, Jaspr Web에서는 읽기를 시작하는 쪽 위입니다. 각각 `titleAlignment` · `subtitleAlignment` · `contentAlignment`로 바꿉니다.
+
+`leading`이나 끝 영역이 본문보다 높으면 본문의 세로 위치가 플랫폼마다 다릅니다. 예를 들어 제목만 있는 줄의 `trailing`에 버튼을 넣으면, Flutter는 `mainAxisAlignment`(기본 `center`)에 따라 제목을 세로 가운데에 놓고 Jaspr Web은 위에 붙입니다. Flutter에서도 위에 붙이려면 `basicStyle: CoreBasicStyle(mainAxisAlignment: CoreBasicMainAxisAlignment.start)`를 지정하세요.
+
+`title` · `subtitle` · `content`가 모두 없는 줄에서는 두 플랫폼 모두 `mainAxisAlignment`가 가로 위치를 정합니다. 기본값이 `center`라서, 폭을 늘린 줄에서는 `leading`과 끝 영역이 가운데에 모입니다.
+
+<a id="스타일-시스템-style-system"></a>
+
+## 테마와 스타일
+
+겉모습은 `CoreBasicStyle` 하나로 바꿉니다. 값은 기본값, 테마(`CoreBasicTheme`), `basicStyle` 순으로 겹치고 뒤의 것이 앞의 것을 덮습니다.
 
 ```dart
-Basic(
-  leading: const Icon(LucideIcons.user),
-  title: const Text('사용자 프로필'),
-  subtitle: const Text('계정 설정을 관리해요'),
-  content: const Text('alice@example.com 계정으로 로그인했어요'),
-  trailing: const Icon(LucideIcons.chevronRight),
-)
+final theme = ThemeData.fromCore(
+  CoreThemePresets.light,
+  coreComponentTheme: const CoreComponentTheme(
+    basic: CoreBasicTheme(
+      style: CoreBasicStyle(
+        padding: CoreEdgeInsets.symmetric(vertical: CoreSpace.space12),
+      ),
+    ),
+  ),
+);
 ```
 
-### 빠른 오버라이드 (Chain)
+### 기본 글자 끄기
 
-이미 만든 `Basic` 인스턴스에 스타일을 빠르게 덧붙이고 싶다면 `withStyle` 체인을 쓸 수 있습니다. 생성자의 style 슬롯 인자와 동일하게 동작하지만, 이미 구성된 위젯 위에서 바로 이어 쓸 수 있습니다.
+`forceTextStyle`(기본 `true`)은 네 글 슬롯(`title` · `subtitle` · `content` · `trailingText`)에 기본 글자 모양을 입힙니다. 글자 모양만 바꿀 때는 `true`를 둔 채 `basicStyle`의 `titleTextStyle` 같은 글자 스타일이나 슬롯에 넣는 글의 스타일로 정하세요. `false`는 기본 글자 모양을 아예 입히지 않아야 할 때 씁니다.
+
+`false`일 때 `basicStyle`이나 테마에 적은 글자 스타일은 플랫폼마다 다르게 처리합니다. Flutter는 적용하지 않고, Jaspr Web은 적은 값을 적용합니다. Flutter에서는 [알려진 제약](#알려진-제약)의 크기 조건도 확인하세요.
+
+<a id="빠른-오버라이드-chain"></a>
+
+### 빠른 덮어쓰기
+
+`withStyle(…)`은 이미 만든 `Basic`에 스타일을 겹칩니다. `contentPadding(…)`은 `padding`만 바꾸는 짧은 이름입니다.
 
 <!-- CHAIN_SNIPPET:BEGIN — auto-generated by `dart run tool/generate_chain_artifacts.dart` (write mode). Do not hand-edit between these markers; edit the chain example sources (`*_chain_example.dart` / `*_code.dart`) and regenerate. -->
 <Tabs groupId="platform">
@@ -124,22 +257,80 @@ class BasicChainExample extends StatelessComponent {
 </Tabs>
 <!-- CHAIN_SNIPPET:END -->
 
-## Props / Parameters
+<a id="접근성-accessibility"></a>
 
-`W` 는 Flutter의 `Widget`, Web의 Jaspr `Component` 입니다. `W?` 는 선택 슬롯입니다.
+## 접근성
 
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `leading` | `W?` | null | 행 시작 영역 위젯 (아이콘/아바타 등) |
-| `title` | `W?` | null | 상단 제목 슬롯 |
-| `subtitle` | `W?` | null | 제목 아래 부제 슬롯 |
-| `content` | `W?` | null | 본문 슬롯 |
-| `trailing` | `W?` | null | 행 끝 영역 위젯 (버튼 등). 있으면 기본 chevron 보다 우선합니다 |
-| `trailingText` | `W?` | null | 행 끝의 값(개수 · 현재 선택 등). `trailing` 앞에 Medium 15 · `onSurface` 로 그리고 아이콘과 4 간격을 둡니다 |
-| `showSubtitle` | `bool` | `true` | `false` 면 부제 슬롯을 그리지 않습니다 |
-| `showTrailingIcon` | `bool` | `true` | `true` 이고 `trailing` 이 없으면 기본 chevron-right(`onSurfaceSubtle`)를 그립니다 |
-| `forceTextStyle` | `bool` | `true` | CoUI 기본 타이포그래피 강제 적용 여부 |
-| `basicStyle` | `CoreBasicStyle?` | null | 모든 겉모습(정렬 / 간격 / 패딩 / 안쪽 부품의 텍스트 스타일)을 한 번에 바꾸는 값 묶음. 자세한 필드는 아래 `CoreBasicStyle` 표 참고. |
+### 역할
+
+`Basic`은 역할이나 이름을 붙이지 않습니다. 기본 chevron도 이름이 없는 장식 아이콘입니다. 줄에 이름이 필요하면 Flutter에서는 `Semantics(container: true, label: …, child: …)`로 감싸고, Jaspr Web에서는 `attributes`로 `role`과 `aria-label`을 넘기세요.
+
+### 키보드
+
+처리하는 키가 없습니다. 끝 영역의 버튼처럼 슬롯에 넣은 컨트롤의 키 동작은 그대로입니다.
+
+### 스크린 리더
+
+글은 `leading`, `title`, `subtitle`, `content`, `trailingText`, `trailing` 순으로 놓입니다. `Basic`은 슬롯을 한 항목으로 묶지 않아, Flutter에서 읽히는 단위는 놓인 자리에 따라 달라집니다. 화면에 바로 놓으면 글마다 따로 나뉘고, `ListView`의 항목으로 놓으면 한 항목으로 합쳐질 수 있습니다. 버튼이 없는 줄을 늘 하나로 읽히게 하려면 `MergeSemantics`로 감싸세요.
+
+### 포커스 관리
+
+`Basic`은 포커스를 받지 않고, 슬롯 사이의 포커스 순서를 바꾸지 않습니다.
+
+### 알려진 제약
+
+| 플랫폼 | 내용 |
+| --- | --- |
+| Flutter | `forceTextStyle: false`인 `Basic`을 `Column`이나 `ListView`처럼 높이가 정해지지 않은 자리에 놓으면 `BoxConstraints forces an infinite height` 레이아웃 오류가 납니다. `IntrinsicHeight`로 감싸면 놓을 수 있습니다. |
+| Flutter | `forceTextStyle: false`이고 `title` · `subtitle` · `content`가 있는 `Basic`을 `Row`의 자식이나 가로 스크롤처럼 폭이 정해지지 않은 자리에 놓아도 레이아웃 오류가 납니다. `Row` 아래에서는 `Expanded`나 `SizedBox`로, 가로 스크롤 안에서는 `SizedBox`로 폭을 정하세요. |
+| Flutter | `forceTextStyle: true`는 내용 크기를 먼저 잽니다. `LayoutBuilder`를 쓰는 위젯을 슬롯에 넣으면, 부모가 폭과 높이를 모두 정확한 값으로 정해 주지 않는 한 레이아웃 오류가 납니다. `Center`처럼 최대 크기만 있는 자리도 해당합니다. |
+| Flutter | `leading`과 `trailing`이 모두 비어 있으면 본문과 끝 영역 사이의 간격이 없습니다. |
+| 공통 | `title`에는 머리글 의미가 없습니다. |
+
+> 동작 줄이기 · 고대비 · 색 강제 모드 · 최소 터치 영역처럼 모든 컴포넌트에 걸리는 내용은 [접근성](/accessibility) 페이지가 다룹니다.
+
+<a id="크로스-플랫폼-차이점-platform-differences"></a>
+
+## 플랫폼 차이
+
+| 항목 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 본문보다 높은 `leading` · 끝 영역 옆의 본문 | `mainAxisAlignment`에 따라 놓습니다(기본 세로 가운데). | 위에 붙입니다. |
+| `title` · `subtitle` · `content`가 있을 때의 `mainAxisAlignment` | 본문의 세로 위치를 정합니다. | 본문의 세로 위치는 바뀌지 않습니다. |
+| `forceTextStyle: false`의 폭 | `title` · `subtitle` · `content` 가운데 하나라도 있으면 부모의 최대 폭 | 기본값일 때와 같음 |
+| `leading` · `trailing`이 모두 빈 줄의 본문과 끝 영역 사이 | 간격 없음 | 12 |
+| `forceTextStyle: false`에서 지정한 글자 스타일 | 적용하지 않음 | 적용 |
+| `forceTextStyle: false`를 놓을 수 있는 자리 | 높이가 정해져야 하고, `title` · `subtitle` · `content` 가운데 하나라도 있으면 폭도 정해져야 함 | 제한 없음 |
+| 오른쪽에서 왼쪽으로 읽을 때의 정렬 값 | `…Start`는 늘 왼쪽, `…End`는 늘 오른쪽 | 읽는 방향을 따름 |
+| 웹 전용 속성 | — | `id` · `classes` · `css` · `attributes` · `eventHandlers` |
+
+<a id="props"></a>
+<a id="props-parameters"></a>
+
+## API
+
+`W`는 Flutter에서는 `Widget`, Jaspr Web에서는 `Component`입니다.
+
+### 생성자
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `leading` | `W?` | `null` | 줄 앞의 아이콘 · 아바타 |
+| `title` | `W?` | `null` | 제목 |
+| `subtitle` | `W?` | `null` | 제목 아래의 부제 |
+| `content` | `W?` | `null` | 본문 |
+| `trailing` | `W?` | `null` | 줄 끝에 놓을 것. 넣으면 chevron 대신 그립니다. |
+| `trailingText` | `W?` | `null` | 줄 끝의 값. `trailing`이나 chevron 앞에 놓습니다. |
+| `showSubtitle` | `bool` | `true` | `false`면 부제를 그리지 않습니다. |
+| `showTrailingIcon` | `bool` | `true` | `trailing`이 없을 때 chevron을 그립니다. |
+| `forceTextStyle` | `bool` | `true` | 글 슬롯에 기본 글자 모양을 입힙니다. |
+| `basicStyle` | `CoreBasicStyle?` | `null` | 정렬, 간격, 안쪽 여백, 글자, chevron 스타일 |
+
+### 그 밖의 멤버
+
+- `copyWith(…)`는 `null`을 넘긴 속성의 기존 값을 그대로 둡니다.
+- `contentPadding(CoreEdgeInsets)`과 `withStyle(CoreBasicStyle)`은 스타일을 겹친 새 `Basic`을 만듭니다.
+- Web은 `id`(HTML id) · `classes` · `css` · `attributes` · `eventHandlers` 같은 HTML 속성도 받습니다.
 
 <!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
 
@@ -166,90 +357,21 @@ class BasicChainExample extends StatelessComponent {
 
 <!-- STYLE_TABLE:END -->
 
-## 동작 스펙 (Behavior)
+<a id="관련-컴포넌트-related-components"></a>
 
-- 중앙 영역은 `title` → `subtitle` → `content` 순으로 쌓고, `leading` 과 `trailing` 은 바깥 행에 놓습니다. 없는 슬롯은 렌더하지 않으며 슬롯 사이 Gap도 해당 조합이 있을 때만 생깁니다.
-- `forceTextStyle: true` 는 각 슬롯에 기본 텍스트 스타일을 상속합니다. `false` 이면 타이포그래피 강제 적용을 끄고 자식 스타일을 사용합니다.
-- 자체 클릭 · 선택 · 비활성 상태는 없습니다. 액션은 `trailing` 등에 넣은 컨트롤이 소유합니다.
+## 관련 컴포넌트
 
-## 사용 가이드라인 (Usage Guidelines)
+<Cards columns="2">
+<Card demo="basic/related-listing" title="Listing">
 
-### ✅ Do
+여러 줄을 묶는 목록입니다.
 
-<Callout type="tip">
+</Card>
+<Card demo="basic/related-card" title="Card">
 
-**슬롯에는 스타일 없는 `Text`를 넣고 `forceTextStyle` 기본값에 맡기기**
+배경과 테두리가 있는 면입니다.
 
-```dart
-Basic(
-  title: const Text('사용자 프로필'),
-  subtitle: const Text('계정 설정을 관리해요'),
-)
-```
+</Card>
+</Cards>
 
-`forceTextStyle: true`(기본값)가 `DefaultTextStyle.merge`로 title/subtitle/content 슬롯에 CoUI 표준 타이포그래피 계층을 자동 적용합니다. 슬롯마다 개별 `TextStyle`을 손으로 맞출 필요가 없습니다.
-
-</Callout>
-
----
-
-### ❌ Don't
-
-<Callout type="warning">
-
-**`title` 슬롯에 heading 시맨틱을 기대하지 않기**
-
-```dart
-// ❌ title 이 스크린 리더의 heading 탐색에 잡힐 거라 기대
-Basic(
-  title: const Text('알림 설정'),
-  content: const Text('...'),
-)
-```
-
-`title` 슬롯은 타이포그래피만 제목처럼 보이게 렌더될 뿐 `Semantics(header: true)`/heading role 을 붙이지 않아 일반 텍스트로 읽힙니다. heading 시맨틱이 필요하면 `title` 에 넣는 위젯을 직접 `Semantics`(Flutter) / `role`(Web) 로 감싸세요.
-
-</Callout>
-
-## 접근성 (Accessibility)
-
-### 역할
-
-양쪽 플랫폼 모두 역할을 내보내지 않습니다. Flutter 는 `Column` / `Row` / `Align` / `Padding` 조합만 그리며 `Semantics` · `MergeSemantics` · `ExcludeSemantics` 를 쓰지 않고, Web 은 루트와 슬롯 래퍼가 모두 평범한 `<div>` 라 `role` / `aria-*` 가 붙지 않습니다. 다섯 슬롯을 하나로 묶는 노드가 없으므로 보조기술에는 **한 줄짜리 행이 아니라 나란히 놓인 다섯 개의 콘텐츠**로 보입니다.
-
-### 키보드
-
-없습니다. 양쪽 모두 키를 다루지 않습니다. Web 생성자는 `attributes` 와 `eventHandlers` 만 노출하므로, 키 핸들러가 필요하면 `eventHandlers` 맵으로 직접 넘겨야 합니다.
-
-### 포커스 관리
-
-없습니다. 포커스를 받지 않고 슬롯 사이 포커스 순서에도 관여하지 않습니다 — 각 슬롯에 넣은 위젯이 가져온 포커스 동작이 그대로 유지됩니다.
-
-### 스크린 리더
-
-슬롯은 트리 순서대로 읽힙니다: `leading` → `title` → `subtitle` → `content` → `trailing`. `title` 은 타이포그래피만 제목처럼 렌더될 뿐 heading 역할이나 `Semantics(header: true)` 를 갖지 않아 **일반 텍스트로 읽히며**, 제목 단위 탐색(heading navigation)으로는 잡히지 않습니다.
-
-### 알려진 제약
-
-- 그룹 이름도 역할도 없습니다. 리스트 아이템으로 쓰면서 "이 행 전체"를 하나로 읽히게 하려면 소비자가 직접 감싸야 합니다.
-- `title` 에 heading 시맨틱이 없습니다. 제목으로 노출해야 한다면 `title` 슬롯에 넣는 위젯 쪽에서 처리하세요.
-- `forceTextStyle` 은 타이포그래피만 바꿉니다 — 어느 값에서도 시맨틱은 달라지지 않습니다.
-- Web 은 `attributes` 로 `role` / `aria-label` 을 넣을 수 있지만 Flutter 생성자에는 대응 파라미터가 없어, Flutter 에서는 호출부가 `Semantics` 로 감싸야 합니다.
-
-모든 컴포넌트에 공통으로 적용되는 축은 [전역 접근성 축](/accessibility)에 있습니다.
-
-## 크로스 플랫폼 차이점 (Platform Differences)
-
-| 항목 | Flutter | Web |
-|------|---------|-----|
-| 클래스명 | `Basic` | `Basic` |
-| 겉모습 지정 | `basicStyle: CoreBasicStyle(...)` | `basicStyle: CoreBasicStyle(...)` |
-| 렌더링 | `Padding` + `IntrinsicWidth/Height` + `Row` + `Column` | `<div>` flex row + inner flex column |
-| 텍스트 스타일 | `DefaultTextStyle.merge` | Tailwind class (title 은 `text-label-xl` 에 굵기 600 등) |
-
-양쪽 모두 동일한 `CoreBasicAlignment` / `CoreBasicMainAxisAlignment` 값을 사용하며, 시각적 결과는 같도록 토큰(spacing/typography)을 공유합니다.
-
-## 관련 컴포넌트 (Related Components)
-
-- **[Card](/components/card)**: 배경/보더/그림자가 있는 컨테이너. 내부 header로 `Basic`을 재사용 가능
-- **[Gap](/components/gap)**: 슬롯 사이 간격 토큰
+슬롯 안에서 간격을 더 넣을 때는 [Gap](/components/gap)을 씁니다.

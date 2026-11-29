@@ -13,6 +13,7 @@ import 'autocomplete/autocomplete_web.dart' as autocomplete;
 import 'avatar/avatar_web.dart' as avatar;
 import 'badge/badge_web.dart' as badge;
 import 'banner/banner_web.dart' as banner;
+import 'basic/basic_web.dart' as basic;
 import 'bottom_action_bar/bottom_action_bar_web.dart' as bottom_action_bar;
 import 'breadcrumb/breadcrumb_web.dart' as breadcrumb;
 import 'button/button_web.dart' as button;
@@ -58,6 +59,7 @@ import 'form_field/form_field_web.dart' as form_field;
 import 'form_label/form_label_web.dart' as form_label;
 import 'formatted_input/formatted_input_web.dart' as formatted_input;
 import 'formatter/formatter_web.dart' as formatter;
+import 'frame/frame_web.dart' as frame;
 import 'gap/gap_web.dart' as gap;
 import 'hidden/hidden_web.dart' as hidden;
 import 'hover/hover_web.dart' as hover;
@@ -68,11 +70,14 @@ import 'indexed_switcher/indexed_switcher_web.dart' as indexed_switcher;
 import 'indicator/indicator_web.dart' as indicator;
 import 'input_otp/input_otp_web.dart' as input_otp;
 import 'item_picker/item_picker_web.dart' as item_picker;
+import 'join/join_web.dart' as join;
 import 'kbd/kbd_web.dart' as kbd;
 import 'label/label_web.dart' as label;
 import 'link/link_web.dart' as link;
+import 'listing/listing_web.dart' as listing;
 import 'loading/loading_web.dart' as loading;
 import 'loading_region/loading_region_web.dart' as loading_region;
+import 'mask/mask_web.dart' as mask;
 import 'menu/menu_web.dart' as menu;
 import 'menu_item/menu_item_web.dart' as menu_item;
 import 'menubar/menubar_web.dart' as menubar;
@@ -154,6 +159,7 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (avatar.propPreview case final builder?) 'avatar': builder,
   if (badge.propPreview case final builder?) 'badge': builder,
   if (banner.propPreview case final builder?) 'banner': builder,
+  if (basic.propPreview case final builder?) 'basic': builder,
   if (bottom_action_bar.propPreview case final builder?) 'bottom-action-bar': builder,
   if (breadcrumb.propPreview case final builder?) 'breadcrumb': builder,
   if (button.propPreview case final builder?) 'button': builder,
@@ -199,6 +205,7 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (form_label.propPreview case final builder?) 'form-label': builder,
   if (formatted_input.propPreview case final builder?) 'formatted-input': builder,
   if (formatter.propPreview case final builder?) 'formatter': builder,
+  if (frame.propPreview case final builder?) 'frame': builder,
   if (gap.propPreview case final builder?) 'gap': builder,
   if (hidden.propPreview case final builder?) 'hidden': builder,
   if (hover.propPreview case final builder?) 'hover': builder,
@@ -209,11 +216,14 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (indicator.propPreview case final builder?) 'indicator': builder,
   if (input_otp.propPreview case final builder?) 'input-otp': builder,
   if (item_picker.propPreview case final builder?) 'item-picker': builder,
+  if (join.propPreview case final builder?) 'join': builder,
   if (kbd.propPreview case final builder?) 'kbd': builder,
   if (label.propPreview case final builder?) 'label': builder,
   if (link.propPreview case final builder?) 'link': builder,
+  if (listing.propPreview case final builder?) 'listing': builder,
   if (loading.propPreview case final builder?) 'loading': builder,
   if (loading_region.propPreview case final builder?) 'loading-region': builder,
+  if (mask.propPreview case final builder?) 'mask': builder,
   if (menu.propPreview case final builder?) 'menu': builder,
   if (menu_item.propPreview case final builder?) 'menu-item': builder,
   if (menubar.propPreview case final builder?) 'menubar': builder,
@@ -296,6 +306,7 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...avatar.demos,
   ...badge.demos,
   ...banner.demos,
+  ...basic.demos,
   ...bottom_action_bar.demos,
   ...breadcrumb.demos,
   ...button.demos,
@@ -341,6 +352,7 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...form_label.demos,
   ...formatted_input.demos,
   ...formatter.demos,
+  ...frame.demos,
   ...gap.demos,
   ...hidden.demos,
   ...hover.demos,
@@ -351,11 +363,14 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...indicator.demos,
   ...input_otp.demos,
   ...item_picker.demos,
+  ...join.demos,
   ...kbd.demos,
   ...label.demos,
   ...link.demos,
+  ...listing.demos,
   ...loading.demos,
   ...loading_region.demos,
+  ...mask.demos,
   ...menu.demos,
   ...menu_item.demos,
   ...menubar.demos,

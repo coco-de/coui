@@ -12,6 +12,7 @@ import 'autocomplete/autocomplete_page.dart' as autocomplete;
 import 'avatar/avatar_page.dart' as avatar;
 import 'badge/badge_page.dart' as badge;
 import 'banner/banner_page.dart' as banner;
+import 'basic/basic_page.dart' as basic;
 import 'bottom_action_bar/bottom_action_bar_page.dart' as bottom_action_bar;
 import 'breadcrumb/breadcrumb_page.dart' as breadcrumb;
 import 'button/button_page.dart' as button;
@@ -57,6 +58,7 @@ import 'form_field/form_field_page.dart' as form_field;
 import 'form_label/form_label_page.dart' as form_label;
 import 'formatted_input/formatted_input_page.dart' as formatted_input;
 import 'formatter/formatter_page.dart' as formatter;
+import 'frame/frame_page.dart' as frame;
 import 'gap/gap_page.dart' as gap;
 import 'hidden/hidden_page.dart' as hidden;
 import 'hover/hover_page.dart' as hover;
@@ -67,11 +69,14 @@ import 'indexed_switcher/indexed_switcher_page.dart' as indexed_switcher;
 import 'indicator/indicator_page.dart' as indicator;
 import 'input_otp/input_otp_page.dart' as input_otp;
 import 'item_picker/item_picker_page.dart' as item_picker;
+import 'join/join_page.dart' as join;
 import 'kbd/kbd_page.dart' as kbd;
 import 'label/label_page.dart' as label;
 import 'link/link_page.dart' as link;
+import 'listing/listing_page.dart' as listing;
 import 'loading/loading_page.dart' as loading;
 import 'loading_region/loading_region_page.dart' as loading_region;
+import 'mask/mask_page.dart' as mask;
 import 'menu/menu_page.dart' as menu;
 import 'menu_item/menu_item_page.dart' as menu_item;
 import 'menubar/menubar_page.dart' as menubar;
@@ -153,6 +158,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (avatar.playground case final spec?) avatar.slug: spec,
   if (badge.playground case final spec?) badge.slug: spec,
   if (banner.playground case final spec?) banner.slug: spec,
+  if (basic.playground case final spec?) basic.slug: spec,
   if (bottom_action_bar.playground case final spec?) bottom_action_bar.slug: spec,
   if (breadcrumb.playground case final spec?) breadcrumb.slug: spec,
   if (button.playground case final spec?) button.slug: spec,
@@ -198,6 +204,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (form_label.playground case final spec?) form_label.slug: spec,
   if (formatted_input.playground case final spec?) formatted_input.slug: spec,
   if (formatter.playground case final spec?) formatter.slug: spec,
+  if (frame.playground case final spec?) frame.slug: spec,
   if (gap.playground case final spec?) gap.slug: spec,
   if (hidden.playground case final spec?) hidden.slug: spec,
   if (hover.playground case final spec?) hover.slug: spec,
@@ -208,11 +215,14 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (indicator.playground case final spec?) indicator.slug: spec,
   if (input_otp.playground case final spec?) input_otp.slug: spec,
   if (item_picker.playground case final spec?) item_picker.slug: spec,
+  if (join.playground case final spec?) join.slug: spec,
   if (kbd.playground case final spec?) kbd.slug: spec,
   if (label.playground case final spec?) label.slug: spec,
   if (link.playground case final spec?) link.slug: spec,
+  if (listing.playground case final spec?) listing.slug: spec,
   if (loading.playground case final spec?) loading.slug: spec,
   if (loading_region.playground case final spec?) loading_region.slug: spec,
+  if (mask.playground case final spec?) mask.slug: spec,
   if (menu.playground case final spec?) menu.slug: spec,
   if (menu_item.playground case final spec?) menu_item.slug: spec,
   if (menubar.playground case final spec?) menubar.slug: spec,
@@ -295,6 +305,7 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (avatar.sizeSpec case final spec?) avatar.slug: spec,
   if (badge.sizeSpec case final spec?) badge.slug: spec,
   if (banner.sizeSpec case final spec?) banner.slug: spec,
+  if (basic.sizeSpec case final spec?) basic.slug: spec,
   if (bottom_action_bar.sizeSpec case final spec?) bottom_action_bar.slug: spec,
   if (breadcrumb.sizeSpec case final spec?) breadcrumb.slug: spec,
   if (button.sizeSpec case final spec?) button.slug: spec,
@@ -340,6 +351,7 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (form_label.sizeSpec case final spec?) form_label.slug: spec,
   if (formatted_input.sizeSpec case final spec?) formatted_input.slug: spec,
   if (formatter.sizeSpec case final spec?) formatter.slug: spec,
+  if (frame.sizeSpec case final spec?) frame.slug: spec,
   if (gap.sizeSpec case final spec?) gap.slug: spec,
   if (hidden.sizeSpec case final spec?) hidden.slug: spec,
   if (hover.sizeSpec case final spec?) hover.slug: spec,
@@ -350,11 +362,14 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (indicator.sizeSpec case final spec?) indicator.slug: spec,
   if (input_otp.sizeSpec case final spec?) input_otp.slug: spec,
   if (item_picker.sizeSpec case final spec?) item_picker.slug: spec,
+  if (join.sizeSpec case final spec?) join.slug: spec,
   if (kbd.sizeSpec case final spec?) kbd.slug: spec,
   if (label.sizeSpec case final spec?) label.slug: spec,
   if (link.sizeSpec case final spec?) link.slug: spec,
+  if (listing.sizeSpec case final spec?) listing.slug: spec,
   if (loading.sizeSpec case final spec?) loading.slug: spec,
   if (loading_region.sizeSpec case final spec?) loading_region.slug: spec,
+  if (mask.sizeSpec case final spec?) mask.slug: spec,
   if (menu.sizeSpec case final spec?) menu.slug: spec,
   if (menu_item.sizeSpec case final spec?) menu_item.slug: spec,
   if (menubar.sizeSpec case final spec?) menubar.slug: spec,
