@@ -499,7 +499,7 @@ Web은 안쪽 `<div>`의 여백을 CSS 길이로 적습니다. 간격 단계와 
 | `eventHandlers` | `Map<String, List<UiEventHandler>>?` | `null` | 그 밖의 DOM 이벤트 |
 | `onClick` · `onMouseEnter` · `onMouseLeave` | `UiMouseEventHandler?` | `null` | 마우스 이벤트 |
 | `onKeyDown` · `onKeyUp` | `UiKeyboardEventHandler?` | `null` | 키보드 이벤트 |
-| `onInput` · `onChange` | `UiInputEventHandler?` | `null` | 입력 이벤트 |
+| `onInput` · `onChange` | `UiInputEventHandler?` | `null` | 인자는 받지만 지금 코드에서는 불리지 않습니다. `input` · `change` 이벤트는 `eventHandlers`로 받습니다 |
 
 ### 그 밖의 멤버
 

@@ -48,9 +48,9 @@ Stacks(
 겹침의 기준이 되는 상자입니다. `Position`의 좌표는 이 상자의 가장자리에서 잽니다. 색 · 선 · 여백은 스스로 그리지 않습니다.
 
 </AnatomyItem>
-<AnatomyItem select="[data-docs-part=fill]" side="right" name="Position.fill">
+<AnatomyItem select="[data-docs-part=fill]" side="right" name="fill">
 
-네 가장자리와의 거리가 0인 층입니다. 첫 번째로 적어 맨 아래에 깔립니다. 그림의 면과 선은 이 층의 자식이 그린 것입니다.
+`Position.fill`입니다. 네 가장자리와의 거리가 0인 층입니다. 첫 번째로 적어 맨 아래에 깔립니다. 그림의 면과 선은 이 층의 자식이 그린 것입니다.
 
 </AnatomyItem>
 <AnatomyItem select="[data-docs-part=aligned]" side="top" name="좌표 없는 자식">
