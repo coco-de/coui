@@ -1,154 +1,143 @@
 ---
 title: PageHeader
-description: 페이지 머리 — 보조 설명 · 제목 · 설명 문장과 끝의 행동들
+description: 페이지 맨 위의 머리입니다. 보조 설명, 제목, 설명 문장과 끝의 행동을 놓고, 폭이 좁으면 행동이 제목 아래로 내려갑니다.
 category: layout
 platforms: [flutter, web]
 related: [panel-header, app-bar, button, scaffold]
 tags: [header, layout, heading]
+template: v2
+source: layout/page_header
 ---
 
 # PageHeader
 
-`PageHeader` 는 페이지 맨 위의 머리입니다. 짧은 보조 설명(eyebrow) 아래 페이지
-제목을, 그 아래 한 문장 설명을 쌓고, 행동(`Button` 들)을 제목과 같은 줄 끝에 둡니다.
-폭이 좁아지면 행동이 제목 아래로 내려가고, 그래도 좁으면 행동끼리 줄을 바꿉니다 —
-머리는 어떤 폭에서도 넘치지 않습니다. 설명은 머리 폭에 맞춰 줄을 바꿉니다.
+<a id="live-preview"></a>
+<a id="기본-사용법-basic-usage"></a>
 
-## Live Preview
+## 플레이그라운드
 
-<LivePreview component="page-header" variants="default" />
+보조 설명, 설명, 행동 수를 바꾸고 부모를 좁혀 보세요. "좁은 부모 폭"은 부모의 폭만 줄이므로 코드에는 나오지 않습니다.
 
-## 구조 (Anatomy)
+<Playground component="page-header" />
 
-세 줄입니다 — 보조 설명, 제목 줄, 설명. 제목 줄에는 제목과 행동 묶음이 함께 놓이고,
-제목이 행동이 남긴 폭을 모두 차지합니다. 설명은 제목 줄 아래에서 머리 폭 전체를 씁니다.
+<a id="구조-anatomy"></a>
 
-| 부분 | 역할 | 슬롯 |
-|------|------|------|
-| `eyebrow` | 제목 위의 짧은 보조 설명 — 섹션 이름이나 상위 경로 | `eyebrow` |
-| `title` | 페이지 제목 — `headingLevel` 단계의 머리글 | `title` |
-| `description` | 제목 아래 한 문장 | `description` |
-| `actions` | 줄 끝의 행동들 — 보통 `Button` | `actions` |
+## 구조
 
-Figma: [`❖ PageHeader`](https://www.figma.com/design/9FgsLhiWz0aLsVqcoI6nYJ/CoUI---Cocode-Design-System-v1.0)
+부분 이름은 위젯 슬롯 이름과 같고, Figma [`❖ PageHeader`](https://www.figma.com/design/9FgsLhiWz0aLsVqcoI6nYJ/CoUI---Cocode-Design-System-v1.0)와 맞춥니다. 슬롯에 넣은 `Text`는 글자 스타일을 적지 않아도 아래의 기본 글자와 색으로 그려지고, 역할이나 색을 직접 붙이면 그 값이 우선합니다.
 
-## 사용 시기 (When to Use)
+<Anatomy demo="page-header/anatomy">
+<AnatomyItem select="[data-docs-part=eyebrow]" side="right" name="eyebrow">
 
-**이 컴포넌트를 사용하세요:**
-- 설정 · 목록 · 대시보드 같은 페이지 본문 맨 위에 제목과 그 페이지의 행동을 둘 때
-- 제목 위에 섹션 이름을, 아래에 한 문장 설명을 함께 보여 줄 때
+제목 위의 짧은 보조 설명. 섹션 이름이나 상위 경로에 씁니다. 기본 글자는 `labelXl`(15 · 500) · `onSurfaceVariant`입니다.
 
-**대신 다른 컴포넌트를 사용하세요:**
-- **[PanelHeader](/components/panel-header)**: 페이지 안의 패널 · 카드 하나의 머리 — 제목과
-  끝의 작은 행동 하나
-- **[AppBar](/components/app-bar)**: 화면 위에 고정되는 앱 바 — 뒤로 가기 · 메뉴 같은 탐색과
-  전역 행동
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=title]" side="left" name="title">
 
-## 기본 사용법 (Basic Usage)
+페이지 제목. `headingLevel` 단계의 머리글입니다. 기본 글자는 `headlineMedium`(700) · `onSurface`이고, 크기는 기본 설정에서 화면 폭 1024 이상이면 28, 768 이상이면 24, 그보다 좁으면 20입니다([화면 폭에 따른 단계](/guides/typography#화면-폭에-따른-단계)).
 
-<Tabs groupId="platform">
-  <TabItem label="Flutter" value="flutter">
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=actions]" side="right" name="actions">
 
-```dart
+제목 줄 끝의 행동 묶음. 보통 `Button`을 놓습니다. 번호는 마지막 행동에 붙였습니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=description]" side="right" name="description">
+
+제목 줄 아래의 설명 문장. 머리 폭 전체를 쓰고 그 폭에서 줄을 바꿉니다. 기본 글자는 `bodyMedium` · `onSurfaceVariant`입니다.
+
+</AnatomyItem>
+</Anatomy>
+
+<a id="사용-시기-when-to-use"></a>
+<a id="사용-가이드라인-usage-guidelines"></a>
+<a id="do"></a>
+<a id="dont"></a>
+
+## 사용 가이드
+
+설정, 목록, 대시보드 같은 페이지 본문 맨 위에 제목과 그 페이지의 행동을 둘 때 씁니다.
+
+### 다른 컴포넌트가 더 맞는 경우
+
+| 이런 경우에는 | 대신 쓸 것 |
+| --- | --- |
+| 페이지 안의 패널이나 카드 하나의 머리 | [PanelHeader](/components/panel-header) |
+| 화면 위에 고정하는 막대에 뒤로 가기나 메뉴를 둘 때 | [AppBar](/components/app-bar) |
+
+### 주 행동은 끝에 놓기
+
+행동은 적은 순서대로 읽기 시작 쪽부터 놓이고 Tab 순서도 같습니다. 주 행동(기본 버튼)을 마지막에 두면, 나란히 놓일 때는 줄 끝에, 아래로 내려갔을 때는 마지막에 옵니다.
+
+<Split>
+
+<Code language="dart" title="이렇게 하세요">
 PageHeader(
-  eyebrow: const Text('워크스페이스'),
-  title: const Text('설정'),
-  description: const Text('멤버, 결제, 연동을 관리해요.'),
+  title: Text('설정'),
   actions: [
     Button(
-      variant: .secondary,
-      onPressed: () {},
-      child: const Text('취소'),
+      variant: CoreButtonVariant.secondary,
+      onPressed: cancel,
+      child: Text('취소'),
     ),
-    Button(onPressed: () {}, child: const Text('변경 사항 저장')),
+    Button(onPressed: save, child: Text('저장')),
   ],
 )
-```
+</Code>
 
-  </TabItem>
-  <TabItem label="Web" value="web">
+<Code language="dart" title="이렇게 하지 마세요">
+// 패널의 머리에 PageHeader를 쓰면 페이지 제목 단계(1)가 하나 더 생기고,
+// 큰 제목 글자가 패널보다 앞섭니다. 패널에는 PanelHeader를 씁니다.
+Card(header: PageHeader(title: Text('최근 파일')))
+</Code>
 
-```dart
-PageHeader(
-  eyebrow: const Text('워크스페이스'),
-  title: const Text('설정'),
-  description: const Text('멤버, 결제, 연동을 관리해요.'),
-  actions: [
-    Button(
-      variant: .secondary,
-      onPressed: () {},
-      child: const Text('취소'),
-    ),
-    Button(onPressed: () {}, child: const Text('변경 사항 저장')),
-  ],
-)
-```
+</Split>
 
-  </TabItem>
-</Tabs>
+<a id="동작-스펙-behavior"></a>
+<a id="인터랙션"></a>
+<a id="상태-전환"></a>
+<a id="애니메이션"></a>
 
-슬롯에 넘긴 `Text` 는 머리가 정한 역할 · 색으로 그려집니다 — 보조 설명 · 제목 · 설명의
-글자 스타일을 따로 적지 않습니다. 폭은 부모가 정합니다 — 머리는 받은 폭을 채웁니다.
+## 배치
 
-## Props / Parameters
+<Preview demo="page-header/wrap" />
 
-`W` 는 Flutter의 Widget / Web의 Jaspr Component입니다.
+- 보조 설명, 제목 줄, 설명을 위에서 아래로 쌓고, 그 사이는 `textSpacing`(4)입니다.
+- 제목 줄에 자리가 있으면 행동 묶음은 제 폭을 차지하고, 제목이 남은 폭을 차지합니다. 둘은 세로 가운데를 맞춥니다.
+- 제목에 남는 폭이 `minTextWidth`(160)보다 좁아지면 행동 묶음이 제목 아래로 내려가 읽기 시작 쪽에 붙습니다. 위아래 간격은 `textActionsSpacing`(16)입니다.
+- 한 줄 전체로도 행동이 다 들어가지 않으면 행동끼리 줄을 바꿉니다. 간격은 `actionSpacing`(8)입니다.
+- 오른쪽에서 왼쪽으로 읽는 로케일에서는 좌우가 바뀝니다.
+- Flutter에서 폭이 정해지지 않은 자리에 두면 제목을 글자 폭으로 잽니다. 제목이 160보다 짧으면 행동이 아래로 내려가니, 폭이 정해진 곳에 놓으세요.
 
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `eyebrow` | `W?` | `null` | 제목 위의 짧은 보조 설명. 없으면 그 줄을 그리지 않습니다 |
-| `title` | `W` | 필수 | 페이지 제목. `headingLevel` 단계의 머리글로 읽힙니다 |
-| `description` | `W?` | `null` | 제목 아래 한 문장. 없으면 그 줄을 그리지 않습니다 |
-| `actions` | `List<W>` | `const []` | 줄 끝의 행동들. 비어 있으면 행동 묶음을 그리지 않습니다 |
-| `headingLevel` | `int` | `CorePageHeaderContract.defaultHeadingLevel`(1) | 제목의 머리글 단계 1–6. 페이지 제목은 보통 1 입니다 |
-| `pageHeaderStyle` | `CorePageHeaderStyle?` | `null` | 겉모습을 바꾸는 값 묶음 (아래 표 참고) |
+머리에는 바깥 여백이 없습니다. 아래 내용과의 간격은 감싸는 쪽에서 정합니다.
 
-<!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
+<a id="스타일-시스템-style-system"></a>
+<a id="pageheaderstyle"></a>
 
-### `CorePageHeaderStyle` 필드
+## 테마와 스타일
 
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| `eyebrowTextStyle` | `CoreTextStyle?` | Text style the eyebrow slot's content inherits, laid over [defaultEyebrowTextStyle]. |
-| `titleTextStyle` | `CoreTextStyle?` | Text style the title slot's content inherits, laid over [defaultTitleTextStyle]. |
-| `descriptionTextStyle` | `CoreTextStyle?` | Text style the description slot's content inherits, laid over [defaultDescriptionTextStyle]. |
-| `textSpacing` | `double?` | Space between the lines of the text block — eyebrow, title and description, whichever are present. `null` → [defaultTextSpacing]. |
-| `textActionsSpacing` | `double?` | Space between the title and the actions — across the title's line while they share it, and down once the actions have moved under the title. `null` → [defaultTextActionsSpacing]. |
-| `actionSpacing` | `double?` | Space between two actions, and between two lines of them when they wrap. `null` → [defaultActionSpacing]. |
-| `minTextWidth` | `double?` | The narrowest the title may get beside the actions on its line. Below it the actions move under the title. `null` → [defaultMinTextWidth]. |
+겉모습은 `pageHeaderStyle`(`CorePageHeaderStyle`) 하나로 정합니다.
 
-<!-- STYLE_TABLE:END -->
-
-## 스타일 시스템 (Style System)
-
-### `pageHeaderStyle`
-
-- **종류 · 내용 · 동작**: 위젯 파라미터로 직접 (`headingLevel`)
-- **겉모습 (색 · 크기 · 간격)**: `CorePageHeaderStyle` 한 곳으로 (세 줄의 글자 스타일, 줄 사이 ·
-  글과 행동 사이 · 행동 사이 간격, 글 묶음의 최소 폭)
-
-| 부분 | 역할 | 색 |
-|------|------|----|
-| `eyebrow` | `labelXl` (15 · Medium) | `onSurfaceVariant` |
-| `title` | `headlineMedium` (28 · Bold) | `onSurface` |
-| `description` | `bodyMedium` (14) | `onSurfaceVariant` |
-
-간격은 줄 사이(`textSpacing`) 4, 제목과 행동 사이(`textActionsSpacing`) 16, 행동
-사이(`actionSpacing`) 8 입니다. 세 간격은 간격 사다리 위의 값이라 밀도(`CoreDensity`)가 한
-칸 옮깁니다. 제목의 최소 폭(`minTextWidth`) 160 은 간격이 아니라 폭이라 밀도에
-움직이지 않습니다.
+| 값 | 기본값 | 밀도(`CoreDensity`) |
+| --- | --- | --- |
+| 줄 사이 | 4 | 움직이지 않습니다. 4 이하의 간격은 어느 밀도에서나 그대로입니다. |
+| 제목과 행동 사이 | 16 | 따라 움직입니다. |
+| 행동 사이 | 8 | 따라 움직입니다. |
+| 제목의 최소 폭 | 160 | 움직이지 않습니다. |
 
 <a id="resolve-chain"></a>
 
-#### 값이 정해지는 순서
+### 값이 정해지는 순서
+
+뒤로 갈수록 우선합니다. 글자 스타일은 적은 항목만 덮어쓰고, 나머지는 앞 단계의 값을 씁니다.
 
 ```text
-CorePageHeaderStyle.defaultX            // 기본값
-  → CorePageHeaderTheme.style           // 프로젝트 공통
-  → widget.pageHeaderStyle              // 인스턴스별
+디자인 시스템 기본값
+  → CorePageHeaderTheme.style        // 앱 전체
+  → pageHeaderStyle                  // 머리 하나
 ```
 
-#### 사용 예
+### 테마 적용
 
 ```dart
 CoreComponentTheme(
@@ -160,11 +149,14 @@ CoreComponentTheme(
 )
 ```
 
-#### 빠른 오버라이드 (Chain)
+<a id="빠른-오버라이드-chain"></a>
+<a id="사용-예"></a>
 
-이미 만든 `PageHeader` 인스턴스에 스타일을 빠르게 덧붙이고 싶다면 `withStyle`
-체인을 쓸 수 있습니다. 생성자의 style 슬롯 인자와 동일하게 동작하지만,
-이미 구성된 위젯 위에서 바로 이어 쓸 수 있습니다.
+### 빠른 덮어쓰기
+
+만든 `PageHeader`에 `withStyle(CorePageHeaderStyle(…))`을 이어 붙입니다. 넘긴 필드만 바뀌고, 겹치면 뒤에 붙인 값이 이깁니다.
+
+<Preview component="page-header" example="chain" />
 
 <!-- CHAIN_SNIPPET:BEGIN — auto-generated by `dart run tool/generate_chain_artifacts.dart` (write mode). Do not hand-edit between these markers; edit the chain example sources (`*_chain_example.dart` / `*_code.dart`) and regenerate. -->
 <Tabs groupId="platform">
@@ -217,157 +209,104 @@ class PageHeaderChainExample extends StatelessComponent {
 </Tabs>
 <!-- CHAIN_SNIPPET:END -->
 
-## 동작 스펙 (Behavior)
+<a id="접근성-accessibility"></a>
 
-### 배치
-
-- **세 줄**: 보조 설명, 제목 줄, 설명이 `textSpacing` 간격으로 쌓입니다. 설명은 제목 줄 아래에서
-  머리 폭 전체를 쓰고 그 폭에 맞춰 줄을 바꿉니다
-- **제목과 나란히**: 제목 줄에서 행동 묶음이 자기 폭(가장 넓을 때의 폭)을 차지하고, 제목이 남은
-  폭을 모두 차지합니다. 둘은 **세로 가운데가 맞습니다** — 설명을 켜도 행동은 제목 옆에 있습니다
-- **행동이 아래로**: 제목이 받을 폭이 `minTextWidth`(160)보다 좁아지면 행동 묶음이 제목
-  아래로 내려가 시작 쪽에 붙습니다. 제목과의 간격은 나란할 때와 같은 `textActionsSpacing`
-  입니다. 설명은 그 아래에 놓입니다
-- **행동끼리 줄 바꿈**: 한 줄 전체로도 행동이 다 들어가지 않으면 행동끼리 줄을 바꿉니다
-  (`actionSpacing` 이 가로 · 세로 간격). 머리는 넘치지 않습니다
-- **방향**: 오른쪽에서 왼쪽으로 쓰는 로케일에서 두 배치가 함께 뒤집힙니다
-- **폭이 정해지지 않은 자리**: 가로 스크롤 안처럼 폭이 정해지지 않은 자리에서는 두 플랫폼 모두
-  제목을 내용 폭으로 잽니다 — 제목이 `minTextWidth` 보다 짧으면 행동이 아래로 내려갑니다. 머리는
-  폭이 정해진 자리(페이지 열 · 패널)에 놓습니다
-
-### 인터랙션
-
-- 머리 자체는 입력을 받지 않습니다 — 행동의 동작은 각 행동(`Button` 등)이 가집니다
-
-### 상태 전환
-
-- 상태가 없습니다. 같은 슬롯과 같은 폭이면 같은 배치입니다
-
-### 애니메이션
-
-- 없습니다. 폭이 바뀌어 행동이 내려가거나 올라올 때도 즉시 바뀝니다
-
-## 사용 가이드라인 (Usage Guidelines)
-
-### Do
-
-<Callout type="tip">
-
-**주 행동을 끝에 둔다**
-
-```dart
-PageHeader(
-  title: const Text('설정'),
-  actions: [
-    Button(variant: .secondary, onPressed: cancel, child: const Text('취소')),
-    Button(onPressed: save, child: const Text('변경 사항 저장')),
-  ],
-)
-```
-
-이유: 행동은 시작에서 끝 순서로 놓이고 탭 순서도 같습니다. 주 행동(`primary`)을 끝에 두면
-나란할 때는 줄 끝에, 내려갔을 때는 마지막에 놓여 어느 배치에서도 같은 자리로 읽힙니다.
-
-</Callout>
-
-### Don't
-
-<Callout type="warning">
-
-**패널 머리에 PageHeader 를 쓰지 않는다**
-
-```dart
-// ❌ 페이지 안에 또 하나의 h1 이 생기고, 28 크기 제목이 패널을 누른다
-Card(header: PageHeader(title: const Text('최근 파일')))
-
-// ✅ 패널 머리는 PanelHeader — 제목 18 · h2
-Card(header: PanelHeader(title: const Text('최근 파일')))
-```
-
-이유: 한 페이지에 머리글 1단계는 하나입니다. 패널은 그 아래 단계입니다.
-
-</Callout>
-
-## 접근성 (Accessibility)
+## 접근성
 
 ### 역할
 
-- **Flutter**: 제목을 `Semantics(headingLevel:)` 로 감쌉니다 — 웹에서는 `aria-level`, Android
-  에서는 `isHeading` 으로 나갑니다. `header: true` 는 쓰지 않습니다 — 이 킷에서 `header:` 는
-  페이지 배너 랜드마크의 몫이라, 머리글마다 켜면 머리글이 배너로도 읽힙니다
-- **Web**: 제목이 `<h1>`…`<h6>` 요소(`headingLevel`)입니다. 브라우저 기본 여백은 지웁니다
+| 부분 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 제목 | `Semantics(headingLevel:)`로 머리글임을 알립니다. 단계 번호는 Flutter Web에서 `<h1>`–`<h6>` 요소로 전해지고, Android(API 28 이상)에는 머리글이라는 것만 전해집니다. | `headingLevel`에 맞는 `<h1>`–`<h6>` 요소(기본 `<h1>`)입니다. 브라우저의 기본 여백은 지웁니다. |
+| 보조 설명 · 설명 · 머리 전체 | 따로 역할이 없습니다. | 역할 없는 `<div>`입니다. |
 
 ### 키보드
 
-| 키 | Flutter | Web |
-|----|---------|-----|
-| `Tab` | 행동들 사이를 시작 → 끝 순서로 | 행동들 사이를 시작 → 끝 순서로 |
-
-머리 자체는 포커스를 받지 않습니다.
+머리 자체는 포커스를 받지 않습니다. `Tab`은 행동을 읽기 시작 쪽부터 차례로 지납니다.
 
 ### 스크린 리더
 
-보조 설명 → 제목(머리글) → 행동 → 설명 순서로 읽힙니다 — 행동이 제목과 같은 줄에 있어
-제목 바로 뒤에 옵니다. 제목만 머리글이고, 보조 설명과
-설명은 일반 텍스트입니다. 상태 통보(live region)는 없습니다.
+보조 설명, 제목, 행동, 설명 순서로 읽힙니다. 행동이 제목 줄에 있어 설명보다 먼저 옵니다. 따로 알리는 것은 없습니다.
 
 ### 포커스 관리
 
-- **진입 · 이탈 · 트랩**: 없음 — 머리는 오버레이가 아닙니다
+머리는 포커스를 옮기거나 가두지 않습니다.
 
 ### 알려진 제약
 
-- 머리글 단계는 호출자가 고릅니다. 페이지의 단계 구조(1 → 2 → 3)를 지키는 것은 호출자의
-  몫입니다
+| 플랫폼 | 내용 |
+| --- | --- |
+| 공통 | 머리글 단계는 직접 정합니다. 페이지의 제목 단계(1 → 2 → 3)를 지키는 것은 쓰는 쪽의 몫입니다. |
+| Flutter | 목록 항목 안처럼 놓는 자리에 따라, 제목과 하나뿐인 행동이 한 항목으로 읽힐 수 있습니다. |
+| Flutter | 줄을 바꾸기 전에 행동의 폭을 먼저 잽니다. `LayoutBuilder`를 쓰는 위젯처럼 크기를 미리 알려 주지 못하는 위젯은 `actions`에 넣지 마세요. 배치가 깨지고, 디버그 빌드에서는 오류가 납니다. |
 
-> 전역 축(동작 줄이기 · 고대비 · 색 강제 모드 · 시맨틱 역할 · 최소 터치 타겟)은
-> [접근성](/accessibility) 페이지가 한 곳에서 다룹니다.
+> 동작 줄이기 · 고대비 · 색 강제 모드 · 최소 터치 영역처럼 모든 컴포넌트에 걸리는 내용은 [접근성](/accessibility) 페이지가 다룹니다.
 
-## 크로스 플랫폼 차이점 (Platform Differences)
+<a id="크로스-플랫폼-차이점-platform-differences"></a>
 
-| 항목 | Flutter | Web |
-|------|---------|-----|
-| 클래스명 | `PageHeader` | `PageHeader` |
-| 배치 | 렌더 오브젝트(`HeaderWrapLayout`)가 행동 묶음의 폭을 재고, 글 묶음에 남는 폭이 `minTextWidth` 보다 좁으면 행동을 아래로 내립니다 | `flex-wrap` 줄 — 글 묶음의 `flex-basis` 가 `minTextWidth`, 하나의 `gap` 이 가로 · 세로 간격입니다 |
-| 행동 줄 바꿈 | `Wrap(spacing, runSpacing)` | `flex-wrap` + `gap` |
-| 머리글 | `Semantics(headingLevel:)` | `<h1>`…`<h6>` |
-| 최소 폭의 단위 | 논리 px × 레이아웃 배율 | `rem` — 브라우저 글자 배율을 따릅니다 |
-| 크기 질의 | `IntrinsicWidth` · `IntrinsicHeight` · `Table` 안에서도 답합니다 | 해당 없음 — 브라우저 배치 |
-| Web 전용 HTML 표면 | — | `attributes` · `classes` · `css` · `eventHandlers` · `id` 통과 |
+## 플랫폼 차이
 
-위 차이 밖에는 없습니다 — 이름 · 순서 · 기본값을 두 위젯 생성자에서 대조했습니다.
+| 항목 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 행동이 없을 때의 폭 | 부모가 폭을 정해 주지 않으면 가장 긴 줄만큼입니다. 가운데 맞춤 `Column`에서는 가운데에 놓이므로, 폭을 채우려면 `crossAxisAlignment: .stretch`처럼 폭을 정합니다. | 부모의 폭을 채웁니다. |
+| 단계에 없는 간격과 밀도 | `textSpacing` · `textActionsSpacing` · `actionSpacing`에 4보다 큰 값을 직접 주면, `CoreSpace` 단계가 아니어도 밀도를 따라 움직일 수 있습니다. | `CoreSpace` 단계의 값만 움직이고, 그 밖의 숫자는 그대로입니다. |
+| `minTextWidth`의 단위 | 논리 픽셀에 앱의 배율을 곱합니다. | `rem`이라 브라우저의 글자 크기를 따릅니다. |
+| 내용 크기에 맞추는 부모 | `IntrinsicWidth` · `IntrinsicHeight` · `Table` 안에도 놓을 수 있습니다. | 해당 없음 |
+| 웹 전용 속성 | — | `id` · `classes` · `css` · `attributes` · `eventHandlers` |
 
-## 관련 컴포넌트 (Related Components)
+<a id="props-parameters"></a>
 
-- **[PanelHeader](/components/panel-header)**: 페이지 안 패널의 머리 — 같은 배치 규칙
-- **[Button](/components/button)**: `actions` 에 놓는 행동
-- **[AppBar](/components/app-bar)**: 화면 위의 고정 바
-- **[Scaffold](/components/scaffold)**: 머리가 놓이는 화면 구조
+## API
 
-### 조합 예제
+`W`는 Flutter에서는 `Widget`, Jaspr Web에서는 `Component`입니다.
 
-```dart
-Column(
-  crossAxisAlignment: .stretch,
-  spacing: CoreSpace.space24,
-  children: [
-    PageHeader(
-      eyebrow: const Text('워크스페이스'),
-      title: const Text('설정'),
-      actions: [Button(onPressed: save, child: const Text('변경 사항 저장'))],
-    ),
-    Card(
-      header: PanelHeader(
-        title: const Text('멤버'),
-        action: Button(
-          variant: .ghost,
-          size: .sm,
-          onPressed: invite,
-          child: const Text('초대'),
-        ),
-      ),
-      body: const Text('멤버 3명'),
-    ),
-  ],
-)
-```
+### 생성자
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `eyebrow` | `W?` | `null` | 제목 위의 보조 설명 |
+| `title` | `W` | 필수 | 페이지 제목 |
+| `description` | `W?` | `null` | 제목 아래의 설명 |
+| `actions` | `List<W>` | `const []` | 제목 줄 끝의 행동. 비우면 행동 묶음을 그리지 않습니다. |
+| `headingLevel` | `int` | `1` | 제목의 머리글 단계. 1–6이 아니면 디버그 빌드에서 assert가 실패합니다. |
+| `pageHeaderStyle` | `CorePageHeaderStyle?` | `null` | 겉모습 |
+
+### 그 밖의 멤버
+
+- `withStyle(CorePageHeaderStyle patch)` — `pageHeaderStyle`에 `patch`를 합친 사본을 돌려줍니다.
+- `copyWith(…)` — 바꾼 값으로 사본을 만듭니다.
+- Web은 `id`(HTML id) · `classes` · `css` · `attributes` · `eventHandlers` 같은 HTML 속성도 받습니다.
+
+<!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
+
+### `CorePageHeaderStyle` 필드
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `eyebrowTextStyle` | `CoreTextStyle?` | Text style the eyebrow slot's content inherits, laid over [defaultEyebrowTextStyle]. |
+| `titleTextStyle` | `CoreTextStyle?` | Text style the title slot's content inherits, laid over [defaultTitleTextStyle]. |
+| `descriptionTextStyle` | `CoreTextStyle?` | Text style the description slot's content inherits, laid over [defaultDescriptionTextStyle]. |
+| `textSpacing` | `double?` | Space between the lines of the text block — eyebrow, title and description, whichever are present. `null` → [defaultTextSpacing]. |
+| `textActionsSpacing` | `double?` | Space between the title and the actions — across the title's line while they share it, and down once the actions have moved under the title. `null` → [defaultTextActionsSpacing]. |
+| `actionSpacing` | `double?` | Space between two actions, and between two lines of them when they wrap. `null` → [defaultActionSpacing]. |
+| `minTextWidth` | `double?` | The narrowest the title may get beside the actions on its line. Below it the actions move under the title. `null` → [defaultMinTextWidth]. |
+
+<!-- STYLE_TABLE:END -->
+
+<a id="관련-컴포넌트-related-components"></a>
+<a id="조합-예제"></a>
+
+## 관련 컴포넌트
+
+<Cards columns="2">
+<Card demo="page-header/related-panel-header" title="PanelHeader">
+
+페이지 안 패널의 머리입니다. 같은 방식으로 줄을 바꿉니다.
+
+</Card>
+<Card demo="page-header/related-button" title="Button">
+
+`actions`에 놓는 행동입니다.
+
+</Card>
+</Cards>

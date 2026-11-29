@@ -7,11 +7,13 @@ import 'package:coui_flutter/coui_flutter.dart' show Widget;
 import '../previews/props/flutter_prop_previews.dart';
 import 'accordion/accordion_flutter.dart' as accordion;
 import 'alert/alert_flutter.dart' as alert;
+import 'app_bar/app_bar_flutter.dart' as app_bar;
 import 'aspect_ratio_box/aspect_ratio_box_flutter.dart' as aspect_ratio_box;
 import 'autocomplete/autocomplete_flutter.dart' as autocomplete;
 import 'avatar/avatar_flutter.dart' as avatar;
 import 'badge/badge_flutter.dart' as badge;
 import 'banner/banner_flutter.dart' as banner;
+import 'bottom_action_bar/bottom_action_bar_flutter.dart' as bottom_action_bar;
 import 'breadcrumb/breadcrumb_flutter.dart' as breadcrumb;
 import 'button/button_flutter.dart' as button;
 import 'calendar/calendar_flutter.dart' as calendar;
@@ -41,6 +43,7 @@ import 'diff/diff_flutter.dart' as diff;
 import 'disclosure/disclosure_flutter.dart' as disclosure;
 import 'disclosure_badge/disclosure_badge_flutter.dart' as disclosure_badge;
 import 'divider/divider_flutter.dart' as divider;
+import 'dock/dock_flutter.dart' as dock;
 import 'dot_indicator/dot_indicator_flutter.dart' as dot_indicator;
 import 'drawer/drawer_flutter.dart' as drawer;
 import 'dropdown_menu/dropdown_menu_flutter.dart' as dropdown_menu;
@@ -88,7 +91,9 @@ import 'number_ticker/number_ticker_flutter.dart' as number_ticker;
 import 'object_input/object_input_flutter.dart' as object_input;
 import 'option_item/option_item_flutter.dart' as option_item;
 import 'option_list/option_list_flutter.dart' as option_list;
+import 'page_header/page_header_flutter.dart' as page_header;
 import 'pagination/pagination_flutter.dart' as pagination;
+import 'panel_header/panel_header_flutter.dart' as panel_header;
 import 'phone_input/phone_input_flutter.dart' as phone_input;
 import 'popover/popover_flutter.dart' as popover;
 import 'popup/popup_flutter.dart' as popup;
@@ -143,11 +148,13 @@ import 'window/window_flutter.dart' as window;
 final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
   if (accordion.propPreview case final builder?) 'accordion': builder,
   if (alert.propPreview case final builder?) 'alert': builder,
+  if (app_bar.propPreview case final builder?) 'app-bar': builder,
   if (aspect_ratio_box.propPreview case final builder?) 'aspect-ratio-box': builder,
   if (autocomplete.propPreview case final builder?) 'autocomplete': builder,
   if (avatar.propPreview case final builder?) 'avatar': builder,
   if (badge.propPreview case final builder?) 'badge': builder,
   if (banner.propPreview case final builder?) 'banner': builder,
+  if (bottom_action_bar.propPreview case final builder?) 'bottom-action-bar': builder,
   if (breadcrumb.propPreview case final builder?) 'breadcrumb': builder,
   if (button.propPreview case final builder?) 'button': builder,
   if (calendar.propPreview case final builder?) 'calendar': builder,
@@ -177,6 +184,7 @@ final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
   if (disclosure.propPreview case final builder?) 'disclosure': builder,
   if (disclosure_badge.propPreview case final builder?) 'disclosure-badge': builder,
   if (divider.propPreview case final builder?) 'divider': builder,
+  if (dock.propPreview case final builder?) 'dock': builder,
   if (dot_indicator.propPreview case final builder?) 'dot-indicator': builder,
   if (drawer.propPreview case final builder?) 'drawer': builder,
   if (dropdown_menu.propPreview case final builder?) 'dropdown-menu': builder,
@@ -224,7 +232,9 @@ final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
   if (object_input.propPreview case final builder?) 'object-input': builder,
   if (option_item.propPreview case final builder?) 'option-item': builder,
   if (option_list.propPreview case final builder?) 'option-list': builder,
+  if (page_header.propPreview case final builder?) 'page-header': builder,
   if (pagination.propPreview case final builder?) 'pagination': builder,
+  if (panel_header.propPreview case final builder?) 'panel-header': builder,
   if (phone_input.propPreview case final builder?) 'phone-input': builder,
   if (popover.propPreview case final builder?) 'popover': builder,
   if (popup.propPreview case final builder?) 'popup': builder,
@@ -280,11 +290,13 @@ final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
 final Map<String, Widget Function()> kFlutterDocDemos = {
   ...accordion.demos,
   ...alert.demos,
+  ...app_bar.demos,
   ...aspect_ratio_box.demos,
   ...autocomplete.demos,
   ...avatar.demos,
   ...badge.demos,
   ...banner.demos,
+  ...bottom_action_bar.demos,
   ...breadcrumb.demos,
   ...button.demos,
   ...calendar.demos,
@@ -314,6 +326,7 @@ final Map<String, Widget Function()> kFlutterDocDemos = {
   ...disclosure.demos,
   ...disclosure_badge.demos,
   ...divider.demos,
+  ...dock.demos,
   ...dot_indicator.demos,
   ...drawer.demos,
   ...dropdown_menu.demos,
@@ -361,7 +374,9 @@ final Map<String, Widget Function()> kFlutterDocDemos = {
   ...object_input.demos,
   ...option_item.demos,
   ...option_list.demos,
+  ...page_header.demos,
   ...pagination.demos,
+  ...panel_header.demos,
   ...phone_input.demos,
   ...popover.demos,
   ...popup.demos,
