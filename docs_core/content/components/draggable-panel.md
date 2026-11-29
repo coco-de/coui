@@ -1,82 +1,125 @@
 ---
 title: DraggablePanel
-description: 화면 위에 떠 있는, 드래그로 옮기고 가장자리에 도킹되는 플로팅 패널 (Apple PencilKit 팔레트 스타일)
+description: 본문 위에 끌어서 옮기는 핸들을 띄우고, 누르면 패널을 펼치는 컴포넌트입니다.
 category: layout
 platforms: [flutter, web]
 related: [window-panel, dialog, drawer, fab]
 tags: [draggable, floating, palette, dock, overlay]
+template: v2
+source: layout/draggable_panel
 ---
 
 # DraggablePanel
 
-화면 전체를 덮는 `child` 위에 **드래그 가능한 핸들**을 띄우고, 핸들을 놓으면
-가장 가까운 화면 가장자리에 **스냅 도킹**되는 플로팅 패널입니다. 핸들을 탭하면
-호출자가 넘긴 `panel` 콘텐츠가 펼쳐집니다 — Apple PencilKit 의 떠 있는 도구
-팔레트와 같은 동작이며, 하나의 팔레트로 여러 캔버스(예: 도서 뷰어 + 노트)를
-제어하는 용도에 적합합니다.
+<a id="live-preview"></a>
+<a id="기본-사용법"></a>
 
-CoUI 는 **도메인과 무관한 범용 틀** 만 제공합니다 — 펜/색/두께 같은 도메인
-콘텐츠는 `panel` 슬롯에 호출자가 채웁니다.
+## 플레이그라운드
 
-## Live Preview
+핸들을 누르면 패널이 열리고, 끌면 가까운 좌우 가장자리에 붙습니다. 도킹 방식과 바깥을 눌러 닫기를 바꿔 보세요.
 
-<LivePreview component="draggable-panel" variants="default,outside" />
+<Playground component="draggable-panel" />
 
-## 사용 시기 (When to Use)
+<a id="동작-스펙"></a>
+<a id="동작-스펙-behavior"></a>
 
-**이 컴포넌트를 사용하세요:**
-- 화면 어디서나 접근 가능해야 하는 떠 있는 도구 팔레트 / 액션 패널
-- 사용자가 위치를 옮기고 가장자리에 붙여 두고 싶은 보조 컨트롤
-- 본문(스크롤/줌되는 캔버스 등) 위에 항상 떠 있어야 하는 패널
+## 상태
 
-**대신 다른 컴포넌트를 사용하세요:**
-- 트리거에 고정 앵커된 패널이면 **[Popover](/components/popover)**, 액션 메뉴이면 **[DropdownMenu](/components/dropdown-menu)**
-- 모달 또는 가장자리 sheet가 필요하면 **[Dialog](/components/dialog)** / **[Drawer](/components/drawer)**
-- 패널 없이 떠 있는 액션 버튼이면 **[Fab](/components/fab)**
-- 타이틀 바·창 컨트롤이 필요하면 **[WindowPanel](/components/window-panel)**
+| 상태 | 설명 |
+| --- | --- |
+| 닫힘 | 핸들만 보입니다. |
+| 열림 | 핸들 옆에 `panel`을 펼칩니다. `closeOnTapOutside`가 `true`이면 컴포넌트 상자 안에서 패널 밖을 눌러 닫습니다([누름을 다루는 방식은 플랫폼마다 다릅니다](#플랫폼-차이)). 컴포넌트 상자 밖을 눌러서는 닫히지 않습니다. |
+| 끄는 중 | 18 이상 끌면 끌기로 봅니다. 핸들은 컴포넌트 상자 안에서 움직이며, `outside`는 좌우로 핸들의 절반까지 상자 밖으로 나갈 수 있습니다. 끌기로 끝난 누름은 패널을 여닫지 않습니다. `closeOnTapOutside`가 `true`인 Jaspr Web의 열린 핸들은 [예외](#알려진-제약)입니다. |
+| 놓음 | 가까운 왼쪽 · 오른쪽 가장자리에 붙고 `onPositionChanged(x, y)`를 부릅니다. `inside`는 `dockOffset`만큼 안쪽이고, 닫힌 `outside`는 가장자리에 절반을 걸칩니다. 끌기를 취소해도 원래 자리로 돌아가지 않고 같은 방식으로 붙습니다. |
 
-## 기본 사용법
+### 도킹 방식
 
-<Tabs groupId="platform">
-<TabItem value="flutter" label="Flutter">
+`dockType`은 닫혀 있을 때의 자리를 정합니다. `inside`(기본)는 가장자리에서 `dockOffset` 안쪽에 두고, `outside`는 핸들의 절반을 가장자리 밖에 걸칩니다. 밖으로 나간 절반은 컴포넌트 상자에서 잘려 보이지 않으며, 페이지를 넓히지 않습니다. `outside`에서도 열면 핸들이 안쪽 자리로 돌아오고, 닫으면 다시 밖으로 나갑니다. 컨트롤러와 `onPositionChanged`가 알리는 x는 안쪽 자리입니다.
+
+<Preview demo="draggable-panel/outside" />
+
+<a id="사용-시기-when-to-use"></a>
+<a id="사용-가이드라인-usage-guidelines"></a>
+<a id="do"></a>
+<a id="dont"></a>
+
+## 사용 가이드
+
+캔버스나 문서처럼 넓은 본문 위에, 자리를 옮겨 둘 수 있는 도구 모음을 띄울 때 씁니다. 도구의 내용은 `panel`에 직접 넣습니다. Jaspr Web에서 패널 안의 도구를 누르게 하려면 `closeOnTapOutside: false`가 필요합니다([알려진 제약](#알려진-제약)).
+
+### 다른 컴포넌트가 더 맞는 경우
+
+| 이런 경우에는 | 대신 쓸 것 |
+| --- | --- |
+| 트리거에 붙어 열리는 패널 | [Popover](/components/popover) |
+| 명령 목록 | [DropdownMenu](/components/dropdown-menu) |
+| 확인이 끝나야 다음으로 가는 창 | [Dialog](/components/dialog) · [Drawer](/components/drawer) |
+| 옮기지 않는 떠 있는 행동 버튼 | [Fab](/components/fab) |
+| 제목 줄과 창 버튼이 있는 창 | [WindowPanel](/components/window-panel) |
+
+### 컨트롤러는 한 번만 만들기
+
+컨트롤러를 `build` 안에서 만들면 다시 그릴 때마다 새 컨트롤러가 들어와, 핸들이 왼쪽 위로 옮겨 갈 수 있습니다. `State`에 두세요.
+
+<Split>
+
+<Code language="dart" title="이렇게 하세요">
+// State의 필드
+final controller = CoreDraggablePanelController();
+</Code>
+
+<Code language="dart" title="이렇게 하지 마세요">
+// build 안에서 만듭니다.
+DraggablePanel(
+  controller: CoreDraggablePanelController(),
+  panel: tools,
+  child: canvas,
+)
+</Code>
+
+</Split>
+
+### 키보드로 여닫는 버튼 두기
+
+핸들은 키보드로 여닫을 수 없습니다. 키보드 사용자에게 패널이 필요하면 컨트롤러를 바꾸는 버튼을 따로 두세요. Jaspr Web은 컨트롤러가 바뀐 것을 스스로 다시 그리지 않으니, `DraggablePanel`을 만든 쪽에서 `setState`도 함께 부릅니다. `onOpenChanged`는 이 방법으로 바꿀 때는 부르지 않습니다.
 
 ```dart
-final controller = CoreDraggablePanelController(initiallyOpen: true);
-
-DraggablePanel(
-  controller: controller,
-  panel: const Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [Text('펜'), Text('지우개'), Text('색상')],
-  ),
-  child: const Center(child: Text('캔버스')),
+Button(
+  onPressed: () => setState(controller.toggle),
+  child: Text('도구 패널 여닫기'),
 )
 ```
 
-</TabItem>
-<TabItem value="web" label="Web">
+## 배치
 
-```dart
-final controller = CoreDraggablePanelController(initiallyOpen: true);
+- 폭과 높이가 정해진 부모가 필요합니다. 높이가 정해지지 않은 곳에서는 Flutter는 레이아웃 오류가 납니다. Jaspr Web은 컴포넌트 상자의 높이가 0이 되어 본문 · 핸들 · 패널이 제자리에 놓이지 않습니다. `outside`는 상자 밖을 잘라 내므로 아무것도 보이지 않습니다.
+- 위치는 화면 전체가 아니라 컴포넌트 상자를 기준으로 합니다.
+- 처음에는 핸들이 오른쪽 가장자리, 높이의 1/4 자리에 놓입니다.
+- 패널은 핸들이 붙은 반대쪽으로 열리고, 위아래 중 공간이 더 넓은 쪽으로 펼칩니다. 내용이 길면 패널 안에서 스크롤합니다. Jaspr Web은 `closeOnTapOutside: false`일 때에만 패널 안을 스크롤할 수 있습니다.
+- 상자 크기가 바뀌어도 핸들의 좌표는 다시 맞추지 않습니다. 왼쪽에 붙은 핸들은 가로 위치가 그대로입니다. 오른쪽에 붙은 핸들은 상자가 넓어지면 가장자리에서 떨어지고, 좁아지면 상자 밖으로 벗어날 수 있습니다. 다만 닫힌 `outside` 핸들은 좁아져도 새 오른쪽 가장자리에 걸쳐 보이고, 열면 이전 좌표로 갑니다. 높이가 줄면 아래쪽에 둔 핸들이 벗어날 수 있습니다.
 
-DraggablePanel(
-  controller: controller,
-  panel: div([
-    const Text('펜').bodyMedium,
-    const Text('지우개').bodyMedium,
-    const Text('색상').bodyMedium,
-  ], classes: 'flex flex-col gap-${CoreSpace.scale.space8}'),
-  child: div([const Text('캔버스').bodyMedium],
-      classes: 'flex items-center justify-center w-full h-full'),
-)
+<a id="스타일-시스템"></a>
+<a id="스타일-시스템-style-system"></a>
+
+## 테마와 스타일
+
+겉모습(색, 크기, 간격, 전환 시간)은 `draggablePanelStyle`(`CoreDraggablePanelStyle`) 하나로 바꿉니다. 기본 핸들은 48 × 48에 메뉴 아이콘이고, 패널 폭은 240입니다. `handleForegroundColor`는 직접 넣은 `handle` 안에서 색을 따로 정하지 않은 아이콘에 적용됩니다. 아래 필드 표의 설명과 달리 기본 메뉴 아이콘의 색은 바꾸지 않으며, 기본 아이콘의 색은 `handleIconStyle`의 `color`로 바꿉니다.
+
+<a id="resolve-chain"></a>
+
+### 값이 정해지는 순서
+
+```text
+기본값
+  → CoreDraggablePanelTheme.style   // 테마
+  → widget.draggablePanelStyle      // 인스턴스 (체인도 여기에 쌓입니다)
 ```
 
-</TabItem>
-</Tabs>
+<a id="빠른-오버라이드-chain"></a>
 
-### 빠른 오버라이드 (Chain)
+### 빠른 덮어쓰기
 
-이미 만든 `DraggablePanel` 인스턴스에 스타일을 빠르게 덧붙이고 싶다면 `withStyle` 체인을 쓸 수 있습니다. 생성자의 style 슬롯 인자와 동일하게 동작하지만, 이미 구성된 위젯 위에서 바로 이어 쓸 수 있습니다.
+`withStyle(…)`은 이미 만든 `DraggablePanel`에 스타일을 겹칩니다.
 
 <!-- CHAIN_SNIPPET:BEGIN — auto-generated by `dart run tool/generate_chain_artifacts.dart` (write mode). Do not hand-edit between these markers; edit the chain example sources (`*_chain_example.dart` / `*_code.dart`) and regenerate. -->
 <Tabs groupId="platform">
@@ -214,39 +257,90 @@ class _DraggablePanelChainExampleState extends State<DraggablePanelChainExample>
 </Tabs>
 <!-- CHAIN_SNIPPET:END -->
 
-## Props / Parameters
+<a id="접근성-accessibility"></a>
 
-`W` 는 Flutter의 `Widget`, Web의 Jaspr `Component` 입니다. `W?` 는 선택 슬롯입니다.
+## 접근성
 
-| 속성 | 타입 | 기본값 | 설명 |
-|---|---|---|---|
-| `child` | `W?` | `null` | 패널이 떠 있는 본문 (보통 화면 전체) |
-| `panel` | `W?` | `null` | 핸들을 열었을 때 펼쳐지는 패널 콘텐츠 |
-| `handle` | `W?` | `null` | 커스텀 핸들 콘텐츠 (null 이면 기본 드래그 글리프) |
-| `dockType` | `CoreDraggablePanelDockType` | `.inside` | 가장자리 도킹 방식 — `.inside` 는 `dockOffset` 만큼 안쪽, `.outside` 는 닫혀 있는 동안 핸들 절반이 가장자리 밖에 걸쳐 있다가 탭하면 안으로 돌아옴 |
-| `enabled` | `bool` | `true` | 드래그 가능 여부 |
-| `closeOnTapOutside` | `bool` | `true` | 열린 패널 바깥 탭 시 닫힘 |
-| `dockOffset` | `double` | `CoreSpace.space8` | 도킹 시 가장자리와의 간격 (logical px) |
-| `controller` | `CoreDraggablePanelController?` | `null` | 위치/열림 상태 프로그래매틱 제어 |
-| `onPositionChanged` | `void Function(double x, double y)?` | `null` | 핸들 위치 확정 시 콜백 (영속화용) |
-| `onOpenChanged` | `CoreValueChanged<bool>?` | `null` | 패널 열림 상태 변경 콜백 |
-| `draggablePanelStyle` | `CoreDraggablePanelStyle?` | `null` | 이 인스턴스의 겉모습을 한 곳에서 바꾸는 값 묶음 |
+### 역할
 
-<a id="스타일-시스템"></a>
-## 스타일 시스템 (Style System)
+`DraggablePanel`은 상자와 패널에 역할이나 이름을 붙이지 않습니다. Flutter의 핸들에는 끌 수 있다는 역할이나 안내가 없고, 누를 수 있으며 포커스를 받는 항목이 됩니다. Jaspr Web의 핸들은 `role="application"`입니다. 기본 핸들은 두 플랫폼 모두 이름이 없고, 패널이 열렸는지도 알리지 않습니다.
 
-겉모습(색 · 크기 · 간격)은 전부 `draggablePanelStyle` (`CoreDraggablePanelStyle`)
-하나로 바꿉니다. 겉모습을 정하는 낱개 파라미터는 따로 두지 않습니다.
+### 키보드
 
-<a id="resolve-chain"></a>
+| 키 | 동작 |
+| --- | --- |
+| <kbd>Space</kbd> · <kbd>Enter</kbd> | 핸들 끌기를 시작하고, 끄는 중이면 놓습니다. 패널은 여닫지 않습니다. |
+| 화살표 키 | 끄는 중에 핸들을 옮깁니다. |
+| <kbd>Escape</kbd> | 끄는 중이면 끌기를 끝냅니다. 원래 자리로 되돌리지 않고, 옮긴 높이에서 가까운 좌우 가장자리에 붙인 뒤 `onPositionChanged`를 부릅니다. 열린 패널은 닫지 않습니다. |
 
-### 값이 정해지는 순서
+### 스크린 리더
 
-```text
-CoreDraggablePanelStyle.defaultX
-  → CoreDraggablePanelTheme.style          // 프로젝트 공통
-  → widget.draggablePanelStyle             // 인스턴스별
-```
+핸들 끌기를 시작할 때, 놓을 때, 취소할 때는 로케일에 맞는 짧은 안내(한국어는 "집었어요." · "놓았어요." · "취소했어요.")를 보냅니다. Flutter는 플랫폼이 안내를 지원할 때만 보냅니다. 핸들이 옮겨 간 자리와 패널이 열리고 닫힌 것은 알리지 않습니다. Jaspr Web에서는 화면 위치와 관계없이 본문, 패널, 핸들 순서로 읽히고 <kbd>Tab</kbd>도 같은 순서입니다.
+
+### 포커스 관리
+
+패널을 열 때 포커스를 옮기지 않고, 가두지 않으며, 닫을 때 되돌리지 않습니다. 열린 패널 뒤의 본문도 <kbd>Tab</kbd>으로 갈 수 있습니다.
+
+### 알려진 제약
+
+| 플랫폼 | 내용 |
+| --- | --- |
+| 공통 | 키보드로는 패널을 열거나 닫을 수 없습니다. |
+| 공통 | 핸들에 이름을 줄 속성이 없고, 포커스를 받아도 핸들 둘레에 표시가 보이지 않습니다. |
+| 공통 | 컨트롤러의 `initialX` · `initialY`는 첫 화면에서 기본 자리로 바뀝니다. 저장한 위치를 생성자로 되돌릴 수 없습니다. |
+| 공통 | 상자 크기가 바뀌어도 핸들의 좌표를 다시 맞추지 않아, 상자가 줄면 핸들이나 열 때의 자리가 밖으로 벗어날 수 있습니다. |
+| 공통 | `handleForegroundColor`는 기본 메뉴 아이콘의 색을 바꾸지 않습니다. |
+| Jaspr Web | `closeOnTapOutside`가 `true`(기본)이면, 열려 있는 동안 패널 안이나 핸들을 눌러도 바깥을 누른 것처럼 닫힙니다. 패널 안의 버튼을 누르거나 휠로 스크롤할 수 없고, 열린 핸들은 끌 수 없습니다. 패널 안에서 조작해야 하면 `closeOnTapOutside: false`로 두세요. |
+| Jaspr Web | 컨트롤러를 바깥에서 바꾸면 화면이 바로 바뀌지 않습니다. 감싼 쪽에서 `setState`를 불러야 합니다. |
+
+> 동작 줄이기 · 고대비 · 색 강제 모드 · 최소 터치 영역처럼 모든 컴포넌트에 걸리는 내용은 [접근성](/accessibility) 페이지가 다룹니다.
+
+<a id="크로스-플랫폼-차이점-platform-differences"></a>
+
+## 플랫폼 차이
+
+| 항목 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 컨트롤러를 바깥에서 바꿈 | 바로 다시 그림 | 다시 그려질 때까지 그대로 |
+| 높이가 정해지지 않은 부모 | 레이아웃 오류 | 상자 높이 0 |
+| 바깥을 눌러 닫기 | 눌렀다 떼면 닫고, 그 누름은 본문의 버튼을 누르지 않습니다. 끌기와 스크롤은 뒤의 본문에 전해지며 패널은 열린 채입니다. | 누르는 순간 닫으므로 끌기를 시작해도 닫히며, 그 누름은 본문에 전해지지 않습니다. 패널 안이나 핸들을 눌러도 닫힙니다([알려진 제약](#알려진-제약)). |
+| 처음 화면(서버에서 그릴 때) | 해당 없음 | 크기를 재기 전에는 오른쪽 가장자리에 둠 |
+| 웹 전용 속성 | — | `id` · `classes` · `css` · `attributes` · `eventHandlers` · `onClick` · `onInput` · `onChange` · `onKeyDown` · `onKeyUp` · `onMouseEnter` · `onMouseLeave` |
+
+<a id="props"></a>
+<a id="props-parameters"></a>
+
+## API
+
+`W`는 Flutter에서는 `Widget`, Jaspr Web에서는 `Component`입니다.
+
+### 생성자
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `child` | `W?` | `null` | 핸들 아래의 본문 |
+| `panel` | `W?` | `null` | 열었을 때 보이는 내용 |
+| `handle` | `W?` | `null` | 핸들 안의 내용. 비우면 메뉴 아이콘 |
+| `dockType` | `CoreDraggablePanelDockType` | `inside` | `inside` · `outside` |
+| `enabled` | `bool` | `true` | `false`면 핸들과 패널 없이 `child`만 그립니다. |
+| `closeOnTapOutside` | `bool` | `true` | 컴포넌트 상자 안에서 패널 밖을 누르면 닫기. Jaspr Web의 동작은 [알려진 제약](#알려진-제약)을 보세요. |
+| `dockOffset` | `double` | `8` | 가장자리와의 간격. 핸들과 패널 사이의 간격, 끌 때의 위아래 여백도 이 값입니다. |
+| `controller` | `CoreDraggablePanelController?` | `null` | 위치와 열림 상태 |
+| `draggablePanelStyle` | `CoreDraggablePanelStyle?` | `null` | 겉모습 값 묶음 |
+
+`onPositionChanged(double x, double y)`는 핸들을 놓은 뒤에, `onOpenChanged(bool open)`는 핸들이나 바깥을 눌러 여닫을 때 부릅니다.
+
+### 컨트롤러
+
+- `CoreDraggablePanelController(initialX: 0, initialY: 0, initiallyOpen: false)`
+- `open` · `x` · `y`를 읽고 쓸 수 있습니다. `toggle()`은 열림을 바꾸고, `setPosition(x, y)`는 위치를 옮깁니다.
+- `value`로 지금 상태(`CoreDraggablePanelState`)를 읽고, `update(…)`로 위치와 열림을 한 번에 바꿉니다.
+- `addListener(…)` · `removeListener(…)` · `dispose()`
+
+### 그 밖의 멤버
+
+- `copyWith(…)`는 `null`을 넘긴 속성의 기존 값을 그대로 둡니다.
+- `withStyle(CoreDraggablePanelStyle)`은 스타일을 겹친 새 `DraggablePanel`을 만듭니다.
 
 <!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
 
@@ -272,145 +366,16 @@ CoreDraggablePanelStyle.defaultX
 
 <!-- STYLE_TABLE:END -->
 
-<a id="동작-스펙"></a>
-## 동작 스펙 (Behavior)
-
-- **드래그**: 양쪽 모두 `DragScope` / `DragItem` 의 공유 Core 런타임으로 핸들을 옮깁니다. 활성화 거리 기본값은 `CoreDraggablePanelContract.defaultDragActivationDistance`(18 논리 px)입니다. 실제 드래그가 된 누름은 패널 토글로 다시 처리하지 않습니다.
-- **스냅 도킹**: 놓으면 가장 가까운 좌/우 가장자리에 `dockOffset` 간격으로
-  스냅됩니다 (`animationDuration` 으로 애니메이션).
-- **탭으로 열기/닫기**: 드래그 없이 탭하면 패널이 토글됩니다.
-- **도킹 방식 (`dockType`)**:
-  - `.inside` (기본) — 핸들이 가장자리에서 `dockOffset` 만큼 안쪽에 머뭅니다.
-  - `.outside` — 패널이 닫혀 있는 동안 핸들이 가장자리 밖으로 걸쳐
-    `CoreDraggablePanelDockType.outsideVisibleFraction`(절반)만 보입니다.
-    탭하면(또는 `controller.open = true`) 핸들이 `dockOffset` 안쪽 자리로
-    돌아오며 패널이 열리고, 닫히면 다시 밖으로 미끄러져 나갑니다. 가장자리
-    밖으로 나간 부분은 잘려 페이지를 넓히지 않습니다.
-  - 두 방식 모두 컨트롤러와 `onPositionChanged` 가 보고하는 x 는 안쪽 도킹
-    자리(탭하면 돌아오는 자리)입니다 — 영속화한 값을 그대로 되돌려 넣으면
-    같은 방식으로 다시 그려집니다.
-- **방향 자동 선택**: 패널은 핸들이 도킹된 반대쪽(공간이 있는 쪽)으로 펼쳐집니다.
-- 좌표는 화면 전체가 아닌 컴포넌트 부모 박스 기준이며, 드래그 종료·취소 후 스냅한 위치로 `onPositionChanged(x, y)` 를 호출합니다. 드래그 중에는 위치 트랜지션을 끕니다.
-- `enabled: false` 는 패널·핸들을 렌더하지 않고 `child` 본문만 남깁니다. 패널을 보이되 드래그만 막는 플래그가 아닙니다.
-
-## 사용 가이드라인 (Usage Guidelines)
-
-### ✅ Do
-
-<Callout type="tip">
-
-**키보드 사용자를 위한 별도 토글 컨트롤을 함께 제공**
-
-```dart
-Button(
-  onPressed: () => controller.toggle(),
-  child: const Text('도구 패널 열기/닫기'),
-)
-```
-
-핸들은 포인터로만 토글되고 `Escape`도 열린 패널을 닫지 않습니다. 키보드·스위치 사용자에게 패널이 필요하다면 여닫는 별도 컨트롤을 함께 제공해야 합니다.
-
-</Callout>
-
----
-
-### ❌ Don't
-
-<Callout type="warning">
-
-**확인이 꼭 필요한 흐름을 패널에 넣지 않기**
-
-```dart
-// ❌ 포커스 트랩·복원·배경 inert 가 전혀 없는 패널에
-// 삭제 확인 같은 모달 흐름을 넣음
-DraggablePanel(
-  panel: ConfirmDeleteForm(onConfirm: deleteAccount),
-  child: canvas,
-)
-```
-
-열린 패널 뒤의 `child` 서브트리가 그대로 탭으로 도달되고, 닫을 때 포커스 복원도 없습니다. 모달이 필요하면 `Dialog` 또는 `Drawer`를 사용하세요.
-
-</Callout>
-
-## 접근성 (Accessibility)
-
-<Callout type="warning">
-
-**현재 이 컴포넌트는 키보드만으로 열거나 닫을 수 없습니다.** 아래 제약을 읽고,
-필요한 부분은 소비자 코드에서 직접 보완해야 합니다.
-
-</Callout>
-
-### 역할
-
-`DraggablePanel` 자신은 **아무 역할도 내보내지 않습니다.** 루트·콘텐츠·스크림·패널은 모두 호출자 `attributes` 만 실린 평범한 `<div>`(Web) / `Position` + `DecoratedBox`(Flutter) 입니다. 패널에는 `dialog` 도 `region` 도 붙지 않고 이름도 없습니다.
-
-역할이 붙는 곳은 핸들에 합성된 `DragItem` 하나뿐입니다.
-
-- **Web**: `role="application"` + `aria-grabbed` + `aria-disabled`
-- **Flutter**: `Semantics(enabled:)` 노드
-
-`DragItem` 은 `label` / `hint` 파라미터를 받지만 **`DraggablePanel` 이 이를 넘기지 않고, 대신 지정할 파라미터도 노출하지 않습니다.** 그래서 핸들은 양 플랫폼 모두 **이름이 없습니다.**
-
-패널의 열림/닫힘 상태는 어디에도 노출되지 않습니다 — `aria-expanded` 도, Flutter 의 expanded 플래그도 없습니다. 핸들과 패널을 잇는 `aria-controls` / `aria-haspopup` 도 없습니다.
-
-### 키보드
-
-처리되는 키는 `DragItem` 의 드래그 키뿐이며, **모두 핸들의 이동을 제어할 뿐 패널을 열고 닫지 않습니다.**
-
-| 키 | 동작 |
-|----|------|
-| `Space` / `Enter` | 키보드 드래그 시작. 드래그 중이면 그 자리에 놓기(드롭) |
-| `Escape` | **진행 중인 드래그만** 취소 — 열린 패널은 닫히지 않습니다 |
-| `←` `→` `↑` `↓` | 드래그 중 `DragItem` 의 `keyboardDragStep` 만큼 핸들 이동 |
-
-패널 토글은 포인터 전용입니다 — Flutter 는 `GestureDetector(onTap:)`, Web 은 핸들의 `click` 핸들러입니다. Web 핸들은 `<button>` 이 아니라 `role="application"` 인 `<div>` 이고 `DragItem` 이 `Enter`/`Space` 에 `preventDefault()` 를 호출하므로 합성 클릭도 발생하지 않습니다. 결과적으로 **양 플랫폼 모두 키보드로 패널을 토글할 수 없습니다.**
-
-### 포커스 관리
-
-포커스를 받는 것은 핸들뿐입니다 — Web 은 활성화 시 `tabindex="0"`(비활성 시 `-1`), Flutter 는 `DragItem` 의 `Focus` 노드입니다. **핸들에는 포커스 링이 없습니다** — `draggable_panel_style` 에 포커스 표시 자체가 정의되어 있지 않아, 키보드 사용자는 핸들에 포커스가 있는지 시각적으로 알 수 없습니다.
-
-패널 콘텐츠의 포커스는 전혀 관리되지 않습니다.
-
-- 패널이 열려도 **autofocus 없음**
-- **포커스 트랩 없음**
-- 닫을 때 **포커스 복원 없음**
-- 배경이 `inert` / `ExcludeFocus` / `BlockSemantics` 로 가려지지 않아, **열린 패널 뒤의 `child` 서브트리가 그대로 탭으로 도달됩니다**
-
-### 스크린 리더
-
-핸들은 Web 에서 이름 없는 "application" 영역(grabbed / disabled 상태 포함)으로, Flutter 에서는 이름 없는 활성 노드로 안내됩니다. 패널이 열려도 **아무 안내가 발생하지 않으며**, 열림/닫힘 상태도, 핸들과 패널의 연결도 읽히지 않습니다 — 패널 콘텐츠가 읽기 순서에 그냥 나타날 뿐입니다.
-
-닫기용 스크림은 포인터 핸들러만 달린 빈 `div` 라 보조 기술에는 보이지 않습니다. 드래그나 화살표 키로 핸들 위치가 바뀌어도 안내되지 않습니다.
-
-### 알려진 제약
-
-소비자가 직접 보완해야 하는 항목입니다.
-
-- **키보드 토글 경로가 없습니다.** 키보드·스위치 사용자에게 패널이 필요하다면 열고 닫는 별도 컨트롤(예: `Button`)을 함께 제공하고, 그 컨트롤에 `aria-expanded` 상당 정보를 직접 부여하세요.
-- **`Escape` 로 패널이 닫히지 않습니다.** 필요하면 소비자 코드에서 키 핸들러를 직접 붙여야 합니다.
-- **핸들에 접근 가능한 이름이 없고, 이름을 넘길 파라미터도 없습니다.** Web 은 루트 요소로 그대로 넘어가는 `attributes` 로 우회할 수 있지만 핸들 자체를 직접 라벨링할 수는 없습니다.
-- **핸들에 포커스 표시가 없습니다.**
-- 열림/닫힘 상태와 핸들↔패널 연결이 노출되지 않습니다.
-- 포커스 트랩·복원·배경 inert 가 없습니다. 패널을 모달로 다뤄야 한다면 이 컴포넌트가 아니라 `Dialog` / `Drawer` 를 검토하세요.
-- `onOpenChanged` 는 포인터 토글에서만 발생합니다.
-
-전역으로 적용되는 항목(감소된 모션·고대비·강제 색상·최소 터치 타겟 등)은 [전역 접근성 축](/accessibility)을 참고하세요.
-
-## 크로스 플랫폼 차이점 (Platform Differences)
-
-위치 값은 부모 박스의 논리 px 기준이고 Web 출력은 rem으로 변환합니다. 공유 drag 런타임과 렌더·측정 메커니즘은 별개입니다.
-
-| 항목 | Flutter | Web |
-|------|---------|-----|
-| 가용 박스 | LayoutBuilder constraints | 루트 DOM ResizeObserver |
-| 드래그 입력 | DragItem gesture | DragItem document pointer 스트림 |
-| 위치 전환 | AnimatedPositioned | CSS 위치 transition |
-| SSR 초기 위치 | 해당 없음 | 첫 클라이언트 측정 전 CSS 오른쪽 도킹 |
+<a id="관련-컴포넌트-related-components"></a>
 
 ## 관련 컴포넌트
 
-- `WindowPanel` — 타이틀 바 + 컨트롤이 있는 창 외형 패널
-- `Fab` — 고정 위치 플로팅 액션 버튼 (드래그 없음)
-- `Popover` — 트리거에 앵커된 팝업
+<Cards columns="2">
+<Card demo="draggable-panel/related-fab" title="Fab">
+
+한 자리에 떠 있는 행동 버튼입니다.
+
+</Card>
+</Cards>
+
+창 모양의 패널은 [WindowPanel](/components/window-panel), 트리거에 붙는 패널은 [Popover](/components/popover)를 보세요.

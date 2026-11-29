@@ -1,180 +1,170 @@
 ---
 title: MediaQuery
-description: 반응형 브레이크포인트 기반 조건부 표시/숨김 컴포넌트
+description: 놓인 자리의 폭이 정한 범위 안이면 child를, 밖이면 대체 콘텐츠를 보여 주는 MediaQueryVisibility입니다.
 category: layout
 platforms: [flutter, web]
-related: [scrollable-client]
+related: [breakpoint, stage-container]
 tags: [responsive, breakpoint, visibility]
+template: v2
+source: layout/media_query
 ---
 
 # MediaQuery
 
-`MediaQueryVisibility`는 **감싸는 박스의 너비**에 따라 `child`를 보이거나 `alternateChild`로 대체합니다. 임의 px(`minWidth`/`maxWidth`)과 Tailwind-표준 breakpoint(`minBreakpoint`/`maxBreakpoint`) 양쪽을 지원합니다.
+<a id="live-preview"></a>
+<a id="기본-사용법"></a>
 
-재는 축이 viewport 가 아니라 **컨테이너**라는 점이 중요합니다 — Flutter 는 `LayoutBuilder` 의 부모 제약을 읽고(제약이 무한이면 주변 `MediaQuery` 의 너비를 대신 씀), Web 은 wrapper 에 `container-type: inline-size` 를 실어 `@container` 질의를 씁니다. 사이드바 안에 넣으면 화면이 넓어도 사이드바 폭을 기준으로 판정됩니다.
+## 플레이그라운드
 
-## Live Preview
+`minWidth`와 부모 폭을 바꿔 보세요. 부모 폭은 미리보기에서만 바꾸므로 코드에는 나오지 않습니다.
 
-<LivePreview component="media-query" />
+<Playground component="media-query" />
 
-## 사용 시기
+<a id="사용-시기"></a>
+<a id="사용-가이드라인-usage-guidelines"></a>
+<a id="do"></a>
+<a id="dont"></a>
 
-- 작은 화면에서는 모바일 전용 UI, 큰 화면에서는 데스크탑 UI를 보여줄 때
-- 폭이 좁을 때만 특정 도움말/축약 뷰를 보여주고 싶을 때
-- 광고/배너처럼 특정 해상도 이상에서만 노출하고 싶을 때
+## 사용 가이드
 
-## 기본 사용법
+같은 자리에서 폭에 따라 두 내용 중 하나를 보여 줄 때 씁니다. 예를 들어 좁은 자리에서는 짧은 목록을, 넓은 자리에서는 표를 보입니다. 폭만 판정합니다. 높이나 화면 방향, 동작 줄이기 같은 사용자 설정에 따라서는 나누지 않습니다.
 
-<Tabs groupId="platform">
-  <TabItem label="Flutter" value="flutter">
+### 다른 컴포넌트가 더 맞는 경우
 
-```dart
+| 이런 경우에는 | 대신 쓸 것 |
+| --- | --- |
+| 화면 구간 값으로 직접 분기할 때 | [Breakpoint](/components/breakpoint) |
+| 놓인 자리의 폭을 단계에 맞춰 좌우 여백을 정할 때 | [StageContainer](/components/stage-container) |
+
+### 화면이 아니라 놓인 자리를 잽니다
+
+판정 기준은 화면 폭이 아니라 `MediaQueryVisibility`가 놓인 자리의 폭입니다. 좁은 옆 막대 안에서는 화면이 넓어도 옆 막대의 폭으로 판정합니다. 다만 Flutter에서 `Row`에 `Expanded` 없이 놓거나 가로 스크롤 안에 놓으면 자리의 폭이 정해지지 않아 화면 폭으로 판정합니다. `Row`에서는 `Expanded`나 `SizedBox`로, 가로 스크롤 안에서는 `SizedBox`로 폭을 정하세요.
+
+<Split>
+
+<Code language="dart" title="이렇게 하세요">
+// 자리의 폭이 600 이상이면 표를 보입니다.
 MediaQueryVisibility(
-  minBreakpoint: .md,        // ≥ 768px에서 child 표시
-  alternateChild: Text('모바일 전용'),
-  child: Text('md 이상 전용'),
+  minWidth: 600,
+  alternateChild: compactList,
+  child: fullTable,
 )
+</Code>
 
-// 임의 px
+<Code language="dart" title="이렇게 하지 마세요">
+// 화면이 데스크톱인지 알고 싶을 때는 맞지 않습니다.
 MediaQueryVisibility(
-  minWidth: 900,
-  maxWidth: 1280,
-  child: Text('900–1280px 범위에서만 표시'),
+  minBreakpoint: CoreBreakpoint.lg,
+  child: desktopToolbar,
 )
-```
+</Code>
 
-  </TabItem>
-  <TabItem label="Web" value="web">
+</Split>
 
-```dart
-MediaQueryVisibility(
-  minBreakpoint: .md,
-  alternateChild: div([Text('모바일 전용').bodyMedium.onSurface]),
-  child: div([Text('md 이상 전용').bodyMedium.onSurface]),
-)
+화면 구간이 필요하면 `context.isDesktop`처럼 [Breakpoint](/components/breakpoint)를 쓰세요. Jaspr Web의 접근자는 창 크기가 바뀌어도 저절로 다시 그리지 않고 서버에서는 `mobile`로 판정하므로, [Breakpoint의 알려진 제약](/components/breakpoint#알려진-제약)을 함께 확인하세요.
 
-// 임의 px — CoUI가 scoped @container 규칙을 inline으로 주입합니다
-MediaQueryVisibility(
-  minWidth: 900,
-  maxWidth: 1280,
-  child: div([Text('900–1280px 범위에서만 표시').bodyMedium.onSurface]),
-)
-```
+<a id="동작-스펙-behavior"></a>
 
-  </TabItem>
-</Tabs>
+## 배치
 
-<a id="props"></a>
-## Props / Parameters
+### 범위
 
-`W` 는 Flutter의 `Widget`, Web의 Jaspr `Component` 입니다. `W?` 는 선택 슬롯입니다.
+폭이 최소보다 좁거나 최대보다 넓으면 `alternateChild`를 보입니다. 최소와 최대 값 자체는 범위 안입니다. `alternateChild`가 없으면 그 자리를 비웁니다. 최소와 최대를 모두 비우고 테마에도 값이 없으면 늘 `child`를 보입니다.
 
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `child` | `W` | 필수 | 범위 내일 때 보여줄 콘텐츠 |
-| `alternateChild` | `W?` | `null` | 범위 밖일 때 대체 콘텐츠 |
-| `minWidth` | `double?` | `null` | 최소 컨테이너 너비 (px) |
-| `maxWidth` | `double?` | `null` | 최대 컨테이너 너비 (px) |
-| `minBreakpoint` | `CoreBreakpoint?` | `null` | 최소 breakpoint (xs/sm/md/lg/xl/xxl) |
-| `maxBreakpoint` | `CoreBreakpoint?` | `null` | 최대 breakpoint |
+<Preview demo="media-query/range" />
 
-우선순위: `minWidth`/`maxWidth` (widget) > `minBreakpoint`/`maxBreakpoint` (widget) > `CoreMediaQueryVisibilityTheme.style` 의 px > 그 style 의 breakpoint.
+<a id="브레이크포인트-값"></a>
 
-## 브레이크포인트 값
+### 값을 정하는 방법
 
-| 이름 | 최소 너비 (px) |
-|------|-------------|
-| `xs` | 0 |
-| `sm` | 640 |
-| `md` | 768 |
-| `lg` | 1024 |
-| `xl` | 1280 |
-| `xxl` | 1536 |
+최소와 최대는 따로 정합니다. 각 끝에서 앞에 있는 값이 쓰입니다.
 
-## 동작 스펙 (Behavior)
+1. `minWidth` · `maxWidth`
+2. `minBreakpoint` · `maxBreakpoint`
+3. 테마의 `minWidth` · `maxWidth`
+4. 테마의 `minBreakpoint` · `maxBreakpoint`
 
-- 문서의 컴포넌트 API는 `MediaQueryVisibility` 입니다. 부모 컨테이너 너비가 min/max 범위 안이면 child, 밖이면 alternateChild를 표시합니다. alternateChild가 없으면 해당 영역을 비웁니다.
-- 명시한 width가 같은 끝의 breakpoint보다 우선합니다. breakpoint의 **minWidth** 를 경계로 쓰므로 maxBreakpoint=md는 tablet 전체가 아니라 768 논리 px 경계입니다. min/max는 포함 범위이며 역전된 범위는 호출부가 피해야 합니다.
-- 자체 콜백·포커스·비활성 상태는 없습니다. 너비 값을 읽어 분기 로직을 직접 작성하려면 **[Breakpoint](/components/breakpoint)**, 콘텐츠 두 슬롯을 교체하려면 MediaQueryVisibility입니다.
+`CoreBreakpoint`를 쓰면 그 값의 최소 폭이 경계입니다. `maxBreakpoint: CoreBreakpoint.md`는 768까지이고, 태블릿 구간 전체를 뜻하지 않습니다. 값은 [Breakpoint의 6단계](/components/breakpoint#경계값)와 같습니다. 최소가 최대보다 크지 않게 정하세요.
 
-## 사용 가이드라인 (Usage Guidelines)
+<a id="스타일-시스템-style-system"></a>
 
-### ✅ Do
+## 테마와 스타일
 
-<Callout type="tip">
+겉모습은 `child`와 `alternateChild`가 정합니다. 테마의 `CoreMediaQueryVisibilityTheme`에는 `CoreMediaQueryVisibilityStyle`로 `minWidth` · `maxWidth` · `minBreakpoint` · `maxBreakpoint`의 기본값을 둘 수 있습니다.
 
-**임의 px 대신 breakpoint 토큰 사용**
+<a id="접근성-accessibility"></a>
 
-```dart
-MediaQueryVisibility(
-  minBreakpoint: .md,
-  alternateChild: const Text('모바일 전용'),
-  child: const Text('데스크탑 전용'),
-)
-```
-
-`CoreBreakpoint`(xs/sm/md/lg/xl/xxl)는 디자인 시스템 전체가 공유하는 척도입니다. `minWidth`/`maxWidth` 로 임의 px 를 직접 넣으면 다른 컴포넌트의 브레이크포인트와 어긋날 수 있습니다.
-
-</Callout>
-
----
-
-### ❌ Don't
-
-<Callout type="warning">
-
-**좁은 컨테이너 안에 넣고 화면 전체 폭을 기대하지 않기**
-
-```dart
-// ❌ 사이드바 폭(예: 300px) 기준으로 판정됨 — 화면 전체 폭이 아님
-Sidebar(
-  child: MediaQueryVisibility(
-    minWidth: 900,
-    child: const Text('900px 이상에서만'),
-  ),
-)
-```
-
-`MediaQueryVisibility` 는 viewport 가 아니라 **감싸는 컨테이너의 너비**를 기준으로 판정합니다(Flutter `LayoutBuilder` 부모 제약 / Web `@container`). 좁은 컨테이너 안에 넣으면 화면이 아무리 넓어도 그 컨테이너 폭 기준으로 숨겨집니다.
-
-</Callout>
-
-## 접근성 (Accessibility)
+## 접근성
 
 ### 역할
 
-반응형 가시성 유틸리티이므로 **자체 semantics 를 만들지 않습니다**. Flutter 는 `LayoutBuilder` 가 `SizedBox(child: …)` 를 돌려줄 뿐 `Semantics` 호출이 없고, Web 은 CSS containment(`container-type: inline-size`) 를 실어 나르는 wrapper `<div>` 와 주입된 `<style>` 요소만 내보내며 `role` / `aria-*` 를 붙이지 않습니다. 접근성 트리에 나타나는 것은 통과한 `child`(또는 `alternateChild`) 뿐입니다.
+역할이나 이름을 붙이지 않습니다. 보이는 쪽 내용의 의미가 그대로 전해집니다.
 
 ### 키보드
 
-처리하는 키가 없습니다. 양쪽 생성자 모두 이벤트 파라미터 자체를 노출하지 않습니다.
-
-### 포커스 관리
-
-포커스 대상이 아니며 포커스를 관리하지도 않습니다. Flutter 에 `FocusNode` / `Focus` / `ExcludeFocus` 가 없고, Web 에 `tabindex` / `inert` / `focus-visible` 이 없습니다. Web 에서 숨겨진 분기가 포커스 순서 밖으로 빠지는 것은 오직 `display: none` 덕분이며, `inert` 나 `aria-hidden` 이 붙어서가 아닙니다.
+처리하는 키가 없습니다.
 
 ### 스크린 리더
 
-분기를 다루는 방식이 플랫폼마다 다릅니다. **Flutter 는 조건에 맞는 분기만 build** 하므로 맞지 않는 쪽은 애초에 생성되지 않아 semantics 트리에 닿지 않습니다. **Web 은 두 분기를 모두 DOM 에 렌더**한 뒤 scoped `@container` 규칙으로 `display: none` / `display: contents` 를 뒤집습니다 — `display: none` 은 숨겨진 분기를 접근성 트리에서 제거하므로, 일반적인 브라우저에서 중복 안내가 생기지는 않습니다.
+보이는 쪽만 읽힙니다. Flutter는 보이는 쪽만 만들고, Jaspr Web은 두 쪽을 모두 만든 뒤 숨는 쪽에 `display: none`을 줍니다.
+
+### 포커스 관리
+
+포커스를 옮기지 않습니다. Jaspr Web에서 숨은 쪽은 포커스 순서에서도 빠집니다.
 
 ### 알려진 제약
 
-- **Web 에서는 숨겨진 분기가 서빙되는 HTML 에 그대로 남아 있습니다.** 크롤러, 페이지 내 찾기, computed `display` 를 보지 않는 도구는 그 내용을 그대로 봅니다. Flutter 에는 이 노출이 없습니다.
-- **억제 수단이 `display: none` 하나뿐입니다** — `aria-hidden` 도 `inert` 도 없으므로, 소비자 CSS 가 `display` 를 덮어쓰면 숨겨져 있어야 할 분기가 접근성 트리와 포커스 순서에 그대로 되살아납니다.
-- **너비에만 반응합니다** — 높이·orientation·`prefers-*` 같은 사용자 선호 질의는 다루지 않습니다. 그 축들은 [전역 접근성 축](/accessibility) 이 담당합니다.
-- **Web 은 경계값이 설정되지 않으면 규칙 자체를 주입하지 않고 빠져나갑니다** — `minWidth` / `maxWidth` / `minBreakpoint` / `maxBreakpoint` 중 아무것도 주지 않으면 `alternateChild` 에 도달할 방법이 없습니다.
+| 플랫폼 | 내용 |
+| --- | --- |
+| Jaspr Web | 내용에 맞춰 폭을 정하는 부모(`display: inline-block` 등)는 이 컴포넌트의 내용을 폭 계산에 넣지 않아, 다른 내용이 없으면 폭이 0이 됩니다. 이때 최소 폭이 있으면 자리가 넓어도 `alternateChild`를 보이고(없으면 비움), 최대 폭만 있으면 `child`를 보입니다. 부모의 폭을 정해 주세요. |
+| Jaspr Web | 숨은 쪽도 서버가 보내는 HTML에 그대로 담깁니다. 화면 배치를 나누는 데 쓰고, 보여서는 안 되는 내용을 가리는 데는 쓰지 마세요. |
+| Jaspr Web | 경계 바로 근처의 소수점 폭에서는 Flutter와 다를 수 있습니다. 예를 들어 최소 768일 때 767.5에서는 `child`를 보입니다. |
+| Jaspr Web | CSS로 `display`를 덮어쓰면 숨어야 할 쪽이 다시 보이고 읽힙니다. |
+| Flutter | `IntrinsicHeight`처럼 내용 크기를 먼저 재는 부모 안에 놓으면 레이아웃 오류가 납니다. |
 
-## 크로스 플랫폼 차이점 (Platform Differences)
+> 동작 줄이기 · 고대비 · 색 강제 모드 · 최소 터치 영역처럼 모든 컴포넌트에 걸리는 내용은 [접근성](/accessibility) 페이지가 다룹니다.
 
-| 항목 | Flutter | Web |
-|------|---------|-----|
-| 관측 | LayoutBuilder의 maxWidth. unbounded이면 MediaQuery viewport fallback | 너비 100% 루트의 CSS container query |
-| 비활성 분기 | 해당 child를 트리에 올리지 않음 | 두 슬롯은 DOM에 남고 display로 선택 |
-| resize | 부모 constraint 변경에 rebuild | CSS가 컨테이너 너비에 반응. JS 리스너 불필요 |
-| 경계 없는 경우 | child 선택 | child 직접 렌더 또는 primary 래퍼 |
+<a id="크로스-플랫폼-차이점-platform-differences"></a>
 
-Web은 현재 범위 밖 CSS를 min-1 / max+1 px로 구성해 소수점 너비에서 Flutter의 엄격한 비교와 1px 미만의 경계 결손이 있습니다. 반올림된 기기 이름 대신 실제 가용 폭을 검증하세요.
+## 플랫폼 차이
+
+| 항목 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 폭을 재는 방법 | 부모가 준 최대 폭. 폭이 정해지지 않았으면 화면 폭 | 부모 폭을 채우는 상자의 CSS container query |
+| 숨는 쪽 | 만들지 않음 | 만든 뒤 숨김. 두 쪽의 코드가 모두 실행됩니다. |
+| 폭이 바뀔 때 | 다시 판정해 그림 | 브라우저가 CSS로 전환 |
+| 보이는 쪽이 바뀐 뒤의 상태 | 두 위젯의 타입이나 key가 다르면 사라진 쪽의 상태(입력한 값 등)를 버립니다. 타입과 key가 같으면 상태가 다른 쪽으로 이어집니다. | 두 쪽이 남아 있어 각자의 상태를 유지합니다. |
+
+<a id="props"></a>
+<a id="props-parameters"></a>
+
+## API
+
+`W`는 Flutter에서는 `Widget`, Jaspr Web에서는 `Component`입니다.
+
+### 생성자
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `child` | `W` | 필수 | 범위 안에서 보일 내용 |
+| `alternateChild` | `W?` | `null` | 범위 밖에서 보일 내용 |
+| `minWidth` | `double?` | `null` | 최소 폭 |
+| `maxWidth` | `double?` | `null` | 최대 폭 |
+| `minBreakpoint` | `CoreBreakpoint?` | `null` | `minWidth`가 없을 때의 최소 경계 |
+| `maxBreakpoint` | `CoreBreakpoint?` | `null` | `maxWidth`가 없을 때의 최대 경계 |
+
+### 그 밖의 멤버
+
+- 두 플랫폼 모두 생성자 외의 공개 메서드는 없습니다.
+
+<a id="관련-컴포넌트-related-components"></a>
 
 ## 관련 컴포넌트
 
-- **[Scrollable Client](/components/scrollable-client)** — 스크롤 가능한 컨테이너에 반응형 컨텐츠를 넣을 때.
+<Cards columns="2">
+<Card demo="media-query/related-breakpoint" title="Breakpoint">
+
+화면 폭의 구간을 값으로 읽습니다.
+
+</Card>
+</Cards>
