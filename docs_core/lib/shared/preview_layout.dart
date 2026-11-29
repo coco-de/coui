@@ -414,6 +414,9 @@ const kDocsFillWidthPreviews = <String>{
   'responsive-container/default',
   // MultiAnswerCard — each card fills its column.
   'multi-answer-card/default',
+  // Resizable — the panes divide the width they are given; content-sized,
+  // the Web chain example collapses to the width of its labels.
+  'resizable/chain',
   // SwipeActions — the example stacks its rows in a `Column(stretch)`.
   'swipe-actions/scope',
   // Swiper — the examples explicitly make the whole stage the swipe area.
