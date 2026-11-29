@@ -1,71 +1,163 @@
 ---
 title: Mask
-description: 자식을 지정된 모양으로 클리핑하는 마스크 컴포넌트
+description: 자식을 원, 둥근 사각형, 하트, 별 같은 15가지 모양으로 잘라 보여 주는 컴포넌트입니다.
 category: layout
 platforms: [flutter, web]
 related: [avatar, card]
 tags: [clipping, shape, decoration]
+template: v2
+source: layout/mask
 ---
 
 # Mask
 
-`Mask`는 자식을 `circle`, `squircle`, `heart`, `hexagon`, `star`, `triangle` 등 15종 모양으로 클리핑합니다. Flutter는 `ClipPath`와 커스텀 `CustomClipper`로 경로를 계산하고, Web은 daisyUI `mask-*` CSS 클래스를 사용합니다.
+<a id="live-preview"></a>
+<a id="기본-사용법"></a>
 
-## Live Preview
+## 플레이그라운드
 
-<LivePreview component="mask" variants="default,circle,heart,hexagon,star,triangle" />
+모양과 절반 자르기를 바꿔 보세요.
 
-## 사용 시기
+<Playground component="mask" />
 
-- 아바타처럼 이미지를 특정 모양으로 잘라야 할 때
-- 장식용 도형 배경
-- 아이콘/배지에 독특한 모양을 적용할 때
+<a id="지원되는-shape"></a>
 
-## 기본 사용법
+## 형태
 
-<Tabs groupId="platform">
-  <TabItem label="Flutter" value="flutter">
+### 모양
 
-```dart
-SizedBox(
-  width: CoreSpace.space64,
-  height: CoreSpace.space64,
-  child: Mask(
-    shape: .hexagon,
-    child: Container(color: Theme.of(context).colorScheme.primary),
-  ),
-)
-```
+`shape`는 15가지입니다. 기본은 `squircle`입니다.
 
-  </TabItem>
-  <TabItem label="Web" value="web">
+<Preview demo="mask/shapes" />
 
-```dart
+| 묶음 | 값 |
+| --- | --- |
+| 둥근 모양 | `circle` · `squircle`(모서리가 둥근 사각형) |
+| 사각형 | `square`(모서리를 깎지 않고 자식의 사각형을 그대로 씁니다) |
+| 다각형 | `hexagon`(위아래가 뾰족) · `hexagon2`(좌우가 뾰족) · `pentagon` · `decagon` · `diamond` |
+| 별 · 하트 | `star` · `star2`(더 통통한 별) · `heart` |
+| 삼각형 | `triangle`(위) · `triangle2`(아래) · `triangle3`(왼쪽) · `triangle4`(오른쪽) |
+
+<a id="동작-스펙-behavior"></a>
+
+### 절반 자르기
+
+`half`는 모양을 입힌 뒤 절반만 남깁니다. `first`는 위쪽 절반, `second`는 아래쪽 절반입니다. 가로로 긴 모양에서도 위아래로 나눕니다. 자리의 크기는 줄지 않고, 가려진 절반은 비어 보입니다.
+
+<Preview demo="mask/half" />
+
+<a id="사용-시기"></a>
+<a id="사용-가이드라인-usage-guidelines"></a>
+<a id="do"></a>
+<a id="dont"></a>
+
+## 사용 가이드
+
+그림이나 장식 면을 정해진 모양으로 보여 줄 때 씁니다.
+
+### 다른 컴포넌트가 더 맞는 경우
+
+| 이런 경우에는 | 대신 쓸 것 |
+| --- | --- |
+| 사람의 사진이나 이니셜을 보여 줄 때(사진을 불러오지 못하면 이니셜로 바꾸는 것은 Flutter만 합니다) | [Avatar](/components/avatar) |
+| 모서리만 둥글게 하고 싶을 때 | [OutlinedContainer](/components/outlined-container)의 모서리 값. [Card](/components/card)에서 사진까지 모서리를 따라 자르려면 `media` 자리에 넣습니다. |
+
+### 누르는 것을 모양에 맡기지 않기
+
+<Split>
+
+<Code language="dart" title="이렇게 하세요">
+// 장식이나 그림에 씁니다.
 Mask(
-  shape: .hexagon,
-  child: div(
-    [],
-    classes: 'w-${CoreSpace.scale.space64} h-${CoreSpace.scale.space64} '
-        'bg-\${cs.primary}',
-  ),
+  shape: CoreMaskShape.circle,
+  child: photo,
 )
-```
+</Code>
 
-  </TabItem>
-</Tabs>
+<Code language="dart" title="이렇게 하지 마세요">
+// 누를 수 있는 자리가 플랫폼마다 달라집니다.
+Mask(
+  shape: CoreMaskShape.star,
+  child: playButton,
+)
+</Code>
+
+</Split>
+
+## 배치
+
+`Mask`에는 크기 속성이 없습니다. Flutter에서는 모양이 자식의 크기를 따릅니다. Jaspr Web에서는 `Mask`가 차지한 상자를 따르므로, flex나 grid 부모가 `Mask`를 늘리면 모양도 함께 늘어납니다. 이때 flex 부모에는 `align-items: center`를, grid 부모에는 `place-items: center`를 주세요.
+
+정사각형이 아닌 자식에서 모양이 어떻게 맞춰지는지는 [플랫폼 차이](#플랫폼-차이)를 보세요. 정사각형 자식에 쓰고 `Mask`의 상자도 정사각형이면 두 플랫폼이 같은 비율이 됩니다. Jaspr Web에서 `img`를 넣을 때는 `display: block`을 주세요. 그러지 않으면 아래에 글줄 여백이 생길 수 있습니다.
+
+<a id="스타일-시스템-style-system"></a>
+
+## 테마와 스타일
+
+모양과 절반 자르기는 생성자의 `shape` · `half`로 정합니다. 색은 자식이 정합니다.
+
+> `CoreMaskTheme`에 모양을 지정해도 지금은 적용되지 않습니다. 생성자의 `shape` · `half`가 늘 값을 가져(기본 `squircle` · `none`) 테마 값을 덮기 때문입니다. 모양을 앱 전체에서 맞추려면 직접 만든 위젯에서 `shape`를 정해 쓰세요.
+
+<a id="접근성-accessibility"></a>
+
+## 접근성
+
+### 역할
+
+`Mask`는 역할이나 이름을 붙이지 않습니다. 자식의 의미가 그대로 전해집니다.
+
+### 키보드
+
+처리하는 키가 없습니다.
+
+### 스크린 리더
+
+모양을 입히지 않았을 때와 똑같이 자식을 읽습니다. 이름이나 설명이 필요하면 자식에 붙이고, 장식이면 자식을 보조 기술에서 빼세요.
+
+### 포커스 관리
+
+`Mask`는 포커스를 받지 않습니다. 실행 중에 모양을 바꿀 때의 Flutter 동작은 [플랫폼 차이](#플랫폼-차이)를 보세요.
+
+### 알려진 제약
+
+| 플랫폼 | 내용 |
+| --- | --- |
+| Jaspr Web | 모양 밖의 빈 곳도 눌립니다. `half`로 가린 절반은 눌리지 않습니다. |
+| 공통 | 모양 밖에 걸치는 자식의 포커스 링은 잘려 보이지 않을 수 있습니다. Flutter에서 `square`이고 `half`가 `none`이면 자르지 않습니다. |
+
+> 동작 줄이기 · 고대비 · 색 강제 모드 · 최소 터치 영역처럼 모든 컴포넌트에 걸리는 내용은 [접근성](/accessibility) 페이지가 다룹니다.
+
+<a id="크로스-플랫폼-차이점-platform-differences"></a>
+
+## 플랫폼 차이
+
+| 항목 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 누를 수 있는 자리 | 모양 안쪽만 | 상자 전체(`half`로 가린 곳은 빼고) |
+| 정사각형이 아닌 자식 | 원 · 삼각형 · 마름모 · 하트는 늘어납니다. `squircle`은 둥근 모서리의 크기를 짧은 변에 맞춰 가로와 세로를 같게 둡니다. 육각형 · 오각형 · 십각형 · 별은 짧은 변에 맞춘 고른 모양으로 가운데에 그립니다. | `squircle`의 둥근 모서리를 포함해 모든 모양이 상자의 가로세로에 맞춰 늘어납니다. |
+| `square`이고 `half`가 `none` | 아무것도 자르지 않습니다. 자식 밖으로 나온 그림자도 보입니다. | 상자 밖은 잘립니다. 밖으로 나온 그림자는 보이지 않습니다. |
+| 실행 중에 `half`를 켜고 끄거나, `half`가 `none`일 때 `square`와 다른 모양을 서로 바꾸기 | 자식이 새로 만들어져, 자식이 갖고 있던 상태가 처음으로 돌아갑니다. | 자식이 그대로 유지됩니다. |
+| 웹 전용 속성 | — | `id` · `classes` · `css` · `attributes` · `eventHandlers` |
 
 <a id="props"></a>
-## Props / Parameters
+<a id="props-parameters"></a>
 
-`W` 는 Flutter의 `Widget`, Web의 Jaspr `Component` 입니다.
+## API
 
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `child` | `W` | 필수 | 클리핑 대상 콘텐츠 |
-| `shape` | `CoreMaskShape` | `squircle` | 마스크 모양 |
-| `half` | `CoreMaskHalf` | `none` | 절반 잘라내기 (`none` / `first` / `second`) |
+`W`는 Flutter에서는 `Widget`, Jaspr Web에서는 `Component`입니다.
 
-## 스타일 시스템 (Style System)
+### 생성자
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `child` | `W` | 필수 | 잘라 보여 줄 내용 |
+| `shape` | `CoreMaskShape` | `squircle` | 모양 |
+| `half` | `CoreMaskHalf` | `none` | `none` · `first`(위) · `second`(아래) |
+
+### 그 밖의 멤버
+
+- Web에는 `copyWith(…)`가 있습니다. `null`을 넘긴 속성은 기존 값을 그대로 둡니다.
+- Web은 `id`(HTML id) · `classes` · `css` · `attributes` · `eventHandlers` 같은 HTML 속성도 받습니다.
 
 <!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
 
@@ -78,92 +170,19 @@ Mask(
 
 <!-- STYLE_TABLE:END -->
 
-## 지원되는 shape
-
-`circle`, `squircle`, `square`, `heart`, `hexagon`, `hexagon2`, `decagon`, `pentagon`, `diamond`, `star`, `star2`, `triangle`, `triangle2`, `triangle3`, `triangle4`.
-
-## 동작 스펙 (Behavior)
-
-- shape로 child의 그리기 영역을 클립합니다. square + half=none은 Flutter에서 child를 바로 반환하고, 다른 조합은 모양 클립에 선택적 절반 클립을 겹칩니다.
-- half의 first는 위쪽 절반, second는 아래쪽 절반입니다. 클립은 새 콘텐츠를 만들거나 상태·레이아웃 크기를 절반으로 바꾸는 기능이 아닙니다.
-- 자체 콜백·포커스·비활성 상태는 없습니다. 사용자 이미지·이니셜과 폴백까지 필요하면 **[Avatar](/components/avatar)**, 임의 콘텐츠의 모양만 자르면 Mask입니다.
-
-## 사용 가이드라인 (Usage Guidelines)
-
-### ✅ Do
-
-<Callout type="tip">
-
-**순수 장식용 클리핑에 사용**
-
-```dart
-Mask(
-  shape: .circle,
-  child: Image.network(avatarUrl),
-)
-```
-
-`Mask` 는 `child` 의 semantics 를 그대로 통과시킵니다 (자체 role/aria 없음) — 아바타 같은 이미지 크롭에 적합하며, 스크린 리더는 마스킹 여부와 무관하게 `child` 를 동일하게 안내합니다.
-
-</Callout>
-
----
-
-### ❌ Don't
-
-<Callout type="warning">
-
-**마스크 모양을 클릭 가능 영역의 경계로 신뢰하지 않기**
-
-```dart
-// ❌ Web에서는 별 모양 바깥 영역도 그대로 클릭됩니다
-Mask(
-  shape: .star,
-  child: Button(onPressed: handleTap, child: const Text('재생')),
-)
-```
-
-Flutter `ClipPath` 는 모양 바깥 포인터를 거부하지만, Web 은 `mask-image` 로 paint 만 클리핑하므로(`half` 가 아닌 한) 사각형 전체가 클릭 가능합니다. 마스크된 인터랙티브 요소는 플랫폼별로 히트 영역이 달라집니다.
-
-</Callout>
-
-## 접근성 (Accessibility)
-
-### 역할
-
-양 플랫폼 모두 **자체 role 이나 semantics 를 전혀 내보내지 않습니다**. Flutter 는 `ClipPath` + 커스텀 `CustomClipper` 만 반환하고 `Semantics` 호출이 없으며, Web 은 `co-mask` 클래스와 inline mask CSS 만 실은 평범한 `<div>` 로 `configureAttributes` 를 override 하지 않아 `role` / `aria-*` 가 하나도 붙지 않습니다.
-
-즉 **`child` 자신의 semantics 가 안내의 전부**입니다. 마스크된 영역에 이름이나 설명이 필요하면 `Mask` 가 아니라 `child` 쪽에 붙여야 합니다.
-
-### 키보드
-
-처리하는 키가 없습니다. Web 생성자는 `onKeyDown` / `onKeyUp` 조차 노출하지 않고 `id` / `classes` / `css` / `attributes` / `eventHandlers` 만 받습니다.
-
-### 포커스 관리
-
-포커스 대상이 아닙니다. Flutter 에 `FocusNode` / `Focus` 가 없고 Web 에 `tabindex` 가 없어 어느 플랫폼에서도 traversal 정지점이 되지 않습니다.
-
-### 스크린 리더
-
-`child` 가 그대로 통과합니다. 클리핑은 Web 에서 paint 단계, Flutter 에서 render 단계에 일어날 뿐 접근성 트리를 건드리지 않으므로, 마스킹된 아바타·이미지는 마스킹하지 않았을 때와 **똑같이** 안내됩니다.
-
-### 알려진 제약
-
-- **hit-test 가 플랫폼마다 다릅니다** — 마스크된 자식이 인터랙티브할 때 실제 문제가 됩니다. Flutter 의 `ClipPath` 는 모양 바깥 포인터를 거부하지만, Web 은 `mask-image` 로 잘라내므로 paint 전용이라 **사각형 전체가 그대로 클릭 가능**합니다 (`half` 일 때만 `clip-path` 가 함께 붙습니다). 같은 마스크된 버튼이라도 포인터/터치 타겟이 플랫폼별로 달라지므로, 마스크 모양을 히트 영역의 경계로 신뢰하지 마세요.
-- **장식으로 표시할 수단이 없습니다** — `aria-hidden` 도, decorative 플래그도, alt 텍스트 슬롯도 없습니다. 순수 장식 도형이라면 소비자가 `child` 쪽에서 접근성 트리 밖으로 빼야 하고, 정보를 담은 마스크 이미지라면 `child` 에 직접 이름을 붙여야 합니다.
-
-이 컴포넌트가 직접 다루지 않는 대비·모션 등 전역 축은 [전역 접근성 축](/accessibility) 에서 한 곳으로 관리됩니다.
-
-## 크로스 플랫폼 차이점 (Platform Differences)
-
-| 항목 | Flutter | Web |
-|------|---------|-----|
-| 모양 클립 | CustomClipper의 Path | CSS mask / clip-path |
-| 절반 | 모양 클립 밖 ClipRect | CSS 마스크·클립 |
-| 정사각 기본 경로 | child 그대로 | 속성 전달을 위한 div 래퍼 |
-| 콘텐츠 의미 | child 의미 유지 | child DOM 의미 유지 |
+<a id="관련-컴포넌트-related-components"></a>
 
 ## 관련 컴포넌트
 
-- **[Avatar](/components/avatar)** — 사람 얼굴·아이콘에 특화된 마스크 프리셋.
-- **[Card](/components/card)** — 자유로운 컨테이너 레이아웃.
+<Cards columns="2">
+<Card demo="mask/related-avatar" title="Avatar">
+
+사람의 사진과 이니셜에 맞춘 둥근 표시입니다.
+
+</Card>
+<Card demo="mask/related-card" title="Card">
+
+내용을 담는 면입니다.
+
+</Card>
+</Cards>

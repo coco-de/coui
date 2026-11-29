@@ -13,6 +13,7 @@ import 'autocomplete/autocomplete_flutter.dart' as autocomplete;
 import 'avatar/avatar_flutter.dart' as avatar;
 import 'badge/badge_flutter.dart' as badge;
 import 'banner/banner_flutter.dart' as banner;
+import 'basic/basic_flutter.dart' as basic;
 import 'bottom_action_bar/bottom_action_bar_flutter.dart' as bottom_action_bar;
 import 'breadcrumb/breadcrumb_flutter.dart' as breadcrumb;
 import 'button/button_flutter.dart' as button;
@@ -58,6 +59,7 @@ import 'form_field/form_field_flutter.dart' as form_field;
 import 'form_label/form_label_flutter.dart' as form_label;
 import 'formatted_input/formatted_input_flutter.dart' as formatted_input;
 import 'formatter/formatter_flutter.dart' as formatter;
+import 'frame/frame_flutter.dart' as frame;
 import 'gap/gap_flutter.dart' as gap;
 import 'hidden/hidden_flutter.dart' as hidden;
 import 'hover/hover_flutter.dart' as hover;
@@ -68,11 +70,14 @@ import 'indexed_switcher/indexed_switcher_flutter.dart' as indexed_switcher;
 import 'indicator/indicator_flutter.dart' as indicator;
 import 'input_otp/input_otp_flutter.dart' as input_otp;
 import 'item_picker/item_picker_flutter.dart' as item_picker;
+import 'join/join_flutter.dart' as join;
 import 'kbd/kbd_flutter.dart' as kbd;
 import 'label/label_flutter.dart' as label;
 import 'link/link_flutter.dart' as link;
+import 'listing/listing_flutter.dart' as listing;
 import 'loading/loading_flutter.dart' as loading;
 import 'loading_region/loading_region_flutter.dart' as loading_region;
+import 'mask/mask_flutter.dart' as mask;
 import 'menu/menu_flutter.dart' as menu;
 import 'menu_item/menu_item_flutter.dart' as menu_item;
 import 'menubar/menubar_flutter.dart' as menubar;
@@ -154,6 +159,7 @@ final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
   if (avatar.propPreview case final builder?) 'avatar': builder,
   if (badge.propPreview case final builder?) 'badge': builder,
   if (banner.propPreview case final builder?) 'banner': builder,
+  if (basic.propPreview case final builder?) 'basic': builder,
   if (bottom_action_bar.propPreview case final builder?) 'bottom-action-bar': builder,
   if (breadcrumb.propPreview case final builder?) 'breadcrumb': builder,
   if (button.propPreview case final builder?) 'button': builder,
@@ -199,6 +205,7 @@ final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
   if (form_label.propPreview case final builder?) 'form-label': builder,
   if (formatted_input.propPreview case final builder?) 'formatted-input': builder,
   if (formatter.propPreview case final builder?) 'formatter': builder,
+  if (frame.propPreview case final builder?) 'frame': builder,
   if (gap.propPreview case final builder?) 'gap': builder,
   if (hidden.propPreview case final builder?) 'hidden': builder,
   if (hover.propPreview case final builder?) 'hover': builder,
@@ -209,11 +216,14 @@ final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
   if (indicator.propPreview case final builder?) 'indicator': builder,
   if (input_otp.propPreview case final builder?) 'input-otp': builder,
   if (item_picker.propPreview case final builder?) 'item-picker': builder,
+  if (join.propPreview case final builder?) 'join': builder,
   if (kbd.propPreview case final builder?) 'kbd': builder,
   if (label.propPreview case final builder?) 'label': builder,
   if (link.propPreview case final builder?) 'link': builder,
+  if (listing.propPreview case final builder?) 'listing': builder,
   if (loading.propPreview case final builder?) 'loading': builder,
   if (loading_region.propPreview case final builder?) 'loading-region': builder,
+  if (mask.propPreview case final builder?) 'mask': builder,
   if (menu.propPreview case final builder?) 'menu': builder,
   if (menu_item.propPreview case final builder?) 'menu-item': builder,
   if (menubar.propPreview case final builder?) 'menubar': builder,
@@ -296,6 +306,7 @@ final Map<String, Widget Function()> kFlutterDocDemos = {
   ...avatar.demos,
   ...badge.demos,
   ...banner.demos,
+  ...basic.demos,
   ...bottom_action_bar.demos,
   ...breadcrumb.demos,
   ...button.demos,
@@ -341,6 +352,7 @@ final Map<String, Widget Function()> kFlutterDocDemos = {
   ...form_label.demos,
   ...formatted_input.demos,
   ...formatter.demos,
+  ...frame.demos,
   ...gap.demos,
   ...hidden.demos,
   ...hover.demos,
@@ -351,11 +363,14 @@ final Map<String, Widget Function()> kFlutterDocDemos = {
   ...indicator.demos,
   ...input_otp.demos,
   ...item_picker.demos,
+  ...join.demos,
   ...kbd.demos,
   ...label.demos,
   ...link.demos,
+  ...listing.demos,
   ...loading.demos,
   ...loading_region.demos,
+  ...mask.demos,
   ...menu.demos,
   ...menu_item.demos,
   ...menubar.demos,
