@@ -1,134 +1,81 @@
 ---
 title: Breakpoint
-description: 현재 글로벌 viewport의 breakpoint/tier를 조회하는 non-widget 접근자
+description: 지금 화면 폭이 어느 구간인지 알려 주는 접근자입니다. 화면에 그리는 것은 없습니다.
 category: layout
 platforms: [flutter, web]
-related: [media-query, stage-container]
+related: [media-query, responsive-container, stage-container]
 tags: [responsive, breakpoint, viewport, tier]
+template: v2
+source: layout/breakpoint
 ---
 
 # Breakpoint
 
-`Breakpoint`는 "지금 화면이 mobile/tablet/desktop 중 무엇인가"를 답하는 **non-widget 값 접근자**입니다. 렌더 산출물이 없습니다 — `MediaQueryVisibility`처럼 조건부로 `child`를 그리는 컴포넌트가 아니라, `BuildContext` 확장 getter(`context.breakpointTier` 등)로 값만 반환합니다. 값 분기(`if (context.isMobile) ... else ...`)는 직접 작성합니다.
+<a id="live-preview"></a>
+<a id="기본-사용법"></a>
 
-## Live Preview
+## 플레이그라운드
 
-<LivePreview component="breakpoint" />
+화면 폭을 바꾸고 태블릿 경계를 낮춰, 판정이 어떻게 달라지는지 확인하세요. 접근자는 실제 화면의 폭을 읽기 때문에, 플레이그라운드는 접근자가 쓰는 판정 함수에 고른 폭을 넣어 결과를 보입니다.
 
-> 프리뷰의 두 `width` 값이 다른 것은 정상입니다 — Breakpoint 는 **자기 앱의 뷰포트**를 측정하므로, Web 데모는 브라우저 창 너비를, Flutter 데모는 페이지에 임베드된 Flutter 뷰(작은 앱 창)의 너비를 각각 보고합니다. 실제 Flutter 앱에서는 OS 창 너비가 측정됩니다.
+<Playground component="breakpoint" />
 
-라이브 프리뷰는 현재 `width`/`tier`/`coreBreakpoint`를 한 줄로 보여줍니다. 브라우저 창(또는 에뮬레이터)을 리사이즈하면 값이 갱신됩니다.
+<a id="사용-시기"></a>
+<a id="사용-가이드라인-usage-guidelines"></a>
+<a id="do"></a>
+<a id="dont"></a>
+<a id="동작-스펙-behavior"></a>
 
-## 사용 시기
+## 사용 가이드
 
-- 레이아웃을 mobile/tablet/desktop 3단계로 분기할 때 (`Scaffold`의 sidebar 유무, `NavigationBar` ↔ `NavigationBar(rail:)` 전환 등)
-- 컴포넌트 내부에서 이미 존재하는 `CoreBreakpoint`(Tailwind 6단계 스케일) 소비처와 상호운용할 때
-- `responsive_framework`의 `context.breakpoint...` 접근자를 CoUI 네이티브 접근자로 교체할 때 (아래 마이그레이션 가이드 참조)
+화면 전체의 폭에 따라 배치를 나누거나, 값이 필요한 곳에서 직접 분기할 때 씁니다. `Breakpoint`는 위젯이나 컴포넌트를 그리지 않으므로 분기는 직접 작성합니다.
 
-값에 따라 **다른 위젯/컴포넌트를 통째로 교체**하고 싶다면 `Breakpoint` 대신 [MediaQuery](/components/media-query)(`MediaQueryVisibility`)를 사용하세요 — 그쪽은 `child`/`alternateChild` 슬롯을 직접 그립니다.
+### 다른 컴포넌트가 더 맞는 경우
 
-## 기본 사용법
+| 이런 경우에는 | 대신 쓸 것 |
+| --- | --- |
+| 화면이 아니라 놓인 자리의 폭에 따라 두 내용 중 하나를 보일 때 | [MediaQuery](/components/media-query) |
+| 화면 구간마다 내용의 최대 폭을 다르게 정할 때 | [ResponsiveContainer](/components/responsive-container) |
+| 놓인 자리의 폭을 재서 좌우 여백을 정할 때 | [StageContainer](/components/stage-container) |
 
-<Tabs groupId="platform">
-  <TabItem label="Flutter" value="flutter">
+### 필요한 만큼 자세한 값 고르기
 
-```dart
-// 주 조회 API — BuildContext 확장 getter
-final tier = context.breakpointTier; // CoreBreakpointTier.mobile/.tablet/.desktop
-if (context.isDesktop) {
-  // sidebar 있는 레이아웃
+화면을 세 구간으로 나누면 충분할 때는 `breakpointTier`를, 더 잘게 나눠야 할 때는 `coreBreakpoint`(6단계)나 `Breakpoint(context).width`를 씁니다. `desktop`은 1024 이상을 모두 담습니다.
+
+<Split>
+
+<Code language="dart" title="이렇게 하세요">
+if (context.coreBreakpoint == CoreBreakpoint.xxl) {
+  // 1536 이상
 }
+</Code>
 
-// width까지 필요하면 Breakpoint(context) 인스턴스
-final breakpoint = Breakpoint(context);
-Text('width=${breakpoint.width} tier=${breakpoint.tier.name}');
-```
-
-  </TabItem>
-  <TabItem label="Web" value="web">
-
-```dart
-// 주 조회 API — BuildContext 확장 getter (Flutter와 멤버명 동일)
-final tier = context.breakpointTier; // CoreBreakpointTier.mobile/.tablet/.desktop
+<Code language="dart" title="이렇게 하지 마세요">
+// desktop은 1024부터라 1536 이상만 고를 수 없습니다.
 if (context.isDesktop) {
-  // sidebar 있는 레이아웃
+  // ...
 }
+</Code>
 
-// width까지 필요하면 Breakpoint(context) 인스턴스
-final breakpoint = Breakpoint(context);
-Text('width=${breakpoint.width} tier=${breakpoint.tier.name}');
-```
+</Split>
 
-  </TabItem>
-</Tabs>
+<a id="기본-tier-경계값"></a>
+<a id="corebreakpoint-값-6단계-tailwind-표준"></a>
 
-⚠️ **Web은 `resolveBreakpoint`가 one-shot 관측**입니다 — SSR-safe하게 `window.innerWidth`(또는 서버에서는 폴백값 `0`)를 그 호출 시점에 한 번 읽을 뿐, 내부적으로 `ResizeObserver`/rebuild를 걸지 않습니다. 리사이즈에 실시간으로 반응하는 UI가 필요하면(라이브 프리뷰가 하는 것처럼) 소비 컴포넌트가 직접 작은 `StatefulComponent`를 만들어 `window` `resize` 리스너에서 `setState`를 호출하세요 — `StageContainer`/`Window`가 자기 로컬 측정에 쓰는 것과 동일한 패턴입니다. Flutter는 `MediaQuery.sizeOf(context)`가 `InheritedWidget` 의존성을 등록하므로 위젯이 리사이즈마다 자동으로 rebuild됩니다 — 별도 배선이 필요 없습니다.
+## 경계값
 
-## Props / Parameters
+### 구간(tier)
 
-`Breakpoint`는 렌더 산출물이 없는 값 접근자이므로 겉모습을 바꾸는 값 묶음(`xxxStyle`)도, named 파라미터도 갖지 않습니다. 생성자가 받는 것은 관측 대상 컨텍스트 하나뿐입니다.
-
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `context` | `BuildContext` | 필수 (positional) | 글로벌 viewport 를 관측할 컨텍스트. Flutter·Web 동일 |
-
-실제 소비는 생성자보다 아래 `BuildContext` 확장 getter 를 씁니다.
-
-### API
-
-`Breakpoint`는 렌더링하지 않으므로 named-properties 생성자 파라미터가 아니라 **`BuildContext` 확장 getter**로 노출됩니다. Flutter/Web 양쪽에서 멤버 이름이 완전히 동일합니다.
-
-| 멤버 | 타입 | 설명 |
-|------|------|------|
-| `context.breakpointTier` | `CoreBreakpointTier` | 현재 tier — `mobile` / `tablet` / `desktop`. 가장 자주 쓰는 조회 API. |
-| `context.coreBreakpoint` | `CoreBreakpoint` | 현재 활성 breakpoint(Tailwind 6단계: `xs`/`sm`/`md`/`lg`/`xl`/`xxl`). `responsive_framework`의 동명 `BuildContext.breakpoint` getter와의 충돌을 피하려 `breakpoint`가 아니라 `coreBreakpoint`로 명명됨. |
-| `context.isMobile` | `bool` | `context.breakpointTier == CoreBreakpointTier.mobile`의 단축형. |
-| `context.isTablet` | `bool` | `context.breakpointTier == CoreBreakpointTier.tablet`의 단축형. |
-| `context.isDesktop` | `bool` | `context.breakpointTier == CoreBreakpointTier.desktop`의 단축형. |
-| `Breakpoint(context).width` | `double` | 관측 시점의 글로벌 viewport 폭(logical px). `BuildContext` 확장에는 없고 `Breakpoint` 인스턴스에만 있음. |
-| `Breakpoint(context).coreBreakpoint` | `CoreBreakpoint` | `context.coreBreakpoint`와 동일 — `Breakpoint`가 `CoreBreakpointContract`를 구현하는 인스턴스 형태. |
-| `Breakpoint(context).tier` | `CoreBreakpointTier` | `context.breakpointTier`와 동일. |
-
-### `resolveBreakpoint` — `boundaries` override
-
-모든 접근자는 안에서 `resolveBreakpoint(context, {boundaries:})`를 호출합니다. `boundaries`는 **tier 경계를 재정의**하는 유일한 방법입니다 — 필요하면 직접 호출해 부분(partial) override할 수 있습니다(누락된 tier는 기본값으로 폴백). `boundaries`는 겉모습이 아니라 동작을 정하는 파라미터입니다 — 그래서 `CoreXxxStyle` 슬롯이 아니라 `CoreBreakpointContract.defaultBoundaries` 위에 직접 얹힙니다.
-
-<Tabs groupId="platform">
-  <TabItem label="Flutter" value="flutter">
-
-```dart
-final resolved = resolveBreakpoint(
-  context,
-  boundaries: {
-    // tablet 경계만 sm(640px)으로 낮춤 — mobile/desktop 경계는 기본값 유지
-    CoreBreakpointTier.tablet: CoreBreakpoint.sm,
-  },
-);
-resolved.tier;       // 커스텀 경계로 판정된 CoreBreakpointTier
-resolved.breakpoint; // CoreBreakpoint
-resolved.width;      // double
-```
-
-  </TabItem>
-  <TabItem label="Web" value="web">
-
-`resolveBreakpoint`/`ResolvedBreakpoint`는 Web(`coui_web`)의 소스 파일에도 Flutter와 동일한 시그니처로 존재하지만, 현재 `coui_web.dart` 배럴은 상위 접근자(`Breakpoint`/`context.breakpointTier` 등)만 재노출하고 이 둘은 재노출하지 않습니다 — Web에서 `boundaries`를 override하려면 지금은 `context.breakpointTier`가 기본 경계로 판정한 값을 소비 측에서 직접 재해석해야 합니다. `resolveBreakpoint`가 배럴에 재노출되면 이 문서는 Flutter와 동일한 코드 샘플로 갱신됩니다.
-
-  </TabItem>
-</Tabs>
-
-## 기본 tier 경계값
-
-| Tier | 기준 `CoreBreakpoint` | 최소 너비 (px) |
-|------|----------------------|-------------|
+| `CoreBreakpointTier` | 시작하는 `CoreBreakpoint` | 최소 폭 |
+| --- | --- | --- |
 | `mobile` | `xs` | 0 |
 | `tablet` | `md` | 768 |
 | `desktop` | `lg` | 1024 |
 
-## `CoreBreakpoint` 값 (6단계, Tailwind 표준)
+### 6단계
 
-| 이름 | 최소 너비 (px) |
-|------|-------------|
+| `CoreBreakpoint` | 최소 폭 |
+| --- | --- |
 | `xs` | 0 |
 | `sm` | 640 |
 | `md` | 768 |
@@ -136,102 +83,129 @@ resolved.width;      // double
 | `xl` | 1280 |
 | `xxl` | 1536 |
 
-## 마이그레이션 가이드 — `responsive_framework` → CoUI
+폭이 최소 폭 이상인 값 가운데 가장 큰 것을 고릅니다. 단위는 Flutter는 논리 px, Jaspr Web은 CSS px입니다. 구간끼리는 `tier.isAtLeast(CoreBreakpointTier.tablet)`처럼 비교합니다.
 
-| 상황 | Before (`responsive_framework`) | After (CoUI) |
-|------|----------------------------------|--------------|
-| 모바일 판정 | `context.breakpoint.isMobile` | `context.isMobile` |
-| 태블릿 판정 | `context.breakpoint.isTablet` | `context.isTablet` |
-| 데스크탑 판정 | `context.breakpoint.isDesktop` | `context.isDesktop` |
-| 특정 breakpoint보다 큼 (예: TABLET 초과) | `context.breakpoint.largerThan(TABLET)` | `context.isDesktop` (3-tier 모델에서 "TABLET보다 큼" = desktop) |
-| 현재 breakpoint 이름 | `context.breakpoint.name` | `context.coreBreakpoint.name` (`'xs'`/`'sm'`/`'md'`/`'lg'`/`'xl'`/`'xxl'`) |
-| 현재 viewport 폭 | `MediaQuery.of(context).size.width` | `Breakpoint(context).width` |
-| 커스텀 breakpoint 등록 (`ResponsiveBreakpoints.builder(breakpoints: [...])`) | 앱 루트에서 전역 설정 | 호출부에서 `resolveBreakpoint(context, boundaries: {...})`로 필요한 곳만 override — 전역 설정 불필요 |
+<a id="resolvebreakpoint-boundaries-override"></a>
 
-**왜 이관하는가**: `responsive_framework`는 Flutter 전용 패키지라 Web(Jaspr)에 대응이 없습니다. `Breakpoint`/`context.breakpointTier`는 `CoreBreakpoint.toTier()` 판정 로직을 공유합니다. 같은 관측 너비와 경계에는 같은 판정이지만, viewport 관측·갱신 시점은 아래 플랫폼 차이점처럼 다릅니다.
+### 구간의 경계 바꾸기
 
-## 동작 스펙 (Behavior)
+`BuildContext`의 접근자는 위 기본 경계를 씁니다. 경계를 바꾸려면 폭을 읽어 판정 함수에 `boundaries`를 넘깁니다. 적지 않은 구간은 기본 경계를 씁니다. 이 방법은 두 플랫폼에서 같습니다.
 
-- getter를 읽을 때 글로벌 viewport 너비를 측정하고 `width >= minWidth` 를 만족하는 가장 큰 `CoreBreakpoint` 를 고릅니다. 너비 단위는 Flutter 논리 px / Web CSS px입니다.
-- 기본 tier는 `mobile: xs(0)` · `tablet: md(768)` · `desktop: lg(1024)` 경계이며, 내부 `resolveBreakpoint(boundaries:)` 는 tier별 부분 경계 오버라이드를 받습니다.
-- 값을 반환하는 접근자이며 렌더 노드 · 클릭 콜백 · 비활성 상태는 없습니다. 지역 패널의 가용 폭을 측정하는 기능도 아닙니다.
-
-## 사용 가이드라인 (Usage Guidelines)
-
-### ✅ Do
-
-<Callout type="tip">
-
-**픽셀 폭이 필요하면 `Breakpoint(context)` 인스턴스로 조회**
+앱 전체의 경계를 바꾸는 설정은 없습니다. 넘긴 `boundaries`는 그 호출 결과에만 적용되고, `context.isMobile` 같은 접근자와 화면 구간을 쓰는 다른 컴포넌트는 기본 경계를 그대로 씁니다. 경계는 `CoreBreakpoint` 값 가운데에서 고르며, `tablet`과 `desktop`이 시작하는 곳만 바뀝니다.
 
 ```dart
-final width = Breakpoint(context).width;
-if (width < 900) {
-  // 3-tier 모델로 표현 안 되는 세밀한 분기
-}
+final tier = CoreBreakpoint.forWidth(Breakpoint(context).width).toTier(
+  boundaries: {CoreBreakpointTier.tablet: CoreBreakpoint.sm},
+);
 ```
 
-`BuildContext` 확장 getter(`context.breakpointTier` 등)는 tier 값만 제공합니다. 실제 픽셀 폭이 필요하면 `Breakpoint(context)` 인스턴스의 `.width` 를 써야 합니다.
+Flutter에는 `resolveBreakpoint(context, boundaries: …)`도 있습니다. 돌려받은 값의 `width`, `breakpoint`(`CoreBreakpoint`), `tier`로 폭과 6단계 값, 구간을 한 번에 읽습니다. Jaspr Web 패키지는 이 함수를 내보내지 않습니다.
 
-</Callout>
+<a id="마이그레이션-가이드-responsive_framework-coui"></a>
 
----
+### 다른 반응형 도구에서 옮기기
 
-### ❌ Don't
+`responsive_framework`(1.5.1 기준)에서 옮길 때의 대응입니다. 그쪽의 구간은 앱에 등록한 값으로 정해집니다. CoUI의 기본 경계(768 · 1024)와 다르면 결과가 달라지는 폭이 생기니, 등록해 둔 값을 비교한 뒤 바꾸세요.
 
-<Callout type="warning">
+| 하려는 일 | `responsive_framework` | CoUI |
+| --- | --- | --- |
+| 모바일 · 태블릿 · 데스크톱인지 확인 | `ResponsiveBreakpoints.of(context).isMobile` · `isTablet` · `isDesktop` | `context.isMobile` · `context.isTablet` · `context.isDesktop` |
+| 태블릿보다 넓은지 확인 | `ResponsiveBreakpoints.of(context).largerThan(TABLET)` | `context.isDesktop` |
+| 지금 breakpoint의 이름 | `ResponsiveBreakpoints.of(context).breakpoint.name` | `context.coreBreakpoint.name`(`xs`~`xxl`). 세 구간의 이름은 `context.breakpointTier.name` |
+| 지금 화면의 폭 | `ResponsiveBreakpoints.of(context).screenWidth` | `Breakpoint(context).width` |
+| 다른 경계 쓰기 | `ResponsiveBreakpoints.builder(breakpoints: […])`로 앱에서 한 번 등록 | 필요한 곳에서 `CoreBreakpoint.forWidth(width).toTier(boundaries: …)` |
 
-**`desktop` tier 하나로 세밀한 반응형 분기를 흉내내지 않기**
+6단계 값을 읽는 CoUI의 접근자는 `context.coreBreakpoint`입니다. `Breakpoint`라는 클래스 이름은 두 패키지에 모두 있어, 한 파일에서 둘 다 가져온 채 `Breakpoint(context)`를 쓰면 이름이 충돌합니다. 파일 단위로 한 번에 옮기거나 한쪽 import에 접두사를 붙이세요.
 
-```dart
-// ❌ desktop tier 하나에 1024px ~ 2560px 전부를 뭉뚱그림
-if (context.isDesktop) {
-  // ...
-}
-```
+<a id="접근성-accessibility"></a>
 
-`desktop` tier 는 `CoreBreakpoint.lg`(1024px) 이상을 전부 포함합니다. 그 안에서 더 세분화된 분기가 필요하면 3-tier 대신 `context.coreBreakpoint`(6단계 Tailwind 스케일: `xs`/`sm`/`md`/`lg`/`xl`/`xxl`) 또는 `Breakpoint(context).width` 를 직접 비교하세요.
-
-</Callout>
-
-## 접근성 (Accessibility)
-
-`Breakpoint`는 **렌더 산출물이 없는 값 접근자**입니다. Flutter·Web 어느 쪽도 `class Breakpoint implements CoreBreakpointContract` 일 뿐 `StatelessWidget` / `UiComponent` 를 상속하지 않아 DOM 노드도 semantics 노드도 만들지 않습니다. 화면에 나타나는 것은 이 값으로 분기한 소비 코드가 그린 결과뿐이고, 아래 네 축의 접근성 책임도 그쪽에 있습니다.
+## 접근성
 
 ### 역할
 
-없음. 양 플랫폼 모두 `Semantics` 호출도 `role` / `aria-*` 를 붙일 엘리먼트도 없습니다. 실제 소비 표면인 `BuildContext` 확장 getter(`context.breakpointTier` 등)도 값 하나를 돌려주는 순수 함수라 접근성 트리에 아무것도 남기지 않습니다.
+`Breakpoint`는 화면에 그리는 것이 없어 역할도 이름도 만들지 않습니다.
 
 ### 키보드
 
-없음. 두 플랫폼 다 키 이벤트를 구독하지 않고, 생성자가 받는 것은 관측 대상 `BuildContext` 하나뿐이라 이벤트 핸들러를 실을 표면 자체가 없습니다.
+처리하는 키가 없습니다.
 
 ### 스크린 리더
 
-리더가 읽는 것이 없습니다. 접근 가능한 이름도, 상태 통보(live region)도 없으며 tier 가 바뀌어도 **아무것도 안내되지 않습니다** — 안내가 필요하다면 tier 로 분기해 트리를 바꾸는 소비 코드가 직접 제공해야 합니다.
+구간이 바뀌어도 따로 알리지 않습니다. 구간에 따라 화면을 바꿔 알려야 하면, 분기한 화면에서 직접 알리세요.
 
 ### 포커스 관리
 
-없음. 포커스 가능한 노드를 만들지 않으므로 진입·이탈·트랩이 성립하지 않습니다 (Flutter 에 `FocusNode` / `Focus` 가 없고 Web 에 `tabindex` 를 실을 엘리먼트가 없습니다).
+포커스를 받거나 옮기지 않습니다. 구간에 따라 화면을 바꾸면 사라지는 컨트롤에 있던 포커스는 분기한 코드에서 챙기세요.
 
 ### 알려진 제약
 
-이 접근자는 `CoreBreakpointTier` 값 하나를 돌려줄 뿐이므로, 접근성 측면에서 실제로 문제가 되는 지점은 **그 값이 언제 다시 평가되는가**입니다.
+| 플랫폼 | 내용 |
+| --- | --- |
+| Jaspr Web | 접근자는 읽는 순간의 창 폭을 돌려줄 뿐, 창 크기가 바뀌어도 다시 그리지 않습니다. 확대해 화면 구간이 바뀌는 경우도 같습니다. |
+| Jaspr Web | 서버에서 그릴 때는 폭이 0이라 `xs` · `mobile`로 판정합니다. 브라우저에서 다시 그리기 전까지는 모바일 배치가 보이며, 서버에서만 그리는 컴포넌트는 모바일 배치로 남습니다. |
 
-- **Web**: `resolveBreakpoint`는 호출 시점에 `window.innerWidth` 를 한 번 읽는 one-shot 관측이며 `ResizeObserver`나 rebuild 배선이 없습니다. 창 리사이즈뿐 아니라 **확대(zoom)로 인한 리플로우에서도** 소비 컴포넌트가 스스로 다시 빌드하지 않으면 tier가 갱신되지 않아, 확대한 사용자가 이전 tier의 레이아웃을 계속 보게 됩니다. 대안은 있습니다 — `coui_web` 배럴이 `listenForViewportResize` / `viewportSize` 를 함께 내보내므로, 소비 컴포넌트가 `StatefulComponent` 안에서 그 리스너로 `setState` 를 호출하면 됩니다(레포 안 선례: `ResponsiveRowColumn`).
-- **SSR**: 서버에는 `dart:js` 가 없어 폭이 `0`으로 폴백되고 `CoreBreakpoint.xs` → `mobile` tier로 판정됩니다. 첫 페인트는 항상 mobile 분기이며 클라이언트에서 다시 평가될 때 레이아웃이 바뀔 수 있습니다.
-- **Flutter**: `MediaQuery.widthOf(context)` 가 `InheritedWidget` 의존성을 등록하므로 리사이즈 시 위젯이 자동으로 rebuild되고 tier가 따라옵니다 — 별도 배선이 필요 없습니다. 위 두 항목은 Web 에만 해당합니다.
+창 크기를 따라가려면 브라우저에서 실행되는 `StatefulComponent`(클라이언트 앱이나 `@client` 컴포넌트 안)에서 `listenForViewportResize`를 구독해 `setState`를 부릅니다.
 
-## 크로스 플랫폼 차이점 (Platform Differences)
+```dart
+// Jaspr Web
+void Function()? _stopListening;
 
-| 항목 | Flutter | Web |
-|------|---------|-----|
-| 관측 | `MediaQuery.widthOf(context)` | 호출 시점 `window.innerWidth` |
-| 리사이즈 갱신 | MediaQuery 의존성이 rebuild | 접근자 자체에는 resize 구독 없음. 소비자가 재평가해야 함 |
-| 서버 렌더 | 네이티브 viewport | SSR stub 너비 `0` → `xs` / `mobile` |
-| 판정 함수 공개 여부 | 배럴에서 `resolveBreakpoint` 노출 | 현재 배럴은 접근자만 노출. 이 함수의 export 누락은 공개 API 결손 |
+@override
+void initState() {
+  super.initState();
+  if (kIsWeb) _stopListening = listenForViewportResize(() => setState(() {}));
+}
+
+@override
+void dispose() {
+  _stopListening?.call();
+  super.dispose();
+}
+```
+
+> 동작 줄이기 · 고대비 · 색 강제 모드 · 최소 터치 영역처럼 모든 컴포넌트에 걸리는 내용은 [접근성](/accessibility) 페이지가 다룹니다.
+
+<a id="크로스-플랫폼-차이점-platform-differences"></a>
+
+## 플랫폼 차이
+
+| 항목 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 읽는 폭 | `MediaQuery`의 화면 폭 | 브라우저 창의 폭 |
+| 크기가 바뀔 때 | 값을 읽은 위젯을 다시 그립니다. | 다시 그리지 않습니다. |
+| 서버에서 그릴 때 | 해당 없음 | 폭 0(`mobile`) |
+| `resolveBreakpoint` | 내보냄 | 내보내지 않음 |
+
+<a id="props"></a>
+<a id="props-parameters"></a>
+## API
+
+### 생성자
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `context` | `BuildContext` | 필수(위치 인자) | Flutter는 이 `context`의 `MediaQuery`에서 화면 폭을 읽습니다. Jaspr Web은 `context`의 위치와 상관없이 브라우저 창의 폭을 읽습니다. |
+
+### 그 밖의 멤버
+
+- `Breakpoint(context).width`: 화면 폭(`double`).
+- `Breakpoint(context).coreBreakpoint` · `context.coreBreakpoint`: 지금의 `CoreBreakpoint`.
+- `Breakpoint(context).tier` · `context.breakpointTier`: 지금의 `CoreBreakpointTier`.
+- `context.isMobile` · `context.isTablet` · `context.isDesktop`: 지금 구간이 그 값인지.
+- `CoreBreakpoint.forWidth(width)`, `breakpoint.toTier(boundaries: …)`, `tier.isAtLeast(other)`: 폭만으로 판정할 때 쓰는 함수.
+
+겉모습이 없어 스타일 필드도 없습니다.
+
+<a id="관련-컴포넌트-related-components"></a>
 
 ## 관련 컴포넌트
 
-- **[MediaQuery](/components/media-query)** — 값 대신 조건부로 `child`/`alternateChild`를 통째로 교체하고 싶을 때.
-- **[StageContainer](/components/stage-container)** — breakpoint별 padding을 자동 적용하는 반응형 컨테이너.
+<Cards columns="2">
+<Card demo="breakpoint/related-media-query" title="MediaQuery">
+
+놓인 자리의 폭에 따라 두 내용 중 하나를 보입니다.
+
+</Card>
+</Cards>
+
+화면 구간마다 내용의 최대 폭을 다르게 하려면 [ResponsiveContainer](/components/responsive-container)를 보세요.

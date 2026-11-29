@@ -14,7 +14,9 @@ import 'badge/badge_page.dart' as badge;
 import 'banner/banner_page.dart' as banner;
 import 'basic/basic_page.dart' as basic;
 import 'bottom_action_bar/bottom_action_bar_page.dart' as bottom_action_bar;
+import 'bottom_sheet/bottom_sheet_page.dart' as bottom_sheet;
 import 'breadcrumb/breadcrumb_page.dart' as breadcrumb;
+import 'breakpoint/breakpoint_page.dart' as breakpoint;
 import 'button/button_page.dart' as button;
 import 'calendar/calendar_page.dart' as calendar;
 import 'card/card_page.dart' as card;
@@ -45,6 +47,7 @@ import 'disclosure_badge/disclosure_badge_page.dart' as disclosure_badge;
 import 'divider/divider_page.dart' as divider;
 import 'dock/dock_page.dart' as dock;
 import 'dot_indicator/dot_indicator_page.dart' as dot_indicator;
+import 'draggable_panel/draggable_panel_page.dart' as draggable_panel;
 import 'drawer/drawer_page.dart' as drawer;
 import 'dropdown_menu/dropdown_menu_page.dart' as dropdown_menu;
 import 'empty_state/empty_state_page.dart' as empty_state;
@@ -77,6 +80,7 @@ import 'listing/listing_page.dart' as listing;
 import 'loading/loading_page.dart' as loading;
 import 'loading_region/loading_region_page.dart' as loading_region;
 import 'mask/mask_page.dart' as mask;
+import 'media_query/media_query_page.dart' as media_query;
 import 'menu/menu_page.dart' as menu;
 import 'menu_item/menu_item_page.dart' as menu_item;
 import 'menubar/menubar_page.dart' as menubar;
@@ -95,6 +99,7 @@ import 'number_ticker/number_ticker_page.dart' as number_ticker;
 import 'object_input/object_input_page.dart' as object_input;
 import 'option_item/option_item_page.dart' as option_item;
 import 'option_list/option_list_page.dart' as option_list;
+import 'overflow_marquee/overflow_marquee_page.dart' as overflow_marquee;
 import 'page_header/page_header_page.dart' as page_header;
 import 'pagination/pagination_page.dart' as pagination;
 import 'panel_header/panel_header_page.dart' as panel_header;
@@ -170,7 +175,9 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (banner.playground case final spec?) banner.slug: spec,
   if (basic.playground case final spec?) basic.slug: spec,
   if (bottom_action_bar.playground case final spec?) bottom_action_bar.slug: spec,
+  if (bottom_sheet.playground case final spec?) bottom_sheet.slug: spec,
   if (breadcrumb.playground case final spec?) breadcrumb.slug: spec,
+  if (breakpoint.playground case final spec?) breakpoint.slug: spec,
   if (button.playground case final spec?) button.slug: spec,
   if (calendar.playground case final spec?) calendar.slug: spec,
   if (card.playground case final spec?) card.slug: spec,
@@ -201,6 +208,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (divider.playground case final spec?) divider.slug: spec,
   if (dock.playground case final spec?) dock.slug: spec,
   if (dot_indicator.playground case final spec?) dot_indicator.slug: spec,
+  if (draggable_panel.playground case final spec?) draggable_panel.slug: spec,
   if (drawer.playground case final spec?) drawer.slug: spec,
   if (dropdown_menu.playground case final spec?) dropdown_menu.slug: spec,
   if (empty_state.playground case final spec?) empty_state.slug: spec,
@@ -233,6 +241,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (loading.playground case final spec?) loading.slug: spec,
   if (loading_region.playground case final spec?) loading_region.slug: spec,
   if (mask.playground case final spec?) mask.slug: spec,
+  if (media_query.playground case final spec?) media_query.slug: spec,
   if (menu.playground case final spec?) menu.slug: spec,
   if (menu_item.playground case final spec?) menu_item.slug: spec,
   if (menubar.playground case final spec?) menubar.slug: spec,
@@ -251,6 +260,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (object_input.playground case final spec?) object_input.slug: spec,
   if (option_item.playground case final spec?) option_item.slug: spec,
   if (option_list.playground case final spec?) option_list.slug: spec,
+  if (overflow_marquee.playground case final spec?) overflow_marquee.slug: spec,
   if (page_header.playground case final spec?) page_header.slug: spec,
   if (pagination.playground case final spec?) pagination.slug: spec,
   if (panel_header.playground case final spec?) panel_header.slug: spec,
@@ -327,7 +337,9 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (banner.sizeSpec case final spec?) banner.slug: spec,
   if (basic.sizeSpec case final spec?) basic.slug: spec,
   if (bottom_action_bar.sizeSpec case final spec?) bottom_action_bar.slug: spec,
+  if (bottom_sheet.sizeSpec case final spec?) bottom_sheet.slug: spec,
   if (breadcrumb.sizeSpec case final spec?) breadcrumb.slug: spec,
+  if (breakpoint.sizeSpec case final spec?) breakpoint.slug: spec,
   if (button.sizeSpec case final spec?) button.slug: spec,
   if (calendar.sizeSpec case final spec?) calendar.slug: spec,
   if (card.sizeSpec case final spec?) card.slug: spec,
@@ -358,6 +370,7 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (divider.sizeSpec case final spec?) divider.slug: spec,
   if (dock.sizeSpec case final spec?) dock.slug: spec,
   if (dot_indicator.sizeSpec case final spec?) dot_indicator.slug: spec,
+  if (draggable_panel.sizeSpec case final spec?) draggable_panel.slug: spec,
   if (drawer.sizeSpec case final spec?) drawer.slug: spec,
   if (dropdown_menu.sizeSpec case final spec?) dropdown_menu.slug: spec,
   if (empty_state.sizeSpec case final spec?) empty_state.slug: spec,
@@ -390,6 +403,7 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (loading.sizeSpec case final spec?) loading.slug: spec,
   if (loading_region.sizeSpec case final spec?) loading_region.slug: spec,
   if (mask.sizeSpec case final spec?) mask.slug: spec,
+  if (media_query.sizeSpec case final spec?) media_query.slug: spec,
   if (menu.sizeSpec case final spec?) menu.slug: spec,
   if (menu_item.sizeSpec case final spec?) menu_item.slug: spec,
   if (menubar.sizeSpec case final spec?) menubar.slug: spec,
@@ -408,6 +422,7 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (object_input.sizeSpec case final spec?) object_input.slug: spec,
   if (option_item.sizeSpec case final spec?) option_item.slug: spec,
   if (option_list.sizeSpec case final spec?) option_list.slug: spec,
+  if (overflow_marquee.sizeSpec case final spec?) overflow_marquee.slug: spec,
   if (page_header.sizeSpec case final spec?) page_header.slug: spec,
   if (pagination.sizeSpec case final spec?) pagination.slug: spec,
   if (panel_header.sizeSpec case final spec?) panel_header.slug: spec,

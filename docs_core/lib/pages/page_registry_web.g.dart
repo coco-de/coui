@@ -15,7 +15,9 @@ import 'badge/badge_web.dart' as badge;
 import 'banner/banner_web.dart' as banner;
 import 'basic/basic_web.dart' as basic;
 import 'bottom_action_bar/bottom_action_bar_web.dart' as bottom_action_bar;
+import 'bottom_sheet/bottom_sheet_web.dart' as bottom_sheet;
 import 'breadcrumb/breadcrumb_web.dart' as breadcrumb;
+import 'breakpoint/breakpoint_web.dart' as breakpoint;
 import 'button/button_web.dart' as button;
 import 'calendar/calendar_web.dart' as calendar;
 import 'card/card_web.dart' as card;
@@ -46,6 +48,7 @@ import 'disclosure_badge/disclosure_badge_web.dart' as disclosure_badge;
 import 'divider/divider_web.dart' as divider;
 import 'dock/dock_web.dart' as dock;
 import 'dot_indicator/dot_indicator_web.dart' as dot_indicator;
+import 'draggable_panel/draggable_panel_web.dart' as draggable_panel;
 import 'drawer/drawer_web.dart' as drawer;
 import 'dropdown_menu/dropdown_menu_web.dart' as dropdown_menu;
 import 'empty_state/empty_state_web.dart' as empty_state;
@@ -78,6 +81,7 @@ import 'listing/listing_web.dart' as listing;
 import 'loading/loading_web.dart' as loading;
 import 'loading_region/loading_region_web.dart' as loading_region;
 import 'mask/mask_web.dart' as mask;
+import 'media_query/media_query_web.dart' as media_query;
 import 'menu/menu_web.dart' as menu;
 import 'menu_item/menu_item_web.dart' as menu_item;
 import 'menubar/menubar_web.dart' as menubar;
@@ -96,6 +100,7 @@ import 'number_ticker/number_ticker_web.dart' as number_ticker;
 import 'object_input/object_input_web.dart' as object_input;
 import 'option_item/option_item_web.dart' as option_item;
 import 'option_list/option_list_web.dart' as option_list;
+import 'overflow_marquee/overflow_marquee_web.dart' as overflow_marquee;
 import 'page_header/page_header_web.dart' as page_header;
 import 'pagination/pagination_web.dart' as pagination;
 import 'panel_header/panel_header_web.dart' as panel_header;
@@ -171,7 +176,9 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (banner.propPreview case final builder?) 'banner': builder,
   if (basic.propPreview case final builder?) 'basic': builder,
   if (bottom_action_bar.propPreview case final builder?) 'bottom-action-bar': builder,
+  if (bottom_sheet.propPreview case final builder?) 'bottom-sheet': builder,
   if (breadcrumb.propPreview case final builder?) 'breadcrumb': builder,
+  if (breakpoint.propPreview case final builder?) 'breakpoint': builder,
   if (button.propPreview case final builder?) 'button': builder,
   if (calendar.propPreview case final builder?) 'calendar': builder,
   if (card.propPreview case final builder?) 'card': builder,
@@ -202,6 +209,7 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (divider.propPreview case final builder?) 'divider': builder,
   if (dock.propPreview case final builder?) 'dock': builder,
   if (dot_indicator.propPreview case final builder?) 'dot-indicator': builder,
+  if (draggable_panel.propPreview case final builder?) 'draggable-panel': builder,
   if (drawer.propPreview case final builder?) 'drawer': builder,
   if (dropdown_menu.propPreview case final builder?) 'dropdown-menu': builder,
   if (empty_state.propPreview case final builder?) 'empty-state': builder,
@@ -234,6 +242,7 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (loading.propPreview case final builder?) 'loading': builder,
   if (loading_region.propPreview case final builder?) 'loading-region': builder,
   if (mask.propPreview case final builder?) 'mask': builder,
+  if (media_query.propPreview case final builder?) 'media-query': builder,
   if (menu.propPreview case final builder?) 'menu': builder,
   if (menu_item.propPreview case final builder?) 'menu-item': builder,
   if (menubar.propPreview case final builder?) 'menubar': builder,
@@ -252,6 +261,7 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (object_input.propPreview case final builder?) 'object-input': builder,
   if (option_item.propPreview case final builder?) 'option-item': builder,
   if (option_list.propPreview case final builder?) 'option-list': builder,
+  if (overflow_marquee.propPreview case final builder?) 'overflow-marquee': builder,
   if (page_header.propPreview case final builder?) 'page-header': builder,
   if (pagination.propPreview case final builder?) 'pagination': builder,
   if (panel_header.propPreview case final builder?) 'panel-header': builder,
@@ -328,7 +338,9 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...banner.demos,
   ...basic.demos,
   ...bottom_action_bar.demos,
+  ...bottom_sheet.demos,
   ...breadcrumb.demos,
+  ...breakpoint.demos,
   ...button.demos,
   ...calendar.demos,
   ...card.demos,
@@ -359,6 +371,7 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...divider.demos,
   ...dock.demos,
   ...dot_indicator.demos,
+  ...draggable_panel.demos,
   ...drawer.demos,
   ...dropdown_menu.demos,
   ...empty_state.demos,
@@ -391,6 +404,7 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...loading.demos,
   ...loading_region.demos,
   ...mask.demos,
+  ...media_query.demos,
   ...menu.demos,
   ...menu_item.demos,
   ...menubar.demos,
@@ -409,6 +423,7 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...object_input.demos,
   ...option_item.demos,
   ...option_list.demos,
+  ...overflow_marquee.demos,
   ...page_header.demos,
   ...pagination.demos,
   ...panel_header.demos,
