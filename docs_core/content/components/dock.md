@@ -1,58 +1,188 @@
 ---
 title: Dock
-description: 화면 하단에 고정되는 독 스타일 내비게이션 바
+description: 화면 아래의 내비게이션에 쓰는 아이콘과 라벨의 막대입니다. 선택한 항목 뒤에 표시를 두고, 다섯 가지 크기가 있습니다.
 category: layout
 platforms: [flutter, web]
 related: [navigation-bar, tabs]
 tags: [dock, navigation, bottom-bar]
+template: v2
+source: layout/dock
 ---
 
 # Dock
 
-모바일/태블릿 앱 하단에 고정되는 **아이콘 + 라벨 기반 내비게이션 바**입니다. 5단계 사이즈(`xs/sm/md/lg/xl`)를 지원하며 `xs`/`sm`에서는 라벨이 자동으로 숨겨집니다.
+<a id="live-preview"></a>
+<a id="기본-사용법-basic-usage"></a>
 
-## Live Preview
+## 플레이그라운드
 
-<LivePreview component="dock" />
+크기를 바꾸고 라벨을 숨겨 보세요. 항목을 누르면 선택 표시가 옮겨 갑니다.
 
-## 사용 시기 (When to Use)
+<Playground component="dock" />
 
-**이 컴포넌트를 사용하세요:**
-- 앱의 최상위 3~5개 탭 사이를 이동할 때
-- 현재 위치를 시각적으로 표시해야 할 때 (active item)
+## 구조
 
-**대신 다른 컴포넌트를 사용하세요:**
-- **[NavigationBar](/components/navigation-bar)**: bar / rail / sidebar 모드로 섹션 목록을 배치해야 할 때. Dock은 하단 아이콘 중심의 항목 띠입니다
-- **[Tabs](/components/tabs)**: 앱 섹션 이동 대신 본문 패널 하나를 전환할 때
+<Anatomy demo="dock/anatomy">
+<AnatomyItem part="container" name="Container">
 
-## 기본 사용법 (Basic Usage)
+막대의 면. 네 변에 `outlineVariant` 테두리 1을 두르고, 그림자는 막대 바깥에만 그립니다. 항목은 정해진 간격으로 모여 가운데에 놓입니다.
 
-```dart
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=active-icon]" side="left" name="indicator">
+
+선택한 항목의 표시. 항목 칸 전체가 아니라 아이콘 뒤에 `surfaceContainerHigh` 판을 둡니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=icon]" side="right" name="icon">
+
+항목의 아이콘. 선택한 항목은 `primary`, 나머지는 `onSurfaceVariant`입니다. 라벨은 아이콘 아래 4 떨어진 곳에 놓입니다.
+
+</AnatomyItem>
+</Anatomy>
+
+<a id="사이즈-sizes"></a>
+
+## 크기
+
+<Preview demo="dock/sizes" />
+
+| 크기 | 최소 높이 | 아이콘 | 여백(좌우 · 위아래) | 항목 폭 | 라벨 |
+| --- | --- | --- | --- | --- | --- |
+| `xs` | 48 | 20 | 8 · 6 | 아이콘 폭 | 그리지 않음 |
+| `sm` | 56 | 22 | 8 · 6 | 아이콘 폭 | 그리지 않음 |
+| `md`(기본) | 64 | 24 | 10 · 10 | 48 | 그림 |
+| `lg` | 72 | 28 | 10 · 10 | 56 | 그림 |
+| `xl` | 80 | 32 | 10 · 10 | 64 | 그림 |
+
+| 크기 | 막대 모서리 | 항목 사이 | 선택 표시(모서리 · 아이콘보다 큰 만큼) |
+| --- | --- | --- | --- |
+| `xs` · `sm` | 10 | 6 | 8 · 사방 3 |
+| `md` · `lg` · `xl` | 16 | 4 | 10 · 위아래 5(가로는 항목 폭) |
+
+`xs`와 `sm`은 라벨을 그리지 않습니다. `md`부터는 항목마다 정해진 폭(48 · 56 · 64)을 쓰고, 긴 라벨은 그 폭에서 줄을 바꿉니다. 다만 Jaspr Web에서는 띄어 쓰지 않은 긴 영어 낱말이 끊기지 않고 칸 밖으로 넘치므로 라벨을 짧게 쓰세요.
+
+<a id="막대-높이-bar-height"></a>
+
+### 막대 높이
+
+크기 표의 높이(`CoreDockStyle.height`)는 막대의 최소 높이입니다. 항목과 여백이 그 안에 들어가면 막대는 그 높이이고, 글자 크기를 키우거나 큰 아이콘 · 여백을 주어 더 필요하면 막대가 그만큼 높아집니다. 라벨은 잘리거나 말줄임이 되지 않습니다. 기본 `md`는 아이콘, 라벨, 여백, 테두리를 더하면 64보다 조금 커집니다.
+
+선택 표시는 자리를 차지하지 않고 아이콘 둘레에 겹쳐 그립니다. 막대는 표시가 밖으로 나가지 않도록 위아래를 비워 두므로, 선택이 바뀌어도 높이는 그대로입니다.
+
+## 상태
+
+<Preview demo="dock/states" />
+
+| 상태 | 모습 |
+| --- | --- |
+| 선택(`isActive: true`) | 아이콘 뒤에 표시를 두고, 아이콘은 `primary`, 라벨은 굵은 `onSurface`입니다. |
+| 선택 안 됨 | 아이콘과 라벨이 `onSurfaceVariant`입니다. |
+| 누를 수 없음(`onPressed: null`) | 모습은 그대로이고, 눌리지 않고 포커스를 받지 않습니다. |
+
+항목을 눌러도 `isActive`는 저절로 바뀌지 않습니다. `onPressed`에서 선택을 바꾸고 새 목록을 넘기세요. 선택한 항목이 바뀌고 항목 수가 같으면 표시가 새 항목으로 늘어나듯 옮겨 갑니다. 동작 줄이기를 켜면 바로 옮겨집니다.
+
+<a id="사용-시기-when-to-use"></a>
+<a id="사용-가이드라인-usage-guidelines"></a>
+<a id="do"></a>
+<a id="dont"></a>
+
+## 사용 가이드
+
+앱의 맨 위 화면 세 곳에서 다섯 곳 사이를 오가고, 지금 있는 곳을 보여 줄 때 씁니다.
+
+### 다른 컴포넌트가 더 맞는 경우
+
+| 이런 경우에는 | 대신 쓸 것 |
+| --- | --- |
+| 막대 · 옆줄 · 사이드바 모양의 내비게이션 | [NavigationBar](/components/navigation-bar) |
+| 본문 안의 패널 하나를 바꿀 때 | [Tabs](/components/tabs) |
+| 화면 아래에서 흐름을 끝내는 버튼 | [BottomActionBar](/components/bottom-action-bar) |
+
+### 모든 항목에 이름과 동작을
+
+<Split>
+
+<Code language="dart" title="이렇게 하세요">
 Dock(
   items: [
-    CoreDockItemData<Widget>(
+    CoreDockItemData(
       icon: Icon(LucideIcons.house),
       label: '홈',
       isActive: true,
-      onPressed: () {},
+      onPressed: goHome,
     ),
-    CoreDockItemData<Widget>(
+    CoreDockItemData(
       icon: Icon(LucideIcons.search),
       label: '검색',
-      onPressed: () {},
-    ),
-    CoreDockItemData<Widget>(
-      icon: Icon(LucideIcons.user),
-      label: '프로필',
-      onPressed: () {},
+      onPressed: goSearch,
     ),
   ],
 )
+</Code>
+
+<Code language="dart" title="이렇게 하지 마세요">
+// 라벨이 없으면 항목에 읽을 이름이 없습니다.
+CoreDockItemData(
+  icon: Icon(LucideIcons.settings),
+  onPressed: openSettings,
+)
+</Code>
+
+</Split>
+
+아이콘만으로 뜻이 분명하지 않으면 라벨을 그리는 `md` 이상을 쓰세요. 항목이 많으면 개수와 위치를 알리지 않으므로 다섯 개를 넘기지 않는 편이 낫습니다.
+
+<a id="동작-스펙-behavior"></a>
+
+## 배치
+
+`Dock`은 스스로 화면 아래에 붙지 않고, 안전 영역도 더하지 않습니다. 놓을 곳과 안전 영역은 감싸는 쪽에서 정합니다. `Scaffold`를 쓰면 `footers`에 넣습니다. `Scaffold`는 푸터에 아래 안전 영역을 더하지 않으므로, 홈 인디케이터를 피해야 하면 Flutter는 `SafeArea(top: false)`로 감싸고, Jaspr Web은 감싸는 요소에 `env(safe-area-inset-bottom)` 여백을 둡니다(페이지의 viewport에 `viewport-fit=cover`가 필요합니다).
+
+막대 바깥의 여백은 `dockStyle.barMargin`(기본 0)으로 둡니다. Flutter에서는 막대가 그만큼 안으로 들어옵니다. Jaspr Web에서는 막대 폭이 부모의 100%인 채 여백이 더해져 좌우 여백만큼 넘치므로, 좌우로 띄우려면 감싸는 요소에 안쪽 여백을 두세요.
+
+<a id="스타일-시스템-style-system"></a>
+
+## 테마와 스타일
+
+겉모습은 `dockStyle`(`CoreDockStyle`) 하나로 정합니다. 크기(`size`)는 생성자 값이라 테마로 바꿀 수 없습니다.
+
+| 부분 | 필드 | 기본값 |
+| --- | --- | --- |
+| 막대 면 | `backgroundColor` | `surface` |
+| 테두리 | `borderColor` · `borderWidth` | `outlineVariant` · 1 |
+| 그림자 | `boxShadow` · `shadowBaseColor` | 중간 그림자 · `shadow` |
+| 아이콘 색 | `activeColor` · `inactiveColor` | `primary` · `onSurfaceVariant` |
+| 라벨 글자 | `activeLabelStyle` · `inactiveLabelStyle` | `labelXs`(11). 선택은 600 · `onSurface`, 나머지는 500 · `onSurfaceVariant` |
+| 선택 표시 | `indicatorColor` · `indicatorRadius` · `indicatorPadding` | `surfaceContainerHigh` · 크기별 값 |
+
+아이콘 색은 `activeColor` · `inactiveColor`로 정하세요. `iconStyle`의 색은 Flutter에서는 적용되지 않고, Jaspr Web에서는 선택 여부와 관계없이 아이콘 색을 덮어씁니다. 크기는 두 플랫폼 모두 적용됩니다.
+
+`labelTextStyle`은 두 상태의 라벨에 함께 덮어씁니다. 테마의 표면 스타일이 반투명 재질이면 막대가 그 재질을 입습니다. 기본 스타일에서는 불투명합니다.
+
+### 테마 적용
+
+```dart
+CoreComponentTheme(
+  dock: CoreDockTheme(
+    style: CoreDockStyle(
+      backgroundColor: CoreColor.token(CoreColors.surfaceContainer),
+    ),
+  ),
+)
 ```
 
-### 빠른 오버라이드 (Chain)
+<a id="빠른-오버라이드-chain"></a>
 
-이미 만든 `Dock` 인스턴스에 스타일을 빠르게 덧붙이고 싶다면 `withStyle` 체인을 쓸 수 있습니다. 생성자의 style 슬롯 인자와 동일하게 동작하지만, 이미 구성된 위젯 위에서 바로 이어 쓸 수 있습니다. `.surfaceContainer`처럼 Core 토큰 상수 이름과 똑같은 이름의 getter도 있습니다 — `withStyle`을 한 번 더 줄인 sugar로, 이름이 곧 값이라(surfaceContainer == `CoreColors.surfaceContainer`) 어느 컴포넌트에서 써도 뜻이 갈리지 않으며, 위 예시처럼 `withStyle` 뒤에 이어붙일 수도 있습니다.
+### 빠른 덮어쓰기
+
+| 체인 | 바꾸는 값 |
+| --- | --- |
+| `withStyle(CoreDockStyle(…))` | 넘긴 필드. 겹치면 뒤에 붙인 값이 이깁니다. |
+| `.contentPadding(…)` · `.backgroundColor(…)` · `.borderColor(…)` · `.borderWidth(…)` | 같은 이름의 값(`contentPadding`은 `padding`) |
+| `.primary` · `.secondary` · `.tertiary` · `.surface` · `.surfaceContainer` · `.error` · `.success` · `.warning` · `.info` · `.transparent` | `backgroundColor` |
+| `.outline` | `backgroundColor`를 `outline` 색으로 |
+
+<Preview component="dock" example="chain" />
 
 <!-- CHAIN_SNIPPET:BEGIN — auto-generated by `dart run tool/generate_chain_artifacts.dart` (write mode). Do not hand-edit between these markers; edit the chain example sources (`*_chain_example.dart` / `*_code.dart`) and regenerate. -->
 <Tabs groupId="platform">
@@ -151,18 +281,92 @@ class _DockChainExampleState extends State<DockChainExample> {
 </Tabs>
 <!-- CHAIN_SNIPPET:END -->
 
-## Props / Parameters
+<a id="접근성-accessibility"></a>
 
-`W` 는 Flutter의 `Widget`, Web의 Jaspr `Component` 입니다. `CoreDockItemData<W>` 의 icon도 같은 플랫폼 콘텐츠입니다.
+## 접근성
 
-### `Dock`
+### 역할
 
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `items` | `List<CoreDockItemData<W>>` | 필수 | 렌더링할 아이템 목록 |
-| `size` | `CoreDockSize?` | `md` | xs/sm/md/lg/xl 높이 스텝 |
-| `semanticLabel` | `String?` | `null → 로케일` | navigation 랜드마크 이름 |
-| `dockStyle` | `CoreDockStyle?` | `null` | 겉모습을 바꾸는 값 묶음 (아래 표 참고) |
+| 부분 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 막대 | 내비게이션 랜드마크 | `role="navigation"`인 `<div>` |
+| 누를 수 있는 항목 | 버튼이고, 선택한 항목은 선택됨으로 알립니다. | `role="button"`이고, 선택한 항목에는 `aria-current="page"`가 붙습니다. |
+| 누를 수 없는 항목 | 버튼 역할이 없습니다. 이런 항목이 하나뿐이면 이름과 선택 여부가 막대의 이름에 합쳐지고, 둘 이상이면 항목마다 따로 읽힙니다. | 역할이 없고, 선택 여부도 알리지 않습니다. |
+
+랜드마크의 이름은 `semanticLabel`입니다. 주지 않으면 로케일의 기본 이름(영어 "Dock", 한국어 "독")을 씁니다.
+
+### 키보드
+
+| 키 | 동작 |
+| --- | --- |
+| `Tab` · `Shift+Tab` | 누를 수 있는 항목마다 한 번씩 멈춥니다. |
+| `Enter` · `Space` | 포커스가 있는 항목의 `onPressed`를 부릅니다. |
+| 화살표 | `Dock`은 따로 처리하지 않습니다. Flutter 네이티브 앱에서는 Flutter의 기본 단축키가 누른 방향으로 포커스를 옮깁니다. |
+
+### 스크린 리더
+
+랜드마크 이름, 항목 순서로 읽힙니다. 기본으로 항목 이름은 화면에 그린 라벨에서 옵니다.
+
+### 포커스 관리
+
+포커스는 누를 수 있는 항목마다 있고, 키보드로 옮기면 그 항목에 포커스 링이 보입니다. 막대는 포커스를 옮기거나 가두지 않습니다.
+
+### 알려진 제약
+
+| 플랫폼 | 내용 |
+| --- | --- |
+| 공통 | `xs` · `sm`과 `label`이 없는 항목은 라벨을 그리지 않아, 따로 붙이지 않으면 읽을 이름이 없습니다. 붙이려면 `icon`에서 Flutter는 `Icon`을 `Semantics(label: …)`로 감싸고, Jaspr Web은 `Icon`의 `attributes`에 `{'role': 'img', 'aria-label': …}`를 넘깁니다. |
+| Flutter | 누를 수 있는 항목이 둘 이상이면 항목마다 이름과 동작이 없는 버튼 노드가 하나씩 더 생깁니다. 하나뿐이면 막대 자체가 버튼으로도 표시됩니다. |
+| Flutter | 누를 수 없는 항목이 하나뿐이면 그 이름과 선택 여부가 막대의 이름에 합쳐집니다. |
+| 공통 | 항목을 목록으로 묶지 않아 개수와 위치(예: 3개 중 2번째)를 알리지 않습니다. |
+| Jaspr Web | 누를 수 없는 항목은 선택 여부를 알리지 않습니다. |
+| Jaspr Web | 띄어 쓰지 않은 긴 영어 라벨은 항목 칸 밖으로 넘치고, `barMargin`의 좌우 여백만큼 막대가 부모 밖으로 넘칩니다. |
+
+> 동작 줄이기 · 고대비 · 색 강제 모드 · 최소 터치 영역처럼 모든 컴포넌트에 걸리는 내용은 [접근성](/accessibility) 페이지가 다룹니다.
+
+<a id="크로스-플랫폼-차이점-platform-differences"></a>
+
+## 플랫폼 차이
+
+| 항목 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 항목 타입 | `CoreDockItemData<Widget>` | `CoreDockItemData<Component>` |
+| 선택을 알리는 방법 | 선택됨(`selected`) | 누를 수 있는 항목의 `aria-current="page"` |
+| `barMargin`의 좌우 | 막대가 안으로 들어옵니다. | 막대 폭은 그대로여서 부모 밖으로 넘칩니다. |
+| `iconStyle`의 색 | 적용되지 않습니다. | 아이콘 색을 덮어씁니다. |
+| 웹 전용 속성 | — | `id` · `classes` · `css` · `attributes` · `eventHandlers` |
+
+<a id="props-parameters"></a>
+
+## API
+
+`W`는 Flutter에서는 `Widget`, Jaspr Web에서는 `Component`입니다.
+
+<a id="dock-생성자"></a>
+
+### 생성자
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `items` | `List<CoreDockItemData<W>>` | 필수 | 항목. 넘긴 순서대로 놓습니다. |
+| `size` | `CoreDockSize?` | `null` | `xs` · `sm` · `md` · `lg` · `xl`. 비우면 `md`입니다. |
+| `semanticLabel` | `String?` | `null` | 내비게이션 랜드마크의 이름 |
+| `dockStyle` | `CoreDockStyle?` | `null` | 겉모습 |
+
+<a id="coredockitemdataw"></a>
+
+### CoreDockItemData
+
+- `icon` (`W`, 필수) — 아이콘
+- `label` (`String?`, 기본 `null`) — 아이콘 아래 글자. `xs` · `sm`에서는 그리지 않습니다.
+- `isActive` (`bool`, 기본 `false`) — 선택한 항목
+- `onPressed` (`VoidCallback?`, 기본 `null`) — 누를 때 부릅니다. 비우면 누를 수 없습니다.
+
+### 그 밖의 멤버
+
+- `withStyle(CoreDockStyle patch)` — `dockStyle`에 `patch`를 합친 사본을 돌려줍니다.
+- `copyWith(…)` — 바꾼 값으로 사본을 만듭니다.
+- Web은 `id`(HTML id) · `classes` · `css` · `attributes` · `eventHandlers` 같은 HTML 속성도 받습니다.
 
 <!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
 
@@ -196,199 +400,19 @@ class _DockChainExampleState extends State<DockChainExample> {
 
 <!-- STYLE_TABLE:END -->
 
-### `CoreDockItemData<W>`
+<a id="관련-컴포넌트-related-components"></a>
 
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `icon` | `W` | 필수 | 아이콘 위젯/컴포넌트 |
-| `label` | `String?` | null | 아이콘 아래 텍스트 (xs/sm에서는 숨김) |
-| `isActive` | `bool` | false | 활성 상태 표시 |
-| `onPressed` | `VoidCallback?` | null | 탭 핸들러 |
+## 관련 컴포넌트
 
-## 사이즈 (Sizes)
+<Cards columns="2">
+<Card demo="dock/related-navigation-bar" title="NavigationBar">
 
-높이는 막대의 **최소 높이**입니다. 항목이 그 안에 들어가는 동안 막대는 정확히 이 높이이고, 글자가 커져 더 필요하면 막대가 그만큼 자랍니다 (아래 "막대 높이 (Bar Height)" 절 참고).
+구역 사이를 옮기는 막대 · 옆줄 · 사이드바입니다.
 
-| 사이즈 | 최소 높이 (px) | 아이콘 (px) | 라벨 표시 |
-|--------|----------------|-------------|-----------|
-| `xs` | 48 | 20 | ❌ |
-| `sm` | 56 | 22 | ❌ |
-| `md` (기본) | 64 | 24 | ✅ |
-| `lg` | 72 | 28 | ✅ |
-| `xl` | 80 | 32 | ✅ |
+</Card>
+<Card demo="dock/related-bottom-action-bar" title="BottomActionBar">
 
-사이즈는 막대의 모양도 정합니다. 라벨이 없는 `xs`/`sm` 은 아이콘에 맞춰 촘촘하고, 라벨이 붙는 `md` 이상은 앱마다 폭이 고정된 칸을 씁니다.
+화면 아래에서 흐름을 끝내는 행동 영역입니다.
 
-| 사이즈 | 막대 여백 (위아래 · 좌우) | 막대 모서리 | 앱 간격 | 앱 칸 폭 | 선택 표시 (모서리 · 아이콘보다 큰 만큼) |
-|--------|---------------------------|-------------|---------|----------|------------------------------------------|
-| `xs` · `sm` | 6 · 8 | 10 | 6 | 아이콘 폭 | 8 · 사방 3 |
-| `md` · `lg` · `xl` | 10 · 10 | 16 | 4 | 48 · 56 · 64 | 10 · 위아래 5 (가로는 칸 폭) |
-
-- 막대에는 `outline-variant` 테두리가 네 변 모두에 그려집니다.
-- 막대는 `CoreShadow.md` 그림자를 막대 바깥에만 드리웁니다(`boxShadow`). 서페이스 스타일이 막대를 반투명하게 만들어도 그림자가 막대를 통해 비치지 않습니다. 어두운 테마에서는 그림자가 더 진해집니다.
-- 선택 표시는 `surface-container-high` 판으로, 앱 칸 전체가 아니라 **아이콘 뒤**에 놓입니다. 아이콘보다 크게 그려지므로 막대와 앱 칸은 내용을 자르지 않습니다.
-- 라벨은 11px 역할(`labelXs`)입니다. 선택된 앱은 SemiBold · `on-surface`, 나머지는 Medium · `on-surface-variant` 이고, 아이콘 색(`activeColor` · `inactiveColor`)과는 따로 정해집니다.
-- 앱들은 정해진 간격으로 모여 막대 가운데에 놓입니다. 막대가 넓어져도 앱 사이가 벌어지지 않습니다.
-- 반투명 · 배경 흐림은 Dock 의 기본값이 아니라 서페이스 스타일(liquidGlass 등)이 정합니다. 기본 스타일에서 Dock 은 불투명합니다.
-
-## 동작 스펙 (Behavior)
-
-- items를 받은 순서로 표시합니다. item의 `onPressed` 는 탭 · Enter · Space에서 실행하고, null이면 표시용 항목입니다. Dock이 라우팅하거나 `isActive` 를 자동 변경하지 않습니다.
-- `isActive` 로 활성 아이콘·라벨·인디케이터를 표시합니다. 활성 인덱스가 바뀌고 항목 수가 같으면 인디케이터가 spring 기반 morph로 이동하며 reduced-motion에서는 이동을 생략합니다.
-- `size` 가 라벨 표시 여부와 치수를 정합니다. 바닥 고정·안전영역·내비게이션 스택은 호출부가 구성합니다. 그룹 전체 비활성 플래그는 없습니다.
-
-### 막대 높이 (Bar Height)
-
-`CoreDockStyle.height`(사이즈별 48 · 56 · 64 · 72 · 80)는 막대의 **최소 높이**입니다.
-
-- 항목 행 — 아이콘 · 라벨 — 과 그 위아래 여백, 네 변의 테두리가 이 최소 높이 안에 들어가는 동안 막대는 정확히 그 높이이고, 항목은 세로 가운데에 놓입니다. 글자 배율 1 의 기본 구성에서는 `md` 만 1 을 넘어 65 가 되고(아이콘 24 · 간격 4 · 라벨 줄 15 · 위아래 10 · 테두리 1), 나머지 사이즈는 최소 높이 그대로입니다.
-- OS 글자 크기를 키우거나, 더 큰 아이콘 · 라벨 스타일을 쓰거나, 여백(`padding`)이나 선택 표시가 아이콘보다 큰 만큼(`indicatorPadding`)을 키워 행이 더 필요하면 막대가 행만큼 자랍니다. 라벨의 글자 배율과 줄바꿈은 그대로 두고 줄임표도 쓰지 않으므로, 커진 글자는 잘리지 않고 막대가 그만큼 높아집니다.
-- 선택 표시는 레이아웃 자리를 차지하지 않고 아이콘 둘레로 겹쳐 그려지므로, 막대는 항목 위아래에 여백과 선택 표시가 아이콘보다 큰 만큼(`indicatorPadding` 위·아래 중 큰 값) 가운데 큰 쪽을 비워 둡니다. 그래야 선택 표시가 막대 밖으로 나가지 않으며, 활성 항목이 바뀌어도 막대 높이는 변하지 않습니다.
-
-**왜 자라는가**: OS 글자 크기는 라벨만 키우고 아이콘과 이 높이는 그대로 둡니다. 높이를 고정하면 사용자가 키워 달라고 한 글자를 막대가 잘라 냅니다(WCAG 1.4.4 는 200% 확대에서도 콘텐츠와 기능의 손실이 없을 것을 요구합니다). 글자 배율을 묶거나 라벨을 감추면 그 정보를 포기해 높이 숫자 하나를 지키는 셈이고, 막대가 자라는 비용은 몇 픽셀입니다.
-
-## 사용 가이드라인 (Usage Guidelines)
-
-### ✅ Do
-
-<Callout type="tip">
-
-**모든 항목에 `onPressed`를 지정하고 3~5개 최상위 탭으로 제한**
-
-```dart
-Dock(
-  items: [
-    CoreDockItemData(
-      icon: Icon(LucideIcons.house),
-      label: '홈',
-      isActive: true,
-      onPressed: () => goToHome(),
-    ),
-    CoreDockItemData(
-      icon: Icon(LucideIcons.search),
-      label: '검색',
-      onPressed: () => goToSearch(),
-    ),
-  ],
-)
-```
-
-`onPressed`가 `null`인 아이템은 양 플랫폼 모두 아무 역할도 갖지 않아 탭도 안 되고 스크린 리더에도 안내되지 않습니다.
-
-</Callout>
-
----
-
-### ❌ Don't
-
-<Callout type="warning">
-
-**`label` 없이 아이콘만 넣지 않기**
-
-```dart
-// ❌ label 없는 아이콘만 — md/lg/xl 에서도 이름 없는 버튼으로 읽힘
-CoreDockItemData(
-  icon: Icon(LucideIcons.settings),
-  onPressed: openSettings,
-)
-```
-
-`Icon` 자체는 접근 가능한 이름을 갖지 않아, `label`이 없으면 스크린 리더가 "이름 없는 버튼"으로 읽습니다.
-
-</Callout>
-
-### ✅ Do
-
-<Callout type="tip">
-
-**라벨이 필요한 탭이면 `md` 이상 사이즈를 선택**
-
-```dart
-Dock(
-  size: CoreDockSize.md,
-  items: items,
-)
-```
-
-`xs`/`sm`은 라벨을 자동으로 숨기므로, 아이콘만으로 뜻이 분명하지 않은 탭에는 `md` 이상을 사용해야 사용자가 각 탭의 의미를 알 수 있습니다.
-
-</Callout>
-
----
-
-### ❌ Don't
-
-<Callout type="warning">
-
-**개수·위치 안내가 필요한 곳에 쓰지 않기**
-
-```dart
-// ❌ 6개 이상의 아이템 — "3개 중 2번째" 같은 위치 안내가 없음
-Dock(items: sixOrMoreItems)
-```
-
-아이템이 `list`/`tablist`로 묶여 있지 않아 개수나 위치가 스크린 리더에 안내되지 않습니다. 3~5개의 최상위 탭에만 사용하세요.
-
-</Callout>
-
-## 접근성 (Accessibility)
-
-### 역할
-
-루트는 양 플랫폼 모두 **navigation 랜드마크**입니다. Flutter 는 `CoUISemantics(role: .navigation, container: true)` 로, Web 은 루트 `<div>` 의 `role="navigation"` 으로 내보냅니다.
-
-랜드마크 이름은 양 플랫폼 모두 `semanticLabel` 이고, 넘기지 않으면 로케일 기본값 `dockLabel`("Dock" / "독")로 채워집니다. Web 에서는 명시한 `semanticLabel` 과 호출자가 넘긴 `attributes` 가 이 기본값을 덮습니다. Flutter 의 navigation role 은 이름이 있을 때만 트리에 올라가므로, 이 폴백이 곧 랜드마크가 항상 announce 되는 조건입니다.
-
-아이템은 `onPressed` 여부로 갈립니다. 눌리는 아이템은 Flutter `Semantics(button: true, selected: item.isActive)`, Web 은 합성된 `Clickable` 의 `role="button"` 이며 활성 아이템에는 `aria-current="page"` 가 추가됩니다. **`onPressed` 가 `null` 인 아이템은 양 플랫폼 모두 아무 역할도 갖지 않습니다.**
-
-### 키보드
-
-Dock 자체는 키를 처리하지 않습니다. 아래 키는 눌리는 아이템에 합성된 `Clickable` 이 제공합니다.
-
-| 키 | 동작 |
-|----|------|
-| `Tab` / `Shift+Tab` | 다음/이전 아이템으로 이동 — **눌리는 아이템마다 독립적인 탭 스톱** |
-| `Enter` | 포커스된 아이템 활성화 |
-| `Space` | 포커스된 아이템 활성화 |
-
-**화살표 키 이동은 없습니다.** 툴바/탭 계열에서 흔한 roving tabindex(한 번 진입 후 화살표로 이동) 패턴이 구현되어 있지 않으므로, 아이템이 N 개면 탭 스톱도 N 개입니다.
-
-### 포커스 관리
-
-포커스는 아이템 단위로만 존재하며 `Clickable` 에서 옵니다 — Flutter 는 `FocusNode` + `FocusOutline` 링, Web 은 `tabindex="0"` + `:focus-visible` 링입니다. 누를 수 없는 아이템은 포커스를 받지 않습니다.
-
-Dock 수준의 포커스 트랩·복원·autofocus·`FocusTraversalGroup` 은 없습니다.
-
-### 스크린 리더
-
-- **Flutter**: navigation 랜드마크(지정한 라벨 또는 "Dock" / "독")에 진입한 뒤 각 아이템의 라벨을 읽습니다. 눌리는 아이템은 버튼으로, 활성 아이템은 선택됨(selected)으로 안내됩니다.
-- **Web**: 같은 이름의 navigation 랜드마크에 진입한 뒤 각 아이템을 읽습니다. 눌리는 아이템은 버튼으로, 활성 아이템은 현재 페이지(current page)로 안내됩니다.
-
-### 알려진 제약
-
-- 활성 상태 신호가 플랫폼마다 다릅니다 — Flutter `selected` vs Web `aria-current="page"`. 두 플랫폼에서 리더가 읽는 문구가 같지 않습니다.
-- 아이템이 `list` / `tablist` 로 묶여 있지 않아 **"3개 중 2번째" 같은 개수·위치가 안내되지 않습니다.**
-- 화살표 키 이동과 roving tabindex 가 없어 아이템 수만큼 탭 스톱이 생깁니다.
-- 누를 수 없는 아이템(`onPressed == null`)은 역할이 없고, 그 `isActive` 상태는 Flutter 에서만 안내되고 Web 에서는 아무것도 안내되지 않습니다.
-- 라벨이 숨는 사이즈(`xs`/`sm`)와 `label` 이 없는 아이템은 라벨 문자열이 **접근성 트리에 들어가지 않습니다.** `Icon` 자체는 이름을 갖지 않으므로 그 아이템은 이름 없는 버튼으로 읽힙니다.
-
-전역으로 적용되는 항목(감소된 모션·고대비·강제 색상·최소 터치 타겟 등)은 [전역 접근성 축](/accessibility)을 참고하세요.
-
-## 크로스 플랫폼 차이점 (Platform Differences)
-
-| 항목 | Flutter | Web |
-|------|---------|-----|
-| 클래스명 | `Dock` | `Dock` |
-| 아이템 타입 | `CoreDockItemData<Widget>` | `CoreDockItemData<Component>` |
-| 활성 의미 | `Semantics(selected:)` | 눌리는 활성 항목의 `aria-current="page"` |
-| 클릭·포커스 | 합성된 Clickable | 합성된 Clickable |
-| 인디케이터 측정 | RenderBox 좌표·GlobalKey | DOM rect·요소 id |
-| 렌더링 | `Container` + `Row(center, spacing:)` | `<div>` flex (`justify-center` + `column-gap`) + 토큰 기반 |
-| 막대 높이 | `Container(constraints: BoxConstraints(minHeight:))` 안의 내용 크기 `Stacks` | 루트 `min-height` (rem) |
-| 위아래 여백 | 항목 행을 감싼 세로 `Padding` | 각 항목(탭 가능하면 그 `Clickable` 루트)의 세로 `margin` |
-| 선택 표시 자리 | 아이콘 줄을 감싼 `Stacks` 안의 `Position` | 아이콘 줄 `<div>` 안의 absolute `<div>` |
-
-## 관련 컴포넌트 (Related Components)
-
-- **[NavigationBar](/components/navigation-bar)**: 상단 내비게이션
-- **[Tabs](/components/tabs)**: 컨텐츠 내부 탭
+</Card>
+</Cards>

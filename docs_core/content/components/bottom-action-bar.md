@@ -1,139 +1,193 @@
 ---
 title: BottomActionBar
-description: 하단 행동 바 — 화면 아래에 붙는 주 행동과 보조 행동, 그 위의 짧은 안내
+description: 화면 아래에 두는 행동 영역입니다. 흐름을 끝내는 버튼 하나 또는 둘과 그 위의 짧은 안내를 놓습니다.
 category: layout
 platforms: [flutter, web]
 related: [scaffold, button, dock, app-bar, page-header]
 tags: [layout, action, bottom, footer]
+template: v2
+source: layout/bottom_action_bar
 ---
 
 # BottomActionBar
 
-`BottomActionBar` 는 화면 아래에 붙는 행동 영역입니다. 등록 · 결제 · 확인처럼 흐름을 끝내는
-`Button` 하나 또는 둘과, 그 위의 짧은 안내 한 줄을 채워진 면 위에 놓습니다. 바가 맡는 것은
-배치 · 여백 · 위쪽 헤어라인 · 면이고, 버튼은 호출자의 `Button` 그대로 자기 크기와 모양을 가집니다.
-바는 각 행동에 자기 칸의 전체 폭을 주므로 `Button` 에 `expanded` 를 따로 줄 필요가 없습니다.
+<a id="live-preview"></a>
+<a id="기본-사용법-basic-usage"></a>
 
-## Live Preview
+## 플레이그라운드
 
-<LivePreview component="bottom-action-bar" variants="default,horizontal,summary-compact,scaffold" />
+배치, 안내, 보조 행동, 위쪽 선을 바꿔 보세요.
 
-## 구조 (Anatomy)
+<Playground component="bottom-action-bar" />
 
-위에서 아래로 헤어라인, 안내, 행동 순서이고, 바의 면은 기기의 아래 안전 영역 밑까지 칠해집니다.
+<a id="구조-anatomy"></a>
 
-```text
- ----------------------------------------------   hairline
- |  note                                      |   description
- |  [             primary action            ] |   primaryAction
- |  [            secondary action           ] |   secondaryAction
- |  ░░░░░░░ bottom safe area (home bar) ░░░░░ |
- ----------------------------------------------
-```
+## 구조
 
-| 부분 | 역할 | 슬롯 |
-|------|------|------|
-| 헤어라인 | 바 위쪽 가장자리의 한 줄 — 본문과 바를 가릅니다. `showDivider: false` 면 그리지 않습니다 | |
-| 안내 | 행동 위의 짧은 한 줄 — 동의 문구나 수수료 안내 | `description` |
-| 주 행동 | 흐름을 끝내는 `Button`. 세로에서는 맨 위, 가로에서는 맨 끝에 놓입니다 | `primaryAction` |
-| 보조 행동 | 주 행동의 조용한 대안 — 관례로 `ghost` `Button`. 세로에서는 주 행동 아래, 가로에서는 맨 앞에 놓입니다 | `secondaryAction` |
-| 안전 영역 | 기기 아래 가장자리(홈 인디케이터)의 몫. 바의 면이 그 밑까지 칠해지고 행동은 그 위에 놓입니다 | |
+부분 이름은 위젯 슬롯 이름과 같고, Figma [`❖ BottomActionBar`](https://www.figma.com/design/9FgsLhiWz0aLsVqcoI6nYJ/CoUI---Cocode-Design-System-v1.0)와 맞춥니다. 위에서 아래로 위쪽 선, 안내, 행동 순서이고, 바의 면은 기기의 아래 안전 영역 밑까지 칠해집니다.
 
-Figma: [`❖ BottomActionBar`](https://www.figma.com/design/9FgsLhiWz0aLsVqcoI6nYJ/CoUI---Cocode-Design-System-v1.0)
+<Anatomy demo="bottom-action-bar/anatomy">
+<AnatomyItem part="container" name="Container">
+
+바의 면입니다. 위쪽 가장자리에 한 줄(`showDivider`)을 긋고, 좌우 20 · 위아래 12의 여백을 둡니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=description]" side="right" name="description">
+
+행동 위의 짧은 안내. 기본 글자는 `bodySmall` · `onSurfaceVariant`이고 가운데 정렬입니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=primary]" side="left" name="primaryAction">
+
+흐름을 끝내는 `Button`. 세로 배치에서는 맨 위, 한 줄 배치에서는 맨 끝에 놓입니다.
+
+</AnatomyItem>
+<AnatomyItem select="[data-docs-part=secondary]" side="right" name="secondaryAction">
+
+주 행동의 조용한 대안. `vertical`에서는 주 행동 아래, `horizontal` · `weighted` · `icon`에서는 맨 앞에 놓입니다. `summary` · `summaryCompact`에서는 그리지 않습니다.
+
+</AnatomyItem>
+</Anatomy>
 
 ### Figma 속성 대응
 
-Figma 세트의 축과 속성이 코드의 어느 값인지입니다. 이름이 다른 곳은 그대로 적어 둡니다 — Figma
-쪽 이름은 디자이너가 정한 이름이라 코드가 바꾸지 않습니다.
-
 | Figma | 코드 | 비고 |
-|-------|------|------|
-| `Layout` (`vertical` · `horizontal` · `weighted` · `icon` · `summary` · `summaryCompact`) | `layout` | 세로는 한 열, 가로는 같은 폭의 칸 한 줄, `weighted` · `icon` 은 보조 행동이 제 폭이고 주 행동이 나머지, `summary` 는 요약이 제 폭이고 주 행동이 나머지, `summaryCompact` 는 요약이 나머지이고 주 행동이 제 폭으로 끝에 놓임 |
-| `Show secondary` | `secondaryAction != null` | 끄면 보조 행동 칸이 없습니다 |
-| `Show description` | `description != null` | 끄면 안내 줄이 없습니다 |
+| --- | --- | --- |
+| `Layout` | `layout` | 이름이 같은 여섯 값 |
+| `Show secondary` | `secondaryAction != null` | |
+| `Show description` | `description != null` | |
 | `Show divider` | `showDivider` | |
-| `Primary action` (인스턴스 교체) | `primaryAction` | 안의 `Button` 은 호출자의 것 — 바는 버튼의 크기를 정하지 않습니다 |
-| `Secondary action` (인스턴스 교체) | `secondaryAction` | 가로 · `weighted` 배치의 보조 버튼(`secondary` `xl`)이 기본값입니다. 세로의 `ghost` `lg` 와 `icon` 의 정사각 버튼은 인스턴스에서 직접 바꿉니다 — 한 속성의 기본값은 하나뿐입니다 |
-| `Description` (텍스트) | `description` | 코드는 텍스트가 아니라 위젯을 받습니다 |
-| `Summary label` · `Summary value` (텍스트) | `summaryLabel` · `summaryValue` | `summary` · `summaryCompact` 배치에서만 그립니다. 코드는 위젯을 받습니다 |
+| `Primary action` · `Secondary action` | `primaryAction` · `secondaryAction` | `Secondary action`의 기본값은 `horizontal` · `weighted`에 쓰는 `secondary` `xl` 버튼입니다. `vertical`의 `ghost` `lg`와 `icon`의 정사각 버튼은 인스턴스에서 바꿉니다. 코드에서는 버튼의 모양과 크기를 직접 정합니다. |
+| `Description` | `description` | 코드는 글자 대신 위젯을 받습니다. |
+| `Summary label` · `Summary value` | `summaryLabel` · `summaryValue` | `summary` · `summaryCompact`에서만 그립니다. |
 
-## 사용 시기 (When to Use)
+<a id="변형-variants"></a>
 
-**이 컴포넌트를 사용하세요:**
-- 등록 · 결제 · 확인처럼 한 흐름을 끝내는 행동을 화면 아래에 붙여 둘 때
-- 행동 위에 동의 문구나 수수료 안내 같은 짧은 한 줄을 함께 둘 때
-- 휴대폰 화면의 아래 안전 영역(홈 인디케이터) 위에 행동을 놓아야 할 때
+## Variant
 
-**대신 다른 컴포넌트를 사용하세요:**
-- **[Dock](/components/dock)**: 화면 사이를 오가는 아래 내비게이션 — 행동이 아니라 목적지를 놓습니다
-- **[AppBar](/components/app-bar)**: 화면 위의 바 — 제목과 뒤로 가기 같은 탐색을 놓습니다
-- **[PageHeader](/components/page-header)**: 페이지 본문 맨 위의 제목과 그 페이지의 행동
+`layout`은 행동을 놓는 방식을 정합니다. 기본은 `vertical`입니다.
 
-## 기본 사용법 (Basic Usage)
+<a id="layout-vertical"></a>
 
-<Tabs groupId="platform">
-  <TabItem label="Flutter" value="flutter">
+<VariantRow name="vertical" component="bottom-action-bar" props="layout=vertical;description;secondary;divider">
 
-```dart
+한 열입니다. 주 행동이 위, 보조 행동이 아래이고, 둘 다 바의 폭을 채웁니다.
+
+</VariantRow>
+
+<a id="layout-horizontal"></a>
+
+<VariantRow name="horizontal" component="bottom-action-bar" props="layout=horizontal;description;secondary;divider">
+
+같은 폭의 칸 한 줄입니다. 보조 행동이 앞, 주 행동이 뒤입니다. 보조 행동이 없으면 주 행동이 줄을 채웁니다.
+
+</VariantRow>
+
+<VariantRow name="weighted" component="bottom-action-bar" props="layout=weighted;description;secondary;divider">
+
+보조 행동은 제 폭을 쓰고, 주 행동이 남은 폭을 채웁니다. 짧은 보조 행동에 씁니다.
+
+</VariantRow>
+
+<VariantRow name="icon" component="bottom-action-bar" props="layout=icon;description;secondary;divider">
+
+`weighted`와 놓는 방식이 같습니다. 아이콘만 있는 정사각 보조 버튼에 쓰는 이름입니다. 정사각 모양은 버튼의 `shape`로 직접 정합니다.
+
+</VariantRow>
+
+<VariantRow name="summary" component="bottom-action-bar" props="layout=summary;description;divider">
+
+`summaryLabel`을 위, `summaryValue`를 아래에 쌓아 앞에 두고, 주 행동이 남은 폭을 채웁니다. 보조 행동은 그리지 않습니다.
+
+</VariantRow>
+
+<a id="layout-summarycompact"></a>
+
+<VariantRow name="summaryCompact" component="bottom-action-bar" props="layout=summaryCompact;description;divider">
+
+요약이 남은 폭을 받고, 주 행동은 제 글자 폭으로 끝에 놓입니다. 요약이 없어도 주 행동은 끝에 놓입니다. 보조 행동은 그리지 않습니다. 주 행동이 폭을 다 채우면 바 대부분이 버튼이 되는 경우에 씁니다.
+
+</VariantRow>
+
+<a id="사용-시기-when-to-use"></a>
+<a id="사용-가이드라인-usage-guidelines"></a>
+<a id="do"></a>
+<a id="dont"></a>
+
+## 사용 가이드
+
+등록, 결제, 확인처럼 한 흐름을 끝내는 행동을 화면 아래에 둘 때 씁니다. 행동 위에 동의 문구나 수수료 안내 같은 짧은 한 줄을 함께 둘 수 있습니다.
+
+### 다른 컴포넌트가 더 맞는 경우
+
+| 이런 경우에는 | 대신 쓸 것 |
+| --- | --- |
+| 화면 사이를 오가는 아래 내비게이션 | [Dock](/components/dock) |
+| 화면 위의 제목과 뒤로 가기 | [AppBar](/components/app-bar) |
+| 본문 맨 위의 제목과 그 페이지의 행동 | [PageHeader](/components/page-header) |
+
+### 두 행동의 무게를 다르게
+
+주 행동은 기본 버튼의 큰 크기를, 보조 행동은 `ghost`나 `secondary`를 쓰면 어느 쪽이 흐름을 끝내는지 바로 보입니다.
+
+### 안내는 한 줄로
+
+<Split>
+
+<Code language="dart" title="이렇게 하세요">
 BottomActionBar(
-  description: const Text('계속하면 이용약관에 동의한 것으로 봐요'),
+  description: Text('계속하면 이용약관에 동의한 것으로 봐요'),
   primaryAction: Button(
-    variant: .primary,
-    size: .xl,
+    size: CoreComponentSize.xl,
     onPressed: register,
-    child: const Text('등록하기'),
-  ),
-  secondaryAction: Button(
-    variant: .ghost,
-    size: .lg,
-    onPressed: later,
-    child: const Text('나중에 하기'),
+    child: Text('등록하기'),
   ),
 )
-```
+</Code>
 
-  </TabItem>
-  <TabItem label="Web" value="web">
-
-```dart
+<Code language="dart" title="이렇게 하지 마세요">
+// 안내가 길면 바가 높아져 본문이 쓸 높이가 줄어듭니다.
+// 긴 설명은 본문에 둡니다.
 BottomActionBar(
-  description: const Text('계속하면 이용약관에 동의한 것으로 봐요'),
-  primaryAction: Button(
-    variant: .primary,
-    size: .xl,
-    onPressed: register,
-    child: const Text('등록하기'),
-  ),
-  secondaryAction: Button(
-    variant: .ghost,
-    size: .lg,
-    onPressed: later,
-    child: const Text('나중에 하기'),
-  ),
+  description: Text('계속하면 이용약관과 개인정보 처리방침, 운영 정책에 …'),
+  primaryAction: registerButton,
 )
-```
+</Code>
 
-  </TabItem>
-</Tabs>
+</Split>
 
-`description` 에 넘긴 `Text` 는 바가 정한 글자 스타일 · 정렬로 그려집니다 — `bodySmall` · `onSurfaceVariant` ·
-가운데 정렬이고, 따로 적지 않습니다. 행동은 호출자가 넘기는 위젯 슬롯이라 바가 `Button` 의 크기를 정하지
-않습니다. 폭은 부모가 정합니다 — 바는 받은 폭을 채우고, 높이는 내용이 정합니다.
+<a id="동작-스펙-behavior"></a>
 
-### Scaffold 의 푸터로
+## 배치
 
-화면 구조 안에서는 `Scaffold` 의 `footers` 에 넘깁니다. 위 미리보기의 `scaffold` 변형이 이 모양입니다.
+바는 부모의 폭을 채우고, 높이는 내용이 정합니다. 바 스스로 화면 아래에 붙지는 않으므로 화면 구조에서 아래에 놓습니다.
+
+- 안내는 어느 배치에서나 행동 위에 놓입니다. 안내와 행동, 행동과 행동 사이는 `spacing`(8)입니다.
+- 한 줄 배치에서 두 행동의 높이가 달라도 세로 가운데를 맞춥니다.
+- 위쪽 선은 굵기만큼 높이를 차지합니다. `showDivider`를 끄면 바가 그만큼 낮아집니다.
+- 버튼의 폭은 바가 놓는 칸이 정하므로 `Button`에 `expanded`를 줄 필요가 없습니다. 제 폭을 쓰는 자리(`weighted` · `icon`의 보조 행동, `summaryCompact`의 주 행동)에는 주지 마세요. Flutter에서는 레이아웃 오류가 납니다.
+
+### 안전 영역
+
+아래 여백에는 `padding`의 아래 값에 기기의 아래 안전 영역(홈 인디케이터 등)이 더해집니다. 면은 안전 영역 밑까지 칠해지고 행동은 그 위에 놓입니다. 위와 좌우의 안전 영역은 반영하지 않습니다. Web에서는 페이지의 viewport 설정에 `viewport-fit=cover`가 있어야 안전 영역 값이 0보다 커집니다. 이 문서의 미리보기에는 안전 영역이 없습니다.
+
+<a id="scaffold-의-푸터로"></a>
+
+### Scaffold의 푸터로
+
+화면 구조 안에서는 `Scaffold`의 `footers`에 넣습니다. `Scaffold`는 두 플랫폼 모두 푸터에 아래 안전 영역을 따로 더하지 않으므로, 안전 영역은 바가 한 번만 더합니다.
+
+Web의 `Scaffold`는 부모의 높이를 따릅니다. 바를 화면 아래에 두려면 `Scaffold`의 부모에 높이를 정하고, 긴 본문은 `ScrollArea`처럼 높이가 정해진 스크롤 영역에 둡니다. 높이를 정하지 않으면 바는 본문 바로 뒤에 놓입니다.
 
 ```dart
 Scaffold(
-  headers: [AppBar(title: const Text('새 항목 등록').titleMedium)],
+  headers: [AppBar(title: Text('새 항목 등록'))],
   footers: [
     BottomActionBar(
       primaryAction: Button(
-        variant: .primary,
-        size: .xl,
+        size: CoreComponentSize.xl,
         onPressed: register,
-        child: const Text('등록하기'),
+        child: Text('등록하기'),
       ),
     ),
   ],
@@ -141,71 +195,35 @@ Scaffold(
 )
 ```
 
-`Scaffold` 는 푸터에 아래 안전 영역을 따로 더하지 않으므로, 안전 영역은 바가 한 번만 더합니다.
+<a id="스타일-시스템-style-system"></a>
+<a id="bottomactionbarstyle"></a>
 
-## Props / Parameters
+## 테마와 스타일
 
-`W` 는 Flutter의 Widget / Web의 Jaspr Component입니다.
-
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `primaryAction` | `W` | 필수 | 흐름을 끝내는 행동 — 보통 `Button`. 세로에서는 맨 위, 가로에서는 맨 끝에 놓입니다 |
-| `secondaryAction` | `W?` | `null` | 주 행동의 조용한 대안 — 관례로 `ghost` `Button`. 없으면 그 칸을 그리지 않고, 가로에서는 주 행동이 줄 전체를 채웁니다 |
-| `description` | `W?` | `null` | 행동 위의 짧은 안내. 없으면 그 줄을 그리지 않습니다 |
-| `summaryLabel` | `W?` | `null` | 요약의 이름(총 금액). `summary` · `summaryCompact` 배치에서만 그리며 요약 값 위에 놓입니다 |
-| `summaryValue` | `W?` | `null` | 요약의 값(합계). `summary` · `summaryCompact` 배치에서만 그리며 요약 이름 아래에 놓입니다 |
-| `layout` | `CoreBottomActionBarLayout` | `CoreBottomActionBarLayout.defaultLayout`(`vertical`) | 행동의 배치 — `vertical` 은 한 열, `horizontal` 은 같은 폭의 칸 한 줄, `weighted` · `icon` 은 보조 행동이 제 폭이고 주 행동이 나머지(`icon` 은 정사각 보조 버튼용), `summary` 는 요약(`summaryLabel` 위 · `summaryValue` 아래)이 제 폭이고 주 행동이 나머지이며 보조 행동은 그리지 않습니다, `summaryCompact` 는 요약이 나머지이고 주 행동이 제 폭으로 끝에 놓입니다(보조 행동은 그리지 않음) |
-| `showDivider` | `bool` | `CoreBottomActionBarContract.defaultShowDivider`(`true`) | 바 위쪽의 헤어라인을 그릴지 |
-| `bottomActionBarStyle` | `CoreBottomActionBarStyle?` | `null` | 겉모습을 바꾸는 값 묶음 (아래 표 참고) |
-
-<!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
-
-### `CoreBottomActionBarStyle` 필드
-
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| `backgroundColor` | `CoreColor?` | Surface fill colour. `null` → [defaultBackgroundColor]. |
-| `padding` | `CoreEdgeInsets?` | Inset around the actions (pre-scaling), before the bottom safe area is added to its bottom edge. `null` → [defaultPadding]. |
-| `spacing` | `double?` | Space between the note and the actions, and between the actions (logical px, pre-scaling). `null` → [defaultSpacing]. |
-| `dividerColor` | `CoreColor?` | Colour of the hairline above the bar. `null` → [defaultDividerColor]. |
-| `dividerWidth` | `double?` | Thickness of the hairline above the bar (logical px, pre-scaling). `null` → [defaultDividerWidth]. |
-| `descriptionTextStyle` | `CoreTextStyle?` | Text style the note slot inherits, merged on top of [defaultDescriptionTextStyle]. |
-| `descriptionTextAlign` | `CoreTextAlign?` | Horizontal alignment of the note's text. `null` → [defaultDescriptionTextAlign]. |
-| `summaryLabelTextStyle` | `CoreTextStyle?` | Text style the summary's caption inherits, merged on top of [defaultSummaryLabelTextStyle]. |
-| `summaryValueTextStyle` | `CoreTextStyle?` | Text style the summary's figure inherits, merged on top of [defaultSummaryValueTextStyle]. |
-
-<!-- STYLE_TABLE:END -->
-
-## 스타일 시스템 (Style System)
-
-### `bottomActionBarStyle`
-
-- **종류 · 내용 · 동작**: 위젯 파라미터로 직접 (`layout` · `showDivider`)
-- **겉모습 (색 · 크기 · 간격)**: `CoreBottomActionBarStyle` 한 곳으로 (면 · 여백 · 간격 · 헤어라인 · 안내의 글자)
+겉모습은 `bottomActionBarStyle`(`CoreBottomActionBarStyle`) 하나로 정합니다. 배치(`layout`)와 위쪽 선(`showDivider`)은 생성자 값입니다.
 
 | 부분 | 필드 | 기본값 |
-|------|------|--------|
+| --- | --- | --- |
 | 면 | `backgroundColor` | `surface` |
-| 여백 | `padding` | 좌우 20 · 위아래 12 — 아래 12 위에 기기의 아래 안전 영역이 더해집니다 |
-| 간격 | `spacing` | 8 — 안내와 행동 사이, 행동 사이 |
-| 헤어라인 | `dividerColor` · `dividerWidth` | `outlineVariant`(없으면 `outline`) · 1 |
+| 여백 | `padding` | 좌우 20 · 위아래 12(아래는 안전 영역을 더합니다) |
+| 간격 | `spacing` | 8 |
+| 위쪽 선 | `dividerColor` · `dividerWidth` | `outlineVariant` · 1 |
 | 안내 | `descriptionTextStyle` · `descriptionTextAlign` | `bodySmall` · `onSurfaceVariant` · 가운데 |
-| 요약 | `summaryLabelTextStyle` · `summaryValueTextStyle` | 이름 `bodySmall` · `onSurfaceVariant`, 값 `titleMedium` · `onSurface` |
+| 요약 | `summaryLabelTextStyle` · `summaryValueTextStyle` | `bodySmall` · `onSurfaceVariant`, `titleMedium` · `onSurface` |
 
-여백과 간격은 간격 사다리 위의 값이라 밀도(`CoreDensity`)가 한 칸 옮깁니다. 안전 영역은 필드가 아닙니다 — 기기가
-정하는 값이라 토큰이 될 수 없고, 호스트가 알려 주는 대로 아래 여백에 더해집니다.
+여백과 간격은 밀도(`CoreDensity`)를 따라 움직입니다.
 
 <a id="resolve-chain"></a>
 
-#### 값이 정해지는 순서
+### 값이 정해지는 순서
 
 ```text
-CoreBottomActionBarStyle.defaultX            // 기본값
-  → CoreBottomActionBarTheme.style           // 프로젝트 공통
-  → widget.bottomActionBarStyle              // 인스턴스별
+디자인 시스템 기본값
+  → CoreBottomActionBarTheme.style     // 앱 전체
+  → bottomActionBarStyle               // 바 하나
 ```
 
-#### 사용 예
+### 테마 적용
 
 ```dart
 CoreComponentTheme(
@@ -217,11 +235,23 @@ CoreComponentTheme(
 )
 ```
 
-#### 빠른 오버라이드 (Chain)
+### 재질
 
-이미 만든 `BottomActionBar` 인스턴스에 스타일을 빠르게 덧붙이고 싶다면 `withStyle`
-체인을 쓸 수 있습니다. 생성자의 style 슬롯 인자와 동일하게 동작하지만,
-이미 구성된 위젯 위에서 바로 이어 쓸 수 있습니다.
+테마의 표면 스타일에 반투명 재질이 있으면 바의 채움이 그 재질을 입습니다. 채움을 투명하게 둔 바에는 재질을 입히지 않고, 위쪽 선도 제 색으로 남습니다. 재질이 가장자리를 직접 그리는 스타일에서는 위쪽 선의 색만 투명해지고 자리는 남습니다.
+
+`Scaffold`는 `footers`를 `footerBackgroundColor`(기본 `surface`)로 칠한 칸에 담습니다. 본문이 바 밑으로 지나가게 하려면 `floatingFooter: true`와 `scaffoldStyle: CoreScaffoldStyle(footerBackgroundColor: CoreColor.transparent)`를 함께 줍니다. Flutter는 바를 본문 위에 겹칩니다. Web은 푸터를 스크롤 때 아래에 붙여 두는(`sticky`) 방식이라, `Scaffold`를 감싼 부모나 페이지가 스크롤할 때만 본문이 바 밑을 지나갑니다. 본문 안의 `ScrollArea`가 스크롤하면 본문은 바 위에서 끝납니다. 바의 기본 채움 `surface`는 불투명하므로, 본문이 비쳐 보이는 것은 반투명 재질이 있는 테마를 쓰거나 바의 `backgroundColor`를 비치는 색으로 둘 때입니다. Flutter에서는 겹친 바가 본문 끝을 가리므로 본문 아래에 바 높이만큼 여백을 두세요.
+
+<a id="빠른-오버라이드-chain"></a>
+<a id="사용-예"></a>
+
+### 빠른 덮어쓰기
+
+| 체인 | 바꾸는 값 |
+| --- | --- |
+| `withStyle(CoreBottomActionBarStyle(…))` | 넘긴 필드. 겹치면 뒤에 붙인 값이 이깁니다. |
+| `.contentPadding(…)` · `.backgroundColor(…)` | `padding` · `backgroundColor` |
+
+<Preview component="bottom-action-bar" example="chain" />
 
 <!-- CHAIN_SNIPPET:BEGIN — auto-generated by `dart run tool/generate_chain_artifacts.dart` (write mode). Do not hand-edit between these markers; edit the chain example sources (`*_chain_example.dart` / `*_code.dart`) and regenerate. -->
 <Tabs groupId="platform">
@@ -284,219 +314,120 @@ class BottomActionBarChainExample extends StatelessComponent {
 </Tabs>
 <!-- CHAIN_SNIPPET:END -->
 
-## 변형 (Variants)
+<a id="접근성-accessibility"></a>
 
-### `layout: vertical`
-
-기본입니다. 한 열 — 위에서 아래로 안내(있으면), 주 행동, 보조 행동(있으면). 각 행동이 좌우 `padding` 을 뺀
-바의 폭을 모두 차지합니다.
-
-```dart
-BottomActionBar(
-  description: const Text('계속하면 이용약관에 동의한 것으로 봐요'),
-  primaryAction: Button(size: .xl, onPressed: register, child: const Text('등록하기')),
-  secondaryAction: Button(variant: .ghost, size: .lg, onPressed: later, child: const Text('나중에 하기')),
-)
-```
-
-### `layout: horizontal`
-
-안내(있으면) 아래에 같은 폭의 칸 한 줄 — 보조 행동이 앞, 주 행동이 끝입니다. 보조 행동이 없으면 주 행동이
-줄 전체를 채웁니다.
-
-```dart
-BottomActionBar(
-  layout: .horizontal,
-  primaryAction: Button(size: .xl, onPressed: register, child: const Text('등록하기')),
-  secondaryAction: Button(variant: .ghost, size: .xl, onPressed: later, child: const Text('나중에 하기')),
-)
-```
-
-### `layout: summaryCompact`
-
-요약(총 금액)이 앞에서 나머지 폭을 받고, 주 행동은 제 라벨 폭으로 줄 끝에 놓입니다. 주 행동이 남은 폭을 다 채우면
-바 대부분이 버튼이 되어 무겁게 보일 때 씁니다. 주 행동의 폭은 라벨이 정하므로 버튼 크기는 호출하는 쪽이 고릅니다.
-요약이 없어도 주 행동은 끝에 놓입니다. 보조 행동은 그리지 않습니다.
-
-```dart
-BottomActionBar(
-  layout: .summaryCompact,
-  summaryLabel: const Text('총 금액'),
-  summaryValue: const Text('64,000원'),
-  primaryAction: Button(size: .lg, onPressed: pay, child: const Text('결제하기')),
-)
-```
-
-## 동작 스펙 (Behavior)
-
-### 배치
-
-- **세로**: 안내(있으면), 주 행동, 보조 행동(있으면)이 한 열로 쌓이고, 사이는 `spacing` 입니다. 행동은 좌우 `padding` 을 뺀
-  바의 폭 전체를 받습니다
-- **가로**: 안내(있으면) 아래 같은 폭의 칸 한 줄입니다. 보조 행동이 앞, 주 행동이 끝이고, 칸 사이는 `spacing`
-  입니다. 두 행동의 높이가 달라도 세로 가운데 선에 맞춥니다 — 두 플랫폼 모두 명시한 값입니다
-- **헤어라인**: 바 위쪽 가장자리에 한 줄이고, `showDivider` 가 켜져 있을 때만 그립니다. 테두리로 그려서 굵기만큼
-  높이를 차지합니다 — 켜고 끌 때 바의 높이가 그 굵기만큼 바뀝니다
-- **여백과 안전 영역**: 아래 여백은 `padding` 의 아래 값에 기기의 아래 안전 영역을 더한 값입니다. 바의 면은
-  안전 영역 밑까지 칠해지고, 행동은 그 위에 놓입니다. 안전 영역이 없는 곳(데스크톱 등)에서는 더해지는 것이
-  없습니다. 위 · 좌 · 우 안전 영역은 바가 반영하지 않습니다 — 좌우 여백은 `padding` 의 몫입니다
-- **폭과 높이**: 받은 폭을 채우고, 높이는 내용(안내 · 행동 · 여백 · 헤어라인 · 안전 영역)이 정합니다
-
-### 재질
-
-활성 테마의 서피스 스타일이 재질(반투명한 채움 · 뒤를 흐리는 블러)을 가지면 바의 채움이 그 재질을 입습니다.
-바는 기능 표면(`functional`)이고, 본문이 바 밑으로 지나가는 도킹된 바로 선언되어 있습니다. 채움이 투명한 바는
-재질을 받지 않으므로 헤어라인도 자기 색을 그대로 둡니다. 재질이 자기 가장자리를 그리는 스타일에서는
-헤어라인의 색이 투명이 되고 자리(굵기)는 그대로 남습니다. 재질이 없는 기본 상태에서는 불투명한 채움 하나와
-헤어라인뿐입니다. Flutter 에서는 `SurfaceBlur` 래퍼가 더해지지 않고, Web 의 표면 표시 클래스
-(`coui-surface` · `coui-surface-functional`)는 루트에 붙어 있어도 재질 규칙이 없으면 아무것도 그리지 않습니다.
-
-`Scaffold` 는 `footers` 의 각 항목을 `footerBackgroundColor`(기본 `surface`)로 채운 구획에 담습니다. 바 밑이
-그 평평한 채움이면 재질이 비출 것이 구획의 색뿐이므로, 본문이 바 밑으로 지나가게 하려면 `floatingFooter: true` 와
-함께 `scaffoldStyle: CoreScaffoldStyle(footerBackgroundColor: CoreColor.transparent)` 를 줍니다. 기본 렌더에서는
-구획의 채움과 바의 채움이 같은 `surface` 라 눈에 띄는 차이가 없습니다.
-
-### 인터랙션
-
-- 바 자체는 입력을 받지 않습니다 — 행동의 동작은 각 행동(`Button`)이 가집니다
-- 탭 순서는 화면에 놓인 순서입니다 — 세로는 주 행동 다음 보조 행동, 가로는 보조 행동 다음 주 행동
-
-### 상태 전환
-
-- 상태가 없습니다. 같은 슬롯 · 같은 `layout` · 같은 폭이면 같은 배치입니다
-- `secondaryAction` · `description` 이 `null` 과 값 사이를 오가면 그 칸이 생기거나 사라집니다
-
-### 애니메이션
-
-- 없습니다. 칸이 생기거나 사라질 때도 즉시 바뀝니다
-
-## 사용 가이드라인 (Usage Guidelines)
-
-### Do
-
-<Callout type="tip">
-
-**주 행동은 크게, 보조 행동은 `ghost` 로**
-
-```dart
-BottomActionBar(
-  primaryAction: Button(size: .xl, onPressed: register, child: const Text('등록하기')),
-  secondaryAction: Button(variant: .ghost, size: .lg, onPressed: later, child: const Text('나중에 하기')),
-)
-```
-
-이유: 두 행동이 같은 무게로 읽히지 않아 어느 쪽이 흐름을 끝내는지 한눈에 보입니다. 크기는 `Button` 의 사다리
-단(56 · 48)을 그대로 씁니다.
-
-</Callout>
-
-### Don't
-
-<Callout type="warning">
-
-**안내를 문단으로 쓰지 않는다**
-
-```dart
-// ❌ 바가 화면 아래를 길게 차지하고, 행동이 본문 위로 올라온다
-BottomActionBar(
-  description: const Text('계속하면 이용약관과 개인정보 처리방침, 운영 정책에 모두 동의한 것으로 보며 …'),
-  primaryAction: Button(size: .xl, onPressed: register, child: const Text('등록하기')),
-)
-
-// ✅ 한 줄 안내 — 긴 설명은 본문에
-BottomActionBar(
-  description: const Text('계속하면 이용약관에 동의한 것으로 봐요'),
-  primaryAction: Button(size: .xl, onPressed: register, child: const Text('등록하기')),
-)
-```
-
-이유: 바는 화면 아래에 계속 붙어 있어서, 안내가 길어질수록 본문이 쓸 수 있는 높이가 줄어듭니다.
-
-</Callout>
-
-## 접근성 (Accessibility)
+## 접근성
 
 ### 역할
 
-- **Flutter**: `CoUISemantics(role: .group, container: true)` 로 바 전체를 하나의 그룹으로 묶습니다
-- **Web**: 루트 `<div>` 에 `role="group"` 을 내보냅니다. `<footer>` 나 `<section>` 이 아니라 `div` 입니다 — 랜드마크가
-  아니라 컨트롤을 묶는 영역이기 때문입니다
+| 플랫폼 | 역할 |
+| --- | --- |
+| Flutter | 바를 의미 묶음 하나로 감쌉니다. `group` 같은 역할 이름은 따로 알리지 않습니다. |
+| Jaspr Web | 바깥 `<div>`에 `role="group"`이 붙습니다. |
 
-그룹에는 접근 가능한 이름이 없습니다. 안내 문구와 버튼 이름이 곧 내용입니다.
+바는 페이지의 영역을 나누는 랜드마크가 아니라 행동을 묶는 자리입니다.
+
+<a id="인터랙션"></a>
 
 ### 키보드
 
-| 키 | Flutter | Web |
-|----|---------|-----|
-| `Tab` | 행동 사이를 화면 순서로 이동 | 행동 사이를 화면 순서로 이동 |
-| `Enter` / `Space` | 포커스를 가진 `Button` 이 처리 | 포커스를 가진 `Button` 이 처리 |
-
-바 자체는 포커스를 받지 않습니다.
+바 자체는 포커스를 받지 않습니다. `Tab`은 화면에 놓인 순서대로 행동을 지납니다. `vertical`은 주 행동, 보조 행동 순서이고, `horizontal` · `weighted` · `icon`은 보조 행동, 주 행동 순서입니다. `summary` · `summaryCompact`에서는 주 행동만 지납니다.
 
 ### 스크린 리더
 
-그룹 안에서 안내, 행동 순서로 읽힙니다 — 세로는 안내 → 주 행동 → 보조 행동, 가로는 안내 → 보조 행동 → 주 행동.
-상태 통보(live region)는 없습니다.
+안내, 행동 순서로 읽힙니다. 요약이 있는 배치에서는 안내, 요약, 주 행동 순서입니다. 따로 알리는 것은 없습니다. Flutter에서는 안내와 요약 글자가 따로 노드가 되지 않습니다([알려진 제약](#알려진-제약)).
 
 ### 포커스 관리
 
-- **진입 · 이탈 · 트랩**: 없음 — 바는 오버레이가 아닙니다
+바는 포커스를 옮기거나 가두지 않습니다.
 
 ### 알려진 제약
 
-- 그룹에 이름이 없습니다. 이름이 필요하면 호출자가 붙입니다 — Web 은 `attributes: {'aria-label': '…'}`, Flutter 는
-  바를 `Semantics(label:)` 로 감쌉니다
-- 헤어라인은 Web 에서 `border-top` 이라, 색 강제 모드에서도 시스템 색의 선으로 남습니다
+| 플랫폼 | 내용 |
+| --- | --- |
+| Jaspr Web | 그룹에 이름이 없습니다. 이름이 필요하면 `attributes`의 `aria-label`로 붙입니다. |
+| Flutter | 안내와 요약 글자는 바 묶음의 글자로 합쳐집니다. 행동이 하나뿐이면 안내, 요약, 버튼이 버튼 하나로 합쳐 읽힙니다. |
+| Flutter | 바에 이름을 붙이려면 `Semantics(container: true, label: …)`로 감쌉니다. |
+| 공통 | `icon` 배치의 아이콘 버튼에는 이름이 저절로 생기지 않습니다. Web은 버튼의 `aria-label`로, Flutter는 버튼을 `Semantics(label: …)`로 감싸 붙입니다. |
 
-> 전역 축(동작 줄이기 · 고대비 · 색 강제 모드 · 시맨틱 역할 · 최소 터치 타겟)은
-> [접근성](/accessibility) 페이지가 한 곳에서 다룹니다.
+> 동작 줄이기 · 고대비 · 색 강제 모드 · 최소 터치 영역처럼 모든 컴포넌트에 걸리는 내용은 [접근성](/accessibility) 페이지가 다룹니다.
 
-## 크로스 플랫폼 차이점 (Platform Differences)
+<a id="크로스-플랫폼-차이점-platform-differences"></a>
+<a id="상태-전환"></a>
+<a id="애니메이션"></a>
 
-| 항목 | Flutter | Web |
-|------|---------|-----|
-| 클래스명 | `BottomActionBar` | `BottomActionBar` |
-| 루트 | `Container`(채움 + 위쪽 테두리) → `SafeArea` → `Padding` → `Column` | `<div role="group">`(채움 + 위쪽 테두리 + 안쪽 여백) |
-| 안전 영역 | `SafeArea(top·left·right: false)` 가 채움 상자 안쪽에서 아래 여백을 더합니다 | `padding-bottom: calc(<padding 아래 값> + env(safe-area-inset-bottom))` — 페이지가 `viewport-fit=cover` 를 선언해야 `env()` 가 0 이 아닙니다 |
-| 헤어라인 | 상자의 위쪽 테두리 — 굵기만큼 높이를 차지합니다 | `border-top` — 굵기만큼 높이를 차지합니다 |
-| 가로 배치 | `Row` 의 `Expanded` 칸, 세로 가운데 맞춤 | flex 행의 같은 폭 칸(`flex: 1`, 최소 폭 0), `align-items: center` |
-| 안내의 글자 | 기본 글자 스타일(`DefaultTextStyle`)에 스타일 · 정렬을 설치합니다 | 안내를 감싸는 `<div>` 에 글자 역할 클래스와 `text-align` 을 줍니다 |
-| 재질 | 재질이 있을 때만 `SurfaceBlur` 로 감쌉니다 | 표면 표시 클래스와 채움 변수를 루트에 붙입니다 |
-| Web 전용 HTML 표면 | — | `attributes` · `classes` · `css` · `eventHandlers` · `id` 통과 |
+## 플랫폼 차이
 
-안전 영역이 실제로 더해진 모습은 이 문서의 미리보기에서 볼 수 없습니다. 이 사이트는 `viewport-fit=cover` 를
-선언하지 않아 Web 의 `env(safe-area-inset-bottom)` 이 0 이고, Flutter 미리보기도 기기 프레임이 없어
-`MediaQuery.padding` 이 0 입니다. 실제 기기에서 확인합니다.
+| 항목 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 안전 영역 | `SafeArea`가 아래 여백을 더합니다. | `env(safe-area-inset-bottom)`을 아래 여백에 더합니다. 페이지에 `viewport-fit=cover`가 필요합니다. |
+| 접근성 역할 | 역할 이름 없는 의미 묶음 | `role="group"` |
+| `Scaffold` 아래에 두기 | 본문이 남은 높이를 차지해 늘 아래에 놓입니다. | `Scaffold` 부모의 높이를 정해야 아래에 놓입니다. |
+| 웹 전용 속성 | — | `id` · `classes` · `css` · `attributes` · `eventHandlers` |
 
-위 차이 밖에는 없습니다 — 이름 · 순서 · 기본값을 두 위젯 생성자에서 대조했습니다.
+<a id="props-parameters"></a>
 
-## 관련 컴포넌트 (Related Components)
+## API
 
-- **[Scaffold](/components/scaffold)**: 바가 놓이는 화면 구조 — `footers` 에 넘깁니다
-- **[Button](/components/button)**: `primaryAction` · `secondaryAction` 에 놓는 행동
-- **[Dock](/components/dock)**: 화면 아래의 내비게이션 바
-- **[AppBar](/components/app-bar)**: 화면 위의 고정 바
-- **[PageHeader](/components/page-header)**: 페이지 맨 위의 제목과 행동
+`W`는 Flutter에서는 `Widget`, Jaspr Web에서는 `Component`입니다.
 
-### 조합 예제
+### 생성자
 
-```dart
-Scaffold(
-  headers: [AppBar(title: const Text('새 항목 등록').titleMedium)],
-  footers: [
-    BottomActionBar(
-      layout: .horizontal,
-      primaryAction: Button(size: .xl, onPressed: register, child: const Text('등록하기')),
-      secondaryAction: Button(variant: .ghost, size: .xl, onPressed: later, child: const Text('나중에 하기')),
-    ),
-  ],
-  child: Column(
-    crossAxisAlignment: .stretch,
-    spacing: CoreSpace.space24,
-    children: [
-      PageHeader(title: const Text('새 항목 등록')),
-      Card(body: const Text('입력한 내용을 확인해 주세요')),
-    ],
-  ),
-)
-```
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `primaryAction` | `W` | 필수 | 흐름을 끝내는 행동 |
+| `secondaryAction` | `W?` | `null` | 보조 행동. `summary` · `summaryCompact`에서는 그리지 않습니다. |
+| `description` | `W?` | `null` | 행동 위의 안내 |
+| `summaryLabel` | `W?` | `null` | 요약의 이름. `summary` · `summaryCompact`에서만 그립니다. |
+| `summaryValue` | `W?` | `null` | 요약의 값. `summary` · `summaryCompact`에서만 그립니다. |
+| `layout` | `CoreBottomActionBarLayout` | `vertical` | `vertical` · `horizontal` · `weighted` · `icon` · `summary` · `summaryCompact` |
+| `showDivider` | `bool` | `true` | 위쪽 선을 그립니다. |
+| `bottomActionBarStyle` | `CoreBottomActionBarStyle?` | `null` | 겉모습 |
+
+### 그 밖의 멤버
+
+- `withStyle(CoreBottomActionBarStyle patch)` — `bottomActionBarStyle`에 `patch`를 합친 사본을 돌려줍니다.
+- `contentPadding(CoreEdgeInsets value)` · `backgroundColor(CoreColor value)` — 그 값만 바꾼 사본을 돌려줍니다.
+- `copyWith(…)` — 바꾼 값으로 사본을 만듭니다.
+- Web은 `id`(HTML id) · `classes` · `css` · `attributes` · `eventHandlers` 같은 HTML 속성도 받습니다.
+
+<!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
+
+### `CoreBottomActionBarStyle` 필드
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `backgroundColor` | `CoreColor?` | Surface fill colour. `null` → [defaultBackgroundColor]. |
+| `padding` | `CoreEdgeInsets?` | Inset around the actions (pre-scaling), before the bottom safe area is added to its bottom edge. `null` → [defaultPadding]. |
+| `spacing` | `double?` | Space between the note and the actions, and between the actions (logical px, pre-scaling). `null` → [defaultSpacing]. |
+| `dividerColor` | `CoreColor?` | Colour of the hairline above the bar. `null` → [defaultDividerColor]. |
+| `dividerWidth` | `double?` | Thickness of the hairline above the bar (logical px, pre-scaling). `null` → [defaultDividerWidth]. |
+| `descriptionTextStyle` | `CoreTextStyle?` | Text style the note slot inherits, merged on top of [defaultDescriptionTextStyle]. |
+| `descriptionTextAlign` | `CoreTextAlign?` | Horizontal alignment of the note's text. `null` → [defaultDescriptionTextAlign]. |
+| `summaryLabelTextStyle` | `CoreTextStyle?` | Text style the summary's caption inherits, merged on top of [defaultSummaryLabelTextStyle]. |
+| `summaryValueTextStyle` | `CoreTextStyle?` | Text style the summary's figure inherits, merged on top of [defaultSummaryValueTextStyle]. |
+
+<!-- STYLE_TABLE:END -->
+
+<a id="관련-컴포넌트-related-components"></a>
+<a id="조합-예제"></a>
+
+## 관련 컴포넌트
+
+<Cards columns="3">
+<Card demo="bottom-action-bar/related-dock" title="Dock">
+
+화면 아래의 내비게이션입니다.
+
+</Card>
+<Card demo="bottom-action-bar/related-button" title="Button">
+
+바에 놓는 행동입니다.
+
+</Card>
+<Card demo="bottom-action-bar/related-page-header" title="PageHeader">
+
+본문 맨 위의 제목과 행동입니다.
+
+</Card>
+</Cards>

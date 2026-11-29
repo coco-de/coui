@@ -6,11 +6,13 @@ import '../shared/playground_spec.dart';
 import '../shared/size_spec.dart';
 import 'accordion/accordion_page.dart' as accordion;
 import 'alert/alert_page.dart' as alert;
+import 'app_bar/app_bar_page.dart' as app_bar;
 import 'aspect_ratio_box/aspect_ratio_box_page.dart' as aspect_ratio_box;
 import 'autocomplete/autocomplete_page.dart' as autocomplete;
 import 'avatar/avatar_page.dart' as avatar;
 import 'badge/badge_page.dart' as badge;
 import 'banner/banner_page.dart' as banner;
+import 'bottom_action_bar/bottom_action_bar_page.dart' as bottom_action_bar;
 import 'breadcrumb/breadcrumb_page.dart' as breadcrumb;
 import 'button/button_page.dart' as button;
 import 'calendar/calendar_page.dart' as calendar;
@@ -40,6 +42,7 @@ import 'diff/diff_page.dart' as diff;
 import 'disclosure/disclosure_page.dart' as disclosure;
 import 'disclosure_badge/disclosure_badge_page.dart' as disclosure_badge;
 import 'divider/divider_page.dart' as divider;
+import 'dock/dock_page.dart' as dock;
 import 'dot_indicator/dot_indicator_page.dart' as dot_indicator;
 import 'drawer/drawer_page.dart' as drawer;
 import 'dropdown_menu/dropdown_menu_page.dart' as dropdown_menu;
@@ -87,7 +90,9 @@ import 'number_ticker/number_ticker_page.dart' as number_ticker;
 import 'object_input/object_input_page.dart' as object_input;
 import 'option_item/option_item_page.dart' as option_item;
 import 'option_list/option_list_page.dart' as option_list;
+import 'page_header/page_header_page.dart' as page_header;
 import 'pagination/pagination_page.dart' as pagination;
+import 'panel_header/panel_header_page.dart' as panel_header;
 import 'phone_input/phone_input_page.dart' as phone_input;
 import 'popover/popover_page.dart' as popover;
 import 'popup/popup_page.dart' as popup;
@@ -142,11 +147,13 @@ import 'window/window_page.dart' as window;
 final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (accordion.playground case final spec?) accordion.slug: spec,
   if (alert.playground case final spec?) alert.slug: spec,
+  if (app_bar.playground case final spec?) app_bar.slug: spec,
   if (aspect_ratio_box.playground case final spec?) aspect_ratio_box.slug: spec,
   if (autocomplete.playground case final spec?) autocomplete.slug: spec,
   if (avatar.playground case final spec?) avatar.slug: spec,
   if (badge.playground case final spec?) badge.slug: spec,
   if (banner.playground case final spec?) banner.slug: spec,
+  if (bottom_action_bar.playground case final spec?) bottom_action_bar.slug: spec,
   if (breadcrumb.playground case final spec?) breadcrumb.slug: spec,
   if (button.playground case final spec?) button.slug: spec,
   if (calendar.playground case final spec?) calendar.slug: spec,
@@ -176,6 +183,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (disclosure.playground case final spec?) disclosure.slug: spec,
   if (disclosure_badge.playground case final spec?) disclosure_badge.slug: spec,
   if (divider.playground case final spec?) divider.slug: spec,
+  if (dock.playground case final spec?) dock.slug: spec,
   if (dot_indicator.playground case final spec?) dot_indicator.slug: spec,
   if (drawer.playground case final spec?) drawer.slug: spec,
   if (dropdown_menu.playground case final spec?) dropdown_menu.slug: spec,
@@ -223,7 +231,9 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (object_input.playground case final spec?) object_input.slug: spec,
   if (option_item.playground case final spec?) option_item.slug: spec,
   if (option_list.playground case final spec?) option_list.slug: spec,
+  if (page_header.playground case final spec?) page_header.slug: spec,
   if (pagination.playground case final spec?) pagination.slug: spec,
+  if (panel_header.playground case final spec?) panel_header.slug: spec,
   if (phone_input.playground case final spec?) phone_input.slug: spec,
   if (popover.playground case final spec?) popover.slug: spec,
   if (popup.playground case final spec?) popup.slug: spec,
@@ -279,11 +289,13 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
 final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (accordion.sizeSpec case final spec?) accordion.slug: spec,
   if (alert.sizeSpec case final spec?) alert.slug: spec,
+  if (app_bar.sizeSpec case final spec?) app_bar.slug: spec,
   if (aspect_ratio_box.sizeSpec case final spec?) aspect_ratio_box.slug: spec,
   if (autocomplete.sizeSpec case final spec?) autocomplete.slug: spec,
   if (avatar.sizeSpec case final spec?) avatar.slug: spec,
   if (badge.sizeSpec case final spec?) badge.slug: spec,
   if (banner.sizeSpec case final spec?) banner.slug: spec,
+  if (bottom_action_bar.sizeSpec case final spec?) bottom_action_bar.slug: spec,
   if (breadcrumb.sizeSpec case final spec?) breadcrumb.slug: spec,
   if (button.sizeSpec case final spec?) button.slug: spec,
   if (calendar.sizeSpec case final spec?) calendar.slug: spec,
@@ -313,6 +325,7 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (disclosure.sizeSpec case final spec?) disclosure.slug: spec,
   if (disclosure_badge.sizeSpec case final spec?) disclosure_badge.slug: spec,
   if (divider.sizeSpec case final spec?) divider.slug: spec,
+  if (dock.sizeSpec case final spec?) dock.slug: spec,
   if (dot_indicator.sizeSpec case final spec?) dot_indicator.slug: spec,
   if (drawer.sizeSpec case final spec?) drawer.slug: spec,
   if (dropdown_menu.sizeSpec case final spec?) dropdown_menu.slug: spec,
@@ -360,7 +373,9 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (object_input.sizeSpec case final spec?) object_input.slug: spec,
   if (option_item.sizeSpec case final spec?) option_item.slug: spec,
   if (option_list.sizeSpec case final spec?) option_list.slug: spec,
+  if (page_header.sizeSpec case final spec?) page_header.slug: spec,
   if (pagination.sizeSpec case final spec?) pagination.slug: spec,
+  if (panel_header.sizeSpec case final spec?) panel_header.slug: spec,
   if (phone_input.sizeSpec case final spec?) phone_input.slug: spec,
   if (popover.sizeSpec case final spec?) popover.slug: spec,
   if (popup.sizeSpec case final spec?) popup.slug: spec,

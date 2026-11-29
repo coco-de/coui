@@ -7,11 +7,13 @@ import 'package:coui_web/coui_web.dart' show Component;
 import '../previews/props/web_prop_previews.dart';
 import 'accordion/accordion_web.dart' as accordion;
 import 'alert/alert_web.dart' as alert;
+import 'app_bar/app_bar_web.dart' as app_bar;
 import 'aspect_ratio_box/aspect_ratio_box_web.dart' as aspect_ratio_box;
 import 'autocomplete/autocomplete_web.dart' as autocomplete;
 import 'avatar/avatar_web.dart' as avatar;
 import 'badge/badge_web.dart' as badge;
 import 'banner/banner_web.dart' as banner;
+import 'bottom_action_bar/bottom_action_bar_web.dart' as bottom_action_bar;
 import 'breadcrumb/breadcrumb_web.dart' as breadcrumb;
 import 'button/button_web.dart' as button;
 import 'calendar/calendar_web.dart' as calendar;
@@ -41,6 +43,7 @@ import 'diff/diff_web.dart' as diff;
 import 'disclosure/disclosure_web.dart' as disclosure;
 import 'disclosure_badge/disclosure_badge_web.dart' as disclosure_badge;
 import 'divider/divider_web.dart' as divider;
+import 'dock/dock_web.dart' as dock;
 import 'dot_indicator/dot_indicator_web.dart' as dot_indicator;
 import 'drawer/drawer_web.dart' as drawer;
 import 'dropdown_menu/dropdown_menu_web.dart' as dropdown_menu;
@@ -88,7 +91,9 @@ import 'number_ticker/number_ticker_web.dart' as number_ticker;
 import 'object_input/object_input_web.dart' as object_input;
 import 'option_item/option_item_web.dart' as option_item;
 import 'option_list/option_list_web.dart' as option_list;
+import 'page_header/page_header_web.dart' as page_header;
 import 'pagination/pagination_web.dart' as pagination;
+import 'panel_header/panel_header_web.dart' as panel_header;
 import 'phone_input/phone_input_web.dart' as phone_input;
 import 'popover/popover_web.dart' as popover;
 import 'popup/popup_web.dart' as popup;
@@ -143,11 +148,13 @@ import 'window/window_web.dart' as window;
 final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (accordion.propPreview case final builder?) 'accordion': builder,
   if (alert.propPreview case final builder?) 'alert': builder,
+  if (app_bar.propPreview case final builder?) 'app-bar': builder,
   if (aspect_ratio_box.propPreview case final builder?) 'aspect-ratio-box': builder,
   if (autocomplete.propPreview case final builder?) 'autocomplete': builder,
   if (avatar.propPreview case final builder?) 'avatar': builder,
   if (badge.propPreview case final builder?) 'badge': builder,
   if (banner.propPreview case final builder?) 'banner': builder,
+  if (bottom_action_bar.propPreview case final builder?) 'bottom-action-bar': builder,
   if (breadcrumb.propPreview case final builder?) 'breadcrumb': builder,
   if (button.propPreview case final builder?) 'button': builder,
   if (calendar.propPreview case final builder?) 'calendar': builder,
@@ -177,6 +184,7 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (disclosure.propPreview case final builder?) 'disclosure': builder,
   if (disclosure_badge.propPreview case final builder?) 'disclosure-badge': builder,
   if (divider.propPreview case final builder?) 'divider': builder,
+  if (dock.propPreview case final builder?) 'dock': builder,
   if (dot_indicator.propPreview case final builder?) 'dot-indicator': builder,
   if (drawer.propPreview case final builder?) 'drawer': builder,
   if (dropdown_menu.propPreview case final builder?) 'dropdown-menu': builder,
@@ -224,7 +232,9 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (object_input.propPreview case final builder?) 'object-input': builder,
   if (option_item.propPreview case final builder?) 'option-item': builder,
   if (option_list.propPreview case final builder?) 'option-list': builder,
+  if (page_header.propPreview case final builder?) 'page-header': builder,
   if (pagination.propPreview case final builder?) 'pagination': builder,
+  if (panel_header.propPreview case final builder?) 'panel-header': builder,
   if (phone_input.propPreview case final builder?) 'phone-input': builder,
   if (popover.propPreview case final builder?) 'popover': builder,
   if (popup.propPreview case final builder?) 'popup': builder,
@@ -280,11 +290,13 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
 final Map<String, Component Function()> kWebDocDemos = {
   ...accordion.demos,
   ...alert.demos,
+  ...app_bar.demos,
   ...aspect_ratio_box.demos,
   ...autocomplete.demos,
   ...avatar.demos,
   ...badge.demos,
   ...banner.demos,
+  ...bottom_action_bar.demos,
   ...breadcrumb.demos,
   ...button.demos,
   ...calendar.demos,
@@ -314,6 +326,7 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...disclosure.demos,
   ...disclosure_badge.demos,
   ...divider.demos,
+  ...dock.demos,
   ...dot_indicator.demos,
   ...drawer.demos,
   ...dropdown_menu.demos,
@@ -361,7 +374,9 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...object_input.demos,
   ...option_item.demos,
   ...option_list.demos,
+  ...page_header.demos,
   ...pagination.demos,
+  ...panel_header.demos,
   ...phone_input.demos,
   ...popover.demos,
   ...popup.demos,
