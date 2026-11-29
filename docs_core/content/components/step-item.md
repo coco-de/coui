@@ -5,39 +5,24 @@ category: layout
 platforms: [flutter, web]
 related: [steps, stepper, status]
 tags: [steps, progress, status, list]
+template: v2
+source: layout/step_item
 ---
 
 # StepItem
 
-`StepItem` 은 진행 단계 목록의 **행 하나**입니다. 단계가 지금 어디에 있는지를
-글리프 하나(완료 · 진행 중 · 대기 · 실패)와 색으로 말하고, 단계 이름을 한
-줄로, 걸린 시간이나 사유 같은 짧은 글을 행 끝에 붙입니다.
+<a id="live-preview"></a>
+<a id="기본-사용법-basic-usage"></a>
 
-`Steps(variant: list)` 가 이 행을 세로로 쌓습니다. 행을 하나씩 놓아야 하는
-화면(실행 기록, 배포 로그 카드)을 위해 단독으로도 공개되어 있고, Figma 의
-`StepItem` 세트와 1:1 로 이어집니다.
+## 플레이그라운드
 
-## Live Preview
+`StepItem` 은 진행 단계 목록의 **행 하나**입니다. 단계가 지금 어디에 있는지를 글리프 하나(완료 · 진행 중 · 대기 · 실패)와 색으로 보여 주고, 단계 이름을 한 줄로 적고, 걸린 시간이나 사유 같은 짧은 글을 행 끝에 붙입니다.
 
-<LivePreview component="step-item" />
+[Steps](/components/steps) 의 `variant: CoreStepsVariant.list` 가 이 행을 세로로 쌓습니다. 행을 하나씩 놓아야 하는 화면(실행 기록, 배포 로그 카드)을 위해 단독으로도 공개되어 있고, Figma 의 `StepItem` 세트와 1:1 로 이어집니다.
 
-## 사용 시기 (When to Use)
+`긴 이름` 을 켜면 이름은 말줄임표로 끊기고 오른쪽 글은 그대로 남습니다. `부모 폭` 은 행을 담은 부모의 폭입니다. 상자 선은 그 폭을 보이려고 미리보기가 그린 것이고, `StepItem` 은 배경과 테두리를 그리지 않습니다. `current` · `todo` 의 글리프는 실행 중에 가져옵니다([알려진 제약](#알려진-제약)).
 
-**이 컴포넌트를 사용하세요:**
-- 파이프라인·설치·배포처럼 단계마다 **상태(완료/진행/대기/실패)** 와 짧은 결과(`12s`, `exit 1`)를 한 줄씩 보고할 때
-- `Steps(variant: list)` 의 행을 직접 놓거나 다른 목록 안에 끼워야 할 때
-
-**대신 다른 컴포넌트를 사용하세요:**
-- **[Steps](/components/steps)**: 단계를 번호 원과 연결선으로 보여 주는 진행 표시 (`numbered`), 또는 이 행의 목록(`list`)
-- **[Stepper](/components/stepper)**: 사용자가 단계를 눌러 이동하는 입력 흐름. `Stepper` 의
-  데이터 클래스 `CoreStepItem` 과 이름이 비슷하지만 **다른 것**입니다 — 이 행은 단계가
-  어디에 있는지만 보고하고, 누를 수 없습니다
-- **[Status](/components/status)**: 단계 목록이 아니라 하나의 상태 점
-
-## 기본 사용법 (Basic Usage)
-
-<Tabs groupId="platform">
-  <TabItem label="Flutter" value="flutter">
+<Playground component="step-item" />
 
 ```dart
 StepItem(
@@ -47,21 +32,11 @@ StepItem(
 )
 ```
 
-  </TabItem>
-  <TabItem label="Web" value="web">
+`StepItem` 을 만드는 코드는 Flutter 와 Web 이 같습니다. 플레이그라운드 코드에서 다른 것은 폭을 정하는 부모(Flutter `SizedBox`, Web `div`)뿐입니다.
 
-```dart
-StepItem(
-  title: '테스트 실행',
-  status: CoreStepStatus.current,
-  trailing: '41초',
-)
-```
+<a id="해부-anatomy"></a>
 
-  </TabItem>
-</Tabs>
-
-## 해부 (Anatomy)
+## 구조
 
 행은 시작부터 끝까지 세 칸입니다.
 
@@ -69,115 +44,282 @@ StepItem(
 [ 글리프 ]  [ 이름 …… ]  [ 오른쪽 글 ]
 ```
 
-- **글리프** — `status` 가 정합니다. 완료 `circle-check`, 진행 중 `circle-dot`,
-  대기 `circle`, 실패 `circle-x`. 같은 원 계열 넷이라 한눈에 한 세트로 읽히고
-  안쪽 표시(체크 · 점 · 없음 · 가위표)로만 갈립니다. 글리프는 상태의 정체성이라
-  **바꿀 슬롯이 없습니다** — 색은 스타일 값이지만 모양은 아닙니다.
-- **이름** — `title`. 한 줄이고 남는 폭을 모두 차지하며, 길면 **말줄임표로 끊깁니다**
-  (줄바꿈하지 않습니다 — 행의 높이는 행 자신의 것입니다).
-- **오른쪽 글** — `trailing`. 걸린 시간 · 개수 · 사유처럼 짧은 글입니다. 자기 폭을 지키며
-  행 **끝**에 붙습니다 (오른쪽-왼쪽 로케일에서는 시작 쪽). `null` 이면 아무것도 그리지
-  않고, 이름과의 간격도 함께 사라집니다.
+<Anatomy demo="step-item/anatomy">
+<AnatomyItem part="container" name="Container">
 
-연결선도 번호도 없습니다 — 번호 원과 연결선은 `Steps(variant: numbered)` 의 몫입니다.
+행 상자입니다. 받은 폭을 채우고, 최소 높이는 32, 안쪽 여백은 위아래 6 · 좌우 0 입니다. 배경과 테두리는 그리지 않습니다.
 
-## 상태 (Status)
+</AnatomyItem>
+<AnatomyItem part="leading" name="glyph">
 
-`status` 는 글리프와 세 글(글리프 · 이름 · 오른쪽 글)의 색을 정합니다. 기본값은 가장 조용한
-`todo` — 아직 닿지 않은 단계입니다.
+`status` 가 정하는 16 크기의 글리프입니다. 완료 `circle-check`, 진행 중 `circle-dot`, 대기 `circle`, 실패 `circle-x` 입니다. 같은 원 계열 넷이라 한 세트로 읽히고, 안쪽 표시(체크 · 점 · 없음 · 가위표)로 갈립니다. 모양은 상태가 정하므로 **바꿔 끼우는 슬롯이 없습니다**. 크기와 색은 스타일 값이지만 모양은 아닙니다.
 
-| `status` | 글리프 | 글리프 색 | 이름 색 | 오른쪽 글 색 |
-|----------|--------|-----------|---------|--------------|
-| `done` | `circle-check` | `success` | `onSurface` | `onSurfaceSubtle` |
-| `current` | `circle-dot` | `primary` | `onSurface` | `onSurfaceSubtle` |
-| `todo` (기본) | `circle` | `outline` | `onSurfaceVariant` | `onSurfaceSubtle` |
-| `failed` | `circle-x` | `error` | `onSurface` | `onErrorContainer` |
+</AnatomyItem>
+<AnatomyItem part="label" name="title">
 
-- 실패한 단계의 오른쪽 글은 **왜 실패했는지**를 말하므로 오류 계열의 글자 색
-  (`onErrorContainer`)입니다. `error` 자체는 카드 면 위에서 4.5:1 에 못 미칩니다.
+단계 이름 `title` 입니다. `labelLarge` 역할(14 · 500)의 한 줄이고, 남는 폭을 모두 차지합니다. 길면 줄바꿈하지 않고 **말줄임표로 끊깁니다**.
+
+</AnatomyItem>
+<AnatomyItem select="span + div + span" side="top" name="trailing">
+
+오른쪽 글 `trailing` 입니다. 걸린 시간 · 개수 · 사유처럼 짧은 글을 `labelSmall` 역할(12 · 500)로 적습니다. 자기 폭을 지키며 행 **끝**에 붙습니다. 오른쪽에서 왼쪽으로 쓰는 화면에서는 행의 끝이 왼쪽입니다. `null` 이면 아무것도 그리지 않고, 이름과의 간격도 함께 사라집니다.
+
+</AnatomyItem>
+</Anatomy>
+
+연결선도 번호도 없습니다. 번호 원과 연결선은 [Steps](/components/steps) 의 `numbered` 변형이 그립니다.
+
+`title` 과 `trailing` 은 문자열이고, 위젯 슬롯이 아닙니다. 행은 글자 한 줄씩만 받습니다. 다른 내용이 필요한 목록은 [Menu](/components/menu) 나 [Listing](/components/listing) 을 씁니다.
+
+<a id="상태-status"></a>
+
+## 상태
+
+`status`(`CoreStepStatus`)는 글리프를 고르고, 글리프 · 이름 · 오른쪽 글의 색을 정합니다. 기본값은 가장 조용한 `todo`, 곧 아직 닿지 않은 단계입니다.
+
+<Preview demo="step-item/statuses" />
+
+| `status` | 뜻 | 글리프 | 글리프 색 | 이름 색 | 오른쪽 글 색 |
+| --- | --- | --- | --- | --- | --- |
+| `done` | 완료 | `circle-check` | `success` | `onSurface` | `onSurfaceSubtle` |
+| `current` | 진행 중 | `circle-dot` | `primary` | `onSurface` | `onSurfaceSubtle` |
+| `todo` (기본) | 아직 닿지 않음 | `circle` | `onSurfaceSubtle` | `onSurfaceVariant` | `onSurfaceSubtle` |
+| `failed` | 실행하다 멈춤 | `circle-x` | `error` | `onSurface` | `onErrorContainer` |
+
+- 실패한 단계의 오른쪽 글은 **왜 실패했는지**를 말하는 자리라 오류 계열의 글자 색 `onErrorContainer` 를 씁니다. CoUI 기본 라이트에서는 글리프의 `error` 보다 한 단 진하고, 기본 다크에서는 두 색이 같습니다.
 - 대기 단계는 이름도 한 단 물러납니다(`onSurfaceVariant`). 아직 아무 일도 없었다는 뜻입니다.
-- 색만으로 구분하지 않습니다. 네 글리프의 모양이 서로 다르고, 그것이 상태의 정답입니다.
+- 색만으로 구분하지 않습니다. 네 글리프는 모양이 서로 다릅니다.
 
-## Props / Parameters
+### 상태는 위젯이 정합니다
 
-| 속성 | 타입 | 기본값 | 설명 |
-|------|------|--------|------|
-| `title` | `String` | 필수 | 단계 이름. 한 줄이고 길면 말줄임표로 끊깁니다 |
-| `status` | `CoreStepStatus` | `CoreStepStatus.defaultStatus`(`todo`) | 단계가 지금 어디에 있는지. 글리프와 색을 정합니다 |
-| `trailing` | `String?` | `null` | 행 끝의 짧은 글(걸린 시간 · 개수 · 사유). `null` 이면 칸 자체가 없습니다 |
-| `stepItemStyle` | `CoreStepItemStyle?` | `null` | 겉모습을 바꾸는 값 묶음 (아래 표 참고) |
+- `status` 는 위젯 파라미터입니다. 테마와 `stepItemStyle` 은 각 상태가 어떻게 **보이는지**만 정하고, 어느 상태인지는 정하지 않습니다.
+- `status` 가 글리프를 고릅니다. 색은 상태별 기본값(`defaultsByStatus`) 위에 테마와 `stepItemStyle` 을 얹어 정합니다.
+- 행은 누를 수 없고 hover · pressed · focus · disabled 모양이 없습니다. 단계가 어디에 있는지 **보여 주기만** 합니다.
 
-`title` 과 `trailing` 은 문자열입니다 — 슬롯(`W`)이 아닙니다. 행은 글자 한 줄이 계약이고,
-다른 내용이 필요한 목록은 `Menu` 나 `Listing` 의 몫입니다.
+<a id="사용-시기-when-to-use"></a>
+<a id="사용-가이드라인-usage-guidelines"></a>
 
-## 스타일 시스템 (Style System)
+## 사용 가이드
 
-`StepItem` 의 겉모습은 전부 `CoreStepItemStyle` 슬롯 하나로 바꿉니다.
-`Steps(variant: list)` 가 이 행을 쌓을 때도 같은 슬롯을 통해 override 를 전달합니다
-(`CoreStepsStyle.stepItemStyle`).
+### 이럴 때 씁니다
+
+- 파이프라인 · 설치 · 배포처럼 단계마다 **상태(완료 · 진행 중 · 대기 · 실패)** 와 짧은 결과(`12s`, `exit 1`)를 한 줄씩 알릴 때
+- `Steps` 의 `list` 변형이 그리는 행을 직접 놓거나, 다른 목록 안에 끼워야 할 때
+
+### 다른 컴포넌트가 더 맞는 경우
+
+| 이런 경우에는 | 대신 쓸 컴포넌트 |
+| --- | --- |
+| 번호 원과 연결선으로 진행을 보여 줄 때, 또는 이 행의 목록을 데이터로 한 번에 그릴 때 | [Steps](/components/steps) (`numbered` · `list`) |
+| 사용자가 단계를 눌러 이동하는 입력 흐름이 필요할 때 | [Stepper](/components/stepper) |
+| 단계 목록이 아니라 상태 점 하나가 필요할 때 | [Status](/components/status) |
+
+`Stepper` 의 데이터 클래스 `CoreStepItem` 은 이름이 비슷하지만 **다른 것**입니다. `StepItem` 은 단계가 어디에 있는지만 보여 주고, 누를 수 없습니다.
+
+<a id="do"></a>
+<a id="dont"></a>
+
+### 상태를 알리는 법
+
+<Cards columns="2">
+<Card demo="step-item/do-status" tone="do" eyebrow="이렇게 하세요">
+
+상태는 `status` 로, 결과는 `trailing` 으로 줍니다. 실패한 단계는 글리프의 모양(`circle-x`)과 색(`error`)이 함께 말하고, 오른쪽 글이 이유를 덧붙입니다.
+
+</Card>
+<Card demo="step-item/dont-color-only" tone="dont" eyebrow="이렇게 하지 마세요">
+
+상태를 이름 글자나 색으로 흉내 내지 않습니다. `status` 없이 글리프 색만 바꾸면 모양은 대기(`circle`)로 남습니다. 색 강제 모드처럼 색이 바뀌는 환경에서는 글리프로 상태를 알 수 없습니다.
+
+</Card>
+</Cards>
+
+<Split>
+
+<Code language="dart" title="이렇게 하세요">
+StepItem(
+  title: '린트',
+  status: CoreStepStatus.failed,
+  trailing: 'exit 1',
+)
+</Code>
+
+<Code language="dart" title="이렇게 하지 마세요">
+// 글리프는 대기 모양 그대로이고 색만 다릅니다
+StepItem(title: '린트 (실패)').withStyle(
+  const CoreStepItemStyle(
+    iconStyle: CoreIconStyle(color: CoreColor.token(CoreColors.error)),
+  ),
+)
+</Code>
+
+</Split>
+
+<a id="동작-스펙-behavior"></a>
+
+## 배치
+
+### 폭
+
+- 행은 **받은 폭을 전부 채웁니다.** 폭은 부모(`Steps` 의 열, 카드, 페이지 열)가 정합니다.
+- Flutter 에서는 폭의 상한이 있는 곳에 둡니다. 다른 `Row` 의 직계 자식이나 가로 스크롤 안처럼 상한이 없는 곳에서는 레이아웃 오류가 납니다. `Row` 안에서는 `Expanded` 로 감싸고, 그 밖에서는 `SizedBox` 나 `ConstrainedBox` 로 폭을 정합니다.
+- Web 의 루트는 `w-full` 이라 부모 폭의 100%를 씁니다.
+
+### 한 줄
+
+- 이름은 남는 폭을 차지하는 한 줄이고, 길면 말줄임표로 끊깁니다.
+- 오른쪽 글은 자기 폭을 지키며 행 끝에 고정됩니다. 이름이 길어져도 오른쪽 글은 밀려나거나 잘리지 않습니다.
+- 오른쪽 글은 스스로 줄어들지 않으므로 짧게 적습니다([알려진 제약](#알려진-제약)).
+
+<Preview demo="step-item/ellipsis" />
+
+### 세로 크기
+
+- 최소 높이는 32 입니다. 이름 한 줄은 14 × 1.4 = 19.6 을 정수 픽셀로 올린 20 이라, 위아래 여백 6 씩을 더하면 정확히 32 입니다. 한 줄 행들은 사이 간격 없이 쌓으면 32 간격이 됩니다.
+- 최소 높이는 컨트롤 높이 단계가 아니라서 밀도(`CoreDensity`)가 바꾸지 않습니다. 안쪽 여백과 두 간격은 간격 토큰이라 밀도를 따릅니다. 위아래 여백 / 간격은 `compact` 에서 4 / 8, `spacious` 에서 8 / 12 입니다.
+- `spacious` 의 한 줄 행은 8 + 20 + 8 = 36 입니다. 최소 높이는 그대로이고 행이 자랍니다. `compact` 의 한 줄 행은 최소 높이 32 를 지킵니다.
+
+### 카드 안에 놓기
+
+행의 좌우 여백이 0 이라, 글리프와 오른쪽 글이 카드의 안쪽 여백이나 페이지 열의 가장자리에 맞춰 놓입니다. 아래 상자 선은 미리보기가 카드 자리를 보이려고 그린 것입니다.
+
+<Preview demo="step-item/in-card" />
+
+<Tabs groupId="platform">
+  <TabItem label="Flutter" value="flutter">
+
+```dart
+Column(
+  mainAxisSize: MainAxisSize.min,
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    StepItem(title: '빌드', status: CoreStepStatus.done, trailing: '1분 12초'),
+    StepItem(
+      title: '통합 테스트',
+      status: CoreStepStatus.failed,
+      trailing: 'exit 1',
+    ),
+    StepItem(title: '배포', trailing: '대기 중'),
+  ],
+)
+```
+
+  </TabItem>
+  <TabItem label="Web" value="web">
+
+```dart
+div(
+  [
+    StepItem(title: '빌드', status: CoreStepStatus.done, trailing: '1분 12초'),
+    StepItem(
+      title: '통합 테스트',
+      status: CoreStepStatus.failed,
+      trailing: 'exit 1',
+    ),
+    StepItem(title: '배포', trailing: '대기 중'),
+  ],
+  classes: 'flex flex-col',
+)
+```
+
+  </TabItem>
+</Tabs>
+
+### 데이터로 한 번에 그리기
+
+단계 목록 전체를 데이터로 그릴 때는 행을 직접 쌓지 말고 [Steps](/components/steps) 의 `list` 변형을 씁니다. 목록 역할과 진행 중 표시까지 `Steps` 가 붙입니다. 항목의 상태를 정하는 규칙과 나머지 파라미터는 `Steps` 페이지에 있습니다.
+
+```dart
+Steps(
+  variant: CoreStepsVariant.list,
+  currentStep: 1,
+  items: [
+    CoreStepData(title: '의존성 설치', trailing: '12초'),
+    CoreStepData(title: '테스트 실행', trailing: '41초'),
+    CoreStepData(title: '배포', trailing: '대기 중'),
+  ],
+)
+```
+
+<a id="스타일-시스템-style-system"></a>
+
+## 테마와 스타일
+
+`StepItem` 의 겉모습은 `CoreStepItemStyle` 하나(`stepItemStyle`)로 바꿉니다. `Steps` 가 `list` 변형으로 이 행을 쌓을 때도 같은 타입의 값을 넘깁니다(`CoreStepsStyle.stepItemStyle`).
 
 <a id="시맨틱-vs-스타일"></a>
 
 ### 파라미터와 스타일
 
-- **시맨틱**: 위젯 파라미터로 직접 (`status`)
-- **데이터**: `title`, `trailing`
-- **겉모습 (색 · 크기 · 간격)**: `CoreStepItemStyle` 한 곳으로 (높이, padding, 간격, 아이콘 · 텍스트 스타일과 색)
+- **위젯 파라미터** — `status`
+- **데이터** — `title`, `trailing`
+- **겉모습(색 · 크기 · 간격)** — `CoreStepItemStyle` 한 곳. 최소 높이, 안쪽 여백, 두 간격, 글리프 · 글자 스타일과 색
 
 ### 행의 치수와 `defaultsByStatus`
 
-행의 치수와 타이포는 상태와 무관한 `default*` 상수이고, 상태가 바꾸는 것(글리프 · 이름 · 오른쪽 글의
-**색**)은 `CoreStepItemStyle.defaultsByStatus` 의 한 줄입니다. 값 타입이 `CoreStepItemStyle` 자체라서
-각 줄의 필드가 곧 호출자가 덮을 슬롯입니다.
+행의 치수와 글자 역할은 상태와 상관없는 `default*` 상수입니다. 상태가 바꾸는 것은 글리프 · 이름 · 오른쪽 글의 **색**이고, `CoreStepItemStyle.defaultsByStatus` 의 상태별 한 줄에 있습니다. 한 줄의 타입도 `CoreStepItemStyle` 이라, 거기 적힌 필드를 같은 이름으로 덮어씁니다.
 
 | 칸 | 값 |
-|----|----|
-| 최소 높이 | 32 — 행 자신의 높이입니다(컨트롤 사다리의 단이 아닙니다) |
-| padding | 위아래 6 · 좌우 0 — 호스트(카드 · 페이지 열)의 안쪽 여백에 행이 붙습니다 |
+| --- | --- |
+| 최소 높이 | 32. 행 자신의 높이이며 컨트롤 높이 단계가 아닙니다 |
+| 안쪽 여백 | 위아래 6 · 좌우 0. 부모(카드 · 페이지 열)의 안쪽 여백에 행이 맞춰 붙습니다 |
 | 글리프 · 이름 간격 | 10 |
 | 이름 · 오른쪽 글 간격 | 10 |
 | 글리프 | 16 |
-| 이름 | `labelLarge` (14 · 500) |
-| 오른쪽 글 | `labelSmall` (12 · 500) |
-
-이름 한 줄은 14 × 1.4 = 19.6 이 정수 픽셀로 올라 20 이고, 6 + 20 + 6 = 32 로 한 줄 행은 최소 높이에 꼭 맞아서 한 줄 행들은 정확히 이 간격으로 쌓입니다.
-최소 높이는 컨트롤 사다리의 단이 아니므로 **밀도(`CoreDensity`)가 옮기지 않지만**, padding 과 간격은
-간격 토큰이라 밀도를 따라 움직입니다 (compact 4 / 8, spacious 8 / 12).
+| 이름 | `labelLarge` (14 · 500 · 줄 높이 1.4) |
+| 오른쪽 글 | `labelSmall` (12 · 500 · 줄 높이 1.4) |
 
 <a id="resolve-chain"></a>
 
 ### 값이 정해지는 순서
 
+뒤에 있을수록 우선합니다.
+
 ```text
 CoreStepItemStyle.default* + defaultsByStatus[status]   // 기본값
   → CoreStepItemTheme.style                              // 프로젝트 공통
   → CoreStepItemTheme.statusStyles[status]               // 프로젝트 · 상태별
-  → CoreStepsStyle.stepItemStyle                         // Steps 가 쌓을 때의 부모 슬롯
-  → widget.stepItemStyle                                 // 인스턴스별
+  → stepItemStyle                                        // 인스턴스별
 ```
 
-`status` 는 위젯에서 곧바로 옵니다 — 테마는 각 상태가 어떻게 **보이는지**만 답하고, 어느 상태인지는
-답하지 않습니다.
+`Steps` 가 쌓는 행에서는 `Steps` 가 마지막 자리의 `stepItemStyle` 을 채웁니다. 행마다 따로 주는 자리는 없습니다. 그 값은 아래 순서로 합쳐집니다.
 
-<!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
+```text
+CoreStepsStyle.defaultStepItemStyle                       // 지금은 빈 값
+  → CoreStepsTheme.style.stepItemStyle
+  → CoreStepsTheme.variantStyles[list].stepItemStyle
+  → stepsStyle.stepItemStyle                              // Steps 인스턴스
+```
 
-### `CoreStepItemStyle` 필드
+- `iconStyle` · `titleStyle` · `trailingStyle` 과 두 간격 스타일은 필드 단위로 합쳐집니다. 색만 적으면 글자 역할과 크기는 남습니다.
+- 색은 상태별 기본색보다 **뒤에** 적용됩니다. `stepItemStyle` · `Steps` 의 `stepItemStyle` 에 색을 적으면 그 부분은 모든 상태에서 같은 색이 됩니다. `CoreStepItemTheme.style` 의 색은 `statusStyles` 에 같은 필드를 적지 않은 상태에 모두 적용됩니다. 글리프 모양은 그대로 상태를 따릅니다.
+- 프로젝트 전체에서 한 상태의 색만 바꾸려면 `CoreStepItemTheme.statusStyles` 를 씁니다. `Steps` 의 `stepItemStyle` 에 같은 필드가 있으면 `statusStyles` 보다 우선합니다.
 
-| 필드 | 타입 | 설명 |
-|------|------|------|
-| `minHeight` | `double?` | Minimum row height (logical px). Falls back to [defaultMinHeight]. |
-| `padding` | `CoreEdgeInsets?` | Content insets. Falls back to [defaultPadding]. |
-| `iconTitleGapStyle` | `CoreGapStyle?` | Gap between the glyph and the title. Merged on top of [defaultIconTitleGapStyle]. |
-| `titleTrailingGapStyle` | `CoreGapStyle?` | Gap between the title and the trailing note. Merged on top of [defaultTitleTrailingGapStyle]. |
-| `iconStyle` | `CoreIconStyle?` | Style of the status glyph — size and colour. Merged on top of [defaultIconStyle] and the status row. |
-| `titleStyle` | `CoreTextStyle?` | Title typography and colour. Merged on top of [defaultTitleStyle] and the status row. |
-| `trailingStyle` | `CoreTextStyle?` | Trailing-note typography and colour. Merged on top of [defaultTrailingStyle] and the status row. |
+<Code language="dart" title="앱 전체: 오른쪽 간격을 넓히고, 진행 중인 단계의 이름만 굵게">
+ThemeData.fromCore(
+  CoreThemePresets.light,
+  coreComponentTheme: CoreComponentTheme(
+    stepItem: CoreStepItemTheme(
+      style: CoreStepItemStyle(
+        titleTrailingGapStyle: CoreGapStyle(size: CoreSpace.space16),
+      ),
+      statusStyles: {
+        CoreStepStatus.current: CoreStepItemStyle(
+          titleStyle: CoreTextStyle(fontWeight: CoreFontWeight.semiBold),
+        ),
+      },
+    ),
+  ),
+)
+</Code>
 
-<!-- STYLE_TABLE:END -->
+<a id="빠른-오버라이드-chain"></a>
 
-### 빠른 오버라이드 (Chain)
+### 빠른 덮어쓰기 (체인)
 
-이미 만든 `StepItem` 인스턴스에 스타일을 빠르게 덧붙이고 싶다면 `withStyle` 체인을 쓸 수 있습니다. 생성자의 style 슬롯 인자와 동일하게 동작하지만, 이미 구성된 위젯 위에서 바로 이어 쓸 수 있습니다.
+`withStyle` 은 지금의 `stepItemStyle` 위에 넘긴 값을 합친 새 `StepItem` 을 돌려줍니다. 생성자의 `stepItemStyle` 인자와 같은 자리이고, 겹치는 필드는 뒤에 적은 값이 이깁니다. `contentPadding(CoreEdgeInsets)` 은 `padding` 만 덮어쓰는 짧은 형태입니다. 두 메서드는 Flutter 와 Web 에 같은 이름으로 있습니다.
+
+<Preview component="step-item" example="chain" />
 
 <!-- CHAIN_SNIPPET:BEGIN — auto-generated by `dart run tool/generate_chain_artifacts.dart` (write mode). Do not hand-edit between these markers; edit the chain example sources (`*_chain_example.dart` / `*_code.dart`) and regenerate. -->
 <Tabs groupId="platform">
@@ -245,110 +387,145 @@ class StepItemChainExample extends StatelessComponent {
 </Tabs>
 <!-- CHAIN_SNIPPET:END -->
 
-## 동작 스펙 (Behavior)
+<a id="접근성-accessibility"></a>
 
-### 한 줄
+## 접근성
 
-- 이름은 한 줄이고, 남는 폭을 차지한 채 길면 말줄임표로 끊깁니다.
-- 오른쪽 글은 자기 폭을 지키며 행 끝에 고정됩니다. 이름이 길어져도 오른쪽 글이 밀려나거나 잘리지 않습니다.
-- 행은 **받은 폭을 전부 채웁니다.** 폭을 정하는 것은 호스트(`Steps` 의 열, 카드, 페이지 열)입니다.
-
-### 세로 크기
-
-- 최소 32. 한 줄 행은 위아래 padding 과 한 줄 높이(20)를 더하면 32 라 정확히 32 에 앉습니다.
-- spacious 밀도에서는 padding 이 커져 32 를 넘길 수 있습니다 — 최소 높이는 그대로이고 행이 자랍니다.
-
-### 상태는 위젯이 정합니다
-
-- `status` 가 글리프를 고르고, `defaultsByStatus` 가 색을 고릅니다. 위젯은 색을 계산하지 않습니다.
-- 행은 누를 수 없고 hover · focus 상태도 없습니다 — 단계가 어디에 있는지 **보고**할 뿐입니다.
-
-## 사용 가이드라인 (Usage Guidelines)
-
-### ✅ Do
-
-<Callout type="tip">
-
-**상태는 `status` 로, 결과는 `trailing` 으로**
-
-```dart
-StepItem(title: '린트', status: CoreStepStatus.failed, trailing: 'exit 1')
-```
-
-실패한 단계는 글리프의 모양(`circle-x`)과 색(`error`)이 함께 말하고, 오른쪽 글이 이유를 덧붙입니다.
-
-</Callout>
-
----
-
-### ❌ Don't
-
-<Callout type="warning">
-
-**상태를 이름 글자나 색으로만 흉내 내지 않기**
-
-```dart
-// ❌ 글리프가 상태를 말하지 못하고 색만 다르다
-StepItem(title: '린트 (실패)').withStyle(
-  const CoreStepItemStyle(
-    iconStyle: CoreIconStyle(color: CoreColor.token(CoreColors.error)),
-  ),
-)
-```
-
-색만 바꾸면 색 강제 모드에서 상태가 사라집니다. 상태를 `status` 로 주면 글리프 모양이 함께 바뀝니다.
-
-</Callout>
-
-## 접근성 (Accessibility)
+`StepItem` 은 보여 주기만 하는 행입니다. 글자로 전해지는 것은 이름과 오른쪽 글이고, 목록 역할과 진행 중 표시는 `Steps` 가 쌓은 행에만 붙습니다.
 
 ### 역할
 
-행 하나는 **글자 그대로 읽히는 텍스트**입니다 — 자체 역할을 내보내지 않습니다. `Steps(variant: list)` 안에서는
-목록(`list`)의 항목(`listitem`)으로 표시되고, **진행 중인 단계**는 Web 에서 `aria-current="step"`,
-Flutter 에서 `selected` 로 표시됩니다 — 같은 뜻의 신호이지만 리더가 읽는 문구는 플랫폼마다 다릅니다(아래 `알려진 제약` 참조).
+| 놓는 방식 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| `StepItem` 단독 | 자체 역할이 없는 글자입니다. | 자체 `role` 이 없는 `<div>` 입니다. |
+| `Steps` 의 `list` 변형 안 | 목록(list)의 항목(list item) | `role="list"` 안의 `role="listitem"` |
+| 그 안의 진행 중인 행 | `selected` | `aria-current="step"` |
+
+- 단독 행은 `status: CoreStepStatus.current` 여도 진행 중 표시를 붙이지 않습니다.
+- 직접 쌓은 행들은 목록으로 묶이지 않습니다. 목록으로 읽혀야 하면 `Steps` 의 `list` 변형을 씁니다.
 
 ### 키보드
 
-처리하는 키가 없습니다. 행은 누를 수 없고 포커스를 받지 않습니다.
+없음. 두 플랫폼 모두 처리하는 키가 없습니다. 행은 누를 수 없고 포커스를 받지 않습니다. 생성자에 누름 콜백이 없고, Web 생성자는 이벤트 파라미터를 받지 않습니다.
 
 ### 스크린 리더
 
-이름과 오른쪽 글은 문자열이라 그대로 읽힙니다. **상태는 글리프의 모양과 색으로만 전달되고, 아직 읽어 주는
-문구가 없습니다** — 글리프 아이콘은 이름을 내보내지 않습니다. 상태 낭독은 두 플랫폼의 로컬라이제이션에
-문구를 추가해야 하는 별도 작업입니다. 당장은 `title` 이나 `trailing` 에 상태가 드러나는 문구를 담으면
-두 플랫폼 모두 평범한 텍스트로 읽어 줍니다.
+- 이름과 오른쪽 글은 문자열이라 글자 그대로 접근성 정보에 들어갑니다.
+- **상태는 글리프의 모양과 색으로 전달되고, 상태를 읽어 주는 문구가 없습니다.** 글리프 아이콘에는 접근 가능한 이름이 없습니다.
+- 상태를 말로도 알려야 하면 `title` 이나 `trailing` 에 상태가 드러나는 문구를 담습니다(예: `trailing: '실패 · exit 1'`). 두 플랫폼 모두 평범한 글자로 다룹니다.
+- `status` 를 바꿔도 따로 알리지 않습니다. 행은 live region 이 아닙니다.
+- Web 의 말줄임은 CSS 로 보이는 부분만 자르므로, 이름 전체가 문서에 남습니다.
 
 ### 포커스 관리
 
-**진입 · 이탈 · 트랩 모두 없습니다.** 행에는 포커스 가능한 노드가 없어(Flutter 에 `Focus` 없음, Web 에 `tabindex`
-없음) 어느 플랫폼에서도 탭 순서의 정지점이 되지 않습니다. `status` 가 바뀌어도 포커스는 움직이지 않습니다.
+없음. 오버레이가 아니고 포커스를 받는 노드가 없어(Flutter 에 `Focus` 없음, Web 에 `tabindex` 없음) 두 플랫폼 모두 Tab 순서의 정지점이 되지 않습니다. 포커스를 옮기거나 가두거나 되돌리지 않고, `status` 가 바뀌어도 포커스는 움직이지 않습니다.
 
 ### 알려진 제약
 
-- **진행 중인 행의 신호가 플랫폼마다 다릅니다** — Flutter `selected` vs Web `aria-current="step"`. 두 플랫폼에서 리더가 읽는 문구가 같지 않습니다.
-- **상태 낭독이 없습니다** — 위에서 본 대로 글리프 모양과 색뿐입니다.
-- **라이트 모드에서 카드 위 오른쪽 글은 4.26:1 입니다.** 세 번째 텍스트 단계(`onSurfaceSubtle`)가
-  `surfaceContainer` 위에서 4.5:1 에 못 미칩니다 — 기록된 설계 예외이며(`contrast_baseline.txt`),
-  페이지 면 위와 다크 모드는 4.5:1 을 넘습니다. 실패한 단계의 오른쪽 글은 오류 계열 글자 색이라 해당하지 않습니다.
-- **다크 모드에서 `surfaceContainer` 와 `surfaceBright` 는 같은 값입니다.** 다이얼로그나 팝업 면
-  위에 카드를 한 겹 더 얹으면 두 면이 구분되지 않습니다.
+- **상태를 읽어 주는 문구가 없습니다.** 위의 [스크린 리더](#스크린-리더)처럼 글자에 상태를 담아야 합니다.
+- **진행 중인 행의 신호가 플랫폼마다 다릅니다.** `Steps` 안에서 Flutter 는 `selected`, Web 은 `aria-current="step"` 입니다. 같은 뜻의 신호지만 스크린 리더가 읽는 말은 같지 않습니다. 단독 행에는 둘 다 없습니다.
+- **`current` · `todo` 의 글리프(`circle-dot` · `circle`)는 패키지에 실린 아이콘 데이터에 없습니다.** `done` · `failed` 의 글리프는 실려 있습니다. `Steps` 의 `list` 변형 행도 같습니다.
+  - Web 은 두 글리프를 `<iconify-icon>` 으로 그립니다. 페이지 `<head>` 에 `iconScript()` 를 넣어야 하고, 브라우저가 스크립트와 아이콘 데이터를 받아야 보입니다.
+  - Flutter 는 두 글리프가 캐시에 없으면 Iconify API 에서 가져옵니다. 가져오기 전이나 가져오지 못했을 때(오프라인 · 차단)는 글리프 자리가 비어 있습니다. 앱을 시작할 때 `IconResolver.instance.preload([LucideIcons.circleDot.id, LucideIcons.circle.id])` 로 미리 받을 수 있고, 네트워크 없이 그려야 하면 `IconResolver.instance.register` 로 두 글리프의 데이터를 직접 등록합니다.
+  - 글리프가 비어 있으면, 기본 스타일의 `current` 행과 `todo` 행은 이름 색으로만 갈립니다.
+- **오른쪽 글은 줄어들거나 말줄임표로 끊기지 않습니다.** 행에 남는 자리보다 길면 Flutter 는 `Row` 넘침 오류가 나고, Web 은 글이 행 밖으로 넘칩니다.
+- **끊긴 이름을 마저 보여 주는 툴팁은 없습니다.**
+- **CoUI 기본 라이트에서 `surfaceContainer` 면(채운 카드의 기본 바탕) 위의 오른쪽 글은 4.29:1 입니다.** `done` · `current` · `todo` 행의 오른쪽 글이 쓰는 세 번째 글자 단계(`onSurfaceSubtle`)가 이 면에서 4.5:1 에 못 미치며, 대비 검사의 예외 목록(`contrast_baseline.txt`)에 기록되어 있습니다. `surfaceContainerLow` 위도 4.48:1 로 조금 못 미칩니다. 페이지 면(`surface`) 위와, 기본 다크의 `surface` · `surfaceContainer` 위에서는 4.5:1 을 넘습니다. 실패한 단계의 오른쪽 글은 `onErrorContainer` 라 해당하지 않습니다.
+- **CoUI 기본 다크에서 `surfaceContainer` 와 `surfaceBright` 는 같은 색입니다.** 다이얼로그나 팝업 면 위에 채운 카드를 한 겹 더 얹고 행을 담으면 두 면이 구분되지 않습니다.
 
-> 전역 축(동작 줄이기 · 고대비 · 색 강제 모드 · 시맨틱 역할 · 최소 터치 타겟)은 [접근성](/accessibility) 페이지가 한 곳에서 다룹니다.
+> 전역 축(동작 줄이기 · 고대비 · 색 강제 모드 · 시맨틱 역할 · 최소 터치 타겟)은
+> [접근성](/accessibility) 페이지가 한 곳에서 다룹니다.
 
-## 크로스 플랫폼 차이점 (Platform Differences)
+<a id="크로스-플랫폼-차이점-platform-differences"></a>
 
-| 항목 | Flutter | Web |
-|------|---------|-----|
-| 클래스명 | `StepItem` | `StepItem` |
-| 렌더링 | `ConstrainedBox` + `Padding` + `Row` + `Icon` + `Gap` + `Text` | `<div>`(flex) + `Icon` + `Gap` + `<span>` |
-| 폭 | 받은 폭을 채웁니다 | `w-full` — 받은 폭을 채웁니다 |
+## 플랫폼 차이
+
+`title` · `status` · `trailing` · `stepItemStyle` 은 두 플랫폼에서 이름과 기본값이 같습니다.
+
+| 항목 | Flutter | Jaspr Web |
+| --- | --- | --- |
+| 클래스 이름 | `StepItem` | `StepItem` |
+| 그리는 구조 | `ConstrainedBox` · `Padding` · `Row` 안에 `Icon` · `Gap` · `Text` | flex `<div>` 안에 `Icon` · `Gap` · `<span>` |
+| 폭 | 받은 폭을 채웁니다. 폭의 상한이 없으면 레이아웃 오류가 납니다. | `w-full` — 부모 폭의 100% |
 | 말줄임 | `maxLines: 1`, `overflow: ellipsis` | `truncate` (한 줄, `text-overflow: ellipsis`) |
-| 목록 항목 표시 | `Steps` 가 행을 `CoUISemantics`(listItem)로 감쌉니다 | `Steps` 가 `attributes` 로 `role="listitem"` 을 통과시킵니다 |
+| 너무 긴 오른쪽 글 | `Row` 넘침 오류 | 줄바꿈 없이 행 밖으로 넘침 |
+| `done` · `failed` 글리프 | 패키지에 실린 데이터 | 패키지에 실린 데이터를 쓴 인라인 `<svg>` |
+| `current` · `todo` 글리프 | 캐시에 없으면 Iconify API 에서 가져옵니다. | `<iconify-icon>`. `iconScript()` 가 필요합니다. |
+| 크기 | 최소 높이 · 안쪽 여백 · 간격 · 글리프에 `theme.scaling` 이 적용됩니다. | `rem` 단위라 브라우저의 루트 글자 크기를 따릅니다. |
+| 목록 항목 표시 (`Steps` 안) | `Steps` 가 행을 목록 항목 시맨틱으로 감쌉니다. | `Steps` 가 행의 `attributes` 에 `role="listitem"` 을 줍니다. |
+| 진행 중 표시 (`Steps` 안) | `selected` | `aria-current="step"` |
+| HTML 속성 | 없음 | `id` · `classes` · `css` · `attributes` · `tag` |
 | 테마 | `CoreStepItemTheme` | `CoreStepItemTheme` |
 
-## 관련 컴포넌트 (Related Components)
+<a id="props-parameters"></a>
 
-- **[Steps](/components/steps)**: 이 행을 세로로 쌓는 목록(`variant: list`) 또는 번호 원과 연결선(`numbered`)
-- **[Stepper](/components/stepper)**: 사용자가 눌러 이동하는 입력 흐름 — 데이터 클래스 `CoreStepItem` 은 이 컴포넌트와 별개입니다
-- **[Status](/components/status)**: 하나의 상태 점
+## API
+
+Flutter 와 Jaspr Web 이 같은 속성을 씁니다.
+
+### 속성
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `title` | `String` | 필수 | 단계 이름. 한 줄이고 길면 말줄임표로 끊깁니다. |
+| `status` | `CoreStepStatus` | `CoreStepStatus.defaultStatus` (`todo`) | 단계가 지금 어디에 있는지. 글리프와 색을 정합니다. |
+| `trailing` | `String?` | `null` | 행 끝의 짧은 글(걸린 시간 · 개수 · 사유). `null` 이면 그 칸과 간격이 없습니다. |
+| `stepItemStyle` | `CoreStepItemStyle?` | `null` | 이 행의 겉모습을 덮어쓰는 값 |
+| `key` | `Key?` | `null` | 위젯 · 컴포넌트의 키 |
+
+### 웹 전용
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `id` | `String?` | `null` | 루트 요소의 id |
+| `classes` | `String?` | `null` | 루트에 더하는 클래스 |
+| `css` | `Styles?` | `null` | 루트에 더하는 인라인 스타일 |
+| `attributes` | `Map<String, String>?` | `null` | 루트의 HTML 속성 |
+| `tag` | `String` | `'div'` | 루트 요소의 태그 |
+
+### `CoreStepItemTheme` 필드
+
+`CoreComponentTheme(stepItem: …)` 에 넣습니다. 단독으로 놓은 행과 `Steps` 가 쌓은 행에 모두 적용됩니다.
+
+| 이름 | 타입 | 기본값 | 설명 |
+| --- | --- | --- | --- |
+| `style` | `CoreStepItemStyle?` | `null` | 모든 행에 적용하는 값 |
+| `statusStyles` | `Map<CoreStepStatus, CoreStepItemStyle>?` | `null` | 상태별 값. `style` 위에 얹습니다. |
+
+<!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
+
+### `CoreStepItemStyle` 필드
+
+| 필드 | 타입 | 설명 |
+|------|------|------|
+| `minHeight` | `double?` | Minimum row height (logical px). Falls back to [defaultMinHeight]. |
+| `padding` | `CoreEdgeInsets?` | Content insets. Falls back to [defaultPadding]. |
+| `iconTitleGapStyle` | `CoreGapStyle?` | Gap between the glyph and the title. Merged on top of [defaultIconTitleGapStyle]. |
+| `titleTrailingGapStyle` | `CoreGapStyle?` | Gap between the title and the trailing note. Merged on top of [defaultTitleTrailingGapStyle]. |
+| `iconStyle` | `CoreIconStyle?` | Style of the status glyph — size and colour. Merged on top of [defaultIconStyle] and the status row. |
+| `titleStyle` | `CoreTextStyle?` | Title typography and colour. Merged on top of [defaultTitleStyle] and the status row. |
+| `trailingStyle` | `CoreTextStyle?` | Trailing-note typography and colour. Merged on top of [defaultTrailingStyle] and the status row. |
+
+<!-- STYLE_TABLE:END -->
+
+<a id="관련-컴포넌트-related-components"></a>
+
+## 관련 컴포넌트
+
+<Cards columns="2">
+<Card demo="step-item/related-steps" title="Steps">
+
+번호 원과 연결선(`numbered`), 또는 이 행을 세로로 쌓는 목록(`list`)입니다. 자세한 내용은 [Steps](/components/steps) 를 보세요.
+
+</Card>
+<Card demo="step-item/related-stepper" title="Stepper">
+
+사용자가 눌러 이동하는 입력 흐름입니다. 데이터 클래스 `CoreStepItem` 은 `StepItem` 과 별개입니다. 자세한 내용은 [Stepper](/components/stepper) 를 보세요.
+
+</Card>
+<Card demo="step-item/related-status" title="Status">
+
+상태 점 하나입니다. 자세한 내용은 [Status](/components/status) 를 보세요.
+
+</Card>
+</Cards>
