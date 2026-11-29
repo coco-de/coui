@@ -30,6 +30,7 @@ import 'checkbox/checkbox_web.dart' as checkbox;
 import 'chip/chip_web.dart' as chip;
 import 'chip_group/chip_group_web.dart' as chip_group;
 import 'chip_input/chip_input_web.dart' as chip_input;
+import 'clickable/clickable_web.dart' as clickable;
 import 'code_diff/code_diff_web.dart' as code_diff;
 import 'code_snippet/code_snippet_web.dart' as code_snippet;
 import 'collapsible/collapsible_web.dart' as collapsible;
@@ -48,6 +49,7 @@ import 'disclosure_badge/disclosure_badge_web.dart' as disclosure_badge;
 import 'divider/divider_web.dart' as divider;
 import 'dock/dock_web.dart' as dock;
 import 'dot_indicator/dot_indicator_web.dart' as dot_indicator;
+import 'drag/drag_web.dart' as drag;
 import 'draggable_panel/draggable_panel_web.dart' as draggable_panel;
 import 'drawer/drawer_web.dart' as drawer;
 import 'dropdown_menu/dropdown_menu_web.dart' as dropdown_menu;
@@ -57,6 +59,7 @@ import 'fade_scroll/fade_scroll_web.dart' as fade_scroll;
 import 'fieldset/fieldset_web.dart' as fieldset;
 import 'file_input/file_input_web.dart' as file_input;
 import 'filter/filter_web.dart' as filter;
+import 'focus_outline/focus_outline_web.dart' as focus_outline;
 import 'form/form_web.dart' as form;
 import 'form_field/form_field_web.dart' as form_field;
 import 'form_label/form_label_web.dart' as form_label;
@@ -100,6 +103,7 @@ import 'number_ticker/number_ticker_web.dart' as number_ticker;
 import 'object_input/object_input_web.dart' as object_input;
 import 'option_item/option_item_web.dart' as option_item;
 import 'option_list/option_list_web.dart' as option_list;
+import 'outlined_container/outlined_container_web.dart' as outlined_container;
 import 'overflow_marquee/overflow_marquee_web.dart' as overflow_marquee;
 import 'page_header/page_header_web.dart' as page_header;
 import 'pagination/pagination_web.dart' as pagination;
@@ -135,7 +139,9 @@ import 'status/status_web.dart' as status;
 import 'step_item/step_item_web.dart' as step_item;
 import 'stepper/stepper_web.dart' as stepper;
 import 'steps/steps_web.dart' as steps;
+import 'subfocus/subfocus_web.dart' as subfocus;
 import 'swap/swap_web.dart' as swap;
+import 'swipe_actions/swipe_actions_web.dart' as swipe_actions;
 import 'swiper/swiper_web.dart' as swiper;
 import 'switch_field/switch_field_web.dart' as switch_field;
 import 'switcher/switcher_web.dart' as switcher;
@@ -191,6 +197,7 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (chip.propPreview case final builder?) 'chip': builder,
   if (chip_group.propPreview case final builder?) 'chip-group': builder,
   if (chip_input.propPreview case final builder?) 'chip-input': builder,
+  if (clickable.propPreview case final builder?) 'clickable': builder,
   if (code_diff.propPreview case final builder?) 'code-diff': builder,
   if (code_snippet.propPreview case final builder?) 'code-snippet': builder,
   if (collapsible.propPreview case final builder?) 'collapsible': builder,
@@ -209,6 +216,7 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (divider.propPreview case final builder?) 'divider': builder,
   if (dock.propPreview case final builder?) 'dock': builder,
   if (dot_indicator.propPreview case final builder?) 'dot-indicator': builder,
+  if (drag.propPreview case final builder?) 'drag': builder,
   if (draggable_panel.propPreview case final builder?) 'draggable-panel': builder,
   if (drawer.propPreview case final builder?) 'drawer': builder,
   if (dropdown_menu.propPreview case final builder?) 'dropdown-menu': builder,
@@ -218,6 +226,7 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (fieldset.propPreview case final builder?) 'fieldset': builder,
   if (file_input.propPreview case final builder?) 'file-input': builder,
   if (filter.propPreview case final builder?) 'filter': builder,
+  if (focus_outline.propPreview case final builder?) 'focus-outline': builder,
   if (form.propPreview case final builder?) 'form': builder,
   if (form_field.propPreview case final builder?) 'form-field': builder,
   if (form_label.propPreview case final builder?) 'form-label': builder,
@@ -261,6 +270,7 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (object_input.propPreview case final builder?) 'object-input': builder,
   if (option_item.propPreview case final builder?) 'option-item': builder,
   if (option_list.propPreview case final builder?) 'option-list': builder,
+  if (outlined_container.propPreview case final builder?) 'outlined-container': builder,
   if (overflow_marquee.propPreview case final builder?) 'overflow-marquee': builder,
   if (page_header.propPreview case final builder?) 'page-header': builder,
   if (pagination.propPreview case final builder?) 'pagination': builder,
@@ -296,7 +306,9 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (step_item.propPreview case final builder?) 'step-item': builder,
   if (stepper.propPreview case final builder?) 'stepper': builder,
   if (steps.propPreview case final builder?) 'steps': builder,
+  if (subfocus.propPreview case final builder?) 'subfocus': builder,
   if (swap.propPreview case final builder?) 'swap': builder,
+  if (swipe_actions.propPreview case final builder?) 'swipe-actions': builder,
   if (swiper.propPreview case final builder?) 'swiper': builder,
   if (switch_field.propPreview case final builder?) 'switch-field': builder,
   if (switcher.propPreview case final builder?) 'switcher': builder,
@@ -353,6 +365,7 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...chip.demos,
   ...chip_group.demos,
   ...chip_input.demos,
+  ...clickable.demos,
   ...code_diff.demos,
   ...code_snippet.demos,
   ...collapsible.demos,
@@ -371,6 +384,7 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...divider.demos,
   ...dock.demos,
   ...dot_indicator.demos,
+  ...drag.demos,
   ...draggable_panel.demos,
   ...drawer.demos,
   ...dropdown_menu.demos,
@@ -380,6 +394,7 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...fieldset.demos,
   ...file_input.demos,
   ...filter.demos,
+  ...focus_outline.demos,
   ...form.demos,
   ...form_field.demos,
   ...form_label.demos,
@@ -423,6 +438,7 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...object_input.demos,
   ...option_item.demos,
   ...option_list.demos,
+  ...outlined_container.demos,
   ...overflow_marquee.demos,
   ...page_header.demos,
   ...pagination.demos,
@@ -458,7 +474,9 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...step_item.demos,
   ...stepper.demos,
   ...steps.demos,
+  ...subfocus.demos,
   ...swap.demos,
+  ...swipe_actions.demos,
   ...swiper.demos,
   ...switch_field.demos,
   ...switcher.demos,
