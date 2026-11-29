@@ -105,12 +105,16 @@ import 'progress/progress_page.dart' as progress;
 import 'radio_group/radio_group_page.dart' as radio_group;
 import 'range/range_page.dart' as range;
 import 'refresh_trigger/refresh_trigger_page.dart' as refresh_trigger;
+import 'resizable/resizable_page.dart' as resizable;
 import 'responsive_container/responsive_container_page.dart' as responsive_container;
 import 'responsive_grid/responsive_grid_page.dart' as responsive_grid;
 import 'responsive_row_column/responsive_row_column_page.dart' as responsive_row_column;
 import 'rich_editor/rich_editor_page.dart' as rich_editor;
+import 'scaffold/scaffold_page.dart' as scaffold;
 import 'scroll_area/scroll_area_page.dart' as scroll_area;
+import 'scrollable_client/scrollable_client_page.dart' as scrollable_client;
 import 'scrollbar/scrollbar_page.dart' as scrollbar;
+import 'scrollview/scrollview_page.dart' as scrollview;
 import 'select/select_page.dart' as select;
 import 'selectable_text/selectable_text_page.dart' as selectable_text;
 import 'sidebar/sidebar_page.dart' as sidebar;
@@ -147,6 +151,7 @@ import 'validated/validated_page.dart' as validated;
 import 'validation_badge/validation_badge_page.dart' as validation_badge;
 import 'validator_hint/validator_hint_page.dart' as validator_hint;
 import 'window/window_page.dart' as window;
+import 'window_panel/window_panel_page.dart' as window_panel;
 
 /// 문서 슬러그 → 플레이그라운드.
 final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
@@ -251,12 +256,16 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (radio_group.playground case final spec?) radio_group.slug: spec,
   if (range.playground case final spec?) range.slug: spec,
   if (refresh_trigger.playground case final spec?) refresh_trigger.slug: spec,
+  if (resizable.playground case final spec?) resizable.slug: spec,
   if (responsive_container.playground case final spec?) responsive_container.slug: spec,
   if (responsive_grid.playground case final spec?) responsive_grid.slug: spec,
   if (responsive_row_column.playground case final spec?) responsive_row_column.slug: spec,
   if (rich_editor.playground case final spec?) rich_editor.slug: spec,
+  if (scaffold.playground case final spec?) scaffold.slug: spec,
   if (scroll_area.playground case final spec?) scroll_area.slug: spec,
+  if (scrollable_client.playground case final spec?) scrollable_client.slug: spec,
   if (scrollbar.playground case final spec?) scrollbar.slug: spec,
+  if (scrollview.playground case final spec?) scrollview.slug: spec,
   if (select.playground case final spec?) select.slug: spec,
   if (selectable_text.playground case final spec?) selectable_text.slug: spec,
   if (sidebar.playground case final spec?) sidebar.slug: spec,
@@ -293,6 +302,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (validation_badge.playground case final spec?) validation_badge.slug: spec,
   if (validator_hint.playground case final spec?) validator_hint.slug: spec,
   if (window.playground case final spec?) window.slug: spec,
+  if (window_panel.playground case final spec?) window_panel.slug: spec,
 };
 
 /// 문서 슬러그 → 크기 표.
@@ -398,12 +408,16 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (radio_group.sizeSpec case final spec?) radio_group.slug: spec,
   if (range.sizeSpec case final spec?) range.slug: spec,
   if (refresh_trigger.sizeSpec case final spec?) refresh_trigger.slug: spec,
+  if (resizable.sizeSpec case final spec?) resizable.slug: spec,
   if (responsive_container.sizeSpec case final spec?) responsive_container.slug: spec,
   if (responsive_grid.sizeSpec case final spec?) responsive_grid.slug: spec,
   if (responsive_row_column.sizeSpec case final spec?) responsive_row_column.slug: spec,
   if (rich_editor.sizeSpec case final spec?) rich_editor.slug: spec,
+  if (scaffold.sizeSpec case final spec?) scaffold.slug: spec,
   if (scroll_area.sizeSpec case final spec?) scroll_area.slug: spec,
+  if (scrollable_client.sizeSpec case final spec?) scrollable_client.slug: spec,
   if (scrollbar.sizeSpec case final spec?) scrollbar.slug: spec,
+  if (scrollview.sizeSpec case final spec?) scrollview.slug: spec,
   if (select.sizeSpec case final spec?) select.slug: spec,
   if (selectable_text.sizeSpec case final spec?) selectable_text.slug: spec,
   if (sidebar.sizeSpec case final spec?) sidebar.slug: spec,
@@ -440,4 +454,5 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (validation_badge.sizeSpec case final spec?) validation_badge.slug: spec,
   if (validator_hint.sizeSpec case final spec?) validator_hint.slug: spec,
   if (window.sizeSpec case final spec?) window.slug: spec,
+  if (window_panel.sizeSpec case final spec?) window_panel.slug: spec,
 };

@@ -106,12 +106,16 @@ import 'progress/progress_flutter.dart' as progress;
 import 'radio_group/radio_group_flutter.dart' as radio_group;
 import 'range/range_flutter.dart' as range;
 import 'refresh_trigger/refresh_trigger_flutter.dart' as refresh_trigger;
+import 'resizable/resizable_flutter.dart' as resizable;
 import 'responsive_container/responsive_container_flutter.dart' as responsive_container;
 import 'responsive_grid/responsive_grid_flutter.dart' as responsive_grid;
 import 'responsive_row_column/responsive_row_column_flutter.dart' as responsive_row_column;
 import 'rich_editor/rich_editor_flutter.dart' as rich_editor;
+import 'scaffold/scaffold_flutter.dart' as scaffold;
 import 'scroll_area/scroll_area_flutter.dart' as scroll_area;
+import 'scrollable_client/scrollable_client_flutter.dart' as scrollable_client;
 import 'scrollbar/scrollbar_flutter.dart' as scrollbar;
+import 'scrollview/scrollview_flutter.dart' as scrollview;
 import 'select/select_flutter.dart' as select;
 import 'selectable_text/selectable_text_flutter.dart' as selectable_text;
 import 'sidebar/sidebar_flutter.dart' as sidebar;
@@ -148,6 +152,7 @@ import 'validated/validated_flutter.dart' as validated;
 import 'validation_badge/validation_badge_flutter.dart' as validation_badge;
 import 'validator_hint/validator_hint_flutter.dart' as validator_hint;
 import 'window/window_flutter.dart' as window;
+import 'window_panel/window_panel_flutter.dart' as window_panel;
 
 /// 문서 슬러그 → 속성 빌더.
 final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
@@ -252,12 +257,16 @@ final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
   if (radio_group.propPreview case final builder?) 'radio-group': builder,
   if (range.propPreview case final builder?) 'range': builder,
   if (refresh_trigger.propPreview case final builder?) 'refresh-trigger': builder,
+  if (resizable.propPreview case final builder?) 'resizable': builder,
   if (responsive_container.propPreview case final builder?) 'responsive-container': builder,
   if (responsive_grid.propPreview case final builder?) 'responsive-grid': builder,
   if (responsive_row_column.propPreview case final builder?) 'responsive-row-column': builder,
   if (rich_editor.propPreview case final builder?) 'rich-editor': builder,
+  if (scaffold.propPreview case final builder?) 'scaffold': builder,
   if (scroll_area.propPreview case final builder?) 'scroll-area': builder,
+  if (scrollable_client.propPreview case final builder?) 'scrollable-client': builder,
   if (scrollbar.propPreview case final builder?) 'scrollbar': builder,
+  if (scrollview.propPreview case final builder?) 'scrollview': builder,
   if (select.propPreview case final builder?) 'select': builder,
   if (selectable_text.propPreview case final builder?) 'selectable-text': builder,
   if (sidebar.propPreview case final builder?) 'sidebar': builder,
@@ -294,6 +303,7 @@ final Map<String, FlutterPropPreviewBuilder> kFlutterPropPreviews = {
   if (validation_badge.propPreview case final builder?) 'validation-badge': builder,
   if (validator_hint.propPreview case final builder?) 'validator-hint': builder,
   if (window.propPreview case final builder?) 'window': builder,
+  if (window_panel.propPreview case final builder?) 'window-panel': builder,
 };
 
 /// 장면 이름 → 장면.
@@ -399,12 +409,16 @@ final Map<String, Widget Function()> kFlutterDocDemos = {
   ...radio_group.demos,
   ...range.demos,
   ...refresh_trigger.demos,
+  ...resizable.demos,
   ...responsive_container.demos,
   ...responsive_grid.demos,
   ...responsive_row_column.demos,
   ...rich_editor.demos,
+  ...scaffold.demos,
   ...scroll_area.demos,
+  ...scrollable_client.demos,
   ...scrollbar.demos,
+  ...scrollview.demos,
   ...select.demos,
   ...selectable_text.demos,
   ...sidebar.demos,
@@ -441,4 +455,5 @@ final Map<String, Widget Function()> kFlutterDocDemos = {
   ...validation_badge.demos,
   ...validator_hint.demos,
   ...window.demos,
+  ...window_panel.demos,
 };
