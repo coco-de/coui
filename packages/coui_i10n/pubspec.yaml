@@ -1,6 +1,6 @@
 name: coui_i10n
 description: "A Translation related package for Coui."
-version: 0.11.0
+version: 0.11.1
 publish_to: none
 
 environment:

@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.2](https://github.com/coco-de/coui/compare/coui_mcp-v4.0.1...coui_mcp-v4.0.2) (2026-11-30)
+
+
+### 버그 수정
+
+* **deps:** align Flutter and Web with released Core ([84b866d](https://github.com/coco-de/coui/commit/84b866d65d7980cc3fb1d408cefb81e4694ca1e0))
+
 ## [4.0.1](https://github.com/coco-de/coui/compare/coui_mcp-v4.0.0...coui_mcp-v4.0.1) (2026-10-23)
 
 
