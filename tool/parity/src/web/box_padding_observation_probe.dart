@@ -20,7 +20,6 @@ import 'box_padding_inline_host_units_probe.dart';
 import 'box_padding_layout_host_units_probe.dart';
 import 'box_padding_loading_host_units_probe.dart';
 import 'box_padding_navigation_trigger_units_probe.dart';
-import 'box_padding_playground_units_probe.dart';
 import 'box_padding_proxy_host_units_probe.dart';
 import 'box_padding_responsive_layout_units_probe.dart';
 import 'box_padding_section_layout_units_probe.dart';
@@ -36,6 +35,7 @@ import 'card_accordion_frame_binding.dart';
 import 'client_box_source_protocol.dart';
 import 'computed_style_probe.dart';
 import 'docs_card_registry_binding.dart';
+import 'docs_playground_binding.dart';
 import 'docs_size_binding.dart';
 import 'public_wrapper_ssr_source.dart';
 import 'scope_allocation_binding.dart';
@@ -50,7 +50,12 @@ String get boxPaddingObservationScript =>
     '''
 (request) => {
   const incomplete = error => ({status:'incomplete', error});
-  if (!request.requested) return JSON.stringify({status:'not-requested'});
+  if (request.requested===false) return JSON.stringify({status:'not-requested'});
+  if (request.requested!==true) {
+    const claimedPlayground = ($docsPlaygroundRequestBindingScript)(request);
+    if (claimedPlayground.error) return JSON.stringify(incomplete(claimedPlayground.error));
+    if (!request.requested) return JSON.stringify({status:'not-requested'});
+  }
   const source = request.source;
   if (!source) return JSON.stringify(incomplete('MISSING_PAIRED_BOX_SOURCE'));
   if (source.schemaVersion !== 1) return JSON.stringify(incomplete('UNSUPPORTED_BOX_SOURCE_VERSION'));
@@ -400,27 +405,19 @@ String get boxPaddingObservationScript =>
       break;
     }
     case 'docs-playground-stage-frame-v1': {
-      const receipt = request.runtimeOperationReceipt;
-      if (!receipt || receipt.error || receipt.kind !== 'canonical-runtime-navigation-v1') return JSON.stringify(incomplete('MISSING_ACTUAL_RUNTIME_OPERATION'));
-      let actualPayload;
-      try {
-        if (location.href !== receipt.navigationURL) return JSON.stringify(incomplete('RUNTIME_NAVIGATION_INPUT_CHANGED'));
-        actualPayload = JSON.parse(decodeURIComponent(location.hash.slice(1)));
-      } catch(error) {return JSON.stringify(incomplete('UNOBSERVED_RUNTIME_INPUT'));}
-      const canonical = value => Array.isArray(value) ? value.map(canonical) : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key=>[key,canonical(value[key])])) : value;
-      if (JSON.stringify(canonical(actualPayload)) !== JSON.stringify(canonical(receipt.preparedPayload))) return JSON.stringify(incomplete('RUNTIME_NAVIGATION_INPUT_CHANGED'));
-      const one = nodes => nodes.length === 1 ? nodes[0] : null;
-      const entryRoot = one(Array.from(document.querySelectorAll('[data-parity-key]')).filter(node=>node.getAttribute('data-parity-key') === actualPayload.key && node.getAttribute('data-parity-client-key') === actualPayload.key));
-      const sceneHost = entryRoot && one(Array.from(entryRoot.querySelectorAll('[data-docs-scene]')).filter(node=>node.getAttribute('data-docs-scene') === actualPayload.variant));
-      const content = sceneHost && one(Array.from(sceneHost.children).filter(node=>node.classList.contains('content')));
-      const registryRoot = content && one(Array.from(content.children).filter(node=>node.classList.contains('docs-playground')));
-      const operation = {entryKey:actualPayload.key,component:actualPayload.component,variant:actualPayload.variant,authority:receipt.authority,payloadAuthority:receipt.payloadAuthority,payload:actualPayload,entryRoot,sceneHost,registryRoot};
-      const binding = ($documentationPlaygroundBoxSourceResolverScript)(layoutRoot,source,operation);
+      const binding = ($docsPlaygroundRequestBindingScript)(request);
       if (binding.error) return JSON.stringify(incomplete(binding.error));
-      if (binding.fieldUnitElement !== layoutRoot || binding.paddingSource !== layoutRoot || binding.frameSource !== layoutRoot) return JSON.stringify(incomplete('PLAYGROUND_FIELD_UNIT_CHANGED'));
-      owner = binding.paddingSource;
+      if (!binding.applied || binding.fieldUnitElement !== layoutRoot ||
+          binding.paddingSource !== layoutRoot || binding.frameSource !== layoutRoot ||
+          binding.registryIsLayoutRoot !== false || typeof binding.validateCurrentBinding !== 'function' ||
+          !binding.validateCurrentBinding()) return JSON.stringify(incomplete('PLAYGROUND_FIELD_UNIT_CHANGED'));
+      owner = layoutRoot;
       sourceBindingAuthority = binding.authority;
-      registryIsLayoutRoot = binding.registryResultElement === layoutRoot;
+      registryIsLayoutRoot = false;
+      currentClientWitness = binding.currentClientSource;
+      currentClientEvidence = binding.clientEvidence;
+      currentBoxBindingFailure = 'PLAYGROUND_BINDING_CHANGED_DURING_CSS_READ';
+      validateCurrentBoxBinding = binding.validateCurrentBinding;
       break;
     }
     case 'code-diff-generated-frame-v1':
@@ -641,8 +638,8 @@ String get boxPaddingObservationScript =>
     sourceBindingAuthority, registryIsLayoutRoot,
     ...(currentClientWitness ? {currentClientSource:currentClientWitness,
       clientEvidence:currentClientEvidence,
-      clientDomIdentityValidated:true,clientDomWholeTreeValidated:source.webAdapterId!=='stage-current-callback-content-inset-v1',
-      ...(source.webAdapterId==='stage-current-callback-content-inset-v1' ? {clientOwnedPrefixValidated:true,foreignInteriorUsedForAuthority:false} : {}),
+      clientDomIdentityValidated:true,clientDomWholeTreeValidated:!['stage-current-callback-content-inset-v1','docs-playground-stage-frame-v1'].includes(source.webAdapterId),
+      ...(['stage-current-callback-content-inset-v1','docs-playground-stage-frame-v1'].includes(source.webAdapterId) ? {clientOwnedPrefixValidated:true,foreignInteriorUsedForAuthority:false} : {}),
       clientObservationPhase:currentClientWitness.renderPhase} : {}),
     ...(currentAnatomyEvidence ? {currentAnatomyEvidence} : {}),
     canonicalComparisonEligible:false});

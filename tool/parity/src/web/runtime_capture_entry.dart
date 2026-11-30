@@ -10,6 +10,7 @@ import 'package:docs_core/previews/web_registry.dart';
 import 'package:docs_core/site_head.dart' show docsContentTheme;
 import 'package:jaspr/client.dart' as client show runApp;
 
+import 'client_docs_playground_source.dart';
 import 'client_stage_callback_source.dart';
 import 'client_visual_value_source.dart';
 import 'current_client_box_source.dart';
@@ -23,6 +24,7 @@ void main() {
 /// The exact client harness, also mountable by browser contract tests.
 Component runtimeCaptureApp(Map<String, Object?> config) {
   final observer =
+      ClientDocsPlaygroundSource.fromConfig(config) ??
       ClientStageCallbackSource.fromConfig(config) ??
       ClientVisualValueSource.fromConfig(config);
   return Component.fragment([
@@ -43,7 +45,7 @@ class _CaptureStage extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
-    return _buildCaptureStage(config, context);
+    return _buildCaptureStage(config, context).capture;
   }
 }
 
@@ -62,7 +64,26 @@ class _ObservedCaptureStageState extends State<_ObservedCaptureStage> {
 
   @override
   Component build(BuildContext context) {
-    final capture = _buildCaptureStage(component.config, context);
+    final built = _buildCaptureStage(component.config, context);
+    final capture = built.capture;
+    final observer = component.observer;
+    if (observer is ClientDocsPlaygroundSource) {
+      final scene = built.scene;
+      final content = built.content;
+      final host = built.host;
+      if (scene == null ||
+          content == null ||
+          host == null ||
+          host.runtimeType != div) {
+        throw StateError('CLIENT_PLAYGROUND_NORMAL_DOCS_RETURN_REQUIRED');
+      }
+      observer.recordDocumentationBuild(
+        scene: scene,
+        content: content,
+        host: host as div,
+        capture: capture,
+      );
+    }
     component.observer.recordBuild(capture.children.single, capture);
     final generation = ++_buildGeneration;
     context.binding.addPostFrameCallback(() {
@@ -93,7 +114,17 @@ class _ObservedCaptureStageState extends State<_ObservedCaptureStage> {
   }
 }
 
-div _buildCaptureStage(Map<String, Object?> config, BuildContext context) {
+typedef _NormalCaptureBuild = ({
+  div capture,
+  DocsScene? scene,
+  Component? content,
+  Component? host,
+});
+
+_NormalCaptureBuild _buildCaptureStage(
+  Map<String, Object?> config,
+  BuildContext context,
+) {
   final component = config['component']! as String;
   final variant = config['variant']! as String;
   final scene = config['scene'] == null
@@ -102,16 +133,18 @@ div _buildCaptureStage(Map<String, Object?> config, BuildContext context) {
   if (scene != null && scene.reference != variant) {
     throw StateError('Documentation scene input/reference mismatch');
   }
-  return div(
-    [
-      if (scene != null)
-        docsSceneHost(scene, renderWebScene(scene))
-      else
-        kWebPreviewRegistry[component]!(
-          context,
-          variant == 'default' ? null : variant,
-        ),
-    ],
+  // Each normal factory runs exactly once. Only this private tool record
+  // retains its actual return; the published docs/kit API is unchanged.
+  final content = scene == null ? null : renderWebScene(scene);
+  final host = scene == null ? null : docsSceneHost(scene, content!);
+  final registry =
+      host ??
+      kWebPreviewRegistry[component]!(
+        context,
+        variant == 'default' ? null : variant,
+      );
+  final capture = div(
+    [registry],
     attributes: {
       'data-parity-key': config['key']! as String,
       if (scene != null) 'data-parity-client-key': config['key']! as String,
@@ -120,4 +153,5 @@ div _buildCaptureStage(Map<String, Object?> config, BuildContext context) {
       raw: {'display': 'flex', 'width': '${config['width']}px'},
     ),
   );
+  return (capture: capture, scene: scene, content: content, host: host);
 }
