@@ -21,7 +21,7 @@ class SceneValueAuthority {
   }) {
     if (component.isEmpty ||
         documentPath.isEmpty ||
-        tag != 'Playground' ||
+        (tag != 'Playground' && tag != 'Anatomy') ||
         !RegExp(r'^docs-v2-[0-9a-f]{32}$').hasMatch(reference) ||
         [
           documentSha256,
@@ -31,7 +31,7 @@ class SceneValueAuthority {
         ].any((value) => !RegExp(r'^[0-9a-f]{64}$').hasMatch(value))) {
       throw const BoxObservationError(
         'INVALID_SCENE_VALUE_AUTHORITY',
-        'A frozen Playground value contract with complete hashes is required.',
+        'A frozen Playground or Anatomy value contract with complete hashes is required.',
       );
     }
   }

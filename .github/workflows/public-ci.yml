@@ -93,6 +93,7 @@ jobs:
           test/parity/card_accordion_original_entry_source_test.dart
           test/parity/box_padding_observation_test.dart
           test/parity/box_padding_paired_test.dart
+          test/parity/box_padding_docs_anatomy_source_test.dart
 
       - name: Test Native documentation Card rendering
         working-directory: docs_core
@@ -153,6 +154,7 @@ jobs:
           tool/parity/test/web/chrome_shadow_visibility_test.dart
           tool/parity/test/web/ego_capture_backend_test.dart
           tool/parity/test/web/docs_anatomy_normal_source_test.dart
+          tool/parity/test/source/docs_scene_declarations_test.dart
 
       - name: Test Jaspr button and MockupCode
         working-directory: packages/coui_web
