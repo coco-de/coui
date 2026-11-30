@@ -21,7 +21,7 @@ class SceneValueAuthority {
   }) {
     if (component.isEmpty ||
         documentPath.isEmpty ||
-        tag != 'Playground' ||
+        (tag != 'Playground' && tag != 'Anatomy') ||
         !RegExp(r'^docs-v2-[0-9a-f]{32}$').hasMatch(reference) ||
         [
           documentSha256,
@@ -31,7 +31,8 @@ class SceneValueAuthority {
         ].any((value) => !RegExp(r'^[0-9a-f]{64}$').hasMatch(value))) {
       throw const BoxObservationError(
         'INVALID_SCENE_VALUE_AUTHORITY',
-        'A frozen Playground value contract with complete hashes is required.',
+        'A frozen Playground or Anatomy value contract '
+            'with complete hashes is required.',
       );
     }
   }
@@ -112,13 +113,12 @@ class OfficialPreviewToken {
 
 /// A currently mounted result associated with its actual existing keyed Widget.
 class ValidatedPreviewReceipt {
-  ValidatedPreviewReceipt._({
-    required OfficialPreviewReceipts manager,
-    required _PreviewRecord record,
+  ValidatedPreviewReceipt._(
+    this._manager,
+    this._record, {
     required this.captureRoot,
     required this.registryResultElement,
-  }) : _manager = manager,
-       _record = record;
+  });
 
   final OfficialPreviewReceipts _manager;
   final _PreviewRecord _record;
@@ -270,8 +270,8 @@ class OfficialPreviewReceipts {
       );
     }
     return ValidatedPreviewReceipt._(
-      manager: this,
-      record: record,
+      this,
+      record,
       captureRoot: captureRoot,
       registryResultElement: resultElement,
     )..requireCurrent();

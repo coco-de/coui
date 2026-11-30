@@ -14,6 +14,7 @@ import 'box_padding_content_parameter_units.dart';
 import 'box_padding_control_shell_units.dart';
 import 'box_padding_data_overlay_layout_units.dart';
 import 'box_padding_display_parameter_units.dart';
+import 'box_padding_docs_anatomy_source.dart';
 import 'box_padding_explicit_content_inset_units.dart';
 import 'box_padding_extended_component_units.dart';
 import 'box_padding_form_collection_units.dart';
@@ -56,6 +57,7 @@ Map<String, Object?> observePairedNativePadding({
   required bool legacyRootOmitted,
   ValidatedPreviewReceipt? previewReceipt,
   BoxObservationError? previewReceiptError,
+  SceneValueAuthority? expectedAnatomyAuthority,
 }) => {
   'key': key,
   'mode': 'additive-only',
@@ -70,6 +72,7 @@ Map<String, Object?> observePairedNativePadding({
         legacyRootOmitted,
         previewReceipt,
         previewReceiptError,
+        expectedAnatomyAuthority,
       ),
   },
 };
@@ -81,6 +84,7 @@ Map<String, Object?> _observe(
   bool legacyRootOmitted,
   ValidatedPreviewReceipt? previewReceipt,
   BoxObservationError? previewReceiptError,
+  SceneValueAuthority? expectedAnatomyAuthority,
 ) {
   if (probe.fields.isEmpty) {
     return {'status': 'incomplete', 'error': 'MISSING_REQUESTED_FIELDS'};
@@ -95,6 +99,10 @@ Map<String, Object?> _observe(
     );
     final error = source.validationError;
     if (error != null) throw BoxObservationError(error, 'Invalid source unit.');
+    if (source == BoxObservationSourceSpec.docsStage &&
+        previewReceiptError != null) {
+      throw previewReceiptError;
+    }
     final rootWidget = captureRoot.widget;
     if (!identical(rootWidget, registryResult) &&
         !(rootWidget is KeyedSubtree &&
@@ -105,12 +113,44 @@ Map<String, Object?> _observe(
             'the actual keyed capture child.',
       );
     }
-    final resultElement = requireOneBoxOwner(
-      boxElements(captureRoot).where(
-        (element) => identical(element.widget, registryResult),
-      ),
-      'the actual registry construction result',
-    );
+    final Element resultElement;
+    if (source == BoxObservationSourceSpec.docsStage &&
+        expectedAnatomyAuthority != null) {
+      final declared = probe.boxObservationSource!;
+      final expected = source.toJson();
+      if (declared.length != expected.length ||
+          expected.entries.any((entry) => declared[entry.key] != entry.value)) {
+        throw const BoxObservationError(
+          'DOCS_ANATOMY_SOURCE_TUPLE_CHANGED',
+          'The complete exact predeclared source tuple is required.',
+        );
+      }
+      if (previewReceiptError != null) throw previewReceiptError;
+      if (previewReceipt == null) {
+        throw const BoxObservationError(
+          'MISSING_MOUNTED_PREVIEW_RECEIPT',
+          'The Anatomy operation needs its existing direct keyed receipt.',
+        );
+      }
+      previewReceipt.requireCurrent();
+      if (!identical(previewReceipt.captureRoot, captureRoot) ||
+          !identical(previewReceipt.result, registryResult)) {
+        throw const BoxObservationError(
+          'DOCS_ANATOMY_MOUNTED_RECEIPT_CHANGED',
+          'The recorded current operation must be this actual keyed child.',
+        );
+      }
+      // The receipt already binds the direct public keyed child. Searching the
+      // entire result would traverse the foreign preview before its scope cut.
+      resultElement = previewReceipt.registryResultElement;
+    } else {
+      resultElement = requireOneBoxOwner(
+        boxElements(captureRoot).where(
+          (element) => identical(element.widget, registryResult),
+        ),
+        'the actual registry construction result',
+      );
+    }
 
     if (source == BoxObservationSourceSpec.stepperHorizontalHost) {
       final declared = probe.boxObservationSource!;
@@ -1458,7 +1498,23 @@ Map<String, Object?> _observe(
             displaySource ||
             controlSource ||
             solidSource;
-        final binding = solidSource
+        if (source.nativeAdapterId == 'docs-stage-current-container-v1' &&
+            previewReceiptError != null) {
+          throw previewReceiptError;
+        }
+        final anatomyAuthority =
+            source.nativeAdapterId == 'docs-stage-current-container-v1'
+            ? expectedAnatomyAuthority
+            : null;
+        final binding = anatomyAuthority != null
+            ? bindDocsAnatomyBoxSource(
+                captureRoot: captureRoot,
+                registryResult: registryResult,
+                source: source,
+                expectedAuthority: anatomyAuthority,
+                receipt: previewReceipt,
+              )
+            : solidSource
             ? bindSolidLayoutBoxSource(
                 captureRoot: captureRoot,
                 registryResult: registryResult,
@@ -1548,6 +1604,11 @@ Map<String, Object?> _observe(
               ? null
               : identityHashCode(binding.frameSource),
           'sourceReaderId': binding.readerId,
+          if (anatomyAuthority != null) ...{
+            'sceneValueAuthority': anatomyAuthority.toJson(),
+            'normalFactoryReceiptRecorded': true,
+            'privateSceneObjectIdentityClaim': false,
+          },
         };
       case 'direct-framework-container-v1':
         if (registryResult is! Container &&
