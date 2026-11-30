@@ -31,6 +31,13 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Preserve TextField placeholder typography independently of its value, including body hints over code values (#6275).
 - Keep Toast content beside its icon, let Accordion follow parent width constraints, and restore the icon-only navigation rail's Core minimum width (#6274, #6276, #6277).
 
+## [0.193.1](https://github.com/coco-de/coui/compare/coui_web-v0.193.0...coui_web-v0.193.1) (2026-11-30)
+
+
+### 버그 수정
+
+* **deps:** coui_flutter · coui_web 의 coui_core 제약을 0.193 으로 올린다 ([#99](https://github.com/coco-de/coui/issues/99)) ([4817144](https://github.com/coco-de/coui/commit/4817144f292d0d95e8e5ef78ced3f126b7791ce7))
+
 ## [0.193.0](https://github.com/coco-de/coui/compare/coui_web-v0.192.1...coui_web-v0.193.0) (2026-11-30)
 
 
