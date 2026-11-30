@@ -446,7 +446,9 @@ void main() {
   });
 
   group('MenuItem selection and tone', () {
-    testWidgets('a selected row fills with primary', (tester) async {
+    testWidgets('a selected row paints no fill and keeps the resting ink', (
+      tester,
+    ) async {
       await pumpRow(
         tester,
         MenuItem(
@@ -456,10 +458,14 @@ void main() {
         ),
       );
 
-      expect(rowFill(tester).color, tokenColor(tester, CoreColors.primary));
+      expect(
+        rowFill(tester).color?.a,
+        0,
+        reason: 'a chosen row is told apart by its mark, not by a fill',
+      );
       expect(
         labelColor(tester, 'Grid'),
-        tokenColor(tester, CoreColors.onPrimary),
+        tokenColor(tester, CoreColors.onSurface),
       );
     });
 
@@ -696,10 +702,14 @@ void main() {
     ) async {
       await pumpHovered(tester, critical(selected: true));
 
-      expect(rowFill(tester).color, tokenColor(tester, CoreColors.primary));
+      expect(
+        rowFill(tester).color,
+        isNot(tokenColor(tester, CoreColors.errorContainer)),
+        reason: 'the selected pair wins over the critical active fill',
+      );
       expect(
         labelColor(tester, 'Delete'),
-        tokenColor(tester, CoreColors.onPrimary),
+        tokenColor(tester, CoreColors.onSurface),
       );
     });
 

@@ -156,7 +156,9 @@ void main() {
       expect(critical.attributes['class'], isNot(contains('text-on-surface')));
     });
 
-    testServer('a selected row takes the primary fill', (tester) async {
+    testServer('a selected row paints no fill and keeps the resting ink', (
+      tester,
+    ) async {
       tester.pumpComponent(
         _host(
           MenuItem(
@@ -168,8 +170,8 @@ void main() {
       );
       final row = _one(await tester.request('/'), '[role="menuitem"]');
 
-      expect(row!.attributes['class'], contains('bg-primary'));
-      expect(row.attributes['class'], contains('text-on-primary'));
+      expect(row!.attributes['class'], isNot(contains('bg-primary')));
+      expect(row.attributes['class'], contains('text-on-surface'));
     });
 
     testServer('a disabled row reads in disabledContent on every seat', (

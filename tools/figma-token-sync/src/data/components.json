@@ -19764,14 +19764,14 @@
               "fallbacks": []
             },
             "selectedBackgroundColor": {
-              "ref": "Semantic/color/primary",
-              "argb": 4280953644,
+              "ref": null,
+              "argb": 0,
               "opacity": 1.0,
               "fallbacks": []
             },
             "selectedForegroundColor": {
-              "ref": "Semantic/color/on-primary",
-              "argb": 4294967295,
+              "ref": "Semantic/color/on-surface",
+              "argb": 4280229921,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -26405,14 +26405,14 @@
               "fallbacks": []
             },
             "selectedBackgroundColor": {
-              "ref": "Semantic/color/primary",
-              "argb": 4280953644,
+              "ref": null,
+              "argb": 0,
               "opacity": 1.0,
               "fallbacks": []
             },
             "selectedForegroundColor": {
-              "ref": "Semantic/color/on-primary",
-              "argb": 4294967295,
+              "ref": "Semantic/color/on-surface",
+              "argb": 4280229921,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -27344,14 +27344,14 @@
             "fallbacks": []
           },
           "selectedBackgroundColor": {
-            "ref": "Semantic/color/primary",
-            "argb": 4280953644,
+            "ref": null,
+            "argb": 0,
             "opacity": 1.0,
             "fallbacks": []
           },
           "selectedForegroundColor": {
-            "ref": "Semantic/color/on-primary",
-            "argb": 4294967295,
+            "ref": "Semantic/color/on-surface",
+            "argb": 4280229921,
             "opacity": 1.0,
             "fallbacks": []
           },
@@ -28100,14 +28100,14 @@
                 "fallbacks": []
               },
               "selectedBackgroundColor": {
-                "ref": "Semantic/color/primary",
-                "argb": 4280953644,
+                "ref": null,
+                "argb": 0,
                 "opacity": 1.0,
                 "fallbacks": []
               },
               "selectedForegroundColor": {
-                "ref": "Semantic/color/on-primary",
-                "argb": 4294967295,
+                "ref": "Semantic/color/on-surface",
+                "argb": 4280229921,
                 "opacity": 1.0,
                 "fallbacks": []
               },
@@ -28597,14 +28597,14 @@
                 "fallbacks": []
               },
               "selectedBackgroundColor": {
-                "ref": "Semantic/color/primary",
-                "argb": 4280953644,
+                "ref": null,
+                "argb": 0,
                 "opacity": 1.0,
                 "fallbacks": []
               },
               "selectedForegroundColor": {
-                "ref": "Semantic/color/on-primary",
-                "argb": 4294967295,
+                "ref": "Semantic/color/on-surface",
+                "argb": 4280229921,
                 "opacity": 1.0,
                 "fallbacks": []
               },
@@ -29094,14 +29094,14 @@
                 "fallbacks": []
               },
               "selectedBackgroundColor": {
-                "ref": "Semantic/color/primary",
-                "argb": 4280953644,
+                "ref": null,
+                "argb": 0,
                 "opacity": 1.0,
                 "fallbacks": []
               },
               "selectedForegroundColor": {
-                "ref": "Semantic/color/on-primary",
-                "argb": 4294967295,
+                "ref": "Semantic/color/on-surface",
+                "argb": 4280229921,
                 "opacity": 1.0,
                 "fallbacks": []
               },
@@ -37160,14 +37160,14 @@
           "fallbacks": []
         },
         "selectedBackgroundColor": {
-          "ref": "Semantic/color/primary",
-          "argb": 4280953644,
+          "ref": null,
+          "argb": 0,
           "opacity": 1.0,
           "fallbacks": []
         },
         "selectedForegroundColor": {
-          "ref": "Semantic/color/on-primary",
-          "argb": 4294967295,
+          "ref": "Semantic/color/on-surface",
+          "argb": 4280229921,
           "opacity": 1.0,
           "fallbacks": []
         },
@@ -37956,14 +37956,14 @@
               "fallbacks": []
             },
             "selectedBackgroundColor": {
-              "ref": "Semantic/color/primary",
-              "argb": 4280953644,
+              "ref": null,
+              "argb": 0,
               "opacity": 1.0,
               "fallbacks": []
             },
             "selectedForegroundColor": {
-              "ref": "Semantic/color/on-primary",
-              "argb": 4294967295,
+              "ref": "Semantic/color/on-surface",
+              "argb": 4280229921,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -38213,14 +38213,14 @@
             "fallbacks": []
           },
           "selectedBackgroundColor": {
-            "ref": "Semantic/color/primary",
-            "argb": 4280953644,
+            "ref": null,
+            "argb": 0,
             "opacity": 1.0,
             "fallbacks": []
           },
           "selectedForegroundColor": {
-            "ref": "Semantic/color/on-primary",
-            "argb": 4294967295,
+            "ref": "Semantic/color/on-surface",
+            "argb": 4280229921,
             "opacity": 1.0,
             "fallbacks": []
           },
@@ -54898,14 +54898,14 @@
                 "fallbacks": []
               },
               "selectedBackgroundColor": {
-                "ref": "Semantic/color/primary",
-                "argb": 4280953644,
+                "ref": null,
+                "argb": 0,
                 "opacity": 1.0,
                 "fallbacks": []
               },
               "selectedForegroundColor": {
-                "ref": "Semantic/color/on-primary",
-                "argb": 4294967295,
+                "ref": "Semantic/color/on-surface",
+                "argb": 4280229921,
                 "opacity": 1.0,
                 "fallbacks": []
               },
@@ -57472,14 +57472,14 @@
             "fallbacks": []
           },
           "selectedBackgroundColor": {
-            "ref": "Semantic/color/primary",
-            "argb": 4280953644,
+            "ref": null,
+            "argb": 0,
             "opacity": 1.0,
             "fallbacks": []
           },
           "selectedForegroundColor": {
-            "ref": "Semantic/color/on-primary",
-            "argb": 4294967295,
+            "ref": "Semantic/color/on-surface",
+            "argb": 4280229921,
             "opacity": 1.0,
             "fallbacks": []
           },

@@ -205,14 +205,21 @@ void main() {
       expect(wash, isNot(CoreStateLayer.standard));
     });
 
-    test('selected is primary / onPrimary, disabled is disabledContent', () {
+    test('selected paints no fill and keeps the resting ink, disabled is '
+        'disabledContent', () {
       expect(
-        CoreMenuItemStyle.defaultSelectedBackgroundColor.token,
-        CoreColors.primary,
+        CoreMenuItemStyle.defaultSelectedBackgroundColor,
+        CoreColor.transparent,
       );
       expect(
         CoreMenuItemStyle.defaultSelectedForegroundColor.token,
-        CoreColors.onPrimary,
+        CoreColors.onSurface,
+      );
+      expect(
+        CoreMenuItemStyle.defaultSelectedForegroundColor,
+        CoreMenuItemStyle
+            .defaultsByTone[CoreMenuItemTone.neutral]!
+            .foregroundColor,
       );
       expect(
         CoreMenuItemStyle.defaultDisabledForegroundColor.token,
