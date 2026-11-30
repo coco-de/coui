@@ -52,6 +52,7 @@ import '../../../../tool/parity/src/manifest/capture_probes.dart';
 import '../../../../tool/parity/src/model/capture_body.dart';
 import '../../../../tool/parity/src/model/capture_clock.dart';
 import '../../../../tool/parity/src/model/capture_motion.dart';
+import '../../../../tool/parity/src/source/docs_scene_declarations.dart';
 import '../../../../tool/parity/src/source/playground_value_authority.dart';
 import 'box_padding_additive.dart';
 import 'box_padding_observation.dart';
@@ -183,6 +184,35 @@ void main() {
     return;
   }
 
+  DocsSceneDeclarations? docsDeclarations;
+  BoxObservationError? docsDeclarationError;
+  final needsDocsDeclarations =
+      (Platform.environment['PARITY_PAIRED_BOX_OBSERVATIONS_OUT']?.isNotEmpty ??
+          false) &&
+      entries.any(
+        (entry) =>
+            entry.rootProbe?.boxObservationSource?['nativeAdapterId'] ==
+            'docs-stage-current-container-v1',
+      );
+  if (needsDocsDeclarations) {
+    try {
+      final path = Platform.environment['PARITY_DOCS_SCENE_DECLARATIONS'];
+      if (path == null || path.isEmpty) {
+        throw const FormatException('Missing original scene declaration book');
+      }
+      docsDeclarations = DocsSceneDeclarations.load(
+        sourceRoot: findRepoRoot(),
+        manifestFile: manifestFile,
+        declarationsFile: File(path),
+      );
+    } on Object catch (error) {
+      docsDeclarationError = BoxObservationError(
+        'INVALID_DOCS_SCENE_DECLARATION_AUTHORITY',
+        '$error',
+      );
+    }
+  }
+
   for (final entry in entries) {
     testWidgets(entry.key, (tester) async {
       await runParityEntryWithStubbedNetwork(
@@ -191,7 +221,12 @@ void main() {
         // moment the Web harness also renders at, not at the test's clock.
         () => withClock(
           Clock.fixed(kCaptureNow),
-          () => _captureEntry(tester, entry),
+          () => _captureEntry(
+            tester,
+            entry,
+            docsDeclarations: docsDeclarations,
+            docsDeclarationError: docsDeclarationError,
+          ),
         ),
       );
     });
@@ -213,7 +248,12 @@ const double _kCapturePixelRatio = 1;
 
 /// Captures one manifest entry end to end: build → settle → rasterize →
 /// probe → write `<key>.flutter.png` + `<key>.flutter.json`.
-Future<void> _captureEntry(WidgetTester tester, ParityMatrixEntry entry) async {
+Future<void> _captureEntry(
+  WidgetTester tester,
+  ParityMatrixEntry entry, {
+  DocsSceneDeclarations? docsDeclarations,
+  BoxObservationError? docsDeclarationError,
+}) async {
   requireCaptureProbes(
     component: entry.component,
     variant: entry.variant,
@@ -269,13 +309,47 @@ Future<void> _captureEntry(WidgetTester tester, ParityMatrixEntry entry) async {
           'docs-playground-stage-frame-v1';
   SceneValueAuthority? sceneAuthority;
   BoxObservationError? receiptError;
-  final receipts = needsPlaygroundReceipt
+  final needsDocsDeclaration =
+      (Platform.environment['PARITY_PAIRED_BOX_OBSERVATIONS_OUT']?.isNotEmpty ??
+          false) &&
+      rootProbe.boxObservationSource?['nativeAdapterId'] ==
+          'docs-stage-current-container-v1';
+  if (needsDocsDeclaration) {
+    try {
+      if (docsDeclarationError != null) throw docsDeclarationError;
+      if (docsDeclarations == null) {
+        throw const FormatException('Missing original scene declaration book');
+      }
+      final tag = docsDeclarations.tagFor(
+        entryKey: entry.key,
+        component: entry.component,
+        reference: entry.variant,
+      );
+      if (tag == 'Anatomy') {
+        sceneAuthority = SceneValueAuthority.fromJson(
+          docsDeclarations.anatomyAuthority(
+            entryKey: entry.key,
+            component: entry.component,
+            reference: entry.variant,
+          ),
+        );
+      } else if (tag != 'Preview' && tag != 'VariantRow') {
+        throw const FormatException('Registry stage declaration tag changed');
+      }
+    } on Object catch (error) {
+      receiptError = BoxObservationError(
+        'INVALID_DOCS_SCENE_DECLARATION_AUTHORITY',
+        '$error',
+      );
+    }
+  }
+  final receipts = needsPlaygroundReceipt || sceneAuthority?.tag == 'Anatomy'
       ? OfficialPreviewReceipts.capture(
           registry: kFlutterPreviewRegistry,
           epoch: '${entry.key}/${identityHashCode(rootKey)}',
         )
       : null;
-  if (receipts != null) {
+  if (needsPlaygroundReceipt) {
     try {
       sceneAuthority = SceneValueAuthority.fromJson(
         readPlaygroundValueAuthority(
@@ -786,6 +860,9 @@ Future<void> _captureEntry(WidgetTester tester, ParityMatrixEntry entry) async {
       legacyRootOmitted: isVacuous,
       previewReceipt: mountedReceipt,
       previewReceiptError: receiptError,
+      expectedAnatomyAuthority: sceneAuthority?.tag == 'Anatomy'
+          ? sceneAuthority
+          : null,
     );
     final directory = Directory(pairedOut)..createSync(recursive: true);
     File(
