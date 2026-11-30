@@ -59,6 +59,7 @@ import 'package:docs_core/shared/component_catalog.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr_content/jaspr_content.dart';
 
+import 'catalog_previews/catalog_previews.dart';
 import 'component_catalog_design.dart';
 
 /// 카드가 stretched-link 의 기준이 되도록 `position: relative` 를 받는다.
@@ -278,11 +279,13 @@ class ComponentGridView extends StatelessComponent {
           styles: card.scale == 1 ? null : Styles(raw: {'--catalog-scale': '${card.scale}'}),
           attributes: {'inert': '', 'aria-hidden': 'true', 'data-component': item.slug},
           [
-            switch (item.slug) {
-              'button' => const _CatalogButtons(),
-              'text-field' => const TextField(label: '이메일', placeholder: Text('name@cocode.im')),
-              _ => builder?.call(context, null) ?? Text(item.name).bodySmall,
-            },
+            // 디자인이 카드마다 구성한 미리보기가 먼저, 없으면 문서의 기본 미리보기.
+            kCatalogPreviews[item.slug]?.call(context) ??
+                switch (item.slug) {
+                  'button' => const _CatalogButtons(),
+                  'text-field' => const TextField(label: '이메일', placeholder: Text('name@cocode.im')),
+                  _ => builder?.call(context, null) ?? Text(item.name).bodySmall,
+                },
           ],
         ),
         div(classes: 'catalog-card-copy', [
