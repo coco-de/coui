@@ -391,9 +391,18 @@ body .catalog-grid .catalog-stage--bleed { justify-content: start; align-items: 
 body .catalog-grid .catalog-stage--edge { align-items: end; padding: 0; }
 .catalog-card:has(.showcase-title:is(:hover, :focus-visible)) .catalog-stage { border-color: rgb(var(--site-line-strong)); }
 /* Foundations 의 주제 카드와 같은 모션 — 틀은 그대로 두고 안의 미리보기만 조금 키운다.
-   가장자리에 붙는 무대는 붙은 쪽이 들뜨지 않게 그쪽을 기준으로 키운다. */
+   기준점은 무대의 가운데다. */
+.catalog-stage { container-type: inline-size; }
 .catalog-stage > * { transition: transform var(--site-duration-moderate) var(--site-easing-move); }
-.catalog-stage--bleed > * { transform-origin: top left; }
+/* 잘려 나가는 미리보기는 무대보다 커서 자기 가운데가 무대의 가운데가 아니다. 무대의 가운데를
+   미리보기의 좌표로 적는다 — 폭은 안쪽 폭(`cqw`)에서, 높이는 25 : 16 비율에서 오고, 축소가
+   걸린 미리보기의 길이는 그 배율로 곱해지므로 나눠 둔다. */
+.catalog-stage--bleed > * {
+  transform-origin:
+    calc((50cqw - var(--coui-space-20) / 2) / var(--catalog-scale, 1))
+    calc((32cqw - var(--coui-space-14)) / var(--catalog-scale, 1));
+}
+/* 바닥에 붙는 미리보기는 아래를 기준으로 둔다 — 가운데에서 키우면 바닥의 내용이 잘린다. */
 .catalog-stage--edge > * { transform-origin: bottom; }
 .catalog-card:has(.showcase-title:is(:hover, :focus-visible)) .catalog-stage > * { transform: scale(1.06); }
 .catalog-card :is(.showcase-title, .catalog-member):hover { text-decoration: underline; text-underline-offset: 3px; }

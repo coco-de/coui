@@ -4,14 +4,17 @@ import 'catalog_previews.dart';
 
 /// Layout 섹션 카드의 디자인 미리보기. 슬러그 → 빌더(규칙은 `catalog_previews.dart`).
 final Map<String, CatalogPreview> kLayoutCatalogPreviews = {
-  'accordion': (context) => const Accordion(
-    css: Styles(raw: {'width': '16rem', 'margin-top': 'calc(-1 * var(--coui-space-4))'}),
-    items: [
-      AccordionItem(title: '배송은 얼마나 걸리나요?', content: Text('보통 2~3일 안에 도착합니다.'), expanded: true),
-      // 닫힌 항목은 디자인에 본문 문구가 없어 비워 둔다.
-      AccordionItem(title: '교환할 수 있나요?', content: Text('')),
-    ],
-  ),
+  // 위치를 옮기는 음수 여백은 안쪽에 둔다 — 바깥 상자가 호버 확대의 좌표다.
+  'accordion': (context) => const div([
+    Accordion(
+      css: Styles(raw: {'width': '16rem', 'margin-top': 'calc(-1 * var(--coui-space-4))'}),
+      items: [
+        AccordionItem(title: '배송은 얼마나 걸리나요?', content: Text('보통 2~3일 안에 도착합니다.'), expanded: true),
+        // 닫힌 항목은 디자인에 본문 문구가 없어 비워 둔다.
+        AccordionItem(title: '교환할 수 있나요?', content: Text('')),
+      ],
+    ),
+  ]),
   'card': (context) => const Card(
     variant: CoreCardVariant.filled,
     css: Styles(raw: {'width': '13.125rem'}),

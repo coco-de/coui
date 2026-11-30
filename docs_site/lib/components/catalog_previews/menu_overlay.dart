@@ -15,8 +15,9 @@ final Map<String, CatalogPreview> kMenuOverlayCatalogPreviews = {
   ),
   'menubar': _menubar,
   'toolbar-group': (context) => _toolbarGroup(),
-  'navigation-menu': (context) => div(styles: const Styles(raw: {'margin-top': 'calc(-1 * var(--coui-space-10))'}), [
-    _navigationMenu(context),
+  // 위치를 옮기는 음수 여백은 안쪽에 둔다 — 바깥 상자가 호버 확대의 좌표다.
+  'navigation-menu': (context) => div([
+    div(styles: const Styles(raw: {'margin-top': 'calc(-1 * var(--coui-space-10))'}), [_navigationMenu(context)]),
   ]),
   'dialog': (context) => _dialog(),
   'drawer': _drawer,
@@ -25,7 +26,7 @@ final Map<String, CatalogPreview> kMenuOverlayCatalogPreviews = {
   ]),
   'toast': (context) => _toast(),
   'swiper': (context) => _swiper(),
-  'refresh-trigger': (context) => _refreshTrigger(),
+  'refresh-trigger': (context) => div([_refreshTrigger()]),
   'alert': (context) => div(
     styles: Styles(raw: {'width': '100%'}),
     const [Alert.destructive(title: '결제에 실패했습니다', description: '카드 정보를 확인해 주세요.')],
