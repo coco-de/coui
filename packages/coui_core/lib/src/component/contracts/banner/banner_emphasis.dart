@@ -12,7 +12,7 @@
 /// class — a `CoreBannerStyle` enum next to a `CoreBannerStyle` style
 /// class would be unreadable at every call site.
 enum CoreBannerEmphasis {
-  /// Tinted container fill with a hairline bottom rule — the default.
+  /// Tinted container fill with no bottom rule — the default.
   ///
   /// Reads as page furniture: present, legible, but not competing with
   /// the content underneath it.

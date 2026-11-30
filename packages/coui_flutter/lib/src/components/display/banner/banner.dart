@@ -3,8 +3,8 @@ import 'package:flutter/rendering.dart';
 
 /// A unified banner component for important announcements or alerts.
 ///
-/// Renders a full-bleed band with variant-based styling, a hairline
-/// bottom rule on the `weak` emphasis, optional icon, dismiss button,
+/// Renders a full-bleed band with variant-based styling, an optional
+/// bottom rule (none by default), optional icon, dismiss button,
 /// and action widget.
 ///
 /// Per Epic #1302 / #1696 every chrome / dimensional / nested-slot

@@ -95,7 +95,8 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
   ///
   /// A variant suppresses the rule by leaving
   /// [CoreBannerVariantStyle.borderColor] null, not by zeroing this
-  /// width — `solid` does exactly that.
+  /// width — both `weak` and `solid` do exactly that by default; the rule
+  /// appears only when a caller states a `borderColor`.
   ///
   /// The rule must not add to the band's height: both platforms draw it
   /// inside the box (CSS `box-sizing: border-box`, Flutter an inner
@@ -334,10 +335,6 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
     CoreBannerVariant.neutral: {
       CoreBannerEmphasis.weak: CoreBannerVariantStyle(
         backgroundColor: CoreColor.token(CoreColors.surfaceContainerLow),
-        borderColor: CoreColor.token(
-          CoreColors.outline,
-          fallbacks: [CoreColors.onSurface],
-        ),
         iconColor: CoreColor.token(CoreColors.onSurface),
         textColor: CoreColor.token(CoreColors.onSurface),
         descriptionColor: CoreColor.token(
@@ -358,10 +355,6 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
     CoreBannerVariant.info: {
       CoreBannerEmphasis.weak: CoreBannerVariantStyle(
         backgroundColor: CoreColor.token(CoreColors.infoContainer),
-        borderColor: CoreColor.token(
-          CoreColors.outline,
-          fallbacks: [CoreColors.onSurface],
-        ),
         iconColor: CoreColor.token(CoreColors.onInfoContainer),
         textColor: CoreColor.token(CoreColors.onInfoContainer),
         descriptionColor: CoreColor.token(
@@ -382,10 +375,6 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
     CoreBannerVariant.success: {
       CoreBannerEmphasis.weak: CoreBannerVariantStyle(
         backgroundColor: CoreColor.token(CoreColors.successContainer),
-        borderColor: CoreColor.token(
-          CoreColors.outline,
-          fallbacks: [CoreColors.onSurface],
-        ),
         iconColor: CoreColor.token(CoreColors.onSuccessContainer),
         textColor: CoreColor.token(CoreColors.onSuccessContainer),
         descriptionColor: CoreColor.token(
@@ -406,10 +395,6 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
     CoreBannerVariant.warning: {
       CoreBannerEmphasis.weak: CoreBannerVariantStyle(
         backgroundColor: CoreColor.token(CoreColors.warningContainer),
-        borderColor: CoreColor.token(
-          CoreColors.outline,
-          fallbacks: [CoreColors.onSurface],
-        ),
         iconColor: CoreColor.token(CoreColors.onWarningContainer),
         textColor: CoreColor.token(CoreColors.onWarningContainer),
         descriptionColor: CoreColor.token(
@@ -430,10 +415,6 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
     CoreBannerVariant.destructive: {
       CoreBannerEmphasis.weak: CoreBannerVariantStyle(
         backgroundColor: CoreColor.token(CoreColors.errorContainer),
-        borderColor: CoreColor.token(
-          CoreColors.outline,
-          fallbacks: [CoreColors.onSurface],
-        ),
         iconColor: CoreColor.token(CoreColors.onErrorContainer),
         textColor: CoreColor.token(CoreColors.onErrorContainer),
         descriptionColor: CoreColor.token(
