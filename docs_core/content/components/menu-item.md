@@ -146,7 +146,7 @@ MenuItem(
 
 켜진 행과 꺼진 행이 섞인 묶음에서는 꺼진 행에 `reserveMark: true` 를 줘 라벨의 시작선을 맞춥니다. 그림의 세 번째 행처럼 둘 다 없으면 라벨이 앞으로 당겨집니다.
 
-[Menu](/components/menu) 는 `CoreMenuItem.checkbox` · `CoreMenuItem.radio` 항목에 이 값들을 채웁니다. 켜진 체크박스에는 체크를, 켜진 라디오에는 기본으로 점(`CoreMenuRadioMark.dot`)을 `mark` 로 넣고 `selected` 를 켭니다. 체크 · 라디오 항목이 하나라도 있는 메뉴는 모든 행에 `reserveMark` 를 켭니다. 체크박스 · 라디오 역할과 켜짐 알림도 `Menu` 가 붙입니다. 행에 `mark` 를 넣는 것만으로는 역할이 바뀌지 않습니다. 일반 항목(`CoreMenuItem.action`)에 `active: true` 를 주면 `Menu` 가 그 행의 `selected` 를 켭니다.
+[Menu](/components/menu) 는 `CoreMenuItem.checkbox` · `CoreMenuItem.radio` 항목에 이 값들을 채웁니다. 켜진 체크박스에는 체크를, 켜진 라디오에는 기본으로 체크(`CoreMenuRadioMark.check`)를 `mark` 로 넣고 `selected` 를 켭니다. 체크 · 라디오 항목이 하나라도 있는 메뉴는 모든 행에 `reserveMark` 를 켭니다. 체크박스 · 라디오 역할과 켜짐 알림도 `Menu` 가 붙입니다. 행에 `mark` 를 넣는 것만으로는 역할이 바뀌지 않습니다. 일반 항목(`CoreMenuItem.action`)에 `active: true` 를 주면 `Menu` 가 그 행의 `selected` 를 켭니다.
 
 ```dart
 MenuItem(

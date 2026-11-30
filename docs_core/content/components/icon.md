@@ -151,7 +151,7 @@ CoUI 컴포넌트가 직접 그리는 Lucide 아이콘은 대부분 패키지에
 컴포넌트가 그리는 아이콘 가운데 아래는 지금 목록에 없어, 직접 등록하지 않으면 다른 아이콘처럼 받아 옵니다. Flutter는 `preload`로 미리 받거나 `register`로 등록해 둘 수 있습니다. Web은 아래의 폴백 스크립트가 필요하고, Iconify에 데이터를 직접 등록할 수도 있습니다.
 
 - `StepItem`의 진행 중(`circle-dot`) · 대기(`circle`) 상태 아이콘
-- 메뉴 라디오 항목의 기본 선택 표시(`CoreMenuRadioMark.dot`, `circle-dot`)
+- 메뉴 라디오 항목에서 `radioMark: .dot` 으로 고른 선택 표시(`CoreMenuRadioMark.dot`, `circle-dot`)
 - 메뉴 표준 명령(`CoreMenuAction`) 가운데 `cut` · `paste` · `undo` · `redo` · `delete`의 기본 아이콘
 
 </Note>

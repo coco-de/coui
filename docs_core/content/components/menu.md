@@ -112,10 +112,10 @@ Menu(
 | 항목 | checkbox | radio |
 | --- | --- | --- |
 | 누르면 | `onChanged(!checked)` | `onChanged(true)`. 고른 줄을 다시 눌러도 `true` 이므로 꺼지지 않습니다. |
-| 켜진 줄 | 체크 표시 | 점 표시(`CoreMenuRadioMark.dot`, 기본) |
+| 켜진 줄 | 체크 표시 | 체크 표시(`CoreMenuRadioMark.check`, 기본) |
 | 메뉴 닫기 | `onActivate` 를 부르지 않습니다. | `onActivate` 를 부르지 않습니다. |
 
-radio 의 `radioMark` 에 `CoreMenuRadioMark.check` 를 주면 고른 줄에 점 대신 체크를 그립니다. 한 설정의 선택지를 고르는 메뉴에 씁니다. 그림만 바뀌고 줄은 그대로 radio 입니다. 한 묶음에서 한 줄만 `selected: true` 가 되게 하는 것은 호출자의 일입니다.
+radio 의 `radioMark` 에 `CoreMenuRadioMark.dot` 을 주면 고른 줄에 체크 대신 원 안의 점을 그립니다. 라디오 버튼 목록처럼 읽히게 하고 싶은 메뉴에 씁니다. 그림만 바뀌고 줄은 그대로 radio 입니다. 기본인 체크는 checkbox 의 표시와 무게가 같아, 한 메뉴에 둘이 섞여도 같은 크기로 보입니다. 한 묶음에서 한 줄만 `selected: true` 가 되게 하는 것은 호출자의 일입니다.
 
 <a id="위젯-슬롯-leading-trailing-은-위젯-그대로"></a>
 
@@ -731,7 +731,7 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. `W` 는 Flutter 의 `Widge
 | `active` | `bool` | `false` | action 을 선택된 모양으로 그립니다. |
 | `checked` | `bool` | `false` | checkbox 의 값 |
 | `selected` | `bool` | `false` | radio 의 선택 여부 |
-| `radioMark` | `CoreMenuRadioMark` | `CoreMenuRadioMark.dot` | 고른 radio 의 그림. `dot` 또는 `check` |
+| `radioMark` | `CoreMenuRadioMark` | `CoreMenuRadioMark.check` | 고른 radio 의 그림. `check` 또는 `dot` |
 | `disabled` | `bool` | `false` | 누를 수 없는 줄 |
 | `gapSize` | `double` | `0` | `gap` 의 크기. `CoreMenuItem.gap(size)` 로 정합니다. |
 | `kind` | `CoreMenuItemKind` | 팩토리가 정함 | `label` · `action` · `checkbox` · `radio` · `divider` · `gap` |

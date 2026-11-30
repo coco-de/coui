@@ -214,18 +214,18 @@ void main() {
       );
     });
 
-    test('a radio entry draws the dot unless it states the check', () {
+    test('a radio entry draws the check unless it states the dot', () {
       const plain = CoreMenuItem<Object>.radio('A');
-      expect(plain.radioMark, CoreMenuRadioMark.dot);
-      expect(plain.radioMark.icon, LucideIcons.circleDot);
-      const checked = CoreMenuItem<Object>.radio(
+      expect(plain.radioMark, CoreMenuRadioMark.check);
+      expect(plain.radioMark.icon, LucideIcons.check);
+      const dotted = CoreMenuItem<Object>.radio(
         'A',
         shortcut: '#',
-        radioMark: CoreMenuRadioMark.check,
+        radioMark: CoreMenuRadioMark.dot,
       );
-      expect(checked.kind, CoreMenuItemKind.radio);
-      expect(checked.radioMark.icon, LucideIcons.check);
-      expect(checked.shortcut, '#');
+      expect(dotted.kind, CoreMenuItemKind.radio);
+      expect(dotted.radioMark.icon, LucideIcons.circleDot);
+      expect(dotted.shortcut, '#');
     });
 
     test('the menu lists Text, then the headings, with their Markdown', () {

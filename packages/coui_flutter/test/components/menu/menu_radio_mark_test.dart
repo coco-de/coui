@@ -16,19 +16,19 @@ Finder _glyph(String label, IconName icon) => find.descendant(
 );
 
 void main() {
-  test('a radio entry draws the dot unless it says otherwise', () {
+  test('a radio entry draws the check unless it says otherwise', () {
     const plain = CoreMenuItem<Widget>.radio('A');
-    expect(plain.radioMark, CoreMenuRadioMark.dot);
-    expect(CoreMenuRadioMark.defaultMark, CoreMenuRadioMark.dot);
+    expect(plain.radioMark, CoreMenuRadioMark.check);
+    expect(CoreMenuRadioMark.defaultMark, CoreMenuRadioMark.check);
     expect(CoreMenuRadioMark.dot.icon, LucideIcons.circleDot);
     expect(CoreMenuRadioMark.check.icon, LucideIcons.check);
-    const checked = CoreMenuItem<Widget>.radio(
+    const dotted = CoreMenuItem<Widget>.radio(
       'A',
       shortcut: '#',
-      radioMark: CoreMenuRadioMark.check,
+      radioMark: CoreMenuRadioMark.dot,
     );
-    expect(checked.kind, CoreMenuItemKind.radio);
-    expect(checked.shortcut, '#');
+    expect(dotted.kind, CoreMenuItemKind.radio);
+    expect(dotted.shortcut, '#');
   });
 
   testWidgets('the selected radio row draws the mark its entry states', (
@@ -38,16 +38,16 @@ void main() {
       tester,
       Menu(
         items: [
-          CoreMenuItem.radio('Dot', selected: true, onChanged: (_) {}),
           CoreMenuItem.radio(
-            'Check',
+            'Dot',
             selected: true,
-            radioMark: CoreMenuRadioMark.check,
+            radioMark: CoreMenuRadioMark.dot,
             onChanged: (_) {},
           ),
+          CoreMenuItem.radio('Check', selected: true, onChanged: (_) {}),
           CoreMenuItem.radio(
             'Off',
-            radioMark: CoreMenuRadioMark.check,
+            radioMark: CoreMenuRadioMark.dot,
             onChanged: (_) {},
           ),
         ],

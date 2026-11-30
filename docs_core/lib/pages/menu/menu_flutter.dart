@@ -20,7 +20,7 @@ FlutterPropPreviewBuilder? get propPreview =>
 /// 장면 이름(`menu/<장면>`) → 장면.
 final Map<String, Widget Function()> demos = {
   'menu/anatomy': () => _menu(MenuPreviewList.anatomy),
-  'menu/selection': () => _row([_menu(MenuPreviewList.radioDot), _menu(MenuPreviewList.radioCheck)]),
+  'menu/selection': () => _row([_menu(MenuPreviewList.radioMixed), _menu(MenuPreviewList.radioOnly)]),
   'menu/description': () => _menu(MenuPreviewList.description),
   'menu/standard-actions': () => _menu(MenuPreviewList.standardActions),
   'menu/critical': () => _menu(MenuPreviewList.critical),

@@ -78,7 +78,7 @@ DropdownMenu 는 `trigger` 위젯과, 그것을 누르면 아래에 뜨는 패�
 <Preview demo="dropdown-menu/entries" height="hug" />
 
 - 체크 표시는 앱이 넘긴 `checked` · `selected` 를 그대로 그립니다. DropdownMenu 는 값을 들고 있지 않으므로, `onChanged` 에서 상태를 바꾸고 새 `items` 를 넘기면 열려 있는 패널이 따라 바뀝니다.
-- 켜진 checkbox 와 고른 radio 행은 채움 없이 체크나 점 표시로만 구별합니다. radio 의 표시는 `radioMark` 로 고릅니다 — `dot`(기본) 또는 `check` 입니다.
+- 켜진 checkbox 와 고른 radio 행은 채움 없이 체크나 점 표시로만 구별합니다. radio 의 표시는 `radioMark` 로 고릅니다 — `check`(기본) 또는 `dot` 입니다.
 - checkbox 나 radio 가 하나라도 있으면 모든 누를 수 있는 행이 표시 자리를 비워 두어, 앞 아이콘이 없는 행끼리는 라벨이 같은 위치에서 시작합니다. 앞 아이콘이 있는 행의 라벨은 아이콘만큼 더 들어갑니다.
 - `standardAction`(`cut` · `copy` · `paste` · `undo` · `redo` · `share` · `rename` · `delete`)은 앞 아이콘만 정합니다. 글자와 `onPressed` 는 직접 줍니다. `leading` 을 함께 주면 `leading` 이 그려집니다.
 - `description` 은 라벨 아래의 옅은 둘째 줄입니다. 둘째 줄이 있는 행은 높아집니다.
@@ -528,7 +528,7 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. `W` 는 Flutter 의 `Widge
 | `.radio` | `label` | `String` | 필수 | 행의 글자 |
 | `.radio` | `selected` | `bool` | `false` | 고름 상태 |
 | `.radio` | `onChanged` | `void Function(bool)?` | `null` | 고르면 `true` 를 받습니다. |
-| `.radio` | `radioMark` | `CoreMenuRadioMark` | `dot` | 고른 행의 표시. `dot` 또는 `check` |
+| `.radio` | `radioMark` | `CoreMenuRadioMark` | `check` | 고른 행의 표시. `check` 또는 `dot` |
 | `.radio` | `shortcut` · `description` · `tone` · `trailing` · `disabled` | action 과 같음 | action 과 같음 | action 과 같습니다. |
 | `.divider` | — | — | — | 구분선. 받는 값이 없습니다. |
 | `.gap` | `size` | `double` | 필수 | 빈 칸의 크기 |

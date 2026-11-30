@@ -35,16 +35,16 @@ void main() {
       Theme.defaults(
         child: Menu(
           items: [
-            CoreMenuItem.radio('Dot', selected: true, onChanged: (_) {}),
             CoreMenuItem.radio(
-              'Check',
+              'Dot',
               selected: true,
-              radioMark: CoreMenuRadioMark.check,
-              onChanged: values.add,
+              radioMark: CoreMenuRadioMark.dot,
+              onChanged: (_) {},
             ),
+            CoreMenuItem.radio('Check', selected: true, onChanged: values.add),
             CoreMenuItem.radio(
               'Off',
-              radioMark: CoreMenuRadioMark.check,
+              radioMark: CoreMenuRadioMark.dot,
               onChanged: (_) {},
             ),
             CoreMenuItem.checkbox('Box', checked: true, onChanged: (_) {}),
@@ -56,7 +56,7 @@ void main() {
     expect(_marks('Dot'), [LucideIcons.circleDot]);
     expect(_marks('Check'), [LucideIcons.check]);
     expect(_marks('Off'), isEmpty);
-    // The glyph does not decide the role: a check-marked radio is a radio.
+    // The glyph does not decide the role: a dot-marked radio is a radio.
     expect(_role('Dot'), 'menuitemradio');
     expect(_role('Check'), 'menuitemradio');
     expect(_role('Off'), 'menuitemradio');

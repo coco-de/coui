@@ -108,11 +108,11 @@ enum MenuPreviewList {
   /// 구조.
   anatomy('편집'),
 
-  /// 선택된 radio 를 점으로 그리는 목록.
-  radioDot('밀도'),
+  /// radio 와 checkbox 가 한 메뉴에 섞인 목록.
+  radioMixed('밀도'),
 
-  /// 선택된 radio 를 체크로 그리는 목록.
-  radioCheck('정렬'),
+  /// radio 만 있는 목록.
+  radioOnly('정렬'),
 
   /// 둘째 줄이 있는 줄.
   description('저장'),
@@ -174,7 +174,7 @@ List<CoreMenuItem<W>> menuItemsFor<W>(MenuPreviewList list) => switch (list) {
     CoreMenuItem<W>.divider(),
     CoreMenuItem<W>.checkbox('자동 저장', checked: true, onChanged: _ignore),
   ],
-  MenuPreviewList.radioDot => [
+  MenuPreviewList.radioMixed => [
     CoreMenuItem<W>.label('밀도'),
     CoreMenuItem<W>.radio('좁게', onChanged: _ignore),
     CoreMenuItem<W>.radio('넓게', selected: true, onChanged: _ignore),
@@ -182,11 +182,11 @@ List<CoreMenuItem<W>> menuItemsFor<W>(MenuPreviewList list) => switch (list) {
     CoreMenuItem<W>.checkbox('격자 보기', checked: true, onChanged: _ignore),
     CoreMenuItem<W>.checkbox('미리 보기', onChanged: _ignore),
   ],
-  MenuPreviewList.radioCheck => [
+  MenuPreviewList.radioOnly => [
     CoreMenuItem<W>.label('정렬'),
-    CoreMenuItem<W>.radio('최신순', selected: true, radioMark: CoreMenuRadioMark.check, onChanged: _ignore),
-    CoreMenuItem<W>.radio('인기순', radioMark: CoreMenuRadioMark.check, onChanged: _ignore),
-    CoreMenuItem<W>.radio('낮은 가격순', radioMark: CoreMenuRadioMark.check, onChanged: _ignore),
+    CoreMenuItem<W>.radio('최신순', selected: true, onChanged: _ignore),
+    CoreMenuItem<W>.radio('인기순', onChanged: _ignore),
+    CoreMenuItem<W>.radio('낮은 가격순', onChanged: _ignore),
   ],
   MenuPreviewList.description => [
     CoreMenuItem<W>.action('저장', description: '이 기기에만 저장합니다', shortcut: '⌘S', onPressed: _noop),
