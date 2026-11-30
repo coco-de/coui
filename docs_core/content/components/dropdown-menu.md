@@ -78,7 +78,7 @@ DropdownMenu 는 `trigger` 위젯과, 그것을 누르면 아래에 뜨는 패�
 <Preview demo="dropdown-menu/entries" height="hug" />
 
 - 체크 표시는 앱이 넘긴 `checked` · `selected` 를 그대로 그립니다. DropdownMenu 는 값을 들고 있지 않으므로, `onChanged` 에서 상태를 바꾸고 새 `items` 를 넘기면 열려 있는 패널이 따라 바뀝니다.
-- 켜진 checkbox 와 고른 radio 행은 `primary` 채움으로 그려집니다. radio 의 표시는 `radioMark` 로 고릅니다 — `dot`(기본) 또는 `check` 입니다.
+- 켜진 checkbox 와 고른 radio 행은 채움 없이 체크나 점 표시로만 구별합니다. radio 의 표시는 `radioMark` 로 고릅니다 — `dot`(기본) 또는 `check` 입니다.
 - checkbox 나 radio 가 하나라도 있으면 모든 누를 수 있는 행이 표시 자리를 비워 두어, 앞 아이콘이 없는 행끼리는 라벨이 같은 위치에서 시작합니다. 앞 아이콘이 있는 행의 라벨은 아이콘만큼 더 들어갑니다.
 - `standardAction`(`cut` · `copy` · `paste` · `undo` · `redo` · `share` · `rename` · `delete`)은 앞 아이콘만 정합니다. 글자와 `onPressed` 는 직접 줍니다. `leading` 을 함께 주면 `leading` 이 그려집니다.
 - `description` 은 라벨 아래의 옅은 둘째 줄입니다. 둘째 줄이 있는 행은 높아집니다.
@@ -157,8 +157,8 @@ DropdownMenu(
 | hover | 행의 글자색을 8%로 덧씌웁니다. |
 | 키보드 포커스 | 8% 덧씌움과 포커스 링 |
 | 눌림 | 12% 덧씌움. 행이 97% 크기로 살짝 줄어듭니다. |
-| 선택 — `active`, 켜진 checkbox, 고른 radio | `primary` 채움. 라벨 · 아이콘 · 설명 · 단축키는 `onPrimary` 입니다. |
-| 비활성 — `disabled` | 라벨 · 아이콘 · 설명 · 단축키가 `disabledContent` 입니다. hover 색이 없고 커서는 금지 모양입니다. Jaspr Web 은 여기에 불투명도 50%가 더해집니다. 선택된 행이 비활성이면 Flutter 는 `primary` 채움 없이 그리고, Jaspr Web 은 `primary` 채움을 남긴 채 글자와 아이콘만 `disabledContent` 로 바꿉니다. |
+| 선택 — `active`, 켜진 checkbox, 고른 radio | 채움 없음. 라벨 · 아이콘 · 설명 · 단축키는 `onSurface` 입니다. 켜졌다는 것은 체크 · 점 표시가 알립니다. |
+| 비활성 — `disabled` | 라벨 · 아이콘 · 설명 · 단축키가 `disabledContent` 입니다. hover 색이 없고 커서는 금지 모양입니다. Jaspr Web 은 여기에 불투명도 50%가 더해집니다. 선택된 행이 비활성이어도 채움 없이 글자와 아이콘만 `disabledContent` 로 그립니다. |
 | 위험 — `tone` 이 `critical` | 라벨과 아이콘은 `error` 입니다. hover · 키보드 포커스 · 눌림은 덧씌움 대신 `errorContainer` 채움이고, 설명과 단축키는 옅은 색 그대로입니다. |
 
 <a id="사용-시기-when-to-use"></a>
@@ -479,7 +479,6 @@ Jaspr Web 의 행 이동은 패널 안의 [Menu](/components/menu) 가 맡습니
 | 커지며 열리는 기준점 | 트리거 쪽 모서리 | 패널 가운데 |
 | 열린 채 바뀐 값 | 새 `items` 목록을 넘기면 반영합니다. 같은 목록을 두고 `dropdownMenuStyle` 만 바꾸면 다음에 열 때 반영될 수 있습니다. 빈 목록을 넘겨도 닫지 않습니다. `menuOffset` 은 다음에 열 때 반영됩니다. | 다시 그릴 때 반영합니다. `menuOffset` 은 다음에 열 때 반영됩니다. 빈 목록을 넘기면 닫습니다. |
 | 비활성 행 | `disabledContent` 색. 키보드 포커스가 가면 포커스 링이 보입니다. | 같은 색에 불투명도 50%가 더해져 더 흐립니다. 키보드 포커스 표시가 보이지 않을 수 있습니다. |
-| 선택된 비활성 행 | `primary` 채움 없이 그립니다. | `primary` 채움을 남깁니다. |
 | liquidGlass 의 패널 모양 | 모서리 24 · 안쪽 여백 8 · 행 모서리 16 | 문서의 스타일만 바꾸면 기본 모양(모서리 12 · 안쪽 여백 6 · 행 모서리 8)으로 남을 수 있습니다. |
 | 행의 hover · 눌림 색 전환 | 일반 행은 바로 바뀌고, `critical` 강조 채움은 150ms 동안 바뀝니다. | `enableThemeAnimation`(기본값 `true`)이 켜져 있으면 150ms 동안 바뀝니다. |
 | 스크린 리더의 닫기 | 패널의 닫기 동작 | 패널 곁의 숨긴 `role="button"` 요소 (`Tab` 순서 밖) |

@@ -112,7 +112,7 @@ Menu(
 | 항목 | checkbox | radio |
 | --- | --- | --- |
 | 누르면 | `onChanged(!checked)` | `onChanged(true)`. 고른 줄을 다시 눌러도 `true` 이므로 꺼지지 않습니다. |
-| 켜진 줄 | 체크 표시와 `primary` 채움 | 점 표시(`CoreMenuRadioMark.dot`, 기본)와 `primary` 채움 |
+| 켜진 줄 | 체크 표시 | 점 표시(`CoreMenuRadioMark.dot`, 기본) |
 | 메뉴 닫기 | `onActivate` 를 부르지 않습니다. | `onActivate` 를 부르지 않습니다. |
 
 radio 의 `radioMark` 에 `CoreMenuRadioMark.check` 를 주면 고른 줄에 점 대신 체크를 그립니다. 한 설정의 선택지를 고르는 메뉴에 씁니다. 그림만 바뀌고 줄은 그대로 radio 입니다. 한 묶음에서 한 줄만 `selected: true` 가 되게 하는 것은 호출자의 일입니다.
@@ -247,7 +247,7 @@ action · checkbox · radio 는 `Menu` 가 직접 그리지 않고 [MenuItem](/c
 | 기본 | 채움이 없습니다. 라벨과 아이콘은 `onSurface`, 설명과 단축키는 `onSurfaceVariant` 입니다. |
 | Hover · 키보드 포커스 | 줄의 글자색을 8% 로 얹습니다. 키보드 포커스에는 포커스 링도 그립니다. |
 | Pressed | 글자색을 12% 로 얹고 줄이 0.97 배로 줄어듭니다. |
-| `active` · `checked` · `selected`(비활성이 아닐 때) | `primary` 채움에 `onPrimary` 글자. hover · 키보드 포커스 · pressed 는 `onPrimary` 를 같은 비율로 얹습니다. 비활성이면서 켜진 줄은 두 플랫폼이 다르게 그립니다([플랫폼 차이](#플랫폼-차이)). |
+| `active` · `checked` · `selected`(비활성이 아닐 때) | 채움 없이 `onSurface` 글자. 켜졌다는 것은 체크 · 점 표시가 알립니다. hover · 키보드 포커스 · pressed 는 다른 줄과 같은 덮기를 얹습니다. 비활성이면서 켜진 줄은 채움 없이 `disabledContent` 색으로 그립니다. |
 | `disabled` | 라벨 · 설명 · 단축키와 앞 아이콘을 `disabledContent` 색으로 그리고, hover 에 반응하지 않습니다. 눌러도 아무 일이 일어나지 않습니다. |
 | `critical` | `error` 라벨. hover · 키보드 포커스 · pressed 는 `errorContainer` 채움입니다. |
 
@@ -672,7 +672,6 @@ Jaspr Web 에서 `Tab` 이 처음 멈추는 곳은 첫 번째 누를 수 있는 
 | 패널 | menu · menuBar 시맨틱 안의 `Popup` | `Popup` 의 겉모습을 입힌 `<div role="menu">` 또는 `<div role="menubar">` |
 | 키보드 이동 | 줄마다 `Tab`. 메뉴 전용 키가 없습니다. | 목록마다 `Tab` 한 번, 화살표 · `Home` · `End` · 글자 |
 | 비활성 줄 | `disabledContent` 색. 포커스 링을 그립니다. | `disabledContent` 색에 불투명도 50% 가 더해지고, 포커스 링이 없습니다. |
-| 비활성이면서 켜진 줄(`active` · `checked` · `selected`) | 채움 없이 `disabledContent` 색 | `primary` 채움이 남고, 그 위에 `disabledContent` 글자와 불투명도 50% |
 | `description` 이 있는 줄 | 표시 · 아이콘 · 글자를 위로 맞춥니다. | 표시 · 아이콘 · 단축키를 줄의 세로 가운데에 둡니다. |
 | `trailing` 의 색 | 선택 · 비활성 같은 줄의 글자색을 따르지 않습니다. | 색을 직접 정하지 않은 아이콘과 글자는 줄의 글자색을 따릅니다. |
 | 가로 메뉴의 폭 | 패널과 줄이 내용만큼 | 블록 부모 안에서는 패널이 부모 폭을 채우고, 줄들이 그 폭을 나눠 가질 수 있습니다. |

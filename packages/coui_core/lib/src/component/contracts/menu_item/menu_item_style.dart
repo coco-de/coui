@@ -39,8 +39,9 @@ import 'package:meta/meta.dart';
 /// Fills and the wash are the ones the row's `Button(variant: .menu)`
 /// predecessor carried, restated here so the row can stop composing a
 /// button: transparent at rest, `onSurface` washed over it on hover /
-/// focus / press through [stateLayer], `primary` / `onPrimary` when
-/// selected.
+/// focus / press through [stateLayer]. A selected row keeps the same
+/// transparent fill and the resting ink — the chosen value is shown by its
+/// mark, and the wash stacks over it like any other row.
 @immutable
 class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
   /// Creates a style. Every field is nullable — a partial override.
@@ -108,14 +109,15 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
   /// panel behind it is the surface.
   static const CoreColor defaultBackgroundColor = CoreColor.transparent;
 
-  /// Default for [selectedBackgroundColor].
-  static const CoreColor defaultSelectedBackgroundColor = CoreColor.token(
-    CoreColors.primary,
-  );
+  /// Default for [selectedBackgroundColor] — nothing. A chosen row is told
+  /// apart by its mark, not by a fill, so it reads like the rest of the panel
+  /// and the hover wash stays the only tint a row can show.
+  static const CoreColor defaultSelectedBackgroundColor = CoreColor.transparent;
 
-  /// Default for [selectedForegroundColor].
+  /// Default for [selectedForegroundColor] — the neutral resting ink, so a
+  /// chosen row's label and glyphs keep the colour of the rows around it.
   static const CoreColor defaultSelectedForegroundColor = CoreColor.token(
-    CoreColors.onPrimary,
+    CoreColors.onSurface,
   );
 
   /// Default for [disabledForegroundColor] — the `disabledContent` slot, the

@@ -95,7 +95,7 @@ source: menu/menu_item
 
 - `tone` 은 라벨 · `mark` · `leading` · 화살표의 색을 바꾸고, `critical` 은 hover · 포커스 · 눌림 바탕도 따로 정합니다. `description` 과 `shortcut` 은 두 톤 모두 `onSurfaceVariant` 입니다.
 - `neutral` 은 hover · 포커스 · 눌림에 바탕을 따로 채우지 않고 전경색을 8% · 8% · 12%(`stateLayer`)로 덮습니다. `critical` 은 이 덮기 대신 `errorContainer` 바탕을 씁니다. 에러 색을 투명한 행에 옅게 덮으면 알아보기 어렵기 때문입니다.
-- 선택한 행(`selected`)은 두 톤이 같은 `primary` 바탕과 `onPrimary` 글자를 씁니다.
+- 선택한 행(`selected`)은 두 톤이 같은 모양입니다. 바탕은 없고 글자는 `onSurface` 입니다. 고른 값은 `mark` 가 알리고, hover · 포커스 · 눌림에는 다른 행과 같은 덮기가 올라옵니다.
 - `critical` 은 색으로 위험을 알립니다. 색이 유일한 단서가 되지 않도록 묶음의 마지막, 구분선 뒤에 놓습니다([위험한 행의 자리](#위험한-행의-자리)). 색을 강제하는 모드에서는 두 톤의 색 차이가 사라질 수 있습니다.
 
 <a id="밀도-size-32-36-48"></a>
@@ -182,12 +182,6 @@ MenuItem(
 
 <Preview demo="menu-item/states" />
 
-<Note>
-
-선택한 채 비활성인 행은 두 플랫폼이 바탕을 다르게 그립니다. Jaspr Web 만 `primary` 바탕을 칠합니다([알려진 제약](#알려진-제약)).
-
-</Note>
-
 ### 색
 
 | 상태 | 바탕 | 라벨 · 아이콘 · 화살표 | 설명 · 단축키 |
@@ -195,9 +189,9 @@ MenuItem(
 | 기본 | 없음 | `onSurface` (`critical` 은 `error`) | `onSurfaceVariant` |
 | `neutral` 의 hover · 포커스 · 눌림 | 전경색을 8% · 8% · 12% 로 덮음 | 기본과 같음 | 기본과 같음 |
 | `critical` 의 hover · 포커스 · 눌림 | `errorContainer` | `error` | `onSurfaceVariant` |
-| 선택 | `primary`. hover · 포커스 · 눌림에는 `onPrimary` 를 8% · 8% · 12% 로 덮음 | `onPrimary` | `onPrimary` |
+| 선택 | 없음. hover · 포커스 · 눌림에는 `onSurface` 를 8% · 8% · 12% 로 덮음 | `onSurface` | `onSurface` |
 | 비활성 | 없음 | `disabledContent` | `disabledContent` |
-| 선택한 비활성 행 | Flutter 는 없음, Jaspr Web 은 `primary` | `disabledContent` | `disabledContent` |
+| 선택한 비활성 행 | 없음 | `disabledContent` | `disabledContent` |
 
 Jaspr Web 의 비활성 행은 여기에 더해 행 전체를 50% 불투명도로 그립니다.
 
@@ -505,13 +499,12 @@ WAI-ARIA 메뉴 패턴처럼 비활성 행도 키보드 순서에 남습니다. 
 | Jaspr Web | 비활성 행에 포커스를 두고 `Space` 를 누르면 페이지가 스크롤될 수 있습니다. |
 | Jaspr Web | `Menu` 의 켜진 체크 · 라디오 행에는 `aria-checked="true"` 와 함께 `aria-current="true"` 도 붙어, 보조 기술이 현재 항목이라고 덧붙여 읽을 수 있습니다. |
 | Jaspr Web | 비활성 행은 `disabledContent` 색에 더해 행 전체가 50% 불투명도로 그려집니다. Flutter 는 색만 바꿉니다. `menuItemStyle` 에 `clickableStyle: CoreClickableStyle(disabledOpacity: 1)` 을 주면 불투명도를 끌 수 있습니다. |
-| Jaspr Web | 선택한 비활성 행에도 `primary` 바탕을 칠해, `disabledContent` 글자가 그 위에 놓입니다. Flutter 는 바탕을 칠하지 않습니다. |
 | Jaspr Web | 설명이 있는 행의 `mark` · `leading` · 단축키 · `trailing` 이 위가 아니라 세로 가운데에 놓입니다. |
 | Jaspr Web | `menuItemStyle` 의 `padding` 은 `left` 값을 좌우에, `top` 값을 위아래에 씁니다. 마주 보는 두 변을 다르게 줘도 반영되지 않습니다. |
 | Jaspr Web | `eventHandlers` 에 준 `click` · `mousedown` · `mouseup` · `mouseenter` · `mouseleave` · `focusout` · `keydown` · `keyup` 핸들러는 불리지 않습니다. 같은 이벤트를 행이 직접 쓰면서 덮기 때문입니다. 누름은 `onPressed` 로 받습니다. |
 | Jaspr Web | 혼자 놓은 행도 `role="menuitem"` 입니다. 이 역할은 `menu` 안에서 쓰는 역할이라, 메뉴가 아닌 곳에 놓으면 `attributes: {'role': 'button'}` 처럼 바꿉니다. |
 | Jaspr Web | 키보드로 누를 때 눌림 색이 보이지 않습니다. 눌림 색 규칙이 CSS `:active` 만 보는데, `<div>` 에는 키보드 입력으로 `:active` 가 켜지지 않습니다. |
-| Flutter | `trailing` 은 선택 · 비활성 색을 따라가지 않습니다. 선택 행에서는 `primary` 바탕 위에 원래 색이 남습니다. |
+| Flutter | `trailing` 은 선택 · 비활성 색을 따라가지 않습니다. 선택 행에서도 원래 색이 그대로 남습니다. |
 | 공통 | `leadingIconStyle` · `markIconStyle` 은 `size` 만 반영하고 `color` 는 쓰지 않습니다. |
 | 공통 | `Enter` · `Space` 를 누르고 있으면 키가 반복될 때마다 `onPressed` 가 다시 불립니다. |
 | 공통 | 아이콘만 넣은 `label` 의 이름은 자동으로 만들지 않습니다. |
