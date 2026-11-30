@@ -15,6 +15,28 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Add `CoreStrokeWidth.hairlineAt` and `CoreSurfaceGeometryConstraint.hairline` / `atDevicePixelRatio`: the hairline step draws one pixel wide below a 2x screen on both platforms, as the Web's `--coui-stroke-width-0_5` already did (#6131).
 - Add the optional `NumberInput.errorText` contract so validation messages are distinct from normal descriptions.
 
+## [0.193.0](https://github.com/coco-de/coui/compare/coui_core-v0.192.1...coui_core-v0.193.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **components:** Existing paint getters on 12 components (Button, Alert, Banner, Badge, Chip, Progress, TextField, TextArea, Card, DescriptionCard, Fieldset, Stat) now select their variant, tone or chip color, so code that still compiles can render differently. Use backgroundColor or the linear progress fillColor method to keep the old paint. Affected getters and before/after examples: https://github.com/coco-de/coui/blob/main/docs/migration/semantic-option-chain.md
+
+### 기능
+
+* **components:** 의미 체인과 색상 토큰을 지원하고 Flutter 3.50.1로 검증 ([#58](https://github.com/coco-de/coui/issues/58)) ([79bf0df](https://github.com/coco-de/coui/commit/79bf0df9e856de5511b1f6d3fd4a27ba8e692cd8))
+* **fab:** size the action menu with the FAB ([#29](https://github.com/coco-de/coui/issues/29)) ([64a7f56](https://github.com/coco-de/coui/commit/64a7f563b9dc6ab0af49d8bcaf21d46788417dbb))
+
+
+### 버그 수정
+
+* **banner:** weak 강조의 아래 선을 없앤다 ([#93](https://github.com/coco-de/coui/issues/93)) ([5b3467e](https://github.com/coco-de/coui/commit/5b3467ef67855859d1e848d97bc3d57ec3441b14))
+
+
+### 문서
+
+* rewrite CoUI readmes around the design site ([#30](https://github.com/coco-de/coui/issues/30)) ([07ed754](https://github.com/coco-de/coui/commit/07ed7548318358cd4357605436e1f5815b1ed07b))
+
 ## [0.192.1](https://github.com/coco-de/coui/compare/coui_core-v0.192.0...coui_core-v0.192.1) (2026-11-26)
 
 
