@@ -609,6 +609,36 @@ function boxRoot(el) {
 }
 ''';
 
+// CSS border-radius percentages retain their percentage in getComputedStyle.
+// Their horizontal reference is the border box of the SAME paint element,
+// before transforms, rather than the separately measured layout root.
+const String _kRadiusReferenceJs = r'''
+  const radiusReference = (style, element) => {
+    // A computed width on a non-replaced inline does not size its border box.
+    // Retain only ordinary HTML boxes whose width is an applicable used value.
+    // Other display/namespace cases stay unsupported, rather than borrowing a
+    // layout rectangle or treating a specified width as an observation.
+    if (!style || !element || element.namespaceURI !== 'http://www.w3.org/1999/xhtml' ||
+        !['block','flow-root','inline-block','list-item','flex','inline-flex','grid','inline-grid']
+          .includes(style.display)) return null;
+    const px = value => {
+      if (typeof value !== 'string' ||
+          !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?px$/i.test(value)) return null;
+      const number = Number(value.slice(0, -2));
+      return Number.isFinite(number) && number >= 0 ? number : null;
+    };
+    let width = px(style.width);
+    if (width === null) return null;
+    if (style.boxSizing === 'content-box') {
+      const sides = [style.paddingLeft, style.paddingRight,
+        style.borderLeftWidth, style.borderRightWidth].map(px);
+      if (sides.some(value => value === null)) return null;
+      width += sides.reduce((sum, value) => sum + value, 0);
+    } else if (style.boxSizing !== 'border-box') return null;
+    return {kind:'paint-box-horizontal-border-box-v1', widthPx:width};
+  };
+''';
+
 const String _kComputedStyleJs =
     '''
 (sel, sourcePaintElement = null) => {
@@ -616,6 +646,7 @@ const String _kComputedStyleJs =
   $_kFindTextSourceJs
   $_kFindChromeJs
   $kBoxRootJs
+  $_kRadiusReferenceJs
   const el = boxRoot(document.querySelector(sel));
   if (!el) return null;
   const chrome = resolveChrome(el);
@@ -634,12 +665,9 @@ const String _kComputedStyleJs =
   const text = source.node
     ? getComputedStyle(source.node, source.pseudo)
     : null;
-  // Geometry comes from the rect, NOT from `box.width` / `box.height`.
-  // Chrome reports those as the CONTENT box whatever `box-sizing` says,
-  // so a padded component would read narrower here than the same
-  // component's `RenderBox.size` does on Flutter and every one of them
-  // would look divergent. `getBoundingClientRect()` is the border box —
-  // the same edge Flutter measures.
+  // Layout geometry retains the root's rendered border box. CSS width and
+  // height depend on box-sizing and can belong to a different paint element;
+  // they must not replace this geometry or borrow it as a radius reference.
   const rect = el.getBoundingClientRect();
   return JSON.stringify({
     fontFamily: text ? text.fontFamily : null,
@@ -665,6 +693,10 @@ const String _kComputedStyleJs =
     borderTopRightRadius: paintBox ? paintBox.borderTopRightRadius : '0px',
     borderBottomRightRadius: paintBox ? paintBox.borderBottomRightRadius : '0px',
     borderBottomLeftRadius: paintBox ? paintBox.borderBottomLeftRadius : '0px',
+    ...(paintBox && [paintBox.borderTopLeftRadius, paintBox.borderTopRightRadius,
+      paintBox.borderBottomRightRadius, paintBox.borderBottomLeftRadius]
+      .some(value => typeof value === 'string' && value.includes('%'))
+      ? {borderRadiusReference:radiusReference(paintBox, sourcePaintElement || chrome)} : {}),
     paddingTop: box ? box.paddingTop : '0px',
     paddingRight: box ? box.paddingRight : '0px',
     paddingBottom: box ? box.paddingBottom : '0px',

@@ -155,6 +155,8 @@ jobs:
           tool/parity/test/web/docs_anatomy_normal_source_test.dart
           tool/parity/test/web/docs_playground_client_protocol_test.dart
           tool/parity/test/web/box_padding_playground_units_probe_test.dart
+          tool/parity/test/normalize/css_value_parsers_test.dart
+          tool/parity/test/normalize/web_property_normalizer_test.dart
 
       - name: Test Jaspr button and MockupCode
         working-directory: packages/coui_web

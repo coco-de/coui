@@ -153,6 +153,97 @@ void main() {
       expect(snapshot.paddingPx, const FourSidePx(16, 12, 16, 12));
     });
 
+    group('percentage corner radius', () {
+      Map<String, Object?> percentageRaw() => _rawFixture()
+        ..['borderTopLeftRadius'] = '50%'
+        ..['borderTopRightRadius'] = '25%'
+        ..['borderBottomRightRadius'] = '0%'
+        ..['borderBottomLeftRadius'] = '100%'
+        ..['widthPx'] = 800.0
+        ..['heightPx'] = 450.0;
+
+      test('uses the observed paint-box width, not layout geometry', () {
+        final raw = percentageRaw()
+          ..['borderRadiusReference'] = {
+            'kind': 'paint-box-horizontal-border-box-v1',
+            'widthPx': 44.5,
+          };
+        final snapshot = normalizeWebSnapshot(raw, key: 'k', probeRole: 'root');
+        expect(
+          snapshot.borderRadiusPx,
+          const FourSidePx(22.25, 11.13, 0, 44.5),
+        );
+        expect(snapshot.widthPx, 800);
+        expect(snapshot.heightPx, 450);
+      });
+
+      test('old captures cannot substitute the root dimensions', () {
+        final raw = percentageRaw()..['widthPx'] = 44.5;
+        expect(
+          () => normalizeWebSnapshot(raw, key: 'k', probeRole: 'root'),
+          throwsFormatException,
+        );
+      });
+
+      test('large px radii retain their existing un-clamped meaning', () {
+        final raw = _rawFixture()
+          ..['borderTopLeftRadius'] = '9999px'
+          ..['borderRadiusReference'] = Object();
+        final snapshot = normalizeWebSnapshot(raw, key: 'k', probeRole: 'root');
+        expect(snapshot.borderRadiusPx, const FourSidePx(9999, 8, 8, 8));
+      });
+
+      test('missing, foreign and nonfinite references fail closed', () {
+        for (final reference in <Object?>[
+          null,
+          44,
+          {'kind': 'layout-root', 'widthPx': 44},
+          {'kind': 'paint-box-horizontal-border-box-v1', 'widthPx': '44'},
+          {'kind': 'paint-box-horizontal-border-box-v1', 'widthPx': -1},
+          {'kind': 'paint-box-horizontal-border-box-v1', 'widthPx': double.nan},
+          {
+            'kind': 'paint-box-horizontal-border-box-v1',
+            'widthPx': double.infinity,
+          },
+          {
+            'kind': 'paint-box-horizontal-border-box-v1',
+            'widthPx': 44,
+            'extra': true,
+          },
+        ]) {
+          final raw = percentageRaw()..['borderRadiusReference'] = reference;
+          expect(
+            () => normalizeWebSnapshot(raw, key: 'k', probeRole: 'root'),
+            throwsFormatException,
+            reason: '$reference',
+          );
+        }
+      });
+
+      test('known measured zero is retained', () {
+        final raw = percentageRaw()
+          ..['borderRadiusReference'] = {
+            'kind': 'paint-box-horizontal-border-box-v1',
+            'widthPx': 0,
+          };
+        final snapshot = normalizeWebSnapshot(raw, key: 'k', probeRole: 'root');
+        expect(snapshot.borderRadiusPx, const FourSidePx(0, 0, 0, 0));
+      });
+
+      test('the reference does not authorize other percentage fields', () {
+        final raw = percentageRaw()
+          ..['borderRadiusReference'] = {
+            'kind': 'paint-box-horizontal-border-box-v1',
+            'widthPx': 44,
+          }
+          ..['paddingLeft'] = '50%';
+        expect(
+          () => normalizeWebSnapshot(raw, key: 'k', probeRole: 'root'),
+          throwsFormatException,
+        );
+      });
+    });
+
     test('a declared box-shadow parses to a non-empty layer list', () {
       final snapshot = normalizeWebSnapshot(
         _rawFixture(boxShadow: 'rgba(0, 0, 0, 0.1) 0px 4px 6px 2px'),
