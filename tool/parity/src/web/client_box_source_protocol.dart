@@ -3,8 +3,10 @@ import 'dart:convert';
 import '../model/box_observation_source_spec.dart';
 import '../model/matrix_entry.dart';
 
-const kClientDocsPlaygroundSourceKind = 'canonical-client-docs-playground-stage-v1';
-const kClientDocsPlaygroundSourceEvent = 'coui-parity-current-docs-playground-source';
+const kClientDocsPlaygroundSourceKind =
+    'canonical-client-docs-playground-stage-v1';
+const kClientDocsPlaygroundSourceEvent =
+    'coui-parity-current-docs-playground-source';
 
 const kClientStageCallbackSourceKind = 'canonical-client-stage-callback-v1';
 const kClientStageCallbackSourceEvent =
@@ -30,7 +32,8 @@ Map<String, Object?>? clientBoxSourceDescriptor(
   });
   if (additiveBoxObservations && playgroundClaim) {
     if (!RegExp(r'^docs-v2-[0-9a-f]{32}$').hasMatch(entry.variant) ||
-        entry.probes.length != 1 || entry.probes.single.role != 'root' ||
+        entry.probes.length != 1 ||
+        entry.probes.single.role != 'root' ||
         entry.probes.single.boxObservationSource != playground) {
       throw StateError('CLIENT_PLAYGROUND_DESCRIPTOR_CHANGED');
     }

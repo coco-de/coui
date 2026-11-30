@@ -37,6 +37,10 @@ String get docsPlaygroundRequestBindingScript =>
       actualPayload.key!==descriptor.entryKey||JSON.stringify(canonical(actualPayload.currentClientBoxSource))!==
       JSON.stringify(canonical(descriptor)))return fail('RUNTIME_NAVIGATION_INPUT_CHANGED');
   }catch(_){return fail('UNOBSERVED_RUNTIME_INPUT');}
+  const operation={entryKey:actualPayload.key,component:actualPayload.component,variant:actualPayload.variant,
+    authority:navigation.authority,payloadAuthority:navigation.payloadAuthority,payload:actualPayload};
+  const authorityCheck=($documentationPlaygroundOperationAuthorityScript)(source,operation);
+  if(authorityCheck.error)return fail(authorityCheck.error);
   const one=selector=>{try{const nodes=Array.from(document.querySelectorAll(selector));return nodes.length===1?nodes[0]:null;}catch(_){return null;}};
   const selector=request.selector,layoutSelector=request.layoutSelector;
   if(typeof selector!=='string'||!selector||typeof layoutSelector!=='string'||!layoutSelector)
@@ -116,11 +120,6 @@ String get docsPlaygroundRequestBindingScript =>
       overlay.slice(2).every(t=>Object.hasOwn(t,'opaque'));
   };
   if(!grammar())return fail('PLAYGROUND_CLOSED_PUBLIC_FACTORY_REQUIRED');
-  const operation={entryKey:actualPayload.key,component:actualPayload.component,variant:actualPayload.variant,
-    authority:navigation.authority,payloadAuthority:navigation.payloadAuthority,payload:actualPayload,
-    entryRoot:capture,sceneHost:nodes.host,registryRoot:registry};
-  const old=($documentationPlaygroundBoxSourceResolverScript)(stage,source,operation);
-  if(old.error)return fail(old.error);
   const heldNodes=owned.slice(),opaqueNodes=[];
   const match=(collect)=>{
     if(new Set(owned).size!==roles.length||reply.registryRoot!==nodes.playground||registry!==nodes.playground||

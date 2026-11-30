@@ -2,18 +2,31 @@ import 'dart:convert';
 
 import '../model/box_observation_source_spec.dart';
 
+/// Pure original coordinator value authority. No DOM or renderer property is
+/// read here; both the historical and typed client paths use the same checks.
+String get documentationPlaygroundOperationAuthorityScript =>
+    '''
+(source, operation) => {
+  const fail = error => ({error});
+  if (!source || source.schemaVersion !== 1 || source.quantityId !== ${jsonEncode(BoxObservationSourceSpec.quantity)} || source.logicalUnitId !== 'documentation-playground-stage' || source.nativeAdapterId !== 'docs-playground-stage-frame-v1' || source.webAdapterId !== 'docs-playground-stage-frame-v1') return fail('BOX_SOURCE_ADAPTER_UNIT_MISMATCH');
+  if (!operation || !operation.authority || !operation.payloadAuthority || !operation.payload) return fail('MISSING_PLAYGROUND_OPERATION');
+  const {entryKey,component,variant,authority,payloadAuthority,payload} = operation;
+  if (!entryKey || !component || typeof variant !== 'string' || !/^docs-v2-[0-9a-f]{32}\$/.test(variant) || authority.tag !== 'Playground' || authority.component !== component || authority.reference !== variant || payload.key !== entryKey || payload.component !== component || payload.variant !== variant || !payload.scene || payload.scene.tag !== 'Playground') return fail('PLAYGROUND_OPERATION_VALUE_MISMATCH');
+  if (!authority.documentPath || !['documentSha256','sourceClosureSha256','manifestSha256','sceneValueSha256'].every(name=>typeof authority[name]==='string' && /^[0-9a-f]{64}\$/.test(authority[name]))) return fail('INVALID_SCENE_VALUE_AUTHORITY');
+  if (!['component','reference','tag','documentPath','documentSha256','sourceClosureSha256','manifestSha256','sceneValueSha256'].every(name=>payloadAuthority[name] === authority[name])) return fail('PLAYGROUND_PAYLOAD_AUTHORITY_CHANGED');
+  return {validated:true};
+}
+''';
+
 /// References only under the coordinator's prevalidated actual operation.
 /// Existing host attributes/payload are authority; classes alone are not.
 String get documentationPlaygroundBoxSourceResolverScript =>
     '''
 (layoutRoot, source, operation) => {
   const fail = error => ({error});
-  if (!source || source.schemaVersion !== 1 || source.quantityId !== ${jsonEncode(BoxObservationSourceSpec.quantity)} || source.logicalUnitId !== 'documentation-playground-stage' || source.nativeAdapterId !== 'docs-playground-stage-frame-v1' || source.webAdapterId !== 'docs-playground-stage-frame-v1') return fail('BOX_SOURCE_ADAPTER_UNIT_MISMATCH');
-  if (!operation || !operation.authority || !operation.payloadAuthority || !operation.payload) return fail('MISSING_PLAYGROUND_OPERATION');
+  const checked = ($documentationPlaygroundOperationAuthorityScript)(source,operation);
+  if (checked.error) return fail(checked.error);
   const {entryKey,component,variant,authority,payloadAuthority,payload,entryRoot,sceneHost,registryRoot} = operation;
-  if (!entryKey || !component || typeof variant !== 'string' || !/^docs-v2-[0-9a-f]{32}\$/.test(variant) || authority.tag !== 'Playground' || authority.component !== component || authority.reference !== variant || payload.key !== entryKey || payload.component !== component || payload.variant !== variant || !payload.scene || payload.scene.tag !== 'Playground') return fail('PLAYGROUND_OPERATION_VALUE_MISMATCH');
-  if (!authority.documentPath || !['documentSha256','sourceClosureSha256','manifestSha256','sceneValueSha256'].every(name=>typeof authority[name]==='string' && /^[0-9a-f]{64}\$/.test(authority[name]))) return fail('INVALID_SCENE_VALUE_AUTHORITY');
-  if (!['component','reference','tag','documentPath','documentSha256','sourceClosureSha256','manifestSha256','sceneValueSha256'].every(name=>payloadAuthority[name] === authority[name])) return fail('PLAYGROUND_PAYLOAD_AUTHORITY_CHANGED');
   if (!entryRoot || !sceneHost || !registryRoot || entryRoot.getAttribute('data-parity-key') !== entryKey || entryRoot.getAttribute('data-parity-client-key') !== entryKey || sceneHost.getAttribute('data-docs-scene') !== variant || !entryRoot.contains(sceneHost) || !sceneHost.contains(registryRoot) || !registryRoot.contains(layoutRoot)) return fail('PLAYGROUND_OPERATION_HOST_MISMATCH');
   const content = registryRoot.parentElement;
   if (registryRoot.tagName !== 'DIV' || !registryRoot.classList.contains('docs-playground') || !content || !content.classList.contains('content') || content.parentElement !== sceneHost) return fail('PLAYGROUND_REGISTRY_ROOT_CHANGED');

@@ -578,15 +578,17 @@ Future<WebCaptureResult> captureWebEntry({
         : null,
   );
 
-  final runtimePayload = clientCapture ? <String, Object?>{
-    'key': entry.key,
-    'component': entry.component,
-    'variant': entry.variant,
-    'currentClientBoxSource': ?currentClientBoxSource,
-    'width': availableWidthPx,
-    if (entry.variant.startsWith(docsScenePrefix))
-      'scene': resolveDocsScene(entry.component, entry.variant).toJson(),
-  } : null;
+  final runtimePayload = clientCapture
+      ? <String, Object?>{
+          'key': entry.key,
+          'component': entry.component,
+          'variant': entry.variant,
+          'currentClientBoxSource': ?currentClientBoxSource,
+          'width': availableWidthPx,
+          if (entry.variant.startsWith(docsScenePrefix))
+            'scene': resolveDocsScene(entry.component, entry.variant).toJson(),
+        }
+      : null;
   final navigationURL = harnessFile.absolute.uri.replace(
     fragment: runtimePayload == null ? null : jsonEncode(runtimePayload),
   );
@@ -594,11 +596,15 @@ Future<WebCaptureResult> captureWebEntry({
   if (currentClientBoxSource?['kind'] == kClientDocsPlaygroundSourceKind) {
     try {
       if (sourceManifest == null || runtimePayload == null) {
-        throw const FormatException('Actual runtime manifest/input unavailable');
+        throw const FormatException(
+          'Actual runtime manifest/input unavailable',
+        );
       }
       runtimeOperationReceipt = preparePlaygroundNavigationReceipt(
-        sourceRoot: findRepoRoot(), manifestFile: sourceManifest,
-        navigationURL: navigationURL, actualRuntimePayload: runtimePayload,
+        sourceRoot: findRepoRoot(),
+        manifestFile: sourceManifest,
+        navigationURL: navigationURL,
+        actualRuntimePayload: runtimePayload,
       );
     } on Object catch (error) {
       runtimeOperationReceipt = {'error': '$error'};

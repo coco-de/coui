@@ -71,11 +71,17 @@ class _ObservedCaptureStageState extends State<_ObservedCaptureStage> {
       final scene = built.scene;
       final content = built.content;
       final host = built.host;
-      if (scene == null || content == null || host == null || host.runtimeType != div) {
+      if (scene == null ||
+          content == null ||
+          host == null ||
+          host.runtimeType != div) {
         throw StateError('CLIENT_PLAYGROUND_NORMAL_DOCS_RETURN_REQUIRED');
       }
       observer.recordDocumentationBuild(
-        scene: scene, content: content, host: host as div, capture: capture,
+        scene: scene,
+        content: content,
+        host: host as div,
+        capture: capture,
       );
     }
     component.observer.recordBuild(capture.children.single, capture);
@@ -109,10 +115,16 @@ class _ObservedCaptureStageState extends State<_ObservedCaptureStage> {
 }
 
 typedef _NormalCaptureBuild = ({
-  div capture, DocsScene? scene, Component? content, Component? host,
+  div capture,
+  DocsScene? scene,
+  Component? content,
+  Component? host,
 });
 
-_NormalCaptureBuild _buildCaptureStage(Map<String, Object?> config, BuildContext context) {
+_NormalCaptureBuild _buildCaptureStage(
+  Map<String, Object?> config,
+  BuildContext context,
+) {
   final component = config['component']! as String;
   final variant = config['variant']! as String;
   final scene = config['scene'] == null
@@ -125,9 +137,12 @@ _NormalCaptureBuild _buildCaptureStage(Map<String, Object?> config, BuildContext
   // retains its actual return; the published docs/kit API is unchanged.
   final content = scene == null ? null : renderWebScene(scene);
   final host = scene == null ? null : docsSceneHost(scene, content!);
-  final registry = host ?? kWebPreviewRegistry[component]!(
-    context, variant == 'default' ? null : variant,
-  );
+  final registry =
+      host ??
+      kWebPreviewRegistry[component]!(
+        context,
+        variant == 'default' ? null : variant,
+      );
   final capture = div(
     [registry],
     attributes: {
