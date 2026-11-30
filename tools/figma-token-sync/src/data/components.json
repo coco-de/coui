@@ -416,7 +416,7 @@
         ]
       },
       "docs": {
-        "description": "아코디언/접기 컴포넌트",
+        "description": "제목을 누르면 본문이 펼쳐지는 섹션을 세로로 쌓은 목록입니다. 기본은 한 번에 하나만 열립니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/accordion",
         "order": 87,
@@ -1051,7 +1051,7 @@
         }
       },
       "examples": {
-        "withStyle": "Alert(\n  title: '확인이 필요해요',\n  description: '결제 수단을 다시 확인해 주세요.',\n  onDismiss: () => setState(() => _showFull = false),\n).withStyle(\n  const CoreAlertStyle(\n    backgroundColor: CoreColor.token(CoreColors.tertiaryContainer),\n    foregroundColor: CoreColor.token(\n      CoreColors.onTertiaryContainer,\n    ),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
+        "withStyle": "Alert(\n  title: '확인이 필요해요',\n  description: '결제 수단을 다시 확인해 주세요.',\n  onDismiss: () => setState(() => _showFull = false),\n).withStyle(\n  const CoreAlertStyle(\n    backgroundColor: .tertiaryContainer,\n    foregroundColor: .onTertiaryContainer,\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
         "tokenChain": "Alert(…).radius0"
       }
     },
@@ -1649,7 +1649,7 @@
         ]
       },
       "docs": {
-        "description": "leading · 중앙(제목 또는 커스텀 child) · trailing 세 클러스터로 구성되는 통합 애플리케이션 바 컴포넌트",
+        "description": "화면 위(또는 아래)에 두는 막대입니다. 앞쪽 동작, 제목 또는 직접 만든 가운데 내용, 끝쪽 동작을 놓습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/app-bar",
         "order": 124,
@@ -1710,7 +1710,7 @@
         ]
       },
       "docs": {
-        "description": "child 를 고정 width:height 비율 박스로 제약하는 컨테이너",
+        "description": "콘텐츠를 가로세로 비율이 정해진 상자에 담습니다. 부모가 폭을 정하면 높이는 비율에서 나옵니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/aspect-ratio-box",
         "order": 66,
@@ -2003,7 +2003,7 @@
         "slots": []
       },
       "docs": {
-        "description": "입력 중 추천 목록을 보여주는 자동 완성 입력 컴포넌트",
+        "description": "입력하는 동안 맞는 추천을 목록으로 보여 주고, 고른 추천을 입력에 적용하는 텍스트 입력입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/autocomplete",
         "order": 18,
@@ -2733,7 +2733,7 @@
         ]
       },
       "docs": {
-        "description": "사용자 아바타 컴포넌트",
+        "description": "사람 · 조직 · 앱을 사진이나 이니셜로 알아보게 하는 컴포넌트입니다. 크기 여섯 단계와 원 · 둥근 타일 두 모양이 있고, 링 · 상태 점 · 겹쳐 놓는 그룹을 더할 수 있습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/avatar",
         "order": 45,
@@ -3787,7 +3787,7 @@
         }
       },
       "examples": {
-        "withStyle": "Badge(\n  child: const Text('직접 지정'),\n).withStyle(\n  const CoreBadgeStyle(\n    backgroundColor: CoreColor.token(CoreColors.tertiaryContainer),\n    foregroundColor: CoreColor.token(CoreColors.onTertiaryContainer),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),\n  ),\n)",
+        "withStyle": "Badge(\n  child: const Text('직접 지정'),\n).withStyle(\n  const CoreBadgeStyle(\n    backgroundColor: .tertiaryContainer,\n    foregroundColor: .onTertiaryContainer,\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),\n  ),\n)",
         "tokenChain": "Badge(…).radius0"
       }
     },
@@ -4422,14 +4422,6 @@
               "opacity": 1.0,
               "fallbacks": []
             },
-            "borderColor": {
-              "ref": "Semantic/color/outline",
-              "argb": 4285756534,
-              "opacity": 1.0,
-              "fallbacks": [
-                "onSurface"
-              ]
-            },
             "iconColor": {
               "ref": "Semantic/color/on-surface",
               "argb": 4280229921,
@@ -4539,14 +4531,6 @@
               "argb": 4293523199,
               "opacity": 1.0,
               "fallbacks": []
-            },
-            "borderColor": {
-              "ref": "Semantic/color/outline",
-              "argb": 4285756534,
-              "opacity": 1.0,
-              "fallbacks": [
-                "onSurface"
-              ]
             },
             "iconColor": {
               "ref": "Semantic/color/on-info-container",
@@ -4658,14 +4642,6 @@
               "opacity": 1.0,
               "fallbacks": []
             },
-            "borderColor": {
-              "ref": "Semantic/color/outline",
-              "argb": 4285756534,
-              "opacity": 1.0,
-              "fallbacks": [
-                "onSurface"
-              ]
-            },
             "iconColor": {
               "ref": "Semantic/color/on-success-container",
               "argb": 4278218285,
@@ -4776,14 +4752,6 @@
               "opacity": 1.0,
               "fallbacks": []
             },
-            "borderColor": {
-              "ref": "Semantic/color/outline",
-              "argb": 4285756534,
-              "opacity": 1.0,
-              "fallbacks": [
-                "onSurface"
-              ]
-            },
             "iconColor": {
               "ref": "Semantic/color/on-warning-container",
               "argb": 4287189248,
@@ -4893,14 +4861,6 @@
               "argb": 4294963694,
               "opacity": 1.0,
               "fallbacks": []
-            },
-            "borderColor": {
-              "ref": "Semantic/color/outline",
-              "argb": 4285756534,
-              "opacity": 1.0,
-              "fallbacks": [
-                "onSurface"
-              ]
             },
             "iconColor": {
               "ref": "Semantic/color/on-error-container",
@@ -5026,7 +4986,8 @@
         }
       },
       "absent": {
-        "foregroundColor": "color"
+        "foregroundColor": "color",
+        "borderColor": "color"
       },
       "deprecated": [],
       "hostDerived": [],
@@ -5084,7 +5045,7 @@
         ]
       },
       "docs": {
-        "description": "페이지 상단에 표시되는 알림 배너 컴포넌트",
+        "description": "점검 공지나 만료 안내처럼 페이지 전체에 해당하는 소식을 폭을 꽉 채운 띠로 보여 줍니다. 다섯 가지 종류에 두 가지 강조 세기를 조합합니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/banner",
         "order": 50,
@@ -5095,7 +5056,7 @@
         }
       },
       "examples": {
-        "withStyle": "Banner.info(\n  message: const Text('일반 안내예요.'),\n  onDismiss: () => setState(() => _showFull = false),\n).withStyle(\n  const CoreBannerStyle(\n    backgroundColor: CoreColor.token(CoreColors.tertiaryContainer),\n    foregroundColor: CoreColor.token(\n      CoreColors.onTertiaryContainer,\n    ),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
+        "withStyle": "Banner.info(\n  message: const Text('일반 안내예요.'),\n  onDismiss: () => setState(() => _showFull = false),\n).withStyle(\n  const CoreBannerStyle(\n    backgroundColor: .tertiaryContainer,\n    foregroundColor: .onTertiaryContainer,\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
         "tokenChain": "Banner(…).radius0"
       }
     },
@@ -5371,7 +5332,7 @@
         ]
       },
       "docs": {
-        "description": "다섯 개의 슬롯(leading, title, subtitle, content, trailing)을 가진 공통 슬롯 기반 레이아웃 컴포넌트",
+        "description": "앞 아이콘, 제목, 부제, 본문, 끝 영역을 정해진 자리에 놓는 한 줄짜리 레이아웃입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/basic",
         "order": 108,
@@ -5559,7 +5520,7 @@
         ]
       },
       "docs": {
-        "description": "하단 행동 바 — 화면 아래에 붙는 주 행동과 보조 행동, 그 위의 짧은 안내",
+        "description": "화면 아래에 두는 행동 영역입니다. 흐름을 끝내는 버튼 하나 또는 둘과 그 위의 짧은 안내를 놓습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/bottom-action-bar",
         "order": 123,
@@ -6118,7 +6079,7 @@
         ]
       },
       "docs": {
-        "description": "모바일 화면 아래에서 올라오는 패널 — 손잡이 · 제목 · 내용 · 하단 바를 한 면에 담습니다",
+        "description": "화면 아래에 놓는 패널입니다. 손잡이, 제목, 내용, 하단 바를 한 면에 담습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/bottom-sheet",
         "order": 28,
@@ -6415,7 +6376,7 @@
         "slots": []
       },
       "docs": {
-        "description": "현재 글로벌 viewport의 breakpoint/tier를 조회하는 non-widget 접근자",
+        "description": "지금 화면 폭이 어느 구간인지 알려 주는 접근자입니다. 화면에 그리는 것은 없습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/breakpoint",
         "order": 116,
@@ -7682,7 +7643,7 @@
         }
       },
       "examples": {
-        "withStyle": "Button(\n  variant: CoreButtonVariant.primary,\n  onPressed: () {},\n  child: Text('직접 지정').lineLimit(1).ellipsis,\n).withStyle(\n  const CoreButtonStyle(\n    backgroundColor: CoreColor.token(CoreColors.tertiary),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
+        "withStyle": "Button(\n  variant: CoreButtonVariant.primary,\n  onPressed: () {},\n  child: Text('직접 지정').lineLimit(1).ellipsis,\n).withStyle(\n  const CoreButtonStyle(\n    backgroundColor: .tertiary,\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
         "tokenChain": "Button(…).radius0"
       }
     },
@@ -8325,7 +8286,7 @@
         "slots": []
       },
       "docs": {
-        "description": "캘린더 컴포넌트",
+        "description": "달력을 화면에 펼쳐 놓고 날짜를 보고 고릅니다. 하루 · 여러 날 · 기간 선택, 월 · 연도 이동, 날짜 아래의 마커를 지원합니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/calendar",
         "order": 49,
@@ -9079,7 +9040,7 @@
         ]
       },
       "docs": {
-        "description": "이미지 썸네일과 제목/부제 슬롯을 묶는 클릭 가능한 카드",
+        "description": "이미지 하나와 제목 · 부제 · 앞뒤 슬롯을 한 상자에 담는 카드입니다. onPressed 를 주면 카드 전체가 버튼 하나가 됩니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/card-image",
         "order": 91,
@@ -9489,7 +9450,7 @@
         ]
       },
       "docs": {
-        "description": "슬롯 기반 레이아웃을 제공하는 카드 컨테이너 컴포넌트",
+        "description": "관련 있는 정보를 하나의 면으로 묶는 컨테이너입니다. media · header · body · footer · overlay 슬롯이 있고, 전체를 누를 수 있게도 만듭니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/card",
         "order": 90,
@@ -9500,7 +9461,7 @@
         }
       },
       "examples": {
-        "withStyle": "Card(\n  header: const Text('프로젝트 요약'),\n  body: const Text('이번 주 진행 상황을 확인해 보세요.'),\n  footer: Button(\n    variant: CoreButtonVariant.primary,\n    onPressed: () {},\n    child: const Text('자세히 보기'),\n  ),\n).withStyle(\n  const CoreCardStyle(\n    padding: CoreEdgeInsets.all(CoreSpace.space24),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    borderWidth: CoreStrokeWidth.stroke2,\n    backgroundColor: CoreColor.token(\n      CoreColors.surfaceContainerHighest,\n    ),\n    borderColor: CoreColor.token(CoreColors.tertiary),\n  ),\n)",
+        "withStyle": "Card(\n  header: const Text('프로젝트 요약'),\n  body: const Text('이번 주 진행 상황을 확인해 보세요.'),\n  footer: Button(\n    variant: CoreButtonVariant.primary,\n    onPressed: () {},\n    child: const Text('자세히 보기'),\n  ),\n).withStyle(\n  const CoreCardStyle(\n    padding: CoreEdgeInsets.all(CoreSpace.space24),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    borderWidth: CoreStrokeWidth.stroke2,\n    backgroundColor: .surfaceContainerHighest,\n    borderColor: .tertiary,\n  ),\n)",
         "tokenChain": "Card(…).radius0"
       }
     },
@@ -9801,7 +9762,7 @@
         ]
       },
       "docs": {
-        "description": "캐러셀의 배너 슬라이드 — 썸네일 옆에 제목과 보조 문구가 붙는 가로 띠",
+        "description": "썸네일 옆에 제목과 보조 문구를 놓는 가로 홍보 띠입니다. Carousel 의 banner variant 에 넣으면 여러 장을 돌려 보여 줄 수 있습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/carousel-banner",
         "order": 52,
@@ -10323,7 +10284,7 @@
         ]
       },
       "docs": {
-        "description": "슬라이드 형태로 콘텐츠를 순환하며 보여주는 컴포넌트",
+        "description": "여러 장의 콘텐츠를 같은 자리에서 넘겨 보여 줍니다. 끌기, 이전 · 다음 버튼, 점 인디케이터, 자동 재생으로 넘깁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/carousel",
         "order": 51,
@@ -10559,7 +10520,7 @@
         ]
       },
       "docs": {
-        "description": "카테고리별 몫을 가로 막대 또는 도넛과 범례로 보여 주는 분포 컴포넌트",
+        "description": "합계가 카테고리별로 어떻게 나뉘는지 가로 막대나 도넛과 범례로 보여 주는 분포 컴포넌트입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/category-breakdown",
         "order": 77,
@@ -10988,7 +10949,7 @@
         ]
       },
       "docs": {
-        "description": "통일된 채팅 메시지 행 / 말풍선 / 그룹 컴포넌트.",
+        "description": "보낸 쪽과 받은 쪽에 따라 말풍선의 색과 꼬리가 정해지는 채팅 메시지 행 · 말풍선 · 메시지 묶음입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/chat",
         "order": 53,
@@ -11808,7 +11769,7 @@
         ]
       },
       "docs": {
-        "description": "선택 가능한 칩 그룹 컴포넌트",
+        "description": "칩 여러 개를 늘어놓고 그중 하나 또는 여러 개를 고르게 하는 묶음입니다. 줄바꿈 · 가로 스크롤 배치와 선택 개수 제한을 고를 수 있고, 칩의 모양은 직접 정합니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/chip-group",
         "order": 55,
@@ -12825,7 +12786,7 @@
         "slots": []
       },
       "docs": {
-        "description": "칩(태그) 형태로 여러 항목을 입력하고 관리하는 컴포넌트",
+        "description": "칩(태그) 형태로 여러 항목을 입력하고 관리하는 컴포넌트입니다. Enter 로 확정한 글을 부모가 칩 목록에 더하고, 칩마다 지우기 버튼이 붙습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/chip-input",
         "order": 33,
@@ -14304,7 +14265,7 @@
         ]
       },
       "docs": {
-        "description": "태그, 필터, 선택 상태를 표시하는 칩 컴포넌트",
+        "description": "태그 · 필터 · 선택 상태를 보여 주는 칩입니다. 눌러서 선택을 바꾸고, 지우기 버튼으로 항목을 없앨 수 있습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/chip",
         "order": 54,
@@ -14315,7 +14276,7 @@
         }
       },
       "examples": {
-        "withStyle": "Chip(\n  label: '직접 지정',\n  selected: _fullSelected,\n  onTap: () => setState(() => _fullSelected = !_fullSelected),\n).withStyle(\n  const CoreChipStyle(\n    backgroundColor: CoreColor.token(CoreColors.tertiaryContainer),\n    foregroundColor: CoreColor.token(CoreColors.onTertiaryContainer),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space12,\n      vertical: CoreSpace.space4,\n    ),\n  ),\n)",
+        "withStyle": "Chip(\n  label: '직접 지정',\n  selected: _fullSelected,\n  onTap: () => setState(() => _fullSelected = !_fullSelected),\n).withStyle(\n  const CoreChipStyle(\n    backgroundColor: .tertiaryContainer,\n    foregroundColor: .onTertiaryContainer,\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space12,\n      vertical: CoreSpace.space4,\n    ),\n  ),\n)",
         "tokenChain": "Chip(…).radius0"
       }
     },
@@ -14664,7 +14625,7 @@
         "slots": []
       },
       "docs": {
-        "description": "라인 단위로 코드 변경 사항(추가/삭제/유지)을 표시하는 viewer 컴포넌트",
+        "description": "추가 · 삭제 · 유지한 코드 줄을 색과 + · - 표시로 보여 주는 읽기 전용 뷰어입니다. 줄의 종류와 번호는 직접 정해 넘깁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/code-diff",
         "order": 56,
@@ -15070,7 +15031,7 @@
         ]
       },
       "docs": {
-        "description": "코드를 구문 강조와 함께 표시하는 코드 블록 컴포넌트",
+        "description": "코드를 구문 강조와 함께 보여 주고 클립보드에 복사할 수 있는 코드 블록입니다. 줄 번호와 줄 톤 띠를 켤 수 있습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/code-snippet",
         "order": 58,
@@ -15311,7 +15272,7 @@
         ]
       },
       "docs": {
-        "description": "클릭으로 내용을 접거나 펼칠 수 있는 토글 가능한 영역 컴포넌트",
+        "description": "머리 줄을 누르면 본문 하나가 펼쳐지고 접히는 영역입니다. 열림을 컴포넌트에 맡기거나 코드에서 정합니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/collapsible",
         "order": 88,
@@ -20204,7 +20165,7 @@
         "slots": []
       },
       "docs": {
-        "description": "숫자 값을 표시하는 카운트다운 디스플레이 컴포넌트",
+        "description": "정수 하나를 큰 숫자로 보여 주는 표시 전용 컴포넌트입니다. 범위를 벗어난 값은 범위의 끝 값으로 보이고, 시간을 세는 일은 앱이 맡습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/countdown",
         "order": 71,
@@ -21973,7 +21934,7 @@
         "slots": []
       },
       "docs": {
-        "description": "용어와 설명을 한 쌍으로 묶어 읽는 순서까지 문서에 남기는 정의 목록 컴포넌트",
+        "description": "용어와 설명을 한 쌍씩 묶어 보여 주는 정의 목록입니다. 위아래 · 두 열 · 한 줄 흐름 가운데 하나로 놓습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/definition-list",
         "order": 156,
@@ -22928,7 +22889,7 @@
         ]
       },
       "docs": {
-        "description": "라벨/값 쌍을 정리해 보여주는 메타데이터 요약 카드",
+        "description": "라벨과 값을 짝지어 카드 하나에 정리해 보여 줍니다. 주문 상세 · 프로필 · 관리 기록처럼 사실을 한곳에 모아 읽을 때 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/description-card",
         "order": 72,
@@ -22939,7 +22900,7 @@
         }
       },
       "examples": {
-        "withStyle": "const DescriptionCard(\n  title: '주문 상세',\n  rows: [\n    DescriptionRow(label: '주문번호', value: 'ORD-2025-00391'),\n    DescriptionRow(label: '상품', value: 'AirPods Pro 2'),\n    DescriptionRow(\n      label: '합계',\n      value: '369,000원',\n      isEmphasized: true,\n    ),\n  ],\n).withStyle(\n  const CoreDescriptionCardStyle(\n    backgroundColor: CoreColor.token(CoreColors.tertiary),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    rowSpacing: CoreSpace.space12,\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
+        "withStyle": "const DescriptionCard(\n  title: '주문 상세',\n  rows: [\n    DescriptionRow(label: '주문번호', value: 'ORD-2025-00391'),\n    DescriptionRow(label: '상품', value: 'AirPods Pro 2'),\n    DescriptionRow(\n      label: '합계',\n      value: '369,000원',\n      isEmphasized: true,\n    ),\n  ],\n).withStyle(\n  const CoreDescriptionCardStyle(\n    backgroundColor: .tertiary,\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    rowSpacing: CoreSpace.space12,\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
         "tokenChain": "DescriptionCard(…).radius0"
       }
     },
@@ -23719,7 +23680,7 @@
         ]
       },
       "docs": {
-        "description": "두 컨텐츠를 좌/우로 비교하는 split-view 컴포넌트 (이미지 / 텍스트 / 임의 위젯)",
+        "description": "두 콘텐츠를 한 프레임에 겹쳐 놓고, 분할선을 좌우로 옮기며 비교합니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/diff",
         "order": 57,
@@ -23927,7 +23888,7 @@
         "slots": []
       },
       "docs": {
-        "description": "근거를 지금 열 수 있는지, 열 수 없다면 어떤 조건인지를 표시하는 정적 배지 컴포넌트",
+        "description": "근거 자료를 지금 열 수 있는지, 열 수 없다면 어떤 조건인지를 글 · 외곽선 · 마커 점으로 알리는 표시 전용 배지입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/disclosure-badge",
         "order": 86,
@@ -24173,7 +24134,7 @@
         ]
       },
       "docs": {
-        "description": "브라우저의 <details> 를 그대로 쓰는, 자바스크립트 없이 열리는 접기/펼치기 영역",
+        "description": "제목을 누르면 본문이 열리고 닫히는 영역입니다. 웹에서는 브라우저의 <details>로 그려, 스크립트 없이도 열립니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/disclosure",
         "order": 89,
@@ -24310,7 +24271,7 @@
         ]
       },
       "docs": {
-        "description": "콘텐츠 영역을 구분하는 통일 구분선 컴포넌트",
+        "description": "내용 묶음 사이를 가르는 선입니다. 가로 · 세로 방향이 있고, 선 사이에 \"또는\" 같은 라벨을 둘 수 있습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/divider",
         "order": 59,
@@ -25156,7 +25117,7 @@
         "slots": []
       },
       "docs": {
-        "description": "화면 하단에 고정되는 독 스타일 내비게이션 바",
+        "description": "화면 아래의 내비게이션에 쓰는 아이콘과 라벨의 막대입니다. 선택한 항목 뒤에 표시를 두고, 다섯 가지 크기가 있습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/dock",
         "order": 125,
@@ -25386,7 +25347,7 @@
         "slots": []
       },
       "docs": {
-        "description": "페이지나 슬라이드 위치를 점으로 표시하는 인디케이터 컴포넌트",
+        "description": "캐러셀이나 온보딩에서 전체 가운데 지금 몇 번째인지를 점으로 보여 줍니다. 누를 수 있게 만들면 점이나 화살표 키로 위치를 옮깁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/dot-indicator",
         "order": 60,
@@ -25636,7 +25597,7 @@
         ]
       },
       "docs": {
-        "description": "화면 위에 떠 있는, 드래그로 옮기고 가장자리에 도킹되는 플로팅 패널 (Apple PencilKit 팔레트 스타일)",
+        "description": "본문 위에 끌어서 옮기는 핸들을 띄우고, 누르면 패널을 펼치는 컴포넌트입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/draggable-panel",
         "order": 106,
@@ -27131,7 +27092,7 @@
         ]
       },
       "docs": {
-        "description": "데이터가 없는 빈 상태를 안내하는 컴포넌트",
+        "description": "보여 줄 데이터가 없는 자리에 그 이유와 다음 행동을 알려 주는 컴포넌트입니다. 자리에 맞는 밀도(variant)와 비어 있는 이유(tone)를 따로 고릅니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/empty-state",
         "order": 61,
@@ -29478,7 +29439,7 @@
         ]
       },
       "docs": {
-        "description": "스크롤 영역 가장자리에 페이드 효과를 적용하는 wrapper 컴포넌트",
+        "description": "내용을 한 방향으로 스크롤하게 담고, 가려진 내용이 있는 쪽 가장자리를 투명하게 흐립니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/fade-scroll",
         "order": 99,
@@ -29990,7 +29951,7 @@
         }
       },
       "examples": {
-        "withStyle": "Fieldset(\n  legend: const Text('계정'),\n  children: [\n    TextField(\n      autofillHints: const [AutofillHints.name],\n      placeholder: const Text('이름'),\n    ),\n    TextField(\n      autofillHints: const [AutofillHints.email],\n      placeholder: const Text('이메일'),\n    ),\n  ],\n).withStyle(\n  const CoreFieldsetStyle(\n    backgroundColor: CoreColor.token(CoreColors.tertiary),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    fieldSpacing: CoreSpace.space12,\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
+        "withStyle": "Fieldset(\n  legend: const Text('계정'),\n  children: [\n    TextField(\n      autofillHints: const [AutofillHints.name],\n      placeholder: const Text('이름'),\n    ),\n    TextField(\n      autofillHints: const [AutofillHints.email],\n      placeholder: const Text('이메일'),\n    ),\n  ],\n).withStyle(\n  const CoreFieldsetStyle(\n    backgroundColor: .tertiary,\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    fieldSpacing: CoreSpace.space12,\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
         "tokenChain": "Fieldset(…).radius0"
       }
     },
@@ -30578,7 +30539,7 @@
         ]
       },
       "docs": {
-        "description": "파일 입력 컴포넌트",
+        "description": "파일을 끌어다 놓거나 골라서 받는 점선 테두리의 드롭 영역입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/file-input",
         "order": 38,
@@ -31629,7 +31590,7 @@
         ]
       },
       "docs": {
-        "description": "focused 일 때 child 둘레에 포커스 링을 그리는 순수 시각 래퍼 (인프라)",
+        "description": "focused 일 때 child 둘레에 포커스 링을 그리는 시각 전용 래퍼",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/focus-outline",
         "order": 158,
@@ -32273,7 +32234,7 @@
         "slots": []
       },
       "docs": {
-        "description": "라벨·에러·설명을 가진 폼 필드 래퍼 — Form 의 children 으로 직접 배치하는 통일 컴포넌트",
+        "description": "라벨 · 도움말 · 오류 · 글자 수를 입력 하나와 묶고, 그 입력을 폼 검증에 연결하는 폼 필드",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/form-field",
         "order": 41,
@@ -33196,7 +33157,7 @@
         ]
       },
       "docs": {
-        "description": "정적 구분자와 편집 필드가 섞인 마스크 입력 컴포넌트",
+        "description": "전화번호 · 카드 번호 · 날짜처럼 형식이 정해진 값을 받는 입력창입니다. 구분자는 치는 동안 저절로 끼워집니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/formatted-input",
         "order": 29,
@@ -33427,7 +33388,7 @@
         ]
       },
       "docs": {
-        "description": "Figma Frame 1:1 매핑 — Auto Layout · Sizing · Fill · Stroke · Effects 를 한 컴포넌트에서 표현하는 통합 레이아웃 프리미티브",
+        "description": "배치, 크기, 면, 테두리, 효과를 속성으로 정하는 범용 컨테이너입니다. Figma의 Frame에 대응합니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/frame",
         "order": 109,
@@ -33689,7 +33650,7 @@
         ]
       },
       "docs": {
-        "description": "자식을 fade + collapse 애니메이션으로 토글하는 래퍼",
+        "description": "hidden 값 하나로 자식을 흐리게 지우면서 한 축으로 접거나, 다시 펼치는 감싸는 컴포넌트입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/hidden",
         "order": 110,
@@ -33965,7 +33926,7 @@
         "slots": []
       },
       "docs": {
-        "description": "호버 시 이미지를 순서대로 전환하며 보여주는 갤러리 컴포넌트",
+        "description": "한 자리에 여러 항목을 두고, 포인터가 놓인 가로 위치나 누른 위치에 맞는 항목 하나를 보여 줍니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/hover-gallery",
         "order": 74,
@@ -34155,7 +34116,7 @@
         "slots": []
       },
       "docs": {
-        "description": "CoUI 디자인 시스템의 아이콘 컴포넌트",
+        "description": "Iconify 아이콘을 이름 하나로 가리켜 Flutter와 Web에서 같은 코드로 그립니다. 크기와 색은 직접 정하거나 놓인 자리의 값을 따릅니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/icon",
         "order": 151,
@@ -34352,7 +34313,7 @@
         ]
       },
       "docs": {
-        "description": "다른 요소의 모서리/가장자리에 배지/아이템을 띄우는 wrapper 컴포넌트",
+        "description": "다른 요소의 모서리나 가장자리에 배지 · 상태 점 같은 작은 항목 하나를 겹쳐 놓습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/indicator",
         "order": 62,
@@ -35005,7 +34966,7 @@
         "slots": []
       },
       "docs": {
-        "description": "OTP 인증 코드를 입력하는 분리된 입력 필드 컴포넌트",
+        "description": "인증 코드처럼 자리 수가 정해진 숫자를 칸마다 한 자리씩 입력받는 컴포넌트입니다. SMS 인증 코드 자동 완성을 지원합니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/input-otp",
         "order": 19,
@@ -35969,7 +35930,7 @@
         ]
       },
       "docs": {
-        "description": "여러 요소를 구분자 없이 시각적으로 결합하는 레이아웃 컴포넌트",
+        "description": "버튼이나 입력처럼 이웃한 컨트롤을 붙여, 바깥 모서리만 둥근 한 묶음으로 보이게 하는 레이아웃입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/join",
         "order": 107,
@@ -36108,7 +36069,7 @@
         ]
       },
       "docs": {
-        "description": "키보드 키 한 개 또는 키 조합을 키캡으로 보여 주는 컴포넌트",
+        "description": "키보드 키 한 개나 키 조합을 키캡으로 보여 줍니다. 단축키를 안내할 때 쓰며, 단축키를 등록하거나 실행하지는 않습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/kbd",
         "order": 63,
@@ -36216,7 +36177,7 @@
         ]
       },
       "docs": {
-        "description": "폼 필드용 정적 텍스트 라벨 컴포넌트",
+        "description": "글자에 앞 아이콘과 필수 표시를 붙여 보이는 정적 라벨입니다. 놓는 것만으로는 입력과 연결되지 않습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/label",
         "order": 64,
@@ -36459,7 +36420,7 @@
         ]
       },
       "docs": {
-        "description": "내부 또는 외부 URL로 이동하는 링크 텍스트 컴포넌트. 문장 안에 놓이는 링크는 Underline=true를 쓴다(색만으로는 주변 글자와 구분되지 않는다). Underline=false는 단독으로 놓이는 링크(목록 · 푸터 · 카드 하단)에 쓰고, hover · pressed · focus 때 밑줄이 나타난다. muted는 보조 위치(푸터 등)의 링크다.",
+        "description": "다른 화면이나 URL 로 이동하는 글자 링크입니다. 문장 안에는 늘 밑줄이 있는 Link.inlineSpan 을, 목록 · 푸터처럼 홀로 놓이는 자리에는 Link 를 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/link",
         "order": 155,
@@ -36595,7 +36556,7 @@
         ]
       },
       "docs": {
-        "description": "행 기반 리스트 컨테이너 (ListRow + ListCol)",
+        "description": "행을 세로로 쌓고, 행 안의 열 가운데 하나가 남는 폭을 차지하는 목록 레이아웃입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/listing",
         "order": 111,
@@ -36975,7 +36936,7 @@
         "slots": []
       },
       "docs": {
-        "description": "작업 진행 중을 표시하는 로딩 인디케이터 컴포넌트",
+        "description": "작업이 진행 중임을 알리는 움직이는 표시입니다. 모양(variant), 색(tone), 크기를 따로 고릅니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/loading",
         "order": 73,
@@ -37070,7 +37031,7 @@
         ]
       },
       "docs": {
-        "description": "자식을 지정된 모양으로 클리핑하는 마스크 컴포넌트",
+        "description": "자식을 원, 둥근 사각형, 하트, 별 같은 15가지 모양으로 잘라 보여 주는 컴포넌트입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/mask",
         "order": 114,
@@ -39863,7 +39824,7 @@
         "slots": []
       },
       "docs": {
-        "description": "주소창과 창 컨트롤이 있는 브라우저·앱 창 프레임 목업",
+        "description": "주소창과 창 컨트롤이 있는 브라우저 창 틀에 화면을 담아 보여 줍니다. 주소창을 빼면 데스크톱 앱 창이 됩니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/mockup-browser",
         "order": 80,
@@ -40015,7 +39976,7 @@
         "slots": []
       },
       "docs": {
-        "description": "코드 에디터 스타일 프레임으로 스니펫을 보여주는 목업",
+        "description": "코드 편집기 모양의 틀에 짧은 코드와 터미널 출력을 줄 단위로 보여 주는 목업입니다. 줄마다 접두(줄 번호 · 기호)와 뜻(tone)을 정합니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/mockup-code",
         "order": 81,
@@ -41419,7 +41380,7 @@
         "slots": []
       },
       "docs": {
-        "description": "폰·태블릿 디바이스 베젤 프레임 목업",
+        "description": "앱 화면을 폰 · 태블릿 기기 틀이나 장식 없는 미리보기 틀 안에 담아 보여 주는 목업입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/mockup-device",
         "order": 82,
@@ -42961,7 +42922,7 @@
         "slots": []
       },
       "docs": {
-        "description": "브라우저, 폰·태블릿, 코드 에디터 등 디바이스 프레임을 시뮬레이션하는 목업 컴포넌트",
+        "description": "브라우저 창, 폰 · 태블릿, 코드 블록 모양의 틀 안에 화면과 코드를 담아 보여 주는 목업 컴포넌트 모음입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/mockup",
         "order": 79,
@@ -46936,7 +46897,7 @@
         "slots": []
       },
       "docs": {
-        "description": "숫자가 부드럽게 변경되는 애니메이션 숫자 표시 컴포넌트",
+        "description": "값이 바뀌면 지금 보이는 숫자에서 새 숫자까지 이어서 세어 보여 주는 숫자 표시 컴포넌트입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/number-ticker",
         "order": 65,
@@ -47603,7 +47564,7 @@
         ]
       },
       "docs": {
-        "description": "구분자로 연결된 키-값 구조화 입력 컴포넌트",
+        "description": "연 · 월 · 일처럼 이름을 가진 칸 여러 개를 구분자로 이어 한 상자에서 입력받는 컴포넌트입니다. 칸마다의 값을 이름별로 받아야 할 때 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/object-input",
         "order": 31,
@@ -48002,7 +47963,7 @@
         ]
       },
       "docs": {
-        "description": "선택지 한 줄 — 단일 선택은 체크, 다중 선택은 체크박스로 고른 상태를 말합니다",
+        "description": "바텀시트나 패널의 선택지 목록에 놓는 한 줄입니다. 하나를 고를 때는 체크로, 여럿을 고를 때는 체크박스로 고른 상태를 보여 줍니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/option-item",
         "order": 26,
@@ -48063,7 +48024,7 @@
         ]
       },
       "docs": {
-        "description": "선택지 목록 — OptionItem 을 세로로 쌓는 묶음",
+        "description": "OptionItem 줄을 세로로 쌓아 선택지 한 목록으로 보여 주는 묶음입니다. 바텀시트나 패널 안에 정렬 · 필터 선택지를 모아 놓을 때 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/option-list",
         "order": 27,
@@ -48385,7 +48346,7 @@
         ]
       },
       "docs": {
-        "description": "콘텐츠가 컨테이너를 넘칠 때 자동으로 스크롤시키는 마르키 컴포넌트",
+        "description": "내용이 자리를 넘칠 때만, 넘친 길이만큼 천천히 왕복해 끝까지 보여 줍니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/overflow-marquee",
         "order": 101,
@@ -48520,7 +48481,7 @@
         ]
       },
       "docs": {
-        "description": "페이지 머리 — 보조 설명 · 제목 · 설명 문장과 끝의 행동들",
+        "description": "페이지 맨 위의 머리입니다. 보조 설명, 제목, 설명 문장과 끝의 행동을 놓고, 폭이 좁으면 행동이 제목 아래로 내려갑니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/page-header",
         "order": 121,
@@ -48559,13 +48520,22 @@
           "via": "CoreSpace.space16"
         }
       },
-      "constants": {},
+      "constants": {
+        "titleBlurSigma": {
+          "v": 4.0,
+          "ref": null,
+          "via": null
+        }
+      },
       "constantsUnroutable": [],
       "behaviour": {},
       "variants": {},
       "sizes": {},
       "slots": {},
-      "absent": {},
+      "absent": {
+        "usePlatformDurations": "flag",
+        "animateAppBarTitle": "flag"
+      },
       "deprecated": [],
       "hostDerived": [],
       "derivedDefaults": {},
@@ -49003,7 +48973,7 @@
         ]
       },
       "docs": {
-        "description": "패널 머리 — 제목과 줄 끝의 작은 행동 하나",
+        "description": "패널 · 카드 하나의 머리입니다. 제목과 줄 끝의 작은 행동 하나를 놓고, 폭이 좁으면 행동이 제목 아래로 내려갑니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/panel-header",
         "order": 122,
@@ -50912,7 +50882,7 @@
         "slots": []
       },
       "docs": {
-        "description": "국가 코드와 함께 전화번호를 입력하는 컴포넌트",
+        "description": "국가 선택과 번호 입력을 한 상자에 담은 전화번호 입력입니다. 국가 번호가 필요한 전화번호를 받을 때 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/phone-input",
         "order": 32,
@@ -51446,7 +51416,7 @@
         ]
       },
       "docs": {
-        "description": "메뉴 · 드롭다운 · 툴팁처럼 떠 있는 콘텐츠를 담는 패널 상자",
+        "description": "메뉴 · 드롭다운 · 팝오버처럼 화면 위에 뜨는 콘텐츠를 담는 패널 상자입니다. 겉모습만 그리고, 위치와 열고 닫기는 이것을 띄우는 쪽이 맡습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/popup",
         "order": 162,
@@ -51729,7 +51699,7 @@
         ]
       },
       "docs": {
-        "description": "진행률 표시 컴포넌트",
+        "description": "작업이 얼마나 끝났는지 막대나 원형 고리로 보여 줍니다. 채움 색의 뜻(tone)과 크기(size)를 고르고, 끝난 비율을 모르면 막대를 불확정 상태로 둡니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/progress",
         "order": 48,
@@ -51740,7 +51710,7 @@
         }
       },
       "examples": {
-        "withStyle": "const Progress(value: 0.65).withStyle(\n  const CoreProgressStyle(\n    color: CoreColor.token(CoreColors.tertiary),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    minHeight: CoreSpace.space16,\n  ),\n)",
+        "withStyle": "const Progress(value: 0.65).withStyle(\n  const CoreProgressStyle(\n    color: .tertiary,\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    minHeight: CoreSpace.space16,\n  ),\n)",
         "tokenChain": "Progress(…).radius0"
       }
     },
@@ -53795,7 +53765,7 @@
         ]
       },
       "docs": {
-        "description": "N × M 셀의 반응형 그리드 레이아웃 with col/row span",
+        "description": "자식을 같은 너비의 열에 차례로 놓는 그리드입니다. 그리드의 폭에 따라 열 수가 바뀌고, GridItem으로 한 셀이 여러 열이나 행을 차지합니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/responsive-grid",
         "order": 118,
@@ -53862,7 +53832,7 @@
         ]
       },
       "docs": {
-        "description": "switchAt breakpoint tier에서 Row↔Column으로 방향이 뒤바뀌는 레이아웃 primitive",
+        "description": "화면 너비가 정한 구간 이상이면 자식을 가로로, 그보다 좁으면 세로로 놓는 레이아웃",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/responsive-row-column",
         "order": 119,
@@ -55993,7 +55963,7 @@
         ]
       },
       "docs": {
-        "description": "서식 툴바가 붙은 WYSIWYG Markdown 글·댓글 작성기",
+        "description": "서식 툴바가 붙은 WYSIWYG Markdown 작성기입니다. 댓글이나 리뷰처럼 가벼운 서식이 필요한 글을 받을 때 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/rich-editor",
         "order": 10,
@@ -59947,7 +59917,7 @@
         "slots": []
       },
       "docs": {
-        "description": "콘텐츠 로딩 중 자리 표시자를 표시하는 스켈레톤 컴포넌트",
+        "description": "내용이 도착하기 전에 그 자리의 모양을 잡아 두는 자리표시입니다. 상자 · 원 · 글줄 모양이 있고, 채움이 천천히 옅어졌다 짙어집니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/skeleton",
         "order": 67,
@@ -60268,7 +60238,7 @@
         ]
       },
       "docs": {
-        "description": "범위 내 값을 선택하는 슬라이더 컴포넌트",
+        "description": "범위 안에서 값 하나를 끌어서 고르는 슬라이더입니다. 볼륨 · 밝기처럼 상대적인 위치가 중요한 값에 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/slider",
         "order": 14,
@@ -60875,7 +60845,7 @@
         "slots": []
       },
       "docs": {
-        "description": "드래그 앤 드롭으로 항목 순서를 변경하는 정렬 컴포넌트",
+        "description": "끌거나 키보드로 옮겨 순서를 바꾸는 목록입니다. 할 일이나 메뉴처럼 사용자가 순서를 직접 정하는 곳에 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/sortable",
         "order": 36,
@@ -61040,7 +61010,7 @@
         "slots": []
       },
       "docs": {
-        "description": "뷰포트 너비를 breakpoint에 맞춰 클램프하고 남는 폭을 좌우 padding으로 재분배하는 반응형 컨테이너",
+        "description": "부모 폭을 재서 중단점 단계에 맞는 좌우 여백을 계산하고, 그 값을 builder에 넘기는 반응형 컨테이너",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/stage-container",
         "order": 103,
@@ -61717,7 +61687,7 @@
         }
       },
       "examples": {
-        "withStyle": "const Stat(\n  label: '총매출',\n  value: '4,523만 원',\n  change: '+20.1%',\n  changeType: CoreStatChangeType.positive,\n).withStyle(\n  const CoreStatStyle(\n    backgroundColor: CoreColor.token(CoreColors.tertiary),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
+        "withStyle": "const Stat(\n  label: '총매출',\n  value: '4,523만 원',\n  change: '+20.1%',\n  changeType: CoreStatChangeType.positive,\n).withStyle(\n  const CoreStatStyle(\n    backgroundColor: .tertiary,\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    padding: CoreEdgeInsets.symmetric(\n      horizontal: CoreSpace.space24,\n      vertical: CoreSpace.space8,\n    ),\n  ),\n)",
         "tokenChain": "Stat(…).radius0"
       }
     },
@@ -62103,7 +62073,7 @@
         ]
       },
       "docs": {
-        "description": "온라인, 오프라인 등 사용자 또는 시스템 상태를 표시하는 컴포넌트",
+        "description": "사람 · 기기의 접속 상태나 시스템의 지금 상태를 작은 점으로 보여 줍니다. 색만 고르거나, 색과 모양을 함께 정하는 접속 상태를 고릅니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/status",
         "order": 70,
@@ -63321,7 +63291,7 @@
         ]
       },
       "docs": {
-        "description": "두 가지 상태 사이를 전환하는 토글 위젯 컴포넌트",
+        "description": "두 콘텐츠 가운데 하나만 보여 주고 서로 맞바꿉니다. 전환 효과는 교차 페이드 · 회전 · 뒤집기 가운데에서 고릅니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/swap",
         "order": 85,
@@ -63836,7 +63806,7 @@
         "slots": []
       },
       "docs": {
-        "description": "라벨과 설명이 포함된 스위치 폼 필드 컴포넌트",
+        "description": "라벨과 설명이 붙은 스위치 한 줄입니다. 행 어디를 눌러도 켜고 끌 수 있고, 바로 반영되는 설정에 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/switch-field",
         "order": 34,
@@ -67361,7 +67331,7 @@
         ]
       },
       "docs": {
-        "description": "태그 — 무엇을 어느 분류에 넣는지 분류색으로 보여 주는 짧은 라벨",
+        "description": "항목이 어느 분류에 속하는지 분류색으로 보여 주는 짧은 라벨입니다. 누를 수 없는 표시 전용입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/tag",
         "order": 47,
@@ -68529,7 +68499,7 @@
         }
       },
       "examples": {
-        "withStyle": "TextArea(placeholder: '내용을 입력해 주세요', rows: 4).withStyle(\n  const CoreTextAreaStyle(\n    borderColor: CoreColor.token(CoreColors.tertiary),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    borderWidth: CoreStrokeWidth.stroke2,\n  ),\n)",
+        "withStyle": "TextArea(placeholder: '내용을 입력해 주세요', rows: 4).withStyle(\n  const CoreTextAreaStyle(\n    borderColor: .tertiary,\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    borderWidth: CoreStrokeWidth.stroke2,\n  ),\n)",
         "tokenChain": "TextArea(…).radius0"
       }
     },
@@ -71272,7 +71242,7 @@
         }
       },
       "examples": {
-        "withStyle": "TextField(placeholder: const Text('이메일을 입력해 주세요')).withStyle(\n  const CoreTextFieldStyle(\n    borderColor: CoreColor.token(CoreColors.tertiary),\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    borderWidth: CoreStrokeWidth.stroke2,\n  ),\n)",
+        "withStyle": "TextField(placeholder: const Text('이메일을 입력해 주세요')).withStyle(\n  const CoreTextFieldStyle(\n    borderColor: .tertiary,\n    borderRadius: CoreBorderRadius.all(CoreRadius.radius24),\n    borderWidth: CoreStrokeWidth.stroke2,\n  ),\n)",
         "tokenChain": "TextField(…).radius0"
       }
     },
@@ -73050,7 +73020,7 @@
         ]
       },
       "docs": {
-        "description": "시간을 선택하는 시간 선택기 컴포넌트",
+        "description": "시 · 분(필요하면 초)을 받는 시간 선택기입니다. 트리거를 눌러 연 팝오버나 대화상자에서 숫자를 입력해 시각을 정할 때 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/time-picker",
         "order": 16,
@@ -73207,7 +73177,7 @@
         "slots": []
       },
       "docs": {
-        "description": "시간 순서대로 이벤트를 나열하는 타임라인 컴포넌트",
+        "description": "시각 · 제목 · 설명으로 된 사건을 넘긴 순서대로 위에서 아래로 늘어놓고, 점과 세로 연결선으로 잇습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/timeline",
         "order": 84,
@@ -74602,7 +74572,7 @@
         ]
       },
       "docs": {
-        "description": "상호 배타적인 옵션을 한 트랙에 묶고 선택한 칸을 위로 띄우는 묶음 토글",
+        "description": "옵션 여럿을 한 트랙에 묶어 하나만 고르게 하고, 고른 칸을 위로 띄우는 묶음 토글입니다. 두세 개의 옵션을 그 자리에서 바로 바꿀 때 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/toggle-group",
         "order": 6,
@@ -75817,7 +75787,7 @@
         "slots": []
       },
       "docs": {
-        "description": "여러 세그먼트로 구성된 진행 상태를 시각적으로 추적하는 컴포넌트",
+        "description": "날짜 · 빌드처럼 순서가 있는 구간의 상태를 색 막대 한 줄로 보여 줍니다. 구간마다 상태 네 가지 중 하나와 툴팁 글을 줍니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/tracker",
         "order": 76,
@@ -76734,7 +76704,7 @@
         ]
       },
       "docs": {
-        "description": "시계열 값을 선 또는 막대로 그리고 기간 칩 · 요약 · 기준선을 함께 보여 주는 추이 차트",
+        "description": "시간에 따른 값 하나를 선이나 막대로 그리고, 기간 칩 · 요약 · 기준선을 함께 놓는 추이 차트입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/trend-chart",
         "order": 78,
@@ -76826,7 +76796,7 @@
         ]
       },
       "docs": {
-        "description": "폼 필드에 유효성 상태를 전파하고 메시지를 표시하는 래퍼",
+        "description": "폼 필드를 감싸 검증 결과를 필드에 전달하고, 아래에 검증 메시지를 보이는 래퍼입니다. 입력값이 맞는지 틀렸는지를 필드와 문장으로 함께 알릴 때 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/validated",
         "order": 43,
@@ -77162,7 +77132,7 @@
         "slots": []
       },
       "docs": {
-        "description": "입력값의 유효성 검증 결과를 아이콘과 텍스트로 표시하는 배지 컴포넌트",
+        "description": "입력값 검증 규칙 하나의 대기 · 통과 · 실패를 아이콘과 글로 보여 주는 작은 배지입니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/validation-badge",
         "order": 75,
@@ -77301,7 +77271,7 @@
         ]
       },
       "docs": {
-        "description": "폼 입력 아래 표시하는 유효성 메시지 (심각도 아이콘 포함)",
+        "description": "폼 입력 아래에 놓는 검증 메시지 한 줄입니다. 심각도에 맞는 색과 아이콘으로 오류 · 경고 · 정보 · 성공 · 중립 문구를 보여 줄 때 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/validator-hint",
         "order": 44,
