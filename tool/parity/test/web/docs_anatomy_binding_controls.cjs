@@ -1,8 +1,8 @@
 'use strict';
-// Authored, UNEXECUTED controls. Each gets a fresh PROVIDED original normal
+// Browser controls. Each gets a fresh PROVIDED original normal
 // canonical fixture. No positive DOM, receipt, marker or source input is built
-// here. The future harness must retain source-indexed body/header provenance,
-// run only original docs-shell.js normally, and supply its actual direct nodes.
+// here. The harness retains source-indexed body/header provenance,
+// runs original docs-shell.js normally, and supplies its actual direct nodes.
 const assert = require('node:assert/strict');
 const requireHealthy = c => {
   const result = c.bind(c.request);
@@ -162,7 +162,7 @@ const after = heldMutations.map(([name,mutate]) => ({name,kind:'held-negative',r
 }}));
 const phases = ['legacy','own'].flatMap(phase => heldMutations.map(([name,mutate]) => ({
   name:phase+' CSS: '+name,kind:'real-phase-negative',async run(c) {
-    // The future harness invokes the ACTUAL production combined/own sampler
+    // The browser harness invokes the ACTUAL production combined/own sampler
     // and mutates during its real own-box getComputedStyle call. A stub after
     // the sampler or a new observer CSS callback does not qualify this control.
     const result=await c.runActualPhaseMutation(phase,()=>mutate(c));
