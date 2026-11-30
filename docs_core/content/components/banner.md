@@ -422,7 +422,7 @@ ThemeData.fromCore(
 
 두 예제 모두 두 플랫폼의 코드가 같습니다. 이미 만든 테마에 더할 때 쓰는 `ThemeData.copyWith`의 `coreComponentTheme`은 Flutter에서는 값을 돌려주는 함수, Web에서는 값 자체를 받습니다.
 
-기본 아래 선은 `weak` 강조에만 있습니다. `weak`의 선을 없애려면 `borderWidth: 0`을 줍니다. `borderColor`를 주면 `solid` 강조에도 선이 생깁니다. 유리 같은 [서페이스 스타일](/guides/surface-styles)을 쓰면 배너의 면도 그 재질을 따릅니다.
+기본으로는 어느 강조에도 아래 선이 없습니다. `borderColor`를 주면 `weak`와 `solid` 모두 아래 선이 생깁니다. 유리 같은 [서페이스 스타일](/guides/surface-styles)을 쓰면 배너의 면도 그 재질을 따릅니다.
 
 <a id="resolve-chain"></a>
 
@@ -739,7 +739,7 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 웹에서는 `Widget` 자리
 위 표의 설명과 지금 동작이 다른 부분이 있습니다(두 플랫폼 같음).
 
 - `foregroundColor`는 메시지 · 설명 · 행동 `Button`의 글자에 적용되고, **아이콘과 닫기 ✕의 색은 바꾸지 않습니다.** 두 색은 `iconStyle`의 `color`로 바꿉니다. ✕만 따로 바꾸려면 `closeButtonStyle`을 씁니다.
-- `borderColor`를 `null`로 두면 선이 없어지는 것이 아니라 종류 × 강조의 기본값을 씁니다. `weak`에는 `outline` 색 선이 있고 `solid`에는 없습니다. 선을 없애려면 `borderWidth: 0`을 줍니다.
+- `borderColor`를 `null`로 두면 선이 없어지는 것이 아니라 종류 × 강조의 기본값을 씁니다. `weak`와 `solid` 모두 기본값에는 선이 없습니다. 선을 넣으려면 `borderColor`를 줍니다.
 
 </Note>
 

@@ -136,7 +136,7 @@ List<_Pair> _bannerPairs() {
         ..add(
           _Pair('$id action', vs.backgroundColor, vs.textColor, _kTextMinimum),
         );
-      // The bottom rule only exists on the emphasis that states one.
+      // The bottom rule only exists when a pair states one.
       final border = vs.borderColor;
       if (border != null) {
         out.add(

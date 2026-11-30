@@ -15,6 +15,14 @@ const _kColorSurface = CoreColor.token(CoreColors.surface);
 
 void main() {
   group('CoreBannerStyle', () {
+    test('no emphasis states a bottom rule by default', () {
+      for (final byEmphasis in CoreBannerStyle.defaultsByVariant.values) {
+        for (final vs in byEmphasis.values) {
+          expect(vs.borderColor, isNull);
+        }
+      }
+    });
+
     test('null other returns this on merge', () {
       const a = CoreBannerStyle(backgroundColor: _kColorPrimary);
       expect(identical(a.merge(null), a), isTrue);
