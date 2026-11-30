@@ -123,6 +123,8 @@ SceneBoxSourceBinding bindDocsAnatomyBoxSource({
   final contentElement = _direct(paddingElement, body);
   final decorationRender = decorationElement.renderObject;
   final paddingRender = paddingElement.renderObject;
+  // Framework setters retain the previous allocation when values are equal.
+  // Current parameters use public value equality; owned node edges stay exact.
   if (padding.padding.runtimeType != EdgeInsets ||
       !identical(padding.child, body) ||
       contentElement.runtimeType != SingleChildRenderObjectElement ||
@@ -130,11 +132,13 @@ SceneBoxSourceBinding bindDocsAnatomyBoxSource({
       decorationRender.runtimeType != RenderDecoratedBox ||
       paddingRender is! RenderPadding ||
       paddingRender.runtimeType != RenderPadding ||
-      !identical(decorationRender.decoration, decoration) ||
+      decorationRender.decoration.runtimeType != BoxDecoration ||
+      decorationRender.decoration != decoration ||
       decorationRender.position != DecorationPosition.background ||
       !identical(decorationRender.child, paddingRender) ||
       !identical(paddingRender.parent, decorationRender) ||
-      !identical(paddingRender.padding, padding.padding) ||
+      paddingRender.padding.runtimeType != EdgeInsets ||
+      paddingRender.padding != padding.padding ||
       !identical(paddingRender.child, contentElement.renderObject) ||
       !identical(contentElement.renderObject!.parent, paddingRender)) {
     throw const BoxObservationError(
