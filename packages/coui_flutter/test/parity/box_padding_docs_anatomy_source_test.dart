@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
@@ -167,6 +169,67 @@ void main() {
       },
     );
   }
+
+  testWidgets('a normal rebuild retains equal public render parameters', (
+    tester,
+  ) async {
+    final mounted = await _mount(tester, anatomy);
+    final stage = mounted.receipt.registryResultElement;
+    final originalContainer = _only(_only(stage));
+    final originalDecoration = _only(originalContainer);
+    final originalPadding = _only(originalDecoration);
+    final originalDecorationRender = originalDecoration.renderObject;
+    final originalPaddingRender = originalPadding.renderObject;
+    expect(_bind(mounted).paddingSource, same(originalContainer));
+
+    // Schedule the same recorded public Element's ordinary framework build.
+    // The observer does not invoke the registry, Stage.build or a resolver.
+    stage.markNeedsBuild();
+    await tester.pump();
+    mounted.receipt.requireCurrent();
+    expect(stage.widget, same(mounted.result));
+    final container = _only(_only(stage));
+    final decoration = _only(container);
+    final padding = _only(decoration);
+    expect(container, same(originalContainer));
+    expect(decoration, same(originalDecoration));
+    expect(padding, same(originalPadding));
+    final frame = container.widget as Container;
+    final declaredPadding = padding.widget as Padding;
+    final decorationRender = decoration.renderObject! as RenderDecoratedBox;
+    final paddingRender = padding.renderObject! as RenderPadding;
+    expect(decorationRender, same(originalDecorationRender));
+    expect(paddingRender, same(originalPaddingRender));
+    expect(decorationRender.decoration, frame.decoration);
+    expect(paddingRender.padding, declaredPadding.padding);
+    expect(identical(decorationRender.decoration, frame.decoration), isFalse);
+    expect(identical(paddingRender.padding, declaredPadding.padding), isFalse);
+    debugPrint(
+      jsonEncode({
+        'normalRecordedStageRebuild': true,
+        'samePublicStageAndOwnedElements': true,
+        'samePublicRenderObjects': true,
+        'decorationValueEqual': decorationRender.decoration == frame.decoration,
+        'decorationIdentical': identical(
+          decorationRender.decoration,
+          frame.decoration,
+        ),
+        'paddingValueEqual': paddingRender.padding == declaredPadding.padding,
+        'paddingIdentical': identical(
+          paddingRender.padding,
+          declaredPadding.padding,
+        ),
+        'currentWidgetPadding': declaredPadding.padding.toString(),
+        'currentRenderPadding': paddingRender.padding.toString(),
+      }),
+    );
+    final binding = _bind(mounted);
+    expect(binding.paddingSource, same(container));
+    final row = _observe(mounted, receipt: mounted.receipt);
+    expect(row['status'], 'source-complete');
+    expect(row['normalFactoryReceiptRecorded'], true);
+    expect(row['canonicalComparisonEligible'], false);
+  });
 
   testWidgets('an unrecorded same-shaped operation is incomplete', (
     tester,
