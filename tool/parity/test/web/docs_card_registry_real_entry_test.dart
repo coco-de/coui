@@ -181,7 +181,7 @@ void main() {
     });
   }
 
-  test('closed declaration keeps Anatomy explicitly unproved', () {
+  test('closed Anatomy declaration requests its normal source witness', () {
     final scene = readDocsScenes(
       'button',
     ).firstWhere((s) => s.tag == 'Anatomy');
@@ -190,8 +190,12 @@ void main() {
       entry.probes.single.boxObservationSource,
       BoxObservationSourceSpec.docsStage,
     );
-    expect(DocsCardRegistrySsrSource.forEntry(entry, scene), isNull);
-    expect(requiredDocsCardRegistrySsrKind(entry, scene), isNull);
+    expect(DocsCardRegistrySsrSource.forEntry(entry, scene), isNotNull);
+    expect(
+      requiredDocsCardRegistrySsrKind(entry, scene),
+      kDocsCardRegistrySsrKind,
+    );
+    // Recorder availability does not qualify current runtime/ownership.
   });
 
   test('borrowed or absent original scene is rejected before mount', () {

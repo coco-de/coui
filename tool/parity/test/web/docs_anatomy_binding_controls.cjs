@@ -111,9 +111,11 @@ const before = [
 const positives = [
   {name:'real original canonical normal completion', run(c) {
     requireHealthy(c);
+    // Actual test-only registry counter retained by normal server preparation.
     assert.equal(c.originalBuildCount(), 1);
-    assert.equal(c.extraObserverBuilderCalls(), 0);
-    assert.equal(c.extraObserverAnnotationCalls(), 0);
+    // Original placeAnatomy is private lexical code and has no public counter.
+    // No invented callback count is published; static no-direct-call proof and
+    // the unchanged original canonical runtime baseline are separate evidence.
     assert.equal(c.bindingCssReads(), 0);
     assert.equal(c.bindingGeometryReads(), 0);
   }},
