@@ -70,7 +70,6 @@ void main() {
           CoreMenuItem.radio(
             'Check',
             selected: true,
-            radioMark: CoreMenuRadioMark.check,
             onChanged: values.add,
           ),
         ],
@@ -93,7 +92,6 @@ void main() {
           CoreMenuItem.radio(
             'Chosen',
             selected: true,
-            radioMark: CoreMenuRadioMark.check,
             onChanged: (_) {},
           ),
           CoreMenuItem.radio('Other', onChanged: (_) {}),
