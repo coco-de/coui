@@ -77,6 +77,8 @@ final Map<String, CatalogPreview> kFormChoiceCatalogPreviews = {
             'left': '0.9rem',
             'top': '3.7rem',
             'width': '100%',
+            // 그림자는 상자의 모서리를 따른다 — 줄과 같은 반경이 아니면 네 귀퉁이가 각지게 비친다.
+            'border-radius': CoreSortableStyle.defaultItemBorderRadius.toValue(),
           },
         ),
       ),
