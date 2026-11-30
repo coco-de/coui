@@ -1,5 +1,6 @@
 // Native transport only. Dart supplies the canonical probes, readiness and clip.
 const fs = await import('node:fs/promises');
+const nodePath = await import('node:path');
 const journalFS = await import('node:fs');
 const journalPath = __INSTRUCTIONS__ + '.trace.jsonl';
 const journalOperations = new Set(['worker','instructions','other','taskSpace','Page.events','Runtime.evaluate','Runtime.releaseObject','DOM.getBoxModel','Page.captureScreenshot','Page.navigate','Page.snapshot','Emulation.setDeviceMetricsOverride','Emulation.clearDeviceMetricsOverride','Emulation.setVisibleSize','Fetch.enable','Fetch.disable','Fetch.fulfillRequest','Network.emulateNetworkConditions','geometry','clips','result','cleanup']);
@@ -141,7 +142,56 @@ const captureShots = async state => {
   }
   return {pngPaths,clips};
 };
+const playgroundHtmlArchiveRequested = () => {
+  const supplied=Object.hasOwn(input,'currentClientHtmlArchivePath');
+  if(input.additiveBoxObservations!==true){
+    if(supplied)throw new Error('PLAYGROUND_CURRENT_HTML_INSTRUCTION_REQUIRED');
+    return false;
+  }
+  const descriptor=input.currentClientBoxSource;
+  const claimed=descriptor?.kind==='canonical-client-docs-playground-stage-v1';
+  const requested=claimed && input.probes.some(p=>p.fields.includes('paddingPx'));
+  if(!requested){
+    if(supplied)throw new Error('PLAYGROUND_CURRENT_HTML_INSTRUCTION_REQUIRED');
+    return false;
+  }
+  const exact=(value,keys)=>value && typeof value==='object' && !Array.isArray(value) &&
+    Object.keys(value).length===keys.length && keys.every(k=>Object.hasOwn(value,k));
+  const tuple={schemaVersion:1,logicalUnitId:'documentation-playground-stage',
+    quantityId:'inside-frame-own-content-inset-v1',nativeAdapterId:'docs-playground-stage-frame-v1',
+    webAdapterId:'docs-playground-stage-frame-v1'};
+  const source=value=>exact(value,Object.keys(tuple)) && Object.keys(tuple).every(k=>value[k]===tuple[k]);
+  if(!exact(descriptor,['kind','entryKey','source','renderPhase']) ||
+    typeof descriptor.entryKey!=='string' || !descriptor.entryKey ||
+    descriptor.renderPhase!=='client-settled' || !source(descriptor.source) ||
+    input.probes.length!==1 || input.probes[0].role!=='root' ||
+    !source(input.probes[0].boxObservationSource) || !supplied ||
+    input.currentClientHtmlArchivePath!==nodePath.join(nodePath.dirname(__INSTRUCTIONS__),'current-client-playground.html'))
+    throw new Error('PLAYGROUND_CURRENT_HTML_INSTRUCTION_REQUIRED');
+  return true;
+};
+const playgroundHtmlExpression = request => `(() => {
+  const combinedRaw=${expression(input.scripts.probeAndBox,request)};
+  const key=${JSON.stringify(input.currentClientBoxSource.entryKey)};
+  const captures=Array.from(document.querySelectorAll('[data-parity-key]')).filter(n=>
+    n.getAttribute('data-parity-key')===key && n.getAttribute('data-parity-client-key')===key);
+  if(captures.length!==1 || !captures[0].isConnected)
+    throw new Error('PLAYGROUND_CURRENT_HTML_CAPTURE_REQUIRED');
+  const getter=Object.getOwnPropertyDescriptor(Element.prototype,'outerHTML')?.get;
+  if(typeof getter!=='function')throw new Error('PLAYGROUND_CURRENT_HTML_CAPTURE_REQUIRED');
+  return {combinedRaw,currentHtml:getter.call(captures[0]),harnessURL:location.href};
+})()`;
+const writePlaygroundHtml = async value => {
+  const path=input.currentClientHtmlArchivePath;
+  const temporary=`${path}.tmp`;
+  try{await fs.lstat(path);throw new Error('PLAYGROUND_CURRENT_HTML_ALREADY_EXISTS');}
+  catch(error){if(error.code!=='ENOENT')throw error;}
+  const file=await fs.open(temporary,'wx');
+  try{await file.writeFile(value,'utf8');}finally{await file.close();}
+  await fs.rename(temporary,path);
+};
 try {
+  const archivePlaygroundHtml=playgroundHtmlArchiveRequested();
   task=await native('taskSpace',()=>taskSpace(input.space));
   if(task.ownership!=='agent'){
     const error=new Error('Existing space is not agent-owned');
@@ -183,7 +233,18 @@ try {
   let shots=stages.length===0?await captureShots(state):null;
   for(const probe of input.probes){
     if(input.additiveBoxObservations){
-      const observed=JSON.parse(await evaluate(expression(input.scripts.probeAndBox,{selector:probe.webSelector,layoutSelector:probe.webSelector,requested:probe.fields.includes('paddingPx'),source:probe.boxObservationSource || null,runtimeOperationReceipt:input.runtimeOperationReceipt || null,...(input.requiredCurrentSsrKind?{requiredCurrentSsrKind:input.requiredCurrentSsrKind}:{}),currentSsrSource:input.currentSsrSource || null,...(input.documentationSceneRoute?{documentationSceneTag:input.documentationSceneTag,documentationSceneRoute:input.documentationSceneRoute}:{}),...(input.currentClientBoxSource?{currentClientBoxSource:input.currentClientBoxSource}:{})})));
+      const request={selector:probe.webSelector,layoutSelector:probe.webSelector,requested:probe.fields.includes('paddingPx'),source:probe.boxObservationSource || null,runtimeOperationReceipt:input.runtimeOperationReceipt || null,...(input.requiredCurrentSsrKind?{requiredCurrentSsrKind:input.requiredCurrentSsrKind}:{}),currentSsrSource:input.currentSsrSource || null,...(input.documentationSceneRoute?{documentationSceneTag:input.documentationSceneTag,documentationSceneRoute:input.documentationSceneRoute}:{}),...(input.currentClientBoxSource?{currentClientBoxSource:input.currentClientBoxSource}:{})};
+      let observed;
+      if(archivePlaygroundHtml){
+        const envelope=await evaluate(playgroundHtmlExpression(request));
+        if(!envelope || typeof envelope.combinedRaw!=='string' ||
+          typeof envelope.currentHtml!=='string' || !envelope.currentHtml || envelope.harnessURL!==input.url)
+          throw new Error('PLAYGROUND_CURRENT_HTML_CAPTURE_REQUIRED');
+        observed=JSON.parse(envelope.combinedRaw);
+        await writePlaygroundHtml(envelope.currentHtml);
+      }else{
+        observed=JSON.parse(await evaluate(expression(input.scripts.probeAndBox,request)));
+      }
       byRole[probe.role]=observed.legacy;boxPaddingByRole[probe.role]=observed.box;
     }else{
       byRole[probe.role]=JSON.parse(await evaluate(expression(input.scripts.probe,probe.webSelector)));
