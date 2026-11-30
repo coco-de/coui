@@ -28,6 +28,15 @@
 치환할 수 없으면 그 사실을 먼저 설명합니다. 기존 디자인 기본값을 바꿀 때도
 컴파일 성공만으로 호환성을 판단하지 않습니다.
 
+### 마이그레이션 문서
+
+컴파일은 되지만 화면이 달라질 수 있는 변경은 소비자가 검색할 컴포넌트·API 목록과
+옛 코드 → 새 코드를 [`docs/migration/`](../migration/)에 둡니다. 릴리스 노트의
+BREAKING CHANGES는 그 문서를 가리킵니다.
+
+- [의미 체인 getter 업그레이드](../migration/semantic-option-chain.md) —
+  `Button.primary`, `Badge.success` 등이 색 지정에서 variant·tone 선택으로 바뀐 변경
+
 ## CoUI 패키지 릴리스
 
 기준 파일은 [release-please-config.json](../../release-please-config.json),
