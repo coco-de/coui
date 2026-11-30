@@ -1,11 +1,6 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:coui_flutter/coui_flutter.dart' as coui;
-import 'package:crypto/crypto.dart';
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
-import 'package:docs_core/markdown/repo_root.dart';
 import 'package:docs_core/previews/flutter_registry.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -20,26 +15,22 @@ import 'box_padding_preview_receipts.dart';
 import 'box_padding_scene_units.dart' show SceneBoxSourceBinding;
 import 'parity_matrix_entry.dart';
 
-const _kSource = BoxObservationSourceSpec.docsStage;
+const BoxObservationSourceSpec _kSource = BoxObservationSourceSpec.docsStage;
 
 // The ordinary parser supplies the representative before any mount. This small
 // test authority exercises receipt/binder mechanics; it is not the full frozen
 // declaration book or a source-ownership attestation for a capture.
+// Hash literals are synthetic fixture values, like the existing receipt tests;
+// the separate genuine whole-book qualification retains actual file hashes.
 SceneValueAuthority _authority(DocsScene scene) => SceneValueAuthority(
   component: 'button',
   reference: scene.reference,
   tag: scene.tag,
-  documentPath: '${findRepoRoot().path}/docs_core/content/components/button.md',
-  documentSha256: sha256
-      .convert(
-        File(
-          '${findRepoRoot().path}/docs_core/content/components/button.md',
-        ).readAsBytesSync(),
-      )
-      .toString(),
-  sourceClosureSha256: sha256.convert(utf8.encode('binder-test-only')).toString(),
-  manifestSha256: sha256.convert(utf8.encode('representative-only')).toString(),
-  sceneValueSha256: sha256.convert(utf8.encode(scene.identity)).toString(),
+  documentPath: 'binder-mechanics/button.md',
+  documentSha256: 'a'.padLeft(64, 'a'),
+  sourceClosureSha256: 'b'.padLeft(64, 'b'),
+  manifestSha256: 'c'.padLeft(64, 'c'),
+  sceneValueSha256: 'd'.padLeft(64, 'd'),
 );
 
 Matcher _error(String code) => throwsA(
@@ -139,39 +130,47 @@ void main() {
   ).firstWhere((scene) => scene.tag == 'Anatomy');
 
   for (final dark in [false, true]) {
-    testWidgets('original Anatomy ${dark ? 'dark' : 'light'} keeps own source', (
-      tester,
-    ) async {
-      final mounted = await _mount(tester, anatomy, dark: dark);
-      final binding = _bind(mounted);
-      expect(binding.authority, kDocsAnatomyNativeAuthority);
-      expect(binding.readerId, 'current-container-v1');
-      expect(binding.scope.foreignBoundaries, hasLength(1));
-      final container = binding.paddingSource.widget as Container;
-      final observed = observeCurrentContainerPadding(
-        owner: binding.paddingSource,
-        scope: binding.scope,
-      );
-      // Oracle is the actual public parameter, not an expected Core inset.
-      expect(observed.value, container.padding);
-      expect(observed.quantity, PaddingQuantityKind.frameworkOwnParameter);
-      expect(observed.owner, same(binding.paddingSource));
-      expect(observed.frameOwner, same(binding.frameSource));
-      expect(observed.contentBoundary, same(binding.scope.foreignBoundaries.single));
-      expect(
-        () => binding.scope.requireOwned(observed.contentBoundary!),
-        _error('FOREIGN_SUPPLIED_CONTENT'),
-      );
-      final row = _observe(mounted, receipt: mounted.receipt);
-      expect(row['status'], 'source-complete');
-      expect(row['normalFactoryReceiptRecorded'], true);
-      expect(row['privateSceneObjectIdentityClaim'], false);
-      expect(row['canonicalComparisonEligible'], false);
-      expect(row['sceneValueAuthority'], mounted.authority.toJson());
-    });
+    testWidgets(
+      'original Anatomy ${dark ? 'dark' : 'light'} keeps own source',
+      (
+        tester,
+      ) async {
+        final mounted = await _mount(tester, anatomy, dark: dark);
+        final binding = _bind(mounted);
+        expect(binding.authority, kDocsAnatomyNativeAuthority);
+        expect(binding.readerId, 'current-container-v1');
+        expect(binding.scope.foreignBoundaries, hasLength(1));
+        final container = binding.paddingSource.widget as Container;
+        final observed = observeCurrentContainerPadding(
+          owner: binding.paddingSource,
+          scope: binding.scope,
+        );
+        // Oracle is the actual public parameter, not an expected Core inset.
+        expect(observed.value, container.padding);
+        expect(observed.quantity, PaddingQuantityKind.frameworkOwnParameter);
+        expect(observed.owner, same(binding.paddingSource));
+        expect(observed.frameOwner, same(binding.frameSource));
+        expect(
+          observed.contentBoundary,
+          same(binding.scope.foreignBoundaries.single),
+        );
+        expect(
+          () => binding.scope.requireOwned(observed.contentBoundary!),
+          _error('FOREIGN_SUPPLIED_CONTENT'),
+        );
+        final row = _observe(mounted, receipt: mounted.receipt);
+        expect(row['status'], 'source-complete');
+        expect(row['normalFactoryReceiptRecorded'], true);
+        expect(row['privateSceneObjectIdentityClaim'], false);
+        expect(row['canonicalComparisonEligible'], false);
+        expect(row['sceneValueAuthority'], mounted.authority.toJson());
+      },
+    );
   }
 
-  testWidgets('an unrecorded same-shaped operation is incomplete', (tester) async {
+  testWidgets('an unrecorded same-shaped operation is incomplete', (
+    tester,
+  ) async {
     final mounted = await _mount(tester, anatomy);
     expect(_observe(mounted)['error'], 'MISSING_MOUNTED_PREVIEW_RECEIPT');
     expect(
@@ -237,7 +236,8 @@ void main() {
     final mounted = await _mount(
       tester,
       anatomy,
-      changeResult: (normal) => Padding(padding: EdgeInsets.zero, child: normal),
+      changeResult: (normal) =>
+          Padding(padding: EdgeInsets.zero, child: normal),
     );
     expect(
       () => _bind(mounted),
@@ -245,28 +245,31 @@ void main() {
     );
   });
 
-  testWidgets('public render padding mutation fails and restoration is healthy', (
-    tester,
-  ) async {
-    final mounted = await _mount(tester, anatomy);
-    final binding = _bind(mounted);
-    final observation = observeCurrentContainerPadding(
-      owner: binding.paddingSource,
-      scope: binding.scope,
-    );
-    final render = observation.paddingElement!.renderObject! as RenderPadding;
-    final original = render.padding;
-    try {
-      render.padding = const EdgeInsets.all(93);
-      expect(
-        () => _bind(mounted),
-        _error('DOCS_ANATOMY_GENERATED_CONTAINER_SLOTS_CHANGED'),
+  testWidgets(
+    'public render padding mutation fails and restoration is healthy',
+    (
+      tester,
+    ) async {
+      final mounted = await _mount(tester, anatomy);
+      final binding = _bind(mounted);
+      final observation = observeCurrentContainerPadding(
+        owner: binding.paddingSource,
+        scope: binding.scope,
       );
-    } finally {
-      render.padding = original;
-    }
-    expect(_bind(mounted).paddingSource, same(binding.paddingSource));
-  });
+      final render = observation.paddingElement!.renderObject! as RenderPadding;
+      final original = render.padding;
+      try {
+        render.padding = const EdgeInsets.all(93);
+        expect(
+          () => _bind(mounted),
+          _error('DOCS_ANATOMY_GENERATED_CONTAINER_SLOTS_CHANGED'),
+        );
+      } finally {
+        render.padding = original;
+      }
+      expect(_bind(mounted).paddingSource, same(binding.paddingSource));
+    },
+  );
 
   testWidgets('current decoration mutation cannot add a border allocation', (
     tester,
@@ -277,7 +280,9 @@ void main() {
     final render = decorated.renderObject! as RenderDecoratedBox;
     final original = render.decoration;
     try {
-      render.decoration = (original as BoxDecoration).copyWith(border: Border.all());
+      render.decoration = (original as BoxDecoration).copyWith(
+        border: Border.all(),
+      );
       expect(
         () => _bind(mounted),
         _error('DOCS_ANATOMY_GENERATED_CONTAINER_SLOTS_CHANGED'),
@@ -297,7 +302,10 @@ void main() {
     final center = boundary.renderObject! as RenderPositionedBox;
     final original = center.child;
     final foreign = RenderConstrainedBox(
-      additionalConstraints: const BoxConstraints.tightFor(width: 17, height: 19),
+      additionalConstraints: const BoxConstraints.tightFor(
+        width: 17,
+        height: 19,
+      ),
     );
     try {
       center.child = foreign;
@@ -321,7 +329,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(() => _bind(mounted), _error('STALE_PREVIEW_RECEIPT'));
     final fresh = await _mount(tester, anatomy);
-    expect(_bind(fresh).registryResultElement, same(fresh.receipt.registryResultElement));
+    expect(
+      _bind(fresh).registryResultElement,
+      same(fresh.receipt.registryResultElement),
+    );
     expect(
       () => bindDocsAnatomyBoxSource(
         captureRoot: fresh.receipt.captureRoot,

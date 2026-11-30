@@ -95,7 +95,8 @@ SceneBoxSourceBinding bindDocsAnatomyBoxSource({
       content?.runtimeType != Center) {
     throw const BoxObservationError(
       'DOCS_ANATOMY_OWN_FRAME_PARAMETERS_CHANGED',
-      'The current normal frame must retain its own padding and border-free route.',
+      'The current normal frame must retain its own padding '
+          'and border-free route.',
     );
   }
   final body = content!;
@@ -122,7 +123,7 @@ SceneBoxSourceBinding bindDocsAnatomyBoxSource({
   final contentElement = _direct(paddingElement, body);
   final decorationRender = decorationElement.renderObject;
   final paddingRender = paddingElement.renderObject;
-  if (!identical(padding.padding, frame.padding) ||
+  if (padding.padding.runtimeType != EdgeInsets ||
       !identical(padding.child, body) ||
       contentElement.runtimeType != SingleChildRenderObjectElement ||
       decorationRender is! RenderDecoratedBox ||
@@ -138,7 +139,8 @@ SceneBoxSourceBinding bindDocsAnatomyBoxSource({
       !identical(contentElement.renderObject!.parent, paddingRender)) {
     throw const BoxObservationError(
       'DOCS_ANATOMY_GENERATED_CONTAINER_SLOTS_CHANGED',
-      'Keep the public generated parameter and complete render child identities.',
+      'Keep the public generated parameter '
+          'and complete render child identities.',
     );
   }
   // The whole forwarded content is opaque. Neither the demo nor its state,

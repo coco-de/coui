@@ -47,14 +47,18 @@ class DocsSceneDeclarations {
     final contractBytes = declarationsFile.readAsBytesSync();
     final contract = _object(jsonDecode(utf8.decode(contractBytes)));
     if (contract['schemaVersion'] is! int || contract['schemaVersion'] != 1) {
-      throw const FormatException('Unsupported original scene declaration book');
+      throw const FormatException(
+        'Unsupported original scene declaration book',
+      );
     }
     final manifestBytes = manifestFile.readAsBytesSync();
     final manifestSha = _digest(manifestBytes);
     final expectedManifest = _object(contract['expectedDefaultManifest']);
     if (expectedManifest['sha256'] != manifestSha ||
         expectedManifest['bytes'] != manifestBytes.length) {
-      throw const FormatException('Declaration book belongs to another manifest');
+      throw const FormatException(
+        'Declaration book belongs to another manifest',
+      );
     }
     final manifest = _object(jsonDecode(utf8.decode(manifestBytes)));
     final entries = _array(manifest['entries']);
@@ -79,10 +83,14 @@ class DocsSceneDeclarations {
           row['sceneReference'] != entry['variant'] ||
           row['theme'] != entry['theme'] ||
           row['surfaceStyle'] != entry['surfaceStyle']) {
-        throw const FormatException('Every ordered declaration must match entry');
+        throw const FormatException(
+          'Every ordered declaration must match entry',
+        );
       }
       final probes = _array(entry['probes']);
-      final roots = probes.map(_object).where((probe) => probe['role'] == 'root');
+      final roots = probes
+          .map(_object)
+          .where((probe) => probe['role'] == 'root');
       if (roots.length != 1 ||
           jsonEncode(row['sourceTuple']) !=
               jsonEncode(roots.single['boxObservationSource'])) {
@@ -111,8 +119,7 @@ class DocsSceneDeclarations {
           row['sourceLogicalPath'] != input['sourceLogicalPath'] ||
           identity is! String ||
           identity != jsonEncode(identityValue) ||
-          row['originalIdentityJSONSHA256'] !=
-              _digest(utf8.encode(identity))) {
+          row['originalIdentityJSONSHA256'] != _digest(utf8.encode(identity))) {
         throw const FormatException('Original resolved scene input changed');
       }
       usedInputs.add(row['inputKey']! as String);
@@ -153,9 +160,7 @@ class DocsSceneDeclarations {
       allGitSha256: _digest(gitBytes),
       manifestSha256: manifestSha,
     );
-    for (final path in kDocsAnatomyDeclarationSources) {
-      result._sourceRow(path);
-    }
+    kDocsAnatomyDeclarationSources.forEach(result._sourceRow);
     return result;
   }
 
@@ -180,7 +185,9 @@ class DocsSceneDeclarations {
   }) {
     final row = _entry(entryKey, component, reference);
     if (row['tag'] != 'Anatomy') {
-      throw const FormatException('Only the declared Anatomy value is supported');
+      throw const FormatException(
+        'Only the declared Anatomy value is supported',
+      );
     }
     final input = _object(_sceneInputs[row['inputKey']]);
     final documentPath = input['sourceLogicalPath'];
@@ -224,7 +231,9 @@ class DocsSceneDeclarations {
         row['component'] != component ||
         row['sceneReference'] != reference ||
         row['tag'] is! String) {
-      throw const FormatException('No exact original declaration for operation');
+      throw const FormatException(
+        'No exact original declaration for operation',
+      );
     }
     return row;
   }
@@ -239,7 +248,9 @@ class DocsSceneDeclarations {
         declared['gitMode'] != '100644' ||
         FileSystemEntity.typeSync(file.path, followLinks: false) !=
             FileSystemEntityType.file) {
-      throw const FormatException('Missing original ordinary declaration source');
+      throw const FormatException(
+        'Missing original ordinary declaration source',
+      );
     }
     final bytes = file.readAsBytesSync();
     final mode = '0o${(file.statSync().mode & 0xfff).toRadixString(8)}';
@@ -251,7 +262,9 @@ class DocsSceneDeclarations {
         bytes.length != declared['bytes'] ||
         mode != declared['mode'] ||
         gitBlob != declared['gitBlobSHA1']) {
-      throw FormatException('Current original declaration source changed: $logical');
+      throw FormatException(
+        'Current original declaration source changed: $logical',
+      );
     }
     return {
       'path': logical,
