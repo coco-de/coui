@@ -318,9 +318,15 @@
 /* The catalog uses the space reserved for the article and the table of contents. */
 #docs-shell[data-component-catalog] main { grid-template-columns: minmax(0, 73.5rem); }
 #docs-shell[data-component-catalog] .docs-head { margin-bottom: var(--coui-space-64); }
-[data-component-catalog] .docs-head .text-body-large { white-space: pre-line; }
-.catalog-filter-break { flex-basis: 100%; margin-block-end: calc(-1 * var(--coui-space-8)); }
-.catalog-stage[data-component='theme-controller'] > * { flex: 0 0 14rem; max-width: none; transform: scale(.9); }
+/* 줄바꿈은 글자(span)에만 준다 — 컨테이너에 주면 span 앞뒤의 들여쓰기 줄바꿈이 빈 줄로 그려진다. */
+[data-component-catalog] .docs-head .text-body-large > span { white-space: pre-line; }
+.catalog-filter-break { flex-basis: 100%; }
+/* 칩은 아래 여백으로 줄을 띄운다 — 줄바꿈 요소가 만드는 빈 줄에 행 간격이 한 번 더 붙지 않게. */
+.catalog-grid .catalog-categories { row-gap: 0; margin-block-end: calc(-1 * var(--coui-space-8)); }
+.catalog-grid .catalog-categories > button.catalog-filter { margin-block-end: var(--coui-space-8); }
+.catalog-stage[data-component='theme-controller'] > * { flex: 0 0 14rem; max-width: none; }
+/* 디자인이 카드마다 정한 축소 비율(Figma 무대 이름의 "축소 N%") — zoom 은 레이아웃 크기도 줄여 가운데 맞춤과 잘림이 그대로 맞는다. */
+.catalog-stage--scaled > * { zoom: var(--catalog-scale); }
 @media (max-width: 700px) {
   .catalog-grid .catalog-categories { flex-wrap: nowrap; overflow-x: auto; padding: var(--coui-space-4); }
   .catalog-grid .catalog-filter { flex-shrink: 0; }
@@ -332,7 +338,7 @@
   position: sticky;
   top: var(--site-header-height);
   z-index: var(--z-10);
-  margin-block-end: var(--coui-space-48);
+  margin-block-end: var(--coui-space-52);
   padding-block-end: var(--coui-space-12);
   background: rgb(var(--site-page));
 }
@@ -373,6 +379,9 @@ body .catalog-grid .catalog-stage {
   padding: var(--coui-space-20);
   border: var(--coui-stroke-width-1) solid rgb(var(--site-line));
   border-radius: var(--coui-radius-12);
+  /* 무대보다 큰 컴포넌트는 가운데가 아니라 위에서부터 보인다. */
+  align-items: safe center;
+  justify-content: safe center;
 }
 body .catalog-grid .catalog-stage--bleed { justify-content: start; align-items: start; padding-right: 0; padding-bottom: 0; }
 body .catalog-grid .catalog-stage--edge { align-items: end; padding: 0; }
@@ -380,6 +389,10 @@ body .catalog-grid .catalog-stage--edge { align-items: end; padding: 0; }
 .catalog-card :is(.showcase-title, .catalog-member):hover { text-decoration: underline; text-underline-offset: 3px; }
 .catalog-card-copy { display: grid; gap: var(--coui-space-4); padding-inline: var(--coui-space-2); }
 .catalog-card-title, .catalog-utilities h3 { margin: 0; }
+/* h3 의 브라우저 기본 글자 크기가 제목 줄 높이를 키우지 않게 — 디자인의 제목 줄은 21. */
+.catalog-card-title { font-size: .875rem; line-height: 1.5; }
+.catalog-utility-title { display: flex; gap: var(--coui-space-6); align-items: baseline; }
+.catalog-utility-title > :last-child { color: rgb(var(--coui-on-surface-subtle)); }
 .catalog-card-title { display: flex; gap: var(--coui-space-6); align-items: baseline; }
 .catalog-button-preview { display: flex; align-items: center; gap: var(--coui-space-8); }
 .catalog-members {
@@ -387,21 +400,25 @@ body .catalog-grid .catalog-stage--edge { align-items: end; padding: 0; }
   flex-wrap: wrap;
   gap: var(--coui-space-4);
   padding: 0;
-  margin: var(--coui-space-4) 0 0;
+  margin: var(--coui-space-6) 0 0;
   list-style: none;
+  font-size: .75rem;
+  line-height: 1.4;
 }
-.catalog-member { position: relative; z-index: 1; display: block; padding: var(--coui-space-2) var(--coui-space-8); border-radius: var(--coui-radius-4); background: rgb(var(--site-tile)); }
+.catalog-member { position: relative; z-index: 1; display: block; padding: calc(var(--coui-space-6) / 2) var(--coui-space-8); border-radius: var(--coui-radius-4); background: rgb(var(--site-tile)); }
 .catalog-utilities + .catalog-utilities { margin-top: var(--coui-space-32); }
 .catalog-utility-list { gap: 0 var(--coui-space-24); margin-top: var(--coui-space-8); }
 .catalog-utility {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  grid-template-columns: 12rem minmax(0, 1fr);
   align-items: baseline;
   gap: var(--coui-space-16);
-  padding-block: var(--coui-space-12);
+  padding-block: var(--coui-space-12) calc(var(--coui-space-12) + var(--coui-stroke-width-1));
   border-top: var(--coui-stroke-width-1) solid rgb(var(--site-line));
   overflow-wrap: anywhere;
 }
+/* 좁은 폭에서는 이름 칸을 고정하지 않는다 — 설명이 너무 좁아진다. */
+@container (max-width: 60rem) { .catalog-utility { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); } }
 .catalog-utility:hover > :first-child { text-decoration: underline; }
 
 [data-component-template] .docs-head { margin-bottom: var(--coui-space-72); }
