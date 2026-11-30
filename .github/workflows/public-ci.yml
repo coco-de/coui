@@ -64,6 +64,8 @@ jobs:
           test/components/control/clickable_reduced_motion_test.dart
           test/components/control/button_pressed_state_test.dart
           test/components/display/mockup_code_themed_padding_test.dart
+          test/components/display/code_snippet_highlighting_test.dart
+          test/components/display/code_snippet_language_cache_zones_test.dart
           test/components/menu/dropdown_menu_premount_close_test.dart
           test/components/overlay/popover_test.dart
           test/components/overlay/popover_offset_test.dart

@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:coui_flutter/coui_flutter.dart' hide SelectableText;
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:material_ui/material_ui.dart' show SelectableText;
 import 'package:flutter/semantics.dart'
     show OrdinalSortKey, SemanticsProperties;
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart' show SelectableText;
 import 'package:syntax_highlight_lite/syntax_highlight_lite.dart' as hl;
 
 /// Unified cross-platform code snippet with syntax highlighting
@@ -304,9 +304,9 @@ extension CodeSnippetStyleChain on CodeSnippet {
   /// (`CoreCodeSnippetStyle.inkOnFace`).
   CodeSnippet get primary => withStyle(
     const CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.primary),
+      backgroundColor: CoreColor.primary,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onPrimary),
+        color: CoreColor.onPrimary,
       ),
     ),
   );
@@ -317,9 +317,9 @@ extension CodeSnippetStyleChain on CodeSnippet {
   /// (`CoreCodeSnippetStyle.inkOnFace`).
   CodeSnippet get secondary => withStyle(
     const CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.secondary),
+      backgroundColor: CoreColor.secondary,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onSecondary),
+        color: CoreColor.onSecondary,
       ),
     ),
   );
@@ -330,9 +330,9 @@ extension CodeSnippetStyleChain on CodeSnippet {
   /// (`CoreCodeSnippetStyle.inkOnFace`).
   CodeSnippet get tertiary => withStyle(
     const CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.tertiary),
+      backgroundColor: CoreColor.tertiary,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onTertiary),
+        color: CoreColor.onTertiary,
       ),
     ),
   );
@@ -341,9 +341,9 @@ extension CodeSnippetStyleChain on CodeSnippet {
   /// (`codeTextStyle.color`).
   CodeSnippet get surface => withStyle(
     const CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.surface),
+      backgroundColor: CoreColor.surface,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onSurface),
+        color: CoreColor.onSurface,
       ),
     ),
   );
@@ -352,9 +352,9 @@ extension CodeSnippetStyleChain on CodeSnippet {
   /// (`codeTextStyle.color`).
   CodeSnippet get surfaceContainer => withStyle(
     const CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.surfaceContainer),
+      backgroundColor: CoreColor.surfaceContainer,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onSurface),
+        color: CoreColor.onSurface,
       ),
     ),
   );
@@ -365,9 +365,9 @@ extension CodeSnippetStyleChain on CodeSnippet {
   /// (`CoreCodeSnippetStyle.inkOnFace`).
   CodeSnippet get error => withStyle(
     const CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.error),
+      backgroundColor: CoreColor.error,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onError),
+        color: CoreColor.onError,
       ),
     ),
   );
@@ -378,9 +378,9 @@ extension CodeSnippetStyleChain on CodeSnippet {
   /// (`CoreCodeSnippetStyle.inkOnFace`).
   CodeSnippet get success => withStyle(
     const CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.success),
+      backgroundColor: CoreColor.success,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onSuccess),
+        color: CoreColor.onSuccess,
       ),
     ),
   );
@@ -391,9 +391,9 @@ extension CodeSnippetStyleChain on CodeSnippet {
   /// (`CoreCodeSnippetStyle.inkOnFace`).
   CodeSnippet get warning => withStyle(
     const CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.warning),
+      backgroundColor: CoreColor.warning,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onWarning),
+        color: CoreColor.onWarning,
       ),
     ),
   );
@@ -404,9 +404,9 @@ extension CodeSnippetStyleChain on CodeSnippet {
   /// (`CoreCodeSnippetStyle.inkOnFace`).
   CodeSnippet get info => withStyle(
     const CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.info),
+      backgroundColor: CoreColor.info,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onInfo),
+        color: CoreColor.onInfo,
       ),
     ),
   );
@@ -420,9 +420,9 @@ extension CodeSnippetStyleChain on CodeSnippet {
   /// colour this block's ink has always been on the mid-grey line colour.
   CodeSnippet get outline => withStyle(
     const CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.outline),
+      backgroundColor: CoreColor.outline,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.surface),
+        color: CoreColor.surface,
       ),
     ),
   );
@@ -436,7 +436,7 @@ extension CodeSnippetStyleChain on CodeSnippet {
     const CoreCodeSnippetStyle(
       backgroundColor: .transparent,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onSurface),
+        color: CoreColor.onSurface,
       ),
     ),
   );
@@ -449,13 +449,24 @@ class _CodeSnippetState extends State<CodeSnippet> {
     if (language == null) {
       return Future.value();
     }
-    if (_initializedLanguages.containsKey(language)) {
-      return _initializedLanguages[language]!.then((_) => language);
+    // A completed Future schedules late listeners in its original zone. Reuse
+    // the loaded resource, while giving each caller a Future in its own zone.
+    if (_loadedLanguages.contains(language)) {
+      return Future.value(language);
     }
-    final future = _loadLanguage(language);
-    final updatedLanguages = Map.of(_initializedLanguages);
+    if (_languageLoads.containsKey(language)) {
+      return _languageLoads[language]!.then((_) => language);
+    }
+    final future = _loadLanguage(language).then((_) {
+      _loadedLanguages.add(language);
+      _languageLoads = {
+        for (final entry in _languageLoads.entries)
+          if (entry.key != language) entry.key: entry.value,
+      };
+    });
+    final updatedLanguages = Map.of(_languageLoads);
     updatedLanguages[language] = future;
-    _initializedLanguages = updatedLanguages;
+    _languageLoads = updatedLanguages;
     return future.then((_) => language);
   }
 
@@ -500,7 +511,8 @@ class _CodeSnippetState extends State<CodeSnippet> {
     );
   }
 
-  static var _initializedLanguages = <String, Future<void>>{};
+  static final _loadedLanguages = <String>{};
+  static var _languageLoads = <String, Future<void>>{};
 
   late Future<hl.Highlighter?> _highlighter;
 

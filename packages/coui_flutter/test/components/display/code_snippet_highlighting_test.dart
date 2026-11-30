@@ -17,8 +17,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:coui_flutter/coui_flutter.dart';
-import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' as material;
 import 'package:syntax_highlight_lite/syntax_highlight_lite.dart' as hl;
 
 /// The shared vector table, relative to this package's root.
@@ -392,7 +392,7 @@ void main() {
                 showCopyButton: false,
                 codeSnippetStyle: CoreCodeSnippetStyle(
                   codeTextStyle: CoreTextStyle(
-                    color: CoreColor.token(CoreColors.onPrimary),
+                    color: CoreColor.onPrimary,
                   ),
                 ),
               ),
@@ -571,13 +571,13 @@ void main() {
     // The face can come from the project theme instead of the instance: the
     // gate reads the merged style, so the painted spans follow it the same.
     const solidTheme = CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.primary),
+      backgroundColor: CoreColor.primary,
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onPrimary),
+        color: CoreColor.onPrimary,
       ),
     );
     const toneTheme = CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.surfaceContainerHigh),
+      backgroundColor: CoreColor.surfaceContainerHigh,
     );
     final themed =
         <
