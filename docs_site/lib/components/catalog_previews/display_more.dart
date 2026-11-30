@@ -141,8 +141,11 @@ final Map<String, CatalogPreview> kDisplayMoreCatalogPreviews = {
     ]),
   ),
   // 주문 흐름 세 건 — 시각 · 제목 · 설명.
+  // 시각 열의 기본 폭(120)은 글자보다 넓어 내용이 오른쪽으로 치우친다 — 글자에 맞게 줄이고
+  // 상자를 내용 폭으로 둬서 무대 가운데에 놓는다.
   'timeline': (context) => const Timeline(
-    css: Styles(raw: {'width': '290px'}),
+    css: Styles(raw: {'width': 'max-content'}),
+    timelineStyle: CoreTimelineStyle(timeColumnWidth: CoreSpace.space40),
     items: [
       CoreTimelineItem(title: '주문 접수', description: '주문 번호 2026-1118', timestamp: '10:20'),
       CoreTimelineItem(title: '결제 완료', description: '카드 결제', timestamp: '10:21'),

@@ -86,18 +86,25 @@ final Map<String, CatalogPreview> kFormChoiceCatalogPreviews = {
     classes: 'relative flex flex-col gap-${CoreSpace.scale.space8}',
     styles: Styles(raw: {'width': '18.75rem'}),
   ),
-  // 디자인이 70% 로 줄여 그린 카드 — 실제 크기(320)로 그린다.
-  'file-input': (context) => div(
-    [
-      const FileInput(
-        classes: 'w-full',
-        label: '파일을 여기로 끌어다 놓으세요',
-        hint: 'PNG, JPG, PDF · 최대 10MB',
-        browseButtonText: '파일 선택',
-      ),
-    ],
-    styles: Styles(raw: {'width': '20rem', 'margin-top': 'calc(-1 * var(--coui-space-28))'}),
-  ),
+  // 디자인은 점선 상자가 무대 위아래를 꽉 채운다 — 사방에 여백이 남게 상자의 위아래 안쪽 여백을
+  // 줄이고 전체를 조금 더 줄인다(실제 크기 320).
+  // 바깥 상자에는 카드의 축소가 걸리므로, 더 줄이는 `zoom` 은 안쪽에 둔다(같은 요소에 적으면 덮는다).
+  'file-input': (context) => div([
+    div(
+      [
+        const FileInput(
+          classes: 'w-full',
+          label: '파일을 여기로 끌어다 놓으세요',
+          hint: 'PNG, JPG, PDF · 최대 10MB',
+          browseButtonText: '파일 선택',
+          fileInputStyle: CoreFileInputStyle(
+            padding: CoreEdgeInsets.symmetric(vertical: CoreSpace.space16, horizontal: CoreSpace.space24),
+          ),
+        ),
+      ],
+      styles: Styles(raw: {'width': '20rem', 'zoom': '0.88'}),
+    ),
+  ]),
   // 디자인이 81% 로 줄여 그린 카드 — 실제 크기(259)로 그린다.
   'form': (context) => div(
     [
