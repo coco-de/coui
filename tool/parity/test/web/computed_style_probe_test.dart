@@ -5,6 +5,7 @@ import 'package:puppeteer/puppeteer.dart';
 import 'package:test/test.dart';
 
 import '../../../browser_launch.dart';
+import '../../src/normalize/web_property_normalizer.dart';
 import '../../src/web/computed_style_probe.dart';
 
 /// Mirrors `offline_tailwind_harness_test.dart`'s system-Chrome lookup.
@@ -56,6 +57,91 @@ void main() {
       final file = File(p.join(tempDir.path, 'probe.html'))
         ..writeAsStringSync(html);
       await page.goto(Uri.file(file.path).toString(), wait: Until.load);
+    }
+
+    test(
+      'percentage radius retains the paint border box, not the root',
+      () async {
+        await loadHtml('''
+<html><body>
+<div id="scope" style="width:800px;height:450px">
+  <div style="box-sizing:border-box;width:44px;height:44px;background:white;
+    border:1px solid black;border-radius:50%"></div>
+</div>
+</body></html>
+''');
+        final raw = (await captureComputedStyle(page, '#scope'))!;
+        expect(raw['widthPx'], 800);
+        expect(raw['borderTopLeftRadius'], '50%');
+        expect(raw['borderRadiusReference'], {
+          'kind': 'paint-box-horizontal-border-box-v1',
+          'widthPx': 44,
+        });
+        final normalized = normalizeWebSnapshot(
+          raw,
+          key: 'k',
+          probeRole: 'root',
+        );
+        expect(normalized.borderRadiusPx!.toJson(), [22, 22, 22, 22]);
+      },
+      skip: chromePath == null ? '로컬 Chrome 실행 파일을 찾지 못해 건너뜀' : null,
+    );
+
+    test(
+      'percentage reference includes content-box edges before transforms',
+      () async {
+        await loadHtml('''
+<html><body>
+<div id="scope" style="width:800px;height:450px">
+  <div style="box-sizing:content-box;width:30.5px;height:30.5px;padding:3.25px;
+    border:2px solid black;background:white;border-radius:50%;transform:scale(2)"></div>
+</div>
+</body></html>
+''');
+        final raw = (await captureComputedStyle(page, '#scope'))!;
+        expect(raw['borderRadiusReference'], {
+          'kind': 'paint-box-horizontal-border-box-v1',
+          'widthPx': 41,
+        });
+        final normalized = normalizeWebSnapshot(
+          raw,
+          key: 'k',
+          probeRole: 'root',
+        );
+        expect(normalized.borderRadiusPx!.toJson(), [20.5, 20.5, 20.5, 20.5]);
+      },
+      skip: chromePath == null ? '로컬 Chrome 실행 파일을 찾지 못해 건너뜀' : null,
+    );
+
+    test('px corners do not add percentage-reference metadata', () async {
+      await loadHtml('''
+<html><body><div id="paint" style="width:44px;height:44px;
+  background:white;border-radius:8px"></div></body></html>
+''');
+      final raw = (await captureComputedStyle(page, '#paint'))!;
+      expect(raw.containsKey('borderRadiusReference'), false);
+      final normalized = normalizeWebSnapshot(raw, key: 'k', probeRole: 'root');
+      expect(normalized.borderRadiusPx!.toJson(), [8, 8, 8, 8]);
+    }, skip: chromePath == null ? '로컬 Chrome 실행 파일을 찾지 못해 건너뜀' : null);
+
+    for (final declaredWidth in ['', 'width:44px;']) {
+      test(
+        'an inline width is not a percentage basis: $declaredWidth',
+        () async {
+          await loadHtml('''
+<html><body><span id="paint" style="$declaredWidth background:white;padding:4px;
+  border:1px solid black;border-radius:50%">inline</span></body></html>
+''');
+          final raw = (await captureComputedStyle(page, '#paint'))!;
+          expect(raw['borderTopLeftRadius'], '50%');
+          expect(raw['borderRadiusReference'], isNull);
+          expect(
+            () => normalizeWebSnapshot(raw, key: 'k', probeRole: 'root'),
+            throwsFormatException,
+          );
+        },
+        skip: chromePath == null ? '로컬 Chrome 실행 파일을 찾지 못해 건너뜀' : null,
+      );
     }
 
     test(

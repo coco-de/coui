@@ -40,6 +40,37 @@ PropertySnapshot normalizeWebSnapshot(
     return value is num ? roundPx(value.toDouble()) : null;
   }
 
+  // The existing Native capture records Radius.x for each corner. Resolve
+  // percentage radii on that same horizontal axis only from an explicitly
+  // measured paint-element reference. Layout-root dimensions are a different
+  // quantity. Old captures without this reference remain unsupported.
+  double cornerRadius(String field) {
+    final value = rawString(field).trim();
+    final percentage = RegExp(
+      r'^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)%$',
+    ).firstMatch(value);
+    if (percentage == null) return parseCssPx(value);
+    final amount = double.parse(percentage.group(1)!);
+    final reference = raw['borderRadiusReference'];
+    if (!amount.isFinite ||
+        amount < 0 ||
+        reference is! Map ||
+        reference.length != 2 ||
+        reference['kind'] != 'paint-box-horizontal-border-box-v1' ||
+        reference['widthPx'] is! num) {
+      throw FormatException(
+        'Percentage radius needs its paint-box reference: "$value"',
+      );
+    }
+    final width = (reference['widthPx']! as num).toDouble();
+    if (!width.isFinite || width < 0) {
+      throw FormatException('Invalid paint-box radius reference: "$width"');
+    }
+    // Preserve the existing computed-radius contract, including large px
+    // values. This is unit resolution, not a new used-shape/clamping rule.
+    return roundPx(width * amount / 100);
+  }
+
   // Unlike the Flutter side (see `flutter_property_normalizer.dart`'s
   // `normalizeFlutterLineHeightPx`), lineHeightPx here needs no fontSizePx
   // input — Chrome already resolves `line-height` to an absolute px used
@@ -84,10 +115,10 @@ PropertySnapshot normalizeWebSnapshot(
     borderColor: borderColor,
     borderWidthPx: borderWidthPx,
     borderRadiusPx: FourSidePx(
-      parseCssPx(rawString('borderTopLeftRadius')),
-      parseCssPx(rawString('borderTopRightRadius')),
-      parseCssPx(rawString('borderBottomRightRadius')),
-      parseCssPx(rawString('borderBottomLeftRadius')),
+      cornerRadius('borderTopLeftRadius'),
+      cornerRadius('borderTopRightRadius'),
+      cornerRadius('borderBottomRightRadius'),
+      cornerRadius('borderBottomLeftRadius'),
     ),
     paddingPx: FourSidePx(
       parseCssPx(rawString('paddingTop')),

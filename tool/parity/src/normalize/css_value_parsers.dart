@@ -54,13 +54,10 @@ const int _kBoxShadowLengthCount = 4;
 
 /// Parses a `getComputedStyle()` length string (`'16px'`) to a px double.
 ///
-/// `getComputedStyle()` always resolves lengths to **used values in px**
-/// regardless of the CSS source's declared unit (`rem`, `em`, `%`) — the
-/// browser has already done the rem→px conversion the architecture doc's
-/// unit table calls out (`.bmad/architecture-*.md` Component ④) by the time
-/// this string exists. This function's only job is stripping the `'px'`
-/// suffix and parsing the number; there is no unit *math* here because the
-/// browser already did it.
+/// Use this for properties whose resolved value is already in px. CSSOM
+/// retains computed percentages for other properties, including corner radii;
+/// those require their own measured reference before unit conversion. This
+/// parser deliberately does not infer a reference or accept other units.
 double parseCssPx(String raw) {
   final trimmed = raw.trim();
   if (!trimmed.endsWith('px')) {
