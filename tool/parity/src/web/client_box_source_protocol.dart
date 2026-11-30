@@ -3,6 +3,9 @@ import 'dart:convert';
 import '../model/box_observation_source_spec.dart';
 import '../model/matrix_entry.dart';
 
+const kClientDocsPlaygroundSourceKind = 'canonical-client-docs-playground-stage-v1';
+const kClientDocsPlaygroundSourceEvent = 'coui-parity-current-docs-playground-source';
+
 const kClientStageCallbackSourceKind = 'canonical-client-stage-callback-v1';
 const kClientStageCallbackSourceEvent =
     'coui-parity-current-client-stage-source';
@@ -17,6 +20,27 @@ Map<String, Object?>? clientBoxSourceDescriptor(
   MatrixEntry entry, {
   required bool additiveBoxObservations,
 }) {
+  const playground = BoxObservationSourceSpec.docsPlayground;
+  final playgroundClaim = entry.probes.any((probe) {
+    final source = probe.boxObservationSource;
+    return source != null &&
+        (source.logicalUnitId == playground.logicalUnitId ||
+            source.nativeAdapterId == playground.nativeAdapterId ||
+            source.webAdapterId == playground.webAdapterId);
+  });
+  if (additiveBoxObservations && playgroundClaim) {
+    if (!RegExp(r'^docs-v2-[0-9a-f]{32}$').hasMatch(entry.variant) ||
+        entry.probes.length != 1 || entry.probes.single.role != 'root' ||
+        entry.probes.single.boxObservationSource != playground) {
+      throw StateError('CLIENT_PLAYGROUND_DESCRIPTOR_CHANGED');
+    }
+    return {
+      'kind': kClientDocsPlaygroundSourceKind,
+      'entryKey': entry.key,
+      'source': playground.toJson(),
+      'renderPhase': kClientBoxSourcePhase,
+    };
+  }
   const stageSource = BoxObservationSourceSpec.stageCallbackContentInset;
   final stageClaim = entry.probes.any((probe) {
     final source = probe.boxObservationSource;

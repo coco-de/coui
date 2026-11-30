@@ -28,6 +28,7 @@ import '../model/capture_surface.dart';
 import '../model/matrix_entry.dart';
 import '../model/network_image_fixture.dart';
 import '../model/property_field.dart';
+import '../source/playground_value_authority.dart';
 import 'bottom_action_bar_ssr_source.dart';
 import 'box_padding_observation_probe.dart';
 import 'breakpoint_showcase_ssr_source.dart';
@@ -533,6 +534,7 @@ Future<WebCaptureResult> captureWebEntry({
   required String fontFaceCss,
   required String iconifyHeadHtml,
   required Directory harnessDir,
+  File? sourceManifest,
   bool keepHarness = false,
   bool additiveBoxObservations = false,
   int timeoutMs = _kDefaultTimeoutMs,
@@ -575,6 +577,33 @@ Future<WebCaptureResult> captureWebEntry({
           }
         : null,
   );
+
+  final runtimePayload = clientCapture ? <String, Object?>{
+    'key': entry.key,
+    'component': entry.component,
+    'variant': entry.variant,
+    'currentClientBoxSource': ?currentClientBoxSource,
+    'width': availableWidthPx,
+    if (entry.variant.startsWith(docsScenePrefix))
+      'scene': resolveDocsScene(entry.component, entry.variant).toJson(),
+  } : null;
+  final navigationURL = harnessFile.absolute.uri.replace(
+    fragment: runtimePayload == null ? null : jsonEncode(runtimePayload),
+  );
+  Map<String, Object?>? runtimeOperationReceipt;
+  if (currentClientBoxSource?['kind'] == kClientDocsPlaygroundSourceKind) {
+    try {
+      if (sourceManifest == null || runtimePayload == null) {
+        throw const FormatException('Actual runtime manifest/input unavailable');
+      }
+      runtimeOperationReceipt = preparePlaygroundNavigationReceipt(
+        sourceRoot: findRepoRoot(), manifestFile: sourceManifest,
+        navigationURL: navigationURL, actualRuntimePayload: runtimePayload,
+      );
+    } on Object catch (error) {
+      runtimeOperationReceipt = {'error': '$error'};
+    }
+  }
 
   final rootProbes = entry.probes.where((probe) => probe.role == 'root');
   if (rootProbes.isEmpty) {
@@ -628,24 +657,7 @@ Future<WebCaptureResult> captureWebEntry({
               // navigate to invalid URL" — `harnessDir` is passed in as a
               // repo-root-relative path by the CLI, so this must resolve to
               // absolute before building the URI.
-              Uri.file(harnessFile.absolute.path)
-                  .replace(
-                    fragment: clientCapture
-                        ? jsonEncode({
-                            'key': entry.key,
-                            'component': entry.component,
-                            'variant': entry.variant,
-                            'currentClientBoxSource': ?currentClientBoxSource,
-                            'width': availableWidthPx,
-                            if (entry.variant.startsWith(docsScenePrefix))
-                              'scene': resolveDocsScene(
-                                entry.component,
-                                entry.variant,
-                              ).toJson(),
-                          })
-                        : null,
-                  )
-                  .toString(),
+              navigationURL.toString(),
               timeout: Duration(milliseconds: timeoutMs),
               wait: .load,
             )
@@ -754,6 +766,7 @@ Future<WebCaptureResult> captureWebEntry({
                 'layoutSelector': probe.webSelector,
                 'requested': probe.fields.contains(PropertyField.paddingPx),
                 'currentClientBoxSource': ?currentClientBoxSource,
+                'runtimeOperationReceipt': ?runtimeOperationReceipt,
                 'source': probe.boxObservationSource?.toJson(),
                 'requiredCurrentSsrKind': ?requiredCurrentSsrKind,
                 if (documentationSceneRoute != null) ...{

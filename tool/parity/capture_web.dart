@@ -111,6 +111,7 @@ Future<void> main(List<String> args) async {
           fontFaceCss: fontFaceCss,
           iconifyHeadHtml: iconifyHeadHtml,
           harnessDir: harnessDir,
+          sourceManifest: manifestFile,
           keepHarness: keepHarness,
         );
         writeWebCaptureArtifacts(
