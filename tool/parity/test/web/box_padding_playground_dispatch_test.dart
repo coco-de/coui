@@ -8,10 +8,15 @@ import 'package:test/test.dart';
 import '../../src/model/box_observation_source_spec.dart';
 import '../../src/source/playground_value_authority.dart';
 import '../../src/web/box_padding_observation_probe.dart';
+import '../../src/web/client_box_source_protocol.dart';
 
 // A pure Node DOM/CSS shim checks operation and reference boundaries.
 // It does not execute the client renderer or establish browser paint.
-Future<Map<String, Object?>> _observe(String setup) async {
+Future<Map<String, Object?>> _observe(
+  String setup, {
+  bool descriptor = true,
+  bool requested = true,
+}) async {
   final root = findRepoRoot();
   final scene = readDocsScenes(
     'button',
@@ -26,12 +31,19 @@ Future<Map<String, Object?>> _observe(String setup) async {
           ],
         }),
       );
+    final clientSource = {
+      'kind': kClientDocsPlaygroundSourceKind,
+      'entryKey': 'entry',
+      'source': BoxObservationSourceSpec.docsPlayground.toJson(),
+      'renderPhase': kClientBoxSourcePhase,
+    };
     final payload = <String, Object?>{
       'key': 'entry',
       'component': 'button',
       'variant': scene.reference,
       'width': 800,
       'scene': scene.toJson(),
+      if (descriptor) 'currentClientBoxSource': clientSource,
     };
     final url = Uri.file(
       '${temporary.path}/runtime.html',
@@ -64,13 +76,14 @@ const main=node(['docs-playground-main'],[stage,controls]);
 const registry=node(['docs-playground'],[node(['coui-root'],[node(['docs-playground-inner'],[main])])]);
 const sceneHost=node([],[node(['content'],[registry])],{'data-docs-scene':${jsonEncode(scene.reference)}});
 const entry=node([],[sceneHost],{'data-parity-key':'entry','data-parity-client-key':'entry'});
+entry.dispatchEvent=()=>true; // A nav/class mock has no live typed producer.
 let entries=[entry], receipt=${jsonEncode(receipt)};
 global.document={querySelectorAll:selector=>selector==='[data-parity-key]'?entries:[stage]};
 global.location={href:receipt.navigationURL,hash:new URL(receipt.navigationURL).hash};
 let cssReads=0;
 global.getComputedStyle=owner=>{if(owner!==stage)throw Error('Foreign CSS read');cssReads++;return {display:'block',paddingTop:'16px',paddingRight:'16px',paddingBottom:'16px',paddingLeft:'16px'};};
 $setup
-const actual=JSON.parse(observe({requested:true,selector:'#stage',layoutSelector:'#stage',source:${jsonEncode(BoxObservationSourceSpec.docsPlayground.toJson())},runtimeOperationReceipt:receipt}));
+const actual=JSON.parse(observe({requested:${jsonEncode(requested)},selector:'#stage',layoutSelector:'#stage',currentClientBoxSource:${descriptor ? jsonEncode(clientSource) : 'undefined'},source:${jsonEncode(BoxObservationSourceSpec.docsPlayground.toJson())},runtimeOperationReceipt:receipt}));
 console.log(JSON.stringify({actual,cssReads}));
 ''';
     final directory = await Directory.systemTemp.createTemp(
@@ -94,17 +107,34 @@ console.log(JSON.stringify({actual,cssReads}));
 
 void main() {
   test(
-    'source-validated actual URL/hash and exact hosts '
-    'reach the stage CSS owner',
+    'navigation/classes cannot substitute an actual typed source',
     () async {
       final result = await _observe('');
       final actual = result['actual']! as Map;
-      expect(actual['status'], 'source-complete');
-      expect(actual['value'], [16, 16, 16, 16]);
-      expect(actual['ownerIsLayoutRoot'], isTrue);
-      expect(actual['registryIsLayoutRoot'], isFalse);
-      expect(actual['canonicalComparisonEligible'], isFalse);
-      expect(result['cssReads'], 1);
+      expect(actual['status'], 'incomplete');
+      expect(actual['error'], 'PLAYGROUND_MISSING_ACTUAL_TYPED_SOURCE');
+      expect(actual.containsKey('value'), isFalse);
+      expect(result['cssReads'], 0);
+    },
+  );
+  test('missing descriptor is rejected before old navigation mocks', () async {
+    final result = await _observe('', descriptor: false);
+    expect(
+      (result['actual']! as Map)['error'],
+      'PLAYGROUND_ACTUAL_CLIENT_REQUEST_REQUIRED',
+    );
+    expect(result['cssReads'], 0);
+  });
+  test(
+    'literal unrequested capture keeps the original no-hook result',
+    () async {
+      final result = await _observe(
+        'delete global.location;',
+        descriptor: false,
+        requested: false,
+      );
+      expect(result['actual'], {'status': 'not-requested'});
+      expect(result['cssReads'], 0);
     },
   );
   for (final (name, setup, error) in <(String, String, String)>[
@@ -128,12 +158,12 @@ void main() {
     (
       'duplicate entry host',
       'entries=[entry,entry];',
-      'PLAYGROUND_OPERATION_HOST_MISMATCH',
+      'PLAYGROUND_ORIGINAL_CAPTURE_CHANGED',
     ),
     (
       'wrong client key',
       "entry.setAttribute('data-parity-client-key','other');",
-      'PLAYGROUND_OPERATION_HOST_MISMATCH',
+      'PLAYGROUND_ORIGINAL_CAPTURE_CHANGED',
     ),
     (
       'changed payload value authority',
@@ -141,14 +171,14 @@ void main() {
       'PLAYGROUND_PAYLOAD_AUTHORITY_CHANGED',
     ),
     (
-      'foreign layout root',
+      'unproved class-only root lacks the required live witness',
       'registry.contains=()=>false;',
-      'PLAYGROUND_OPERATION_HOST_MISMATCH',
+      'PLAYGROUND_MISSING_ACTUAL_TYPED_SOURCE',
     ),
     (
-      'unknown layout insertion',
+      'unproved inserted layout lacks the required live witness',
       'main.children.unshift(node([]));',
-      'PLAYGROUND_VIEW_SOURCE_CHANGED',
+      'PLAYGROUND_MISSING_ACTUAL_TYPED_SOURCE',
     ),
   ]) {
     test('$name is incomplete without CSS reads or values', () async {
