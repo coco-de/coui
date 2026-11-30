@@ -34,10 +34,11 @@ enum CoreMenuItemKind {
 /// column.
 ///
 /// What the entry *is* — one choice of a mutually exclusive group — is its
-/// kind and does not change with this; only the picture does. [dot] is the
-/// radio button's own mark. [check] is the convention of a menu whose rows
-/// are choices of one setting (the platform menus draw a check there), where
-/// a dot reads as a list of radio buttons.
+/// kind and does not change with this; only the picture does. [check] is the
+/// convention of a menu whose rows are choices of one setting (the platform
+/// menus draw a check there), and it weighs the same as a checkbox row's mark.
+/// [dot] is the radio button's own mark, drawn as a dot in a ring — a heavier
+/// glyph that reads as a list of radio buttons.
 enum CoreMenuRadioMark {
   /// A dot in a ring.
   dot(LucideIcons.circleDot),
@@ -48,7 +49,7 @@ enum CoreMenuRadioMark {
   const CoreMenuRadioMark(this.icon);
 
   /// The mark a radio entry draws unless it says otherwise.
-  static const CoreMenuRadioMark defaultMark = dot;
+  static const CoreMenuRadioMark defaultMark = check;
 
   /// The glyph drawn on the selected entry.
   final IconName icon;
