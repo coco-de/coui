@@ -224,8 +224,13 @@ void main() {
           entry.key,
         );
         if (scene.tag == 'Anatomy') {
-          expect(receipts, isEmpty);
-          expect((routes.single as Map)['kind'], isNull);
+          expect(receipts, hasLength(1));
+          expect((receipts.single as Map).containsKey('error'), false);
+          expect((receipts.single as Map)['kind'], kDocsCardRegistrySsrKind);
+          final raw = (receipts.single as Map)['currentRaw']! as Map;
+          expect(raw['sceneTag'], 'Anatomy');
+          expect(raw['entryComponent'], entry.component);
+          expect((routes.single as Map)['kind'], kDocsCardRegistrySsrKind);
         } else {
           expect(receipts, hasLength(1));
           expect((receipts.single as Map).containsKey('error'), false);
@@ -381,34 +386,42 @@ void main() {
           final sampled = await _sample(entry, body, instructions);
           final observation = sampled['result']! as Map;
           if (row['family'] == 'Anatomy') {
-            expect(instructions.containsKey('currentSsrSource'), false);
-            expect(observation['status'], 'incomplete');
-            expect(sampled['cssReads'], 0);
-          } else {
-            expect(observation['status'], 'source-complete');
-            expect(sampled['cssReads'], 1);
-            final rejected = await _sample(
-              entry,
-              body,
-              instructions,
-              removeReceipt: true,
-            );
-            expect((rejected['result']! as Map)['status'], 'incomplete');
-            expect(rejected['cssReads'], 0);
-            if (row['family'] != 'SizeSpec') {
-              for (final phase in ['legacy', 'own']) {
-                final changed = await _sample(
-                  entry,
-                  body,
-                  instructions,
-                  phase: phase,
-                );
-                expect(changed['changed'], true);
-                expect(
-                  changed['error'],
-                  contains('DOCS_FRAME_BINDING_CHANGED_DURING'),
-                );
-              }
+            expect(instructions.containsKey('currentSsrSource'), true);
+            final header = instructions['currentSsrSource']! as Map;
+            expect(header['kind'], kDocsCardRegistrySsrKind);
+            final raw = header['currentRaw']! as Map;
+            expect(raw['sceneTag'], 'Anatomy');
+            expect(raw['entryComponent'], entry.component);
+            final evidence = observation['currentAnatomyEvidence']! as Map;
+            expect(evidence['kind'], 'current-docs-anatomy-stage-roster-v1');
+            expect(evidence['quantityBoundary'], 'own-frame-only');
+            expect(evidence['annotationRoots'], isEmpty);
+            // Actual preparation + structural/synthetic-CSS protocol only:
+            // docs-shell.js is not run by this existing mock.
+          }
+          expect(observation['status'], 'source-complete');
+          expect(sampled['cssReads'], 1);
+          final rejected = await _sample(
+            entry,
+            body,
+            instructions,
+            removeReceipt: true,
+          );
+          expect((rejected['result']! as Map)['status'], 'incomplete');
+          expect(rejected['cssReads'], 0);
+          if (row['family'] != 'SizeSpec') {
+            for (final phase in ['legacy', 'own']) {
+              final changed = await _sample(
+                entry,
+                body,
+                instructions,
+                phase: phase,
+              );
+              expect(changed['changed'], true);
+              expect(
+                changed['error'],
+                contains('DOCS_FRAME_BINDING_CHANGED_DURING'),
+              );
             }
           }
           if (entry.component == 'avatar' && row['family'] == 'Card') {

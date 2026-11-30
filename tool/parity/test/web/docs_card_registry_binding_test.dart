@@ -354,17 +354,23 @@ request.requiredCurrentSsrKind=null;request.currentSsrSource=null;
     },
   );
 
-  test('actual original Anatomy route stays explicitly unproved', () async {
+  test('normal Anatomy body binds without docs-shell runtime credit', () async {
     final scene = readDocsScenes(
       'button',
     ).firstWhere((s) => s.tag == 'Anatomy');
     final actual = await fixture.renderDocsFrameFixture('button', scene);
-    expect(actual.receipt, isNull);
-    expect(actual.observations, 0);
+    expect(actual.receipt!['kind'], kDocsCardRegistrySsrKind);
+    expect(actual.observations, 1);
     final sampled = await _sample(actual);
     expect(sampled['error'], isNull);
-    expect(sampled['applied'], false);
+    expect(sampled['applied'], true);
+    expect(sampled['initially'], true);
+    expect(sampled['after'], true);
+    expect(sampled['fieldIsOwner'], true);
+    expect(sampled['paddingIsOwner'], true);
     expect(sampled['cssReads'], 0);
+    // This is the existing structural mock over a real normal SSR body.
+    // It does not run docs-shell.js or prove live annotation/geometry.
   });
 
   for (final tag in ['Card', 'Preview', 'VariantRow']) {
