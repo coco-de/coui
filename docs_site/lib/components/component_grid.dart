@@ -245,7 +245,10 @@ class ComponentGridView extends StatelessComponent {
             classes: 'catalog-utilities not-content',
             attributes: const {'data-catalog-utility-group': ''},
             [
-              h3([Text('${subgroup.title} ${subgroup.items.length}').labelMedium.onSurfaceVariant]),
+              h3(classes: 'catalog-utility-title', [
+                Text(subgroup.title).labelMedium.onSurfaceVariant,
+                Text('${subgroup.items.length}').labelMedium.onSurfaceVariant,
+              ]),
               div(classes: 'catalog-utility-list', [
                 for (final row in subgroup.items)
                   a(
@@ -268,7 +271,11 @@ class ComponentGridView extends StatelessComponent {
       attributes: {'data-catalog-search': _search(item, card.description)},
       [
         div(
-          classes: 'showcase-preview catalog-stage catalog-stage--${card.stage}',
+          classes:
+              'showcase-preview catalog-stage catalog-stage--${card.stage}'
+              '${card.scale == 1 ? '' : ' catalog-stage--scaled'}',
+          // 디자인이 카드마다 정한 축소 비율 — 큰 컴포넌트가 무대에 더 많이 보이게 한다.
+          styles: card.scale == 1 ? null : Styles(raw: {'--catalog-scale': '${card.scale}'}),
           attributes: {'inert': '', 'aria-hidden': 'true', 'data-component': item.slug},
           [
             switch (item.slug) {

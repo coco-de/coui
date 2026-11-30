@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:coui_web/coui_web.dart' show CoUIWeb, ThemeData;
 import 'package:docs_core/previews/web_registry.dart';
 import 'package:docs_core/shared/component_catalog.dart';
+import 'package:docs_site/components/component_catalog_design.dart';
 import 'package:docs_site/components/component_grid.dart';
 import 'package:docs_site/main.server.options.dart';
 import 'package:jaspr/server.dart';
@@ -101,6 +102,32 @@ void main() {
         response.document!.querySelectorAll('[inert] [autofocus]'),
         hasLength(response.document!.querySelectorAll('[autofocus]').length),
       );
+    });
+
+    testServer('디자인이 축소 비율을 정한 카드는 무대에 그 비율을 낸다', (tester) async {
+      final response = await renderGallery(tester);
+      final stages = response.document!.querySelectorAll('.catalog-stage');
+      final scaled = stages.where((e) => e.classes.contains('catalog-stage--scaled')).toList();
+
+      // 비율은 카탈로그 데이터 한 곳(`scale`)에서 오고, 1 인 카드는 변수를 내지 않는다.
+      final expected = [
+        for (final group in catalogGroups)
+          for (final card in group.cards)
+            if (card.scale != 1) card,
+      ];
+      expect(scaled, isNotEmpty);
+      expect(scaled, hasLength(expected.length));
+      for (final stage in scaled) {
+        expect(stage.attributes['style'], contains('--catalog-scale:'));
+      }
+      expect(
+        stages.where((e) => !e.classes.contains('catalog-stage--scaled')).every((e) => e.attributes['style'] == null),
+        isTrue,
+        reason: '축소하지 않는 무대에 비율 변수가 남았다',
+      );
+      for (final card in expected) {
+        expect(card.scale, inExclusiveRange(0, 1), reason: '${card.item.slug} 비율이 0~1 밖이다');
+      }
     });
 
     // ── 무게 게이트 ─────────────────────────────────────────────
