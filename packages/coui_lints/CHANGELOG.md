@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/coco-de/coui/compare/coui_lints-v0.6.0...coui_lints-v0.6.1) (2026-11-30)
+
+
+### 버그 수정
+
+* **deps:** align Flutter and Web with released Core ([84b866d](https://github.com/coco-de/coui/commit/84b866d65d7980cc3fb1d408cefb81e4694ca1e0))
+
 ## [0.6.0](https://github.com/coco-de/coui/compare/coui_lints-v0.5.0...coui_lints-v0.6.0) (2026-11-17)
 
 

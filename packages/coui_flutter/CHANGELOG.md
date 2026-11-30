@@ -1,5 +1,14 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.197.2](https://github.com/coco-de/coui/compare/coui_flutter-v0.197.1...coui_flutter-v0.197.2) (2026-11-30)
+
+
+### 버그 수정
+
+* **deps:** align Flutter and Web with released Core ([84b866d](https://github.com/coco-de/coui/commit/84b866d65d7980cc3fb1d408cefb81e4694ca1e0))
+* **menu-item:** 선택한 행은 채움 없이 체크 표시로만 구별한다 ([#102](https://github.com/coco-de/coui/issues/102)) ([9257482](https://github.com/coco-de/coui/commit/9257482a0c0329fadf0e227c0e14514bf9fad4e6))
+* **menu:** radio 항목의 기본 선택 표시를 체크로 바꾼다 ([#103](https://github.com/coco-de/coui/issues/103)) ([2f6ee51](https://github.com/coco-de/coui/commit/2f6ee518999681738357512638c60cfc28acd4e9))
+
 ## [0.197.1](https://github.com/coco-de/coui/compare/coui_flutter-v0.197.0...coui_flutter-v0.197.1) (2026-11-30)
 
 
