@@ -1051,7 +1051,10 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
 /* 카드 바탕이다 — 회색 타일이면 같은 회색으로 채운 variant(secondary)가 사라진다. */
 .docs-playground-stage { position: relative; display: flex; flex-direction: column; min-height: 22rem; padding: var(--coui-space-16); background: rgb(var(--site-card)); }
 .docs-playground-platforms { align-self: flex-start; }
-.docs-playground-panes { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; }
+/* 위쪽 24 는 탭 막대와의 간격, 아래쪽 8 은 무대 패딩 16 과 합쳐 24 가 되게 한다.
+   패널이 이 여백을 갖지 않으면 콘텐츠가 큰 컴포넌트(사이드바 · 드로어 류)가 탭 막대에
+   붙고, 무대는 콘텐츠에 맞춰 커지면서 아래 테두리에도 붙는다. */
+.docs-playground-panes { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; padding-block: var(--coui-space-24) var(--coui-space-8); }
 .docs-playground-panes.is-both { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--coui-space-16); }
 .docs-playground-pane { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 12rem; }
 .docs-playground-pane.is-flutter { align-items: stretch; flex-direction: column; justify-content: center; }
