@@ -3,10 +3,12 @@ import 'dart:io';
 import 'dart:math' show Rectangle;
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:docs_core/markdown/repo_root.dart' show findRepoRoot;
 import 'package:image/image.dart' as img;
 import 'package:test/test.dart';
 
+import '../../src/model/box_observation_source_spec.dart';
 import '../../src/model/matrix_entry.dart';
 import '../../src/web/ego_capture_backend.dart';
 import '../../src/web/element_capture.dart';
@@ -64,6 +66,42 @@ Future<Map<String, Object?>> transportProtocol(
 }) async {
   final directory = Directory.systemTemp.createTempSync('ego-native-protocol-');
   try {
+    final archiveMode = mode.startsWith('archive-');
+    final archive = File('${directory.path}/current-client-playground.html');
+    final archiveFields = archiveMode
+        ? <String, Object?>{
+            'currentClientBoxSource': {
+              'kind':
+                  mode == 'archive-foreign-stage' ||
+                      mode == 'archive-injected-foreign-path'
+                  ? 'canonical-client-stage-callback-v1'
+                  : 'canonical-client-docs-playground-stage-v1',
+              'entryKey': 'mock-playground',
+              'source': {
+                ...BoxObservationSourceSpec.docsPlayground.toJson(),
+                if (mode == 'archive-wrong-tuple') 'nativeAdapterId': 'foreign',
+              },
+              'renderPhase': 'client-settled',
+            },
+            if (!const {
+              'archive-unrequested',
+              'archive-no-padding',
+              'archive-missing-path',
+              'archive-foreign-stage',
+              'archive-foreign-ssr',
+            }.contains(mode))
+              'currentClientHtmlArchivePath': mode == 'archive-path-outside'
+                  ? '${directory.parent.path}/not-owned.html'
+                  : archive.path,
+          }
+        : null;
+    if (mode == 'archive-foreign-ssr') {
+      archiveFields!.remove('currentClientBoxSource');
+    }
+    final fields = sourceFields ?? archiveFields;
+    if (mode == 'archive-html-write-error') {
+      Directory('${archive.path}.tmp').createSync();
+    }
     final input = File('${directory.path}/instructions.json');
     final cleanup = File('${directory.path}/cleanup.json');
     final calls = File('${directory.path}/mock-calls.json');
@@ -89,16 +127,27 @@ Future<Map<String, Object?>> transportProtocol(
         'networkImageBase64': 'AA==',
         'runtimeReady': null,
         'fixedTime': false,
-        if (sourceFields != null) ...{
-          ...sourceFields,
-          'additiveBoxObservations': true,
+        if (fields != null) ...{
+          ...fields,
+          'additiveBoxObservations': mode != 'archive-unrequested',
         },
         'probes': [
           {
             'role': 'root',
             'webSelector': '#root',
-            'fields': <String>[if (sourceFields != null) 'paddingPx'],
+            'fields': <String>[
+              if (fields != null && mode != 'archive-no-padding') 'paddingPx',
+            ],
+            if (archiveMode)
+              'boxObservationSource': BoxObservationSourceSpec.docsPlayground
+                  .toJson(),
           },
+          if (mode == 'archive-extra-root')
+            {
+              'role': 'stage',
+              'webSelector': '#other',
+              'fields': <String>['paddingPx'],
+            },
         ],
         'scripts': {
           'iconify': '()=>true',
@@ -108,10 +157,16 @@ Future<Map<String, Object?>> transportProtocol(
           'context': '()=>JSON.stringify({mockContext:true})',
           'box': 'selector=>({mockBox:selector})',
           'probe': 'selector=>JSON.stringify({mockProbe:selector})',
-          if (sourceFields != null)
-            'probeAndBox':
-                'request=>JSON.stringify({legacy:{forwardedRequest:request},'
-                'box:{status:"transport-protocol-only"}})',
+          if (fields != null)
+            'probeAndBox': <String>[
+              'request=>{globalThis.mockSamplerCalls++;',
+              'if(globalThis.mockMode==="archive-same-turn")',
+              'queueMicrotask(()=>{',
+              'globalThis.mockHtml="after-microtask";});',
+              'return JSON.stringify({legacy:{forwardedRequest:request},',
+              'box:{status:globalThis.mockMode==="archive-incomplete"?',
+              '"incomplete":"transport-protocol-only"}});}',
+            ].join(),
         },
         'geometryPath': '${directory.path}/geometry.json',
         'clipsPath': clips.path,
@@ -130,6 +185,31 @@ Future<Map<String, Object?>> transportProtocol(
     final script = File('${directory.path}/protocol.mjs')
       ..writeAsStringSync('''
 const mockMode=${jsonEncode(mode)}, mockCalls=[];
+globalThis.mockMode=mockMode;
+globalThis.mockSamplerCalls=0;
+globalThis.mockHtml='<div data-parity-key="mock-playground">한글 &amp; '+
+  '<span id="co-select-730">opaque preview</span></div>';
+globalThis.mockHtmlReads=0;
+globalThis.Element=class {
+  get outerHTML(){globalThis.mockHtmlReads++;return globalThis.mockHtml;}
+};
+const mockCapture=new Element();
+mockCapture.isConnected=mockMode!=='archive-disconnected';
+mockCapture.getAttribute=name=>mockMode==='archive-wrong-key'?'foreign':
+  name==='data-parity-key'||name==='data-parity-client-key'?'mock-playground':null;
+Object.defineProperty(mockCapture,'outerHTML',{get(){
+  throw new Error('INSTANCE_OUTERHTML_GETTER_REPLAYED');
+}});
+globalThis.document={querySelectorAll:()=>{
+  if(mockMode==='archive-unrequested'||mockMode==='archive-no-padding'||
+    mockMode==='archive-foreign-stage'||mockMode==='archive-foreign-ssr')
+    throw new Error('UNREQUESTED_HTML_HOOK_READ');
+  if(mockMode==='archive-missing-capture')return [];
+  if(mockMode==='archive-multiple-captures')return [mockCapture,mockCapture];
+  return [mockCapture];
+}};
+globalThis.location={href:mockMode==='archive-url-changed'?
+  'file:///changed.html':'file:///owned-protocol.html'};
 const mockHang=()=>new Promise(()=>{setInterval(()=>{},1000);});
 const mockCopy=value=>JSON.parse(JSON.stringify(value));
 const mockBefore={width:960,height:891,dpr:2,offline:false,mobile:false,touchPoints:0,
@@ -219,7 +299,9 @@ globalThis.taskSpace=async()=>{
   return {ownership:'agent',page:()=>mockPage};
 };
 $transport
-await fs.writeFile(${jsonEncode(calls.path)},JSON.stringify({calls:mockCalls,before:mockBefore,after:mockEnvironment}));
+await fs.writeFile(${jsonEncode(calls.path)},JSON.stringify({calls:mockCalls,
+  before:mockBefore,after:mockEnvironment,samplerCalls:globalThis.mockSamplerCalls,
+  htmlReads:globalThis.mockHtmlReads,htmlAfter:globalThis.mockHtml}));
 ''');
     int exit;
     Object stderr;
@@ -285,6 +367,10 @@ await fs.writeFile(${jsonEncode(calls.path)},JSON.stringify({calls:mockCalls,bef
       'mock': calls.existsSync() ? jsonDecode(calls.readAsStringSync()) : null,
       'stderr': stderr,
       'parent': parent,
+      if (archiveMode)
+        'archivedHtml': archive.existsSync()
+            ? archive.readAsStringSync()
+            : null,
       'journal': journal.existsSync()
           ? journal.readAsLinesSync().map(jsonDecode).toList()
           : <Object?>[],
@@ -300,6 +386,262 @@ List<Map<String, Object?>> protocolCalls(Map<String, Object?> result) =>
         .toList();
 
 void main() {
+  group('requested Playground current HTML archive protocol', () {
+    test(
+      'one sampler and native getter preserve actual UTF-8 capture data',
+      () async {
+        final actual = await transportProtocol('archive-normal');
+        expect(actual['exit'], 0, reason: '${actual['stderr']}');
+        final mock = actual['mock']! as Map;
+        expect(mock['samplerCalls'], 1);
+        expect(mock['htmlReads'], 1);
+        expect(
+          actual['archivedHtml'],
+          '<div data-parity-key="mock-playground">한글 &amp; '
+          '<span id="co-select-730">opaque preview</span></div>',
+        );
+        final result = actual['result']! as Map;
+        expect(result.keys.toSet(), {
+          'boxes',
+          'byRole',
+          'captureContext',
+          'pngPaths',
+          'clips',
+          'userAgent',
+          'requests',
+          'boxPaddingByRole',
+          'environment',
+          'backend',
+          'rasterBackend',
+        });
+        expect(
+          ((result['boxPaddingByRole'] as Map)['root'] as Map)['status'],
+          'transport-protocol-only',
+        );
+        expect((actual['cleanup']! as Map)['observedEnvironmentEqual'], isTrue);
+      },
+    );
+    test(
+      'HTML is captured before the sampler microtask without a second evaluate',
+      () async {
+        final actual = await transportProtocol('archive-same-turn');
+        final unarchived = await transportProtocol('archive-foreign-stage');
+        expect(actual['exit'], 0, reason: '${actual['stderr']}');
+        expect(unarchived['exit'], 0, reason: '${unarchived['stderr']}');
+        final mock = actual['mock']! as Map;
+        expect(mock['samplerCalls'], 1);
+        expect(mock['htmlAfter'], 'after-microtask');
+        expect(actual['archivedHtml'], contains('opaque preview'));
+        expect(actual['archivedHtml'], isNot(contains('after-microtask')));
+        expect(
+          protocolCalls(actual).map((c) => c['method']).toList(),
+          protocolCalls(unarchived).map((c) => c['method']).toList(),
+        );
+      },
+    );
+    for (final mode in [
+      'archive-unrequested',
+      'archive-no-padding',
+      'archive-foreign-stage',
+      'archive-foreign-ssr',
+    ]) {
+      test('$mode has no archive or DOM archival hook reads', () async {
+        final actual = await transportProtocol(mode);
+        expect(actual['exit'], 0, reason: '${actual['stderr']}');
+        expect(actual['archivedHtml'], isNull);
+        final mock = actual['mock']! as Map;
+        expect(mock['htmlReads'], 0);
+        expect(mock['samplerCalls'], mode == 'archive-unrequested' ? 0 : 1);
+        expect((actual['cleanup']! as Map)['observedEnvironmentEqual'], isTrue);
+      });
+    }
+    for (final mode in [
+      'archive-missing-path',
+      'archive-wrong-tuple',
+      'archive-extra-root',
+      'archive-injected-foreign-path',
+      'archive-path-outside',
+    ]) {
+      test('$mode fails closed before native Page work', () async {
+        final actual = await transportProtocol(mode);
+        expect(actual['exit'], 1);
+        expect(
+          actual['stderr'],
+          contains('PLAYGROUND_CURRENT_HTML_INSTRUCTION_REQUIRED'),
+        );
+        expect(protocolCalls(actual), isEmpty);
+        expect(actual['archivedHtml'], isNull);
+        expect((actual['mock']! as Map)['samplerCalls'], 0);
+      });
+    }
+    test(
+      'incomplete sampler output is archived without status promotion',
+      () async {
+        final actual = await transportProtocol('archive-incomplete');
+        expect(actual['exit'], 0, reason: '${actual['stderr']}');
+        expect(actual['archivedHtml'], contains('opaque preview'));
+        expect((actual['mock']! as Map)['samplerCalls'], 1);
+        final result = actual['result']! as Map;
+        expect(
+          ((result['boxPaddingByRole'] as Map)['root'] as Map)['status'],
+          'incomplete',
+        );
+      },
+    );
+    for (final mode in [
+      'archive-missing-capture',
+      'archive-multiple-captures',
+      'archive-disconnected',
+      'archive-wrong-key',
+      'archive-url-changed',
+    ]) {
+      test(
+        '$mode retains the original failure and restores ENV '
+        'without resampling',
+        () async {
+          final actual = await transportProtocol(mode);
+          expect(actual['exit'], 1);
+          expect(
+            actual['stderr'],
+            contains('PLAYGROUND_CURRENT_HTML_CAPTURE_REQUIRED'),
+          );
+          expect(actual['archivedHtml'], isNull);
+          expect(actual['result'], isNull);
+          expect((actual['mock']! as Map)['samplerCalls'], 1);
+          expect(
+            (actual['cleanup']! as Map)['observedEnvironmentEqual'],
+            isTrue,
+          );
+        },
+      );
+    }
+    test(
+      'archive filesystem failure does not retry the sampler and restores ENV',
+      () async {
+        final actual = await transportProtocol('archive-html-write-error');
+        expect(actual['exit'], 1);
+        expect(actual['stderr'], contains('EEXIST'));
+        expect(actual['archivedHtml'], isNull);
+        expect(actual['result'], isNull);
+        expect((actual['mock']! as Map)['samplerCalls'], 1);
+        expect((actual['cleanup']! as Map)['observedEnvironmentEqual'], isTrue);
+      },
+    );
+    test(
+      'unrequested raw result and call roster stay the original protocol',
+      () async {
+        final original = await transportProtocol('clear-exact');
+        final unrequested = await transportProtocol('archive-unrequested');
+        expect(original['exit'], 0);
+        expect(unrequested['exit'], 0);
+        final oldResult = original['result']! as Map;
+        final newResult = unrequested['result']! as Map;
+        expect(newResult.keys.toSet(), oldResult.keys.toSet());
+        expect(newResult['byRole'], oldResult['byRole']);
+        expect(newResult['captureContext'], oldResult['captureContext']);
+        expect(newResult.containsKey('boxPaddingByRole'), isFalse);
+        expect(newResult.containsKey('currentHtml'), isFalse);
+        // Use the same original emulation mode for call-order comparison.
+        final nonarchived = await transportProtocol('archive-foreign-ssr');
+        expect(
+          protocolCalls(unrequested).map((c) => c['method']).toList(),
+          protocolCalls(nonarchived).map((c) => c['method']).toList(),
+        );
+      },
+    );
+  });
+  group('durable Playground HTML references', () {
+    late Directory directory;
+    late File html;
+    late File reference;
+    setUp(() {
+      directory = Directory.systemTemp.createTempSync('ego-html-reference-');
+      html = File('${directory.path}/current-client-playground.html');
+      reference = File(
+        '${directory.path}/current-client-playground-html.ref.json',
+      );
+    });
+    tearDown(() => directory.deleteSync(recursive: true));
+    void write() => writeEgoPlaygroundHtmlReference(
+      html: html,
+      reference: reference,
+      entryKey: 'original-key',
+      harnessURL: 'file:///original.html#original-payload',
+    );
+    test('UTF-8 SHA, length and actual mode are separate from legacy raw', () {
+      const body = '<div>한글 &amp; "quoted" co-select-730</div>';
+      html.writeAsStringSync(body);
+      write();
+      final result = jsonDecode(reference.readAsStringSync()) as Map;
+      expect(result.keys.toSet(), {
+        'kind',
+        'entryKey',
+        'role',
+        'harnessURL',
+        'renderPhase',
+        'observationBoundary',
+        'encoding',
+        'html',
+      });
+      expect(result['kind'], 'recorded-client-docs-playground-html-v1');
+      expect(result['entryKey'], 'original-key');
+      expect(result['role'], 'root');
+      expect(result['harnessURL'], 'file:///original.html#original-payload');
+      expect(result['renderPhase'], 'client-settled');
+      expect(
+        result['observationBoundary'],
+        'after-original-combined-sampler-same-evaluation',
+      );
+      expect(result['encoding'], 'utf-8');
+      expect(result['html'], {
+        'path': html.absolute.path,
+        'sha256': sha256.convert(utf8.encode(body)).toString(),
+        'bytes': utf8.encode(body).length,
+        'mode': '0o${(html.statSync().mode & 0x1ff).toRadixString(8)}',
+      });
+      expect(File('${reference.path}.tmp').existsSync(), isFalse);
+      expect(html.readAsStringSync(), body);
+      html.writeAsStringSync('$body changed');
+      expect(
+        (result['html'] as Map)['sha256'],
+        isNot(sha256.convert(html.readAsBytesSync()).toString()),
+      );
+      expect((result['html'] as Map)['bytes'], isNot(html.lengthSync()));
+    });
+    test('missing or empty HTML never creates a fake body or reference', () {
+      expect(write, throwsStateError);
+      expect(reference.existsSync(), isFalse);
+      html.writeAsStringSync('');
+      expect(write, throwsStateError);
+      expect(reference.existsSync(), isFalse);
+    });
+    test('invalid UTF-8 cannot be silently replaced', () {
+      html.writeAsBytesSync([0xff]);
+      expect(write, throwsFormatException);
+      expect(reference.existsSync(), isFalse);
+    });
+    test('existing reference and temporary file are preserved', () {
+      html.writeAsStringSync('<div>original</div>');
+      reference.writeAsStringSync('existing-reference');
+      expect(write, throwsStateError);
+      expect(reference.readAsStringSync(), 'existing-reference');
+      reference.deleteSync();
+      File('${reference.path}.tmp').writeAsStringSync('existing-temporary');
+      expect(write, throwsStateError);
+      expect(
+        File('${reference.path}.tmp').readAsStringSync(),
+        'existing-temporary',
+      );
+      expect(reference.existsSync(), isFalse);
+    });
+    test('HTML symlink is not an owned archived file', () {
+      final target = File('${directory.path}/target.html')
+        ..writeAsStringSync('<div>target</div>');
+      Link(html.path).createSync(target.path);
+      expect(write, throwsStateError);
+      expect(reference.existsSync(), isFalse);
+    });
+  });
   group('native metrics restoration protocol', () {
     test(
       'clear preserves the native work area after a visible viewport reset',

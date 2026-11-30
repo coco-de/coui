@@ -5,6 +5,7 @@ import 'dart:math' show Rectangle;
 import 'dart:typed_data';
 
 import 'package:coui_web/coui_web.dart' show ThemeConfig;
+import 'package:crypto/crypto.dart';
 import 'package:docs_core/internal/preview/scene_file.dart'
     show resolveDocsScene;
 import 'package:docs_core/internal/preview/scenes.dart' show docsScenePrefix;
@@ -14,6 +15,7 @@ import '../model/capture_motion.dart';
 import '../model/capture_surface.dart';
 import '../model/matrix_entry.dart';
 import '../model/network_image_fixture.dart';
+import '../model/property_field.dart';
 import '../source/playground_value_authority.dart';
 import 'bottom_action_bar_ssr_source.dart';
 import 'box_padding_observation_probe.dart';
@@ -39,6 +41,50 @@ const _kClipBridgePollInterval = Duration(milliseconds: 10);
 const _kEgoCleanupGrace = Duration(seconds: 15);
 const _kEgoKillGrace = Duration(seconds: 5);
 const _kEgoRestoreCallTimeout = Duration(seconds: 2);
+
+/// Publishes generic archived capture data, separately from legacy raw results.
+/// The worker serializes this HTML after its one sampler in the same evaluate.
+void writeEgoPlaygroundHtmlReference({
+  required File html,
+  required File reference,
+  required String entryKey,
+  required String harnessURL,
+}) {
+  final temporary = File('${reference.path}.tmp');
+  if (FileSystemEntity.typeSync(html.path, followLinks: false) !=
+          FileSystemEntityType.file ||
+      FileSystemEntity.typeSync(reference.path, followLinks: false) !=
+          FileSystemEntityType.notFound ||
+      FileSystemEntity.typeSync(temporary.path, followLinks: false) !=
+          FileSystemEntityType.notFound) {
+    throw StateError('PLAYGROUND_CURRENT_HTML_ARCHIVE_REQUIRED');
+  }
+  final bytes = html.readAsBytesSync();
+  if (utf8.decode(bytes).isEmpty) {
+    throw StateError('PLAYGROUND_CURRENT_HTML_ARCHIVE_REQUIRED');
+  }
+  temporary
+    ..writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert({
+        'kind': 'recorded-client-docs-playground-html-v1',
+        'entryKey': entryKey,
+        'role': 'root',
+        'harnessURL': harnessURL,
+        'renderPhase': 'client-settled',
+        'observationBoundary':
+            'after-original-combined-sampler-same-evaluation',
+        'encoding': 'utf-8',
+        'html': {
+          'path': html.absolute.path,
+          'sha256': sha256.convert(bytes).toString(),
+          'bytes': bytes.length,
+          'mode': '0o${(html.statSync().mode & 0x1ff).toRadixString(8)}',
+        },
+      }),
+      flush: true,
+    )
+    ..renameSync(reference.path);
+}
 
 /// Gives an owned worker a cancellation and cleanup window before termination.
 /// No browser calls are made by this process supervisor.
@@ -348,6 +394,11 @@ Future<WebCaptureResult> captureEgoEntry({
     entry,
     additiveBoxObservations: additiveBoxObservations,
   );
+  final playgroundHtml =
+      currentClientBoxSource?['kind'] == kClientDocsPlaygroundSourceKind &&
+          entry.probes.single.fields.contains(PropertyField.paddingPx)
+      ? File('${workDir.path}/current-client-playground.html')
+      : null;
   var requiredCurrentSsrKind = additiveBoxObservations
       ? requiredDocsSizeSsrKind(entry) ??
             requiredStepperHorizontalSsrKind(entry) ??
@@ -444,6 +495,7 @@ Future<WebCaptureResult> captureEgoEntry({
         'probes': entry.probes.map((probe) => probe.toJson()).toList(),
         if (additiveBoxObservations) 'additiveBoxObservations': true,
         'currentClientBoxSource': ?currentClientBoxSource,
+        'currentClientHtmlArchivePath': ?playgroundHtml?.absolute.path,
         'runtimeOperationReceipt': ?runtimeOperationReceipt,
         'requiredCurrentSsrKind': ?requiredCurrentSsrKind,
         if (documentationSceneRoute != null) ...{
@@ -509,6 +561,16 @@ Future<WebCaptureResult> captureEgoEntry({
   }
   final result = (jsonDecode(resultFile.readAsStringSync()) as Map)
       .cast<String, Object?>();
+  if (playgroundHtml != null) {
+    writeEgoPlaygroundHtmlReference(
+      html: playgroundHtml,
+      reference: File(
+        '${workDir.path}/current-client-playground-html.ref.json',
+      ),
+      entryKey: entry.key,
+      harnessURL: '$url',
+    );
+  }
   final pngs = (result['pngPaths']! as Map).cast<String, String>();
   final boxes = egoCaptureBoxes(
     (result['boxes']! as Map).cast<String, Object?>(),
