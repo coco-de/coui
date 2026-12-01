@@ -3,7 +3,11 @@ coverage:
   status:
     project:
       default:
-        informational: true
+        target: auto
+        threshold: 0%
+        if_not_found: failure
     patch:
       default:
-        informational: true
+        target: 80%
+        threshold: 0%
+        if_not_found: failure
