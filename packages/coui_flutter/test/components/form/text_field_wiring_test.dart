@@ -7,6 +7,7 @@
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show TextMagnifier;
 
 Widget _app(Widget child) => material.MaterialApp(
   home: Theme(
@@ -115,7 +116,7 @@ void main() {
       final config = _editable(tester).magnifierConfiguration;
       expect(
         config,
-        same(material.TextMagnifier.adaptiveMagnifierConfiguration),
+        same(TextMagnifier.adaptiveMagnifierConfiguration),
       );
     });
 

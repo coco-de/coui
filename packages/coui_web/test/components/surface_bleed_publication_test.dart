@@ -271,17 +271,27 @@ void main() {
     });
 
     testComponents(
-      'a banner says the rule it closes with, on its bottom edge',
+      'a banner publishes an explicit border on its bottom edge',
       (
         tester,
       ) async {
-        pumpWithTheme(tester, Banner(message: const Component.text('Message')));
+        pumpWithTheme(
+          tester,
+          Banner(
+            message: const Component.text('Message'),
+            bannerStyle: const CoreBannerStyle(
+              borderColor: CoreColor.token(CoreColors.outline),
+              borderWidth: 2,
+            ),
+          ),
+        );
 
         final banners = _surfaces()
             .where((d) => d.styles?.properties['border-bottom-width'] != null)
             .toList();
         expect(banners, hasLength(1));
         final inline = banners.single.styles!.properties;
+        expect(inline['border-bottom-width'], 'var(--coui-stroke-width-2)');
         expect(
           inline[kWebSurfaceBleedBottomVar],
           inline['border-bottom-width'],

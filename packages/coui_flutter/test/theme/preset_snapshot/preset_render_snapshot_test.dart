@@ -31,6 +31,9 @@
 // Run from `packages/coui_flutter/`. A rewrite is a decision, not a fix:
 // the diff is the description of what a change did to four presets that
 // were supposed to be untouched, and it belongs in the PR that caused it.
+@Tags(['preset_snapshot'])
+library;
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';

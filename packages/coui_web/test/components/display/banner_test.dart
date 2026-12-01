@@ -39,11 +39,17 @@ void main() {
           message: const Component.text('Visible safety notice'),
           bannerStyle: const CoreBannerStyle(
             borderWidth: 0,
+            borderColor: CoreColor.token(CoreColors.outline),
             borderRadius: CoreBorderRadius.all(CoreRadius.radius12),
           ),
         ),
       );
-      final root = find.tag('div').evaluate().first.component as DomComponent;
+      final root = find
+          .tag('div')
+          .evaluate()
+          .map((element) => element.component)
+          .whereType<DomComponent>()
+          .singleWhere((element) => element.attributes?['role'] == 'banner');
       expect(
         root.styles?.properties['border-bottom-width'],
         equals('var(--coui-stroke-width-0)'),

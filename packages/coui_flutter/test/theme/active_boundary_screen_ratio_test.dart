@@ -3,8 +3,7 @@
 // 1.5 CSS px border there as one whole pixel, so the Web states 1px below a
 // 2x screen (`--coui-stroke-width-1_5`) and `CoUIApp` folds the same screen
 // into the theme geometry every stroke reads. The test reads the frame an
-// unchecked checkbox — the component that draws this step by default —
-// actually paints on each screen, through a real app, so a component that
+// unchecked checkbox configured with that step actually paints on each screen, through a real app, so a component that
 // stopped routing its frame through the geometry would fail here.
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/widgets.dart' as widgets;
@@ -19,7 +18,13 @@ Future<void> _pumpOn(WidgetTester tester, double ratio) async {
     CoUIApp(
       theme: ThemeData.fromCore(CoreThemePresets.light),
       home: Center(
-        child: Checkbox(checked: false, onChanged: (_) {}),
+        child: Checkbox(
+          checked: false,
+          onChanged: (_) {},
+          checkboxStyle: const CoreCheckboxStyle(
+            boxBorderWidth: CoreStrokeWidth.stroke1_5,
+          ),
+        ),
       ),
     ),
   );

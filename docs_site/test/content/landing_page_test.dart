@@ -79,21 +79,18 @@ void main() {
     test('설치 안내를 중복하지 않는다', () {
       final source = File(indexPath).readAsStringSync();
 
-      // 설치 방법과 저장소 접근 안내는 `/getting-started` 가 소유한다.
+      // 패키지 설치 안내는 `/getting-started` 가 소유한다.
       // 랜딩이 사본을 다시 들면 둘이 갈리고, 어느 쪽이 맞는지 알 수
       // 없어진다.
       expect(source, isNot(contains('pubspec.yaml')));
       expect(source, isNot(contains('dependencies:')));
     });
 
-    test('저장소 접근 안내가 사라지지 않았다', () {
-      // 랜딩을 바꾸면서 조용히 없어지면 안 되는 고지다 — 영업 · 법무
-      // 성격이고, 이 사이트에서 그것을 말하는 유일한 자리다.
+    test('빠른 시작에서 두 플랫폼의 공개 패키지 설치 명령을 안내한다', () {
       final gettingStarted = File(gettingStartedPath).readAsStringSync();
 
-      expect(gettingStarted, contains('저장소 접근 안내'));
-      expect(gettingStarted, contains('cody@cocode.im'));
-      expect(gettingStarted, contains('계약 고객'));
+      expect(gettingStarted, contains('flutter pub add coui_flutter'));
+      expect(gettingStarted, contains('dart pub add coui_web'));
     });
   });
 

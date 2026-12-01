@@ -22,6 +22,9 @@ library;
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart'
+    as material_ui
+    show SelectableText;
 
 import '../../helpers/test_app.dart';
 
@@ -83,7 +86,7 @@ void main() {
           reason: 'gutter row $n',
         );
       }
-      final code = find.byType(material.SelectableText);
+      final code = find.byType(material_ui.SelectableText);
       expect(tester.getSize(code).height, 3 * _kBox);
       // Row N of the gutter and row N of the code start at the same y.
       expect(

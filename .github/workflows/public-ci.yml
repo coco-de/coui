@@ -5,8 +5,11 @@ on:
     paths:
       - 'packages/**'
       - 'docs_core/**'
-      - 'app/docs_app/**'
+      - 'docs_site/**'
+      - 'app/**'
       - 'tool/parity/**'
+      - 'tool/test/**'
+      - 'tools/figma-token-sync/src/data/**'
       - '**/pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/public-ci.yml'
@@ -16,20 +19,69 @@ on:
     paths:
       - 'packages/**'
       - 'docs_core/**'
-      - 'app/docs_app/**'
+      - 'docs_site/**'
+      - 'app/**'
       - 'tool/parity/**'
+      - 'tool/test/**'
+      - 'tools/figma-token-sync/src/data/**'
       - '**/pubspec.yaml'
       - 'pubspec.lock'
       - '.github/workflows/public-ci.yml'
       - 'codecov.yml'
 
 jobs:
-  packages:
+  unit-tests:
+    name: Tests (${{ matrix.suite }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
-      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # Serial Dart coverage avoids concurrent VM service connection failures.
+        include:
+          - suite: coui_core
+            directory: packages/coui_core
+            runner: dart
+            test_args: --concurrency=1 --exclude-tags=perf
+            coverage: true
+          - suite: coui_flutter
+            directory: packages/coui_flutter
+            runner: flutter
+            test_args: --concurrency=4 --exclude-tags=golden,parity,preset_snapshot
+            coverage: true
+          - suite: coui_web
+            directory: packages/coui_web
+            runner: dart
+            test_args: --concurrency=1
+            coverage: true
+          - suite: coui_i10n
+            directory: packages/coui_i10n
+            runner: flutter
+            coverage: true
+          - suite: coui_lints
+            directory: packages/coui_lints
+            runner: dart
+            test_args: --concurrency=1
+            coverage: true
+          - suite: coui_mcp
+            directory: packages/coui_mcp
+            runner: dart
+            test_args: --concurrency=1
+            coverage: true
+          - suite: docs_core
+            directory: docs_core
+            runner: flutter
+          - suite: docs_site
+            directory: docs_site
+            runner: dart
+          - suite: coui_widgetbook
+            directory: app/coui_widgetbook
+            runner: flutter
+          - suite: docs_app
+            directory: app/docs_app
+            runner: flutter
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -39,75 +91,66 @@ jobs:
           flutter-version: '3.50.1'
       - run: flutter pub get --no-example --enforce-lockfile
 
-      - name: Test Core tokens and button contracts
-        working-directory: packages/coui_core
-        run: >-
-          dart test --coverage-path=../../.dart_tool/coverage/coui_core.lcov
-          test/token_scale_test.dart test/button_style_test.dart test/core_color_test.dart
+      - name: Run suite
+        working-directory: ${{ matrix.directory }}
+        env:
+          SUITE: ${{ matrix.suite }}
+          TEST_RUNNER: ${{ matrix.runner }}
+          SUITE_DIRECTORY: ${{ matrix.directory }}
+          TEST_ARGS: ${{ matrix.test_args }}
+          COLLECT_COVERAGE: ${{ matrix.coverage }}
+        run: |
+          read -ra args <<< "$TEST_ARGS"
+          if [[ "$TEST_RUNNER" == flutter ]]; then
+            args+=(--no-pub)
+          fi
+          if [[ "$COLLECT_COVERAGE" == true ]]; then
+            coverage_dir="$GITHUB_WORKSPACE/.dart_tool/coverage"
+            report="$coverage_dir/$SUITE.lcov"
+            mkdir -p "$coverage_dir"
+            args+=("--coverage-path=$report")
+            if [[ "$TEST_RUNNER" == flutter ]]; then
+              args+=(--coverage)
+            fi
+          fi
+          "$TEST_RUNNER" test --reporter=failures-only "${args[@]}"
+          if [[ "$COLLECT_COVERAGE" == true ]]; then
+            awk -v prefix="SF:$GITHUB_WORKSPACE/" -v directory="$SUITE_DIRECTORY" '
+              /^SF:lib\// { sub(/^SF:/, "SF:" directory "/") }
+              index($0, prefix) == 1 { $0 = "SF:" substr($0, length(prefix) + 1) }
+              { print }
+            ' "$report" > "$report.tmp"
+            mv "$report.tmp" "$report"
+            test -s "$report"
+          fi
 
-      - name: Test Flutter controls and file handling
-        working-directory: packages/coui_flutter
-        run: >-
-          flutter test --coverage --coverage-path=../../.dart_tool/coverage/coui_flutter.lcov
-          test/components/control/button_test.dart
-          test/components/semantic_option_chain_test.dart
-          test/components/layout/card_directional_padding_test.dart
-          test/components/form/rich_editor*_test.dart
-          test/components/file_input_test.dart
-          test/components/layout/tree_test.dart
-          test/components/layout/tree_presentation_test.dart
-          test/components/menu/dropdown_menu_activation_test.dart
-          test/components/menu/dropdown_menu_test.dart
-          test/components/overlay/trigger_tap_detector_test.dart
-          test/components/control/clickable_keyboard_press_test.dart
-          test/components/control/clickable_double_tap_test.dart
-          test/components/control/clickable_reduced_motion_test.dart
-          test/components/control/button_pressed_state_test.dart
-          test/components/display/mockup_code_themed_padding_test.dart
-          test/components/display/code_snippet_highlighting_test.dart
-          test/components/display/code_snippet_language_cache_zones_test.dart
-          test/components/menu/dropdown_menu_premount_close_test.dart
-          test/components/overlay/popover_test.dart
-          test/components/overlay/popover_offset_test.dart
-          test/components/overlay/popover_flip_report_test.dart
-          test/components/overlay/popover_panel_rect_test.dart
-          test/components/overlay/popover_glass_fade_test.dart
-          test/components/popover_morph_test.dart
-          test/components/overlay/tooltip_test.dart
-          test/components/overlay/hover_card_test.dart
-          test/hover_card_engine_decoupling_test.dart
-          test/tooltip_engine_decoupling_test.dart
-          test/components/modal_live_motion_test.dart
-          test/parity/box_padding_breakpoint_showcase_units_test.dart
-          test/parity/box_padding_showcase_allocation_units_test.dart test/parity/box_padding_additional_showcase_allocation_units_test.dart
-          test/parity/box_padding_showcase_allocation_dispatch_test.dart
-          test/parity/box_padding_text_showcase_units_test.dart
-          test/parity/box_padding_bottom_action_bar_source_test.dart
-          test/parity/box_padding_public_wrapper_source_test.dart
-          test/parity/box_padding_public_wrapper_units_test.dart
-          test/parity/box_padding_structured_root_units_test.dart
-          test/parity/box_padding_structured_root_dispatch_test.dart
-          test/parity/scope_original_entry_source_test.dart
-          test/parity/stage_callback_original_entry_source_test.dart
-          test/parity/box_padding_stage_callback_source_test.dart
-          test/parity/stepper_horizontal_original_entry_source_test.dart
-          test/parity/box_padding_stepper_horizontal_source_test.dart
-          test/parity/card_accordion_original_entry_source_test.dart
-          test/parity/box_padding_observation_test.dart
-          test/parity/box_padding_paired_test.dart
-          test/parity/box_padding_docs_anatomy_source_test.dart
+      - name: Save LCOV report
+        if: matrix.coverage
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: coverage-${{ matrix.suite }}
+          path: .dart_tool/coverage/${{ matrix.suite }}.lcov
+          if-no-files-found: error
+          include-hidden-files: true
 
-      - name: Test Native documentation Card rendering
-        working-directory: docs_core
-        run: >-
-          flutter test --no-pub
-          test/shared/native_docs_card_border_test.dart
-          test/shared/native_docs_card_tone_test.dart
-          test/shared/native_docs_card_media_test.dart
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.50.1'
+      - run: flutter pub get --no-example --enforce-lockfile
 
       - name: Test parity source contracts
         run: >-
           dart test --concurrency=1
+          tool/test
           tool/parity/test/model/box_observation_source_spec_test.dart
           tool/parity/test/model/bottom_action_bar_source_spec_test.dart
           tool/parity/test/model/stage_callback_source_spec_test.dart
@@ -162,34 +205,26 @@ jobs:
           tool/parity/test/normalize/css_value_parsers_test.dart
           tool/parity/test/normalize/web_property_normalizer_test.dart
 
-      - name: Test Jaspr button and MockupCode
-        working-directory: packages/coui_web
-        run: >-
-          dart test --coverage-path=../../.dart_tool/coverage/coui_web.lcov
-          test/components/control/button_test.dart
-          test/components/semantic_option_chain_test.dart
-          test/components/display/mockup_code_style_test.dart
-          test/components/display/mockup_code_themed_padding_test.dart
-          test/components/layout/card_directional_padding_test.dart
-
-      - name: Make LCOV paths repository-relative
-        run: |
-          workspace_prefix="SF:$(pwd -P)/"
-          for package in coui_core coui_flutter coui_web; do
-            report=".dart_tool/coverage/$package.lcov"
-            awk -v prefix="$workspace_prefix" -v package="$package" '
-              /^SF:lib\// { sub(/^SF:/, "SF:packages/" package "/") }
-              index($0, prefix) == 1 { $0 = "SF:" substr($0, length(prefix) + 1) }
-              { print }
-            ' "$report" > "$report.tmp"
-            mv "$report.tmp" "$report"
-          done
-
+  packages:
+    name: Publish package coverage
+    if: github.repository == 'coco-de/coui'
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Collect LCOV reports
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: coverage-*
+          path: .dart_tool/coverage
+          merge-multiple: true
       - name: Upload package coverage to Codecov
-        if: github.repository == 'coco-de/coui'
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          use_oidc: true
           disable_search: true
           fail_ci_if_error: true
-          files: .dart_tool/coverage/coui_core.lcov,.dart_tool/coverage/coui_flutter.lcov,.dart_tool/coverage/coui_web.lcov
+          files: .dart_tool/coverage/coui_core.lcov,.dart_tool/coverage/coui_flutter.lcov,.dart_tool/coverage/coui_web.lcov,.dart_tool/coverage/coui_i10n.lcov,.dart_tool/coverage/coui_lints.lcov,.dart_tool/coverage/coui_mcp.lcov

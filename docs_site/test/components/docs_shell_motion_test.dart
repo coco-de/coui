@@ -178,6 +178,9 @@ void main() {
         expect(
           selector == '[data-docs-reveal].is-armed > *' ||
               selector == '.site-drawer:popover-open' ||
+              // The server shows Web by default. Switching to Flutter hides
+              // its sibling while retaining that pane's measured height.
+              selector == '[data-playground-component="mockup"] .docs-playground-pane.is-hidden:not(.is-flutter)' ||
               selector.endsWith("> a[href*='#']"),
           isTrue,
           reason: '`$selector` 가 조건 없이 요소를 숨긴다',

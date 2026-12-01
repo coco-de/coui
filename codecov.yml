@@ -1,4 +1,3 @@
-# Package checks exercise selected tests from the public packages.
 coverage:
   status:
     project:
@@ -11,3 +10,38 @@ coverage:
         target: 80%
         threshold: 0%
         if_not_found: failure
+
+comment:
+  layout: "header, diff, components, condensed_files, condensed_footer"
+  behavior: default
+  require_changes: false
+  require_base: true
+  require_head: true
+  hide_project_coverage: false
+
+component_management:
+  individual_components:
+    - component_id: coui_core
+      name: Core
+      paths:
+        - packages/coui_core/lib/**
+    - component_id: coui_flutter
+      name: Flutter
+      paths:
+        - packages/coui_flutter/lib/**
+    - component_id: coui_web
+      name: Web
+      paths:
+        - packages/coui_web/lib/**
+    - component_id: coui_i10n
+      name: Localization
+      paths:
+        - packages/coui_i10n/lib/**
+    - component_id: coui_lints
+      name: Lints
+      paths:
+        - packages/coui_lints/lib/**
+    - component_id: coui_mcp
+      name: MCP
+      paths:
+        - packages/coui_mcp/lib/**

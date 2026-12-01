@@ -132,9 +132,12 @@ A useful PR includes:
 CI and review must pass before merge. Use the repository's
 [PR template](.github/PULL_REQUEST_TEMPLATE.md) to record the change and its verification.
 
-[Package checks](.github/workflows/public-ci.yml) run representative Core,
-Flutter, and Jaspr tests on GitHub-hosted runners. Run the focused checks for
-your change and record any required visual evidence in the PR.
+[Package checks](.github/workflows/public-ci.yml) run the package and documentation unit and widget suites on GitHub-hosted
+runners and upload the package coverage reports together to Codecov. Flutter
+goldens, preset render snapshots, manifest-driven captures, and wall-clock
+performance tests use separate commands. To check the preset snapshots, run
+`flutter test --tags=preset_snapshot` from `packages/coui_flutter`. Run the focused checks for your change and record any
+required visual evidence in the PR.
 
 ## Compatibility and releases
 
