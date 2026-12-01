@@ -206,7 +206,7 @@ void main() {
     );
 
     test(
-      'rotating a folding display carries its hardware back to the same chassis coordinates',
+      'display rotations preserve the physical chassis coordinates',
       () {
         const sample = (left: 4.0, top: 7.0, width: 5.0, height: 8.0);
         for (final model in [
