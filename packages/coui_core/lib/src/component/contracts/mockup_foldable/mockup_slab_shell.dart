@@ -3,6 +3,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:coui_core/src/component/contracts/mockup/mockup_device_rect.dart';
 import 'package:coui_core/src/component/contracts/mockup/mockup_profile.dart';
 import 'package:coui_core/src/component/contracts/mockup_foldable/mockup_fold.dart';
 
@@ -30,6 +31,60 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
       shade: .28 * amount,
       highlight: .20 * amount,
     );
+  }
+
+  /// Visible outline behind the fitted cover, in stage coordinates.
+  /// A face-on cover hides both leaves. As it opens, the free edges separate
+  /// in perspective and gradually expose the full half-width chassis.
+  List<MockupShellPoint> backingClip({
+    required CoreMockupDeviceRect coverBody,
+    required MockupCorners coverCorners,
+    required double coverUntil,
+  }) {
+    if (isFlat || !cover.visible || angle > 0 && angle >= coverUntil) {
+      return const [];
+    }
+    final half = width / 2;
+    final closed = _perimeter(
+      coverBody.left,
+      coverBody.width,
+      coverBody.height,
+      coverCorners,
+    );
+    final face = [
+      for (final p in closed)
+        CoreMockupFoldPose.project(cover.matrix, p.x, p.y + coverBody.top),
+    ];
+    if (angle == 0) return face;
+
+    final reveal = angle / coverUntil;
+    final inset = 1 - reveal;
+    final edge = _perimeter(
+      coverBody.left * inset,
+      coverBody.width * inset + half * reveal,
+      coverBody.height * inset + height * reveal,
+      (
+        topLeft: coverCorners.topLeft * inset,
+        topRight: coverCorners.topRight * inset,
+        bottomRight: coverCorners.bottomRight * inset,
+        bottomLeft: coverCorners.bottomLeft * inset,
+      ),
+    );
+    final points = [...face];
+    for (final p in edge) {
+      final y = p.y + coverBody.top * inset;
+      final left = (x: half - p.x, y: y);
+      final right = (x: half + p.x, y: y);
+      for (final (matrix, point) in [
+        (innerLeft.matrix, left),
+        (innerRight.matrix, right),
+      ]) {
+        points
+          ..add(CoreMockupFoldPose.project(matrix, point.x, point.y))
+          ..add(_atDepth(matrix, point, -thickness));
+      }
+    }
+    return _convexHull(points);
   }
 
   /// Projects the right and left slabs in paint order. Corners are the

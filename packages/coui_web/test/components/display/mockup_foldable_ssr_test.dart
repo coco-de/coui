@@ -100,15 +100,17 @@ double _alphaOf(String css) {
 })
 _parts(html.Element root) {
   final children = root.children;
-  expect(children, hasLength(6));
+  expect(children, hasLength(3));
+  final backing = children[1].children;
+  expect(backing, hasLength(4));
 
   return (
     live: children.first,
-    rightHalf: children[2],
-    rightEdge: children[1],
-    leftHalf: children[4],
-    leftEdge: children[3],
-    cover: children[5],
+    rightHalf: backing[1],
+    rightEdge: backing[0],
+    leftHalf: backing[3],
+    leftEdge: backing[2],
+    cover: children.last,
   );
 }
 
@@ -160,7 +162,12 @@ void main() {
           expect(_classes(cut), ['absolute', 'inset-0']);
           expect(_style(cut, 'transform'), isNull);
         }
-        for (final part in root.children) {
+        for (final part in [
+          parts.live,
+          parts.leftHalf,
+          parts.rightHalf,
+          parts.cover,
+        ]) {
           expect(_style(part, 'clip-path'), isNull);
         }
         // The left slab's parts carry the fold; the right slab's do not.

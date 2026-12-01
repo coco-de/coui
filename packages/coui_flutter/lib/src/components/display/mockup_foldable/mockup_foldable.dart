@@ -540,6 +540,7 @@ class _MockupFoldableState extends State<MockupFoldable>
                     pose: pose,
                     resolved: resolved,
                     shells: shells,
+                    coverUntil: _coverUntil,
                   ),
                   autoresize: true,
                   child: _RepaintListener(
@@ -572,8 +573,12 @@ class _MockupFoldableState extends State<MockupFoldable>
                     ),
                   if (coverShade > 0)
                     _veil(
-                      Offset.zero &
-                          Size(resolved.poseCoverWidth, resolved.poseHeight),
+                      resolved.coverBodyRect ??
+                          Offset.zero &
+                              Size(
+                                resolved.poseCoverWidth,
+                                resolved.poseHeight,
+                              ),
                       resolved.coverBorderRadius,
                       // The shade's strength rides its own colour: the veil
                       // holds nothing else to dim.
@@ -819,9 +824,11 @@ class _InnerFacePainter extends SnapshotPainter {
     required this.pose,
     required this.resolved,
     required this.shells,
+    required this.coverUntil,
   });
 
   final List<MockupSlabShell> shells;
+  final double coverUntil;
 
   final CoreMockupFoldPose pose;
   final ResolvedMockupFoldable resolved;
@@ -850,6 +857,20 @@ class _InnerFacePainter extends SnapshotPainter {
     final canvas = context.canvas
       ..save()
       ..translate(offset.dx + overflow.left, offset.dy + overflow.top);
+    final r =
+        resolved.coverBodyRect ??
+        Offset.zero & Size(resolved.poseCoverWidth, resolved.poseHeight);
+    final clip = pose.backingClip(
+      coverBody: (left: r.left, top: r.top, width: r.width, height: r.height),
+      coverCorners: _radiiOf(resolved.coverBorderRadius),
+      coverUntil: coverUntil,
+    );
+    if (clip.isNotEmpty) {
+      canvas.clipPath(
+        Path()..addPolygon([for (final p in clip) Offset(p.x, p.y)], true),
+      );
+    }
+
     if (shells.isNotEmpty) _paintShell(canvas, shells.first);
     _paintHalf(
       canvas,

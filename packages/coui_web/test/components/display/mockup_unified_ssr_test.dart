@@ -215,7 +215,24 @@ void main() {
         isNotEmpty,
       );
       final turned = document.querySelector('#turned')!;
-      expect(turned.children, hasLength(6));
+      expect(
+        turned.children
+            .singleWhere((e) => e.attributes['data-mockup-layer'] == 'backing')
+            .children,
+        hasLength(4),
+      );
+      expect(
+        document
+            .querySelector('#cover [data-mockup-layer="backing"]')!
+            .attributes['style'],
+        contains('clip-path: polygon('),
+      );
+      expect(
+        partial
+            .querySelector('[data-mockup-layer="backing"]')!
+            .attributes['style'],
+        isNot(contains('clip-path')),
+      );
       final vertical = turned.querySelector('[data-fold-width]')!;
       expect(double.parse(vertical.attributes['data-fold-width']!), 0);
       expect(

@@ -139,6 +139,7 @@ class ResolvedMockupFoldable implements WebResolvedChrome {
     required this.coverDeviceStyle,
     required this.runtime,
     this.shell = const (slabs: [], width: 0, height: 0, fill: 'transparent'),
+    this.backingClip,
   });
 
   /// The stage: `relative`, the open body's box at every angle.
@@ -236,6 +237,9 @@ class ResolvedMockupFoldable implements WebResolvedChrome {
   /// [ResolvedMockupFoldableRuntime] holder so this chrome bundle carries
   /// only paint-ready element slots.
   final ResolvedMockupFoldableRuntime runtime;
+
+  /// Clip for the decorative parts behind the cover.
+  final String? backingClip;
 
   /// Solid bodies and visible walls projected in the stage's coordinate space.
   final ({
@@ -1058,7 +1062,17 @@ ResolvedMockupFoldable resolveMockupFoldable(
     bottomRight: radius.bottomRight,
   );
 
+  final clip = pose.backingClip(
+    coverBody: coverGeometry?.body ?? coverBox,
+    coverCorners: cornersOf(coverBorderRadius!),
+    coverUntil: profile?.model.coverUntil ?? CoreMockupFold.coverUntil,
+  );
+  String cssPoint(MockupShellPoint point) =>
+      '${span(point.x)} ${span(point.y)}';
   return ResolvedMockupFoldable(
+    backingClip: clip.isEmpty
+        ? null
+        : 'polygon(${clip.map(cssPoint).join(', ')})',
     shell: (
       width: layout.width,
       height: layout.height,
@@ -1069,7 +1083,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
               .toValue(),
       slabs: pose.slabShells(
         innerCorners: cornersOf(innerBorderRadius!),
-        coverCorners: cornersOf(coverBorderRadius!),
+        coverCorners: cornersOf(coverBorderRadius),
       ),
     ),
     root: root,
