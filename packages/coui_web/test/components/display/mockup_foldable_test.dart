@@ -70,10 +70,12 @@ class _Host extends StatefulComponent {
     required this.angle,
     required this.child,
     this.style,
+    this.profile,
     this.showCamera = CoreMockupFoldableContract.defaultShowCamera,
     this.showStatus = CoreMockupFoldableContract.defaultShowStatus,
   });
 
+  final MockupProfileSelection? profile;
   final double angle;
   final Component child;
   final CoreMockupFoldableStyle? style;
@@ -112,6 +114,7 @@ class _HostState extends State<_Host> {
   Component build(BuildContext context) => MockupFoldable(
     id: 'fold',
     foldAngle: _angle,
+    profile: component.profile,
     showCamera: _showCamera,
     showStatus: _showStatus,
     mockupFoldableStyle: _style,
@@ -123,6 +126,7 @@ Future<void> _pump(
   ComponentTester tester,
   double angle, {
   required Component child,
+  MockupProfileSelection? profile,
   CoreMockupFoldableStyle? style,
   bool showCamera = CoreMockupFoldableContract.defaultShowCamera,
   bool showStatus = CoreMockupFoldableContract.defaultShowStatus,
@@ -136,6 +140,7 @@ Future<void> _pump(
         child: _Host(
           angle: angle,
           style: style,
+          profile: profile,
           showCamera: showCamera,
           showStatus: showStatus,
           child: child,
@@ -194,10 +199,10 @@ _device() {
   return (
     root: root,
     live: parts.first,
-    rightHalf: parts[1],
-    rightEdge: parts[2],
-    leftHalf: parts[3],
-    leftEdge: parts[4],
+    rightHalf: parts[2],
+    rightEdge: parts[1],
+    leftHalf: parts[4],
+    leftEdge: parts[3],
     cover: parts[5],
   );
 }
@@ -477,6 +482,50 @@ void main() {
       expect(find.text('2'), findsOneComponent);
     });
 
+    testComponents(
+      'profile changes active display without losing typed state',
+      (tester) async {
+        final model = MockupProfiles.byId('iphone-duo');
+        final selection = MockupProfileSelection(
+          model: model,
+          condition: model.defaultCondition,
+        );
+        await _pump(tester, 0, child: const _Counter(), profile: selection);
+        final original = _counters.single..increment();
+        await tester.pump();
+        for (final angle in [45.0, 45.1, model.partialAngle, 180.0, 0.0]) {
+          await _fold(tester, angle);
+          expect(original.mounted, isTrue);
+          expect(original.count, 1);
+          final device = _device();
+          final cover = angle <= 45;
+          expect(
+            _isUnder(_original, cover ? device.cover : device.live),
+            isTrue,
+          );
+        }
+      },
+    );
+
+    testComponents('Duo partial band exposes a center line to the app', (
+      tester,
+    ) async {
+      final model = MockupProfiles.iphoneDuo;
+      final condition = model.captures
+          .singleWhere((c) => c.id == 'duo-reference-partial')
+          .condition;
+      await _pump(
+        tester,
+        model.partialAngle,
+        child: const _Reader(),
+        profile: MockupProfileSelection(model: model, condition: condition),
+      );
+      final layout = _read.last.layout;
+      expect((layout.width, layout.height), (951, 669));
+      expect(layout.folds.single.bounds.left, 475.5);
+      expect(layout.folds.single.bounds.width, 0);
+    });
+
     testComponents('it is the same subtree however many times the device '
         'is folded and opened', (tester) async {
       await _pump(tester, CoreMockupFold.flat, child: const _Counter());
@@ -689,9 +738,7 @@ void main() {
         for (final part in [
           device.live,
           device.rightHalf,
-          device.rightEdge,
           device.leftHalf,
-          device.leftEdge,
           device.cover,
         ]) {
           expect(part.component.tag, 'div', reason: '$angle°');
@@ -702,14 +749,15 @@ void main() {
         for (final half in [device.rightHalf, device.leftHalf]) {
           expect(_cutOf(half).component.tag, 'div', reason: '$angle°');
         }
-        // An edge is a strip around its one fill; the cover always holds
-        // its body, the dark of its screen and its shade.
-        for (final edge in [device.rightEdge, device.leftEdge]) {
-          expect(_has(edge, 'overflow-hidden'), isTrue, reason: '$angle°');
-          final fill = _domChildren(edge).single;
-          expect(fill.component.tag, 'div', reason: '$angle°');
-          expect(_has(fill, 'h-full'), isTrue, reason: '$angle°');
-          expect(_domChildren(fill), isEmpty, reason: '$angle°');
+        for (final shell in [device.rightEdge, device.leftEdge]) {
+          expect(shell.component.tag, 'svg', reason: '$angle°');
+          expect(shell.component.attributes?['aria-hidden'], 'true');
+          final walls = _domChildren(shell);
+          if (angle == 180) {
+            expect(walls, isEmpty);
+          } else {
+            expect(walls.first.component.tag, 'polygon', reason: '$angle°');
+          }
         }
         expect(_domChildren(device.cover), hasLength(3));
         expect(_domChildren(device.live), hasLength(1));

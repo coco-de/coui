@@ -1,6 +1,9 @@
+import '../../mockup_inspection.dart';
+
 /// Returns a Flutter code snippet string for the Mockup component.
 String mockupCode(String? variant) {
   return switch (variant) {
+    'inspector' => MockupInspection().code,
     'chain' =>
       '''
 class MockupChainExample extends StatefulWidget {
@@ -38,23 +41,6 @@ class _MockupBrowserExampleState extends State<MockupBrowserExample> {
         addressBar: 'example.com',
         child: Center(child: Text('콘텐츠')),
       ),
-    );
-  }
-}''',
-    'code' =>
-      '''
-class MockupCodeExample extends StatefulWidget {
-  const MockupCodeExample({super.key});
-
-  @override
-  State<MockupCodeExample> createState() => _MockupCodeExampleState();
-}
-
-class _MockupCodeExampleState extends State<MockupCodeExample> {
-  @override
-  Widget build(BuildContext context) {
-    return MockupCode.fromString(
-      "void main() {\\n  print('Hello!');\\n}",
     );
   }
 }''',

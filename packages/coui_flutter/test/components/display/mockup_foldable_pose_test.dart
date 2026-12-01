@@ -104,6 +104,52 @@ void main() {
     );
   }
 
+  testWidgets('Flip7 keeps the active display lit across the lid handoff', (
+    tester,
+  ) async {
+    final model = MockupProfiles.galaxyZFlip7;
+    final profile = MockupProfileSelection(
+      model: model,
+      condition: model.defaultCondition,
+    );
+    final boundary = GlobalKey();
+    for (final angle in [
+      model.coverUntil - 1,
+      model.coverUntil,
+      model.coverUntil + 1,
+    ]) {
+      await tester.pumpWidget(
+        foldableApp(
+          Mockup.foldable(
+            profile: profile,
+            foldAngle: angle,
+            width: 180,
+            mockupFoldableStyle: kAtOnce,
+            child: const ColoredBox(
+              color: Color(0xffff0000),
+              child: SizedBox.expand(),
+            ),
+          ),
+          boundary: boundary,
+        ),
+      );
+      await tester.pump();
+      final image = await capture(tester, boundary);
+      var visibleSamples = 0;
+      for (var y = 0; y < image.height; y += 4) {
+        for (var x = 0; x < image.width; x += 4) {
+          final pixel = image.at(x, y);
+          if (pixel.r > .6 && pixel.g < .1 && pixel.b < .1) visibleSamples++;
+        }
+      }
+      expect(
+        visibleSamples,
+        greaterThan(100),
+        reason: 'active screen at $angle degrees',
+      );
+    }
+  });
+
   test('the table covers shut, half open and flat', () {
     final angles = [for (final vector in table.vectors) vector.angle];
 
@@ -138,7 +184,7 @@ void main() {
     }
   });
 
-  group('MockupFoldable — the cover and the edges', () {
+  group('MockupFoldable — the cover', () {
     for (final vector in table.vectors) {
       testWidgets('at ${vector.angle}° — each is drawn where the table says, '
           'and not at all where the table hides it', (tester) async {
@@ -146,8 +192,6 @@ void main() {
         final stage = stageOf(tester);
         final boxes = {
           'cover': (kCoverPart, faceOf(CoreMockupDevice.phone)),
-          'edgeLeft': (kEdgeLeftPart, edgeBox(kEdgeLeftPart)),
-          'edgeRight': (kEdgeRightPart, edgeBox(kEdgeRightPart)),
         };
 
         for (final MapEntry(key: name, value: (part, box)) in boxes.entries) {
@@ -169,109 +213,110 @@ void main() {
     }
   });
 
-  group('MockupFoldable — how the edges end', () {
-    test('the table states a cut for an edge wherever it draws one', () {
-      // The table's corners are circles, as a device style states them.
-      expect(table.innerCorner.x, table.innerCorner.y);
-      expect(table.coverCorner.x, table.coverCorner.y);
-      expect(table.coverCorner, isNot(table.innerCorner));
-      for (final vector in table.vectors) {
-        expect(
-          vector.edgeCuts['right'] != null,
-          vector.parts['edgeRight']!.visible,
-          reason: '${vector.angle}° right',
-        );
-        expect(
-          vector.edgeCuts['left'] != null,
-          vector.parts['edgeLeft']!.visible,
-          reason: '${vector.angle}° left',
-        );
-      }
-    });
-
-    for (final vector in table.vectors) {
-      if (vector.edgeCuts.values.every((cut) => cut == null)) continue;
-
-      testWidgets('at ${vector.angle}° — each edge is the shape the table '
-          'cuts it to', (tester) async {
-        await pumpAt(
-          tester,
-          vector.angle,
-          style: table.styleWithTableCorners,
-        );
-
-        for (final (name, part) in const [
-          ('right', kEdgeRightPart),
-          ('left', kEdgeLeftPart),
-        ]) {
-          final cut = vector.edgeCuts[name];
-          if (cut == null) {
-            expect(find.byKey(part), findsNothing, reason: name);
-            continue;
-          }
-          final box = tester.getSize(edgeBox(part));
-          expect(box.width, table.thickness, reason: name);
-
-          final shapes = [
-            for (final call in _callsOf(edgeBox(part)))
-              if (call.method == #drawRRect) call.arguments.first as RRect,
-          ];
-          expect(shapes, hasLength(1), reason: name);
-          final shape = shapes.single;
-          final (
-            outlineTop,
-            outlineBottom,
-            innerTop,
-            innerBottom,
-          ) = cut.outlineAtEnd
-              ? (
-                  shape.trRadius,
-                  shape.brRadius,
-                  shape.tlRadius,
-                  shape.blRadius,
-                )
-              : (
-                  shape.tlRadius,
-                  shape.blRadius,
-                  shape.trRadius,
-                  shape.brRadius,
+  group('MockupFoldable — continuous rounded chassis', () {
+    for (final profile in [
+      null,
+      MockupProfileSelection(
+        model: MockupProfiles.iphoneDuo,
+        condition: MockupProfiles.iphoneDuo.captures
+            .singleWhere((c) => c.id == 'duo-reference-partial')
+            .condition,
+      ),
+    ]) {
+      testWidgets('rounded faces meet their walls in every painted row '
+          '(${profile == null ? 'decorative' : 'measured'})', (tester) async {
+        tester.view
+          ..devicePixelRatio = 1
+          ..physicalSize = const Size(800, 600);
+        addTearDown(tester.view.reset);
+        final boundary = GlobalKey();
+        for (final angle in [30.0, 75.0, 90.0, 135.0, 166.0]) {
+          const width = 400.0;
+          // A strong side profile exposes the old detached corner strips.
+          const style = CoreMockupFoldableStyle(
+            duration: Duration.zero,
+            thickness: 12,
+          );
+          await tester.pumpWidget(
+            foldableApp(
+              Mockup.foldable(
+                profile: profile,
+                width: width,
+                mockupFoldableStyle: style,
+                foldAngle: angle,
+                frameColor: const CoreColor(0xff475569),
+                child: const SizedBox.expand(),
+              ),
+              boundary: boundary,
+            ),
+          );
+          final context = tester.element(find.byType(MockupFoldable));
+          final r = resolveMockupFoldable(
+            context,
+            widgetWidth: width,
+            profile: profile,
+            mockupFoldableStyle: style,
+          );
+          final origin = stageOf(tester).localToGlobal(Offset.zero);
+          final pose = CoreMockupFoldPose.compute(
+            angle: angle,
+            width: r.width,
+            height: r.height,
+            thickness: r.thickness,
+            perspective: r.perspective,
+          );
+          MockupCorners corners(BorderRadius b) => (
+            topLeft: b.topLeft.x,
+            topRight: b.topRight.x,
+            bottomRight: b.bottomRight.x,
+            bottomLeft: b.bottomLeft.x,
+          );
+          final shells = pose.slabShells(
+            innerCorners: corners(r.innerBorderRadius),
+            coverCorners: corners(r.coverBorderRadius),
+          );
+          final pixels = await capture(tester, boundary);
+          // Each individual leaf is convex. Every scan line between its two
+          // silhouette intersections must paint hardware, even at the corners.
+          for (final shell in shells) {
+            final pts = shell.outline;
+            final footprint = Path()
+              ..addPolygon(
+                [for (final p in pts) origin + Offset(p.x, p.y)],
+                true,
+              );
+            for (var y = 0; y < pixels.height; y += 2) {
+              final localY = y + .5 - origin.dy;
+              final xs = <double>[];
+              for (var i = 0; i < pts.length; i++) {
+                final a = pts[i];
+                final b = pts[(i + 1) % pts.length];
+                if ((a.y <= localY) == (b.y <= localY)) continue;
+                xs.add(
+                  origin.dx + a.x + (localY - a.y) * (b.x - a.x) / (b.y - a.y),
                 );
-
-          // A cut can be many times the strip: within a part in a thousand
-          // of what the table states.
-          for (final (end, drawn, stated) in [
-            ('top', outlineTop, cut.top),
-            ('bottom', outlineBottom, cut.bottom),
-          ]) {
-            expect(
-              drawn.x,
-              closeTo(stated.x, _kCornerTolerance * math.max(1, stated.x)),
-              reason: '$name $end across',
-            );
-            expect(drawn.y, closeTo(stated.y, 1e-9), reason: '$name $end');
+              }
+              if (xs.length != 2) continue;
+              xs.sort();
+              for (var x = (xs.first + 1).ceil(); x < xs.last - 1; x++) {
+                if (!pixels.isDevice(x, y)) {
+                  // At an oblique silhouette edge horizontal clearance is
+                  // insufficient. Check that the pixel and its AA fringe
+                  // are wholly inside the leaf before calling it a hole.
+                  final center = Offset(x + .5, y + .5);
+                  if (![
+                    for (final dx in [-1.0, 1.0])
+                      for (final dy in [-1.0, 1.0]) center + Offset(dx, dy),
+                  ].every(footprint.contains)) {
+                    continue;
+                  }
+                  fail(
+                    'Detached wall at $angle°, pixel ($x,$y), leaf spans $xs',
+                  );
+                }
+              }
+            }
           }
-          // The side away from the outline is square …
-          expect(innerTop, Radius.zero, reason: name);
-          expect(innerBottom, Radius.zero, reason: name);
-          // … and the shape is the box, widened from the outline side as
-          // far as its wider corner reaches.
-          final reach = [
-            table.thickness,
-            cut.top.x,
-            cut.bottom.x,
-          ].reduce(math.max);
-          expect(
-            shape.width,
-            closeTo(reach, _kCornerTolerance * math.max(1, reach)),
-            reason: name,
-          );
-          expect(
-            cut.outlineAtEnd ? shape.right : shape.left,
-            cut.outlineAtEnd ? table.thickness : 0,
-            reason: name,
-          );
-          expect(shape.top, 0, reason: name);
-          expect(shape.height, closeTo(table.height, 1e-9), reason: name);
         }
       });
     }

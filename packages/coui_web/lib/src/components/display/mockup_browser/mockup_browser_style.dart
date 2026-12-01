@@ -141,6 +141,7 @@ class ResolvedMockupBrowser implements WebResolvedChrome {
 ResolvedMockupBrowser resolveMockupBrowser(
   BuildContext context, {
   CoreMockupBrowserStyle? mockupBrowserStyle,
+  CoreColor? frameColor,
 }) {
   final mkStyle = context.theme.coreComponentTheme?.mockup?.style;
   final browserTheme = context.theme.coreComponentTheme?.mockupBrowser;
@@ -297,7 +298,8 @@ ResolvedMockupBrowser resolveMockupBrowser(
     className: '',
     inline: {
       'background-color':
-          (merged.toolbarBackgroundColor ??
+          (frameColor ??
+                  merged.toolbarBackgroundColor ??
                   CoreMockupBrowserStyle.defaultToolbarBackgroundColor)
               .toValue(),
     },
@@ -520,6 +522,7 @@ ResolvedMockupBrowser resolveMockupBrowser(
     final inset = pinnedLengthCss(chromeInset);
     return .new(
       raw: {
+        'box-sizing': 'border-box',
         'padding': '${pinnedLengthCss(toolbarHeight)} $inset $inset $inset',
       },
     );

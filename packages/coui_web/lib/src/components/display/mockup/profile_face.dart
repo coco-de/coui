@@ -1,0 +1,298 @@
+import 'package:coui_core/coui_core.dart';
+import 'package:coui_web/src/base/brightness_scope.dart';
+import 'package:coui_web/src/components/display/mockup_device/mockup_device_style.dart';
+import 'package:coui_web/src/components/infra/outlined_container/outlined_container.dart';
+import 'package:coui_web/src/util/core_to_css.dart';
+import 'package:jaspr/dom.dart' show Styles, div;
+import 'package:jaspr/jaspr.dart';
+
+/// The open stage preserves the aspect of the inner body.
+double profileFaceHeight(MockupViewport viewport, double width) =>
+    viewport.scaleForWidth(width) * viewport.bodyHeight;
+
+/// Mask used by both the screen and the shade above it.
+CoreBorderRadius profileFaceRadius(
+  MockupViewport viewport,
+  double outset,
+  double scale,
+) {
+  final corners = viewport.corners;
+  return CoreBorderRadius.only(
+    topLeft: (corners.topLeft + outset) * scale,
+    topRight: (corners.topRight + outset) * scale,
+    bottomLeft: (corners.bottomLeft + outset) * scale,
+    bottomRight: (corners.bottomRight + outset) * scale,
+  );
+}
+
+/// Physical corner geometry bypasses the theme's decorative radius tokens.
+String profileCornerCss(CoreBorderRadius corners) => [
+  corners.topLeft,
+  corners.topRight,
+  corners.bottomRight,
+  corners.bottomLeft,
+].map(pinnedLengthCss).join(' ');
+
+/// Builds the measured face in its native coordinate system. The child,
+/// mask, frame and overlays are all under the same CSS transform.
+Component profileFace({
+  required MockupViewport viewport,
+  required Component child,
+  required double width,
+  required ResolvedMockupDevice chrome,
+  required CoreColor? frameColor,
+  required MockupContentFit contentFit,
+  required bool showSafeArea,
+  required bool showCutouts,
+  required bool showHinge,
+  required bool showSystemBars,
+  required bool showCamera,
+  required bool showStatusBar,
+  required bool showGestureBar,
+  required CoreBrightness? screenBrightness,
+  CoreColor? standbyColor,
+  double? availableHeight,
+  bool active = true,
+}) {
+  const rail = MockupViewport.rail;
+  final height = availableHeight ?? profileFaceHeight(viewport, width);
+  final geometry = viewport.fitFrame(width, height);
+  final window = viewport.window;
+  final decorationFill = CoreColor.onSurface.scaleAlpha(.18).toValue();
+  final bars = viewport.systemBars;
+  final bounds = viewport.contentRect(contentFit);
+  final windowCorners = viewport.capture?.windowCorners;
+  CoreMockupDeviceRect inWindow(CoreMockupDeviceRect rect) => (
+    left: rect.left - window.left,
+    top: rect.top - window.top,
+    width: rect.width,
+    height: rect.height,
+  );
+  final screenChildren = <Component>[
+    div(
+      [
+        div(
+          [child],
+          attributes: const {'data-mockup-layer': 'content'},
+          styles: Styles(
+            raw: {
+              ..._box(inWindow(bounds)),
+              'overflow': 'hidden',
+            },
+          ),
+        ),
+        if (active && showSafeArea) ...[
+          for (final margin in viewport.safeAreaMargins)
+            _layer('safe-area-margin', inWindow(margin), {
+              'background-color': CoreColor.categoryOrange
+                  .scaleAlpha(CoreOpacity.opacity25)
+                  .toValue(),
+            }),
+          if (viewport.safeRect case final safe?)
+            _layer('safe-area', inWindow(safe), {
+              'background-color': CoreColor.success
+                  .scaleAlpha(CoreOpacity.opacity16)
+                  .toValue(),
+            }),
+        ],
+      ],
+      attributes: const {'data-mockup-layer': 'window'},
+      styles: Styles(
+        raw: {
+          ..._box(window),
+          'overflow': 'hidden',
+          if (windowCorners != null)
+            'border-radius': profileCornerCss(
+              CoreBorderRadius.only(
+                topLeft: windowCorners.topLeft,
+                topRight: windowCorners.topRight,
+                bottomRight: windowCorners.bottomRight,
+                bottomLeft: windowCorners.bottomLeft,
+              ),
+            ),
+        },
+      ),
+    ),
+    if (active) ...[
+      for (final region in viewport.regions) ...[
+        if (region.kind == .gesture && showSystemBars)
+          _layer('gesture', region.rect, {
+            'background-color': decorationFill,
+          }),
+        if ((region.kind == .cutout ||
+                region.kind == .camera ||
+                region.kind == .reserved) &&
+            showCutouts)
+          _layer(region.kind.name, region.rect, {
+            'background-color': CoreColor.categoryPurple
+                .scaleAlpha(CoreOpacity.opacity25)
+                .toValue(),
+            'outline': '1px solid ${CoreColor.categoryPurple.toValue()}',
+            'outline-offset': '-1px',
+          }),
+        if ((region.kind == .hinge || region.kind == .foldLine) && showHinge)
+          _layer(region.kind.name, region.rect, {
+            'background-color': CoreColor.tertiary.scaleAlpha(.6).toValue(),
+            'min-width': pinnedLengthCss(1),
+            'min-height': pinnedLengthCss(1),
+          }),
+      ],
+      if (bars != null)
+        for (final (side, rect) in _barRects(window, bars)) ...[
+          if (side == 'top' ? showStatusBar : showGestureBar)
+            _layer('bar-decoration', rect, {
+              'background-color': decorationFill,
+            }),
+          if (showSystemBars)
+            _layer('system-bar', rect, {
+              'background-color': CoreColor.secondary.scaleAlpha(.33).toValue(),
+            }),
+        ],
+    ],
+    if (showCamera)
+      for (final lens in viewport.cameraBounds)
+        _layer('hardware', lens, {
+          'background-color': 'black',
+          'border-radius': '9999px',
+          if (viewport.screen.cameraArtwork.isNotEmpty)
+            'box-shadow':
+                'inset 0 0 0 ${pinnedLengthCss(lens.width * .07)} #45474a',
+        }),
+  ];
+  final screen = div(
+    screenChildren,
+    classes: chrome.screen.className,
+    attributes: const {'data-mockup-layer': 'screen'},
+    styles: Styles.combine([
+      ?chrome.screen.inlineStyles,
+      Styles(
+        raw: {
+          ..._box((
+            left: rail,
+            top: rail,
+            width: viewport.width,
+            height: viewport.height,
+          )),
+          if (standbyColor != null) 'background-color': standbyColor.toValue(),
+          'border-radius': profileCornerCss(profileFaceRadius(viewport, 0, 1)),
+          'overflow': 'hidden',
+        },
+      ),
+    ]),
+  );
+  return div(
+    [
+      div(
+        [
+          OutlinedContainer(
+            classes: chrome.frame.className,
+            containerStyle: chrome.frameStyle,
+            css: Styles(
+              raw: {
+                'border-radius': profileCornerCss(
+                  profileFaceRadius(viewport, rail, 1),
+                ),
+                if (frameColor != null) ...{
+                  'background-image': 'none',
+                  'background-color': frameColor.toValue(),
+                },
+              },
+            ),
+          ),
+          if (screenBrightness != null)
+            BrightnessScope(brightness: screenBrightness, child: screen)
+          else
+            screen,
+        ],
+        styles: Styles(
+          raw: {
+            ..._box((
+              left: geometry.body.left,
+              top: geometry.body.top,
+              width: viewport.bodyWidth,
+              height: viewport.bodyHeight,
+            )),
+            'transform': 'scale(${geometry.scale})',
+            'transform-origin': 'top left',
+          },
+        ),
+      ),
+    ],
+    attributes: {'data-mockup-display': viewport.display.name},
+    styles: Styles(
+      raw: {
+        'position': 'relative',
+        'width': pinnedLengthCss(width),
+        'height': pinnedLengthCss(height),
+      },
+    ),
+  );
+}
+
+Map<String, String> _box(CoreMockupDeviceRect rect) => {
+  'position': 'absolute',
+  'left': pinnedLengthCss(rect.left),
+  'top': pinnedLengthCss(rect.top),
+  'width': pinnedLengthCss(rect.width),
+  'height': pinnedLengthCss(rect.height),
+};
+
+Component _layer(
+  String name,
+  CoreMockupDeviceRect rect,
+  Map<String, String> paint,
+) => div(
+  const [],
+  attributes: {'aria-hidden': 'true', 'data-mockup-layer': name},
+  styles: Styles(raw: {..._box(rect), 'pointer-events': 'none', ...paint}),
+);
+
+Iterable<(String, CoreMockupDeviceRect)> _barRects(
+  CoreMockupDeviceRect window,
+  MockupInsets bars,
+) sync* {
+  if (bars.top > 0) {
+    yield (
+      'top',
+      (
+        left: window.left,
+        top: window.top,
+        width: window.width,
+        height: bars.top,
+      ),
+    );
+  }
+  if (bars.right > 0) {
+    yield (
+      'right',
+      (
+        left: window.left + window.width - bars.right,
+        top: window.top,
+        width: bars.right,
+        height: window.height,
+      ),
+    );
+  }
+  if (bars.bottom > 0) {
+    yield (
+      'bottom',
+      (
+        left: window.left,
+        top: window.top + window.height - bars.bottom,
+        width: window.width,
+        height: bars.bottom,
+      ),
+    );
+  }
+  if (bars.left > 0) {
+    yield (
+      'left',
+      (
+        left: window.left,
+        top: window.top,
+        width: bars.left,
+        height: window.height,
+      ),
+    );
+  }
+}

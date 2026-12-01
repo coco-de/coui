@@ -92,6 +92,7 @@ import 'package:coui_widgetbook/component/media_query/media_query.stories.dart' 
 import 'package:coui_widgetbook/component/menu/menu.stories.dart' as _coui_widgetbook_component_menu_menu_stories;
 import 'package:coui_widgetbook/component/menu_item/menu_item.stories.dart' as _coui_widgetbook_component_menu_item_menu_item_stories;
 import 'package:coui_widgetbook/component/menubar/menubar.stories.dart' as _coui_widgetbook_component_menubar_menubar_stories;
+import 'package:coui_widgetbook/component/mockup/mockup.stories.dart' as _coui_widgetbook_component_mockup_mockup_stories;
 import 'package:coui_widgetbook/component/mockup_browser/mockup_browser.stories.dart' as _coui_widgetbook_component_mockup_browser_mockup_browser_stories;
 import 'package:coui_widgetbook/component/mockup_code/mockup_code.stories.dart' as _coui_widgetbook_component_mockup_code_mockup_code_stories;
 import 'package:coui_widgetbook/component/mockup_phone/mockup_phone.stories.dart' as _coui_widgetbook_component_mockup_phone_mockup_phone_stories;
@@ -260,6 +261,7 @@ final components = <_widgetbook.Component>[
   _coui_widgetbook_component_menu_menu_stories.MenuDemoComponent,
   _coui_widgetbook_component_menu_item_menu_item_stories.MenuItemComponent,
   _coui_widgetbook_component_menubar_menubar_stories.MenubarDemoComponent,
+  _coui_widgetbook_component_mockup_mockup_stories.MockupInspectorExampleComponent,
   _coui_widgetbook_component_mockup_browser_mockup_browser_stories.MockupBrowserComponent,
   _coui_widgetbook_component_mockup_code_mockup_code_stories.MockupCodeComponent,
   _coui_widgetbook_component_mockup_phone_mockup_phone_stories.MockupDeviceComponent,

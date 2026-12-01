@@ -136,6 +136,7 @@ export 'src/components/display/indicator/indicator.dart';
 export 'src/components/display/indicator/indicator_style.dart';
 export 'src/components/display/countdown/countdown.dart';
 export 'src/components/display/countdown/countdown_style.dart';
+export 'src/components/display/mockup/mockup.dart';
 export 'src/components/display/mockup_browser/mockup_browser.dart';
 export 'src/components/display/mockup_browser/mockup_browser_style.dart';
 export 'src/components/display/mockup_code/mockup_code.dart';

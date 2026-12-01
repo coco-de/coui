@@ -27,6 +27,43 @@ void main() {
     });
   }
 
+  test('Mockup uses the selected constructor, child and frame color on both platforms', () {
+    final spec = kDocsPlaygrounds['mockup']!;
+    expect(spec.initial['mode'], 'device');
+    final modes = (spec.controls.first as DocsPlaygroundChoice).options;
+    expect(modes, ['device', 'foldable', 'flip', 'desktop', 'browser']);
+    for (final mode in modes) {
+      for (final platform in DocsCodePlatform.values) {
+        String snippet(String color) => spec.codeFor(platform, {'mode': mode, 'frameColor': color}, spec.label);
+        final sample = snippet('기본');
+        expect(sample, contains('Mockup.${mode == 'flip' ? 'foldable' : mode}('));
+        expect(sample, isNot(contains('frameColor:')));
+        expect(snippet('primary'), contains('const CoreColor.token(CoreColors.primary)'));
+        expect(snippet('#475569'), contains('const CoreColor(0xFF475569)'));
+        expect(sample, contains('child: checkoutScreen'));
+        switch (mode) {
+          case 'desktop':
+            expect(sample, isNot(contains('addressBar:')));
+            expect(sample, isNot(contains('profile:')));
+          case 'browser':
+            expect(sample, contains("addressBar: 'docs.example.com'"));
+          default:
+            expect(sample, contains('final profile = MockupProfileSelection('));
+            expect(sample, contains('contentFit: .safeArea'));
+            expect(
+              sample,
+              contains(switch (mode) {
+                'device' => 'iphone-18-pro-max',
+                'flip' => 'galaxy-z-flip7',
+                _ => 'duo-reference-open',
+              }),
+            );
+            expect(sample, isNot(contains('Mockup.browser')));
+        }
+      }
+    }
+  });
+
   test('Gap — 부모가 Flutter 는 Row · Column, Web 은 flex div 다', () {
     final spec = kDocsPlaygrounds['gap']!;
     for (final direction in ['row', 'column']) {

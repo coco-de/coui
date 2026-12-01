@@ -1,0 +1,52 @@
+{
+  "model": "sdk_gphone64_arm64",
+  "build": "google/sdk_gphone64_arm64/emu64a:15/AE3A.240806.043/12960925:userdebug/dev-keys",
+  "api": 35,
+  "density": 2.625,
+  "rotation": 0,
+  "windowPx": [
+    0,
+    0,
+    1080,
+    2400
+  ],
+  "maxWindowPx": [
+    0,
+    0,
+    1080,
+    2400
+  ],
+  "systemBarsPx": [
+    132,
+    0,
+    126,
+    0
+  ],
+  "displayCutoutPx": [
+    132,
+    0,
+    0,
+    0
+  ],
+  "systemGesturesPx": [
+    164,
+    0,
+    126,
+    0
+  ],
+  "cutoutsPx": [
+    [
+      479,
+      0,
+      122,
+      132
+    ]
+  ],
+  "cornersPx": [
+    104,
+    104,
+    102,
+    102
+  ],
+  "navigationMode": 0
+}

@@ -682,8 +682,8 @@ const List<DocsComponentGroup> kDocsComponentGroups = [
       DocsComponentEntry(
         name: 'Mockup',
         slug: 'mockup',
-        searchKeywords: ['목업 기기'],
-        description: 'Device mockup',
+        searchKeywords: ['목업 기기', '폴더블', '데스크톱', '브라우저'],
+        description: 'Device, foldable, desktop and browser preview frames',
         icon: '\u{1F4F1}',
       ),
       DocsComponentEntry(

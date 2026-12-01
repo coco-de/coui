@@ -1,4 +1,5 @@
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:coui_flutter/src/components/display/mockup/profile_face.dart';
 
 /// Unified cross-platform device mockup with token-based rendering.
 ///
@@ -27,13 +28,21 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// )
 /// ```
 class MockupDevice extends StatelessWidget
-    implements CoreMockupDeviceContract<Widget> {
+    implements Mockup, CoreMockupDeviceContract<Widget> {
   /// Creates a [MockupDevice].
   const MockupDevice({
     required this.child,
+    this.frameColor,
+    this.profile,
+    this.contentFit = .fullScreen,
+    this.showSafeArea = false,
+    this.showCutouts = false,
+    this.showHinge = false,
+    this.showSystemBars = false,
     super.key,
     this.device = CoreMockupDevice.defaultDevice,
     this.orientation = CoreMockupOrientation.defaultOrientation,
+    this.useDeviceResolution = false,
     this.finish = CoreMockupDeviceFinish.defaultFinish,
     this.width,
     this.showCamera,
@@ -240,6 +249,27 @@ class MockupDevice extends StatelessWidget
         ),
       };
 
+  /// Explicit colour of this instance’s frame.
+  final CoreColor? frameColor;
+
+  /// Selected model, display and measurement conditions.
+  final MockupProfileSelection? profile;
+
+  /// Placement of the child inside the selected window.
+  final MockupContentFit contentFit;
+
+  /// Draws the measured safe area.
+  final bool showSafeArea;
+
+  /// Draws the measured camera and cutout regions.
+  final bool showCutouts;
+
+  /// Draws the fold line and hinge occlusion.
+  final bool showHinge;
+
+  /// Draws the raw system bar insets.
+  final bool showSystemBars;
+
   @override
   final Widget child;
 
@@ -248,6 +278,10 @@ class MockupDevice extends StatelessWidget
 
   @override
   final CoreMockupOrientation orientation;
+
+  /// Lays out an unprofiled child at its reference resolution, then fits
+  /// the resulting viewport to the visible frame.
+  final bool useDeviceResolution;
 
   @override
   final CoreMockupDeviceFinish finish;
@@ -273,9 +307,17 @@ class MockupDevice extends StatelessWidget
   /// Returns a copy of this [MockupDevice] with the given fields replaced.
   /// All fields default to this instance's current value when omitted.
   MockupDevice copyWith({
+    ValueGetter<CoreColor?>? frameColor,
+    ValueGetter<MockupProfileSelection?>? profile,
+    MockupContentFit? contentFit,
+    bool? showSafeArea,
+    bool? showCutouts,
+    bool? showHinge,
+    bool? showSystemBars,
     Key? key,
     CoreMockupDevice? device,
     CoreMockupOrientation? orientation,
+    bool? useDeviceResolution,
     CoreMockupDeviceFinish? finish,
     double? width,
     bool? showCamera,
@@ -286,9 +328,17 @@ class MockupDevice extends StatelessWidget
     Widget? child,
   }) {
     return MockupDevice(
+      frameColor: frameColor == null ? this.frameColor : frameColor(),
+      profile: profile == null ? this.profile : profile(),
+      contentFit: contentFit ?? this.contentFit,
+      showSafeArea: showSafeArea ?? this.showSafeArea,
+      showCutouts: showCutouts ?? this.showCutouts,
+      showHinge: showHinge ?? this.showHinge,
+      showSystemBars: showSystemBars ?? this.showSystemBars,
       key: key ?? this.key,
       device: device ?? this.device,
       orientation: orientation ?? this.orientation,
+      useDeviceResolution: useDeviceResolution ?? this.useDeviceResolution,
       finish: finish ?? this.finish,
       width: width ?? this.width,
       showCamera: showCamera ?? this.showCamera,
@@ -317,8 +367,32 @@ class MockupDevice extends StatelessWidget
       showStatusBar: showStatusBar,
       showGestureBar: showGestureBar,
       mockupDeviceStyle: mockupDeviceStyle,
+      frameColor: frameColor,
     );
     final resolved = resolveIn(context);
+    final selection = profile;
+    if (selection != null) {
+      final viewport = selection.resolve();
+      return Align(
+        alignment: Alignment.topCenter,
+        child: MockupProfileFace(
+          viewport: viewport,
+          width: resolved.width,
+          chrome: resolved,
+          frameColor: frameColor,
+          screenBrightness: screenBrightness,
+          contentFit: contentFit,
+          showCamera: resolved.showCamera,
+          showStatus: resolved.showStatusBar,
+          showGestureBar: resolved.showGestureBar,
+          showCutouts: showCutouts,
+          showHinge: showHinge,
+          showSystemBars: showSystemBars,
+          showSafeArea: showSafeArea,
+          child: child,
+        ),
+      );
+    }
     final cameraOnScreen = resolved.cameraPlacement == .screen;
 
     // The screen and what draws on it — the content, the status bar, the
@@ -328,6 +402,26 @@ class MockupDevice extends StatelessWidget
     // geometry is the same in either brightness.
     Widget screenOf(ResolvedMockupDevice screen) {
       final statusBar = screen.statusBar;
+      final width = screen.screenRect.width;
+      final reference = screen.referenceScreenWidth;
+      final native =
+          useDeviceResolution &&
+          width > 0 &&
+          reference > 0 &&
+          reference.isFinite;
+      final factor = native ? reference / width : 1.0;
+      final size = screen.screenRect.size * factor;
+      final insets = screen.safeAreaPadding * factor;
+      final app = MediaQuery(
+        data: (MediaQuery.maybeOf(context) ?? const MediaQueryData()).copyWith(
+          size: size,
+          padding: insets,
+          viewPadding: insets,
+          viewInsets: .zero,
+          systemGestureInsets: .zero,
+        ),
+        child: SafeArea(child: child),
+      );
 
       return ClipRRect(
         borderRadius: screen.screenBorderRadius,
@@ -340,17 +434,11 @@ class MockupDevice extends StatelessWidget
               // child with its own SafeArea does not add the
               // inset twice.
               Position.fill(
-                child: MediaQuery(
-                  data: (MediaQuery.maybeOf(context) ?? const MediaQueryData())
-                      .copyWith(
-                        size: screen.screenRect.size,
-                        padding: screen.safeAreaPadding,
-                        viewPadding: screen.safeAreaPadding,
-                        viewInsets: .zero,
-                        systemGestureInsets: .zero,
-                      ),
-                  child: SafeArea(child: child),
-                ),
+                child: native
+                    ? FittedBox(
+                        child: SizedBox.fromSize(size: size, child: app),
+                      )
+                    : app,
               ),
               // Over the child, behind the camera: the pill
               // of a phone stands inside the bar's rectangle.
@@ -727,70 +815,70 @@ extension MockupDeviceStyleChain on MockupDevice {
   /// `backgroundColor: CoreColor.token(CoreColors.primary)`.
   MockupDevice get primary => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.primary),
+      backgroundColor: CoreColor.primary,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.secondary)`.
   MockupDevice get secondary => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.secondary),
+      backgroundColor: CoreColor.secondary,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.tertiary)`.
   MockupDevice get tertiary => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.tertiary),
+      backgroundColor: CoreColor.tertiary,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.surface)`.
   MockupDevice get surface => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.surface),
+      backgroundColor: CoreColor.surface,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.surfaceContainer)`.
   MockupDevice get surfaceContainer => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.surfaceContainer),
+      backgroundColor: CoreColor.surfaceContainer,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.error)`.
   MockupDevice get error => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.error),
+      backgroundColor: CoreColor.error,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.success)`.
   MockupDevice get success => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.success),
+      backgroundColor: CoreColor.success,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.warning)`.
   MockupDevice get warning => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.warning),
+      backgroundColor: CoreColor.warning,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.info)`.
   MockupDevice get info => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.info),
+      backgroundColor: CoreColor.info,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.outline)`.
   MockupDevice get outline => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.outline),
+      backgroundColor: CoreColor.outline,
     ),
   );
 

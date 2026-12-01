@@ -62,7 +62,8 @@ class FlutterPreviewContent extends StatelessComponent {
   Component build(BuildContext context) {
     // Per-variant constraints (`component/variant` key) win, then the
     // component entry, then the default — the same lookup the Web pane uses.
-    final constraints = viewConstraintsFor(component, variant);
+    final sharesStage = component == 'mockup' && variant == 'playground';
+    final constraints = sharesStage ? null : viewConstraintsFor(component, variant);
 
     return FlutterEmbedView(
       // chain 패널은 같은 컴포넌트 임베드가 한 페이지에 여럿일 수 있어
@@ -73,6 +74,7 @@ class FlutterPreviewContent extends StatelessComponent {
         panelId: panelId,
       ),
       constraints: constraints,
+      classes: sharesStage ? 'docs-mockup-embed' : null,
       loader: const PreviewSkeleton(),
       widget: kIsWeb ? PreviewApp(component: component, variant: variant, panelId: panelId) : null,
     );

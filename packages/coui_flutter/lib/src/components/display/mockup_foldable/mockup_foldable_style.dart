@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:coui_flutter/src/components/display/mockup/profile_face.dart';
 
 /// How far a blurred shadow reaches past its own box, in sigmas. A Gaussian
 /// is as good as gone three standard deviations out — the bound a renderer
@@ -21,8 +22,7 @@ const double _kBlurReachSigmas = 3;
 ///             │         └─ screen                       //   two halves when bent
 ///             │              ├─ content                 // clear of the island
 ///             │              └─ island                  // ← ResolvedMockupFoldableIsland
-///             ├─ Transform → CustomPaint (edgeColor)    // right slab's edge
-///             ├─ Transform → CustomPaint (edgeColor)    // left slab's edge
+///             │    └─ projected chassis and screen halves while bent
 ///             └─ Transform                              // the cover
 ///                  └─ Stacks
 ///                       ├─ MockupDevice ← coverDeviceStyle
@@ -62,6 +62,7 @@ class ResolvedMockupFoldable {
     required this.shadeOpacity,
     required this.duration,
     required this.curve,
+    this.horizontalHinge = false,
   });
 
   /// Width of the stage — the open body's (logical px, scaling pre-applied).
@@ -70,6 +71,21 @@ class ResolvedMockupFoldable {
   /// Height of the stage — the open body's, and the cover's (scaling
   /// pre-applied).
   final double height;
+
+  /// Whether the native top and bottom halves meet on the fold.
+  final bool horizontalHinge;
+
+  /// Dimensions in the pose renderer’s vertical-hinge coordinate space.
+  double get poseWidth => horizontalHinge ? height : width;
+
+  /// Extent along the pose's hinge.
+  double get poseHeight => horizontalHinge ? width : height;
+
+  /// Native height available to the cover's portrait or landscape content.
+  double get coverHeight => horizontalHinge ? height / 2 : height;
+
+  /// Width of the cover in the pose's coordinate space.
+  double get poseCoverWidth => horizontalHinge ? coverHeight : coverWidth;
 
   /// Where the hinge runs, from the stage's left edge (scaling pre-applied).
   final double hingeX;
@@ -240,6 +256,8 @@ ResolvedMockupFoldable resolveMockupFoldable(
   BuildContext context, {
   required double widgetWidth,
   CoreMockupFoldableStyle? mockupFoldableStyle,
+  MockupProfileSelection? profile,
+  CoreColor? frameColor,
 }) {
   final theme = Theme.of(context);
   final scheme = theme.colorScheme;
@@ -249,7 +267,9 @@ ResolvedMockupFoldable resolveMockupFoldable(
 
   // ─── Stage 1 RESOLVE (Flutter = Web) ─────────────────
   final settledEdgeColor =
-      merged.edgeColor ?? CoreMockupFoldableStyle.defaultEdgeColor;
+      frameColor ??
+      merged.edgeColor ??
+      CoreMockupFoldableStyle.defaultEdgeColor;
   final settledScreenOffColor =
       merged.screenOffColor ?? CoreMockupFoldableStyle.defaultScreenOffColor;
   final settledShadeColor =
@@ -292,23 +312,53 @@ ResolvedMockupFoldable resolveMockupFoldable(
 
   // ─── Stage 2 EMIT — geometry, scaling pre-applied ────
   final width = inner.width;
-  final height = inner.height;
-  final hingeX = layout.hingeX * scaling;
-  final thickness = layout.thickness * scaling;
-  final coverWidth = cover.width;
-  final innerBorderRadius = innerBody.borderRadius;
-  final coverBorderRadius = coverBody.borderRadius;
-  // A device states its screen inside its bezel box; the stage wants it
-  // from the body's corner.
-  final innerScreenRect = inner.screenRect.shift(inner.bezelRect.topLeft);
-  final innerScreenBorderRadius = inner.screenBorderRadius;
-  final coverScreenRect = cover.screenRect.shift(cover.bezelRect.topLeft);
-  final coverScreenBorderRadius = cover.screenBorderRadius;
-  final innerOverflow = _overflowOf(
-    Offset.zero & Size(width, height),
-    buttons: [inner.powerButton, inner.volumeUpButton, inner.volumeDownButton],
-    shadows: innerBody.boxShadow,
-  );
+  final innerViewport = profile?.resolve(foldAngle: CoreMockupFold.flat);
+  final coverViewport = profile?.resolve(foldAngle: CoreMockupFold.closed);
+  final height = innerViewport == null
+      ? inner.height
+      : innerViewport.bodyHeight * innerViewport.scaleForWidth(width);
+  final horizontalHinge = innerViewport?.hasHorizontalHinge ?? false;
+  final hingeX = horizontalHinge ? height / 2 : layout.hingeX * scaling;
+  final depthScale = innerViewport != null && merged.thickness == null
+      ? innerViewport.scaleForWidth(widgetWidth)
+      : 1.0;
+  final thickness = layout.thickness * depthScale * scaling;
+  final coverWidth = horizontalHinge ? width : cover.width;
+
+  // Each measured face fits uniformly within its slab. The dimming veil and
+  // projected chassis use the same scaled corners as the face.
+  final innerGeometry = innerViewport == null
+      ? null
+      : _profileGeometry(innerViewport, width, height, horizontalHinge);
+  final coverGeometry = coverViewport == null
+      ? null
+      : _profileGeometry(
+          coverViewport,
+          coverWidth,
+          horizontalHinge ? height / 2 : height,
+          horizontalHinge,
+        );
+  final innerBorderRadius = innerGeometry?.bodyRadius ?? innerBody.borderRadius;
+  final coverBorderRadius = coverGeometry?.bodyRadius ?? coverBody.borderRadius;
+  final innerScreenRect =
+      innerGeometry?.screen ?? inner.screenRect.shift(inner.bezelRect.topLeft);
+  final innerScreenBorderRadius =
+      innerGeometry?.screenRadius ?? inner.screenBorderRadius;
+  final coverScreenRect =
+      coverGeometry?.screen ?? cover.screenRect.shift(cover.bezelRect.topLeft);
+  final coverScreenBorderRadius =
+      coverGeometry?.screenRadius ?? cover.screenBorderRadius;
+  final innerOverflow = profile == null
+      ? _overflowOf(
+          Offset.zero & Size(width, height),
+          buttons: [
+            inner.powerButton,
+            inner.volumeUpButton,
+            inner.volumeDownButton,
+          ],
+          shadows: innerBody.boxShadow,
+        )
+      : EdgeInsets.zero;
 
   // ─── Stage 2 EMIT — colours through the active scheme ─
   final edgeColor = scheme.resolve(settledEdgeColor).toValue();
@@ -323,6 +373,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
     width: width,
     height: height,
     hingeX: hingeX,
+    horizontalHinge: horizontalHinge,
     thickness: thickness,
     perspective: perspective,
     innerDeviceWidth: innerDeviceWidth,
@@ -470,6 +521,42 @@ CoreMockupFoldableLayout _layoutOf(
       merged.islandCameraSize ??
       CoreMockupFoldableStyle.defaultIslandCameraSize,
 );
+
+({Rect screen, BorderRadius bodyRadius, BorderRadius screenRadius})
+_profileGeometry(
+  MockupViewport viewport,
+  double width,
+  double height,
+  bool horizontalHinge,
+) {
+  final fit = viewport.fitFrame(width, height);
+  final box = fit.screen;
+  final nativeRect = Rect.fromLTWH(box.left, box.top, box.width, box.height);
+  final corners = viewport.corners;
+  // The native face is rotated counterclockwise inside the vertical-hinge
+  // projection. Its dimming and chassis masks follow the same quarter turn.
+  final poseCorners = horizontalHinge
+      ? (
+          topLeft: corners.topRight,
+          topRight: corners.bottomRight,
+          bottomRight: corners.bottomLeft,
+          bottomLeft: corners.topLeft,
+        )
+      : corners;
+  return (
+    screen: horizontalHinge
+        ? Rect.fromLTRB(
+            nativeRect.top,
+            width - nativeRect.right,
+            nativeRect.bottom,
+            width - nativeRect.left,
+          )
+        : nativeRect,
+    bodyRadius:
+        profileRadius(poseCorners, outset: MockupViewport.rail) * fit.scale,
+    screenRadius: profileRadius(poseCorners) * fit.scale,
+  );
+}
 
 /// A layout box at `scaling`; `null` stays `null`.
 Rect? _scaledRect(CoreMockupDeviceRect? rect, double scaling) => rect == null

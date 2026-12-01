@@ -3,9 +3,12 @@ import 'package:coui_web/src/base/brightness_scope.dart';
 import 'package:coui_web/src/base/ui_component.dart';
 import 'package:coui_web/src/base/ui_events.dart';
 import 'package:coui_web/src/base/web_element_chrome.dart';
+import 'package:coui_web/src/components/display/mockup/mockup.dart';
+import 'package:coui_web/src/components/display/mockup/profile_face.dart';
 import 'package:coui_web/src/components/display/mockup_device/mockup_device_style.dart';
 import 'package:coui_web/src/components/infra/outlined_container/outlined_container.dart';
 import 'package:coui_web/src/components/text/text.dart';
+import 'package:coui_web/src/util/core_to_css.dart';
 import 'package:jaspr/dom.dart' hide Gap, Position;
 import 'package:jaspr/jaspr.dart' hide Text;
 
@@ -35,7 +38,7 @@ import 'package:jaspr/jaspr.dart' hide Text;
 /// )
 /// ```
 class MockupDevice extends UiComponent
-    implements CoreMockupDeviceContract<Component> {
+    implements Mockup, CoreMockupDeviceContract<Component> {
   /// Creates a [MockupDevice].
   const MockupDevice({
     required this.child,
@@ -43,10 +46,18 @@ class MockupDevice extends UiComponent
     this.orientation = CoreMockupOrientation.defaultOrientation,
     this.finish = CoreMockupDeviceFinish.defaultFinish,
     this.width,
+    this.useDeviceResolution = false,
     this.showCamera,
     this.showStatusBar,
     this.showGestureBar,
     this.screenBrightness,
+    this.profile,
+    this.contentFit = MockupContentFit.fullScreen,
+    this.showSafeArea = false,
+    this.showCutouts = false,
+    this.showHinge = false,
+    this.showSystemBars = false,
+    this.frameColor,
     this.mockupDeviceStyle,
     super.tag = 'div',
     super.id,
@@ -56,6 +67,31 @@ class MockupDevice extends UiComponent
     super.eventHandlers,
     super.key,
   });
+
+  /// Lay out generic content at the style's orientation-specific reference
+  /// width and scale it into the device. Profiled windows use their own units.
+  final bool useDeviceResolution;
+
+  /// Preview condition. Its recorded rotation controls screen geometry.
+  final MockupProfileSelection? profile;
+
+  /// Bounds given to the child in the preview window.
+  final MockupContentFit contentFit;
+
+  /// Highlights the captured safe rectangle.
+  final bool showSafeArea;
+
+  /// Highlights measured cutout and camera rectangles.
+  final bool showCutouts;
+
+  /// Highlights measured folds and occluding hinges.
+  final bool showHinge;
+
+  /// Highlights measured system bar insets.
+  final bool showSystemBars;
+
+  /// Explicit paint for this preview's outer frame.
+  final CoreColor? frameColor;
 
   @override
   final Component child;
@@ -94,6 +130,8 @@ class MockupDevice extends UiComponent
       device: device,
       orientation: orientation,
       finish: finish,
+      frameColor: frameColor,
+      useDeviceResolution: profile == null && useDeviceResolution,
       // Semantic layout knob — the widget supplies the design-system
       // `CoreMockupDeviceStyle.defaultWidthFor(finish)` fallback so the
       // resolver consumes an already resolved value (the theme cannot
@@ -106,6 +144,42 @@ class MockupDevice extends UiComponent
       mockupDeviceStyle: mockupDeviceStyle,
     );
 
+    if (profile case final selection?) {
+      final viewport = selection.resolve();
+      final bodyWidth = width ?? CoreMockupDeviceStyle.defaultWidthFor(finish);
+      return Component.element(
+        tag: tag,
+        id: id,
+        classes: mergeClasses(resolved.root.className, classes),
+        styles: this.css,
+        attributes: componentAttributes,
+        events: this.events,
+        children: [
+          profileFace(
+            viewport: viewport,
+            child: child,
+            width: bodyWidth,
+            chrome: resolved,
+            frameColor: frameColor,
+            contentFit: contentFit,
+            showSafeArea: showSafeArea,
+            showCutouts: showCutouts,
+            showStatusBar:
+                showStatusBar ??
+                CoreMockupDeviceContract.defaultShowStatusBarFor(finish),
+            showHinge: showHinge,
+            showSystemBars: showSystemBars,
+            showCamera:
+                showCamera ??
+                CoreMockupDeviceContract.defaultShowCameraFor(finish),
+            showGestureBar:
+                showGestureBar ??
+                CoreMockupDeviceContract.defaultShowGestureBarFor(finish),
+            screenBrightness: screenBrightness,
+          ),
+        ],
+      );
+    }
     final userClasses = classes;
     final finalClasses = userClasses == null || userClasses.isEmpty
         ? resolved.root.className
@@ -133,6 +207,15 @@ class MockupDevice extends UiComponent
         OutlinedContainer(
           containerStyle: resolved.frameStyle,
           classes: resolved.frame.className,
+          css: switch (frameColor) {
+            final color? => Styles(
+              raw: {
+                'background-image': 'none',
+                'background-color': color.toValue(),
+              },
+            ),
+            null => null,
+          },
         ),
         if (resolved.rimHighlight != null) _part(resolved.rimHighlight!),
         // The glow's blur and opacity apply to what is inside the wrapper,
@@ -177,6 +260,13 @@ class MockupDevice extends UiComponent
 
   @override
   MockupDevice copyWith({
+    ValueGetter<CoreColor?>? frameColor,
+    ValueGetter<MockupProfileSelection?>? profile,
+    MockupContentFit? contentFit,
+    bool? showSafeArea,
+    bool? showCutouts,
+    bool? showHinge,
+    bool? showSystemBars,
     String? id,
     String? classes,
     Styles? css,
@@ -188,6 +278,7 @@ class MockupDevice extends UiComponent
     CoreMockupOrientation? orientation,
     CoreMockupDeviceFinish? finish,
     double? width,
+    bool? useDeviceResolution,
     bool? showCamera,
     bool? showStatusBar,
     bool? showGestureBar,
@@ -196,11 +287,19 @@ class MockupDevice extends UiComponent
     String? tag,
   }) {
     return MockupDevice(
+      profile: profile == null ? this.profile : profile(),
+      contentFit: contentFit ?? this.contentFit,
+      showSafeArea: showSafeArea ?? this.showSafeArea,
+      showCutouts: showCutouts ?? this.showCutouts,
+      showHinge: showHinge ?? this.showHinge,
+      showSystemBars: showSystemBars ?? this.showSystemBars,
+      frameColor: frameColor == null ? this.frameColor : frameColor(),
       key: key ?? this.key,
       device: device ?? this.device,
       orientation: orientation ?? this.orientation,
       finish: finish ?? this.finish,
       width: width ?? this.width,
+      useDeviceResolution: useDeviceResolution ?? this.useDeviceResolution,
       showCamera: showCamera ?? this.showCamera,
       showStatusBar: showStatusBar ?? this.showStatusBar,
       showGestureBar: showGestureBar ?? this.showGestureBar,
@@ -477,73 +576,73 @@ extension MockupDeviceStyleChain on MockupDevice {
 
   // ─── backgroundColor (CoreColors base palette) ───────────────────
 
-  /// `backgroundColor: CoreColor.token(CoreColors.primary)`.
+  /// `backgroundColor: CoreColor.primary`.
   MockupDevice get primary => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.primary),
+      backgroundColor: CoreColor.primary,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.secondary)`.
+  /// `backgroundColor: CoreColor.secondary`.
   MockupDevice get secondary => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.secondary),
+      backgroundColor: CoreColor.secondary,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.tertiary)`.
+  /// `backgroundColor: CoreColor.tertiary`.
   MockupDevice get tertiary => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.tertiary),
+      backgroundColor: CoreColor.tertiary,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.surface)`.
+  /// `backgroundColor: CoreColor.surface`.
   MockupDevice get surface => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.surface),
+      backgroundColor: CoreColor.surface,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.surfaceContainer)`.
+  /// `backgroundColor: CoreColor.surfaceContainer`.
   MockupDevice get surfaceContainer => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.surfaceContainer),
+      backgroundColor: CoreColor.surfaceContainer,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.error)`.
+  /// `backgroundColor: CoreColor.error`.
   MockupDevice get error => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.error),
+      backgroundColor: CoreColor.error,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.success)`.
+  /// `backgroundColor: CoreColor.success`.
   MockupDevice get success => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.success),
+      backgroundColor: CoreColor.success,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.warning)`.
+  /// `backgroundColor: CoreColor.warning`.
   MockupDevice get warning => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.warning),
+      backgroundColor: CoreColor.warning,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.info)`.
+  /// `backgroundColor: CoreColor.info`.
   MockupDevice get info => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.info),
+      backgroundColor: CoreColor.info,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.outline)`.
+  /// `backgroundColor: CoreColor.outline`.
   MockupDevice get outline => withStyle(
     const CoreMockupDeviceStyle(
-      backgroundColor: CoreColor.token(CoreColors.outline),
+      backgroundColor: CoreColor.outline,
     ),
   );
 

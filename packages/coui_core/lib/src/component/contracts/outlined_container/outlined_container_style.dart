@@ -2,7 +2,6 @@
 library;
 
 import 'package:coui_core/src/color/core_color.dart';
-import 'package:coui_core/src/color/core_color_token.dart';
 import 'package:coui_core/src/component/contracts/frame/core_gradient.dart';
 import 'package:coui_core/src/component/contracts/outlined_container/core_outlined_container_border_style.dart';
 import 'package:coui_core/src/component/contracts/outlined_container/core_outlined_container_elevation.dart';
@@ -46,6 +45,7 @@ class CoreOutlinedContainerStyle
     this.surfaceStyle,
     this.backgroundColor,
     this.backgroundGradient,
+    this.clearBackgroundGradient = false,
     this.borderColor,
     this.borderRadius,
     this.borderWidth,
@@ -96,6 +96,10 @@ class CoreOutlinedContainerStyle
   /// [backgroundColor] fill, which both platforms branch on; a constant here
   /// would turn every surface built on this primitive into a gradient.
   final CoreGradient? backgroundGradient;
+
+  /// Whether this style explicitly removes a gradient from a lower layer.
+  /// A higher-priority gradient can still replace this fill.
+  final bool clearBackgroundGradient;
 
   /// Border colour override.
   final CoreColor? borderColor;
@@ -209,16 +213,12 @@ class CoreOutlinedContainerStyle
   /// Web `emitColor(...)` token class). Routes every default-colour read
   /// through this field so neither resolver references `cs.surface`
   /// directly (1:1:1:1:1:1 single source).
-  static const CoreColor defaultBackgroundColor = CoreColor.token(
-    CoreColors.surface,
-  );
+  static const CoreColor defaultBackgroundColor = CoreColor.surface;
 
   /// Default border colour — M3 `outline-variant` token. Single source
   /// of truth for both platforms (same routing as
   /// [defaultBackgroundColor]).
-  static const CoreColor defaultBorderColor = CoreColor.token(
-    CoreColors.outlineVariant,
-  );
+  static const CoreColor defaultBorderColor = CoreColor.outlineVariant;
 
   /// Default border width (1 logical px before scaling).
   static const double defaultBorderWidth = CoreStrokeWidth.stroke1;
@@ -252,9 +252,7 @@ class CoreOutlinedContainerStyle
   /// palette rather than chosen here: a surface has no way to know whether
   /// the page it lands on is light or dark, and the theme's brightness sets
   /// how strongly the palette's colour is drawn, so the cast reads in either.
-  static const CoreColor defaultShadowBaseColor = CoreColor.token(
-    CoreColors.shadow,
-  );
+  static const CoreColor defaultShadowBaseColor = CoreColor.shadow;
 
   /// Default for [shadowStrengthens] — a dark theme strengthens the cast,
   /// as it does every cast on the page.
@@ -316,7 +314,12 @@ class CoreOutlinedContainerStyle
     return CoreOutlinedContainerStyle(
       surfaceStyle: other.surfaceStyle ?? surfaceStyle,
       backgroundColor: other.backgroundColor ?? backgroundColor,
-      backgroundGradient: other.backgroundGradient ?? backgroundGradient,
+      backgroundGradient: other.clearBackgroundGradient
+          ? null
+          : other.backgroundGradient ?? backgroundGradient,
+      clearBackgroundGradient:
+          other.clearBackgroundGradient ||
+          (other.backgroundGradient == null && clearBackgroundGradient),
       borderColor: other.borderColor ?? borderColor,
       borderRadius: other.borderRadius ?? borderRadius,
       borderWidth: other.borderWidth ?? borderWidth,
@@ -339,12 +342,18 @@ class CoreOutlinedContainerStyle
     );
   }
 
+  /// Replaces both fill layers with a solid colour while preserving the
+  /// dimensions, border, shadow, and other material choices.
+  CoreOutlinedContainerStyle withSolidFill(CoreColor color) =>
+      copyWith(backgroundColor: color, clearBackgroundGradient: true);
+
   /// Returns a copy of this style with the supplied non-null fields
   /// overridden.
   CoreOutlinedContainerStyle copyWith({
     CoreSurfaceStyleId? surfaceStyle,
     CoreColor? backgroundColor,
     CoreGradient? backgroundGradient,
+    bool? clearBackgroundGradient,
     CoreColor? borderColor,
     CoreBorderRadius? borderRadius,
     double? borderWidth,
@@ -367,7 +376,12 @@ class CoreOutlinedContainerStyle
     return CoreOutlinedContainerStyle(
       surfaceStyle: surfaceStyle ?? this.surfaceStyle,
       backgroundColor: backgroundColor ?? this.backgroundColor,
-      backgroundGradient: backgroundGradient ?? this.backgroundGradient,
+      backgroundGradient: clearBackgroundGradient == true
+          ? null
+          : backgroundGradient ?? this.backgroundGradient,
+      clearBackgroundGradient:
+          clearBackgroundGradient ??
+          (backgroundGradient == null && this.clearBackgroundGradient),
       borderColor: borderColor ?? this.borderColor,
       borderRadius: borderRadius ?? this.borderRadius,
       borderWidth: borderWidth ?? this.borderWidth,
@@ -398,6 +412,7 @@ class CoreOutlinedContainerStyle
           surfaceStyle == other.surfaceStyle &&
           backgroundColor == other.backgroundColor &&
           backgroundGradient == other.backgroundGradient &&
+          clearBackgroundGradient == other.clearBackgroundGradient &&
           borderColor == other.borderColor &&
           borderRadius == other.borderRadius &&
           borderWidth == other.borderWidth &&
@@ -422,6 +437,7 @@ class CoreOutlinedContainerStyle
     surfaceStyle,
     backgroundColor,
     backgroundGradient,
+    clearBackgroundGradient,
     borderColor,
     borderRadius,
     borderWidth,

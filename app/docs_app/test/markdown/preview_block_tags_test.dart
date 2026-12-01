@@ -50,6 +50,47 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'Native Mockup controls update the preview and snippet',
+    (tester) async {
+      await pump(tester, '<Playground component="mockup" />\n');
+      Select<String> select(String label) => tester
+          .widgetList<Select<String>>(find.byType(Select<String>))
+          .singleWhere((field) => field.label == label);
+      String code() =>
+          tester.widget<CodeSnippet>(find.byType(CodeSnippet)).code;
+
+      expect(
+        tester
+            .widget<MockupDevice>(find.byType(MockupDevice))
+            .profile!
+            .model
+            .id,
+        'iphone-18-pro-max',
+      );
+      select('프레임').onChanged!('foldable');
+      await tester.pumpAndSettle();
+      final closed = find.byWidgetPredicate(
+        (widget) => widget is Tooltip && widget.message == '닫힘',
+      );
+      await tester.tap(closed);
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<MockupFoldable>(find.byType(MockupFoldable)).foldAngle,
+        0,
+      );
+      expect(code(), contains('foldAngle: 0.0'));
+      select('frameColor').onChanged!('#475569');
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<MockupFoldable>(find.byType(MockupFoldable)).foldAngle,
+        0,
+      );
+      expect(code(), contains('0xFF475569'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   testWidgets('크기 표는 크기마다 버튼 하나와 표의 행을 그린다', (tester) async {
     await pump(tester, '<SizeSpec component="button" label="버튼" />\n');
 

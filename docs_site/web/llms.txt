@@ -128,7 +128,7 @@ Content and data display components.
 - [Tracker](https://coui.cocode.im/components/tracker): Status tracker
 - [CategoryBreakdown](https://coui.cocode.im/components/category-breakdown): Category share — bars or donut
 - [TrendChart](https://coui.cocode.im/components/trend-chart): Time-series trend chart
-- [Mockup](https://coui.cocode.im/components/mockup): Device mockup
+- [Mockup](https://coui.cocode.im/components/mockup): Device, foldable, desktop and browser preview frames
 - [MockupBrowser](https://coui.cocode.im/components/mockup-browser): Browser and app window frame
 - [MockupCode](https://coui.cocode.im/components/mockup-code): Code editor frame
 - [MockupDevice](https://coui.cocode.im/components/mockup-device): Phone and tablet bezel frame

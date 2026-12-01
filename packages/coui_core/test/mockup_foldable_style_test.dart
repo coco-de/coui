@@ -4,8 +4,8 @@
 import 'package:coui_core/coui_core.dart';
 import 'package:test/test.dart';
 
-const _kEdge = CoreColor.token(CoreColors.primary);
-const _kShade = CoreColor.token(CoreColors.error);
+const CoreColor _kEdge = CoreColor.primary;
+const CoreColor _kShade = CoreColor.error;
 
 CoreMockupFoldableLayout _layout({
   double width = CoreMockupFoldableStyle.defaultWidth,
@@ -223,6 +223,32 @@ void main() {
       expect(layout.innerScreen.height, closeTo(screenHeight, 1e-9));
       expect(layout.height, closeTo(screenHeight + inset * 2, 1e-9));
       expect(layout.hingeX, layout.width / 2);
+    });
+
+    test('volume keys stay attached to the straight rail on narrow folds', () {
+      final original = _layout().innerDeviceStyle;
+      expect(original.landscapeVolumeButtonOffset, 0.72);
+      expect(original.landscapeVolumeButtonLength, 32);
+      expect(original.volumeButtonSpacing, 6);
+      for (final width in [220.0, 180.0, 80.0]) {
+        final style = _layout(width: width).innerDeviceStyle;
+        final start = style.landscapeVolumeButtonOffset! * width;
+        final end =
+            start +
+            2 * style.landscapeVolumeButtonLength! +
+            style.volumeButtonSpacing!;
+        expect(start, greaterThanOrEqualTo(width / 2));
+        expect(
+          end,
+          lessThanOrEqualTo(width - style.borderRadius!.topRight + 1e-9),
+        );
+      }
+      final fitted = _layout(width: 220).innerDeviceStyle;
+      expect(fitted.landscapeVolumeButtonLength, 32);
+      expect(fitted.volumeButtonSpacing, 6);
+      final tiny = _layout(width: 40).innerDeviceStyle;
+      expect(tiny.landscapeVolumeButtonLength, 0);
+      expect(tiny.volumeButtonSpacing, 0);
     });
 
     test('the cover is half the open body wide and as tall', () {

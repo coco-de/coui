@@ -3,6 +3,7 @@
 // the device gets from one angle to the next, and what input and assistive
 // technology reach. Where each part is painted is the pose test's subject
 // (`mockup_foldable_pose_test.dart`).
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:coui_flutter/coui_flutter.dart';
@@ -88,6 +89,30 @@ Matrix4 _matrixOf(WidgetTester tester, Key part) => tester
     )
     .transform;
 
+Matrix4 _rightFaceMatrix() {
+  Matrix4? first;
+  expect(
+    find.byType(SnapshotWidget),
+    paints..everything((method, arguments) {
+      if (method == #transform) {
+        first ??= Matrix4.fromFloat64List(arguments.single as Float64List);
+      }
+      return true;
+    }),
+  );
+  return first!;
+}
+
+ResolvedMockupFoldable _styleOf(WidgetTester tester) {
+  final finder = find.byType(MockupFoldable);
+  final fold = tester.widget<MockupFoldable>(finder);
+  return resolveMockupFoldable(
+    tester.element(finder),
+    widgetWidth: fold.width ?? CoreMockupFoldableStyle.defaultWidth,
+    mockupFoldableStyle: fold.mockupFoldableStyle,
+  );
+}
+
 /// Whether the inner screen is drawn from a still, and so is bent.
 bool _innerIsStill(WidgetTester tester) => tester
     .widget<SnapshotWidget>(find.byType(SnapshotWidget))
@@ -167,7 +192,7 @@ void main() {
         ),
       );
       expect(
-        tester.getSize(edgeBox(kEdgeRightPart)).width,
+        _styleOf(tester).thickness,
         CoreMockupFoldableStyle.defaultThickness * 1.5,
       );
     });
@@ -394,8 +419,8 @@ void main() {
       final pose = _poseAt(tester, halfway);
       expect(pose.edgeLeft.visible, isTrue);
       expect(
-        _matrixOf(tester, kEdgeLeftPart),
-        matrixMoreOrLessEquals(Matrix4.fromList(pose.edgeLeft.matrix)),
+        _rightFaceMatrix(),
+        matrixMoreOrLessEquals(Matrix4.fromList(pose.innerRight.matrix)),
       );
       expect(_innerIsStill(tester), isTrue);
       expect(tester.binding.hasScheduledFrame, isTrue);
@@ -424,14 +449,14 @@ void main() {
       await tester.pumpWidget(at(CoreMockupFold.closed));
       await tester.pump();
       await tester.pump(duration ~/ 2);
-      final turnedAt = _matrixOf(tester, kEdgeLeftPart).clone();
+      final turnedAt = _rightFaceMatrix().clone();
 
       // Back to flat from halfway: the first frame of the new move is where
       // the old one was.
       await tester.pumpWidget(at(CoreMockupFold.flat));
       await tester.pump();
       expect(
-        _matrixOf(tester, kEdgeLeftPart),
+        _rightFaceMatrix(),
         matrixMoreOrLessEquals(turnedAt),
       );
 
@@ -556,10 +581,10 @@ void main() {
     Color edgeColor(WidgetTester tester) {
       Color? painted;
       expect(
-        edgeBox(kEdgeRightPart),
+        find.byType(SnapshotWidget),
         paints..everything((method, arguments) {
-          if (method == #drawRRect) {
-            painted = (arguments.last as Paint).color;
+          if (method == #drawPath) {
+            painted ??= (arguments.last as Paint).color;
           }
 
           return true;
@@ -590,7 +615,7 @@ void main() {
           componentTheme: theme,
         ),
       );
-      expect(tester.getSize(edgeBox(kEdgeRightPart)).width, 20);
+      expect(_styleOf(tester).thickness, 20);
       expect(edgeColor(tester), red);
 
       await tester.pumpWidget(
@@ -606,7 +631,7 @@ void main() {
           componentTheme: theme,
         ),
       );
-      expect(tester.getSize(edgeBox(kEdgeRightPart)).width, 8);
+      expect(_styleOf(tester).thickness, 8);
       expect(edgeColor(tester), blue);
     });
 

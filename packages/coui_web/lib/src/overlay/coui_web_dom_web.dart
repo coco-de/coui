@@ -5,7 +5,7 @@
 
 /// Web implementation of `CoUIWeb` runtime DOM helpers.
 ///
-/// Selected via the conditional export in [coui_web_dom.dart] for
+/// Selected via the conditional export in `coui_web_dom.dart` for
 /// browser builds — kept out of the main `coui_web.dart` so SSR /
 /// non-web targets do not pull in `package:web` / `dart:js_interop`.
 library;
@@ -33,6 +33,12 @@ bool get prefersDarkColorScheme {
   return web.window.matchMedia(_kDarkSchemeQuery).matches;
 }
 
+// MediaQueryList.matches always reflects the live preference. Reuse the
+// query while an animated preview samples it on successive frames.
+final web.MediaQueryList _reducedMotionQuery = web.window.matchMedia(
+  _kReducedMotionQuery,
+);
+
 /// Reads `prefers-reduced-motion: reduce` once, read fresh on every
 /// call (no cached listener — checked at the moment a transition-tier
 /// timer is about to be armed, e.g. an overlay's exit-unmount delay).
@@ -41,7 +47,7 @@ bool get prefersDarkColorScheme {
 /// only answers "is the OS setting on", mirroring
 /// [prefersDarkColorScheme]'s one-shot read shape.
 bool get prefersReducedMotion {
-  return web.window.matchMedia(_kReducedMotionQuery).matches;
+  return _reducedMotionQuery.matches;
 }
 
 /// Reads `prefers-reduced-transparency: reduce` once. The stylesheet answers
@@ -155,7 +161,7 @@ void Function() suppressBrowserContextMenu() {
 
 /// Sets `document.title` to [title]. Mirrors Flutter `CoUIApp.title`
 /// → the browser tab / OS window-list label. Re-callable any number
-/// of times so [CoUIWeb.didUpdateComponent] can keep the tab in sync
+/// of times so `CoUIWeb.didUpdateComponent` can keep the tab in sync
 /// with `widget.title`.
 void setDocumentTitle(String title) {
   web.document.title = title;
@@ -216,7 +222,7 @@ void markSvgBackdropSupport() {
 /// chrome (address bar / task switcher) with. Reuses an existing
 /// `<meta name="theme-color">` (a host SSR template may pre-render one)
 /// and otherwise creates and appends it to `<head>`. Re-callable so
-/// [CoUIWeb.didUpdateComponent] can keep it in sync.
+/// `CoUIWeb.didUpdateComponent` can keep it in sync.
 void setMetaThemeColor(String color) {
   final existing =
       web.document.querySelector('meta[name="theme-color"]')
@@ -227,9 +233,9 @@ void setMetaThemeColor(String color) {
   }
   final head = web.document.head;
   if (head == null) return;
-  final meta = web.document.createElement('meta') as web.HTMLMetaElement;
-  meta.name = 'theme-color';
-  meta.content = color;
+  final meta = (web.document.createElement('meta') as web.HTMLMetaElement)
+    ..name = 'theme-color'
+    ..content = color;
   // `append` returns void (unlike `appendChild`, whose returned Node we
   // would otherwise discard).
   head.append(meta);

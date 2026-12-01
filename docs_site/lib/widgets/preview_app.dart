@@ -139,6 +139,8 @@ class _PreviewAppState extends State<PreviewApp> {
   /// 플레이그라운드의 Flutter 쪽인가 — 속성은 스토어에서 온다.
   bool get _isPlayground => widget.variant == kPlaygroundVariant && widget.panelId != null;
 
+  bool get _sharesMockupStage => _isPlayground && widget.component == 'mockup';
+
   @override
   void dispose() {
     if (widget.variant == 'chain' && widget.panelId != null) {
@@ -196,7 +198,10 @@ class _PreviewAppState extends State<PreviewApp> {
       final props = playgroundStore.propsOf(widget.panelId!) ?? spec?.initial ?? const {};
       final propBuilder = kFlutterPropPreviews[widget.component];
       if (propBuilder != null) {
-        return renderFlutterSelection(PreviewSelection.properties(widget.component, props, spec?.label))!;
+        return renderFlutterSelection(
+          PreviewSelection.properties(widget.component, props, spec?.label),
+          onPropsChanged: (updated) => playgroundStore.set(widget.panelId!, updated),
+        )!;
       }
     }
     final builder = kFlutterPreviewRegistry[widget.component];
@@ -317,12 +322,11 @@ class _PreviewAppState extends State<PreviewApp> {
           Align(
             // The playground stage centres its Web pane; its Flutter pane
             // has to put the component in the same place.
-            alignment: _isPlayground ? Alignment.center : Alignment.topCenter,
+            alignment: _isPlayground && !_sharesMockupStage ? Alignment.center : Alignment.topCenter,
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: kDocsPreviewContentInset,
-              ),
+              padding: _sharesMockupStage
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.symmetric(horizontal: 16, vertical: kDocsPreviewContentInset),
               child: _preview(),
             ),
           ),

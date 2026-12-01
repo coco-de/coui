@@ -1,6 +1,6 @@
 import 'package:coui_flutter/coui_flutter.dart';
 
-/// Unified cross-platform code mockup with token-based rendering.
+/// A standalone code listing with token-based rendering.
 ///
 /// Displays a code editor frame with optional line numbers.
 /// Uses [CoreMockupCodeContract] from `coui_core` for consistent
@@ -14,8 +14,9 @@ import 'package:coui_flutter/coui_flutter.dart';
 class MockupCode extends StatelessWidget implements CoreMockupCodeContract {
   /// Creates a [MockupCode].
   const MockupCode({
-    super.key,
     required this.lines,
+    this.frameColor,
+    super.key,
     this.mockupCodeStyle,
   });
 
@@ -23,12 +24,14 @@ class MockupCode extends StatelessWidget implements CoreMockupCodeContract {
   factory MockupCode.fromString(
     String code, {
     Key? key,
+    CoreColor? frameColor,
     bool showLineNumbers = true,
     CoreMockupCodeStyle? mockupCodeStyle,
   }) {
     final codeLines = code.split('\n');
     return MockupCode(
       key: key,
+      frameColor: frameColor,
       lines: [
         for (final (index, line) in codeLines.indexed)
           CoreCodeLine(
@@ -44,14 +47,19 @@ class MockupCode extends StatelessWidget implements CoreMockupCodeContract {
   factory MockupCode.fromList(
     List<CoreCodeLine> codeLines, {
     Key? key,
+    CoreColor? frameColor,
     CoreMockupCodeStyle? mockupCodeStyle,
   }) {
     return MockupCode(
       key: key,
+      frameColor: frameColor,
       lines: codeLines,
       mockupCodeStyle: mockupCodeStyle,
     );
   }
+
+  /// Explicit colour of this instance’s frame.
+  final CoreColor? frameColor;
 
   @override
   final List<CoreCodeLine> lines;
@@ -62,11 +70,13 @@ class MockupCode extends StatelessWidget implements CoreMockupCodeContract {
   /// Returns a copy of this [MockupCode] with the given fields replaced.
   /// All fields default to this instance's current value when omitted.
   MockupCode copyWith({
+    ValueGetter<CoreColor?>? frameColor,
     Key? key,
     List<CoreCodeLine>? lines,
     CoreMockupCodeStyle? mockupCodeStyle,
   }) {
     return MockupCode(
+      frameColor: frameColor == null ? this.frameColor : frameColor(),
       key: key ?? this.key,
       lines: lines ?? this.lines,
       mockupCodeStyle: mockupCodeStyle ?? this.mockupCodeStyle,
@@ -80,7 +90,7 @@ class MockupCode extends StatelessWidget implements CoreMockupCodeContract {
       mockupCodeStyle: mockupCodeStyle,
     );
 
-    return OutlinedContainer(
+    final listing = OutlinedContainer(
       containerStyle: resolved.containerStyle,
       child: Column(
         mainAxisSize: .min,
@@ -115,6 +125,21 @@ class MockupCode extends StatelessWidget implements CoreMockupCodeContract {
             ),
         ],
       ),
+    );
+    final color = frameColor;
+    if (color == null) return listing;
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.resolve(color).toValue()),
+        borderRadius:
+            resolved.containerStyle.borderRadius!.toValue(
+              geometry: theme.geometry,
+            ) *
+            theme.scaling,
+      ),
+      child: listing,
     );
   }
 }
@@ -165,10 +190,10 @@ extension MockupCodeStyleChain on MockupCode {
 
   // ─── borderRadius (CoreRadius primitive scale) ───────────────────
 
-  /// `borderRadius: CoreBorderRadius.all(CoreRadius.radius0)`.
+  /// `borderRadius: CoreBorderRadius.zero`.
   MockupCode get radius0 => withStyle(
     const CoreMockupCodeStyle(
-      borderRadius: CoreBorderRadius.all(CoreRadius.radius0),
+      borderRadius: CoreBorderRadius.zero,
     ),
   );
 
@@ -303,70 +328,70 @@ extension MockupCodeStyleChain on MockupCode {
   /// `backgroundColor: CoreColor.token(CoreColors.primary)`.
   MockupCode get primary => withStyle(
     const CoreMockupCodeStyle(
-      backgroundColor: CoreColor.token(CoreColors.primary),
+      backgroundColor: CoreColor.primary,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.secondary)`.
   MockupCode get secondary => withStyle(
     const CoreMockupCodeStyle(
-      backgroundColor: CoreColor.token(CoreColors.secondary),
+      backgroundColor: CoreColor.secondary,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.tertiary)`.
   MockupCode get tertiary => withStyle(
     const CoreMockupCodeStyle(
-      backgroundColor: CoreColor.token(CoreColors.tertiary),
+      backgroundColor: CoreColor.tertiary,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.surface)`.
   MockupCode get surface => withStyle(
     const CoreMockupCodeStyle(
-      backgroundColor: CoreColor.token(CoreColors.surface),
+      backgroundColor: CoreColor.surface,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.surfaceContainer)`.
   MockupCode get surfaceContainer => withStyle(
     const CoreMockupCodeStyle(
-      backgroundColor: CoreColor.token(CoreColors.surfaceContainer),
+      backgroundColor: CoreColor.surfaceContainer,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.error)`.
   MockupCode get error => withStyle(
     const CoreMockupCodeStyle(
-      backgroundColor: CoreColor.token(CoreColors.error),
+      backgroundColor: CoreColor.error,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.success)`.
   MockupCode get success => withStyle(
     const CoreMockupCodeStyle(
-      backgroundColor: CoreColor.token(CoreColors.success),
+      backgroundColor: CoreColor.success,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.warning)`.
   MockupCode get warning => withStyle(
     const CoreMockupCodeStyle(
-      backgroundColor: CoreColor.token(CoreColors.warning),
+      backgroundColor: CoreColor.warning,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.info)`.
   MockupCode get info => withStyle(
     const CoreMockupCodeStyle(
-      backgroundColor: CoreColor.token(CoreColors.info),
+      backgroundColor: CoreColor.info,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.outline)`.
   MockupCode get outline => withStyle(
     const CoreMockupCodeStyle(
-      backgroundColor: CoreColor.token(CoreColors.outline),
+      backgroundColor: CoreColor.outline,
     ),
   );
 

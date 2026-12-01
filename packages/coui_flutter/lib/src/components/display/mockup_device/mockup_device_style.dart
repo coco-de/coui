@@ -305,6 +305,8 @@ class ResolvedMockupDevice {
     required this.showStatusBar,
     required this.showGestureBar,
     this.safeAreaPadding = EdgeInsets.zero,
+    this.referenceScreenWidth = 0,
+    this.screenBackground = CoreMockupDeviceStyle.defaultBackgroundColor,
   });
 
   /// [CoreOutlinedContainerStyle] for the composed `OutlinedContainer`
@@ -380,12 +382,18 @@ class ResolvedMockupDevice {
   /// The screen box, bezel-space (scaling pre-applied).
   final Rect screenRect;
 
+  /// Native unscaled width for an opt-in logical viewport.
+  final double referenceScreenWidth;
+
   /// Screen corner radius — body radius minus the whole inset (scaling
   /// pre-applied).
   final BorderRadius screenBorderRadius;
 
   /// Screen fill — the caller's `child` sits on this.
   final Color backgroundColor;
+
+  /// Unresolved screen fill, for a profiled screen with its own brightness.
+  final CoreColor screenBackground;
 
   /// Simulated device insets consumed by the child's SafeArea (scaled once).
   final EdgeInsets safeAreaPadding;
@@ -501,6 +509,7 @@ ResolvedMockupDevice resolveMockupDevice(
   bool? showCamera,
   bool? showStatusBar,
   bool? showGestureBar,
+  CoreColor? frameColor,
   CoreMockupDeviceStyle? mockupDeviceStyle,
 }) {
   final theme = Theme.of(context);
@@ -552,6 +561,11 @@ ResolvedMockupDevice resolveMockupDevice(
   // converts with the identity constraint, exactly as that primitive does
   // for values it has already bent.
   final bentBorderRadius = theme.geometry.borderRadius(borderRadius);
+  final portraitReferenceWidth =
+      merged.systemBarReferenceWidth ?? byDevice.systemBarReferenceWidth!;
+  final landscapeReferenceWidth =
+      merged.landscapeSystemBarReferenceWidth ??
+      byDevice.landscapeSystemBarReferenceWidth!;
   final layout = CoreMockupDeviceLayout.compute(
     device: device,
     orientation: orientation,
@@ -624,13 +638,10 @@ ResolvedMockupDevice resolveMockupDevice(
     rimGlowBottomInset:
         merged.rimGlowBottomInset ??
         CoreMockupDeviceStyle.defaultRimGlowBottomInset,
-    systemBarReferenceWidth:
-        merged.systemBarReferenceWidth ?? byDevice.systemBarReferenceWidth!,
+    systemBarReferenceWidth: portraitReferenceWidth,
     systemBarReferenceScale:
         merged.systemBarReferenceScale ?? byDevice.systemBarReferenceScale!,
-    landscapeSystemBarReferenceWidth:
-        merged.landscapeSystemBarReferenceWidth ??
-        byDevice.landscapeSystemBarReferenceWidth!,
+    landscapeSystemBarReferenceWidth: landscapeReferenceWidth,
     landscapeSystemBarReferenceScale:
         merged.landscapeSystemBarReferenceScale ??
         byDevice.landscapeSystemBarReferenceScale!,
@@ -745,7 +756,11 @@ ResolvedMockupDevice resolveMockupDevice(
 
   // ─── Stage 2 EMIT — colours through the active scheme ─
   final bezelColor = scheme
-      .resolve(merged.bezelColor ?? CoreMockupDeviceStyle.defaultBezelColor)
+      .resolve(
+        (railWidth == 0 ? frameColor : null) ??
+            merged.bezelColor ??
+            CoreMockupDeviceStyle.defaultBezelColor,
+      )
       .toValue();
   final bezelBorderColor = scheme
       .resolve(
@@ -957,7 +972,9 @@ ResolvedMockupDevice resolveMockupDevice(
       );
 
   return ResolvedMockupDevice(
-    containerStyle: containerStyle,
+    containerStyle: frameColor == null
+        ? containerStyle
+        : containerStyle.withSolidFill(frameColor).copyWith(surfaceOpacity: 1),
     width: width,
     height: height,
     powerButton: powerButton,
@@ -978,8 +995,13 @@ ResolvedMockupDevice resolveMockupDevice(
     bezelOutline: bezelOutline,
     bezelInnerShadow: bezelInnerShadow,
     screenRect: screenRect,
+    referenceScreenWidth: orientation == .landscape
+        ? landscapeReferenceWidth
+        : portraitReferenceWidth,
     screenBorderRadius: screenBorderRadius,
     backgroundColor: backgroundColor,
+    screenBackground:
+        merged.backgroundColor ?? CoreMockupDeviceStyle.defaultBackgroundColor,
     cameraPlacement: layout.cameraPlacement,
     cameraColor: cameraColor,
     cameraRect: cameraRect,

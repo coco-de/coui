@@ -290,6 +290,8 @@ ResolvedMockupDevice resolveMockupDevice(
   required CoreMockupOrientation orientation,
   required double widgetWidth,
   CoreMockupDeviceFinish finish = CoreMockupDeviceFinish.defaultFinish,
+  CoreColor? frameColor,
+  bool useDeviceResolution = false,
   bool? showCamera,
   bool? showStatusBar,
   bool? showGestureBar,
@@ -534,7 +536,7 @@ ResolvedMockupDevice resolveMockupDevice(
   // literals, emitted as they are, so the device does not change with the
   // mode or the palette.
   final bezelEmit = emitColor(
-    merged.bezelColor,
+    railWidth == 0 && frameColor != null ? frameColor : merged.bezelColor,
     CoreMockupDeviceStyle.defaultBezelColor,
     .background,
   );
@@ -844,6 +846,15 @@ ResolvedMockupDevice resolveMockupDevice(
     showGestureBar: gestureBarShown,
   );
 
+  final referenceWidth = orientation == CoreMockupOrientation.landscape
+      ? merged.landscapeSystemBarReferenceWidth ??
+            byDevice.landscapeSystemBarReferenceWidth!
+      : merged.systemBarReferenceWidth ?? byDevice.systemBarReferenceWidth!;
+  final contentScale = useDeviceResolution && referenceWidth > 0
+      ? layout.screenWidth / referenceWidth
+      : 0.0;
+  final scaleChild = contentScale > 0 && contentScale.isFinite;
+
   // The camera set shares one space: the screen's or the bezel's. The parts
   // are the same either way; only which parent they stand in differs, so the
   // widget reads two lists and one of them is empty.
@@ -923,7 +934,9 @@ ResolvedMockupDevice resolveMockupDevice(
       ),
     ),
     frame: const WebElementChrome(className: WebLayout.absoluteFull),
-    frameStyle: frameStyle,
+    frameStyle: frameColor == null
+        ? frameStyle
+        : frameStyle.withSolidFill(frameColor),
     rimHighlight: hasRimHighlight
         ? WebElementChrome(
             className: WebLayout.absolute,
@@ -1005,16 +1018,35 @@ ResolvedMockupDevice resolveMockupDevice(
       ),
     ),
     content: WebElementChrome(
-      className: WebLayout.absoluteFull,
+      className: scaleChild ? WebLayout.absolute : WebLayout.absoluteFull,
       inlineStyles: Styles(
         raw: {
           'box-sizing': 'border-box',
-          // The device's own safe area (status bar, camera, home bar) —
-          // pinned, it is the picture's geometry rather than spacing.
-          'padding-top': pinnedLengthCss(safeArea.top),
-          'padding-right': pinnedLengthCss(safeArea.right),
-          'padding-bottom': pinnedLengthCss(safeArea.bottom),
-          'padding-left': pinnedLengthCss(safeArea.left),
+          if (scaleChild) ...{
+            'left': rem(safeArea.left),
+            'top': rem(safeArea.top),
+            'width': rem(
+              (layout.screenWidth - safeArea.left - safeArea.right).clamp(
+                    0,
+                    double.infinity,
+                  ) /
+                  contentScale,
+            ),
+            'height': rem(
+              (layout.screenHeight - safeArea.top - safeArea.bottom).clamp(
+                    0,
+                    double.infinity,
+                  ) /
+                  contentScale,
+            ),
+            'transform-origin': 'top left',
+            'transform': 'scale($contentScale)',
+          } else ...{
+            'padding-top': pinnedLengthCss(safeArea.top),
+            'padding-right': pinnedLengthCss(safeArea.right),
+            'padding-bottom': pinnedLengthCss(safeArea.bottom),
+            'padding-left': pinnedLengthCss(safeArea.left),
+          },
         },
       ),
     ),

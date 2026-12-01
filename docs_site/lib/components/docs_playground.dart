@@ -60,8 +60,33 @@ class _DocsPlaygroundState extends State<DocsPlayground> {
   @override
   void initState() {
     super.initState();
-    _props = {...?_spec?.initial};
+    _props = playgroundStore.propsOf(component.panelId) ?? {...?_spec?.initial};
+    playgroundStore.addListener(component.panelId, _readProps);
   }
+
+  @override
+  void didUpdateComponent(DocsPlayground oldComponent) {
+    super.didUpdateComponent(oldComponent);
+    if (component.panelId != oldComponent.panelId) {
+      playgroundStore.removeListener(oldComponent.panelId, _readProps);
+      _props = playgroundStore.propsOf(component.panelId) ?? {...?_spec?.initial};
+      playgroundStore.addListener(component.panelId, _readProps);
+    }
+  }
+
+  @override
+  void dispose() {
+    playgroundStore.removeListener(component.panelId, _readProps);
+    super.dispose();
+  }
+
+  void _readProps() {
+    final props = playgroundStore.propsOf(component.panelId);
+    if (props != null && !_sameProps(props)) setState(() => _props = props);
+  }
+
+  bool _sameProps(Map<String, String> props) =>
+      _props.length == props.length && props.entries.every((entry) => _props[entry.key] == entry.value);
 
   void _setProps(Map<String, String> props) {
     setState(() => _props = props);

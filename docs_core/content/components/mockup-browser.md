@@ -14,6 +14,8 @@ source: display/mockup_browser
 <a id="live-preview"></a>
 <a id="기본-사용법-basic-usage"></a>
 
+브라우저는 `Mockup.browser`, 데스크톱 앱 창은 `Mockup.desktop`으로 만듭니다. `addressBar: null`은 창 컨트롤만 표시하고 `frameColor`는 툴바 바탕을 칠합니다. 기존 `MockupBrowser` 호출과 스타일 체인도 사용할 수 있습니다. [Mockup 통합 API](/components/mockup)
+
 ## 플레이그라운드
 
 화면을 브라우저 창이나 데스크톱 앱 창 모양의 틀에 담아 보여 주는 컴포넌트입니다. 창 컨트롤과 주소창을 켜고 꺼 보고, 만들어진 코드를 복사하세요.

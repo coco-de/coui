@@ -201,6 +201,7 @@ export 'src/components/display/loading/loading_style.dart'
 // skeletons below with nothing announcing in their place.
 export 'src/components/display/loading_region/loading_region.dart'
     hide LoadingRegionScope;
+export 'src/components/display/mockup/mockup.dart';
 export 'src/components/display/mockup_browser/mockup_browser.dart';
 // Top-level public builders for `MockupBrowser` are intentionally not
 // exported — the chrome composition is closure-local inside

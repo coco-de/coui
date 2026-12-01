@@ -14,6 +14,8 @@ source: display/mockup_device
 <a id="live-preview"></a>
 <a id="기본-사용법-basic-usage"></a>
 
+기기 프레임은 `Mockup.device`로 만듭니다. `profile`을 전달하면 지정한 회전과 측정 윈도에 콘텐츠가 배치됩니다. `frameColor`는 본체 레일을 칠합니다. 아래의 폰·태블릿 장식은 프로필을 생략한 기존 `MockupDevice` 예제입니다. [화면 가림 검사](/components/mockup#화면-가림-검사)
+
 ## 플레이그라운드
 
 `MockupDevice` 는 `child` 로 받은 화면을 폰 · 태블릿 틀 안에 보여 줍니다. 아무 값도 주지 않으면 세로로 든 폰을 기기 그림(`realistic`)으로 그립니다. 속성을 바꿔 보며 확인하고, 만들어진 코드를 복사하세요.

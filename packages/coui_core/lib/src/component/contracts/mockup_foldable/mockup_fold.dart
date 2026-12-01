@@ -107,8 +107,10 @@ abstract final class CoreMockupFold {
   static double clampAngle(double angle) => angle.clamp(closed, flat);
 
   /// The screen that carries the content at [angle].
-  static CoreMockupFoldScreen activeScreen(double angle) =>
-      clampAngle(angle) <= coverUntil
+  static CoreMockupFoldScreen activeScreen(
+    double angle, {
+    double threshold = coverUntil,
+  }) => clampAngle(angle) <= threshold
       ? CoreMockupFoldScreen.cover
       : CoreMockupFoldScreen.inner;
 
@@ -123,12 +125,27 @@ abstract final class CoreMockupFold {
   static bool innerIsFlat(double angle) => clampAngle(angle) >= flat;
 
   /// How lit the inner screen is at [angle], 0 (off) to 1.
-  static double innerScreenLight(double angle) =>
-      _smoothStep(coverUntil, innerLitFrom, clampAngle(angle));
+  static double innerScreenLight(
+    double angle, {
+    double threshold = coverUntil,
+  }) => _smoothStep(
+    threshold,
+    math.min(flat, threshold + innerLitFrom - coverUntil),
+    clampAngle(angle),
+  );
 
   /// How lit the cover screen is at [angle], 0 (off) to 1.
-  static double coverScreenLight(double angle) =>
-      1 - _smoothStep(coverLitUntil, coverUntil, clampAngle(angle));
+  static double coverScreenLight(
+    double angle, {
+    double threshold = coverUntil,
+  }) => threshold == 0
+      ? (angle == 0 ? 1 : 0)
+      : 1 -
+            _smoothStep(
+              coverLitUntil * threshold / coverUntil,
+              threshold,
+              clampAngle(angle),
+            );
 
   static double _smoothStep(double from, double to, double value) {
     final t = ((value - from) / (to - from)).clamp(0.0, 1.0);
@@ -184,6 +201,8 @@ class CoreMockupFoldPose {
     required double height,
     required double thickness,
     required double perspective,
+    bool fadeScreens = true,
+    double coverUntil = CoreMockupFold.coverUntil,
   }) {
     final clamped = CoreMockupFold.clampAngle(angle);
     final hingeX = width / 2;
@@ -246,7 +265,7 @@ class CoreMockupFoldPose {
       depth: depth,
       slide: slide,
       distance: distance,
-      activeScreen: CoreMockupFold.activeScreen(clamped),
+      activeScreen: CoreMockupFold.activeScreen(clamped, threshold: coverUntil),
       isFlat: CoreMockupFold.innerIsFlat(clamped),
       innerRight: (
         matrix: innerRightMatrix,
@@ -273,8 +292,12 @@ class CoreMockupFoldPose {
         visible: _facesViewer(edgeRightMatrix, thickness, height),
         shade: 0,
       ),
-      innerScreenDim: 1 - CoreMockupFold.innerScreenLight(clamped),
-      coverScreenDim: 1 - CoreMockupFold.coverScreenLight(clamped),
+      innerScreenDim: fadeScreens
+          ? 1 - CoreMockupFold.innerScreenLight(clamped, threshold: coverUntil)
+          : 0,
+      coverScreenDim: fadeScreens
+          ? 1 - CoreMockupFold.coverScreenLight(clamped, threshold: coverUntil)
+          : 0,
     );
   }
 

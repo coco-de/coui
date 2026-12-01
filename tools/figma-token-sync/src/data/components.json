@@ -42847,8 +42847,8 @@
       "derivedDefaults": {},
       "untokenized": [],
       "section": {
-        "name": null,
-        "sourceCategory": null
+        "name": "Display",
+        "sourceCategory": "display"
       },
       "axes": {
         "variant": null,
@@ -42912,6 +42912,89 @@
             "members": [
               "portrait",
               "landscape"
+            ],
+            "hidden": [],
+            "fields": {}
+          },
+          {
+            "enum": "MockupContentFit",
+            "members": [
+              "fullScreen",
+              "safeArea"
+            ],
+            "hidden": [],
+            "fields": {}
+          },
+          {
+            "enum": "MockupDeviceKind",
+            "members": [
+              "phone",
+              "tablet",
+              "foldable"
+            ],
+            "hidden": [],
+            "fields": {}
+          },
+          {
+            "enum": "MockupDisplay",
+            "members": [
+              "main",
+              "cover",
+              "inner"
+            ],
+            "hidden": [],
+            "fields": {}
+          },
+          {
+            "enum": "MockupPlatform",
+            "members": [
+              "ios",
+              "android"
+            ],
+            "hidden": [],
+            "fields": {}
+          },
+          {
+            "enum": "MockupRegionKind",
+            "members": [
+              "cutout",
+              "camera",
+              "reserved",
+              "hinge",
+              "foldLine",
+              "gesture"
+            ],
+            "hidden": [],
+            "fields": {}
+          },
+          {
+            "enum": "MockupRotation",
+            "members": [
+              "portrait",
+              "landscapeLeft",
+              "landscapeRight",
+              "portraitUpsideDown"
+            ],
+            "hidden": [],
+            "fields": {}
+          },
+          {
+            "enum": "MockupSourceKind",
+            "members": [
+              "hardware",
+              "simulator",
+              "emulator",
+              "publicReference",
+              "estimate"
+            ],
+            "hidden": [],
+            "fields": {}
+          },
+          {
+            "enum": "MockupUnit",
+            "members": [
+              "pt",
+              "dp"
             ],
             "hidden": [],
             "fields": {}
@@ -48205,6 +48288,7 @@
       "absent": {
         "surfaceStyle": "choice",
         "backgroundGradient": "gradient",
+        "clearBackgroundGradient": "flag",
         "surfaceOpacity": "dim",
         "surfaceBlur": "dim",
         "width": "dim",

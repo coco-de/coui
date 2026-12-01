@@ -13,8 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// The keys `MockupFoldable` gives the parts it places on its stage.
 const Key kInnerPart = ValueKey('inner');
 const Key kCoverPart = ValueKey('cover');
-const Key kEdgeLeftPart = ValueKey('edgeLeft');
-const Key kEdgeRightPart = ValueKey('edgeRight');
 
 /// The keys it gives the parts of a screen's status island.
 const Key kIslandCamera = ValueKey('islandCamera');
@@ -123,10 +121,6 @@ CoreMockupFoldableLayout defaultFoldableLayout({
   islandOffset: CoreMockupFoldableStyle.defaultIslandOffset,
   islandCameraSize: CoreMockupFoldableStyle.defaultIslandCameraSize,
 );
-
-/// The box an edge is painted in.
-Finder edgeBox(Key part) =>
-    find.descendant(of: find.byKey(part), matching: find.byType(CustomPaint));
 
 /// Where the four corners of [box] are drawn on [stage] — top-left,
 /// top-right, bottom-left, bottom-right — through every transform between.

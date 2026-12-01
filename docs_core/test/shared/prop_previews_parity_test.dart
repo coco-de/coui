@@ -1,5 +1,11 @@
 import 'dart:io';
 
+import 'package:coui_flutter/coui_flutter.dart' as flutter;
+import 'package:docs_core/internal/preview/flutter_selection.dart';
+import 'package:docs_core/internal/preview/selection.dart';
+import 'package:docs_core/previews/examples/flutter/mockup/mockup_checkout_screen.dart' as native_example;
+import 'package:docs_core/previews/examples/flutter/mockup/mockup_inspector_example.dart' as native_inspector;
+import 'package:docs_core/previews/examples/web/mockup/mockup_inspector_example.dart' as web_inspector;
 import 'package:docs_core/previews/props/flutter_doc_demos.dart';
 import 'package:docs_core/previews/props/flutter_prop_previews.dart';
 import 'package:docs_core/previews/props/web_doc_demos.dart';
@@ -17,6 +23,121 @@ import '../../tool/gen_page_registry.dart';
 void main() {
   test('속성 빌더 — 두 플랫폼이 같은 컴포넌트를 안다', () {
     expect(kFlutterPropPreviews.keys.toSet(), kWebPropPreviews.keys.toSet());
+  });
+
+  test('Mockup device and foldable open the interactive stage on both platforms', () {
+    for (final mode in ['device', 'foldable', 'flip']) {
+      final props = {'mode': mode};
+      expect(kFlutterPropPreviews['mockup']!(props, null), isA<native_inspector.MockupInspectorExample>());
+      expect(kWebPropPreviews['mockup']!(props, null), isA<web_inspector.MockupInspectorExample>());
+    }
+  });
+
+  testWidgets('Mockup playground lays out the captured window before applying zoom and updates the host', (
+    tester,
+  ) async {
+    for (final mode in ['device', 'foldable', 'flip']) {
+      Map<String, String>? edited;
+      final preview = renderFlutterSelection(
+        PreviewSelection.playground('mockup', props: {'mode': mode}),
+        onPropsChanged: (props) => edited = props,
+      )!;
+      await tester.pumpWidget(
+        flutter.CoUIApp(
+          theme: flutter.ThemeData.fromCore(flutter.CoreThemePresets.previewLight),
+          scaling: .desktop,
+          home: flutter.Center(child: preview),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final fold = mode != 'device';
+      final selection = fold
+          ? tester.widget<flutter.MockupFoldable>(find.byType(flutter.MockupFoldable)).profile!
+          : tester.widget<flutter.MockupDevice>(find.byType(flutter.MockupDevice)).profile!;
+      expect(selection.model.id, switch (mode) {
+        'foldable' => 'iphone-duo',
+        'flip' => 'galaxy-z-flip7',
+        _ => 'iphone-18-pro-max',
+      });
+      final view = selection.resolve(foldAngle: fold ? 180 : null);
+      final rect = view.contentRect(flutter.MockupContentFit.safeArea);
+      final child = find.byType(native_example.MockupCheckoutScreen);
+      expect(tester.getSize(child), flutter.Size(rect.width, rect.height));
+      double displayed() => tester.getTopRight(child).dx - tester.getTopLeft(child).dx;
+      final scale = mode == 'flip' ? 490 / view.bodyHeight : (fold ? 300 : 220) / view.bodyWidth;
+      expect(displayed(), closeTo(rect.width * scale, 1));
+
+      final plus = find.byWidgetPredicate((w) => w is flutter.Tooltip && w.message == '확대');
+      await tester.ensureVisible(plus);
+      await tester.tap(plus);
+      await tester.pumpAndSettle();
+      expect(edited, isNotNull);
+      expect(edited!['mode'], mode);
+      expect(displayed(), greaterThan(rect.width * scale));
+      expect(tester.getSize(child), flutter.Size(rect.width, rect.height));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Desktop and browser show the same checkout at 800 × 520 inside a responsive window', (tester) async {
+    for (final mode in ['desktop', 'browser']) {
+      for (final paneWidth in [280.0, 600.0]) {
+        final props = {'mode': mode, 'frameColor': '#475569'};
+        await tester.pumpWidget(
+          flutter.CoUIApp(
+            theme: const flutter.ThemeData(),
+            home: flutter.Center(
+              child: flutter.SizedBox(width: paneWidth, child: kFlutterPropPreviews['mockup']!(props, null)),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final frame = find.byType(flutter.MockupBrowser);
+        final browser = tester.widget<flutter.MockupBrowser>(frame);
+        expect(browser.addressBar, mode == 'browser' ? 'docs.example.com' : isNull);
+        expect(browser.frameColor, const flutter.CoreColor(0xFF475569));
+        expect(tester.getSize(frame), const flutter.Size(800, 520));
+        expect(tester.getTopRight(frame).dx - tester.getTopLeft(frame).dx, closeTo(paneWidth.clamp(0, 440), .01));
+        expect(find.descendant(of: frame, matching: find.byType(native_example.MockupCheckoutScreen)), findsOneWidget);
+        expect(find.text('데일리 노트'), findsOneWidget);
+        final purchase = find.widgetWithText(flutter.Button, '구매하기');
+        await tester.tap(purchase);
+        await tester.pumpAndSettle();
+        expect(find.text('주문 완료'), findsOneWidget);
+        await tester.tap(find.widgetWithText(flutter.Button, '다시 보기'));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
+  testWidgets('generic phone, tablet and landscape demos use their native content widths at the same scale', (
+    tester,
+  ) async {
+    final sizes = <flutter.CoreMockupDevice, double>{};
+    for (final scene in ['mockup/tablet', 'mockup/landscape']) {
+      await tester.pumpWidget(
+        flutter.CoUIApp(
+          theme: const flutter.ThemeData(),
+          home: flutter.Center(child: kFlutterDocDemos[scene]!()),
+        ),
+      );
+      final devices = tester.widgetList<flutter.MockupDevice>(find.byType(flutter.MockupDevice)).toList();
+      expect(devices.length, scene == 'mockup/tablet' ? 2 : 1);
+      for (final device in devices) {
+        expect(device.useDeviceResolution, isTrue);
+        expect(device.child, isA<native_example.MockupCheckoutScreen>());
+        final style = flutter.CoreMockupDeviceStyle.defaultsByDevice[device.device]!;
+        final inset = (style.railWidth ?? flutter.CoreMockupDeviceStyle.defaultRailWidth) + style.bezelWidth!;
+        final ref = device.orientation == flutter.CoreMockupOrientation.landscape
+            ? style.landscapeSystemBarReferenceWidth!
+            : style.systemBarReferenceWidth!;
+        expect((device.width! - 2 * inset) / ref, closeTo(0.5, 1e-8));
+        if (scene == 'mockup/tablet') sizes[device.device] = device.width!;
+      }
+      expect(tester.takeException(), isNull);
+    }
+    expect(sizes[flutter.CoreMockupDevice.tablet], greaterThan(2 * sizes[flutter.CoreMockupDevice.phone]!));
   });
 
   test('장면 — 두 플랫폼이 같은 이름을 안다', () {
