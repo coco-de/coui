@@ -595,7 +595,8 @@ class _MockupFoldableState extends State<MockupFoldable> {
               'points': facet.points
                   .map(
                     (point) =>
-                        '${point.x.toStringAsFixed(4)},${point.y.toStringAsFixed(4)}',
+                        '${point.x.toStringAsFixed(4)},'
+                        '${point.y.toStringAsFixed(4)}',
                   )
                   .join(' '),
               'fill': '#${facet.rgb.toRadixString(16).padLeft(6, '0')}',

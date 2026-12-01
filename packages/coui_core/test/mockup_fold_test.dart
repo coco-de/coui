@@ -183,8 +183,9 @@ void main() {
           final pose = flip(angle);
           expect(pose.cover.visible, isFalse, reason: '$angle°');
           expect(pose.innerLeft.visible && pose.innerRight.visible, isTrue);
-          if (angle >= 42)
+          if (angle >= 42) {
             expect(pose.yaw, closeTo(-pose.turn / 2, _kTolerance));
+          }
         }
         // At cover activation the free edge of the lid projects over at
         // least four fifths of the base, including perspective and thickness.
@@ -476,7 +477,7 @@ void main() {
               );
               final x = bounds.left + bounds.width * .72;
               final y = bounds.top + bounds.height / 2;
-              final z = 12 * (.10 + .63 * .89);
+              const z = 12 * (.10 + .63 * .89);
               final m = pose.cover.matrix;
               final divisor = m[3] * x + m[7] * y + m[11] * z + m[15];
               final px = (m[0] * x + m[4] * y + m[8] * z + m[12]) / divisor;
