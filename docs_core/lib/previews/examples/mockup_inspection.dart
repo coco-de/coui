@@ -467,6 +467,7 @@ class MockupInspection {
           !knownDisplay || (view.screen.radius == null && view.screen.corners == null && capture?.corners == null)
           ? '미측정'
           : radii(view.corners),
+      if (view.model.kind == MockupDeviceKind.foldable) '유리 두께·카메라 돌출 높이': 'CoUI 외형 추정값',
       '화면 규격 출처': knownDisplay ? source(view.screen.source) : '미측정',
       '측정 윈도 (x, y · 너비 × 높이)': capture == null ? '미측정' : box(window),
       if (condition.splitView)

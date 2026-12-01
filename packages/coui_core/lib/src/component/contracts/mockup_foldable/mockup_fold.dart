@@ -215,20 +215,10 @@ class CoreMockupFoldPose {
     final turn = (CoreMockupFold.flat - clamped) * math.pi / 180;
     final double yaw;
     if (clamshell) {
-      // Follow the inside bisector while both halves show the app. Close to
-      // shut, orbit towards the lid so its rear glass comes into view.
-      // At the handoff the lid should already cover most of the idle base.
-      // Ease to a face-on view below it and to the bisector above it.
-      final handoff = math.max<double>(1, coverUntil);
-      final orbit = CoreMockupFold._smoothStep(
-        .75 * handoff,
-        1.5 * handoff,
-        clamped,
-      );
-      // Track the outward lid normal near closure. Its near edge now hides
-      // the idle lower display in perspective, as a physical lid does.
-      final lidView = clamped * math.pi / 180;
-      yaw = lidView * (1 - orbit) - turn / 2 * orbit;
+      // Orbit over the physical opening arc. The display handoff is a
+      // software choice and must never accelerate the viewing camera.
+      final orbit = CoreMockupFold._smoothStep(4, 42, clamped);
+      yaw = clamped * math.pi / 180 * (1 - orbit) - turn / 2 * orbit;
     } else if (book) {
       // In an inspection view both book leaves present equal perspective
       // until the camera orbits onto the outer glass near closure.

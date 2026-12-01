@@ -7,6 +7,8 @@ import 'package:coui_core/src/component/contracts/mockup/mockup_device_rect.dart
 import 'package:coui_core/src/component/contracts/mockup/mockup_profile.dart';
 import 'package:coui_core/src/component/contracts/mockup_foldable/mockup_fold.dart';
 
+part 'mockup_optics.dart';
+
 /// Coordinates in the folding stage after perspective division.
 typedef MockupShellPoint = ({double x, double y});
 

@@ -482,7 +482,8 @@ class _MockupFoldableState extends State<MockupFoldable>
       frameColor: widget.frameColor,
       screenBrightness: widget.screenBrightness,
       contentFit: widget.contentFit,
-      showCamera: widget.showCamera,
+      showCamera:
+          widget.showCamera && !(onCover && profile.model.horizontalHinge),
       showStatus: widget.showStatus,
       showGestureBar: widget.showGestureBar,
       showCutouts: widget.showCutouts,
@@ -505,9 +506,17 @@ class _MockupFoldableState extends State<MockupFoldable>
     final coverShade = pose.cover.shade * resolved.shadeOpacity;
     final book =
         widget.profile != null && !widget.profile!.model.horizontalHinge;
+    final profile = widget.profile;
+    final optics = profile == null
+        ? null
+        : pose.optics(
+            innerViewport: profile.resolve(foldAngle: CoreMockupFold.flat),
+            coverViewport: profile.resolve(foldAngle: CoreMockupFold.closed),
+            coverWidth: resolved.poseCoverWidth,
+            showCamera: widget.showCamera,
+          );
     final shells = pose.slabShells(
       roundedRail: widget.profile != null,
-      rearCamera: book && widget.showCamera,
       sideButtons: book,
       coverBody: widget.profile?.model.horizontalHinge == true
           ? resolved.poseCoverBody
@@ -550,6 +559,7 @@ class _MockupFoldableState extends State<MockupFoldable>
                     pose: pose,
                     resolved: resolved,
                     shells: shells,
+                    optics: optics,
                     clamshell: widget.profile?.model.horizontalHinge ?? false,
                     coverUntil: _coverUntil,
                   ),
@@ -601,6 +611,12 @@ class _MockupFoldableState extends State<MockupFoldable>
               ),
             ),
           ),
+        if (pose.cover.visible && optics != null && optics.cover.isNotEmpty)
+          Position.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _OpticsPainter(optics.cover)),
+            ),
+          ),
       ],
     );
   }
@@ -618,6 +634,27 @@ class _MockupFoldableState extends State<MockupFoldable>
           ),
         ),
       );
+}
+
+class _OpticsPainter extends CustomPainter {
+  const _OpticsPainter(this.faces);
+  final List<MockupOpticalFacet> faces;
+
+  static void draw(Canvas canvas, List<MockupOpticalFacet> faces) {
+    final paint = Paint();
+    for (final facet in faces) {
+      paint.color = Color(0xff000000 | facet.rgb);
+      final path = Path()
+        ..addPolygon([for (final p in facet.points) Offset(p.x, p.y)], true);
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) => draw(canvas, faces);
+
+  @override
+  bool shouldRepaint(_OpticsPainter old) => faces != old.faces;
 }
 
 MockupCorners _radiiOf(BorderRadius radii) => (
@@ -835,11 +872,13 @@ class _InnerFacePainter extends SnapshotPainter {
     required this.pose,
     required this.resolved,
     required this.shells,
+    required this.optics,
     required this.clamshell,
     required this.coverUntil,
   });
 
   final List<MockupSlabShell> shells;
+  final MockupFoldOptics? optics;
   final bool clamshell;
   final double coverUntil;
 
@@ -883,6 +922,8 @@ class _InnerFacePainter extends SnapshotPainter {
       );
     }
 
+    final layers = optics;
+    if (layers != null) _OpticsPainter.draw(canvas, layers.rearCamera);
     if (shells.isNotEmpty) _paintShell(canvas, shells.first);
     _paintHalf(
       canvas,
@@ -897,6 +938,10 @@ class _InnerFacePainter extends SnapshotPainter {
         picture.bottom,
       ),
     );
+    if (layers != null) {
+      _OpticsPainter.draw(canvas, layers.rightGlass);
+      if (!pose.cover.visible) _OpticsPainter.draw(canvas, layers.cover);
+    }
     if (shells.isNotEmpty) _paintShell(canvas, shells.last);
     _paintHalf(
       canvas,
@@ -906,6 +951,7 @@ class _InnerFacePainter extends SnapshotPainter {
       pose.innerLeft,
       Rect.fromLTRB(picture.left, picture.top, resolved.hingeX, picture.bottom),
     );
+    if (layers != null) _OpticsPainter.draw(canvas, layers.leftGlass);
     canvas.restore();
   }
 
