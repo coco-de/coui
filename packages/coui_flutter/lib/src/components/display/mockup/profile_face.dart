@@ -103,6 +103,19 @@ class MockupProfileFace extends StatelessWidget {
     final size = Size(viewport.bodyWidth, viewport.bodyHeight);
     final color = frameColor;
     final screen = Builder(builder: _screen);
+    Widget glass = screenBrightness == null
+        ? screen
+        : BrightnessScope(brightness: screenBrightness!, child: screen);
+    final seal = viewport.glassSeal;
+    if (seal > 0) {
+      glass = DecoratedBox(
+        decoration: BoxDecoration(
+          color: const Color(0xff17181b),
+          borderRadius: profileRadius(viewport.corners, outset: seal),
+        ),
+        child: Padding(padding: EdgeInsets.all(seal), child: glass),
+      );
+    }
     return SizedBox(
       width: width,
       height: height ?? width * size.height / size.width,
@@ -119,17 +132,12 @@ class MockupProfileFace extends StatelessWidget {
               gradient: color == null ? body.backgroundGradient : null,
               borderRadius: profileRadius(
                 viewport.corners,
-                outset: MockupViewport.rail,
+                outset: viewport.frameRail,
               ),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(MockupViewport.rail),
-              child: screenBrightness == null
-                  ? screen
-                  : BrightnessScope(
-                      brightness: screenBrightness!,
-                      child: screen,
-                    ),
+              padding: EdgeInsets.all(viewport.frameRail - seal),
+              child: glass,
             ),
           ),
         ),

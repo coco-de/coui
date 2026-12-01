@@ -18,6 +18,9 @@ typedef MockupShellWall = ({List<MockupShellPoint> points, double light});
 typedef MockupSlabShell = ({
   List<MockupShellPoint> outline,
   List<MockupShellWall> walls,
+  List<MockupShellPoint> spine,
+  List<MockupShellPoint> rearCamera,
+  List<List<MockupShellPoint>> buttons,
 });
 
 /// Extrudes the measured rounded faces into a closed frame.
@@ -40,8 +43,18 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
     required CoreMockupDeviceRect coverBody,
     required MockupCorners coverCorners,
     required double coverUntil,
+    bool roundedRail = false,
   }) {
-    if (isFlat || !cover.visible || angle > 0 && angle >= coverUntil) {
+    // The fitted-cover mask hides the small mismatch between the two screen
+    // aspects only while the leaves are physically nested. At wider openings
+    // the projected 3D rails and fittings supply their own silhouette.
+    final revealEnd = roundedRail
+        ? math.min(
+            coverUntil,
+            math.atan2(2 * thickness, width / 2) * 180 / math.pi,
+          )
+        : coverUntil;
+    if (isFlat || !cover.visible || angle > 0 && angle >= revealEnd) {
       return const [];
     }
     final half = width / 2;
@@ -57,7 +70,7 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
     ];
     if (angle == 0) return face;
 
-    final reveal = angle / coverUntil;
+    final reveal = angle / revealEnd;
     final inset = 1 - reveal;
     final edge = _perimeter(
       coverBody.left * inset,
@@ -94,6 +107,9 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
     required MockupCorners innerCorners,
     required MockupCorners coverCorners,
     CoreMockupDeviceRect? coverBody,
+    bool roundedRail = false,
+    bool rearCamera = false,
+    bool sideButtons = false,
   }) {
     if (isFlat || width <= 0 || height <= 0 || thickness <= 0) return const [];
     final right = (
@@ -117,8 +133,25 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
       bottomLeft: coverCorners.bottomRight,
     );
     return [
-      _shell(width / 2, right, right, innerRight.matrix, yaw),
-      _shell(0, left, rear, innerLeft.matrix, yaw + turn, coverBody: coverBody),
+      _shell(
+        width / 2,
+        right,
+        right,
+        innerRight.matrix,
+        yaw,
+        roundedRail: roundedRail,
+        rearCamera: rearCamera,
+        sideButtons: sideButtons,
+      ),
+      _shell(
+        0,
+        left,
+        rear,
+        innerLeft.matrix,
+        yaw + turn,
+        coverBody: coverBody,
+        roundedRail: roundedRail,
+      ),
     ];
   }
 
@@ -128,7 +161,10 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
     MockupCorners rearCorners,
     List<double> matrix,
     double rotation, {
+    required bool roundedRail,
     CoreMockupDeviceRect? coverBody,
+    bool rearCamera = false,
+    bool sideButtons = false,
   }) {
     final front = _perimeter(x, width / 2, height, frontCorners);
     // The fitted lid need not fill half of the unfolded stage. Mirror its
@@ -142,34 +178,140 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
             rearCorners,
             top: coverBody.top,
           );
-    final frontFace = [
-      for (final p in front) CoreMockupFoldPose.project(matrix, p.x, p.y),
-    ];
-    final backFace = [for (final p in rear) _atDepth(matrix, p, -thickness)];
+    // Each ring has the same arc samples. Project the rounded lip and both
+    // glass tangents from 3D so the bevel follows the corners in either axis.
+    final levels = roundedRail
+        ? const [0.0, .12, .32, .68, .88, 1.0]
+        : const [0.0, 1.0];
+    final rings = <List<MockupShellPoint>>[];
     final walls = <MockupShellWall>[];
-    for (var i = 0; i < front.length; i++) {
-      final j = (i + 1) % front.length;
-      final points = [frontFace[i], backFace[i], backFace[j], frontFace[j]];
-      // A wall facing away is covered by its own slab. This also discards
-      // repeated points at a square hinge corner.
-      if (_twiceArea(points) <= 0.000001) continue;
-      final dx = front[j].x - front[i].x + rear[j].x - rear[i].x;
-      final dy = front[j].y - front[i].y + rear[j].y - rear[i].y;
-      final length = math.sqrt(dx * dx + dy * dy);
-      if (length == 0) continue;
-      // Outward horizontal normals rotate with their slab. A small ambient
-      // term keeps the front rail distinguishable from the vertical side.
-      final light =
-          (-.40 * dy * math.cos(rotation) +
-                  .75 * dx -
-                  .25 * dy * math.sin(rotation)) /
-              length -
-          .25;
-      walls.add((points: points, light: light.clamp(-1, 1)));
+    for (final t in levels) {
+      final bulge = roundedRail ? .32 * thickness * math.sin(t * math.pi) : 0.0;
+      final ring = <MockupShellPoint>[];
+      for (var i = 0; i < front.length; i++) {
+        final normal = _arcNormals[i];
+        final a = front[i];
+        final b = rear[i];
+        final px = a.x + t * (b.x - a.x) + bulge * normal.x;
+        ring.add(
+          _atDepth(matrix, (
+            x: x == 0 ? math.min(width / 2, px) : math.max(width / 2, px),
+            y: a.y + t * (b.y - a.y) + bulge * normal.y,
+          ), -t * thickness),
+        );
+      }
+      rings.add(ring);
     }
-    return (outline: _convexHull([...frontFace, ...backFace]), walls: walls);
+    for (var band = 1; band < rings.length; band++) {
+      final lip = roundedRail
+          ? math.cos(math.pi * (levels[band - 1] + levels[band]) / 2)
+          : 0.0;
+      for (var i = 0; i < front.length; i++) {
+        final j = (i + 1) % front.length;
+        final points = [
+          rings[band - 1][i],
+          rings[band][i],
+          rings[band][j],
+          rings[band - 1][j],
+        ];
+        if (_twiceArea(points) <= .000001) continue;
+        final dx = front[j].x - front[i].x + rear[j].x - rear[i].x;
+        final dy = front[j].y - front[i].y + rear[j].y - rear[i].y;
+        final length = math.sqrt(dx * dx + dy * dy);
+        if (length == 0) continue;
+        final diffuse =
+            (-.40 * dy * math.cos(rotation) +
+                .75 * dx -
+                .25 * dy * math.sin(rotation)) /
+            length;
+        final light = diffuse - .25 + lip * .85;
+        walls.add((
+          points: points,
+          light: light.clamp(-1, 1) * (roundedRail ? 1 : .6),
+        ));
+      }
+    }
+
+    // CoUI industrial-design details in chassis coordinates. They sit
+    // behind the solid frame and only their unoccluded silhouette is seen.
+    final spine = <MockupShellPoint>[];
+    if (roundedRail && x != 0) {
+      // A joint on the bisector stays behind the two glass planes. Its
+      // end caps are visible through the notch between the curved rails.
+      final radius = thickness * .48;
+      final cx = width / 2 - radius * math.sin(turn / 2);
+      final cz = -radius * math.cos(turn / 2);
+      for (var i = 0; i < 24; i++) {
+        final a = 2 * math.pi * i / 24;
+        for (final y in [-thickness * .16, height + thickness * .16]) {
+          spine.add(
+            _atDepth(matrix, (
+              x: cx + radius * math.cos(a),
+              y: y,
+            ), cz + radius * math.sin(a)),
+          );
+        }
+      }
+    }
+    final camera = <MockupShellPoint>[];
+    final buttons = <List<MockupShellPoint>>[];
+    if (rearCamera) {
+      final radius = math.min(height * .083, width * .072);
+      final cx = width - radius - thickness * .08;
+      final cy = height * .24;
+      for (var i = 0; i < 40; i++) {
+        final a = 2 * math.pi * i / 40;
+        for (final depth in [1.0, 2.9]) {
+          camera.add(
+            _atDepth(matrix, (
+              x: cx + radius * math.cos(a),
+              y: cy + radius * math.sin(a),
+            ), -thickness * depth),
+          );
+        }
+      }
+    }
+    if (sideButtons) {
+      final keyWidth = thickness * .52;
+      for (final top in [.40, .59]) {
+        final key = _perimeter(0, keyWidth, height * .11, (
+          topLeft: keyWidth / 2,
+          topRight: keyWidth / 2,
+          bottomLeft: keyWidth / 2,
+          bottomRight: keyWidth / 2,
+        ));
+        buttons.add(
+          _convexHull([
+            for (final k in key)
+              for (final protrusion in [0.0, .46])
+                _atDepth(matrix, (
+                  x: width + thickness * protrusion,
+                  y: top * height + k.y,
+                ), -thickness * .76 + k.x),
+          ]),
+        );
+      }
+    }
+    return (
+      outline: _convexHull(rings.expand((r) => r).toList()),
+      walls: walls,
+      spine: _convexHull(spine),
+      rearCamera: _convexHull(camera),
+      buttons: buttons,
+    );
   }
 }
+
+const _kArcSteps = 12;
+
+final _arcNormals = List<MockupShellPoint>.generate(4 * (_kArcSteps + 1), (
+  index,
+) {
+  final quadrant = index ~/ (_kArcSteps + 1);
+  final step = index % (_kArcSteps + 1);
+  final a = math.pi + (quadrant + step / _kArcSteps) * math.pi / 2;
+  return (x: math.cos(a), y: math.sin(a));
+}, growable: false);
 
 List<MockupShellPoint> _perimeter(
   double x,
@@ -186,9 +328,8 @@ List<MockupShellPoint> _perimeter(
     final cy = edgeY + (quadrant < 2 ? r : -r);
     // Include both tangents to every arc. The following straight edge then
     // joins exact tangent points regardless of the radius at either end.
-    const steps = 12;
-    for (var step = 0; step <= steps; step++) {
-      final a = math.pi + (quadrant + step / steps) * math.pi / 2;
+    for (var step = 0; step <= _kArcSteps; step++) {
+      final a = math.pi + (quadrant + step / _kArcSteps) * math.pi / 2;
       points.add((x: cx + r * math.cos(a), y: top + cy + r * math.sin(a)));
     }
   }

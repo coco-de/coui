@@ -260,8 +260,10 @@ void main() {
           final origin = stageOf(tester).localToGlobal(Offset.zero);
           final pose = CoreMockupFoldPose.compute(
             angle: angle,
-            width: r.width,
-            height: r.height,
+            width: r.poseWidth,
+            height: r.poseHeight,
+            coverUntil: profile?.model.coverUntil ?? CoreMockupFold.coverUntil,
+            book: profile != null,
             thickness: r.thickness,
             perspective: r.perspective,
           );
@@ -272,6 +274,7 @@ void main() {
             bottomLeft: b.bottomLeft.x,
           );
           final shells = pose.slabShells(
+            roundedRail: profile != null,
             innerCorners: corners(r.innerBorderRadius),
             coverCorners: corners(r.coverBorderRadius),
           );

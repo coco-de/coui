@@ -314,7 +314,7 @@ class ResolvedMockupFoldableRuntime {
     required this.curve,
     this.viewport,
     this.profiledHeight,
-    this.horizontal = false,
+    this.quarterTurns = 0,
     this.screenOffColor = CoreMockupFoldableStyle.defaultScreenOffColor,
   });
 
@@ -346,7 +346,10 @@ class ResolvedMockupFoldableRuntime {
   final double? profiledHeight;
 
   /// The pose is evaluated in a quarter-turned stage for horizontal hinges.
-  final bool horizontal;
+  bool get horizontal => quarterTurns.isOdd;
+
+  /// Clockwise turns of the entire chassis.
+  final int quarterTurns;
 
   /// What both islands are drawn from, as one value: the island fields of
   /// the style, settled. Chrome does not compare — an inline style is a new
@@ -467,6 +470,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
     foldAngle,
     fadeScreens: profile == null,
     clamshell: profile?.model.horizontalHinge ?? false,
+    book: profile != null && !profile.model.horizontalHinge,
   );
   // The radii the two faces were handed, read back from the styles they are
   // drawn with — the shade follows the body it lies on.
@@ -476,29 +480,23 @@ ResolvedMockupFoldable resolveMockupFoldable(
     double canonicalWidth,
   ) {
     if (view == null) return null;
-    if (!horizontal) return view.fitFrame(canonicalWidth, layout.height);
-    final frame = view.fitFrame(layout.height, canonicalWidth);
-    CoreMockupDeviceRect intoPose(CoreMockupDeviceRect rect) => (
-      left: rect.top,
-      top: layout.height - rect.left - rect.width,
-      width: rect.height,
-      height: rect.width,
-    );
+    final w = horizontal ? layout.height : canonicalWidth;
+    final h = horizontal ? canonicalWidth : layout.height;
+    final frame = view.fitFrame(w, h);
     return (
-      body: intoPose(frame.body),
-      screen: intoPose(frame.screen),
+      body: view.rectInFoldPose(frame.body, w, h),
+      screen: view.rectInFoldPose(frame.screen, w, h),
       scale: frame.scale,
     );
   }
 
   CoreBorderRadius radiusOf(MockupViewport view, double outset, double scale) {
-    final corners = profileFaceRadius(view, outset, scale);
-    if (!horizontal) return corners;
+    final c = view.cornersInFoldPose;
     return CoreBorderRadius.only(
-      topLeft: corners.topRight,
-      topRight: corners.bottomRight,
-      bottomRight: corners.bottomLeft,
-      bottomLeft: corners.topLeft,
+      topLeft: (c.topLeft + outset) * scale,
+      topRight: (c.topRight + outset) * scale,
+      bottomRight: (c.bottomRight + outset) * scale,
+      bottomLeft: (c.bottomLeft + outset) * scale,
     );
   }
 
@@ -506,10 +504,10 @@ ResolvedMockupFoldable resolveMockupFoldable(
   final coverGeometry = geometry(coverViewport, layout.coverWidth);
   final innerBorderRadius = innerGeometry == null
       ? layout.innerDeviceStyle.borderRadius
-      : radiusOf(inner!, MockupViewport.rail, innerGeometry.scale);
+      : radiusOf(inner!, inner.frameRail, innerGeometry.scale);
   final coverBorderRadius = coverGeometry == null
       ? layout.coverDeviceStyle.borderRadius
-      : radiusOf(coverViewport!, MockupViewport.rail, coverGeometry.scale);
+      : radiusOf(coverViewport!, coverViewport.frameRail, coverGeometry.scale);
   // How each slab's outer edge ends is the shared rule's, read with the
   // corners the two faces are stated with — a corner here is as far across
   // as it is down. It is read only for an edge the pose draws: one turned
@@ -1036,7 +1034,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
     activeScreen: pose.activeScreen,
     isFlat: pose.isFlat,
     viewport: viewport,
-    horizontal: horizontal,
+    quarterTurns: flat?.foldPoseQuarterTurns ?? 0,
     screenOffColor: screenOffColor,
     profiledHeight: flat == null ? null : layout.height,
     foldLayout: viewport == null
@@ -1068,6 +1066,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
 
   final clip = pose.backingClip(
     coverBody: coverGeometry?.body ?? coverBox,
+    roundedRail: profile != null,
     coverCorners: cornersOf(coverBorderRadius!),
     coverUntil: profile?.model.coverUntil ?? CoreMockupFold.coverUntil,
   );
@@ -1086,6 +1085,10 @@ ResolvedMockupFoldable resolveMockupFoldable(
                   CoreMockupFoldableStyle.defaultEdgeColor)
               .toValue(),
       slabs: pose.slabShells(
+        roundedRail: profile != null,
+        rearCamera:
+            showCamera && profile != null && !profile.model.horizontalHinge,
+        sideButtons: profile != null && !profile.model.horizontalHinge,
         coverBody: profile?.model.horizontalHinge == true
             ? coverGeometry?.body
             : null,

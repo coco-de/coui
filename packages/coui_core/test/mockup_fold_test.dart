@@ -205,6 +205,108 @@ void main() {
       },
     );
 
+    test(
+      'rotating a folding display carries its hardware back to the same chassis coordinates',
+      () {
+        const sample = (left: 4.0, top: 7.0, width: 5.0, height: 8.0);
+        for (final model in [
+          MockupProfiles.iphoneDuo,
+          MockupProfiles.galaxyZFold7,
+          MockupProfiles.galaxyZFlip7,
+        ]) {
+          final initial = model.defaultCondition.copyWith(
+            display: MockupDisplay.cover,
+          );
+          const rotations = [
+            MockupRotation.portrait,
+            MockupRotation.landscapeLeft,
+            MockupRotation.portraitUpsideDown,
+            MockupRotation.landscapeRight,
+          ];
+          for (var i = 0; i < 4; i++) {
+            final face = MockupProfileSelection(
+              model: model,
+              condition: initial.copyWith(rotation: rotations[i]),
+            ).resolve(foldAngle: 0);
+            final turns = (i + (model.horizontalHinge ? 1 : 0)) % 4;
+            expect(face.foldPoseQuarterTurns, turns);
+            final (w, h, box) = switch (turns) {
+              0 => (60.0, 40.0, sample),
+              1 => (
+                40.0,
+                60.0,
+                (left: 25.0, top: 4.0, width: 8.0, height: 5.0),
+              ),
+              2 => (
+                60.0,
+                40.0,
+                (left: 51.0, top: 25.0, width: 5.0, height: 8.0),
+              ),
+              _ => (
+                40.0,
+                60.0,
+                (left: 7.0, top: 51.0, width: 8.0, height: 5.0),
+              ),
+            };
+            expect(
+              face.rectInFoldPose(box, w, h),
+              sample,
+              reason: '${model.id} ${rotations[i]}',
+            );
+          }
+        }
+      },
+    );
+
+    test(
+      'the book rear camera protrudes past its own rail at oblique angles',
+      () {
+        const corners = (
+          topLeft: 12.0,
+          topRight: 12.0,
+          bottomLeft: 12.0,
+          bottomRight: 12.0,
+        );
+        for (final angle in [90.0, 135.0]) {
+          final pose = CoreMockupFoldPose.compute(
+            angle: angle,
+            width: 951,
+            height: 669,
+            thickness: 12,
+            perspective: 2.5,
+            book: true,
+            coverUntil: 45,
+          );
+          final shell = pose
+              .slabShells(
+                innerCorners: corners,
+                coverCorners: corners,
+                roundedRail: true,
+                rearCamera: true,
+                sideButtons: true,
+              )
+              .first;
+          double right(List<MockupShellPoint> points) =>
+              points.map((p) => p.x).reduce((a, b) => a > b ? a : b);
+          expect(
+            right(shell.rearCamera),
+            greaterThan(right(shell.outline)),
+            reason: '$angle°',
+          );
+          expect(shell.buttons, hasLength(2));
+          final bare = pose
+              .slabShells(
+                innerCorners: corners,
+                coverCorners: corners,
+                roundedRail: true,
+              )
+              .first;
+          expect(bare.rearCamera, isEmpty);
+          expect(bare.outline, shell.outline);
+        }
+      },
+    );
+
     test('lid walls meet the fitted rear frame at an intermediate angle', () {
       final pose = poseAt(24);
       final body = (

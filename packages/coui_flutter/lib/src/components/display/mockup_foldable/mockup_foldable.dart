@@ -406,17 +406,18 @@ class _MockupFoldableState extends State<MockupFoldable>
           coverUntil: _coverUntil,
           fadeScreens: profile == null,
           clamshell: profile?.model.horizontalHinge ?? false,
+          book: profile != null && !profile.model.horizontalHinge,
         ),
-        innerFace: resolved.horizontalHinge
-            ? RotatedBox(quarterTurns: -1, child: innerFace)
+        innerFace: resolved.quarterTurns != 0
+            ? RotatedBox(quarterTurns: -resolved.quarterTurns, child: innerFace)
             : innerFace,
-        coverFace: resolved.horizontalHinge
-            ? RotatedBox(quarterTurns: -1, child: coverFace)
+        coverFace: resolved.quarterTurns != 0
+            ? RotatedBox(quarterTurns: -resolved.quarterTurns, child: coverFace)
             : coverFace,
       ),
     );
-    final nativeStage = resolved.horizontalHinge
-        ? RotatedBox(quarterTurns: 1, child: stage)
+    final nativeStage = resolved.quarterTurns != 0
+        ? RotatedBox(quarterTurns: resolved.quarterTurns, child: stage)
         : stage;
     final view = View.maybeOf(context);
 
@@ -502,7 +503,12 @@ class _MockupFoldableState extends State<MockupFoldable>
   }) {
     final overflow = resolved.innerOverflow;
     final coverShade = pose.cover.shade * resolved.shadeOpacity;
+    final book =
+        widget.profile != null && !widget.profile!.model.horizontalHinge;
     final shells = pose.slabShells(
+      roundedRail: widget.profile != null,
+      rearCamera: book && widget.showCamera,
+      sideButtons: book,
       coverBody: widget.profile?.model.horizontalHinge == true
           ? resolved.poseCoverBody
           : null,
@@ -863,6 +869,7 @@ class _InnerFacePainter extends SnapshotPainter {
       ..translate(offset.dx + overflow.left, offset.dy + overflow.top);
     final clip = pose.backingClip(
       coverBody: resolved.poseCoverBody,
+      roundedRail: resolved.coverBodyRect != null,
       coverCorners: _radiiOf(resolved.coverBorderRadius),
       coverUntil: coverUntil,
     );
@@ -906,6 +913,22 @@ class _InnerFacePainter extends SnapshotPainter {
       );
     final base = resolved.edgeColor;
     final paint = Paint()..color = base;
+    final trim = Color.lerp(base, const Color(0xff0e1014), .65)!;
+    if (shell.spine.isNotEmpty) {
+      canvas.drawPath(
+        path(shell.spine),
+        Paint()..color = Color.lerp(base, const Color(0xff17181b), .28)!,
+      );
+    }
+    if (shell.rearCamera.isNotEmpty) {
+      canvas.drawPath(path(shell.rearCamera), Paint()..color = trim);
+    }
+    for (final button in shell.buttons) {
+      canvas.drawPath(
+        path(button),
+        Paint()..color = Color.lerp(base, trim, .5)!,
+      );
+    }
     canvas.drawPath(path(shell.outline), paint);
     for (final wall in shell.walls) {
       final light = wall.light;
@@ -915,7 +938,7 @@ class _InnerFacePainter extends SnapshotPainter {
       paint.color = Color.lerp(
         base,
         tint.withValues(alpha: base.a),
-        light.abs() * .30,
+        light.abs() * .50,
       )!;
       canvas.drawPath(path(wall.points), paint);
     }
