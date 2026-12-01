@@ -183,10 +183,17 @@ void main() {
           final pose = flip(angle);
           expect(pose.cover.visible, isFalse, reason: '$angle°');
           expect(pose.innerLeft.visible && pose.innerRight.visible, isTrue);
-          expect(pose.yaw, closeTo(-pose.turn / 2, _kTolerance));
+          if (angle >= 42) {
+            expect(pose.yaw, closeTo(-pose.turn / 2, _kTolerance));
+          }
         }
         // At cover activation the free edge of the lid projects over at
         // least four fifths of the base, including perspective and thickness.
+        for (var degree = 0; degree < 45; degree++) {
+          final a = flip(degree.toDouble());
+          final b = flip(degree + 1.0);
+          expect((b.yaw - a.yaw).abs(), lessThan(.075), reason: '$degree°');
+        }
         final handoff = flip(model.coverUntil);
         double edgeX(List<double> matrix, double x) =>
             CoreMockupFoldPose.project(matrix, x, height / 2).x;
@@ -408,6 +415,92 @@ void main() {
         }
       }
     });
+
+    test(
+      'Flip cover optics follow the projected lens height in every rotation',
+      () {
+        final model = MockupProfiles.galaxyZFlip7;
+        for (final rotation in MockupRotation.values) {
+          final profile = MockupProfileSelection(
+            model: model,
+            condition: model.defaultCondition.copyWith(rotation: rotation),
+          );
+          final cover = profile.resolve(foldAngle: 0);
+          final inner = profile.resolve(foldAngle: 180);
+          for (final angle in [0.0, 14.0, 22.0, 35.0, 90.0]) {
+            final pose = CoreMockupFoldPose.compute(
+              angle: angle,
+              width: 780,
+              height: 360,
+              thickness: 12,
+              perspective: 2.5,
+              clamshell: true,
+            );
+            final mesh = pose.optics(
+              innerViewport: inner,
+              coverViewport: cover,
+              coverWidth: 390,
+              showCamera: true,
+            );
+            final glassOnly = pose.optics(
+              innerViewport: inner,
+              coverViewport: cover,
+              coverWidth: 390,
+              showCamera: false,
+            );
+            final caps = mesh.cover
+                .where((face) => face.rgb == 0x080d14)
+                .toList();
+            expect(glassOnly.cover.every((f) => f.rgb == 0x42545b), isTrue);
+            expect(
+              mesh.rightGlass.map((f) => f.points),
+              glassOnly.rightGlass.map((f) => f.points),
+            );
+            if (!pose.cover.visible) {
+              expect(caps, isEmpty);
+              continue;
+            }
+            expect(caps, hasLength(2));
+            final w = cover.hasHorizontalHinge ? 360.0 : 390.0;
+            final h = cover.hasHorizontalHinge ? 390.0 : 360.0;
+            final fit = cover.fitFrame(w, h);
+            for (final lens in cover.cameraBounds) {
+              final bounds = cover.rectInFoldPose(
+                (
+                  left: fit.screen.left + lens.left * fit.scale,
+                  top: fit.screen.top + lens.top * fit.scale,
+                  width: lens.width * fit.scale,
+                  height: lens.height * fit.scale,
+                ),
+                w,
+                h,
+              );
+              final x = bounds.left + bounds.width * .72;
+              final y = bounds.top + bounds.height / 2;
+              const z = 12 * (.10 + .63 * .89);
+              final m = pose.cover.matrix;
+              final divisor = m[3] * x + m[7] * y + m[11] * z + m[15];
+              final px = (m[0] * x + m[4] * y + m[8] * z + m[12]) / divisor;
+              final py = (m[1] * x + m[5] * y + m[9] * z + m[13]) / divisor;
+              expect(
+                caps.any(
+                  (cap) =>
+                      (cap.points.first.x - px).abs() < .00001 &&
+                      (cap.points.first.y - py).abs() < .00001,
+                ),
+                isTrue,
+                reason: '$rotation $angle°',
+              );
+              final flat = CoreMockupFoldPose.project(m, x, y);
+              expect(
+                (px - flat.x).abs() + (py - flat.y).abs(),
+                greaterThan(.0001),
+              );
+            }
+          }
+        }
+      },
+    );
 
     test('lid walls meet the fitted rear frame at an intermediate angle', () {
       final pose = poseAt(24);

@@ -213,9 +213,33 @@ void main() {
       final closing = document.querySelector('#closing')!.children.single;
       expect(closing.children.last.classes, contains('hidden'));
       final backing = closing.querySelector('[data-mockup-layer="backing"]')!;
-      for (final half in [backing.children[1], backing.children[3]]) {
+      for (final half in backing.children.where(
+        (e) => e.attributes.containsKey('inert'),
+      )) {
         expect(half.classes, isNot(contains('hidden')));
       }
+      final closed = document.querySelector('#cover')!;
+      final outerGlass = closed.querySelector(
+        '[data-mockup-mesh="outer-glass"]',
+      )!;
+      expect(
+        outerGlass.querySelectorAll('polygon[fill="#080d14"]'),
+        hasLength(2),
+      );
+      expect(
+        closed
+            .querySelector('[data-mockup-layer="backing"]')!
+            .contains(outerGlass),
+        isFalse,
+      );
+      expect(
+        closing.querySelector('[data-mockup-mesh="left-glass"]'),
+        isNotNull,
+      );
+      expect(
+        closing.querySelector('[data-mockup-mesh="right-glass"]'),
+        isNotNull,
+      );
       final partial = document.querySelector('#partial')!;
       expect(
         partial.querySelectorAll('svg[data-mockup-layer="chassis"] polygon'),
@@ -227,7 +251,10 @@ void main() {
         contains('rotate(180deg)'),
       );
       expect(
-        turned.querySelector('[data-mockup-layer="backing"]')!.children,
+        turned
+            .querySelector('[data-mockup-layer="backing"]')!
+            .children
+            .where((e) => !e.attributes.containsKey('data-mockup-mesh')),
         hasLength(4),
       );
       expect(

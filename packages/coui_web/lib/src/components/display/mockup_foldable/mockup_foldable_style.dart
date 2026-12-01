@@ -138,6 +138,8 @@ class ResolvedMockupFoldable implements WebResolvedChrome {
     required this.innerDeviceStyle,
     required this.coverDeviceStyle,
     required this.runtime,
+    this.optics,
+    this.coverFacesViewer = false,
     this.shell = const (slabs: [], width: 0, height: 0, fill: 'transparent'),
     this.backingClip,
   });
@@ -240,6 +242,12 @@ class ResolvedMockupFoldable implements WebResolvedChrome {
 
   /// Clip for the decorative parts behind the cover.
   final String? backingClip;
+
+  /// Projected glass and lens surfaces in stage coordinates.
+  final MockupFoldOptics? optics;
+
+  /// Selects the side of the moving chassis that occludes the cover fittings.
+  final bool coverFacesViewer;
 
   /// Solid bodies and visible walls projected in the stage's coordinate space.
   final ({
@@ -1074,6 +1082,15 @@ ResolvedMockupFoldable resolveMockupFoldable(
   String cssPoint(MockupShellPoint point) =>
       '${span(point.x)} ${span(point.y)}';
   return ResolvedMockupFoldable(
+    optics: inner == null || coverViewport == null
+        ? null
+        : pose.optics(
+            innerViewport: inner,
+            coverViewport: coverViewport,
+            coverWidth: layout.coverWidth,
+            showCamera: showCamera,
+          ),
+    coverFacesViewer: pose.cover.visible,
     backingClip: clip.isEmpty
         ? null
         : 'polygon(${clip.map(cssPoint).join(', ')})',
@@ -1087,8 +1104,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
               .toValue(),
       slabs: pose.slabShells(
         roundedRail: profile != null,
-        rearCamera:
-            showCamera && profile != null && !profile.model.horizontalHinge,
+
         sideButtons: profile != null && !profile.model.horizontalHinge,
         coverBody: profile?.model.horizontalHinge == true
             ? coverGeometry?.body

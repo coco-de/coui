@@ -376,7 +376,8 @@ class _MockupFoldableState extends State<MockupFoldable> {
           showStatusBar: inputs.showStatus,
           showHinge: inputs.showHinge,
           showSystemBars: inputs.showSystemBars,
-          showCamera: inputs.showCamera,
+          showCamera:
+              inputs.showCamera && (isInner || !profile.model.horizontalHinge),
           showGestureBar: inputs.showGestureBar,
           screenBrightness: inputs.screenBrightness,
         );
@@ -564,7 +565,48 @@ class _MockupFoldableState extends State<MockupFoldable> {
       attributes: _kCopy,
     );
 
+    final optics = resolved.optics;
+    Component mesh(
+      List<MockupOpticalFacet> facets,
+      String layer,
+    ) => Component.element(
+      tag: 'svg',
+      attributes: {
+        'viewBox': '0 0 ${shell.width} ${shell.height}',
+        'aria-hidden': 'true',
+        'data-mockup-mesh': layer,
+        if (layer == 'rear-camera') 'data-mockup-hardware': layer,
+      },
+      styles: const Styles(
+        raw: {
+          'position': 'absolute',
+          'inset': '0',
+          'width': '100%',
+          'height': '100%',
+          'overflow': 'visible',
+          'pointer-events': 'none',
+        },
+      ),
+      children: [
+        for (final facet in facets)
+          Component.element(
+            tag: 'polygon',
+            attributes: {
+              'points': facet.points
+                  .map(
+                    (point) =>
+                        '${point.x.toStringAsFixed(4)},'
+                        '${point.y.toStringAsFixed(4)}',
+                  )
+                  .join(' '),
+              'fill': '#${facet.rgb.toRadixString(16).padLeft(6, '0')}',
+            },
+          ),
+      ],
+    );
     final backing = <Component>[
+      if (optics != null && optics.rearCamera.isNotEmpty)
+        mesh(optics.rearCamera, 'rear-camera'),
       _shell(
         shell.slabs.firstOrNull,
         shell.fill,
@@ -573,6 +615,12 @@ class _MockupFoldableState extends State<MockupFoldable> {
         gradientId: component.profile != null ? 'coui-rail-$_railId-r' : null,
       ),
       half(resolved.rightHalf, resolved.rightHalfCut, resolved.rightShade),
+      if (optics != null && optics.rightGlass.isNotEmpty)
+        mesh(optics.rightGlass, 'right-glass'),
+      if (optics != null &&
+          !resolved.coverFacesViewer &&
+          optics.cover.isNotEmpty)
+        mesh(optics.cover, 'outer-glass'),
       _shell(
         shell.slabs.lastOrNull,
         shell.fill,
@@ -581,6 +629,8 @@ class _MockupFoldableState extends State<MockupFoldable> {
         gradientId: component.profile != null ? 'coui-rail-$_railId-l' : null,
       ),
       half(resolved.leftHalf, resolved.leftHalfCut, resolved.leftShade),
+      if (optics != null && optics.leftGlass.isNotEmpty)
+        mesh(optics.leftGlass, 'left-glass'),
     ];
     final parts = <Component>[
       // Back to front: every part is absolute in the root, so DOM order is
@@ -614,6 +664,10 @@ class _MockupFoldableState extends State<MockupFoldable> {
             ? null
             : _kInert,
       ),
+      if (optics != null &&
+          resolved.coverFacesViewer &&
+          optics.cover.isNotEmpty)
+        mesh(optics.cover, 'outer-glass'),
     ];
     return div(
       runtime.quarterTurns != 0

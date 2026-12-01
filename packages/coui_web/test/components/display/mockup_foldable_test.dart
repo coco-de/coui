@@ -193,9 +193,11 @@ _device() {
               .evaluate()
               .single
           as DomElement;
-  final parts = _domChildren(root);
+  bool framePart(DomElement e) =>
+      e.component.attributes?['data-mockup-mesh'] == null;
+  final parts = _domChildren(root).where(framePart).toList();
   expect(parts, hasLength(3));
-  final backing = _domChildren(parts[1]);
+  final backing = _domChildren(parts[1]).where(framePart).toList();
   expect(backing, hasLength(4));
 
   return (
