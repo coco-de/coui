@@ -29,6 +29,7 @@ dependencies:
   # markdown/heading_slug.dart — docs_site 와 docs_app 이 공유하는 유니코드
   # 인식 heading anchor slug (package:markdown 의 ASCII 전용 슬러그 대체).
   markdown: ^7.3.0
+  universal_web: ^1.1.1+1
   # The shared Native rich-text link renderer owns this existing launcher edge.
   url_launcher: ^6.3.2
 

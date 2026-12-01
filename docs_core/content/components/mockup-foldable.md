@@ -14,6 +14,8 @@ source: display/mockup_foldable
 <a id="live-preview"></a>
 <a id="기본-사용법-basic-usage"></a>
 
+`Mockup.foldable`과 기존 `MockupFoldable`은 같은 렌더러를 사용합니다. `profile`은 활성 디스플레이의 해상도·밀도·안전 영역을 선택하고 `frameColor`는 커버, 내부 레일과 접힌 측면을 칠합니다. iPhone Duo 검사는 닫힘 0°, 부분 열림 135°, 펼침 180°를 제공합니다. 이 모델에서는 45°까지 커버를 표시합니다. [화면 가림 검사](/components/mockup#화면-가림-검사)
+
 ## 플레이그라운드
 
 가운데가 접히는 기기를 그린 프레임 목업입니다. 접힘 각도 `foldAngle` 하나로 닫힘 · 반접힘 · 펼침과 그 사이의 모든 각도를 그리고, 각도가 바뀌면 기기가 3D 로 접히고 펴집니다. 펼치면 가로로 놓인 태블릿이고, 닫으면 접힌 반쪽의 뒷면에 폰 화면(커버 화면)이 나옵니다.

@@ -280,9 +280,11 @@ const kDocsPreviewConstraints = <String, DocsPreviewConstraints>{
   // 9:19.5 — a 304-wide screen is 659 tall, 675 with the rail and bezel —
   // which is past the extra-tall ceiling, and phone is the default
   // variant. The tablet (299:433, 454 tall at that width), the phone's
-  // landscape pose (156 tall) and the browser, code and window mockups
+  // landscape pose (156 tall) and the browser and window mockups
   // still fit under 600.
   'mockup': kDocsFullPageConstraints,
+  // A portrait phone with measurement choices above and the zoom/rotation toolbar below.
+  'mockup/playground': DocsPreviewConstraints(minHeight: 760, maxHeight: 760),
   'mockup-browser': kDocsExtraTallConstraints,
   'mockup-code': kDocsExtraTallConstraints,
   'mockup-device': kDocsFullPageConstraints,
@@ -297,7 +299,6 @@ const kDocsPreviewConstraints = <String, DocsPreviewConstraints>{
   'mockup/tablet': kDocsExtraTallConstraints,
   'mockup/landscape': kDocsExtraTallConstraints,
   'mockup/browser': kDocsExtraTallConstraints,
-  'mockup/code': kDocsExtraTallConstraints,
   'mockup/window': kDocsExtraTallConstraints,
   'mockup/chain': kDocsExtraTallConstraints,
   'carousel': kDocsTallConstraints,
@@ -563,7 +564,6 @@ const kDocsPreviewConstraints = <String, DocsPreviewConstraints>{
   'sidebar/playground': kDocsExtraTallConstraints,
   // The Mockup playgrounds switch frames up to a 320-wide phone, 675 tall
   // with its insets 691; the full-page tier would leave an 1800 Flutter pane.
-  'mockup/playground': kDocsTallConstraints,
   'mockup-device/playground': DocsPreviewConstraints(minHeight: 704, maxHeight: 704),
   'kbd': kDocsCompactConstraints,
   'label': kDocsCompactConstraints,

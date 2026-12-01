@@ -3,12 +3,15 @@ import 'package:coui_web/src/base/fold_scope.dart';
 import 'package:coui_web/src/base/ui_events.dart';
 import 'package:coui_web/src/base/ui_stateful_component.dart';
 import 'package:coui_web/src/base/web_element_chrome.dart';
+import 'package:coui_web/src/components/display/mockup/mockup.dart';
+import 'package:coui_web/src/components/display/mockup/profile_face.dart';
 import 'package:coui_web/src/components/display/mockup_device/mockup_device.dart';
 import 'package:coui_web/src/components/display/mockup_device/mockup_device_style.dart';
 import 'package:coui_web/src/components/display/mockup_foldable/mockup_foldable_motion.dart';
 import 'package:coui_web/src/components/display/mockup_foldable/mockup_foldable_style.dart';
 import 'package:coui_web/src/components/text/text.dart';
 import 'package:coui_web/src/overlay/coui_web_dom.dart';
+import 'package:coui_web/src/util/core_to_css.dart' show pinnedLengthCss;
 import 'package:jaspr/dom.dart' hide Gap, Position;
 import 'package:jaspr/jaspr.dart' hide Text;
 
@@ -23,7 +26,9 @@ import 'package:jaspr/jaspr.dart' hide Text;
 /// Flutter twin reads. Uses [CoreMockupFoldableContract] from `coui_core` for
 /// a consistent cross-platform API.
 ///
-/// It draws no body of its own: both faces are [MockupDevice]s, styled
+/// With a device profile, the two faces use the captured screens and a
+/// rounded CoUI chassis whose projected side walls follow the fold. In the
+/// decorative preview, both faces are [MockupDevice]s, styled
 /// through the nested slots of the single [mockupFoldableStyle]. What it adds
 /// to them is the status island — where a slab phone has a status bar across
 /// the top of its screen, this device keeps a column at the screen's right
@@ -56,7 +61,7 @@ import 'package:jaspr/jaspr.dart' hide Text;
 /// )
 /// ```
 class MockupFoldable extends UiStatefulComponent
-    implements CoreMockupFoldableContract<Component> {
+    implements Mockup, CoreMockupFoldableContract<Component> {
   /// Creates a [MockupFoldable].
   const MockupFoldable({
     required this.child,
@@ -66,6 +71,13 @@ class MockupFoldable extends UiStatefulComponent
     this.showStatus = CoreMockupFoldableContract.defaultShowStatus,
     this.showGestureBar = CoreMockupFoldableContract.defaultShowGestureBar,
     this.screenBrightness,
+    this.profile,
+    this.contentFit = MockupContentFit.fullScreen,
+    this.showSafeArea = false,
+    this.showCutouts = false,
+    this.showHinge = false,
+    this.showSystemBars = false,
+    this.frameColor,
     this.mockupFoldableStyle,
     super.id,
     super.classes,
@@ -74,6 +86,27 @@ class MockupFoldable extends UiStatefulComponent
     super.eventHandlers,
     super.key,
   });
+
+  /// Preview condition. Its recorded rotation controls screen geometry.
+  final MockupProfileSelection? profile;
+
+  /// Bounds given to the child in the preview window.
+  final MockupContentFit contentFit;
+
+  /// Highlights the captured safe rectangle.
+  final bool showSafeArea;
+
+  /// Highlights measured cutout and camera rectangles.
+  final bool showCutouts;
+
+  /// Highlights measured folds and occluding hinges.
+  final bool showHinge;
+
+  /// Highlights measured system bar insets.
+  final bool showSystemBars;
+
+  /// Explicit paint for this preview's outer frame.
+  final CoreColor? frameColor;
 
   @override
   final Component child;
@@ -102,6 +135,13 @@ class MockupFoldable extends UiStatefulComponent
   /// Returns a copy of this [MockupFoldable] with the given fields replaced.
   /// All fields default to this instance's current value when omitted.
   MockupFoldable copyWith({
+    ValueGetter<CoreColor?>? frameColor,
+    ValueGetter<MockupProfileSelection?>? profile,
+    MockupContentFit? contentFit,
+    bool? showSafeArea,
+    bool? showCutouts,
+    bool? showHinge,
+    bool? showSystemBars,
     String? id,
     String? classes,
     Styles? css,
@@ -118,6 +158,13 @@ class MockupFoldable extends UiStatefulComponent
     CoreMockupFoldableStyle? mockupFoldableStyle,
   }) {
     return MockupFoldable(
+      profile: profile == null ? this.profile : profile(),
+      contentFit: contentFit ?? this.contentFit,
+      showSafeArea: showSafeArea ?? this.showSafeArea,
+      showCutouts: showCutouts ?? this.showCutouts,
+      showHinge: showHinge ?? this.showHinge,
+      showSystemBars: showSystemBars ?? this.showSystemBars,
+      frameColor: frameColor == null ? this.frameColor : frameColor(),
       key: key ?? this.key,
       foldAngle: foldAngle ?? this.foldAngle,
       width: width ?? this.width,
@@ -144,6 +191,17 @@ class MockupFoldable extends UiStatefulComponent
 /// as the frame before, and a frame only rewrites the styles around them.
 typedef _FaceInputs = ({
   Component child,
+  CoreColor? frameColor,
+  MockupProfileSelection? profile,
+  MockupCapture? capture,
+  double? profiledHeight,
+  bool horizontal,
+  CoreColor screenOffColor,
+  MockupContentFit contentFit,
+  bool showSafeArea,
+  bool showCutouts,
+  bool showHinge,
+  bool showSystemBars,
   bool showCamera,
   bool showStatus,
   bool showGestureBar,
@@ -214,22 +272,36 @@ class _MockupFoldableState extends State<MockupFoldable> {
   /// The move came to a frame: draw the angle it is at.
   void _handleFrame() {
     if (!mounted) return;
+    // Honor a preference change made while this fold is already moving.
+    if (_motion.isMoving && prefersReducedMotion) {
+      _motion.moveTo(
+        _motion.target,
+        duration: Duration.zero,
+        curve: CoreEasing.linear,
+      );
+    }
     setState(() {});
   }
 
-  ResolvedMockupFoldable _resolve(BuildContext context) =>
-      resolveMockupFoldable(
-        context,
-        // Semantic layout knob — the widget supplies the design-system
-        // `CoreMockupFoldableStyle.defaultWidth` fallback so the resolver
-        // consumes an already resolved value (the theme cannot override
-        // `width`). Single source of truth shared with the Flutter resolver.
-        widgetWidth: component.width ?? CoreMockupFoldableStyle.defaultWidth,
-        foldAngle: _motion.angle,
-        showCamera: component.showCamera,
-        showStatus: component.showStatus,
-        mockupFoldableStyle: component.mockupFoldableStyle,
-      );
+  ResolvedMockupFoldable _resolve(BuildContext context) {
+    final width = component.width ?? CoreMockupFoldableStyle.defaultWidth;
+    final profile = component.profile;
+    return resolveMockupFoldable(
+      context,
+      // Semantic layout knob — the widget supplies the design-system
+      // `CoreMockupFoldableStyle.defaultWidth` fallback so the resolver
+      // consumes an already resolved value (the theme cannot override
+      // `width`). Single source of truth shared with the Flutter resolver.
+      widgetWidth: width,
+      profile: profile,
+      contentFit: component.contentFit,
+      foldAngle: _motion.angle,
+      showCamera: component.showCamera,
+      showStatus: component.showStatus,
+      mockupFoldableStyle: component.mockupFoldableStyle,
+      frameColor: component.frameColor,
+    );
+  }
 
   /// The faces for [inputs]: the ones of the frame before while nothing they
   /// are built from has changed. [inner] and [cover] are what the two screens
@@ -237,6 +309,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
   /// anew.
   _Faces _facesFor(
     _FaceInputs inputs, {
+    required MockupViewport? activeViewport,
     required ResolvedMockupFoldableScreen inner,
     required ResolvedMockupFoldableScreen cover,
   }) {
@@ -265,17 +338,86 @@ class _MockupFoldableState extends State<MockupFoldable> {
       required CoreMockupOrientation orientation,
       required double width,
       required CoreMockupDeviceStyle deviceStyle,
-    }) => MockupDevice(
-      device: device,
-      orientation: orientation,
-      width: width,
-      showCamera: false,
-      showStatusBar: false,
-      showGestureBar: inputs.showGestureBar,
-      screenBrightness: inputs.screenBrightness,
-      mockupDeviceStyle: deviceStyle,
-      child: content,
-    );
+    }) {
+      if (inputs.profile case final profile?) {
+        final isInner = device == CoreMockupFoldableLayout.innerDevice;
+        final active = isInner == onInner;
+        final viewport = active
+            ? activeViewport!
+            : profile.resolve(
+                foldAngle: isInner
+                    ? CoreMockupFold.flat
+                    : CoreMockupFold.closed,
+              );
+        final chrome = resolveMockupDevice(
+          context,
+          device: device,
+          orientation: orientation,
+          widgetWidth: width,
+          frameColor: inputs.frameColor,
+          mockupDeviceStyle: deviceStyle,
+        );
+        final face = profileFace(
+          viewport: viewport,
+          child: content,
+          width: inputs.horizontal ? inputs.profiledHeight! : width,
+          availableHeight: inputs.horizontal ? width : inputs.profiledHeight,
+          active: active,
+          standbyColor: active ? null : inputs.screenOffColor,
+          chrome: chrome,
+          frameColor: inputs.frameColor,
+          contentFit: inputs.contentFit,
+          showSafeArea: inputs.showSafeArea,
+          showCutouts: inputs.showCutouts,
+          showStatusBar: inputs.showStatus,
+          showHinge: inputs.showHinge,
+          showSystemBars: inputs.showSystemBars,
+          showCamera: inputs.showCamera,
+          showGestureBar: inputs.showGestureBar,
+          screenBrightness: inputs.screenBrightness,
+        );
+        if (!inputs.horizontal) return face;
+        return div(
+          styles: Styles(
+            raw: {
+              'width': pinnedLengthCss(width),
+              'height': pinnedLengthCss(inputs.profiledHeight!),
+              'position': 'relative',
+            },
+          ),
+          [
+            div(
+              styles: Styles(
+                raw: {
+                  'position': 'absolute',
+                  'top': '0',
+                  'left': '0',
+                  'width': pinnedLengthCss(inputs.profiledHeight!),
+                  'height': pinnedLengthCss(width),
+                  'transform-origin': '0 0',
+                  'transform':
+                      'translateY(${pinnedLengthCss(inputs.profiledHeight!)}) '
+                      'rotate(-90deg)',
+                },
+              ),
+              [face],
+            ),
+          ],
+        );
+      }
+      return MockupDevice(
+        device: device,
+        orientation: orientation,
+        width: width,
+        showCamera: false,
+        showStatusBar: false,
+        showGestureBar: inputs.showGestureBar,
+        screenBrightness: inputs.screenBrightness,
+        mockupDeviceStyle: deviceStyle,
+        frameColor: inputs.frameColor,
+        child: content,
+      );
+    }
 
     /// The open body around [content].
     Component innerBody(Component content) => body(
@@ -304,21 +446,23 @@ class _MockupFoldableState extends State<MockupFoldable> {
     /// leaves it, and the island over it. A screen keeps its island whether
     /// or not it carries the content.
     Component onto(ResolvedMockupFoldableScreen screen, Component? content) =>
-        div(
-          [
-            held(content),
-            if (screen.island case final island?)
-              div(
-                [for (final item in screen.islandItems) _islandItem(item)],
-                classes: island.className,
-                styles: island.inlineStyles,
-                // A picture of an operating system, not content.
-                attributes: _kPicture,
-              ),
-          ],
-          classes: screen.root.className,
-          styles: screen.root.inlineStyles,
-        );
+        inputs.profile != null
+        ? held(content)
+        : div(
+            [
+              held(content),
+              if (screen.island case final island?)
+                div(
+                  [for (final item in screen.islandItems) _islandItem(item)],
+                  classes: island.className,
+                  styles: island.inlineStyles,
+                  // A picture of an operating system, not content.
+                  attributes: _kPicture,
+                ),
+            ],
+            classes: screen.root.className,
+            styles: screen.root.inlineStyles,
+          );
 
     // One subtree, on whichever screen carries it.
     final content = onScreen(inputs.child, key: _contentKey);
@@ -347,6 +491,17 @@ class _MockupFoldableState extends State<MockupFoldable> {
     final faces = _facesFor(
       (
         child: component.child,
+        frameColor: component.frameColor,
+        profile: component.profile,
+        capture: runtime.viewport?.capture,
+        profiledHeight: runtime.profiledHeight,
+        horizontal: runtime.horizontal,
+        screenOffColor: runtime.screenOffColor,
+        contentFit: component.contentFit,
+        showSafeArea: component.showSafeArea,
+        showCutouts: component.showCutouts,
+        showHinge: component.showHinge,
+        showSystemBars: component.showSystemBars,
         showCamera: component.showCamera,
         showStatus: component.showStatus,
         showGestureBar: component.showGestureBar,
@@ -366,10 +521,12 @@ class _MockupFoldableState extends State<MockupFoldable> {
             CoreTextDirection.ltr,
         holder: resolved.content,
       ),
+      activeViewport: runtime.viewport,
       inner: resolved.innerScreen,
       cover: resolved.coverScreen,
     );
     final bent = !runtime.isFlat;
+    final shell = resolved.shell;
 
     /// A half of the inner screen: the turned box, and in it the box that
     /// cuts it at the hinge. While the screen is bent the cut holds the open
@@ -395,28 +552,56 @@ class _MockupFoldableState extends State<MockupFoldable> {
       attributes: _kCopy,
     );
 
+    final parts = <Component>[
+      // Back to front: every part is absolute in the root, so DOM order is
+      // paint order. That order holds at every angle — the only parts that
+      // ever overlap are the cover and what lies under it.
+      div(
+        [faces.live],
+        classes: resolved.live.className,
+        styles: resolved.live.inlineStyles,
+        // Hidden but mounted while bent: out of focus and out of reach.
+        attributes: bent ? _kInert : null,
+      ),
+      _shell(
+        shell.slabs.firstOrNull,
+        shell.fill,
+        shell.width,
+        shell.height,
+      ),
+      half(resolved.rightHalf, resolved.rightHalfCut, resolved.rightShade),
+      _shell(shell.slabs.lastOrNull, shell.fill, shell.width, shell.height),
+      half(resolved.leftHalf, resolved.leftHalfCut, resolved.leftShade),
+      div(
+        [faces.cover, _part(resolved.coverScrim), _part(resolved.coverShade)],
+        classes: resolved.cover.className,
+        styles: resolved.cover.inlineStyles,
+        attributes: runtime.activeScreen == CoreMockupFoldScreen.cover
+            ? null
+            : _kInert,
+      ),
+    ];
     return div(
-      [
-        // Back to front: every part is absolute in the root, so DOM order is
-        // paint order. That order holds at every angle — the only parts that
-        // ever overlap are the cover and what lies under it.
-        div(
-          [faces.live],
-          classes: resolved.live.className,
-          styles: resolved.live.inlineStyles,
-          // Hidden but mounted while bent: out of focus and out of reach.
-          attributes: bent ? _kInert : null,
-        ),
-        half(resolved.rightHalf, resolved.rightHalfCut, resolved.rightShade),
-        _edge(resolved.rightEdge, resolved.rightEdgeFill),
-        half(resolved.leftHalf, resolved.leftHalfCut, resolved.leftShade),
-        _edge(resolved.leftEdge, resolved.leftEdgeFill),
-        div(
-          [faces.cover, _part(resolved.coverScrim), _part(resolved.coverShade)],
-          classes: resolved.cover.className,
-          styles: resolved.cover.inlineStyles,
-        ),
-      ],
+      runtime.horizontal
+          ? [
+              div(
+                styles: Styles(
+                  raw: {
+                    'position': 'absolute',
+                    'left': '0',
+                    'top': '0',
+                    'width': pinnedLengthCss(shell.width),
+                    'height': pinnedLengthCss(shell.height),
+                    'transform-origin': '0 0',
+                    'transform':
+                        'translateX(${pinnedLengthCss(shell.height)}) '
+                        'rotate(90deg)',
+                  },
+                ),
+                parts,
+              ),
+            ]
+          : parts,
       id: component.id,
       classes: component.rootClasses(resolved.root.className),
       styles: component.css != null
@@ -427,16 +612,69 @@ class _MockupFoldableState extends State<MockupFoldable> {
     );
   }
 
+  /// Projected walls and their backing share the transformed face's stage.
+  /// The backing closes antialiased joins between adjacent wall segments.
+  static Component _shell(
+    MockupSlabShell? slab,
+    String fill,
+    double width,
+    double height,
+  ) {
+    Component polygon(
+      List<MockupShellPoint> points,
+      String color, {
+      double? opacity,
+    }) => Component.element(
+      tag: 'polygon',
+      attributes: {
+        'points': points
+            .map(
+              (point) =>
+                  '${point.x.toStringAsFixed(4)},${point.y.toStringAsFixed(4)}',
+            )
+            .join(' '),
+        'fill': color,
+        if (opacity != null) 'fill-opacity': opacity.toStringAsFixed(4),
+      },
+    );
+    return Component.element(
+      tag: 'svg',
+      classes: slab == null
+          ? 'absolute left-0 top-0 hidden'
+          : 'absolute left-0 top-0',
+      attributes: {
+        'data-mockup-layer': 'chassis',
+        'aria-hidden': 'true',
+        'focusable': 'false',
+        'viewBox': '0 0 $width $height',
+      },
+      styles: const Styles(
+        raw: {
+          'position': 'absolute',
+          'inset': '0',
+          'width': '100%',
+          'height': '100%',
+          'overflow': 'visible',
+          'pointer-events': 'none',
+        },
+      ),
+      children: [
+        if (slab != null) ...[
+          polygon(slab.outline, fill),
+          for (final wall in slab.walls)
+            polygon(
+              wall.points,
+              wall.light > 0 ? 'white' : 'black',
+              opacity: wall.light.abs() * .30,
+            ),
+        ],
+      ],
+    );
+  }
+
   /// One flat part — an empty `<div>` wearing its slot chrome.
   static Component _part(WebElementChrome chrome) =>
       div(const [], classes: chrome.className, styles: chrome.inlineStyles);
-
-  /// A slab's outer edge: its strip, and in it the fill the strip cuts.
-  static Component _edge(WebElementChrome strip, WebElementChrome fill) => div(
-    [_part(fill)],
-    classes: strip.className,
-    styles: strip.inlineStyles,
-  );
 
   /// One part of the island: its text, its drawing, or the box its parts
   /// draw in — the three things a `MockupDevice` status bar item is, and

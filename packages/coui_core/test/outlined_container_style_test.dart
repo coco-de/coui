@@ -21,10 +21,10 @@ const double _kOpacityMuted = 0.6;
 const double _kWidthFixed = 240;
 const double _kHeightFixed = 120;
 
-const _kBgSurface = CoreColor.token(CoreColors.surface);
-const _kBgPrimary = CoreColor.token(CoreColors.primary);
-const _kBorderOutline = CoreColor.token(CoreColors.outline);
-const _kBorderError = CoreColor.token(CoreColors.error);
+const CoreColor _kBgSurface = CoreColor.surface;
+const CoreColor _kBgPrimary = CoreColor.primary;
+const CoreColor _kBorderOutline = CoreColor.outline;
+const CoreColor _kBorderError = CoreColor.error;
 
 const Duration _kDurationShort = Duration(milliseconds: 150);
 const Duration _kDurationLong = Duration(milliseconds: 300);
@@ -48,6 +48,20 @@ void main() {
     );
   });
   group('CoreOutlinedContainerStyle.merge', () {
+    test('solid frame survives a theme gradient and a later style patch', () {
+      const gradient = CoreGradient(
+        type: .linear,
+        colors: [_kBgPrimary, _kBgSurface],
+      );
+      const theme = CoreOutlinedContainerStyle(backgroundGradient: gradient);
+      final frame = theme.withSolidFill(_kBgPrimary);
+      final composed = theme.merge(frame.copyWith(padding: _kPaddingMd));
+      expect(composed.backgroundGradient, isNull);
+      expect(composed.backgroundColor, _kBgPrimary);
+      expect(composed.padding, _kPaddingMd);
+      expect(composed.merge(theme).backgroundGradient, gradient);
+    });
+
     test('null other returns this', () {
       const a = CoreOutlinedContainerStyle(
         backgroundColor: _kBgSurface,
@@ -215,7 +229,7 @@ void main() {
     test('defaults to the palette shadow slot; the field is unset', () {
       expect(
         CoreOutlinedContainerStyle.defaultShadowBaseColor,
-        const CoreColor.token(CoreColors.shadow),
+        CoreColor.shadow,
       );
       expect(const CoreOutlinedContainerStyle().shadowBaseColor, isNull);
     });

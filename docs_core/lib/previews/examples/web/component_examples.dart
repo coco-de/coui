@@ -459,6 +459,7 @@ export 'navigation_menu/navigation_menu_chain_example.dart';
 
 // Mockup
 export 'mockup/mockup_default_example.dart';
+export 'mockup/mockup_inspector_example.dart';
 export 'mockup/mockup_chain_example.dart';
 export 'mockup/mockup_browser_example.dart';
 export 'mockup/mockup_code_example.dart';

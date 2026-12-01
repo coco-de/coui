@@ -2,6 +2,7 @@ import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/base/web_element_chrome.dart';
 import 'package:coui_web/src/base/web_layout.dart';
 import 'package:coui_web/src/base/web_resolved_chrome.dart';
+import 'package:coui_web/src/components/display/mockup/profile_face.dart';
 import 'package:coui_web/src/components/display/mockup_device/mockup_device_style.dart';
 import 'package:coui_web/src/theme/coui_theme.dart';
 import 'package:coui_web/src/util/core_to_css.dart';
@@ -77,24 +78,20 @@ const String _kUnseen = '${WebLayout.invisible} opacity-0';
 ///   │    └─ MockupDevice                // tablet on its side
 ///   │         └─ innerScreen …          // what its screen holds — see
 ///   │                                   //   [ResolvedMockupFoldableScreen]
+///   ├─ rightShell (<svg>)               // rounded backing and visible side surfaces
 ///   ├─ rightHalf (<div>)                // the open body's box, turned
 ///   │    └─ rightHalfCut (<div>)        // that box, cut at the hinge
 ///   │         ├─ MockupDevice           // bent only: a second rendering of
 ///   │         │    └─ innerScreen …     //   the open body, the content built again
 ///   │         ├─ innerScrim (<div>)     // the inner screen going dark
 ///   │         └─ rightShade (<div>)     // a half turned from the viewer
-///   ├─ rightEdge (<div>)                // the right slab's outer edge: a strip
-///   │    │                              //   as wide as the slab is deep, clipping
-///   │    └─ rightEdgeFill (<div>)       // the edge colour, cut at both ends by
-///   │                                   //   the corners of the face behind it
+///   ├─ leftShell (<svg>)                // front-to-back wall segments of the left slab
 ///   ├─ leftHalf (<div>)                 // the other side of the hinge
 ///   │    └─ leftHalfCut (<div>)
 ///   │         ├─ MockupDevice
 ///   │         │    └─ innerScreen …
 ///   │         ├─ innerScrim (<div>)
 ///   │         └─ leftShade (<div>)
-///   ├─ leftEdge (<div>)                 // the left slab's outer edge
-///   │    └─ leftEdgeFill (<div>)
 ///   └─ cover (<div>)                    // the back of the left slab
 ///        ├─ MockupDevice                // phone
 ///        │    └─ coverScreen …
@@ -141,6 +138,7 @@ class ResolvedMockupFoldable implements WebResolvedChrome {
     required this.innerDeviceStyle,
     required this.coverDeviceStyle,
     required this.runtime,
+    this.shell = const (slabs: [], width: 0, height: 0, fill: 'transparent'),
   });
 
   /// The stage: `relative`, the open body's box at every angle.
@@ -238,6 +236,15 @@ class ResolvedMockupFoldable implements WebResolvedChrome {
   /// [ResolvedMockupFoldableRuntime] holder so this chrome bundle carries
   /// only paint-ready element slots.
   final ResolvedMockupFoldableRuntime runtime;
+
+  /// Solid bodies and visible walls projected in the stage's coordinate space.
+  final ({
+    List<MockupSlabShell> slabs,
+    String fill,
+    double width,
+    double height,
+  })
+  shell;
 }
 
 /// Paint-ready chrome for what one screen of a `MockupFoldable` holds.
@@ -301,6 +308,10 @@ class ResolvedMockupFoldableRuntime {
     required this.islandStyle,
     required this.duration,
     required this.curve,
+    this.viewport,
+    this.profiledHeight,
+    this.horizontal = false,
+    this.screenOffColor = CoreMockupFoldableStyle.defaultScreenOffColor,
   });
 
   /// Width of the open body (logical px) — the `width` its `MockupDevice`
@@ -320,6 +331,18 @@ class ResolvedMockupFoldableRuntime {
 
   /// What the content reads from `FoldScope` at the angle shown.
   final CoreFoldLayout foldLayout;
+
+  /// Glass fill underneath physical lens artwork on a sleeping face.
+  final CoreColor screenOffColor;
+
+  /// The profile selected at the current animated angle.
+  final MockupViewport? viewport;
+
+  /// Stage height shared by both profiled faces.
+  final double? profiledHeight;
+
+  /// The pose is evaluated in a quarter-turned stage for horizontal hinges.
+  final bool horizontal;
 
   /// What both islands are drawn from, as one value: the island fields of
   /// the style, settled. Chrome does not compare — an inline style is a new
@@ -366,6 +389,9 @@ ResolvedMockupFoldable resolveMockupFoldable(
   required bool showCamera,
   required bool showStatus,
   CoreMockupFoldableStyle? mockupFoldableStyle,
+  CoreColor? frameColor,
+  MockupProfileSelection? profile,
+  MockupContentFit contentFit = MockupContentFit.fullScreen,
 }) {
   final foldableTheme = context.theme.coreComponentTheme?.mockupFoldable;
 
@@ -376,8 +402,11 @@ ResolvedMockupFoldable resolveMockupFoldable(
   ]);
 
   // ─── Stage 1 RESOLVE (Flutter = Web) ──────────────────
+  final flat = profile?.resolve(foldAngle: CoreMockupFold.flat);
   final thickness =
-      merged.thickness ?? CoreMockupFoldableStyle.defaultThickness;
+      merged.thickness ??
+      CoreMockupFoldableStyle.defaultThickness *
+          (flat?.scaleForWidth(widgetWidth) ?? 1);
   final perspective =
       merged.perspective ?? CoreMockupFoldableStyle.defaultPerspective;
   final shadeOpacity =
@@ -409,8 +438,19 @@ ResolvedMockupFoldable resolveMockupFoldable(
       .merge(merged.innerDeviceStyle);
   final coverDeviceStyle = CoreMockupFoldableStyle.defaultCoverDeviceStyle
       .merge(merged.coverDeviceStyle);
+  final viewport = profile?.resolve(foldAngle: foldAngle);
+  final inner = viewport?.display == MockupDisplay.inner ? viewport : flat;
+  final coverViewport = viewport?.display == MockupDisplay.cover
+      ? viewport
+      : profile?.resolve(foldAngle: CoreMockupFold.closed);
+  final horizontal = flat?.hasHorizontalHinge ?? false;
+  final displayHeight = flat == null
+      ? null
+      : profileFaceHeight(flat, widgetWidth);
   final layout = CoreMockupFoldableLayout.compute(
-    width: widgetWidth,
+    width: horizontal ? displayHeight! : widgetWidth,
+    profiledHeight: horizontal ? widgetWidth : displayHeight,
+    coverUntil: profile?.model.coverUntil ?? CoreMockupFold.coverUntil,
     innerDeviceStyle: innerDeviceStyle,
     coverDeviceStyle: coverDeviceStyle,
     thickness: thickness,
@@ -419,11 +459,49 @@ ResolvedMockupFoldable resolveMockupFoldable(
     islandOffset: islandOffset,
     islandCameraSize: islandCameraSize,
   );
-  final pose = layout.poseAt(foldAngle);
+  final pose = layout.poseAt(foldAngle, fadeScreens: profile == null);
   // The radii the two faces were handed, read back from the styles they are
   // drawn with — the shade follows the body it lies on.
-  final innerBorderRadius = layout.innerDeviceStyle.borderRadius;
-  final coverBorderRadius = layout.coverDeviceStyle.borderRadius;
+  ({double scale, CoreMockupDeviceRect body, CoreMockupDeviceRect screen})?
+  geometry(
+    MockupViewport? view,
+    double canonicalWidth,
+  ) {
+    if (view == null) return null;
+    if (!horizontal) return view.fitFrame(canonicalWidth, layout.height);
+    final frame = view.fitFrame(layout.height, canonicalWidth);
+    CoreMockupDeviceRect intoPose(CoreMockupDeviceRect rect) => (
+      left: rect.top,
+      top: layout.height - rect.left - rect.width,
+      width: rect.height,
+      height: rect.width,
+    );
+    return (
+      body: intoPose(frame.body),
+      screen: intoPose(frame.screen),
+      scale: frame.scale,
+    );
+  }
+
+  CoreBorderRadius radiusOf(MockupViewport view, double outset, double scale) {
+    final corners = profileFaceRadius(view, outset, scale);
+    if (!horizontal) return corners;
+    return CoreBorderRadius.only(
+      topLeft: corners.topRight,
+      topRight: corners.bottomRight,
+      bottomRight: corners.bottomLeft,
+      bottomLeft: corners.topLeft,
+    );
+  }
+
+  final innerGeometry = geometry(inner, layout.width);
+  final coverGeometry = geometry(coverViewport, layout.coverWidth);
+  final innerBorderRadius = innerGeometry == null
+      ? layout.innerDeviceStyle.borderRadius
+      : radiusOf(inner!, MockupViewport.rail, innerGeometry.scale);
+  final coverBorderRadius = coverGeometry == null
+      ? layout.coverDeviceStyle.borderRadius
+      : radiusOf(coverViewport!, MockupViewport.rail, coverGeometry.scale);
   // How each slab's outer edge ends is the shared rule's, read with the
   // corners the two faces are stated with — a corner here is as far across
   // as it is down. It is read only for an edge the pose draws: one turned
@@ -460,7 +538,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
 
   // ─── Stage 2 EMIT (theme-free — class XOR inline) ─────
   final edgeEmit = emitColor(
-    merged.edgeColor,
+    frameColor ?? merged.edgeColor,
     CoreMockupFoldableStyle.defaultEdgeColor,
     .background,
   );
@@ -574,8 +652,9 @@ ResolvedMockupFoldable resolveMockupFoldable(
   WebElementChrome overlay(
     CoreMockupDeviceRect box,
     CoreBorderRadius? borderRadius,
-    CoreColor fill,
-  ) => WebElementChrome(
+    CoreColor fill, {
+    Map<String, String> decoration = const {},
+  }) => WebElementChrome(
     className: joinClasses([WebLayout.absolute, WebLayout.pointerEventsNone]),
     inlineStyles: Styles(
       raw: {
@@ -583,8 +662,12 @@ ResolvedMockupFoldable resolveMockupFoldable(
         'top': rem(box.top),
         'width': rem(box.width),
         'height': rem(box.height),
-        'border-radius': ?borderRadius?.toValue(),
+        if (borderRadius != null)
+          'border-radius': profile == null
+              ? borderRadius.toValue()
+              : profileCornerCss(borderRadius),
         'background-color': fill.toValue(),
+        ...decoration,
       },
     ),
   );
@@ -666,7 +749,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
   /// corner.
   ({String across, String down})? edgeEnd(CoreMockupFoldCorner end) {
     if (end.x <= 0 || end.y <= 0) return null;
-    final down = radiusCss(end.y);
+    final down = profile == null ? radiusCss(end.y) : pinnedLengthCss(end.y);
 
     return (
       across: 'calc($down * ${trimmed(end.x / end.y, _kCssRatioDigits)})',
@@ -859,7 +942,10 @@ ResolvedMockupFoldable resolveMockupFoldable(
   final root = WebElementChrome(
     className: joinClasses([WebLayout.relative, WebLayout.inlineFlex]),
     inlineStyles: Styles(
-      raw: {'width': rem(layout.width), 'height': rem(layout.height)},
+      raw: {
+        'width': rem(horizontal ? layout.height : layout.width),
+        'height': rem(horizontal ? layout.width : layout.height),
+      },
     ),
   );
   final live = WebElementChrome(
@@ -890,19 +976,49 @@ ResolvedMockupFoldable resolveMockupFoldable(
       ),
     ),
   );
+  final glass = innerGeometry?.screen ?? layout.innerScreen;
+  final crease = pose.crease;
   final innerScrim = overlay(
-    layout.innerScreen,
-    layout.innerScreenBorderRadius,
+    glass,
+    innerGeometry == null
+        ? layout.innerScreenBorderRadius
+        : radiusOf(inner!, 0, innerGeometry.scale),
     innerScrimFill,
+    decoration: {
+      if (crease.halfWidth > 0) ...{
+        'background-image':
+            'linear-gradient(to right, transparent 0%, '
+            'rgb(0 0 0 / ${crease.shade}) 42%, rgb(0 0 0 / ${crease.shade}) 50%, '
+            'rgb(255 255 255 / ${crease.highlight}) 60%, transparent 100%)',
+        'background-position':
+            '${rem(hingeX - glass.left - crease.halfWidth)} 0',
+        'background-size': '${rem(crease.halfWidth * 2)} 100%',
+        'background-repeat': 'no-repeat',
+      },
+    },
   );
-  final rightShade = overlay(bodyBox, innerBorderRadius, rightShadeFill);
-  final leftShade = overlay(bodyBox, innerBorderRadius, leftShadeFill);
+  final rightShade = overlay(
+    innerGeometry?.body ?? bodyBox,
+    innerBorderRadius,
+    rightShadeFill,
+  );
+  final leftShade = overlay(
+    innerGeometry?.body ?? bodyBox,
+    innerBorderRadius,
+    leftShadeFill,
+  );
   final coverScrim = overlay(
-    layout.coverScreen,
-    layout.coverScreenBorderRadius,
+    coverGeometry?.screen ?? layout.coverScreen,
+    coverGeometry == null
+        ? layout.coverScreenBorderRadius
+        : radiusOf(coverViewport!, 0, coverGeometry.scale),
     coverScrimFill,
   );
-  final coverShade = overlay(coverBox, coverBorderRadius, coverShadeFill);
+  final coverShade = overlay(
+    coverGeometry?.body ?? coverBox,
+    coverBorderRadius,
+    coverShadeFill,
+  );
   const content = WebElementChrome(className: WebLayout.contents);
   final innerScreen = screenOf(CoreMockupFoldScreen.inner);
   final coverScreen = screenOf(CoreMockupFoldScreen.cover);
@@ -911,7 +1027,17 @@ ResolvedMockupFoldable resolveMockupFoldable(
     coverWidth: layout.coverWidth,
     activeScreen: pose.activeScreen,
     isFlat: pose.isFlat,
-    foldLayout: layout.foldLayoutAt(foldAngle),
+    viewport: viewport,
+    horizontal: horizontal,
+    screenOffColor: screenOffColor,
+    profiledHeight: flat == null ? null : layout.height,
+    foldLayout: viewport == null
+        ? layout.foldLayoutAt(foldAngle)
+        : _profileFoldLayout(
+            viewport,
+            foldAngle,
+            contentFit,
+          ),
     islandStyle: CoreMockupFoldableStyle(
       islandWidth: islandWidth,
       islandOffset: islandOffset,
@@ -925,7 +1051,27 @@ ResolvedMockupFoldable resolveMockupFoldable(
     curve: curve,
   );
 
+  MockupCorners cornersOf(CoreBorderRadius radius) => (
+    topLeft: radius.topLeft,
+    topRight: radius.topRight,
+    bottomLeft: radius.bottomLeft,
+    bottomRight: radius.bottomRight,
+  );
+
   return ResolvedMockupFoldable(
+    shell: (
+      width: layout.width,
+      height: layout.height,
+      fill:
+          (frameColor ??
+                  merged.edgeColor ??
+                  CoreMockupFoldableStyle.defaultEdgeColor)
+              .toValue(),
+      slabs: pose.slabShells(
+        innerCorners: cornersOf(innerBorderRadius!),
+        coverCorners: cornersOf(coverBorderRadius!),
+      ),
+    ),
     root: root,
     live: live,
     rightHalf: rightHalf,
@@ -948,5 +1094,50 @@ ResolvedMockupFoldable resolveMockupFoldable(
     innerDeviceStyle: layout.innerDeviceStyle,
     coverDeviceStyle: layout.coverDeviceStyle,
     runtime: runtime,
+  );
+}
+
+CoreFoldLayout _profileFoldLayout(
+  MockupViewport viewport,
+  double angle,
+  MockupContentFit fit,
+) {
+  final bounds = viewport.contentRect(fit);
+  final measured = viewport.regions.where(
+    (r) => r.kind == .hinge || r.kind == .foldLine,
+  );
+  final folds = [
+    if (viewport.display == .inner)
+      for (final rect in [
+        for (final region in measured) region.foldBounds,
+        if (measured.isEmpty && viewport.hasHorizontalHinge)
+          (
+            left: 0.0,
+            top: viewport.height / 2,
+            width: viewport.width,
+            height: 0.0,
+          )
+        else if (measured.isEmpty)
+          (
+            left: viewport.width / 2,
+            top: 0.0,
+            width: 0.0,
+            height: viewport.height,
+          ),
+      ])
+        CoreFold(
+          bounds: CoreViewportRect(
+            left: rect.left - bounds.left,
+            top: rect.top - bounds.top,
+            width: rect.width,
+            height: rect.height,
+          ),
+          state: CoreMockupFold.foldState(angle),
+        ),
+  ];
+  return CoreFoldLayout(
+    width: bounds.width,
+    height: bounds.height,
+    folds: folds,
   );
 }

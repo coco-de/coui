@@ -104,10 +104,10 @@ _parts(html.Element root) {
 
   return (
     live: children.first,
-    rightHalf: children[1],
-    rightEdge: children[2],
-    leftHalf: children[3],
-    leftEdge: children[4],
+    rightHalf: children[2],
+    rightEdge: children[1],
+    leftHalf: children[4],
+    leftEdge: children[3],
     cover: children[5],
   );
 }
@@ -131,8 +131,7 @@ html.Element _screenOf(html.Element island) => island.parent!.parent!.parent!;
 void main() {
   group('MockupFoldable SSR — the parts and their order', () {
     for (final angle in [180.0, 144.0, 60.0, 0.0]) {
-      testServer('at $angle° the root holds the open body, the right half, '
-          'its edge, the left half, its edge and the cover, in that order', (
+      testServer('at $angle° each painted face follows its shell', (
         tester,
       ) async {
         final root = await _render(tester, angle);
@@ -140,7 +139,6 @@ void main() {
 
         expect(_classes(root), containsAll(['relative', 'inline-flex']));
         for (final part in root.children) {
-          expect(part.localName, 'div');
           expect(_classes(part), containsAll(['absolute', 'left-0', 'top-0']));
         }
         // The open body has no transform of its own: it is the stage.
@@ -169,121 +167,48 @@ void main() {
         final placed = _style(parts.rightHalf, 'transform')!;
         final folded = _style(parts.leftHalf, 'transform')!;
         expect(folded, startsWith(placed));
-        expect(_style(parts.rightEdge, 'transform'), startsWith(placed));
-        expect(_style(parts.leftEdge, 'transform'), startsWith(folded));
         expect(_style(parts.cover, 'transform'), startsWith(folded));
         expect(_style(parts.cover, 'transform'), endsWith('rotateY(180deg)'));
         // Every transformed part turns about its own corner.
-        for (final part in root.children.skip(1)) {
+        for (final part in [parts.rightHalf, parts.leftHalf, parts.cover]) {
           expect(_style(part, 'transform-origin'), '0 0');
         }
-        // An edge is a strip as wide as the slab is deep. It paints nothing
-        // itself: it holds one fill, and shows what of that lies inside it.
-        for (final edge in [parts.rightEdge, parts.leftEdge]) {
-          expect(
-            _rem(_style(edge, 'width')!),
-            CoreMockupFoldableStyle.defaultThickness,
-          );
-          expect(_classes(edge), contains('overflow-hidden'));
-          expect(_style(edge, 'background-color'), isNull);
-          expect(_classes(edge).where((c) => c.startsWith('bg-')), isEmpty);
-
-          final fill = edge.children.single;
-          expect(fill.localName, 'div');
-          expect(fill.children, isEmpty);
-          expect(_classes(fill), containsAll(['absolute', 'top-0', 'h-full']));
-          expect(
-            _style(fill, 'background-color'),
-            CoreMockupFoldableStyle.defaultEdgeColor.toValue(),
-          );
+        for (final shell in [parts.rightEdge, parts.leftEdge]) {
+          expect(shell.localName, 'svg');
+          expect(shell.attributes['aria-hidden'], 'true');
+          expect(shell.attributes['focusable'], 'false');
+          expect(_style(shell, 'pointer-events'), 'none');
+          expect(_style(shell, 'transform'), isNull);
+          if (angle == 180) {
+            expect(shell.children, isEmpty);
+          } else {
+            final backing = shell.children.first;
+            expect(backing.localName, 'polygon');
+            expect(
+              backing.attributes['fill'],
+              CoreMockupFoldableStyle.defaultEdgeColor.toValue(),
+            );
+            expect(
+              backing.attributes['points']!.split(' ').length,
+              greaterThan(3),
+            );
+          }
         }
       });
     }
 
-    testServer('an edge\u2019s fill is pinned to the side the device\u2019s '
-        'outline is on and rounded there, in the variable the body\u2019s '
-        'corner is drawn with', (tester) async {
-      // What a fill says of itself: the side it is pinned to, and the
-      // corners it rounds.
-      ({String pinned, List<String> rounded}) cutOf(html.Element edge) {
-        final fill = edge.children.single;
-        final classes = _classes(fill);
-
-        return (
-          pinned: [
-            for (final side in ['left', 'right'])
-              if (classes.contains('$side-0')) side,
-          ].single,
-          rounded: [
-            for (final corner in [
-              'top-left',
-              'top-right',
-              'bottom-left',
-              'bottom-right',
-            ])
-              if (_style(fill, 'border-$corner-radius') != null) corner,
-          ],
-        );
-      }
-
-      void expectCut(
-        html.Element edge, {
-        required String pinned,
-        required List<String> rounded,
-      }) {
-        final cut = cutOf(edge);
-        expect(cut.pinned, pinned);
-        expect(cut.rounded, rounded);
-      }
-
-      // A book: the right slab shows its inner face, so its edge ends at
-      // its back; the left one shows its inner face too, and its outline is
-      // the cover, where its edge starts.
+    testServer('the projected chassis follows the changing pose', (
+      tester,
+    ) async {
       final book = _parts(await _render(tester, 144));
-      expectCut(
-        book.rightEdge,
-        pinned: 'right',
-        rounded: ['top-right', 'bottom-right'],
-      );
-      expectCut(
-        book.leftEdge,
-        pinned: 'left',
-        rounded: ['top-left', 'bottom-left'],
-      );
-      // Past upright the left slab shows its cover, and its outline is the
-      // inner face.
-      final upright = _parts(await _render(tester, 60));
-      expectCut(
-        upright.leftEdge,
-        pinned: 'right',
-        rounded: ['top-right', 'bottom-right'],
-      );
-
-      for (final edge in [book.rightEdge, book.leftEdge, upright.leftEdge]) {
-        final fill = edge.children.single;
-        final radii = [
-          for (final corner in cutOf(edge).rounded)
-            _style(fill, 'border-$corner-radius')!,
-        ];
-        // Across and down, both through the radius scale's variable: what
-        // re-points the scale in the stylesheet reaches the cut with no
-        // rebuild.
-        for (final radius in [...radii, _style(fill, 'width')!]) {
-          expect(radius, contains('var(--coui-radius-'));
-          expect(radius, isNot(contains('px')));
-        }
-        expect(_style(fill, 'width'), startsWith('max('));
-      }
-
-      // Flat, no edge is drawn and none states a cut.
-      final flat = _parts(await _render(tester, 180));
-      for (final edge in [flat.rightEdge, flat.leftEdge]) {
-        expect(_classes(edge), contains('hidden'));
-        expect(cutOf(edge).rounded, isEmpty);
-        expect(
-          _style(edge.children.single, 'width'),
-          _style(edge, 'width'),
-        );
+      final upright = _parts(await _render(tester, 90));
+      final closed = _parts(await _render(tester, 0));
+      final outlines = [book, upright, closed]
+          .map((parts) => parts.leftEdge.children.first.attributes['points'])
+          .toSet();
+      expect(outlines, hasLength(3));
+      for (final shell in [book.rightEdge, book.leftEdge, upright.leftEdge]) {
+        expect(shell.querySelectorAll('polygon[fill-opacity]'), isNotEmpty);
       }
     });
 
@@ -328,9 +253,9 @@ void main() {
       // Shut: the cover lies on the right half.
       expect(await shown(0), {
         'rightHalf': true,
-        'rightEdge': false,
+        'rightEdge': true,
         'leftHalf': false,
-        'leftEdge': false,
+        'leftEdge': true,
         'cover': true,
       });
     });
@@ -540,13 +465,12 @@ void main() {
         ),
       );
 
-      expect(_rem(_style(styled.leftEdge, 'width')!), 24);
-      for (final strip in [styled.leftEdge, styled.rightEdge]) {
-        expect(
-          _style(strip.children.single, 'background-color'),
-          edge.toValue(),
-        );
-        expect(_style(strip, 'background-color'), isNull);
+      expect(
+        styled.leftEdge.children.first.attributes['points'],
+        isNot(plain.leftEdge.children.first.attributes['points']),
+      );
+      for (final shell in [styled.leftEdge, styled.rightEdge]) {
+        expect(shell.children.first.attributes['fill'], edge.toValue());
       }
       // The cover's body is drawn with the colour its nested slot was given…
       expect(styled.cover.outerHtml, contains(rail.toValue()));
@@ -789,7 +713,7 @@ void main() {
       }
       final island = _islands(parts.cover).single;
       expect(island.children.map((child) => child.localName), ['div']);
-      expect(root.querySelectorAll('svg'), isEmpty);
+      expect(island.querySelectorAll('svg'), isEmpty);
 
       final bare = await _render(
         tester,
@@ -834,7 +758,7 @@ void main() {
               islandIconColor: literal,
               islandTextStyle: CoreTextStyle.token(
                 CoreTextStyles.labelSmall,
-                color: CoreColor.token(CoreColors.primary),
+                color: CoreColor.primary,
               ),
             ),
           ),

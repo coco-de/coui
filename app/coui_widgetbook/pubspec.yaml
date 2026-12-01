@@ -13,6 +13,8 @@ dependencies:
     path: ../../packages/coui_flutter
   coui_i10n:
     path: ../../packages/coui_i10n
+  docs_core:
+    path: ../../docs_core
   flutter:
     sdk: flutter
   flutter_localizations:

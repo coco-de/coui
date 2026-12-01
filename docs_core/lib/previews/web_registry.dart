@@ -1607,9 +1607,9 @@ Component _resizablePreview(BuildContext context, String? variant) {
 
 Component _mockupPreview(BuildContext context, String? variant) {
   return switch (variant) {
+    'inspector' => const MockupInspectorExample(),
     'chain' => const MockupChainExample(),
     'browser' => const MockupBrowserExample(),
-    'code' => const MockupCodeExample(),
     'app' => const MockupAppExample(),
     'tablet' => const MockupDeviceTabletExample(),
     'landscape' => const MockupDeviceLandscapeExample(),

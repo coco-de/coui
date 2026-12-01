@@ -1,6 +1,7 @@
 import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/base/ui_component.dart';
 import 'package:coui_web/src/base/ui_events.dart';
+import 'package:coui_web/src/components/display/mockup/mockup.dart';
 import 'package:coui_web/src/components/display/mockup_browser/mockup_browser_style.dart';
 import 'package:coui_web/src/components/icon/icon.dart';
 import 'package:coui_web/src/components/infra/outlined_container/outlined_container.dart';
@@ -39,12 +40,13 @@ import 'package:jaspr/jaspr.dart' hide Text;
 /// )
 /// ```
 class MockupBrowser extends UiComponent
-    implements CoreMockupBrowserContract<Component> {
+    implements Mockup, CoreMockupBrowserContract<Component> {
   /// Creates a [MockupBrowser].
   const MockupBrowser({
     this.showControls = CoreMockupBrowserContract.defaultShowControls,
     this.addressBar = CoreMockupBrowserContract.defaultAddressBar,
     this.child,
+    this.frameColor,
     this.mockupBrowserStyle,
     super.tag = 'div',
     super.id,
@@ -54,6 +56,24 @@ class MockupBrowser extends UiComponent
     super.eventHandlers,
     super.key,
   });
+
+  /// Creates the app-window frame used by [Mockup.desktop].
+  const MockupBrowser.desktop({
+    this.showControls = CoreMockupBrowserContract.defaultShowControls,
+    this.child,
+    this.frameColor,
+    this.mockupBrowserStyle,
+    super.tag = 'div',
+    super.id,
+    super.classes,
+    super.css,
+    super.attributes,
+    super.eventHandlers,
+    super.key,
+  }) : addressBar = null;
+
+  /// Explicit paint for this preview's outer frame.
+  final CoreColor? frameColor;
 
   @override
   final bool showControls;
@@ -75,6 +95,7 @@ class MockupBrowser extends UiComponent
     final resolved = resolveMockupBrowser(
       context,
       mockupBrowserStyle: mockupBrowserStyle,
+      frameColor: frameColor,
     );
     final currentAddressBar = addressBar;
 
@@ -210,6 +231,7 @@ class MockupBrowser extends UiComponent
   /// (omitting it and passing `null` would read the same).
   @override
   MockupBrowser copyWith({
+    ValueGetter<CoreColor?>? frameColor,
     String? id,
     String? classes,
     Styles? css,
@@ -223,6 +245,7 @@ class MockupBrowser extends UiComponent
     String? tag,
   }) {
     return MockupBrowser(
+      frameColor: frameColor == null ? this.frameColor : frameColor(),
       key: key ?? this.key,
       showControls: showControls ?? this.showControls,
       addressBar: addressBar == null ? this.addressBar : addressBar(),
@@ -422,73 +445,73 @@ extension MockupBrowserStyleChain on MockupBrowser {
 
   // ─── backgroundColor (CoreColors base palette) ───────────────────
 
-  /// `backgroundColor: CoreColor.token(CoreColors.primary)`.
+  /// `backgroundColor: CoreColor.primary`.
   MockupBrowser get primary => withStyle(
     const CoreMockupBrowserStyle(
-      backgroundColor: CoreColor.token(CoreColors.primary),
+      backgroundColor: CoreColor.primary,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.secondary)`.
+  /// `backgroundColor: CoreColor.secondary`.
   MockupBrowser get secondary => withStyle(
     const CoreMockupBrowserStyle(
-      backgroundColor: CoreColor.token(CoreColors.secondary),
+      backgroundColor: CoreColor.secondary,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.tertiary)`.
+  /// `backgroundColor: CoreColor.tertiary`.
   MockupBrowser get tertiary => withStyle(
     const CoreMockupBrowserStyle(
-      backgroundColor: CoreColor.token(CoreColors.tertiary),
+      backgroundColor: CoreColor.tertiary,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.surface)`.
+  /// `backgroundColor: CoreColor.surface`.
   MockupBrowser get surface => withStyle(
     const CoreMockupBrowserStyle(
-      backgroundColor: CoreColor.token(CoreColors.surface),
+      backgroundColor: CoreColor.surface,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.surfaceContainer)`.
+  /// `backgroundColor: CoreColor.surfaceContainer`.
   MockupBrowser get surfaceContainer => withStyle(
     const CoreMockupBrowserStyle(
-      backgroundColor: CoreColor.token(CoreColors.surfaceContainer),
+      backgroundColor: CoreColor.surfaceContainer,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.error)`.
+  /// `backgroundColor: CoreColor.error`.
   MockupBrowser get error => withStyle(
     const CoreMockupBrowserStyle(
-      backgroundColor: CoreColor.token(CoreColors.error),
+      backgroundColor: CoreColor.error,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.success)`.
+  /// `backgroundColor: CoreColor.success`.
   MockupBrowser get success => withStyle(
     const CoreMockupBrowserStyle(
-      backgroundColor: CoreColor.token(CoreColors.success),
+      backgroundColor: CoreColor.success,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.warning)`.
+  /// `backgroundColor: CoreColor.warning`.
   MockupBrowser get warning => withStyle(
     const CoreMockupBrowserStyle(
-      backgroundColor: CoreColor.token(CoreColors.warning),
+      backgroundColor: CoreColor.warning,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.info)`.
+  /// `backgroundColor: CoreColor.info`.
   MockupBrowser get info => withStyle(
     const CoreMockupBrowserStyle(
-      backgroundColor: CoreColor.token(CoreColors.info),
+      backgroundColor: CoreColor.info,
     ),
   );
 
-  /// `backgroundColor: CoreColor.token(CoreColors.outline)`.
+  /// `backgroundColor: CoreColor.outline`.
   MockupBrowser get outline => withStyle(
     const CoreMockupBrowserStyle(
-      backgroundColor: CoreColor.token(CoreColors.outline),
+      backgroundColor: CoreColor.outline,
     ),
   );
 

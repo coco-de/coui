@@ -18,6 +18,7 @@ import 'package:docs_app/src/markdown/docs_tag_registry.dart';
 import 'package:docs_core/internal/preview/flutter_selection.dart';
 import 'package:docs_core/internal/preview/flutter_stage.dart';
 import 'package:docs_core/internal/preview/selection.dart';
+import 'package:docs_core/previews/examples/mockup_inspection.dart';
 import 'package:docs_core/previews/props/flutter_prop_previews.dart';
 import 'package:docs_core/shared/playground_spec.dart';
 import 'package:docs_core/shared/size_spec.dart';
@@ -121,34 +122,76 @@ class _DocsVariantRow extends StatelessWidget {
   }
 }
 
-/// 플레이그라운드 — 앱은 처음 속성의 미리보기와 그 코드를 보여 준다.
-///
-/// 컨트롤은 사이트가 맡는다: 앱의 본문은 Flutter 이므로 플랫폼 전환이
-/// 필요 없고, 같은 속성의 미리보기는 페이지의 Variant · 크기 블록이 보여 준다.
-class _DocsPlayground extends StatelessWidget {
+/// Uses the same property snapshot for the interactive stage and its Dart code.
+class _DocsPlayground extends StatefulWidget {
   const _DocsPlayground({required this.component, required this.spec});
 
   final String component;
   final DocsPlaygroundSpec spec;
 
   @override
+  State<_DocsPlayground> createState() => _DocsPlaygroundState();
+}
+
+class _DocsPlaygroundState extends State<_DocsPlayground> {
+  late Map<String, String> props = widget.spec.initial;
+
+  @override
+  void didUpdateWidget(_DocsPlayground oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.component != widget.component) props = widget.spec.initial;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final builder = kFlutterPropPreviews[component];
+    final spec = widget.spec;
+    final builder = kFlutterPropPreviews[widget.component];
     return Column(
       crossAxisAlignment: .stretch,
       spacing: CoreSpace.space12,
       children: [
+        if (widget.component == 'mockup')
+          Wrap(
+            spacing: CoreSpace.space8,
+            runSpacing: CoreSpace.space8,
+            children: [
+              for (final choice
+                  in spec.controls.whereType<DocsPlaygroundChoice>())
+                SizedBox(
+                  width: 156,
+                  child: Select<String>(
+                    label: choice.label,
+                    size: .sm,
+                    value: props[choice.prop] ?? choice.options.first,
+                    items: [
+                      for (final value in choice.options)
+                        CoreSelectItem(value: value, label: value),
+                    ],
+                    onChanged: (value) => setState(() {
+                      if (choice.prop == 'mode') {
+                        final inspection = MockupInspection.playground(props)
+                          ..setMode(value);
+                        props = inspection.playgroundProps;
+                      } else {
+                        props = {...props, choice.prop: value};
+                      }
+                    }),
+                  ),
+                ),
+            ],
+          ),
         if (builder != null)
           buildFlutterPlaygroundStage(
             context,
             renderFlutterSelection(
-              PreviewSelection.properties(component, spec.initial, spec.label),
+              PreviewSelection.properties(widget.component, props, spec.label),
+              onPropsChanged: (updated) => setState(() => props = updated),
             )!,
           ),
         CodeSnippet(
           code: spec.codeFor(
             DocsCodePlatform.flutter,
-            spec.initial,
+            props,
             spec.label,
           ),
           mode: 'dart',

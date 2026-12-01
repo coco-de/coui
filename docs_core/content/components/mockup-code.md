@@ -14,6 +14,8 @@ source: display/mockup_code
 <a id="live-preview"></a>
 <a id="기본-사용법-basic-usage"></a>
 
+짧은 코드는 `MockupCode.fromString(text)`에 문자열로 전달하세요. 행마다 접두사나 색을 정하려면 `MockupCode(lines: lines)`에 `CoreCodeLine` 목록을 전달합니다.
+
 ## 플레이그라운드
 
 MockupCode 는 문서나 소개 화면에서 짧은 코드와 터미널 출력을 코드 편집기 모양의 틀에 담아 보여 줍니다. 마지막 줄의 뜻(`tone`)과 줄 번호를 바꿔 보고, 만들어진 코드를 복사하세요.
@@ -31,7 +33,7 @@ MockupCode 는 문서나 소개 화면에서 짧은 코드와 터미널 출력�
 <Anatomy demo="mockup-code/anatomy">
 <AnatomyItem part="container" name="Container">
 
-코드 블록의 배경, 모서리, 안쪽 여백입니다. 테두리는 없습니다.
+코드 블록의 배경, 모서리, 안쪽 여백입니다. `frameColor`를 지정하면 안쪽에 테두리가 생깁니다.
 
 </AnatomyItem>
 <AnatomyItem part="label" name="prefix">
@@ -271,7 +273,7 @@ CoreMockupCodeStyle 의 기본값            // 디자인 시스템 기본값
 
 ### 기본값이 있는 곳
 
-기본값은 `coui_core` 의 `CoreMockupCodeStyle` 에 있고, Flutter 와 Web 이 같은 값을 읽습니다. 필드를 한 표로 모은 설명은 [Mockup 문서](/components/mockup#coremockupcodestyle)에 있습니다.
+기본값은 `coui_core` 의 `CoreMockupCodeStyle` 에 있고, Flutter 와 Web 이 같은 값을 읽습니다. 아래 표에서 필드별 기본값을 확인할 수 있습니다.
 
 | 이름 | 값 | 쓰이는 곳 |
 | --- | --- | --- |
@@ -407,6 +409,7 @@ Flutter 와 Jaspr Web 이 같은 이름을 씁니다. 줄 하나를 나타내는
 
 | 이름 | 타입 | 기본값 | 설명 |
 | --- | --- | --- | --- |
+| `frameColor` | `CoreColor?` | `null` | 안쪽 테두리 색 |
 | `lines` | `List<CoreCodeLine>` | 필수 | 표시할 줄 |
 | `mockupCodeStyle` | `CoreMockupCodeStyle?` | `null` | 코드 블록의 겉모습 |
 
@@ -414,7 +417,7 @@ Flutter 와 Jaspr Web 이 같은 이름을 씁니다. 줄 하나를 나타내는
 
 | 이름 | 설명 |
 | --- | --- |
-| `MockupCode.fromString(code, {showLineNumbers, mockupCodeStyle, key})` | 문자열을 줄 바꿈 문자에서 나눕니다. `showLineNumbers` 의 기본값은 `true` 이고, 켜면 1부터 센 번호가 `prefix` 가 됩니다. |
+| `MockupCode.fromString(code, {showLineNumbers, frameColor, mockupCodeStyle, key})` | 문자열을 줄 바꿈 문자에서 나눕니다. `showLineNumbers` 의 기본값은 `true` 이고, 켜면 1부터 센 번호가 `prefix` 가 됩니다. |
 | `MockupCode.fromList(codeLines, {mockupCodeStyle, key})` | 넘긴 `CoreCodeLine` 목록을 그대로 씁니다. |
 
 웹의 두 팩토리는 `id` · `classes` · `css` · `attributes` 도 받습니다. `tag` 와 `eventHandlers` 는 받지 않습니다.

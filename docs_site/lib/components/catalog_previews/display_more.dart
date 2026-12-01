@@ -89,6 +89,7 @@ final Map<String, CatalogPreview> kDisplayMoreCatalogPreviews = {
       ),
     ],
   ),
+  'mockup-code': (context) => MockupCode.fromString('flutter pub get\nflutter run'),
   // 브라우저 틀 안의 소개 화면. 디자인은 380 × 200 틀을 줄여 그렸다.
   'mockup': (context) => catalogWide(
     div(styles: const Styles(raw: {'flex': 'none'}), [

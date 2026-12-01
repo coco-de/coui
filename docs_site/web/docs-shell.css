@@ -1066,6 +1066,32 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
 .docs-playground-control.is-flag { flex-direction: row; align-items: center; justify-content: space-between; }
 .docs-playground-inner > .docs-code { margin: 0; border-top: var(--coui-stroke-width-1) solid rgb(var(--site-line)); border-radius: 0; }
 
+/* Use the Web preview's intrinsic height for both copies of the same Mockup.
+   The Flutter view fills this row even as controls wrap or the device rotates. */
+[data-playground-component="mockup"] { container: mockup-playground / inline-size; }
+[data-playground-component="mockup"] .docs-playground-panes { align-content: start; align-items: stretch; }
+[data-playground-component="mockup"] .docs-playground-pane { align-items: flex-start; }
+[data-playground-component="mockup"] .docs-playground-pane:not(.is-flutter) { padding-bottom: 8px; }
+[data-playground-component="mockup"] .docs-playground-pane.is-flutter { position: relative; }
+.docs-mockup-embed { position: absolute; inset: 0; }
+[data-playground-component="mockup"] .docs-playground-panes:not(.is-both) > .docs-playground-pane { grid-area: 1 / 1; }
+[data-playground-component="mockup"] .docs-playground-pane.is-hidden:not(.is-flutter) {
+  display: flex;
+  visibility: hidden;
+  pointer-events: none;
+}
+[data-playground-component="mockup"] .docs-playground-panes.is-both { grid-auto-rows: 1fr; }
+
+@container mockup-playground (max-width: 52rem) {
+  [data-playground-component="mockup"] .docs-playground-main:has(.docs-playground-panes.is-both) { grid-template-columns: minmax(0, 1fr); }
+  [data-playground-component="mockup"] .docs-playground-main:has(.docs-playground-panes.is-both) > .docs-playground-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    border-left: 0;
+    border-top: var(--coui-stroke-width-1) solid rgb(var(--site-line));
+  }
+}
+
 /* ── Anatomy ─────────────────────────────────────────────────── */
 .docs-anatomy { margin: var(--coui-space-20) 0; }
 .docs-anatomy-stage { position: relative; margin: 0 0 var(--coui-space-16); }

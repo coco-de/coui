@@ -1,6 +1,9 @@
+import '../../mockup_inspection.dart';
+
 /// Returns a Web code snippet string for the Mockup component.
 String mockupCode(String? variant) {
   return switch (variant) {
+    'inspector' => MockupInspection().code,
     'chain' =>
       '''
 class MockupChainExample extends StatefulComponent {
@@ -37,24 +40,6 @@ class _MockupBrowserExampleState extends State<MockupBrowserExample> {
         child: div([const Text('콘텐츠')], classes: 'flex items-center justify-center h-full'),
       ),
     ], styles: Styles(raw: {'width': '380px', 'height': '200px', 'max-width': '100%'}));
-  }
-}''',
-    'code' =>
-      '''
-class MockupCodeExample extends StatefulComponent {
-  const MockupCodeExample({super.key});
-
-  @override
-  State<MockupCodeExample> createState() => _MockupCodeExampleState();
-}
-
-class _MockupCodeExampleState extends State<MockupCodeExample> {
-  @override
-  Component build(BuildContext context) {
-    return MockupCode.fromString(
-      "void main() {\\n  print('Hello!');\\n}",
-      showLineNumbers: true,
-    );
   }
 }''',
     'app' =>
@@ -141,7 +126,7 @@ String mockupBrowserCode(String? variant) {
   };
 }
 
-/// Snippet for the MockupCode docs page — the parent `code` example.
+/// Snippet for the MockupCode docs page — the independent code component.
 String mockupCodePageCode(String? variant) {
   return switch (variant) {
     'tones' =>
@@ -161,7 +146,24 @@ class MockupCodeTonesExample extends StatelessComponent {
     ]);
   }
 }''',
-    _ => mockupCode('code'),
+    _ =>
+      '''
+class MockupCodeExample extends StatefulComponent {
+  const MockupCodeExample({super.key});
+
+  @override
+  State<MockupCodeExample> createState() => _MockupCodeExampleState();
+}
+
+class _MockupCodeExampleState extends State<MockupCodeExample> {
+  @override
+  Component build(BuildContext context) {
+    return MockupCode.fromString(
+      "void main() {\\n  print('Hello!');\\n}",
+      showLineNumbers: true,
+    );
+  }
+}''',
   };
 }
 

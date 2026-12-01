@@ -2,6 +2,8 @@
 /// resolvers size the folding device and its two faces from.
 library;
 
+import 'dart:math' as math;
+
 import 'package:coui_core/src/component/contracts/mockup/mockup_device.dart';
 import 'package:coui_core/src/component/contracts/mockup/mockup_device_layout.dart';
 import 'package:coui_core/src/component/contracts/mockup/mockup_device_rect.dart';
@@ -49,6 +51,7 @@ class CoreMockupFoldableLayout {
     required this.width,
     required this.height,
     required this.coverWidth,
+    required this.coverUntil,
     required this.thickness,
     required this.perspective,
     required this.innerDeviceStyle,
@@ -79,6 +82,8 @@ class CoreMockupFoldableLayout {
     required double islandWidth,
     required double islandOffset,
     required double islandCameraSize,
+    double? profiledHeight,
+    double coverUntil = CoreMockupFold.coverUntil,
   }) {
     final innerRow = CoreMockupDeviceStyle.defaultsByDevice[innerDevice]!;
     final coverRow = CoreMockupDeviceStyle.defaultsByDevice[coverDevice]!;
@@ -109,10 +114,36 @@ class CoreMockupFoldableLayout {
           innerRow.landscapeSystemBarReferenceScale!,
     );
     final innerScreenWidth = _atLeastZero(width - innerInset * 2);
-    final innerScreenHeight = innerLong == 0
+    final innerScreenHeight = profiledHeight != null
+        ? _atLeastZero(profiledHeight - innerInset * 2)
+        : innerLong == 0
         ? 0.0
         : innerScreenWidth * innerShort / innerLong;
     final height = innerScreenHeight + innerInset * 2;
+
+    // Both volume keys sit on the straight top rail. As a stage narrows,
+    // slide the pair away from the rounded corner before shortening it.
+    final volumeLength =
+        innerDeviceStyle.landscapeVolumeButtonLength ??
+        innerRow.landscapeVolumeButtonLength!;
+    final volumeGap =
+        innerDeviceStyle.volumeButtonSpacing ?? innerRow.volumeButtonSpacing!;
+    final volumeOffset =
+        innerDeviceStyle.landscapeVolumeButtonOffset ??
+        innerRow.landscapeVolumeButtonOffset!;
+    final keySpan = volumeGap > 0 ? volumeLength * 2 + volumeGap : volumeLength;
+    final railEnd = math.max(0, width - innerRadius.topRight);
+    final railStart = math.min(
+      railEnd,
+      math.max(innerRadius.topLeft, volumeOffset >= .5 ? width / 2 : 0.0),
+    );
+    final keyScale = keySpan > 0
+        ? ((railEnd - railStart) / keySpan).clamp(0.0, 1.0)
+        : 1.0;
+    final fittedStart = (width * volumeOffset).clamp(
+      railStart,
+      math.max(railStart, railEnd - keySpan * keyScale),
+    );
 
     // ─── Cover — the back of the left half ───────────────
     // Half the open body wide and as tall. A `MockupDevice` derives its
@@ -142,6 +173,7 @@ class CoreMockupFoldableLayout {
       width: width,
       height: height,
       coverWidth: coverWidth,
+      coverUntil: coverUntil,
       thickness: thickness,
       perspective: perspective,
       innerDeviceStyle: innerDeviceStyle.merge(
@@ -152,6 +184,9 @@ class CoreMockupFoldableLayout {
           screenAspectWidth: innerLong,
           screenAspectHeight: innerShort,
           landscapeSystemBarReferenceScale: innerSystemScale,
+          landscapeVolumeButtonOffset: width > 0 ? fittedStart / width : 0,
+          landscapeVolumeButtonLength: volumeLength * keyScale,
+          volumeButtonSpacing: volumeGap * keyScale,
         ),
       ),
       coverDeviceStyle: coverDeviceStyle.merge(
@@ -215,6 +250,9 @@ class CoreMockupFoldableLayout {
 
   /// Width of the cover — half of [width].
   final double coverWidth;
+
+  /// Widest angle at which this model uses the cover.
+  final double coverUntil;
 
   /// How deep each slab is.
   final double thickness;
@@ -333,7 +371,8 @@ class CoreMockupFoldableLayout {
   /// on the inner screen, one fold down its middle, flat or half opened; on
   /// the cover, a screen with no fold.
   CoreFoldLayout foldLayoutAt(double angle) {
-    if (CoreMockupFold.activeScreen(angle) == CoreMockupFoldScreen.cover) {
+    if (CoreMockupFold.activeScreen(angle, threshold: coverUntil) ==
+        CoreMockupFoldScreen.cover) {
       return CoreFoldLayout(
         width: coverScreen.width,
         height: coverScreen.height,
@@ -359,14 +398,19 @@ class CoreMockupFoldableLayout {
 
   /// Where every part is drawn at [angle], with every length multiplied by
   /// [scale] — the factor the platform draws this layout at.
-  CoreMockupFoldPose poseAt(double angle, {double scale = 1}) =>
-      CoreMockupFoldPose.compute(
-        angle: angle,
-        width: width * scale,
-        height: height * scale,
-        thickness: thickness * scale,
-        perspective: perspective,
-      );
+  CoreMockupFoldPose poseAt(
+    double angle, {
+    double scale = 1,
+    bool fadeScreens = true,
+  }) => CoreMockupFoldPose.compute(
+    angle: angle,
+    fadeScreens: fadeScreens,
+    width: width * scale,
+    height: height * scale,
+    thickness: thickness * scale,
+    perspective: perspective,
+    coverUntil: coverUntil,
+  );
 }
 
 double _atLeastZero(double value) => value < 0 ? 0 : value;

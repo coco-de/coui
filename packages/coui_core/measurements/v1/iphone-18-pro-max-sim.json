@@ -1,0 +1,24 @@
+{
+  "screen": "{{0, 0}, {440, 956}}",
+  "window": "{{0, 0}, {440, 956}}",
+  "native": "{{0, 0}, {1320, 2868}}",
+  "occlusions": [
+    "{{0, 0}, {440, 54}}"
+  ],
+  "cornersTL_TR_BR_BL": [
+    62,
+    62,
+    62,
+    62
+  ],
+  "angle": null,
+  "status": null,
+  "orientation": 1,
+  "insetsTRBL": [
+    62,
+    0,
+    34,
+    0
+  ],
+  "scale": 3
+}

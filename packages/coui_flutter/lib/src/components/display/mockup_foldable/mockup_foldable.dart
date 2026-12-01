@@ -1,8 +1,8 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:coui_flutter/src/components/display/mockup/profile_face.dart';
 import 'package:flutter/rendering.dart'
     show PaintingContextCallback, RenderProxyBox;
 
@@ -47,10 +47,17 @@ import 'package:flutter/rendering.dart'
 /// )
 /// ```
 class MockupFoldable extends StatefulWidget
-    implements CoreMockupFoldableContract<Widget> {
+    implements Mockup, CoreMockupFoldableContract<Widget> {
   /// Creates a [MockupFoldable].
   const MockupFoldable({
     required this.child,
+    this.frameColor,
+    this.profile,
+    this.contentFit = .fullScreen,
+    this.showSafeArea = false,
+    this.showCutouts = false,
+    this.showHinge = false,
+    this.showSystemBars = false,
     super.key,
     this.foldAngle = CoreMockupFoldableContract.defaultFoldAngle,
     this.width,
@@ -60,6 +67,27 @@ class MockupFoldable extends StatefulWidget
     this.screenBrightness,
     this.mockupFoldableStyle,
   });
+
+  /// Explicit colour of this instance’s frame.
+  final CoreColor? frameColor;
+
+  /// Selected model, display and measurement conditions.
+  final MockupProfileSelection? profile;
+
+  /// Placement of the child inside the selected window.
+  final MockupContentFit contentFit;
+
+  /// Draws the measured safe area.
+  final bool showSafeArea;
+
+  /// Draws the measured camera and cutout regions.
+  final bool showCutouts;
+
+  /// Draws the fold line and hinge occlusion.
+  final bool showHinge;
+
+  /// Draws the raw system bar insets.
+  final bool showSystemBars;
 
   @override
   final Widget child;
@@ -88,6 +116,13 @@ class MockupFoldable extends StatefulWidget
   /// Returns a copy of this [MockupFoldable] with the given fields replaced.
   /// All fields default to this instance's current value when omitted.
   MockupFoldable copyWith({
+    ValueGetter<CoreColor?>? frameColor,
+    ValueGetter<MockupProfileSelection?>? profile,
+    MockupContentFit? contentFit,
+    bool? showSafeArea,
+    bool? showCutouts,
+    bool? showHinge,
+    bool? showSystemBars,
     Key? key,
     double? foldAngle,
     double? width,
@@ -99,6 +134,13 @@ class MockupFoldable extends StatefulWidget
     Widget? child,
   }) {
     return MockupFoldable(
+      frameColor: frameColor == null ? this.frameColor : frameColor(),
+      profile: profile == null ? this.profile : profile(),
+      contentFit: contentFit ?? this.contentFit,
+      showSafeArea: showSafeArea ?? this.showSafeArea,
+      showCutouts: showCutouts ?? this.showCutouts,
+      showHinge: showHinge ?? this.showHinge,
+      showSystemBars: showSystemBars ?? this.showSystemBars,
       key: key ?? this.key,
       foldAngle: foldAngle ?? this.foldAngle,
       width: width ?? this.width,
@@ -134,6 +176,13 @@ class _MockupFoldableState extends State<MockupFoldable>
   /// the two things the angle decides that the faces are rebuilt for.
   late CoreMockupFoldScreen _activeScreen;
   late CoreFoldState _foldState;
+  MockupViewport? _activeViewport;
+
+  double get _coverUntil =>
+      widget.profile?.model.coverUntil ?? CoreMockupFold.coverUntil;
+
+  CoreMockupFoldScreen _screenAt(double angle) =>
+      CoreMockupFold.activeScreen(angle, threshold: _coverUntil);
 
   /// The angle the device is drawn at right now.
   double get _angle => CoreMockupFold.clampAngle(
@@ -151,6 +200,8 @@ class _MockupFoldableState extends State<MockupFoldable>
   ResolvedMockupFoldable _resolve() => resolveMockupFoldable(
     context,
     widgetWidth: _width,
+    profile: widget.profile,
+    frameColor: widget.frameColor,
     mockupFoldableStyle: widget.mockupFoldableStyle,
   );
 
@@ -160,7 +211,8 @@ class _MockupFoldableState extends State<MockupFoldable>
     final angle = CoreMockupFold.clampAngle(widget.foldAngle);
     _from = angle;
     _to = angle;
-    _activeScreen = CoreMockupFold.activeScreen(angle);
+    _activeScreen = _screenAt(angle);
+    _activeViewport = widget.profile?.resolve(foldAngle: angle);
     _foldState = CoreMockupFold.foldState(angle);
     _snapshot.allowSnapshotting = !CoreMockupFold.innerIsFlat(angle);
     _controller = AnimationController(vsync: this, value: 1)
@@ -174,17 +226,23 @@ class _MockupFoldableState extends State<MockupFoldable>
   /// yet reached.
   void _sync() {
     final angle = _angle;
-    final screen = CoreMockupFold.activeScreen(angle);
+    final screen = _screenAt(angle);
+    final viewport = widget.profile?.resolve(foldAngle: angle);
     final state = CoreMockupFold.foldState(angle);
     _snapshot.allowSnapshotting = !CoreMockupFold.innerIsFlat(angle);
-    if (screen == _activeScreen && state == _foldState) return;
+    if (screen == _activeScreen &&
+        state == _foldState &&
+        viewport?.capture == _activeViewport?.capture) {
+      return;
+    }
 
     final moved = screen != _activeScreen;
     setState(() {
       _activeScreen = screen;
+      _activeViewport = viewport;
       _foldState = state;
     });
-    if (moved) _snapshot.clear();
+    if (moved || widget.profile != null) _snapshot.clear();
   }
 
   void _handleTick() => _sync();
@@ -232,6 +290,8 @@ class _MockupFoldableState extends State<MockupFoldable>
   @override
   void didUpdateWidget(MockupFoldable oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _activeScreen = _screenAt(_angle);
+    _activeViewport = widget.profile?.resolve(foldAngle: _angle);
     final target = CoreMockupFold.clampAngle(widget.foldAngle);
     if (target != _to) {
       _moveTo(target);
@@ -247,6 +307,9 @@ class _MockupFoldableState extends State<MockupFoldable>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (_controller.isAnimating && _resolve().duration == Duration.zero) {
+      _moveTo(_to);
+    }
     if (_isBent) _snapshot.clear();
   }
 
@@ -269,49 +332,66 @@ class _MockupFoldableState extends State<MockupFoldable>
     // Neither face draws a camera or a status bar of its own: this device's
     // are its status island, which each screen draws over its content
     // (`_Screen`) whether or not the content is on it.
-    final innerFace = MockupDevice(
-      device: CoreMockupFoldableLayout.innerDevice,
-      orientation: CoreMockupFoldableLayout.innerOrientation,
-      width: resolved.innerDeviceWidth,
-      showCamera: false,
-      showStatusBar: false,
-      showGestureBar: widget.showGestureBar,
-      screenBrightness: widget.screenBrightness,
-      mockupDeviceStyle: resolved.innerDeviceStyle,
-      child: _Screen(
-        screen: CoreMockupFoldScreen.inner,
-        foldState: _foldState,
-        widgetWidth: _width,
-        showCamera: widget.showCamera,
-        showStatus: widget.showStatus,
-        mockupFoldableStyle: widget.mockupFoldableStyle,
-        child: onCover ? const SizedBox.shrink() : content,
-      ),
-    );
-    final coverFace = MockupDevice(
-      // Stated rather than left to the defaults they happen to equal: which
-      // device the cover is, and how it is held, is the shared layout's
-      // statement (`CoreMockupFoldableLayout`), the one the Web twin reads.
-      // ignore: avoid_redundant_argument_values
-      device: CoreMockupFoldableLayout.coverDevice,
-      // The same statement, for the way the cover is held.
-      // ignore: avoid_redundant_argument_values
-      orientation: CoreMockupFoldableLayout.coverOrientation,
-      width: resolved.coverDeviceWidth,
-      showCamera: false,
-      showStatusBar: false,
-      showGestureBar: widget.showGestureBar,
-      screenBrightness: widget.screenBrightness,
-      mockupDeviceStyle: resolved.coverDeviceStyle,
-      child: _Screen(
-        screen: CoreMockupFoldScreen.cover,
-        widgetWidth: _width,
-        showCamera: widget.showCamera,
-        showStatus: widget.showStatus,
-        mockupFoldableStyle: widget.mockupFoldableStyle,
-        child: onCover ? content : const SizedBox.shrink(),
-      ),
-    );
+    final profile = widget.profile;
+    final innerFace = profile == null
+        ? MockupDevice(
+            frameColor: widget.frameColor,
+            device: CoreMockupFoldableLayout.innerDevice,
+            orientation: CoreMockupFoldableLayout.innerOrientation,
+            width: resolved.innerDeviceWidth,
+            showCamera: false,
+            showStatusBar: false,
+            showGestureBar: widget.showGestureBar,
+            screenBrightness: widget.screenBrightness,
+            mockupDeviceStyle: resolved.innerDeviceStyle,
+            child: _Screen(
+              screen: CoreMockupFoldScreen.inner,
+              foldState: _foldState,
+              widgetWidth: _width,
+              showCamera: widget.showCamera,
+              showStatus: widget.showStatus,
+              mockupFoldableStyle: widget.mockupFoldableStyle,
+              child: onCover ? const SizedBox.shrink() : content,
+            ),
+          )
+        : _profileFace(
+            resolved,
+            profile,
+            onCover: false,
+            active: !onCover,
+            child: content,
+          );
+    final coverFace = profile == null
+        ? MockupDevice(
+            frameColor: widget.frameColor,
+            // Both platforms use the same cover device and rotation.
+            // ignore: avoid_redundant_argument_values
+            device: CoreMockupFoldableLayout.coverDevice,
+            // The same statement, for the way the cover is held.
+            // ignore: avoid_redundant_argument_values
+            orientation: CoreMockupFoldableLayout.coverOrientation,
+            width: resolved.coverDeviceWidth,
+            showCamera: false,
+            showStatusBar: false,
+            showGestureBar: widget.showGestureBar,
+            screenBrightness: widget.screenBrightness,
+            mockupDeviceStyle: resolved.coverDeviceStyle,
+            child: _Screen(
+              screen: CoreMockupFoldScreen.cover,
+              widgetWidth: _width,
+              showCamera: widget.showCamera,
+              showStatus: widget.showStatus,
+              mockupFoldableStyle: widget.mockupFoldableStyle,
+              child: onCover ? content : const SizedBox.shrink(),
+            ),
+          )
+        : _profileFace(
+            resolved,
+            profile,
+            onCover: true,
+            active: onCover,
+            child: content,
+          );
 
     final stage = AnimatedBuilder(
       animation: _controller,
@@ -319,43 +399,100 @@ class _MockupFoldableState extends State<MockupFoldable>
         resolved,
         CoreMockupFoldPose.compute(
           angle: _angle,
-          width: resolved.width,
-          height: resolved.height,
+          width: resolved.poseWidth,
+          height: resolved.poseHeight,
           thickness: resolved.thickness,
           perspective: resolved.perspective,
+          coverUntil: _coverUntil,
+          fadeScreens: profile == null,
         ),
-        innerFace: innerFace,
-        coverFace: coverFace,
+        innerFace: resolved.horizontalHinge
+            ? RotatedBox(quarterTurns: -1, child: innerFace)
+            : innerFace,
+        coverFace: resolved.horizontalHinge
+            ? RotatedBox(quarterTurns: -1, child: coverFace)
+            : coverFace,
       ),
     );
+    final nativeStage = resolved.horizontalHinge
+        ? RotatedBox(quarterTurns: 1, child: stage)
+        : stage;
     final view = View.maybeOf(context);
 
+    final sizedStage = SizedBox(
+      width: resolved.width,
+      height: resolved.height,
+      // A picture is taken at the view's pixel ratio, which is read from a
+      // `MediaQuery`. A `MockupDevice` draws without one above it, so this
+      // does too.
+      child: MediaQuery.maybeDevicePixelRatioOf(context) != null
+          ? nativeStage
+          : MediaQuery(
+              data: view == null
+                  ? const MediaQueryData()
+                  : MediaQueryData.fromView(view),
+              child: nativeStage,
+            ),
+    );
     return Align(
       alignment: Alignment.topCenter,
-      // The stage — the open body's box, whatever the angle.
-      child: SizedBox(
-        width: resolved.width,
-        height: resolved.height,
-        // A picture is taken at the view's pixel ratio, which is read from a
-        // `MediaQuery`. A `MockupDevice` draws without one above it, so this
-        // does too.
-        child: MediaQuery.maybeDevicePixelRatioOf(context) != null
-            ? stage
-            : MediaQuery(
-                data: view == null
-                    ? const MediaQueryData()
-                    : MediaQueryData.fromView(view),
-                child: stage,
-              ),
-      ),
+      child: profile == null
+          ? sizedStage
+          : FittedBox(fit: BoxFit.scaleDown, child: sizedStage),
     );
   }
 
-  /// The parts at [pose], back to front. The order holds at every angle: the
-  /// only parts that ever overlap are the cover and what lies under it. Both
-  /// halves of the open body are one painter's work, so the right slab's edge
-  /// is painted after the left half rather than before it — two parts that
-  /// never meet.
+  Widget _profileFace(
+    ResolvedMockupFoldable resolved,
+    MockupProfileSelection profile, {
+    required bool onCover,
+    required bool active,
+    required Widget child,
+  }) {
+    final viewport = active
+        ? _activeViewport!
+        : profile.resolve(
+            foldAngle: onCover ? CoreMockupFold.closed : CoreMockupFold.flat,
+          );
+    final chrome = resolveMockupDevice(
+      context,
+      device: onCover
+          ? CoreMockupFoldableLayout.coverDevice
+          : CoreMockupFoldableLayout.innerDevice,
+      orientation: onCover
+          ? CoreMockupFoldableLayout.coverOrientation
+          : CoreMockupFoldableLayout.innerOrientation,
+      widgetWidth: onCover
+          ? resolved.coverDeviceWidth
+          : resolved.innerDeviceWidth,
+      mockupDeviceStyle: onCover
+          ? resolved.coverDeviceStyle
+          : resolved.innerDeviceStyle,
+    );
+    return MockupProfileFace(
+      viewport: viewport,
+      active: active,
+      standbyColor: active ? null : resolved.screenOffColor,
+      foldState: onCover ? null : _foldState,
+      width: onCover ? resolved.coverWidth : resolved.width,
+      height: onCover ? resolved.coverHeight : resolved.height,
+      chrome: chrome,
+      frameColor: widget.frameColor,
+      screenBrightness: widget.screenBrightness,
+      contentFit: widget.contentFit,
+      showCamera: widget.showCamera,
+      showStatus: widget.showStatus,
+      showGestureBar: widget.showGestureBar,
+      showCutouts: widget.showCutouts,
+      showHinge: widget.showHinge,
+      showSystemBars: widget.showSystemBars,
+      showSafeArea: widget.showSafeArea,
+      child: active ? child : const SizedBox.shrink(),
+    );
+  }
+
+  /// Paints each projected chassis immediately behind its screen half.
+  /// The cover co-rotates over the left slab as its rear becomes visible.
   Widget _stage(
     ResolvedMockupFoldable resolved,
     CoreMockupFoldPose pose, {
@@ -364,6 +501,10 @@ class _MockupFoldableState extends State<MockupFoldable>
   }) {
     final overflow = resolved.innerOverflow;
     final coverShade = pose.cover.shade * resolved.shadeOpacity;
+    final shells = pose.slabShells(
+      innerCorners: _radiiOf(resolved.innerBorderRadius),
+      coverCorners: _radiiOf(resolved.coverBorderRadius),
+    );
 
     return Stacks(
       // A half turned towards the viewer is drawn larger than the stage.
@@ -376,8 +517,8 @@ class _MockupFoldableState extends State<MockupFoldable>
           key: const ValueKey('inner'),
           top: -overflow.top,
           left: -overflow.left,
-          width: resolved.width + overflow.horizontal,
-          height: resolved.height + overflow.vertical,
+          width: resolved.poseWidth + overflow.horizontal,
+          height: resolved.poseHeight + overflow.vertical,
           child: IgnorePointer(
             ignoring: !pose.isFlat,
             child: ExcludeFocus(
@@ -395,7 +536,11 @@ class _MockupFoldableState extends State<MockupFoldable>
                   // A platform view under the screen is left out of the
                   // picture rather than stopping it from being taken.
                   mode: .forced,
-                  painter: _InnerFacePainter(pose: pose, resolved: resolved),
+                  painter: _InnerFacePainter(
+                    pose: pose,
+                    resolved: resolved,
+                    shells: shells,
+                  ),
                   autoresize: true,
                   child: _RepaintListener(
                     onRepaint: _handleRepaint,
@@ -406,37 +551,13 @@ class _MockupFoldableState extends State<MockupFoldable>
             ),
           ),
         ),
-        // How each edge ends is the shared rule's (`CoreMockupFoldEdgeCut`),
-        // read with the corners the two faces are drawn with here.
-        if (pose.edgeRight.visible)
-          _edge(
-            const ValueKey('edgeRight'),
-            resolved,
-            pose.edgeRight,
-            pose.rightEdgeCut(
-              top: _cornerOf(resolved.innerBorderRadius.topRight),
-              bottom: _cornerOf(resolved.innerBorderRadius.bottomRight),
-            ),
-          ),
-        if (pose.edgeLeft.visible)
-          _edge(
-            const ValueKey('edgeLeft'),
-            resolved,
-            pose.edgeLeft,
-            pose.leftEdgeCut(
-              innerTop: _cornerOf(resolved.innerBorderRadius.topLeft),
-              innerBottom: _cornerOf(resolved.innerBorderRadius.bottomLeft),
-              coverTop: _cornerOf(resolved.coverBorderRadius.topRight),
-              coverBottom: _cornerOf(resolved.coverBorderRadius.bottomRight),
-            ),
-          ),
         if (pose.cover.visible)
           Position(
             key: const ValueKey('cover'),
             top: 0,
             left: 0,
-            width: resolved.coverWidth,
-            height: resolved.height,
+            width: resolved.poseCoverWidth,
+            height: resolved.poseHeight,
             child: Transform(
               transform: Matrix4.fromList(pose.cover.matrix),
               child: Stacks(
@@ -451,7 +572,8 @@ class _MockupFoldableState extends State<MockupFoldable>
                     ),
                   if (coverShade > 0)
                     _veil(
-                      Offset.zero & Size(resolved.coverWidth, resolved.height),
+                      Offset.zero &
+                          Size(resolved.poseCoverWidth, resolved.poseHeight),
                       resolved.coverBorderRadius,
                       // The shade's strength rides its own colour: the veil
                       // holds nothing else to dim.
@@ -466,34 +588,6 @@ class _MockupFoldableState extends State<MockupFoldable>
       ],
     );
   }
-
-  /// A slab's outer edge: a strip as wide as the slab is deep, in the box
-  /// and under the matrix the pose states for it, ending as [cut] says.
-  static Widget _edge(
-    Key key,
-    ResolvedMockupFoldable resolved,
-    CoreMockupFoldPart part,
-    CoreMockupFoldEdgeCut cut,
-  ) => Position(
-    key: key,
-    top: 0,
-    left: 0,
-    width: resolved.thickness,
-    height: resolved.height,
-    child: Transform(
-      transform: Matrix4.fromList(part.matrix),
-      child: CustomPaint(
-        painter: _EdgePainter(
-          color: resolved.edgeColor,
-          outlineAtEnd: cut.outlineAtEnd,
-          ends: (
-            top: Radius.elliptical(cut.top.x, cut.top.y),
-            bottom: Radius.elliptical(cut.bottom.x, cut.bottom.y),
-          ),
-        ),
-      ),
-    ),
-  );
 
   /// A colour laid over [rect] that lets input through to what is under it.
   static Widget _veil(Rect rect, BorderRadius borderRadius, Color color) =>
@@ -510,11 +604,12 @@ class _MockupFoldableState extends State<MockupFoldable>
       );
 }
 
-/// How the outline side of a slab's edge is rounded at its two ends.
-typedef _EdgeEnds = ({Radius top, Radius bottom});
-
-/// A drawn corner as the shared fold rules read one.
-CoreMockupFoldCorner _cornerOf(Radius radius) => (x: radius.x, y: radius.y);
+MockupCorners _radiiOf(BorderRadius radii) => (
+  topLeft: radii.topLeft.x,
+  topRight: radii.topRight.x,
+  bottomRight: radii.bottomRight.x,
+  bottomLeft: radii.bottomLeft.x,
+);
 
 /// [color] at [share] of its own opacity.
 Color _faded(Color color, double share) =>
@@ -720,7 +815,13 @@ class _RenderRepaintListener extends RenderProxyBox {
 /// Paints the open body: as it is while it lies flat, and as two halves of
 /// one picture — each under its own matrix — while it is bent.
 class _InnerFacePainter extends SnapshotPainter {
-  _InnerFacePainter({required this.pose, required this.resolved});
+  _InnerFacePainter({
+    required this.pose,
+    required this.resolved,
+    required this.shells,
+  });
+
+  final List<MockupSlabShell> shells;
 
   final CoreMockupFoldPose pose;
   final ResolvedMockupFoldable resolved;
@@ -749,6 +850,7 @@ class _InnerFacePainter extends SnapshotPainter {
     final canvas = context.canvas
       ..save()
       ..translate(offset.dx + overflow.left, offset.dy + overflow.top);
+    if (shells.isNotEmpty) _paintShell(canvas, shells.first);
     _paintHalf(
       canvas,
       image,
@@ -762,6 +864,7 @@ class _InnerFacePainter extends SnapshotPainter {
         picture.bottom,
       ),
     );
+    if (shells.isNotEmpty) _paintShell(canvas, shells.last);
     _paintHalf(
       canvas,
       image,
@@ -771,6 +874,29 @@ class _InnerFacePainter extends SnapshotPainter {
       Rect.fromLTRB(picture.left, picture.top, resolved.hingeX, picture.bottom),
     );
     canvas.restore();
+  }
+
+  void _paintShell(Canvas canvas, MockupSlabShell shell) {
+    Path path(List<MockupShellPoint> points) => Path()
+      ..addPolygon(
+        [for (final p in points) Offset(p.x, p.y)],
+        true,
+      );
+    final base = resolved.edgeColor;
+    final paint = Paint()..color = base;
+    canvas.drawPath(path(shell.outline), paint);
+    for (final wall in shell.walls) {
+      final light = wall.light;
+      final tint = light > 0
+          ? const Color(0xffffffff)
+          : const Color(0xff000000);
+      paint.color = Color.lerp(
+        base,
+        tint.withValues(alpha: base.a),
+        light.abs() * .30,
+      )!;
+      canvas.drawPath(path(wall.points), paint);
+    }
   }
 
   void _paintHalf(
@@ -796,6 +922,29 @@ class _InnerFacePainter extends SnapshotPainter {
         picture,
         Paint()..filterQuality = .medium,
       );
+    final crease = pose.crease;
+    if (crease.halfWidth > 0) {
+      final x = resolved.hingeX;
+      final rect = Rect.fromLTRB(
+        x - crease.halfWidth,
+        resolved.innerScreenRect.top,
+        x + crease.halfWidth,
+        resolved.innerScreenRect.bottom,
+      );
+      final reflection = ui.Gradient.linear(
+        rect.centerLeft,
+        rect.centerRight,
+        [
+          const Color(0x00000000),
+          Color.fromRGBO(0, 0, 0, crease.shade),
+          Color.fromRGBO(0, 0, 0, crease.shade),
+          Color.fromRGBO(255, 255, 255, crease.highlight),
+          const Color(0x00ffffff),
+        ],
+        const [0, .42, .5, .6, 1],
+      );
+      canvas.drawRect(rect, Paint()..shader = reflection);
+    }
     if (pose.innerScreenDim > 0) {
       canvas.drawRRect(
         resolved.innerScreenBorderRadius.toRRect(resolved.innerScreenRect),
@@ -805,7 +954,7 @@ class _InnerFacePainter extends SnapshotPainter {
     if (shade > 0) {
       canvas.drawRRect(
         resolved.innerBorderRadius.toRRect(
-          Offset.zero & Size(resolved.width, resolved.height),
+          Offset.zero & Size(resolved.poseWidth, resolved.poseHeight),
         ),
         Paint()
           ..color = resolved.shadeColor.withValues(
@@ -850,58 +999,6 @@ class _IndicatorPainter extends CustomPainter {
       oldDelegate.ringColor != ringColor ||
       oldDelegate.dotsPath != dotsPath ||
       oldDelegate.dotsColor != dotsColor;
-}
-
-/// Paints a slab's edge: its strip, cut at both ends by the corners of the
-/// face behind it (`CoreMockupFoldEdgeCut`).
-class _EdgePainter extends CustomPainter {
-  const _EdgePainter({
-    required this.color,
-    required this.outlineAtEnd,
-    required this.ends,
-  });
-
-  final Color color;
-
-  /// Whether the device's outline is the side the box ends on, or the side
-  /// it starts on.
-  final bool outlineAtEnd;
-
-  final _EdgeEnds ends;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    // A corner is as wide as the face draws it, which can be many times the
-    // strip. The shape is the strip's box reaching as far towards the face
-    // as its corners take, and the strip is what shows of it.
-    final reach = math.max(size.width, math.max(ends.top.x, ends.bottom.x));
-    final shape = outlineAtEnd
-        ? RRect.fromLTRBAndCorners(
-            size.width - reach,
-            0,
-            size.width,
-            size.height,
-            topRight: ends.top,
-            bottomRight: ends.bottom,
-          )
-        : RRect.fromLTRBAndCorners(
-            0,
-            0,
-            reach,
-            size.height,
-            topLeft: ends.top,
-            bottomLeft: ends.bottom,
-          );
-    canvas
-      ..clipRect(Offset.zero & size)
-      ..drawRRect(shape, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_EdgePainter oldDelegate) =>
-      oldDelegate.color != color ||
-      oldDelegate.outlineAtEnd != outlineAtEnd ||
-      oldDelegate.ends != ends;
 }
 
 /// Chain sugar for merging a [CoreMockupFoldableStyle] patch into
