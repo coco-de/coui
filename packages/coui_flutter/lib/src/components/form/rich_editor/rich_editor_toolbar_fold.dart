@@ -17,8 +17,8 @@ import 'package:flutter/scheduler.dart';
 /// how many folded ([onFoldStepsChanged]) after the frame, so its "more" menu
 /// can list them and its focus can skip them.
 ///
-/// The toolbar in the box wraps between its groups instead and does not use
-/// this. Not exported.
+/// The toolbar in the box scrolls sideways instead and does not use this.
+/// Not exported.
 class RichEditorToolbarFoldRow extends MultiChildRenderObjectWidget {
   /// Creates a [RichEditorToolbarFoldRow].
   const RichEditorToolbarFoldRow({

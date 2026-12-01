@@ -64,6 +64,10 @@ class CoreRichEditorStyle implements CoreStyle<CoreRichEditorStyle> {
     this.toolbarPadding,
     this.toolbarDividerStyle,
     this.toolbarGroupDividerHeight,
+    @Deprecated(
+      'The toolbar is one row that scrolls sideways and has no rows to space '
+      '(since 0.194) — this changes nothing. Remove it.',
+    )
     this.toolbarRowSpacing,
     this.blockTypeButtonStyle,
     this.blockTypeMenuStyle,
@@ -175,8 +179,11 @@ class CoreRichEditorStyle implements CoreStyle<CoreRichEditorStyle> {
   /// Default length of the line between two toolbar groups — 20.
   static const double defaultToolbarGroupDividerHeight = CoreSize.size20;
 
-  /// Default space between the rows of a toolbar that wraps (its buttons,
-  /// then its trailing widget) — 4.
+  /// Former default space between the rows of a toolbar that wrapped — 4.
+  @Deprecated(
+    'The toolbar is one row that scrolls sideways and has no rows to space '
+    '(since 0.194) — nothing draws it.',
+  )
   static const double defaultToolbarRowSpacing = CoreSpace.space4;
 
   /// Default block-type button — a plain `Button` at its `sm` row, with the
@@ -359,7 +366,8 @@ class CoreRichEditorStyle implements CoreStyle<CoreRichEditorStyle> {
   /// Space between the buttons of one group.
   final double? toolbarItemSpacing;
 
-  /// Gap between toolbar groups.
+  /// Gap between toolbar groups, and the gap kept between the buttons and
+  /// the control at the end of the toolbar.
   final CoreGapStyle? toolbarGroupGapStyle;
 
   /// Gap between the box and the rows above it — the upload rows.
@@ -384,7 +392,11 @@ class CoreRichEditorStyle implements CoreStyle<CoreRichEditorStyle> {
   /// groups sit a gap apart.
   final double? toolbarGroupDividerHeight;
 
-  /// Space between the rows of a toolbar that wraps.
+  /// No longer drawn: the toolbar is one row that scrolls sideways.
+  @Deprecated(
+    'The toolbar is one row that scrolls sideways and has no rows to space '
+    '(since 0.194) — this changes nothing. Remove it.',
+  )
   final double? toolbarRowSpacing;
 
   /// The block-type button (`CoreRichEditorFormat.blockType`), forwarded to

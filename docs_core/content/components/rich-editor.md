@@ -43,7 +43,7 @@ RichEditor(
 </AnatomyItem>
 <AnatomyItem select="[role='toolbar']" side="right" name="toolbar">
 
-상자 안쪽 위의 툴바 띠. 아래의 가는 선이 편집 영역과 나누고, 버튼 그룹 사이에는 간격과 세로 선이 들어갑니다.
+상자 안쪽 위의 툴바 띠. 아래의 가는 선이 편집 영역과 나누고, 버튼 그룹 사이에는 간격과 세로 선이 들어갑니다. 툴바는 늘 한 줄이고 줄을 바꾸지 않습니다. 상자가 좁아 버튼이 다 들어가지 않으면 가로로 스크롤합니다.
 
 </AnatomyItem>
 <AnatomyItem select="[aria-haspopup]" side="left" name="block-type">
@@ -133,7 +133,7 @@ RichEditor(
 
 ### 툴바 오른쪽 끝에 앱의 컨트롤 두기
 
-`toolbarTrailing` 에 넘긴 위젯(Web 은 컴포넌트)은 툴바의 오른쪽 끝에 놓입니다. 버튼 옆에 자리가 있으면 같은 줄에, 없으면 버튼 아래 줄의 왼쪽에 놓이고, 두 줄 사이는 `toolbarRowSpacing`(기본 4)입니다. `showToolbar: false` 면 함께 사라집니다.
+`toolbarTrailing` 에 넘긴 위젯(Web 은 컴포넌트)은 툴바의 오른쪽 끝에 놓입니다. 상자가 좁아도 아래 줄로 내려가지 않고 끝에 그대로 보이며, 그 앞의 버튼만 가로로 스크롤합니다. 앞의 간격까지 합쳐 툴바 폭의 절반까지만 차지합니다. `showToolbar: false` 면 함께 사라집니다.
 
 <Preview demo="rich-editor/trailing" />
 
@@ -212,12 +212,12 @@ Column(
 | `editorKey` | 화면에 있는 편집기의 `GlobalKey<RichEditorState>`. 누른 뒤 포커스를 편집기로 돌리고, 링크 버튼이 편집기의 링크 창을 열고, 편집기가 이미지를 받을 수 있을 때 이미지 버튼이 나타납니다. 편집기가 툴바보다 늦게 그려져도 다음 프레임에 이어집니다. |
 | `toolbar` · `enabled` | 버튼 구성(`RichEditor.toolbar` 와 같은 모양)과 전체 끄기. 컨트롤러가 `readOnly` 여도 꺼집니다. |
 | `onFormat` | 누를 때마다 가장 먼저 불립니다. `true` 를 돌려주면 툴바의 기본 동작을 건너뜁니다. 편집기가 아닌 보기 화면에서 버튼을 누르면 편집으로 바꾸고 싶을 때 씁니다. |
-| `trailing` | 툴바 오른쪽 끝에 놓을 위젯. 자리가 없으면 버튼 아래 줄 왼쪽으로 내려갑니다. |
-| `richEditorStyle` | 툴바의 스타일(버튼 · 켜진 버튼 · 아이콘 · 버튼 간격 · 그룹 사이 간격 · 줄 간격 · 블록 형식 버튼과 메뉴 · 툴팁 · 키캡). |
+| `trailing` | 툴바 오른쪽 끝에 놓을 위젯. 좁아도 끝에 그대로 보이고(툴바 폭의 절반까지), 그 앞의 버튼만 가로로 스크롤합니다. |
+| `richEditorStyle` | 툴바의 스타일(버튼 · 켜진 버튼 · 아이콘 · 버튼 간격 · 그룹 사이 간격 · 블록 형식 버튼과 메뉴 · 툴팁 · 키캡). |
 
 - 링크 버튼은 `editorKey` 도 `onFormat` 도 없으면 꺼져 있습니다. 링크 창은 편집기의 것입니다.
 - 툴바 하나가 편집기 둘을 맡을 수 있습니다. 마지막으로 포커스를 받은 편집기의 컨트롤러와 키를 넘기면 됩니다.
-- 좁으면 그룹 단위로 줄을 바꿉니다.
+- 좁아도 줄을 바꾸지 않고 가로로 스크롤합니다.
 
 ## 단축키와 자동 서식
 
@@ -390,7 +390,7 @@ RichEditor 는 다른 컴포넌트를 조립해 그리고, 각 부품의 모습�
 - **툴바 띠** — `toolbarBackgroundColor` · `toolbarPadding`. 안쪽 여백의 기본값은 위아래 4, 글이 시작하는 쪽 12, 반대쪽 8 이라 오른쪽에서 왼쪽으로 쓰는 로케일에서는 12 가 오른쪽에 옵니다.
 - **선** — `toolbarDividerStyle`, 그룹 사이 세로 선의 길이 `toolbarGroupDividerHeight`(20, 0 이면 선 없음).
 - **버튼** — `toolbarButtonStyle`(32 정사각), 켜진 버튼은 그 위에 `activeToolbarButtonStyle` 을 합칩니다. 아이콘은 `toolbarIconStyle`(16).
-- **간격** — `toolbarItemSpacing`(2, 업로드 줄 사이에도) · `toolbarGroupGapStyle`(8) · `toolbarRowSpacing`(4), 상자와 위의 업로드 줄 사이 `toolbarGapStyle`.
+- **간격** — `toolbarItemSpacing`(2, 업로드 줄 사이에도) · `toolbarGroupGapStyle`(8, 버튼이 잘리는 곳과 `toolbarTrailing` 사이의 간격이기도 함), 상자와 위의 업로드 줄 사이 `toolbarGapStyle`. `toolbarRowSpacing` 은 툴바가 줄을 바꾸지 않게 되면서 쓰이지 않아 곧 없어집니다.
 - **블록 형식** — `blockTypeButtonStyle`(글자와 화살표 사이 4) · `blockTypeMenuStyle`(선택 영역 툴바의 "더보기" 메뉴에도).
 - **툴팁** — `tooltipStyle` · `kbdStyle`.
 - **선택 영역 툴바** — 판은 `selectionToolbarPanelStyle`(`Popup`; 바탕 `surfaceBright` · 테두리 `outlineVariant` 1 · 그림자 `CoreShadow.lg` 는 `Popup` 의 기본값이고, 모서리 10 과 안쪽 여백(위 · 아래 · 끝 4, 글이 시작하는 쪽 12)만 다릅니다), 거리는 `selectionToolbarOffset`(8). 판 안의 버튼은 상자 툴바의 스타일을 그대로 읽어 두 툴바가 같은 모습입니다.
@@ -419,6 +419,8 @@ RichEditor 는 다른 컴포넌트를 조립해 그리고, 각 부품의 모습�
 | --- | --- |
 | Flutter | 편집 영역은 여러 줄 텍스트 필드이고 읽기 전용 · 활성 여부를 함께 알립니다. 툴바는 이름이 "서식" 인 그룹이고, 서식 버튼은 서식 이름과 켜짐 여부를 냅니다. 블록 형식 버튼은 메뉴가 열렸는지를 알리고, 그 메뉴의 항목은 하나만 고르는 라디오 항목입니다. "더보기" 메뉴의 항목은 체크박스 항목입니다. 문서의 제목은 단계가 있는 머리글이고, 이미지는 대체 텍스트를 이름으로 냅니다. |
 | Jaspr Web | 편집 영역은 `contenteditable` 요소에 `role="textbox"` · `aria-multiline="true"` 를 달고, 필요하면 `aria-disabled` · `aria-readonly` · `aria-placeholder` 를 붙입니다. 툴바는 `role="toolbar"` + `aria-label` + `aria-controls`, 그룹마다 `role="group"` 입니다. 서식 버튼은 `aria-label` · `aria-pressed` · `aria-keyshortcuts` · `aria-controls` 를 갖습니다(이미지 버튼에는 `aria-pressed` · `aria-keyshortcuts` 가 없습니다). 블록 형식 버튼과 "더보기" 버튼은 `aria-label` · `aria-controls` 를 갖습니다. 블록 형식 메뉴의 항목은 `menuitemradio`, "더보기" 메뉴의 항목은 `menuitemcheckbox` 이고 둘 다 `aria-checked` 를 갖습니다. |
+
+좁아서 가려진 버튼도 `Tab` 으로 옮겨 가면 보이는 자리로 스크롤됩니다.
 
 선택 영역 툴바는 상자의 툴바와 구별되는 이름 "선택 영역 서식"(영어 "Selection formatting")을 갖습니다. Flutter 는 그룹의 라벨, Web 은 `role="toolbar"` 의 `aria-label` 입니다. 버튼의 이름 · 눌림 상태 · 단축키는 상자 툴바의 버튼과 같습니다.
 
@@ -612,13 +614,13 @@ controller.markdown = '- 하나\n- 둘';
 | `activeToolbarButtonStyle` | `CoreButtonStyle?` | Merged over [toolbarButtonStyle] while the button's format is on. |
 | `toolbarIconStyle` | `CoreIconStyle?` | Each toolbar button's icon, forwarded to its `Icon`. |
 | `toolbarItemSpacing` | `double?` | Space between the buttons of one group. |
-| `toolbarGroupGapStyle` | `CoreGapStyle?` | Gap between toolbar groups. |
+| `toolbarGroupGapStyle` | `CoreGapStyle?` | Gap between toolbar groups, and the gap kept between the buttons and the control at the end of the toolbar. |
 | `toolbarGapStyle` | `CoreGapStyle?` | Gap between the box and the rows above it — the upload rows. |
 | `toolbarBackgroundColor` | `CoreColor?` | Fill of the toolbar strip at the top of the box. Not painted while the editor is disabled. |
 | `toolbarPadding` | `CoreEdgeInsets?` | Inset of the toolbar's buttons inside its strip. |
 | `toolbarDividerStyle` | `CoreDividerStyle?` | The toolbar's rules, forwarded to their `Divider`s: the horizontal line under the strip and the vertical line between groups. A disabled editor draws the line under the strip in `disabled-outline` unless this states a colour; the lines between groups keep the `Divider`'s own colour — as in the designer's disabled frame (#5951), where only the line under the strip changes. |
 | `toolbarGroupDividerHeight` | `double?` | Length of the vertical line between two groups; 0 draws none, and the groups sit a gap apart. |
-| `toolbarRowSpacing` | `double?` | Space between the rows of a toolbar that wraps. |
+| `toolbarRowSpacing` | `double?` | **Deprecated (since 0.194)** — The toolbar is one row that scrolls sideways and has no rows to space — this changes nothing. Remove it. No longer drawn: the toolbar is one row that scrolls sideways. |
 | `blockTypeButtonStyle` | `CoreButtonStyle?` | The block-type button (`CoreRichEditorFormat.blockType`), forwarded to its plain `Button` — the one toolbar button with a label. |
 | `blockTypeMenuStyle` | `CoreDropdownMenuStyle?` | The menu the block-type button opens, forwarded to its `DropdownMenu`. |
 | `selectionToolbarPanelStyle` | `CorePopupStyle?` | The panel of the toolbar that floats over a selection (`RichEditorSelectionToolbar`), passed to its `Popup`. The buttons inside it use the main toolbar's styles — [toolbarButtonStyle], [toolbarIconStyle], [blockTypeButtonStyle], the group gap and line — so the two toolbars always look the same. |

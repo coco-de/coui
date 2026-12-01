@@ -36,6 +36,8 @@ BREAKING CHANGES는 그 문서를 가리킵니다.
 
 - [의미 체인 getter 업그레이드](../migration/semantic-option-chain.md) —
   `Button.primary`, `Badge.success` 등이 색 지정에서 variant·tone 선택으로 바뀐 변경
+- [RichEditor 툴바 한 줄 배치](../migration/rich-editor-one-line-toolbar.md) —
+  좁은 폭에서 여러 줄이 되던 툴바가 한 줄 가로 스크롤로 바뀐 변경
 
 ## CoUI 패키지 릴리스
 
