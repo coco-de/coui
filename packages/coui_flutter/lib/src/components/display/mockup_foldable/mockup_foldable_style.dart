@@ -62,7 +62,7 @@ class ResolvedMockupFoldable {
     required this.shadeOpacity,
     required this.duration,
     required this.curve,
-    this.horizontalHinge = false,
+    this.quarterTurns = 0,
     this.coverBodyRect,
   });
 
@@ -74,7 +74,10 @@ class ResolvedMockupFoldable {
   final double height;
 
   /// Whether the native top and bottom halves meet on the fold.
-  final bool horizontalHinge;
+  bool get horizontalHinge => quarterTurns.isOdd;
+
+  /// Clockwise turns from the hinged stage into the oriented display.
+  final int quarterTurns;
 
   /// Dimensions in the pose renderer’s vertical-hinge coordinate space.
   double get poseWidth => horizontalHinge ? height : width;
@@ -339,14 +342,13 @@ ResolvedMockupFoldable resolveMockupFoldable(
   // projected chassis use the same scaled corners as the face.
   final innerGeometry = innerViewport == null
       ? null
-      : _profileGeometry(innerViewport, width, height, horizontalHinge);
+      : _profileGeometry(innerViewport, width, height);
   final coverGeometry = coverViewport == null
       ? null
       : _profileGeometry(
           coverViewport,
           coverWidth,
           horizontalHinge ? height / 2 : height,
-          horizontalHinge,
         );
   final innerBorderRadius = innerGeometry?.bodyRadius ?? innerBody.borderRadius;
   final coverBorderRadius = coverGeometry?.bodyRadius ?? coverBody.borderRadius;
@@ -383,7 +385,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
     width: width,
     height: height,
     hingeX: hingeX,
-    horizontalHinge: horizontalHinge,
+    quarterTurns: innerViewport?.foldPoseQuarterTurns ?? 0,
     thickness: thickness,
     perspective: perspective,
     innerDeviceWidth: innerDeviceWidth,
@@ -538,33 +540,19 @@ _profileGeometry(
   MockupViewport viewport,
   double width,
   double height,
-  bool horizontalHinge,
 ) {
   final fit = viewport.fitFrame(width, height);
-  Rect intoPose(CoreMockupDeviceRect box) => horizontalHinge
-      ? Rect.fromLTWH(
-          box.top,
-          width - box.left - box.width,
-          box.height,
-          box.width,
-        )
-      : Rect.fromLTWH(box.left, box.top, box.width, box.height);
-  final corners = viewport.corners;
-  // The native face is rotated counterclockwise inside the vertical-hinge
-  // projection. Its dimming and chassis masks follow the same quarter turn.
-  final poseCorners = horizontalHinge
-      ? (
-          topLeft: corners.topRight,
-          topRight: corners.bottomRight,
-          bottomRight: corners.bottomLeft,
-          bottomLeft: corners.topLeft,
-        )
-      : corners;
+  Rect intoPose(CoreMockupDeviceRect box) {
+    final r = viewport.rectInFoldPose(box, width, height);
+    return Rect.fromLTWH(r.left, r.top, r.width, r.height);
+  }
+
+  final poseCorners = viewport.cornersInFoldPose;
   return (
     body: intoPose(fit.body),
     screen: intoPose(fit.screen),
     bodyRadius:
-        profileRadius(poseCorners, outset: MockupViewport.rail) * fit.scale,
+        profileRadius(poseCorners, outset: viewport.frameRail) * fit.scale,
     screenRadius: profileRadius(poseCorners) * fit.scale,
   );
 }

@@ -195,7 +195,7 @@ typedef _FaceInputs = ({
   MockupProfileSelection? profile,
   MockupCapture? capture,
   double? profiledHeight,
-  bool horizontal,
+  int quarterTurns,
   CoreColor screenOffColor,
   MockupContentFit contentFit,
   bool showSafeArea,
@@ -360,8 +360,10 @@ class _MockupFoldableState extends State<MockupFoldable> {
         final face = profileFace(
           viewport: viewport,
           child: content,
-          width: inputs.horizontal ? inputs.profiledHeight! : width,
-          availableHeight: inputs.horizontal ? width : inputs.profiledHeight,
+          width: inputs.quarterTurns.isOdd ? inputs.profiledHeight! : width,
+          availableHeight: inputs.quarterTurns.isOdd
+              ? width
+              : inputs.profiledHeight,
           active: active,
           standbyColor: active ? null : inputs.screenOffColor,
           chrome: chrome,
@@ -376,7 +378,13 @@ class _MockupFoldableState extends State<MockupFoldable> {
           showGestureBar: inputs.showGestureBar,
           screenBrightness: inputs.screenBrightness,
         );
-        if (!inputs.horizontal) return face;
+        if (inputs.quarterTurns == 0) return face;
+        final nativeWidth = inputs.quarterTurns.isOdd
+            ? inputs.profiledHeight!
+            : width;
+        final nativeHeight = inputs.quarterTurns.isOdd
+            ? width
+            : inputs.profiledHeight!;
         return div(
           styles: Styles(
             raw: {
@@ -392,12 +400,14 @@ class _MockupFoldableState extends State<MockupFoldable> {
                   'position': 'absolute',
                   'top': '0',
                   'left': '0',
-                  'width': pinnedLengthCss(inputs.profiledHeight!),
-                  'height': pinnedLengthCss(width),
+                  'width': pinnedLengthCss(nativeWidth),
+                  'height': pinnedLengthCss(nativeHeight),
                   'transform-origin': '0 0',
-                  'transform':
-                      'translateY(${pinnedLengthCss(inputs.profiledHeight!)}) '
-                      'rotate(-90deg)',
+                  'transform': _quarterTurn(
+                    4 - inputs.quarterTurns,
+                    nativeWidth,
+                    nativeHeight,
+                  ),
                 },
               ),
               [face],
@@ -495,7 +505,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
         profile: component.profile,
         capture: runtime.viewport?.capture,
         profiledHeight: runtime.profiledHeight,
-        horizontal: runtime.horizontal,
+        quarterTurns: runtime.quarterTurns,
         screenOffColor: runtime.screenOffColor,
         contentFit: component.contentFit,
         showSafeArea: component.showSafeArea,
@@ -597,7 +607,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
       ),
     ];
     return div(
-      runtime.horizontal
+      runtime.quarterTurns != 0
           ? [
               div(
                 styles: Styles(
@@ -608,9 +618,11 @@ class _MockupFoldableState extends State<MockupFoldable> {
                     'width': pinnedLengthCss(shell.width),
                     'height': pinnedLengthCss(shell.height),
                     'transform-origin': '0 0',
-                    'transform':
-                        'translateX(${pinnedLengthCss(shell.height)}) '
-                        'rotate(90deg)',
+                    'transform': _quarterTurn(
+                      runtime.quarterTurns,
+                      shell.width,
+                      shell.height,
+                    ),
                   },
                 ),
                 parts,
@@ -627,6 +639,18 @@ class _MockupFoldableState extends State<MockupFoldable> {
     );
   }
 
+  static String _quarterTurn(
+    int turns,
+    double width,
+    double height,
+  ) => switch (turns) {
+    1 => 'translateX(${pinnedLengthCss(height)}) rotate(90deg)',
+    2 =>
+      'translate(${pinnedLengthCss(width)}, ${pinnedLengthCss(height)}) '
+          'rotate(180deg)',
+    _ => 'translateY(${pinnedLengthCss(width)}) rotate(-90deg)',
+  };
+
   /// Projected walls and their backing share the transformed face's stage.
   /// The backing closes antialiased joins between adjacent wall segments.
   static Component _shell(
@@ -639,6 +663,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
       List<MockupShellPoint> points,
       String color, {
       double? opacity,
+      String? hardware,
     }) => Component.element(
       tag: 'polygon',
       attributes: {
@@ -649,6 +674,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
             )
             .join(' '),
         'fill': color,
+        'data-mockup-hardware': ?hardware,
         if (opacity != null) 'fill-opacity': opacity.toStringAsFixed(4),
       },
     );
@@ -675,12 +701,30 @@ class _MockupFoldableState extends State<MockupFoldable> {
       ),
       children: [
         if (slab != null) ...[
+          if (slab.spine.isNotEmpty)
+            polygon(
+              slab.spine,
+              'color-mix(in srgb, $fill 72%, #17181b)',
+              hardware: 'hinge',
+            ),
+          if (slab.rearCamera.isNotEmpty)
+            polygon(
+              slab.rearCamera,
+              'color-mix(in srgb, $fill 35%, #0e1014)',
+              hardware: 'rear-camera',
+            ),
+          for (final button in slab.buttons)
+            polygon(
+              button,
+              'color-mix(in srgb, $fill 67.5%, #0e1014)',
+              hardware: 'side-button',
+            ),
           polygon(slab.outline, fill),
           for (final wall in slab.walls)
             polygon(
               wall.points,
               wall.light > 0 ? 'white' : 'black',
-              opacity: wall.light.abs() * .30,
+              opacity: wall.light.abs() * .50,
             ),
         ],
       ],

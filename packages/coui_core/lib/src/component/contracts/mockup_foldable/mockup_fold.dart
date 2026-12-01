@@ -203,6 +203,7 @@ class CoreMockupFoldPose {
     required double perspective,
     bool fadeScreens = true,
     bool clamshell = false,
+    bool book = false,
     double coverUntil = CoreMockupFold.coverUntil,
   }) {
     final clamped = CoreMockupFold.clampAngle(angle);
@@ -222,6 +223,18 @@ class CoreMockupFoldPose {
       final orbit = CoreMockupFold._smoothStep(
         .75 * handoff,
         1.5 * handoff,
+        clamped,
+      );
+      // Track the outward lid normal near closure. Its near edge now hides
+      // the idle lower display in perspective, as a physical lid does.
+      final lidView = clamped * math.pi / 180;
+      yaw = lidView * (1 - orbit) - turn / 2 * orbit;
+    } else if (book) {
+      // In an inspection view both book leaves present equal perspective
+      // until the camera orbits onto the outer glass near closure.
+      final orbit = CoreMockupFold._smoothStep(
+        0,
+        2 * math.max<double>(1, coverUntil),
         clamped,
       );
       yaw = -turn / 2 * orbit;
