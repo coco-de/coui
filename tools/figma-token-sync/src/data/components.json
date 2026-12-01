@@ -43005,7 +43005,7 @@
         "slots": []
       },
       "docs": {
-        "description": "브라우저 창, 폰 · 태블릿, 코드 블록 모양의 틀 안에 화면과 코드를 담아 보여 주는 목업 컴포넌트 모음입니다.",
+        "description": "앱 화면을 기기·폴더블·데스크톱 창·브라우저 프레임에 넣어 표시합니다. 기기 프로필을 선택하면 안전 영역과 가려지는 곳을 확인할 수 있습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/mockup",
         "order": 79,

@@ -526,6 +526,7 @@ landmark · region · group · `aria-label` 중 어느 것도 두 플랫폼에�
 | `surfaceStyle` | `CoreSurfaceStyleId?` | Material override for this surface; null inherits the surrounding material. |
 | `backgroundColor` | `CoreColor?` | Background fill colour override. |
 | `backgroundGradient` | `CoreGradient?` | Background gradient fill override — painted instead of [backgroundColor] when set. The border and the shadow are unaffected; [surfaceOpacity] scales every stop's alpha. |
+| `clearBackgroundGradient` | `bool` | Whether this style explicitly removes a gradient from a lower layer. A higher-priority gradient can still replace this fill. |
 | `borderColor` | `CoreColor?` | Border colour override. |
 | `borderRadius` | `CoreBorderRadius?` | Border radius override. |
 | `borderWidth` | `double?` | Border width override (logical px, pre-scaling). |

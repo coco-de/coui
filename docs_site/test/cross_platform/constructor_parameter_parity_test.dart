@@ -218,18 +218,15 @@ String? _paramName(String rawSegment) {
   return trailingIdentifier?.group(1);
 }
 
-/// Extracts every parameter name from the first unnamed, brace-delimited
-/// (`{ ... }`, i.e. all-named-params) constructor of [className] in
+/// Extracts every parameter name from the first matching brace-delimited
+/// (`{ ... }`, i.e. all-named-params) constructor named [constructor] in
 /// [source]. Returns null if no such constructor is found (e.g. a purely
 /// positional constructor — none observed in this codebase's unified
 /// components, but handled defensively).
-List<String>? _constructorParamNames(String source, String className) {
-  // `(?:const\s+)?ClassName(` immediately followed by whitespace* then `{`
-  // is a constructor DECLARATION (Dart's named-parameter-block syntax);
-  // a call site (`return ClassName(x: y)`) never has `{` right after `(`,
-  // and a named constructor (`ClassName.icon(`) never matches `ClassName(`
-  // directly (the `.` breaks the match) — both are naturally excluded.
-  final ctorRegex = RegExp('(?:const\\s+)?${RegExp.escape(className)}\\s*\\(');
+List<String>? _constructorParamNames(String source, String constructor) {
+  // A declaration starts its named parameters with `{` immediately after
+  // `(` and optional whitespace. A call site has a named argument instead.
+  final ctorRegex = RegExp('(?:const\\s+)?${RegExp.escape(constructor)}\\s*\\(');
 
   for (final match in ctorRegex.allMatches(source)) {
     var i = match.end;
@@ -514,6 +511,30 @@ const Map<String, ({Set<String> webOnly, Set<String> flutterOnly})> _knownMismat
   ),
 };
 
+// Mockup offers four mode-specific factories with distinct parameters.
+// Compare each mode separately so a parameter moved to a sibling factory is
+// reported as a regression.
+void _recordConstructors(
+  String platform,
+  String component,
+  String className,
+  String source,
+  Map<String, Set<String>> parameters,
+  Map<String, String> parseErrors,
+) {
+  final modes = component == 'display/mockup' ? ['browser', 'desktop', 'device', 'foldable'] : [''];
+  for (final mode in modes) {
+    final constructor = mode.isEmpty ? className : '$className.$mode';
+    final key = mode.isEmpty ? component : '$component.$mode';
+    final names = _constructorParamNames(source, constructor);
+    if (names == null) {
+      parseErrors['$platform/$key'] = 'no brace-delimited constructor found for $constructor';
+    } else {
+      parameters[key] = {...names}..removeAll(_identityParams);
+    }
+  }
+}
+
 void main() {
   late Map<String, Set<String>> flutterParams;
   late Map<String, Set<String>> webParams;
@@ -533,18 +554,14 @@ void main() {
         parseErrors['flutter/${entry.key}'] = 'no public class found';
         continue;
       }
-      final names = _constructorParamNames(source, className);
-      if (names == null) {
-        parseErrors['flutter/${entry.key}'] = 'no brace-delimited constructor found for $className';
-        continue;
-      }
+
       // Only `_identityParams` is stripped here — the framework-infra /
       // web-structural exemption sets are applied later, at diff time, so
       // a name present on BOTH sides (e.g. Web's `focusNode: CoreFocusNode?`
       // matching Flutter's `focusNode: FocusNode?`) still cancels out via
       // set difference instead of being one-sidedly hidden and creating a
       // phantom mismatch on the other side.
-      flutterParams[entry.key] = {...names}..removeAll(_identityParams);
+      _recordConstructors('flutter', entry.key, className, source, flutterParams, parseErrors);
     }
 
     for (final entry in webFiles.entries) {
@@ -554,12 +571,7 @@ void main() {
         parseErrors['web/${entry.key}'] = 'no public class found';
         continue;
       }
-      final names = _constructorParamNames(source, className);
-      if (names == null) {
-        parseErrors['web/${entry.key}'] = 'no brace-delimited constructor found for $className';
-        continue;
-      }
-      webParams[entry.key] = {...names}..removeAll(_identityParams);
+      _recordConstructors('web', entry.key, className, source, webParams, parseErrors);
     }
   });
 

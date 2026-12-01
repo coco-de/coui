@@ -10,6 +10,19 @@ void main() {
       }
     });
 
+    test('global translations follow the selected locale', () async {
+      final initialLocale = LocaleSettings.currentLocale;
+      addTearDown(() async {
+        await LocaleSettings.setLocale(initialLocale);
+      });
+
+      await LocaleSettings.setLocale(AppLocale.en);
+      expect(t.widgetbook.common.increment_progress, 'Increment Progress');
+
+      await LocaleSettings.setLocale(AppLocale.ko);
+      expect(t.widgetbook.common.increment_progress, '진행률 증가');
+    });
+
     group('en', () {
       test(
         'should compile english translations',

@@ -59,6 +59,7 @@ Future<bool> _pressRendersDuring(
     CoUIApp(
       theme: ThemeData.fromCore(CoreThemePresets.light),
       surfaceStyle: CoreSurfaceStyleId.neoBrutalism,
+      localizationsDelegates: const [m.DefaultMaterialLocalizations.delegate],
       home: content,
     ),
   );
@@ -152,6 +153,9 @@ void main() {
         CoUIApp(
           theme: ThemeData.fromCore(CoreThemePresets.light),
           surfaceStyle: CoreSurfaceStyleId.neoBrutalism,
+          localizationsDelegates: const [
+            m.DefaultMaterialLocalizations.delegate,
+          ],
           home: m.SelectionArea(
             child: Center(
               child: Chip(label: 'c', onTap: () {}),
