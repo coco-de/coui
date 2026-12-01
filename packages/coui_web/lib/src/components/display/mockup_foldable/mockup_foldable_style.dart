@@ -1068,11 +1068,11 @@ ResolvedMockupFoldable resolveMockupFoldable(
     coverUntil: profile?.model.coverUntil ?? CoreMockupFold.coverUntil,
   );
   String cssPoint(MockupShellPoint point) =>
-      "${span(point.x)} ${span(point.y)}";
+      '${span(point.x)} ${span(point.y)}';
   return ResolvedMockupFoldable(
     backingClip: clip.isEmpty
         ? null
-        : 'polygon(${clip.map(cssPoint).join(", ")})',
+        : 'polygon(${clip.map(cssPoint).join(', ')})',
     shell: (
       width: layout.width,
       height: layout.height,
