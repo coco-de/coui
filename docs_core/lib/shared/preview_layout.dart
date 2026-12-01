@@ -401,6 +401,7 @@ const kDocsFillWidthPreviews = <String>{
   'empty-state/failure',
   'empty-state/success',
   // These Flutter roots centre a capped body in the full stage width.
+  'mockup/phone',
   'mockup/tablet',
   'mockup/landscape',
   'mockup-device/default',

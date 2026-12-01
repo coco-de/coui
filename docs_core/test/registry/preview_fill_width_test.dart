@@ -39,7 +39,10 @@ void main() {
       for (final tag in RegExp('<Preview\\b[^>]*>').allMatches(md))
         if (RegExp('demo="$component/([^"]+)"').firstMatch(tag.group(0)!)?.group(1) case final variant?) variant,
     ];
-    return [...live, ...examples, ...demos];
+    // The original phone preview still has a parity recipe and uses the
+    // shared registry stage. The docs page now opens the playground instead.
+    final parityVariants = component == 'mockup' ? const ['phone'] : const <String>[];
+    return [...live, ...examples, ...demos, ...parityVariants];
   }
 
   group('every key names a component and a variant that exist', () {
