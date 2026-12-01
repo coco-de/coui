@@ -2,6 +2,7 @@ import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/components/control/button/button.dart';
 import 'package:coui_web/src/components/display/divider/divider.dart';
 import 'package:coui_web/src/components/display/kbd/kbd.dart';
+import 'package:coui_web/src/components/form/rich_editor/rich_editor_dom.dart';
 import 'package:coui_web/src/components/form/rich_editor/rich_editor_style.dart';
 import 'package:coui_web/src/components/icon/icon.dart';
 import 'package:coui_web/src/components/layout/gap/gap.dart';
@@ -24,7 +25,7 @@ import 'package:jaspr/jaspr.dart' hide Text;
 /// drift. Not exported.
 ///
 /// ```text
-/// root (<div>)                              // wraps between sections
+/// root (<div>)                              // one row, scrolls sideways
 ///   └─ section (<div>) × groups
 ///        ├─ Gap · line (<div> Divider) · Gap   // every section but the first
 ///        └─ group (<div role="group">)
@@ -110,7 +111,7 @@ class RichEditorToolbarBar extends StatelessComponent {
 
   /// How many units of `CoreRichEditorFormat.selectionToolbarFoldOrder` are
   /// folded into the "more" menu — on the toolbar over a selection, which
-  /// never wraps. Null draws the wrapping toolbar of the box.
+  /// folds rather than scrolls. Null draws the scrolling toolbar of the box.
   final int? foldSteps;
 
   /// Opens and closes the "more" menu of a toolbar that folds.
@@ -270,8 +271,8 @@ class RichEditorToolbarBar extends StatelessComponent {
   }
 
   /// One group of buttons with the gap and the line that lead it (none for
-  /// the first group). They are one section so that a narrow toolbar, which
-  /// wraps between sections, never leaves a gap or a line on a row of its own.
+  /// the first group). They are one section, which keeps its width in a
+  /// narrow toolbar: the row scrolls rather than squeezing a group.
   Component _buildSection(
     CouiLocalizations l10n,
     List<CoreRichEditorFormat> group, {
@@ -518,6 +519,8 @@ class RichEditorToolbarBar extends StatelessComponent {
       classes: resolved.toolbarButtons.className,
       styles: resolved.toolbarButtons.inlineStyles,
       attributes: attributes,
+      // A button the keyboard moves to is scrolled wholly into view.
+      events: const {'focusin': richEditorRevealFocused},
     );
   }
 }

@@ -28,7 +28,7 @@ import 'package:jaspr/jaspr.dart' show BuildContext;
 ///   ├─ FocusOutline (focusOutlineStyle)     // rings the box whole — the toolbar and the surface together
 ///   │    └─ box (<div>)                     // the TextArea's border, corners, fill and focus tint
 ///   │         ├─ toolbar (<div role="toolbar">)       // rich_editor renders only when showToolbar — the strip
-///   │         │    ├─ toolbarButtons (<div>)          // wraps between sections, never inside one
+///   │         │    ├─ toolbarButtons (<div>)          // one row; scrolls sideways when narrow, never wraps
 ///   │         │    │    └─ toolbarSection (<div>)     // one per toolbar group
 ///   │         │    │         ├─ Gap (toolbarGroupGapStyle)       // a section after the first leads with
 ///   │         │    │         ├─ toolbarGroupDivider (<div>)      // gap · line · gap — the line only when
@@ -105,15 +105,17 @@ class ResolvedRichEditor implements WebResolvedChrome {
   /// tint, one for both, clipping what is inside to its rounded corners.
   final WebElementChrome box;
 
-  /// Paint-ready chrome for the toolbar's strip `<div>` — the row at the top
-  /// of the box that holds the buttons and, at its far end, the trailing
-  /// slot. It wraps the trailing slot below the buttons when there is no
-  /// room beside them, and is painted in the `surface-container` step (not
-  /// while the editor is disabled).
+  /// Paint-ready chrome for the toolbar's strip `<div>` — the one row at the
+  /// top of the box that holds the buttons and, at its far end, the trailing
+  /// slot, apart by a group gap past the ring room of [toolbarButtons]. It
+  /// never wraps, and is painted in the `surface-container` step (not while
+  /// the editor is disabled).
   final WebElementChrome toolbar;
 
   /// Paint-ready chrome for the `<div>` of toolbar sections inside the strip
-  /// — a wrapping row, so a narrow toolbar breaks between sections.
+  /// — one row that never wraps and scrolls sideways when the room is too
+  /// narrow for it, with no scrollbar drawn. It reaches past its box by the
+  /// reach of a button's focus ring, so the ring is drawn whole.
   final WebElementChrome toolbarButtons;
 
   /// Paint-ready chrome for the one row of a toolbar that never wraps — the
@@ -122,8 +124,8 @@ class ResolvedRichEditor implements WebResolvedChrome {
   final WebElementChrome toolbarRow;
 
   /// Paint-ready chrome for one section of the toolbar `<div>` — a group of
-  /// buttons with the gap and line that lead it, kept together so a wrap
-  /// never parts them.
+  /// buttons with the gap and line that lead it. It keeps its width in a
+  /// narrow toolbar, which scrolls rather than squeezing a group.
   final WebElementChrome toolbarSection;
 
   /// Paint-ready chrome for one group of toolbar buttons — a row spaced by
@@ -152,7 +154,9 @@ class ResolvedRichEditor implements WebResolvedChrome {
   final WebElementChrome? toolbarGroupDivider;
 
   /// Paint-ready chrome for the `<div>` around the trailing slot, centred on
-  /// the buttons' row.
+  /// the buttons' row. It stays in view at the row's end, taking
+  /// `CoreRichEditorContract.toolbarTrailingMaxShare` of it at most, with
+  /// the space before it.
   final WebElementChrome toolbarTrailing;
 
   /// Paint-ready chrome for the tooltip's content row — the label and the
@@ -336,8 +340,17 @@ ResolvedRichEditor resolveRichEditor(
       CoreRichEditorStyle.defaultToolbarItemSpacing;
   final toolbarPadding =
       merged.toolbarPadding ?? CoreRichEditorStyle.defaultToolbarPadding;
-  final toolbarRowSpacing =
-      merged.toolbarRowSpacing ?? CoreRichEditorStyle.defaultToolbarRowSpacing;
+  // The same size the `Gap` between two groups draws; the merge above keeps
+  // one, the editor's default stating it.
+  final toolbarGroupGap = spaceCss(toolbarGroupGapStyle.size!);
+  // The reach of a button's focus ring past its edges, from the two variables
+  // the ring itself is drawn with (`CoreFocusRing`'s, set by the theme).
+  const focusRingReach =
+      'calc(var(--coui-ring-offset) + var(--coui-ring-width))';
+  // What stands between the buttons and the trailing slot: the buttons are
+  // cut off the ring's reach past their row, so that reach and a group gap
+  // keep a button cut off a whole gap clear of the slot.
+  final toolbarTrailingSpace = 'calc($toolbarGroupGap + $focusRingReach)';
   final toolbarGroupDividerHeight =
       merged.toolbarGroupDividerHeight ??
       CoreRichEditorStyle.defaultToolbarGroupDividerHeight;
@@ -427,12 +440,10 @@ ResolvedRichEditor resolveRichEditor(
     },
   );
 
-  /// The strip: a wrapping row whose far end holds the trailing slot. Its
-  /// own children are the buttons and the trailing slot, so a lone child on
-  /// a line — the trailing slot, once it wraps — sits at the start.
+  /// The strip: one row — the buttons, and at its far end the trailing slot.
   String buildToolbarClassName() => [
     WebLayout.flexBetween,
-    WebLayout.flexWrap,
+    WebLayout.flexNowrap,
     WebLayout.shrinkZero,
     // Not painted while disabled: the box's own disabled fill shows through.
     if (enabled) toolbarBackground.className,
@@ -442,16 +453,40 @@ ResolvedRichEditor resolveRichEditor(
     raw: {
       // Directional by default: the wider start side follows `dir`.
       ...toolbarPadding.toLogicalDeclarations('padding'),
-      'row-gap': spaceCss(toolbarRowSpacing),
+      'column-gap': toolbarTrailingSpace,
       if (enabled) ...?toolbarBackground.inline,
     },
   );
 
+  /// The buttons' row: one line that scrolls sideways when it does not fit.
+  /// `min-width: 0` lets it shrink below its content, which is what makes it
+  /// the part that scrolls.
   String buildToolbarButtonsClassName() => [
     WebLayout.flex,
-    WebLayout.flexWrap,
+    WebLayout.flexNowrap,
     WebLayout.itemsCenter,
+    WebLayout.minWZero,
+    WebLayout.overflowXAuto,
+    WebLayout.overflowYHidden,
   ].join(' ');
+
+  Styles buildToolbarButtonsInlineStyles() => const .new(
+    raw: {
+      // A scroll box cuts off what it holds at its edges, focus rings and
+      // all: the padding makes room for the ring inside it, and the margin
+      // takes the same room back from the layout.
+      'padding': focusRingReach,
+      'margin': 'calc(-1 * $focusRingReach)',
+      // A button scrolled into view stops that far short of the edges.
+      'scroll-padding-inline': focusRingReach,
+      // No bar across the buttons (WebKit before `scrollbar-width` is told
+      // by a scoped rule — see `resolveRichEditorRules`).
+      'scrollbar-width': 'none',
+      // A sideways swipe that reaches either end stays here, rather than
+      // going on to the browser's back gesture.
+      'overscroll-behavior-x': 'contain',
+    },
+  );
 
   String buildToolbarRowClassName() => [
     WebLayout.flex,
@@ -459,7 +494,9 @@ ResolvedRichEditor resolveRichEditor(
     WebLayout.itemsCenter,
   ].join(' ');
 
-  String buildToolbarSectionClassName() => WebLayout.flexItemsCenter;
+  // Never squeezed: the row scrolls instead, so no label breaks in two.
+  String buildToolbarSectionClassName() =>
+      '${WebLayout.flexItemsCenter} ${WebLayout.shrinkZero}';
 
   String buildToolbarGroupClassName() =>
       '${WebLayout.flex} ${WebLayout.itemsCenter}';
@@ -483,7 +520,18 @@ ResolvedRichEditor resolveRichEditor(
   Styles buildToolbarGroupDividerInlineStyles() =>
       .new(raw: {'height': '${toolbarGroupDividerHeight / kRemDivisor}rem'});
 
-  String buildToolbarTrailingClassName() => WebLayout.flexItemsCenter;
+  String buildToolbarTrailingClassName() =>
+      '${WebLayout.flexItemsCenter} ${WebLayout.shrinkZero}';
+
+  /// The slot keeps its own width and place; its share of the row, less the
+  /// space that leads it, is the most it takes.
+  Styles buildToolbarTrailingInlineStyles() => .new(
+    raw: {
+      'max-width':
+          'calc(${CoreRichEditorContract.toolbarTrailingMaxShare * 100}% - '
+          '$toolbarTrailingSpace)',
+    },
+  );
 
   String buildTooltipContentClassName() =>
       '${WebLayout.inlineFlex} ${WebLayout.itemsCenter}';
@@ -559,7 +607,10 @@ ResolvedRichEditor resolveRichEditor(
       className: buildToolbarClassName(),
       inlineStyles: buildToolbarInlineStyles(),
     ),
-    toolbarButtons: WebElementChrome(className: buildToolbarButtonsClassName()),
+    toolbarButtons: WebElementChrome(
+      className: buildToolbarButtonsClassName(),
+      inlineStyles: buildToolbarButtonsInlineStyles(),
+    ),
     toolbarRow: WebElementChrome(className: buildToolbarRowClassName()),
     toolbarSection: WebElementChrome(className: buildToolbarSectionClassName()),
     toolbarUnit: WebElementChrome(className: buildToolbarUnitClassName()),
@@ -583,6 +634,7 @@ ResolvedRichEditor resolveRichEditor(
         : null,
     toolbarTrailing: WebElementChrome(
       className: buildToolbarTrailingClassName(),
+      inlineStyles: buildToolbarTrailingInlineStyles(),
     ),
     tooltipContent: WebElementChrome(className: buildTooltipContentClassName()),
     pendingImages: WebElementChrome(
@@ -915,6 +967,10 @@ ResolvedRichEditorRules resolveRichEditorRules(
     '$s[data-empty]::before{content:attr(data-placeholder);',
     'color:$placeholderColor;pointer-events:none;position:absolute;',
     'inset-inline:0;padding-inline:inherit}',
+    // The toolbar's row scrolls sideways with no bar drawn; WebKit that does
+    // not read `scrollbar-width` hides it by this pseudo-element.
+    '[role=toolbar][aria-controls="$scopeId"]>:first-child',
+    '::-webkit-scrollbar{display:none}',
   ];
   return ResolvedRichEditorRules(css: rules.join());
 }

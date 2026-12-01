@@ -5,6 +5,7 @@ import 'package:coui_core/src/component/callback_types.dart';
 import 'package:coui_core/src/component/contracts/rich_editor/rich_editor_format.dart';
 import 'package:coui_core/src/component/contracts/rich_editor/rich_editor_image.dart';
 import 'package:coui_core/src/component/contracts/rich_editor/rich_editor_style.dart';
+import 'package:coui_core/src/effect/focus_ring.dart';
 import 'package:coui_core/src/motion/duration_token.dart';
 
 /// Asks the user for a link target; [current] is the link being edited
@@ -21,7 +22,9 @@ typedef CoreRichEditorLinkRequest = Future<String?> Function(String? current);
 /// the formatted result (bold looks bold, a list is a list). A toolbar at the
 /// top of the box — inside its border, so the focus ring and the error
 /// outline wrap both — applies the [toolbar] formats, each with the shortcut
-/// [CoreRichEditorFormat.shortcut] names, shown in the button's tooltip.
+/// [CoreRichEditorFormat.shortcut] names, shown in the button's tooltip. The
+/// toolbar is one row: it never wraps, and scrolls sideways when the box is
+/// too narrow for its buttons.
 ///
 /// While typing, Markdown is formatted as it is recognised: `**bold**`,
 /// `*italic*`, `~~strike~~`, `` `code` `` and `[text](url)` inline, and a
@@ -55,6 +58,17 @@ abstract interface class CoreRichEditorContract<W, Ctrl, Focus> {
 
   /// Default for showing the toolbar that floats over a selection.
   static const bool defaultShowSelectionToolbar = true;
+
+  /// The most of the toolbar's row [toolbarTrailing] may take, with the
+  /// space that leads it. The buttons keep the rest, and scroll sideways in
+  /// it.
+  static const double toolbarTrailingMaxShare = 0.5;
+
+  /// How far past its own edges the row the toolbar's buttons scroll in
+  /// still draws: the reach of a button's focus ring (its offset and its
+  /// width), so the ring of a button at an edge is drawn whole.
+  static const double toolbarFocusRingRoom =
+      CoreFocusRing.ringOffset + CoreFocusRing.ringWidth;
 
   /// The share of [maxLength] at which the character counter appears.
   static const double counterThreshold = 0.8;
@@ -202,9 +216,10 @@ abstract interface class CoreRichEditorContract<W, Ctrl, Focus> {
   bool get showToolbar;
 
   /// What sits at the right end of the toolbar — an app's own control for
-  /// the editor, such as a "Show changes" checkbox. When the toolbar has no
-  /// room for it beside the buttons it wraps onto a row of its own below
-  /// them, at the start. Null leaves the slot out; it also goes with
+  /// the editor, such as a "Show changes" checkbox. The toolbar is one row,
+  /// so the control stays in view at its end while the buttons scroll
+  /// sideways in the room before it; it takes [toolbarTrailingMaxShare] of
+  /// the row at most. Null leaves the slot out; it also goes with
   /// [showToolbar].
   W? get toolbarTrailing;
 

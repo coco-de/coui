@@ -56,6 +56,10 @@ final String _stripClass = _bgClass(
   CoreRichEditorStyle.defaultToolbarBackgroundColor,
 );
 
+/// How far a button's focus ring reaches past it, in the ring's own variables.
+const String _ringReach =
+    'calc(var(--coui-ring-offset) + var(--coui-ring-width))';
+
 /// The `TextArea` resolved the way the editor resolves its box.
 ResolvedTextArea _wrappingArea(
   BuildContext context, {
@@ -565,26 +569,45 @@ void main() {
       );
     });
 
-    testServer('the sections are the toolbar buttons’ wrapping row', (
+    testServer('the sections are the toolbar buttons’ one scrolling row', (
       tester,
     ) async {
       _pump(tester, const RichEditor());
       final document = (await tester.request('/')).document!;
       final toolbar = document.querySelector('[role=toolbar]')!;
       final buttons = toolbar.children.single;
-      // The row wraps between sections — a group is never split.
+      // The row the scoped WebKit rule names: the strip's first child, the
+      // strip naming the surface it controls.
+      expect(
+        toolbar.attributes['aria-controls'],
+        document.querySelector('[role=textbox]')!.id,
+      );
+      // One row that never wraps: it shrinks to the strip and scrolls.
       expect(
         buttons.classes,
-        containsAll(['flex', 'flex-wrap', 'items-center']),
+        containsAll([
+          'flex',
+          'flex-nowrap',
+          'items-center',
+          'min-w-0',
+          'overflow-x-auto',
+          'overflow-y-hidden',
+        ]),
       );
+      expect(buttons.classes, isNot(contains('flex-wrap')));
       expect(buttons.children, hasLength(4));
+      // A section keeps its width, so the row scrolls rather than squeezing
+      // a group — a block-type label never breaks in two.
       for (final part in buttons.children) {
-        expect(part.classes, containsAll(['flex', 'items-center']));
+        expect(
+          part.classes,
+          containsAll(['flex', 'items-center', 'shrink-0']),
+        );
         expect(part.classes, isNot(contains('flex-wrap')));
       }
     });
 
-    testServer('the strip is a wrapping row, apart-justified, in the '
+    testServer('the strip is one row, apart-justified, in the '
         'surface-container step', (tester) async {
       _pump(tester, const RichEditor());
       final document = (await tester.request('/')).document!;
@@ -593,12 +616,13 @@ void main() {
         toolbar.classes,
         containsAll([
           'flex',
-          'flex-wrap',
+          'flex-nowrap',
           'justify-between',
           'items-center',
           _stripClass,
         ]),
       );
+      expect(toolbar.classes, isNot(contains('flex-wrap')));
     });
 
     testServer('a disabled editor leaves the strip unpainted and draws the '
@@ -642,9 +666,13 @@ void main() {
         expect(buttons.querySelectorAll('button'), hasLength(10));
         expect(buttons.text, isNot(contains('Show changes')));
         expect(trailing.text, 'Show changes');
-        expect(trailing.classes, containsAll(['flex', 'items-center']));
-        // The strip, not the buttons' row, is what wraps it below them.
-        expect(toolbar.classes, contains('flex-wrap'));
+        expect(
+          trailing.classes,
+          containsAll(['flex', 'items-center', 'shrink-0']),
+        );
+        // It ends the strip's one row, outside the row that scrolls, so it
+        // stays in view.
+        expect(toolbar.classes, contains('flex-nowrap'));
         expect(toolbar.classes, contains('justify-between'));
         // The editing surface is not where it goes.
         expect(
@@ -906,7 +934,7 @@ void main() {
     });
 
     group('the toolbar strip', () {
-      testComponents('is a wrapping row in the surface-container step', (
+      testComponents('is one row in the surface-container step', (
         tester,
       ) async {
         final context = _themedContext(tester);
@@ -915,7 +943,7 @@ void main() {
           resolved.toolbar.className.split(' '),
           containsAll([
             WebLayout.flex,
-            WebLayout.flexWrap,
+            WebLayout.flexNowrap,
             WebLayout.justifyBetween,
             WebLayout.itemsCenter,
             WebLayout.shrinkZero,
@@ -929,16 +957,17 @@ void main() {
         expect(inline['padding-block-start'], spaceCss(CoreSpace.space4));
         expect(inline['padding-block-end'], spaceCss(CoreSpace.space4));
         expect(inline, isNot(contains('padding')));
-        // The rows of a toolbar that wraps — its buttons, then the trailing
-        // slot — are a row gap apart.
+        // The buttons and the trailing slot are apart on the one row — a
+        // group gap past the ring room; there are no rows to space.
         expect(
-          inline['row-gap'],
-          spaceCss(CoreRichEditorStyle.defaultToolbarRowSpacing),
+          inline['column-gap'],
+          'calc(${spaceCss(CoreSpace.space8)} + $_ringReach)',
         );
+        expect(inline, isNot(contains('row-gap')));
         expect(inline, isNot(contains('background-color')));
       });
 
-      testComponents('states the fill, the padding and the row gap the style '
+      testComponents('states the fill, the padding and the group gap the style '
           'asks for', (tester) async {
         final context = _themedContext(tester);
         const fill = CoreColor(0xFF112233);
@@ -949,7 +978,7 @@ void main() {
           richEditorStyle: const CoreRichEditorStyle(
             toolbarBackgroundColor: fill,
             toolbarPadding: padding,
-            toolbarRowSpacing: CoreSpace.space12,
+            toolbarGroupGapStyle: CoreGapStyle(size: CoreSpace.space12),
           ),
         );
         final inline = _inline(resolved.toolbar);
@@ -964,7 +993,13 @@ void main() {
           isEmpty,
         );
         expect(inline['padding'], padding.toValue());
-        expect(inline['row-gap'], spaceCss(CoreSpace.space12));
+        final space = 'calc(${spaceCss(CoreSpace.space12)} + $_ringReach)';
+        expect(inline['column-gap'], space);
+        // The slot's share of the row gives up that same space.
+        expect(
+          _inline(resolved.toolbarTrailing)['max-width'],
+          'calc(50.0% - $space)',
+        );
 
         // A token fill keeps to the class, so it follows the theme.
         const higher = CoreColor.token(CoreColors.surfaceContainerHigh);
@@ -980,6 +1015,35 @@ void main() {
           contains(_bgClass(higher)),
         );
         expect(_inline(token.toolbar), isNot(contains('background-color')));
+      });
+
+      testComponents('scrolls its buttons sideways with the focus ring left '
+          'whole', (tester) async {
+        final context = _themedContext(tester);
+        final resolved = resolveRichEditor(context, enabled: true);
+        expect(
+          resolved.toolbarButtons.className.split(' '),
+          containsAll([
+            WebLayout.flex,
+            WebLayout.flexNowrap,
+            WebLayout.minWZero,
+            WebLayout.overflowXAuto,
+            WebLayout.overflowYHidden,
+          ]),
+        );
+        final inline = _inline(resolved.toolbarButtons);
+        // The room the ring reaches into is made inside the scroll box and
+        // taken back outside it, so the buttons stay where they were.
+        expect(inline['padding'], _ringReach);
+        expect(inline['margin'], 'calc(-1 * $_ringReach)');
+        // A button scrolled into view keeps its ring inside the box too.
+        expect(inline['scroll-padding-inline'], _ringReach);
+        expect(inline['scrollbar-width'], 'none');
+        expect(inline['overscroll-behavior-x'], 'contain');
+        expect(
+          _inline(resolved.toolbarTrailing)['max-width'],
+          'calc(50.0% - calc(${spaceCss(CoreSpace.space8)} + $_ringReach))',
+        );
       });
 
       testComponents('is not painted while the editor is disabled', (
@@ -1194,6 +1258,19 @@ void main() {
   group('resolveRichEditorRules', () {
     String sizeOf(CoreTextStyle style) =>
         'font-size:var(--coui-text-${style.token!.name}-size)';
+
+    testComponents('hide the bar of the toolbar’s row for WebKit too', (
+      tester,
+    ) async {
+      final context = _themedContext(tester);
+      expect(
+        resolveRichEditorRules(context, scopeId: 'ed').css,
+        contains(
+          '[role=toolbar][aria-controls="ed"]>:first-child'
+          '::-webkit-scrollbar{display:none}',
+        ),
+      );
+    });
 
     testComponents('each heading level takes its own text role', (
       tester,

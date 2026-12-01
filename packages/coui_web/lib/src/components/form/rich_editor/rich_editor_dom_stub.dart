@@ -136,6 +136,9 @@ RichEditorKey richEditorKeyOf(Object event, {required bool apple}) => (
 /// Cancels the browser's default action for [event].
 void richEditorPreventDefault(Object event) {}
 
+/// Scrolls the control [event] moved the focus to wholly into view.
+void richEditorRevealFocused(Object event) {}
+
 /// Handles Enter where the editor, not the browser, decides: a `---` line
 /// becomes a rule, and Enter on an empty list item or quote line leaves
 /// it. Returns whether

@@ -45,9 +45,10 @@ int _coRichEditorScopeCounter = 0;
 ///
 /// The toolbar is a strip across the top of the box, so the box's border,
 /// its focus ring and its tint wrap the strip and the text as one. A gap and
-/// a line separate its groups of buttons. What the app puts in
-/// [toolbarTrailing] sits at the strip's far end, and wraps onto a row of its
-/// own below the buttons when they leave it no room. The rows that report an
+/// a line separate its groups of buttons. The strip is one row: it never
+/// wraps, and scrolls sideways when the box is too narrow for its buttons.
+/// What the app puts in [toolbarTrailing] stays in view at the strip's far
+/// end, the buttons scrolling in the room before it. The rows that report an
 /// image upload sit above the box and the character counter below it, outside
 /// its border.
 ///
@@ -1036,9 +1037,8 @@ class _RichEditorState extends State<RichEditor> {
 
   // ─── Toolbar ───────────────────────────────────────────────────────
 
-  /// The strip at the top of the box: the buttons, and what the app put at
-  /// its far end. It wraps that onto a row of its own below the buttons when
-  /// they leave it no room.
+  /// The strip at the top of the box: one row of the buttons, which scroll
+  /// sideways when they do not fit, and what the app put at its far end.
   Component _buildToolbar(ResolvedRichEditor resolved, CouiLocalizations l10n) {
     final groups = CoreRichEditorFormat.visibleToolbar(
       component.toolbar,
