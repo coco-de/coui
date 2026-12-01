@@ -463,7 +463,11 @@ ResolvedMockupFoldable resolveMockupFoldable(
     islandOffset: islandOffset,
     islandCameraSize: islandCameraSize,
   );
-  final pose = layout.poseAt(foldAngle, fadeScreens: profile == null);
+  final pose = layout.poseAt(
+    foldAngle,
+    fadeScreens: profile == null,
+    clamshell: profile?.model.horizontalHinge ?? false,
+  );
   // The radii the two faces were handed, read back from the styles they are
   // drawn with — the shade follows the body it lies on.
   ({double scale, CoreMockupDeviceRect body, CoreMockupDeviceRect screen})?
@@ -1082,6 +1086,9 @@ ResolvedMockupFoldable resolveMockupFoldable(
                   CoreMockupFoldableStyle.defaultEdgeColor)
               .toValue(),
       slabs: pose.slabShells(
+        coverBody: profile?.model.horizontalHinge == true
+            ? coverGeometry?.body
+            : null,
         innerCorners: cornersOf(innerBorderRadius!),
         coverCorners: cornersOf(coverBorderRadius),
       ),

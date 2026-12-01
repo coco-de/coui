@@ -202,6 +202,7 @@ class CoreMockupFoldPose {
     required double thickness,
     required double perspective,
     bool fadeScreens = true,
+    bool clamshell = false,
     double coverUntil = CoreMockupFold.coverUntil,
   }) {
     final clamped = CoreMockupFold.clampAngle(angle);
@@ -211,7 +212,22 @@ class CoreMockupFoldPose {
     // turns back, and so how far the left slab stands from facing the
     // viewer.
     final turn = (CoreMockupFold.flat - clamped) * math.pi / 180;
-    final yaw = -CoreMockupFold.yawFactor * math.sin(turn);
+    final double yaw;
+    if (clamshell) {
+      // Follow the inside bisector while both halves show the app. Close to
+      // shut, orbit towards the lid so its rear glass comes into view.
+      // At the handoff the lid should already cover most of the idle base.
+      // Ease to a face-on view below it and to the bisector above it.
+      final handoff = math.max<double>(1, coverUntil);
+      final orbit = CoreMockupFold._smoothStep(
+        .75 * handoff,
+        1.5 * handoff,
+        clamped,
+      );
+      yaw = -turn / 2 * orbit;
+    } else {
+      yaw = -CoreMockupFold.yawFactor * math.sin(turn);
+    }
     final leftTilt = turn + yaw;
     // A half turned towards the viewer comes nearer and is drawn larger.
     // Stepping the device back by two thirds of how far its outer edges

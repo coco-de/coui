@@ -235,7 +235,7 @@ void main() {
           model: model,
           condition: model.defaultCondition.copyWith(rotation: rotation),
         );
-        for (final angle in [180.0, 90.0, 0.0, 180.0]) {
+        for (final angle in [180.0, 90.0, 45.0, 0.0, 45.0, 180.0]) {
           await tester.pumpWidget(
             foldableApp(
               Mockup.foldable(
@@ -260,6 +260,10 @@ void main() {
             final line = media.displayFeatures.single.bounds;
             expect(line.width, portrait ? view.width : 0);
             expect(line.height, portrait ? 0 : view.height);
+          }
+          if (angle == 45) {
+            expect(view.display, MockupDisplay.inner);
+            expect(find.byKey(const ValueKey('cover')), findsNothing);
           }
           if (angle == 0 || angle == 180) {
             final box = tester.renderObject<RenderBox>(target);

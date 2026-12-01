@@ -160,6 +160,92 @@ void main() {
       },
     );
 
+    test(
+      'Flip shows both inner leaves and turns continuously onto its cover',
+      () {
+        final model = MockupProfiles.galaxyZFlip7;
+        final selected = MockupProfileSelection(
+          model: model,
+          condition: model.defaultCondition,
+        );
+        CoreMockupFoldPose flip(double angle) => CoreMockupFoldPose.compute(
+          angle: angle,
+          width: width,
+          height: height,
+          thickness: thickness,
+          perspective: perspective,
+          clamshell: true,
+          coverUntil: model.coverUntil,
+        );
+        expect(selected.resolve(foldAngle: 18).display, MockupDisplay.cover);
+        expect(selected.resolve(foldAngle: 18.01).display, MockupDisplay.inner);
+        for (final angle in [36.0, 45.0, 90.0, 144.0]) {
+          final pose = flip(angle);
+          expect(pose.cover.visible, isFalse, reason: '$angle°');
+          expect(pose.innerLeft.visible && pose.innerRight.visible, isTrue);
+          expect(pose.yaw, closeTo(-pose.turn / 2, _kTolerance));
+        }
+        // At cover activation the free edge of the lid projects over at
+        // least four fifths of the base, including perspective and thickness.
+        final handoff = flip(model.coverUntil);
+        double edgeX(List<double> matrix, double x) =>
+            CoreMockupFoldPose.project(matrix, x, height / 2).x;
+        final hinge = edgeX(handoff.innerRight.matrix, width / 2);
+        final baseReach = edgeX(handoff.innerRight.matrix, width) - hinge;
+        final lidReach = edgeX(handoff.cover.matrix, width / 2) - hinge;
+        expect(lidReach / baseReach, greaterThan(.8));
+        for (final angle in [0.0, 13.5, 18.0, 27.0, 36.0, 90.0, 179.9]) {
+          final before = flip(angle);
+          final after = flip(angle + .01);
+          expect((before.yaw - after.yaw).abs(), lessThan(.002));
+        }
+        expect(flip(0).cover.visible, isTrue);
+        expect(flip(0).yaw, 0);
+        expect(flip(180).isFlat, isTrue);
+      },
+    );
+
+    test('lid walls meet the fitted rear frame at an intermediate angle', () {
+      final pose = poseAt(24);
+      final body = (
+        left: 4.0,
+        top: 7.0,
+        width: width / 2 - 13,
+        height: height - 16,
+      );
+      const square = (
+        topLeft: 0.0,
+        topRight: 0.0,
+        bottomLeft: 0.0,
+        bottomRight: 0.0,
+      );
+      final shell = pose
+          .slabShells(
+            coverBody: body,
+            innerCorners: square,
+            coverCorners: square,
+          )
+          .last;
+      final painted = [
+        ...shell.outline,
+        for (final wall in shell.walls) ...wall.points,
+      ];
+      var attachedCorners = 0;
+      for (final x in [body.left, body.left + body.width]) {
+        for (final y in [body.top, body.top + body.height]) {
+          final corner = CoreMockupFoldPose.project(pose.cover.matrix, x, y);
+          if (painted.any(
+            (p) =>
+                (p.x - corner.x).abs() < _kTolerance &&
+                (p.y - corner.y).abs() < _kTolerance,
+          )) {
+            attachedCorners++;
+          }
+        }
+      }
+      expect(attachedCorners, greaterThanOrEqualTo(2));
+    });
+
     test('an angle outside the range reads as the nearer end', () {
       expect(CoreMockupFold.clampAngle(-40), CoreMockupFold.closed);
       expect(CoreMockupFold.clampAngle(400), CoreMockupFold.flat);

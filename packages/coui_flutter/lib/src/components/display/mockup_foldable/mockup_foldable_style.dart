@@ -135,6 +135,12 @@ class ResolvedMockupFoldable {
   /// Fitted cover chassis in pose coordinates when a profile is selected.
   final Rect? coverBodyRect;
 
+  /// Outer frame shared by the projected side walls and the backing clip.
+  CoreMockupDeviceRect get poseCoverBody {
+    final r = coverBodyRect ?? Offset.zero & Size(poseCoverWidth, poseHeight);
+    return (left: r.left, top: r.top, width: r.width, height: r.height);
+  }
+
   /// The cover screen, measured from the cover's top-left corner.
   final Rect coverScreenRect;
 

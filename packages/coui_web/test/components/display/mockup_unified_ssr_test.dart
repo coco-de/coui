@@ -176,6 +176,7 @@ void main() {
           child: div([
             for (final (id, selection, angle) in [
               ('partial', portrait, 90.0),
+              ('closing', portrait, 45.0),
               ('open', portrait, 180.0),
               ('cover', portrait, 0.0),
               ('turned', landscape, 90.0),
@@ -209,6 +210,12 @@ void main() {
       final line = open.querySelector('[data-fold-width]')!;
       expect(double.parse(line.attributes['data-fold-width']!), greaterThan(0));
       expect(double.parse(line.attributes['data-fold-height']!), 0);
+      final closing = document.querySelector('#closing')!.children.single;
+      expect(closing.children.last.classes, contains('hidden'));
+      final backing = closing.querySelector('[data-mockup-layer="backing"]')!;
+      for (final half in [backing.children[1], backing.children[3]]) {
+        expect(half.classes, isNot(contains('hidden')));
+      }
       final partial = document.querySelector('#partial')!;
       expect(
         partial.querySelectorAll('svg[data-mockup-layer="chassis"] polygon'),

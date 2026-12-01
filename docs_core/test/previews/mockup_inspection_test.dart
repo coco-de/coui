@@ -182,6 +182,37 @@ void main() {
     }
   });
 
+  test('Flip checkout clears the physical lenses when stopped between captures', () {
+    final example = MockupInspection.playground({'mode': 'flip'});
+    final motion = MockupFoldInteraction();
+    for (var turn = 0; turn < 4; turn++) {
+      example.setAngle(12);
+      final view = example.viewport;
+      expect(view.capture, isNull);
+      expect(view.safeInsets, isNull);
+      final gap = motion.appPadding(example)!;
+      for (final camera in view.cameraBounds) {
+        expect(
+          camera.left + camera.width <= gap.left ||
+              camera.top + camera.height <= gap.top ||
+              camera.left >= view.width - gap.right ||
+              camera.top >= view.height - gap.bottom,
+          isTrue,
+        );
+      }
+      example.fitSafeArea = false;
+      expect(motion.appPadding(example), isNull);
+      example.fitSafeArea = true;
+      example.rotateRight();
+    }
+    example.selectPosture(0);
+    expect(example.viewport.capture, isNotNull);
+    expect(motion.appPadding(example), isNull);
+    example.setAngle(45);
+    expect(example.viewport.display, MockupDisplay.inner);
+    expect(motion.appPadding(example), isNull);
+  });
+
   test('Samsung poses keep the chosen navigation and distinguish hinge evidence', () {
     for (final id in ['galaxy-z-fold7', 'galaxy-z-flip7']) {
       final mode = id == 'galaxy-z-flip7' ? 'flip' : 'foldable';
