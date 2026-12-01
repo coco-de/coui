@@ -1086,6 +1086,9 @@ ResolvedMockupFoldable resolveMockupFoldable(
                   CoreMockupFoldableStyle.defaultEdgeColor)
               .toValue(),
       slabs: pose.slabShells(
+        coverBody: profile?.model.horizontalHinge == true
+            ? coverGeometry?.body
+            : null,
         innerCorners: cornersOf(innerBorderRadius!),
         coverCorners: cornersOf(coverBorderRadius),
       ),

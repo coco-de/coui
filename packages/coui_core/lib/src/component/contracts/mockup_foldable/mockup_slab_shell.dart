@@ -93,6 +93,7 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
   List<MockupSlabShell> slabShells({
     required MockupCorners innerCorners,
     required MockupCorners coverCorners,
+    CoreMockupDeviceRect? coverBody,
   }) {
     if (isFlat || width <= 0 || height <= 0 || thickness <= 0) return const [];
     final right = (
@@ -117,7 +118,7 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
     );
     return [
       _shell(width / 2, right, right, innerRight.matrix, yaw),
-      _shell(0, left, rear, innerLeft.matrix, yaw + turn),
+      _shell(0, left, rear, innerLeft.matrix, yaw + turn, coverBody: coverBody),
     ];
   }
 
@@ -126,10 +127,21 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
     MockupCorners frontCorners,
     MockupCorners rearCorners,
     List<double> matrix,
-    double rotation,
-  ) {
+    double rotation, {
+    CoreMockupDeviceRect? coverBody,
+  }) {
     final front = _perimeter(x, width / 2, height, frontCorners);
-    final rear = _perimeter(x, width / 2, height, rearCorners);
+    // The fitted lid need not fill half of the unfolded stage. Mirror its
+    // actual frame about the hinge to attach each wall to its back surface.
+    final rear = coverBody == null
+        ? _perimeter(x, width / 2, height, rearCorners)
+        : _perimeter(
+            width / 2 - coverBody.left - coverBody.width,
+            coverBody.width,
+            coverBody.height,
+            rearCorners,
+            top: coverBody.top,
+          );
     final frontFace = [
       for (final p in front) CoreMockupFoldPose.project(matrix, p.x, p.y),
     ];
@@ -163,8 +175,9 @@ List<MockupShellPoint> _perimeter(
   double x,
   double width,
   double height,
-  MockupCorners c,
-) {
+  MockupCorners c, {
+  double top = 0,
+}) {
   final limit = math.min(width, height) / 2;
   final points = <MockupShellPoint>[];
   void corner(double edgeX, double edgeY, double radius, int quadrant) {
@@ -176,7 +189,7 @@ List<MockupShellPoint> _perimeter(
     const steps = 12;
     for (var step = 0; step <= steps; step++) {
       final a = math.pi + (quadrant + step / steps) * math.pi / 2;
-      points.add((x: cx + r * math.cos(a), y: cy + r * math.sin(a)));
+      points.add((x: cx + r * math.cos(a), y: top + cy + r * math.sin(a)));
     }
   }
 

@@ -503,6 +503,9 @@ class _MockupFoldableState extends State<MockupFoldable>
     final overflow = resolved.innerOverflow;
     final coverShade = pose.cover.shade * resolved.shadeOpacity;
     final shells = pose.slabShells(
+      coverBody: widget.profile?.model.horizontalHinge == true
+          ? resolved.poseCoverBody
+          : null,
       innerCorners: _radiiOf(resolved.innerBorderRadius),
       coverCorners: _radiiOf(resolved.coverBorderRadius),
     );
@@ -858,11 +861,8 @@ class _InnerFacePainter extends SnapshotPainter {
     final canvas = context.canvas
       ..save()
       ..translate(offset.dx + overflow.left, offset.dy + overflow.top);
-    final r =
-        resolved.coverBodyRect ??
-        Offset.zero & Size(resolved.poseCoverWidth, resolved.poseHeight);
     final clip = pose.backingClip(
-      coverBody: (left: r.left, top: r.top, width: r.width, height: r.height),
+      coverBody: resolved.poseCoverBody,
       coverCorners: _radiiOf(resolved.coverBorderRadius),
       coverUntil: coverUntil,
     );

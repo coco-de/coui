@@ -196,6 +196,47 @@ void main() {
       },
     );
 
+    test('lid walls meet the fitted rear frame at an intermediate angle', () {
+      final pose = poseAt(24);
+      final body = (
+        left: 4.0,
+        top: 7.0,
+        width: width / 2 - 13,
+        height: height - 16,
+      );
+      const square = (
+        topLeft: 0.0,
+        topRight: 0.0,
+        bottomLeft: 0.0,
+        bottomRight: 0.0,
+      );
+      final shell = pose
+          .slabShells(
+            coverBody: body,
+            innerCorners: square,
+            coverCorners: square,
+          )
+          .last;
+      final painted = [
+        ...shell.outline,
+        for (final wall in shell.walls) ...wall.points,
+      ];
+      var attachedCorners = 0;
+      for (final x in [body.left, body.left + body.width]) {
+        for (final y in [body.top, body.top + body.height]) {
+          final corner = CoreMockupFoldPose.project(pose.cover.matrix, x, y);
+          if (painted.any(
+            (p) =>
+                (p.x - corner.x).abs() < _kTolerance &&
+                (p.y - corner.y).abs() < _kTolerance,
+          )) {
+            attachedCorners++;
+          }
+        }
+      }
+      expect(attachedCorners, greaterThanOrEqualTo(2));
+    });
+
     test('an angle outside the range reads as the nearer end', () {
       expect(CoreMockupFold.clampAngle(-40), CoreMockupFold.closed);
       expect(CoreMockupFold.clampAngle(400), CoreMockupFold.flat);
