@@ -133,7 +133,7 @@ Map<String, dynamic> _validate(
 ]) => _decode(
   ComponentValidator.validateComponent({
     'component_name': component,
-    if (properties != null) 'properties': properties,
+    'properties': ?properties,
   }),
 );
 

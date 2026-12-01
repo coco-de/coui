@@ -1,6 +1,9 @@
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart'
+    as material_ui
+    show SelectableText;
 
 const _kCursorWidth = 20.0;
 const _kTestText = 'Hello, World!';
@@ -122,8 +125,8 @@ void main() {
       );
       final _ = await tester.pumpAndSettle();
 
-      final widget = tester.widget<material.SelectableText>(
-        find.byType(material.SelectableText),
+      final widget = tester.widget<material_ui.SelectableText>(
+        find.byType(material_ui.SelectableText),
       );
       expect(widget.style?.fontSize, equals(_kTestFontSize));
     });
@@ -134,8 +137,8 @@ void main() {
       );
       final _ = await tester.pumpAndSettle();
 
-      final widget = tester.widget<material.SelectableText>(
-        find.byType(material.SelectableText),
+      final widget = tester.widget<material_ui.SelectableText>(
+        find.byType(material_ui.SelectableText),
       );
       expect(widget.textAlign, isNotNull);
       expect(widget.textAlign == .center, isTrue);
@@ -147,8 +150,8 @@ void main() {
       );
       final _ = await tester.pumpAndSettle();
 
-      final widget = tester.widget<material.SelectableText>(
-        find.byType(material.SelectableText),
+      final widget = tester.widget<material_ui.SelectableText>(
+        find.byType(material_ui.SelectableText),
       );
       expect(widget.maxLines, equals(2));
     });
@@ -161,7 +164,7 @@ void main() {
       );
       final _ = await tester.pumpAndSettle();
 
-      expect(find.byType(material.SelectableText), findsOneWidget);
+      expect(find.byType(material_ui.SelectableText), findsOneWidget);
     });
 
     testWidgets('applies CoUI selection tint via a DefaultSelectionStyle '
@@ -170,11 +173,11 @@ void main() {
       final _ = await tester.pumpAndSettle();
 
       // The wrapper this component adds is the closest DefaultSelectionStyle
-      // ancestor of the inner material.SelectableText.
+      // ancestor of the inner material_ui.SelectableText.
       final style = tester
           .widgetList<DefaultSelectionStyle>(
             find.ancestor(
-              of: find.byType(material.SelectableText),
+              of: find.byType(material_ui.SelectableText),
               matching: find.byType(DefaultSelectionStyle),
             ),
           )
@@ -206,7 +209,7 @@ void main() {
       final tint = tester
           .widgetList<DefaultSelectionStyle>(
             find.ancestor(
-              of: find.byType(material.SelectableText),
+              of: find.byType(material_ui.SelectableText),
               matching: find.byType(DefaultSelectionStyle),
             ),
           )
@@ -249,7 +252,7 @@ void main() {
       final tint = tester
           .widgetList<DefaultSelectionStyle>(
             find.ancestor(
-              of: find.byType(material.SelectableText),
+              of: find.byType(material_ui.SelectableText),
               matching: find.byType(DefaultSelectionStyle),
             ),
           )
@@ -281,7 +284,7 @@ void main() {
       final tint = tester
           .widgetList<DefaultSelectionStyle>(
             find.ancestor(
-              of: find.byType(material.SelectableText),
+              of: find.byType(material_ui.SelectableText),
               matching: find.byType(DefaultSelectionStyle),
             ),
           )
@@ -315,8 +318,8 @@ void main() {
       );
       final _ = await tester.pumpAndSettle();
 
-      final widget = tester.widget<material.SelectableText>(
-        find.byType(material.SelectableText),
+      final widget = tester.widget<material_ui.SelectableText>(
+        find.byType(material_ui.SelectableText),
       );
       final onSurface = theme.colorScheme
           .resolve(const CoreColor.token(CoreColors.onSurface))
@@ -346,8 +349,8 @@ void main() {
       );
       final _ = await tester.pumpAndSettle();
 
-      final widget = tester.widget<material.SelectableText>(
-        find.byType(material.SelectableText),
+      final widget = tester.widget<material_ui.SelectableText>(
+        find.byType(material_ui.SelectableText),
       );
       expect(widget.cursorWidth, equals(_kCursorWidth));
     });
