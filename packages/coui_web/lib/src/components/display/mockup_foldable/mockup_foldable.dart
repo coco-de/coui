@@ -226,6 +226,8 @@ class _MockupFoldableState extends State<MockupFoldable> {
   /// the cover, so what it holds is not built anew when the screen changes.
   final GlobalKey _contentKey = GlobalKey(debugLabel: 'MockupFoldable content');
 
+  static int _nextRailId = 0;
+  final int _railId = _nextRailId++;
   late final MockupFoldMotion _motion;
   _FaceInputs? _faceInputs;
   _Faces? _faces;
@@ -568,9 +570,16 @@ class _MockupFoldableState extends State<MockupFoldable> {
         shell.fill,
         shell.width,
         shell.height,
+        gradientId: component.profile != null ? 'coui-rail-$_railId-r' : null,
       ),
       half(resolved.rightHalf, resolved.rightHalfCut, resolved.rightShade),
-      _shell(shell.slabs.lastOrNull, shell.fill, shell.width, shell.height),
+      _shell(
+        shell.slabs.lastOrNull,
+        shell.fill,
+        shell.width,
+        shell.height,
+        gradientId: component.profile != null ? 'coui-rail-$_railId-l' : null,
+      ),
       half(resolved.leftHalf, resolved.leftHalfCut, resolved.leftShade),
     ];
     final parts = <Component>[
@@ -657,8 +666,9 @@ class _MockupFoldableState extends State<MockupFoldable> {
     MockupSlabShell? slab,
     String fill,
     double width,
-    double height,
-  ) {
+    double height, {
+    String? gradientId,
+  }) {
     Component polygon(
       List<MockupShellPoint> points,
       String color, {
@@ -720,13 +730,51 @@ class _MockupFoldableState extends State<MockupFoldable> {
               hardware: 'side-button',
             ),
           polygon(slab.outline, fill),
-          for (final wall in slab.walls)
-            polygon(
-              wall.points,
-              wall.light > 0 ? 'white' : 'black',
-              opacity: wall.light.abs() * .50,
+          if (gradientId != null)
+            Component.element(
+              tag: 'defs',
+              children: [
+                for (final (index, wall) in slab.walls.indexed)
+                  _railGradient('$gradientId-$index', wall, fill),
+              ],
             ),
+          for (final (index, wall) in slab.walls.indexed)
+            if (gradientId != null)
+              polygon(wall.points, 'url(#$gradientId-$index)')
+            else
+              polygon(
+                wall.points,
+                wall.light > 0 ? 'white' : 'black',
+                opacity: wall.light.abs() * .50,
+              ),
         ],
+      ],
+    );
+  }
+
+  static Component _railGradient(String id, MockupShellWall wall, String fill) {
+    final axis = wall.gradientAxis;
+    return Component.element(
+      tag: 'linearGradient',
+      attributes: {
+        'id': id,
+        'gradientUnits': 'userSpaceOnUse',
+        'x1': '${axis.start.x}',
+        'y1': '${axis.start.y}',
+        'x2': '${axis.end.x}',
+        'y2': '${axis.end.y}',
+      },
+      children: [
+        for (final (index, tint) in wall.finishTints.indexed)
+          Component.element(
+            tag: 'stop',
+            attributes: {
+              'offset': '${MockupRailFinish.stops[index]}',
+              'stop-color':
+                  'color-mix(in srgb, $fill, '
+                  '${tint > 0 ? 'white' : 'black'} ${tint.abs() * 100}%)',
+            },
+          ),
       ],
     );
   }

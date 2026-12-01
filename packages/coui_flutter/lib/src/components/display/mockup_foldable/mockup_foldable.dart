@@ -935,15 +935,25 @@ class _InnerFacePainter extends SnapshotPainter {
     }
     canvas.drawPath(path(shell.outline), paint);
     for (final wall in shell.walls) {
-      final light = wall.light;
-      final tint = light > 0
-          ? const Color(0xffffffff)
-          : const Color(0xff000000);
-      paint.color = Color.lerp(
+      Color tint(double amount) => Color.lerp(
         base,
-        tint.withValues(alpha: base.a),
-        light.abs() * .50,
+        (amount > 0 ? const Color(0xffffffff) : const Color(0xff000000))
+            .withValues(alpha: base.a),
+        amount.abs(),
       )!;
+      if (resolved.coverBodyRect != null) {
+        final axis = wall.gradientAxis;
+        final start = Offset(axis.start.x, axis.start.y);
+        final end = Offset(axis.end.x, axis.end.y);
+        final colors = wall.finishTints.map(tint).toList();
+        paint
+          ..color = start == end ? colors.last : const Color(0xffffffff)
+          ..shader = start == end
+              ? null
+              : ui.Gradient.linear(start, end, colors, MockupRailFinish.stops);
+      } else {
+        paint.color = tint(wall.light * .50);
+      }
       canvas.drawPath(path(wall.points), paint);
     }
   }
