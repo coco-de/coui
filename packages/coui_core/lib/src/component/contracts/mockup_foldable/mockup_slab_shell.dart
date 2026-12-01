@@ -82,7 +82,7 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
         1.0,
       );
       final hingeReveal = t * t * (3 - 2 * t);
-      final opening = math.min(1.0, angle / coverUntil);
+      final opening = math.min<double>(1, angle / coverUntil);
       final depth = -2 * thickness * opening;
       final points = [...face];
       for (final p in closed) {
