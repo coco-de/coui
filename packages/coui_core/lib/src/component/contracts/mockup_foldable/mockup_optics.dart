@@ -162,7 +162,7 @@ class _OpticalMesh {
       if (points.length < 3) return;
     }
     _faces.add((
-      depth: depth / points.length,
+      depth: depth / vertices.length,
       face: (points: points, rgb: rgb),
     ));
   }
