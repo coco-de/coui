@@ -185,10 +185,19 @@ void main() {
           expect(pose.innerLeft.visible && pose.innerRight.visible, isTrue);
           expect(pose.yaw, closeTo(-pose.turn / 2, _kTolerance));
         }
-        for (final angle in [0.0, 18.0, 36.0, 90.0, 179.9]) {
+        // At cover activation the free edge of the lid projects over at
+        // least four fifths of the base, including perspective and thickness.
+        final handoff = flip(model.coverUntil);
+        double edgeX(List<double> matrix, double x) =>
+            CoreMockupFoldPose.project(matrix, x, height / 2).x;
+        final hinge = edgeX(handoff.innerRight.matrix, width / 2);
+        final baseReach = edgeX(handoff.innerRight.matrix, width) - hinge;
+        final lidReach = edgeX(handoff.cover.matrix, width / 2) - hinge;
+        expect(lidReach / baseReach, greaterThan(.8));
+        for (final angle in [0.0, 13.5, 18.0, 27.0, 36.0, 90.0, 179.9]) {
           final before = flip(angle);
           final after = flip(angle + .01);
-          expect((before.yaw - after.yaw).abs(), lessThan(.001));
+          expect((before.yaw - after.yaw).abs(), lessThan(.002));
         }
         expect(flip(0).cover.visible, isTrue);
         expect(flip(0).yaw, 0);

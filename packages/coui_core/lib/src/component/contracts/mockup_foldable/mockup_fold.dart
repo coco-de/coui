@@ -216,9 +216,15 @@ class CoreMockupFoldPose {
     if (clamshell) {
       // Follow the inside bisector while both halves show the app. Close to
       // shut, orbit towards the lid so its rear glass comes into view.
-      final orbitEnd = math.max<double>(1, 2 * coverUntil);
-      final progress = (clamped / orbitEnd).clamp(0.0, 1.0);
-      yaw = -turn / 2 * math.sin(progress * math.pi / 2);
+      // At the handoff the lid should already cover most of the idle base.
+      // Ease to a face-on view below it and to the bisector above it.
+      final handoff = math.max<double>(1, coverUntil);
+      final orbit = CoreMockupFold._smoothStep(
+        .75 * handoff,
+        1.5 * handoff,
+        clamped,
+      );
+      yaw = -turn / 2 * orbit;
     } else {
       yaw = -CoreMockupFold.yawFactor * math.sin(turn);
     }
