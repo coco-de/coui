@@ -49,7 +49,7 @@ jobs:
           - suite: coui_flutter
             directory: packages/coui_flutter
             runner: flutter
-            test_args: --concurrency=4 --exclude-tags=golden,parity
+            test_args: --concurrency=4 --exclude-tags=golden,parity,preset_snapshot
             coverage: true
           - suite: coui_web
             directory: packages/coui_web

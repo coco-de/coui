@@ -1,3 +1,5 @@
 tags:
   golden:
     description: "Alchemist golden image tests"
+  preset_snapshot:
+    description: "Paint and layout baselines for all non-glass presets"

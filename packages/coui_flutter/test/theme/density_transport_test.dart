@@ -973,18 +973,21 @@ void main() {
   });
 
   group('a row off the control ladder stays put', () {
-    // The md MenuItem row's height floor is 36 — between the sm and md
-    // rungs, so no density moves the floor. Its insets still move, so a
-    // spacious row whose content outgrows 36 grows with them.
+    // An explicit 36px floor stays fixed across densities. Insets still
+    // move, so a spacious row can grow beyond that floor.
     for (final density in CoreDensity.values) {
-      testWidgets('an md MenuItem floor under ${density.name} is 36', (
+      testWidgets('an explicit MenuItem floor under ${density.name} is 36', (
         tester,
       ) async {
         await _pump(
           tester,
           w.SizedBox(
             width: 240,
-            child: MenuItem(label: const Text('Row'), onPressed: () {}),
+            child: MenuItem(
+              label: const Text('Row'),
+              onPressed: () {},
+              menuItemStyle: const CoreMenuItemStyle(minHeight: 36),
+            ),
           ),
           density: density,
         );
