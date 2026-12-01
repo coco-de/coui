@@ -54678,11 +54678,6 @@
           "ref": "Primitives/size/20",
           "via": "CoreSize.size20"
         },
-        "toolbarRowSpacing": {
-          "v": 4.0,
-          "ref": "Primitives/space/4",
-          "via": "CoreSpace.space4"
-        },
         "blockTypeButtonStyle": {
           "dashedBorderColor": {
             "ref": "Semantic/color/on-surface",
@@ -55979,7 +55974,9 @@
         }
       },
       "absent": {},
-      "deprecated": [],
+      "deprecated": [
+        "toolbarRowSpacing"
+      ],
       "hostDerived": [],
       "derivedDefaults": {},
       "untokenized": [],

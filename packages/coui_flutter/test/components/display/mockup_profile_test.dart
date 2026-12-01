@@ -352,7 +352,7 @@ void main() {
             Mockup.foldable(
               profile: selection,
               foldAngle: 180,
-              width: 479.5,
+              width: selection.resolve(foldAngle: 180).bodyWidth / 2,
               contentFit: fit,
               child: target,
             ),
@@ -391,8 +391,12 @@ void main() {
     );
     final stage = stageOf(tester);
     expect(stage.size.width, 240);
-    // The 951 × 669 open screen and 4-unit rail define the stationary stage.
-    expect(stage.size.height, closeTo(240 * 677 / 959, .01));
+    // Native glass and the two rails define the stationary stage.
+    final inner = profile.resolve(foldAngle: 180);
+    expect(
+      stage.size.height,
+      closeTo(240 * inner.bodyHeight / inner.bodyWidth, .01),
+    );
     final cover = tester.getSize(find.byKey(_kSlot));
     expect(cover, const Size(466, 678));
     final painted = _paintedBounds(tester, find.byKey(_kSlot));

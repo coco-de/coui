@@ -33,6 +33,10 @@ class ResolvedRichEditor {
     required this.toolbarDividerStyle,
     required this.toolbarGroupDividerStyle,
     required this.toolbarGroupDividerHeight,
+    @Deprecated(
+      'The toolbar is one row that scrolls sideways and has no rows to space '
+      '(since 0.198) — nothing draws it.',
+    )
     required this.toolbarRowSpacing,
     required this.blockTypeButtonStyle,
     required this.blockTypeMenuStyle,
@@ -59,6 +63,7 @@ class ResolvedRichEditor {
     required this.imageMaxHeight,
     required this.imageBackgroundColor,
     required this.uploadAlertStyle,
+    this.toolbarFocusRingRoom = CoreRichEditorContract.toolbarFocusRingRoom,
   });
 
   /// The box, for `resolveTextArea`.
@@ -110,7 +115,15 @@ class ResolvedRichEditor {
   /// Length of the line between two toolbar groups (scaled); 0 draws none.
   final double toolbarGroupDividerHeight;
 
-  /// Space between the rows of a toolbar that wraps (scaled).
+  /// How far past its edges the row the buttons scroll in still draws —
+  /// the reach of a button's focus ring (scaled).
+  final double toolbarFocusRingRoom;
+
+  /// No longer drawn: the toolbar is one row that scrolls sideways.
+  @Deprecated(
+    'The toolbar is one row that scrolls sideways and has no rows to space '
+    '(since 0.198) — nothing draws it.',
+  )
   final double toolbarRowSpacing;
 
   /// The block-type button, handed on unresolved to its plain `Button`.
@@ -316,8 +329,14 @@ ResolvedRichEditor resolveRichEditor(
         (merged.toolbarGroupDividerHeight ??
             CoreRichEditorStyle.defaultToolbarGroupDividerHeight) *
         scaling,
+    toolbarFocusRingRoom: CoreRichEditorContract.toolbarFocusRingRoom * scaling,
+    // Deprecated, carried as is — nothing draws it: the toolbar is one row.
     toolbarRowSpacing: space(
+      // The deprecated override, resolved until the field is removed.
+      // ignore: deprecated_member_use
       merged.toolbarRowSpacing,
+      // The deprecated default, resolved until the field is removed.
+      // ignore: deprecated_member_use
       CoreRichEditorStyle.defaultToolbarRowSpacing,
     ),
     blockTypeButtonStyle: blockTypeButtonStyle,

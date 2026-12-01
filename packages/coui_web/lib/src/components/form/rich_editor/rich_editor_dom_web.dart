@@ -911,6 +911,18 @@ const Set<String> _kSelectionKeys = {
 void richEditorPreventDefault(Object event) =>
     (event as web.Event).preventDefault();
 
+/// Scrolls the control [event] moved the focus to wholly into view. Left to
+/// itself, a browser keeps a control that is partly in view where it is — in
+/// the toolbar's sideways row that can be a sliver of a button, its focus
+/// ring cut off.
+void richEditorRevealFocused(Object event) {
+  final target = (event as web.Event).target;
+  if (target == null || !target.isA<web.Element>()) return;
+  (target as web.Element).scrollIntoView(
+    web.ScrollIntoViewOptions(block: 'nearest', inline: 'nearest'),
+  );
+}
+
 /// The block element holding the caret (or null at the top level).
 web.Element? _block(String id) => _closest(id, const {
   'p',

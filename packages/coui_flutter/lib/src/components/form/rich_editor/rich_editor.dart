@@ -29,7 +29,8 @@ import 'package:flutter_quill/flutter_quill.dart' as quill;
 /// shortcut in `Kbd` key caps; the button of a format that is on at the caret
 /// stays filled. A line under the toolbar and one between its groups
 /// separate them; [toolbarTrailing] puts an app's own control at its right
-/// end.
+/// end. The toolbar is one row: it never wraps, and scrolls sideways when the
+/// box is too narrow for its buttons, the control staying in view.
 ///
 /// - **Shortcuts** — Mod is ⌘ on Apple platforms and Ctrl elsewhere:
 ///   Mod+B / I / E (code), Mod+Shift+X (strikethrough), Mod+K (link),
@@ -1278,13 +1279,14 @@ class RichEditorState extends State<RichEditor> {
         ),
       ),
     );
-    return active == null
-        ? edged
-        : DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: active,
-            child: edged,
-          );
+    // The layer is there with or without a boundary to draw: one that came and
+    // went with the focus would change the tree under it, building the toolbar
+    // anew — its row back at the start.
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: active ?? const BoxDecoration(),
+      child: edged,
+    );
   }
 
   Widget _toolbar(BuildContext context, ResolvedRichEditor resolved) {

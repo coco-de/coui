@@ -564,13 +564,54 @@ class MockupViewport {
       condition.rotation == MockupRotation.landscapeLeft ||
       condition.rotation == MockupRotation.landscapeRight;
 
-  /// Axis of the physical hinge in this oriented screen.
-  bool get hasHorizontalHinge {
+  /// Clockwise turns from the chassis (vertical hinge) into this display.
+  int get foldPoseQuarterTurns {
     final rotation = model.rotationFor(condition, MockupDisplay.cover);
-    final sideways =
-        rotation == MockupRotation.landscapeLeft ||
-        rotation == MockupRotation.landscapeRight;
-    return model.horizontalHinge != sideways;
+    final turns = switch (rotation) {
+      MockupRotation.portrait => 0,
+      MockupRotation.landscapeLeft => 1,
+      MockupRotation.portraitUpsideDown => 2,
+      MockupRotation.landscapeRight => 3,
+    };
+    return (turns + (model.horizontalHinge ? 1 : 0)) % 4;
+  }
+
+  /// Axis of the physical hinge in this oriented screen.
+  bool get hasHorizontalHinge => foldPoseQuarterTurns.isOdd;
+
+  /// Move a fitted face back to chassis coordinates before projecting it.
+  CoreMockupDeviceRect rectInFoldPose(
+    CoreMockupDeviceRect box,
+    double width,
+    double height,
+  ) {
+    var rect = box;
+    var across = width;
+    var along = height;
+    for (var i = 0; i < foldPoseQuarterTurns; i++) {
+      rect = (
+        left: rect.top,
+        top: across - rect.left - rect.width,
+        width: rect.height,
+        height: rect.width,
+      );
+      (across, along) = (along, across);
+    }
+    return rect;
+  }
+
+  /// Corner order of the fitted face before the physical device is rotated.
+  MockupCorners get cornersInFoldPose {
+    var c = corners;
+    for (var i = 0; i < foldPoseQuarterTurns; i++) {
+      c = (
+        topLeft: c.topRight,
+        topRight: c.bottomRight,
+        bottomRight: c.bottomLeft,
+        bottomLeft: c.topLeft,
+      );
+    }
+    return c;
   }
 
   /// Oriented logical screen width.
@@ -716,11 +757,22 @@ class MockupViewport {
   CoreMockupDeviceRect contentRect(MockupContentFit fit) =>
       fit == MockupContentFit.safeArea ? safeRect ?? window : window;
 
+  /// CoUI frame dimensions in display units, independent of captured insets.
+  double get frameRail => model.kind != MockupDeviceKind.foldable
+      ? rail
+      : model.horizontalHinge
+      ? 8
+      : 12;
+
+  /// Dark seal between folding glass and the visible metal rim.
+  double get glassSeal =>
+      model.kind == MockupDeviceKind.foldable ? frameRail / 2 : 0;
+
   /// Native frame width, including the vector rail on both sides.
-  double get bodyWidth => width + 2 * rail;
+  double get bodyWidth => width + 2 * frameRail;
 
   /// Native frame height.
-  double get bodyHeight => height + 2 * rail;
+  double get bodyHeight => height + 2 * frameRail;
 
   /// Letterbox the frame and screen together in a display-stage rectangle.
   ({double scale, CoreMockupDeviceRect body, CoreMockupDeviceRect screen})
@@ -728,7 +780,7 @@ class MockupViewport {
     final scale = math.min(scaleForWidth(stageWidth), stageHeight / bodyHeight);
     final left = (stageWidth - bodyWidth * scale) / 2;
     final top = (stageHeight - bodyHeight * scale) / 2;
-    final inset = rail * scale;
+    final inset = frameRail * scale;
     return (
       scale: scale,
       body: (

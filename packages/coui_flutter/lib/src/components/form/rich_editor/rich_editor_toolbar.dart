@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:coui_flutter/src/components/form/rich_editor/rich_editor_toolbar_fold.dart';
+import 'package:coui_flutter/src/components/form/rich_editor/rich_editor_toolbar_line.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 
 /// The formatting buttons of a [RichEditor], on their own — for a bar of the
@@ -15,8 +16,8 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 /// it and its shortcut in `Kbd` key caps, and the button of a format that is
 /// on at the caret kept filled. A press formats the
 /// selection of [controller]; the toolbar listens to it, so the buttons
-/// follow the caret. The bar wraps between groups when it is narrow, never
-/// inside one.
+/// follow the caret. The bar is one row and never wraps: too narrow for its
+/// buttons, it scrolls sideways.
 ///
 /// A press acts on the [controller] alone — enough for the formats that mark
 /// text and the ones that turn a block into another. Three things belong to
@@ -116,15 +117,15 @@ class RichEditorToolbar extends StatefulWidget {
   final bool Function(CoreRichEditorFormat format)? onFormat;
 
   /// What sits at the right end of the toolbar — an app's own control for the
-  /// editor, such as a "Show changes" checkbox. When there is no room for it
-  /// beside the buttons it wraps onto a row of its own below them, at the
-  /// start, `toolbarRowSpacing` under the buttons.
+  /// editor, such as a "Show changes" checkbox. It stays in view there,
+  /// taking `CoreRichEditorContract.toolbarTrailingMaxShare` of the row at
+  /// most, while the buttons scroll sideways in the room before it.
   final Widget? trailing;
 
   /// Chrome of the buttons — the `toolbar*` and `blockType*` slots of
   /// [CoreRichEditorStyle] (button, active button, icon, spacing, group gap,
-  /// row spacing, block-type button and menu, tooltip, key caps). The strip,
-  /// the lines and the rest of the style belong to the editor's own toolbar.
+  /// block-type button and menu, tooltip, key caps). The strip, the lines and
+  /// the rest of the style belong to the editor's own toolbar.
   final CoreRichEditorStyle? richEditorStyle;
 
   @override
@@ -229,9 +230,9 @@ class _RichEditorToolbarState extends State<RichEditorToolbar> {
 /// answers [isOn], [canApply] and [onApply].
 ///
 /// Shared by the editor's own toolbar, [RichEditorToolbar] and the toolbar
-/// over a selection, so they cannot drift. The bar in the box wraps between
-/// its groups when it is narrow; the one over a selection ([foldable]) never
-/// wraps — it folds buttons into a "more" (⋯) menu instead, in the order
+/// over a selection, so they cannot drift. None of them wraps. The bar in the
+/// box scrolls sideways when it is narrow; the one over a selection
+/// ([foldable]) folds buttons into a "more" (⋯) menu instead, in the order
 /// `CoreRichEditorFormat.selectionToolbarFoldOrder`, the block-type menu
 /// staying. Not exported.
 class RichEditorToolbarBar extends StatefulWidget {
@@ -277,17 +278,17 @@ class RichEditorToolbarBar extends StatefulWidget {
   /// Prefix of each button's `ValueKey` (`<prefix>.<format name>`).
   final String keyPrefix;
 
-  /// What sits at the right end of the bar; it wraps below the buttons when
-  /// there is no room beside them.
+  /// What sits at the right end of the bar, in view while the buttons before
+  /// it scroll.
   final Widget? trailing;
 
   /// Whether a vertical line separates the groups — the editor's own
   /// toolbar draws them; a [RichEditorToolbar] leaves the look to the app.
   final bool groupDividers;
 
-  /// Whether the bar stays on one row and folds buttons it has no room for
-  /// into a "more" menu, rather than wrapping between groups. [trailing] has
-  /// no place on a foldable bar.
+  /// Whether the bar folds buttons it has no room for into a "more" menu,
+  /// rather than scrolling sideways. [trailing] has no place on a foldable
+  /// bar.
   final bool foldable;
 
   /// The room a [foldable] bar folds to, when the panel around it takes its
@@ -323,51 +324,68 @@ class _RichEditorToolbarBarState extends State<RichEditorToolbarBar> {
   @override
   Widget build(BuildContext context) {
     final localizations = CoUILocalizations.of(context);
-    final groups = widget.groups;
-    final resolved = widget.resolved;
     final buttons = CoUISemantics(
       role: .group,
       label: widget.label ?? localizations.richEditorToolbar,
       container: true,
       child: widget.foldable
           ? _foldingRow(localizations)
-          // Each group is a row of its own, so a narrow bar wraps between
-          // groups, never inside one; the separator leads every group but
-          // the first.
-          : Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                for (final (i, group) in groups.indexed)
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (i > 0) _groupSeparator(),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: resolved.toolbarItemSpacing,
-                        children: [
-                          for (final format in group)
-                            if (format == CoreRichEditorFormat.blockType)
-                              _blockType()
-                            else
-                              _button(format, localizations),
-                        ],
-                      ),
-                    ],
-                  ),
-              ],
-            ),
+          : _scrollingRow(localizations),
     );
     final end = widget.trailing;
     if (end == null || widget.foldable) return buttons;
-    // One row while the trailing widget fits beside the buttons, pushed to
-    // the right end; otherwise it wraps below them, alone on its row, at the
-    // start (a lone child of a space-between run sits at the start).
-    return Wrap(
-      alignment: WrapAlignment.spaceBetween,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      runSpacing: resolved.toolbarRowSpacing,
-      children: [buttons, end],
+    // The trailing widget ends the row and stays in view; the buttons scroll
+    // in the room before it. They are cut off the focus ring's reach past
+    // their row, so the space before the widget is that reach and a group
+    // gap: a button cut off stays a whole gap clear of it.
+    return RichEditorToolbarLine(
+      trailingMaxShare: CoreRichEditorContract.toolbarTrailingMaxShare,
+      buttons: buttons,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(width: widget.resolved.toolbarFocusRingRoom),
+          Gap(gapStyle: widget.resolved.toolbarGroupGapStyle),
+          Flexible(child: end),
+        ],
+      ),
+    );
+  }
+
+  /// The one row of the bar in the box: the groups side by side, the
+  /// separator leading every group but the first, scrolled sideways when the
+  /// room is too narrow for them. It never wraps.
+  Widget _scrollingRow(CoUILocalizations localizations) {
+    final resolved = widget.resolved;
+
+    // The row is cut off past its edges widened by the reach of the focus
+    // ring, not at them: the ring of a button at an edge — and above and below
+    // every button — is drawn whole, with or without an inset around the bar.
+    return ClipRect(
+      clipper: _OutsetClipper(resolved.toolbarFocusRingRoom),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (i, group) in widget.groups.indexed) ...[
+              if (i > 0) _groupSeparator(),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: resolved.toolbarItemSpacing,
+                children: [
+                  for (final format in group)
+                    if (format == CoreRichEditorFormat.blockType)
+                      _blockType()
+                    else
+                      _button(format, localizations),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 
@@ -557,6 +575,19 @@ class _RichEditorToolbarBarState extends State<RichEditorToolbarBar> {
       ),
     );
   }
+}
+
+/// Clips to the box widened by [outset] on every side.
+class _OutsetClipper extends CustomClipper<Rect> {
+  const _OutsetClipper(this.outset);
+
+  final double outset;
+
+  @override
+  Rect getClip(Size size) => (Offset.zero & size).inflate(outset);
+
+  @override
+  bool shouldReclip(_OutsetClipper oldClipper) => oldClipper.outset != outset;
 }
 
 /// The "more" (⋯) button of a foldable [RichEditorToolbarBar] — the same

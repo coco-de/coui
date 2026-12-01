@@ -775,10 +775,6 @@
       "category": "needs-pose",
       "why": "The gap between the box and the rows above it that report an image upload under way or failed — those rows are transient states of the widget, not poses of this set (same missing pose as `rich_editor.uploadAlertStyle`). Axis to add: `Upload` = none / uploading / failed, drawing the `Alert` row this gap above the box."
     },
-    "rich_editor.toolbarRowSpacing": {
-      "category": "needs-pose",
-      "why": "The space between the rows of a toolbar that wraps — the strip puts `toolbarTrailing` on a row of its own below the buttons when it has no room beside them. The set draws one preview width at which the buttons and the trailing slot share a row, so no member wraps. Axis to add: a narrow member whose trailing control wraps, this far under the buttons."
-    },
     "rich_editor.tooltipStyle": {
       "category": "needs-pose",
       "why": "Forwarded to the `Tooltip` around each toolbar button, which opens on hover — an overlay, not a pose of this set, and `Tooltip` has its own set. Axis to add: a hovered-button pose with its tooltip open (label + shortcut `Kbd`)."

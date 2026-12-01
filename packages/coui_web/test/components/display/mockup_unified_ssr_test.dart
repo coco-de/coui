@@ -223,9 +223,11 @@ void main() {
       );
       final turned = document.querySelector('#turned')!;
       expect(
-        turned.children
-            .singleWhere((e) => e.attributes['data-mockup-layer'] == 'backing')
-            .children,
+        turned.children.single.attributes['style'],
+        contains('rotate(180deg)'),
+      );
+      expect(
+        turned.querySelector('[data-mockup-layer="backing"]')!.children,
         hasLength(4),
       );
       expect(
@@ -418,12 +420,22 @@ void main() {
     final root = (await tester.request('/')).document!.querySelector('#duo')!;
     final shells = root.querySelectorAll('svg[data-mockup-layer="chassis"]');
     expect(shells, hasLength(2));
+    expect(
+      root.querySelectorAll('[data-mockup-hardware="rear-camera"]'),
+      hasLength(1),
+    );
+    expect(
+      root.querySelectorAll('[data-mockup-hardware="side-button"]'),
+      hasLength(2),
+    );
     for (final shell in shells) {
       expect(shell.attributes['aria-hidden'], 'true');
       expect(shell.attributes['style'], contains('pointer-events: none'));
       expect(shell.attributes['style'], contains('overflow: visible'));
       expect(
-        shell.children.first.attributes['fill'],
+        shell
+            .querySelector('polygon:not([data-mockup-hardware])')!
+            .attributes['fill'],
         'rgb(var(--coui-primary))',
       );
       expect(shell.querySelectorAll('polygon[fill-opacity]'), isNotEmpty);

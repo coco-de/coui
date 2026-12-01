@@ -1,5 +1,6 @@
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/material.dart' as material;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _buildApp(Widget child, {double scaling = 1}) => material.MaterialApp(
@@ -91,13 +92,110 @@ void main() {
       // 12 buttons and no image button: it needs an editor that takes files.
       expect(_button('image'), findsNothing);
       expect(
-        tester.getSize(find.byType(Wrap)).width,
+        tester.getRect(_button('quote')).right - origin.dx,
         424,
         reason: 'the format row is 424 wide',
       );
     });
 
-    testWidgets('wraps between groups when narrow, never inside one', (
+    testWidgets('stays one row when narrow and scrolls sideways', (
+      tester,
+    ) async {
+      final controller = RichEditorController(markdown: 'hello');
+      addTearDown(controller.dispose);
+      final applied = <CoreRichEditorFormat>[];
+      await tester.pumpWidget(
+        _buildApp(
+          SizedBox(
+            width: 200,
+            child: RichEditorToolbar(
+              controller: controller,
+              toolbar: _kHeadingsToolbar,
+              onFormat: (format) {
+                applied.add(format);
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final bar = tester.getRect(find.byType(RichEditorToolbar));
+      final origin = tester.getTopLeft(_button('heading1'));
+      // 424 does not fit in 200, yet it is one row as tall as a button, every
+      // button where the wide row puts it — the ones past the edge too.
+      expect(bar.size, const Size(200, 32));
+      for (final entry in _designX.entries) {
+        final rect = tester.getRect(_button(entry.key));
+        expect(rect.left - origin.dx, entry.value, reason: entry.key);
+        expect(rect.top, origin.dy, reason: '${entry.key} shares the row');
+      }
+      expect(_button('quote').hitTestable(), findsNothing);
+
+      // A drag that starts on a button scrolls the row and presses nothing.
+      await tester.drag(_button('heading2'), const Offset(-600, 0));
+      await tester.pumpAndSettle();
+      expect(applied, isEmpty);
+      expect(tester.getRect(_button('quote')).right, bar.right);
+      await tester.tap(_button('quote'));
+      await tester.pumpAndSettle();
+      expect(applied, [CoreRichEditorFormat.quote]);
+    });
+
+    testWidgets('Tab brings a button that is out of view into it', (
+      tester,
+    ) async {
+      final controller = RichEditorController(markdown: 'hello');
+      addTearDown(controller.dispose);
+      final applied = <CoreRichEditorFormat>[];
+      await tester.pumpWidget(
+        _buildApp(
+          SizedBox(
+            width: 200,
+            child: RichEditorToolbar(
+              controller: controller,
+              toolbar: _kHeadingsToolbar,
+              onFormat: (format) {
+                applied.add(format);
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final bar = tester.getRect(find.byType(RichEditorToolbar));
+      // Every stop is wholly in view — one that was partly in view too, not
+      // just one that was out of it.
+      void expectInView(String name) {
+        final rect = tester.getRect(_button(name));
+        expect(rect.left, greaterThanOrEqualTo(bar.left), reason: name);
+        expect(rect.right, lessThanOrEqualTo(bar.right), reason: name);
+      }
+
+      final order = _designX.keys.toList();
+      for (final name in order) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pumpAndSettle();
+        expectInView(name);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(applied, [CoreRichEditorFormat.quote]);
+      // And back again, to the first.
+      for (final name in order.reversed.skip(1)) {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pumpAndSettle();
+        expectInView(name);
+      }
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(applied.last, CoreRichEditorFormat.heading1);
+    });
+
+    testWidgets('cuts the row off past the reach of the focus ring', (
       tester,
     ) async {
       final controller = RichEditorController(markdown: 'hello');
@@ -106,23 +204,65 @@ void main() {
         _buildApp(
           SizedBox(
             width: 200,
-            child: RichEditorToolbar(
-              controller: controller,
-              toolbar: _kHeadingsToolbar,
-              onFormat: (_) => true,
+            child: RichEditorToolbar(controller: controller),
+          ),
+          scaling: 1.25,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final clip = find.descendant(
+        of: find.byType(RichEditorToolbar),
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is ClipRect && widget.child is SingleChildScrollView,
+        ),
+      );
+      final size = tester.getSize(clip);
+      // The ring reaches 4 past a button (2 off it, 2 wide), scaled: the bar
+      // has no inset of its own, so the cut has to leave that much room.
+      expect(
+        tester.widget<ClipRect>(clip).clipper!.getClip(size),
+        (Offset.zero & size).inflate(5),
+      );
+    });
+
+    testWidgets('asks for a width that holds a wide trailing control whole', (
+      tester,
+    ) async {
+      final controller = RichEditorController(markdown: 'hello');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _buildApp(
+          Align(
+            alignment: Alignment.topLeft,
+            child: IntrinsicWidth(
+              child: RichEditorToolbar(
+                controller: controller,
+                toolbar: const [
+                  [CoreRichEditorFormat.bold],
+                ],
+                trailing: const SizedBox(
+                  key: ValueKey('trailing'),
+                  width: 200,
+                  height: 20,
+                ),
+              ),
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
-      double top(String name) => tester.getTopLeft(_button(name)).dy;
-      // The three headings share a row, and so do the five inline buttons.
-      expect(top('heading1'), top('heading3'));
-      expect(top('bold'), top('link'));
-      expect(top('bulletedList'), top('taskList'));
-      // 424 does not fit in 200: the groups come down onto further rows.
-      expect(top('bold'), greaterThan(top('heading1')));
-      expect(top('quote'), greaterThan(top('bold')));
+      // The control may take half the row, so a row hugging its content is
+      // twice the control and the space before it (4 + 8) — not just the sum
+      // of the parts, which would squeeze the control.
+      expect(
+        tester.getSize(find.byType(RichEditorToolbar)).width,
+        (4 + 8 + 200) * 2,
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('trailing'))).width,
+        200,
+      );
     });
 
     testWidgets('follows the theme scaling like the editor toolbar does', (

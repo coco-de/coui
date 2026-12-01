@@ -54,7 +54,7 @@ Component profileFace({
   double? availableHeight,
   bool active = true,
 }) {
-  const rail = MockupViewport.rail;
+  final rail = viewport.frameRail;
   final height = availableHeight ?? profileFaceHeight(viewport, width);
   final geometry = viewport.fitFrame(width, height);
   final window = viewport.window;
@@ -174,6 +174,9 @@ Component profileFace({
             height: viewport.height,
           )),
           if (standbyColor != null) 'background-color': standbyColor.toValue(),
+          if (viewport.glassSeal > 0)
+            'box-shadow':
+                '0 0 0 ${pinnedLengthCss(viewport.glassSeal)} #17181b',
           'border-radius': profileCornerCss(profileFaceRadius(viewport, 0, 1)),
           'overflow': 'hidden',
         },
