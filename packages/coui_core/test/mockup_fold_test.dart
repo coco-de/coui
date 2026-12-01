@@ -353,6 +353,62 @@ void main() {
       },
     );
 
+    test('the Flip cover mask clears the free corners of the exposed base', () {
+      const corners = (
+        topLeft: 18.0,
+        topRight: 18.0,
+        bottomLeft: 18.0,
+        bottomRight: 18.0,
+      );
+      const cover = (left: 6.0, top: 2.0, width: 175.0, height: 156.0);
+      for (final angle in [19.0, 22.0, 24.0, 26.0]) {
+        final pose = CoreMockupFoldPose.compute(
+          angle: angle,
+          width: 380,
+          height: 160,
+          thickness: 6,
+          perspective: 2.5,
+          clamshell: true,
+          coverUntil: 18,
+        );
+        final mask = pose.backingClip(
+          coverBody: cover,
+          coverCorners: corners,
+          coverUntil: 18,
+          roundedRail: true,
+          clamshell: true,
+        );
+        final base = pose
+            .slabShells(
+              innerCorners: corners,
+              coverCorners: corners,
+              roundedRail: true,
+              coverBody: cover,
+            )
+            .first;
+        final tangent = CoreMockupFoldPose.project(
+          pose.innerRight.matrix,
+          380 - 18,
+          80,
+        );
+        // The free edge is on the right before rotating the stage to portrait.
+        final edge = base.outline.where((p) => p.x > tangent.x).toList();
+        expect(edge, isNotEmpty);
+        for (final p in edge) {
+          for (var i = 0; i < mask.length; i++) {
+            final a = mask[i];
+            final b = mask[(i + 1) % mask.length];
+            final cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+            expect(
+              cross,
+              greaterThanOrEqualTo(-.00001),
+              reason: '$angle° at $p',
+            );
+          }
+        }
+      }
+    });
+
     test('lid walls meet the fitted rear frame at an intermediate angle', () {
       final pose = poseAt(24);
       final body = (

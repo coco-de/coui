@@ -14,6 +14,46 @@ typedef MockupShellPoint = ({double x, double y});
 /// The light value is the signed response to a top-left light, from -1 to 1.
 typedef MockupShellWall = ({List<MockupShellPoint> points, double light});
 
+/// A satin finish across a projected side. The gradient is perpendicular
+/// to the visible lip so it follows the thickness even on long, tilted edges.
+extension MockupRailFinish on MockupShellWall {
+  /// The middle of each rim, projected onto the normal to the front rim.
+  ({MockupShellPoint start, MockupShellPoint end}) get gradientAxis {
+    final front = points.first;
+    final frontEnd = points.last;
+    final back = points[points.length ~/ 2 - 1];
+    final backEnd = points[points.length ~/ 2];
+    final start = (
+      x: (front.x + frontEnd.x) / 2,
+      y: (front.y + frontEnd.y) / 2,
+    );
+    final dx = (back.x + backEnd.x) / 2 - start.x;
+    final dy = (back.y + backEnd.y) / 2 - start.y;
+    final nx = front.y - frontEnd.y;
+    final ny = frontEnd.x - front.x;
+    final lengthSquared = nx * nx + ny * ny;
+    if (lengthSquared == 0) {
+      return (start: start, end: (x: start.x + dx, y: start.y + dy));
+    }
+    final depth = (dx * nx + dy * ny) / lengthSquared;
+    return (
+      start: start,
+      end: (x: start.x + depth * nx, y: start.y + depth * ny),
+    );
+  }
+
+  /// Signed amounts of white or black mixed into the selected frame colour.
+  List<double> get finishTints => [
+    -.18 + .09 * light,
+    -.04 + .10 * light,
+    .08 + .07 * light,
+    -.16 + .09 * light,
+  ];
+
+  /// Material stops from inner glass to outer shell.
+  static const stops = [0.0, .32, .68, 1.0];
+}
+
 /// An opaque silhouette under the live face and the lit walls of one slab.
 typedef MockupSlabShell = ({
   List<MockupShellPoint> outline,
@@ -90,7 +130,12 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
         final across = (p.x - coverBody.left) / coverBody.width;
         // The free edge lifts away independently of the nested hinge end.
         // By handoff it exposes the live inner glass under the moving lid.
-        final reveal = math.max(hingeReveal, across * opening * opening);
+        // Only the nested hinge needs a mask. Release the whole free-end
+        // radius together, including the rounded metal outside the glass.
+        final freeEnd = (2 * across).clamp(0.0, 1.0);
+        final reveal = math.max(hingeReveal, freeEnd * opening);
+        final lip = thickness * .32;
+
         final along = p.y / coverBody.height * height;
         final nested = _atDepth(cover.matrix, (x: p.x, y: y), depth);
         for (final (matrix, x) in [
@@ -98,7 +143,10 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
           (innerRight.matrix, half + across * half),
         ]) {
           for (final z in [0.0, -thickness]) {
-            final opened = _atDepth(matrix, (x: x, y: along), z);
+            final opened = _atDepth(matrix, (
+              x: x + (x < half ? -lip : lip) * across,
+              y: along + lip * (2 * p.y / coverBody.height - 1),
+            ), z);
             points.add((
               x: nested.x + reveal * (opened.x - nested.x),
               y: nested.y + reveal * (opened.y - nested.y),
@@ -240,33 +288,43 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
       }
       rings.add(ring);
     }
-    for (var band = 1; band < rings.length; band++) {
-      final lip = roundedRail
-          ? math.cos(math.pi * (levels[band - 1] + levels[band]) / 2)
-          : 0.0;
-      for (var i = 0; i < front.length; i++) {
-        final j = (i + 1) % front.length;
-        final points = [
-          rings[band - 1][i],
-          rings[band][i],
-          rings[band][j],
-          rings[band - 1][j],
-        ];
-        if (_twiceArea(points) <= .000001) continue;
-        final dx = front[j].x - front[i].x + rear[j].x - rear[i].x;
-        final dy = front[j].y - front[i].y + rear[j].y - rear[i].y;
-        final length = math.sqrt(dx * dx + dy * dy);
-        if (length == 0) continue;
-        final diffuse =
-            (-.40 * dy * math.cos(rotation) +
-                .75 * dx -
-                .25 * dy * math.sin(rotation)) /
-            length;
-        final light = diffuse - .25 + lip * .85;
-        walls.add((
-          points: points,
-          light: light.clamp(-1, 1) * (roundedRail ? 1 : .6),
-        ));
+    for (var i = 0; i < front.length; i++) {
+      final j = (i + 1) % front.length;
+      final dx = front[j].x - front[i].x + rear[j].x - rear[i].x;
+      final dy = front[j].y - front[i].y + rear[j].y - rear[i].y;
+      final length = math.sqrt(dx * dx + dy * dy);
+      if (length == 0) continue;
+      final diffuse =
+          (-.40 * dy * math.cos(rotation) +
+              .75 * dx -
+              .25 * dy * math.sin(rotation)) /
+          length;
+      final light = (diffuse - .25).clamp(-1.0, 1.0);
+      // Adjacent visible bands form one side of the rail. Paint it once,
+      // from glass tangent to silhouette, with no internal polygon edges.
+      int? firstRing;
+      for (var band = 1; band <= rings.length; band++) {
+        final visible =
+            band < rings.length &&
+            _twiceArea([
+                  rings[band - 1][i],
+                  rings[band][i],
+                  rings[band][j],
+                  rings[band - 1][j],
+                ]) >
+                .000001;
+        if (visible) {
+          firstRing ??= band - 1;
+        } else if (firstRing != null) {
+          walls.add((
+            points: [
+              for (var k = firstRing; k < band; k++) rings[k][i],
+              for (var k = band - 1; k >= firstRing; k--) rings[k][j],
+            ],
+            light: roundedRail ? light : light * .6,
+          ));
+          firstRing = null;
+        }
       }
     }
 

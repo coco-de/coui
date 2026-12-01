@@ -438,7 +438,18 @@ void main() {
             .attributes['fill'],
         'rgb(var(--coui-primary))',
       );
-      expect(shell.querySelectorAll('polygon[fill-opacity]'), isNotEmpty);
+      final strips = shell.querySelectorAll('polygon[fill^="url("]');
+      expect(strips, isNotEmpty);
+      for (final strip in strips) {
+        final id = strip.attributes['fill']!.substring(
+          5,
+          strip.attributes['fill']!.length - 1,
+        );
+        final gradient = shell.querySelector('[id="$id"]')!;
+        expect(gradient.attributes['gradientUnits'], 'userSpaceOnUse');
+        expect(gradient.querySelectorAll('stop'), hasLength(4));
+      }
+      expect(shell.querySelectorAll('polygon[fill-opacity]'), isEmpty);
       expect(shell.nextElementSibling!.attributes['inert'], '');
     }
   });
