@@ -63,6 +63,7 @@ class ResolvedMockupFoldable {
     required this.duration,
     required this.curve,
     this.horizontalHinge = false,
+    this.coverBodyRect,
   });
 
   /// Width of the stage — the open body's (logical px, scaling pre-applied).
@@ -130,6 +131,9 @@ class ResolvedMockupFoldable {
 
   /// The cover's corners, as its `MockupDevice` draws them.
   final BorderRadius coverBorderRadius;
+
+  /// Fitted cover chassis in pose coordinates when a profile is selected.
+  final Rect? coverBodyRect;
 
   /// The cover screen, measured from the cover's top-left corner.
   final Rect coverScreenRect;
@@ -386,6 +390,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
     coverDeviceWidth: coverDeviceWidth,
     coverDeviceStyle: coverDeviceStyle,
     coverBorderRadius: coverBorderRadius,
+    coverBodyRect: coverGeometry?.body,
     coverScreenRect: coverScreenRect,
     coverScreenBorderRadius: coverScreenBorderRadius,
     edgeColor: edgeColor,
@@ -522,7 +527,7 @@ CoreMockupFoldableLayout _layoutOf(
       CoreMockupFoldableStyle.defaultIslandCameraSize,
 );
 
-({Rect screen, BorderRadius bodyRadius, BorderRadius screenRadius})
+({Rect body, Rect screen, BorderRadius bodyRadius, BorderRadius screenRadius})
 _profileGeometry(
   MockupViewport viewport,
   double width,
@@ -530,8 +535,14 @@ _profileGeometry(
   bool horizontalHinge,
 ) {
   final fit = viewport.fitFrame(width, height);
-  final box = fit.screen;
-  final nativeRect = Rect.fromLTWH(box.left, box.top, box.width, box.height);
+  Rect intoPose(CoreMockupDeviceRect box) => horizontalHinge
+      ? Rect.fromLTWH(
+          box.top,
+          width - box.left - box.width,
+          box.height,
+          box.width,
+        )
+      : Rect.fromLTWH(box.left, box.top, box.width, box.height);
   final corners = viewport.corners;
   // The native face is rotated counterclockwise inside the vertical-hinge
   // projection. Its dimming and chassis masks follow the same quarter turn.
@@ -544,14 +555,8 @@ _profileGeometry(
         )
       : corners;
   return (
-    screen: horizontalHinge
-        ? Rect.fromLTRB(
-            nativeRect.top,
-            width - nativeRect.right,
-            nativeRect.bottom,
-            width - nativeRect.left,
-          )
-        : nativeRect,
+    body: intoPose(fit.body),
+    screen: intoPose(fit.screen),
     bodyRadius:
         profileRadius(poseCorners, outset: MockupViewport.rail) * fit.scale,
     screenRadius: profileRadius(poseCorners) * fit.scale,

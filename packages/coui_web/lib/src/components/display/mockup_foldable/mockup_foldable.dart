@@ -552,6 +552,17 @@ class _MockupFoldableState extends State<MockupFoldable> {
       attributes: _kCopy,
     );
 
+    final backing = <Component>[
+      _shell(
+        shell.slabs.firstOrNull,
+        shell.fill,
+        shell.width,
+        shell.height,
+      ),
+      half(resolved.rightHalf, resolved.rightHalfCut, resolved.rightShade),
+      _shell(shell.slabs.lastOrNull, shell.fill, shell.width, shell.height),
+      half(resolved.leftHalf, resolved.leftHalfCut, resolved.leftShade),
+    ];
     final parts = <Component>[
       // Back to front: every part is absolute in the root, so DOM order is
       // paint order. That order holds at every angle — the only parts that
@@ -563,15 +574,19 @@ class _MockupFoldableState extends State<MockupFoldable> {
         // Hidden but mounted while bent: out of focus and out of reach.
         attributes: bent ? _kInert : null,
       ),
-      _shell(
-        shell.slabs.firstOrNull,
-        shell.fill,
-        shell.width,
-        shell.height,
+      div(
+        backing,
+        classes: 'absolute left-0 top-0',
+        attributes: const {'data-mockup-layer': 'backing'},
+        styles: Styles(
+          raw: {
+            'width': '100%',
+            'height': '100%',
+            'pointer-events': 'none',
+            'clip-path': ?resolved.backingClip,
+          },
+        ),
       ),
-      half(resolved.rightHalf, resolved.rightHalfCut, resolved.rightShade),
-      _shell(shell.slabs.lastOrNull, shell.fill, shell.width, shell.height),
-      half(resolved.leftHalf, resolved.leftHalfCut, resolved.leftShade),
       div(
         [faces.cover, _part(resolved.coverScrim), _part(resolved.coverShade)],
         classes: resolved.cover.className,

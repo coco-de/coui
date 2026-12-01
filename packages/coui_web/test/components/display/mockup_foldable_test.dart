@@ -194,16 +194,18 @@ _device() {
               .single
           as DomElement;
   final parts = _domChildren(root);
-  expect(parts, hasLength(6));
+  expect(parts, hasLength(3));
+  final backing = _domChildren(parts[1]);
+  expect(backing, hasLength(4));
 
   return (
     root: root,
     live: parts.first,
-    rightHalf: parts[2],
-    rightEdge: parts[1],
-    leftHalf: parts[4],
-    leftEdge: parts[3],
-    cover: parts[5],
+    rightHalf: backing[1],
+    rightEdge: backing[0],
+    leftHalf: backing[3],
+    leftEdge: backing[2],
+    cover: parts.last,
   );
 }
 

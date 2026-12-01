@@ -82,6 +82,84 @@ void main() {
       });
     }
 
+    test(
+      'closed backing fits the actual cover, including its rounded corners',
+      () {
+        final pose = poseAt(0);
+        final body = (
+          left: 4.0,
+          top: 7.0,
+          width: pose.width / 2 - 8,
+          height: pose.height - 14,
+        );
+        const corners = (
+          topLeft: 5.0,
+          topRight: 12.0,
+          bottomRight: 27.0,
+          bottomLeft: 18.0,
+        );
+        final clip = pose.backingClip(
+          coverBody: body,
+          coverCorners: corners,
+          coverUntil: 0,
+        );
+        final topLeft = CoreMockupFoldPose.project(
+          pose.cover.matrix,
+          body.left,
+          body.top,
+        );
+        final tangent = CoreMockupFoldPose.project(
+          pose.cover.matrix,
+          body.left + corners.topLeft,
+          body.top,
+        );
+        final bottomRight = CoreMockupFoldPose.project(
+          pose.cover.matrix,
+          body.left + body.width,
+          body.top + body.height,
+        );
+        for (final p in clip) {
+          expect(
+            p.x,
+            inInclusiveRange(
+              topLeft.x - _kTolerance,
+              bottomRight.x + _kTolerance,
+            ),
+          );
+          expect(
+            p.y,
+            inInclusiveRange(
+              topLeft.y - _kTolerance,
+              bottomRight.y + _kTolerance,
+            ),
+          );
+        }
+        expect(
+          clip.any(
+            (p) =>
+                (p.x - tangent.x).abs() < _kTolerance &&
+                (p.y - tangent.y).abs() < _kTolerance,
+          ),
+          isTrue,
+        );
+        expect(
+          clip.any(
+            (p) =>
+                (p.x - topLeft.x).abs() < _kTolerance &&
+                (p.y - topLeft.y).abs() < _kTolerance,
+          ),
+          isFalse,
+        );
+        for (final angle in [1.0, 22.5, 44.0, 45.0, 90.0, 180.0]) {
+          final outline = poseAt(
+            angle,
+          ).backingClip(coverBody: body, coverCorners: corners, coverUntil: 45);
+          expect(outline.isNotEmpty, angle < 45, reason: '$angle°');
+          expect(outline.every((p) => p.x.isFinite && p.y.isFinite), isTrue);
+        }
+      },
+    );
+
     test('an angle outside the range reads as the nearer end', () {
       expect(CoreMockupFold.clampAngle(-40), CoreMockupFold.closed);
       expect(CoreMockupFold.clampAngle(400), CoreMockupFold.flat);
