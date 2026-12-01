@@ -463,7 +463,11 @@ ResolvedMockupFoldable resolveMockupFoldable(
     islandOffset: islandOffset,
     islandCameraSize: islandCameraSize,
   );
-  final pose = layout.poseAt(foldAngle, fadeScreens: profile == null);
+  final pose = layout.poseAt(
+    foldAngle,
+    fadeScreens: profile == null,
+    clamshell: profile?.model.horizontalHinge ?? false,
+  );
   // The radii the two faces were handed, read back from the styles they are
   // drawn with — the shade follows the body it lies on.
   ({double scale, CoreMockupDeviceRect body, CoreMockupDeviceRect screen})?

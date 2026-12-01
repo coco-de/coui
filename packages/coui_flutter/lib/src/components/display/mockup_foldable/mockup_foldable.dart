@@ -405,6 +405,7 @@ class _MockupFoldableState extends State<MockupFoldable>
           perspective: resolved.perspective,
           coverUntil: _coverUntil,
           fadeScreens: profile == null,
+          clamshell: profile?.model.horizontalHinge ?? false,
         ),
         innerFace: resolved.horizontalHinge
             ? RotatedBox(quarterTurns: -1, child: innerFace)

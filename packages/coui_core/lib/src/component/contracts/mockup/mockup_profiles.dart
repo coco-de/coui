@@ -767,8 +767,8 @@ abstract final class MockupProfiles {
     kind: .foldable,
     platform: .android,
     horizontalHinge: true,
-    // Preview handoff while both the lid and the lower inner slab are visible.
-    coverUntil: 45,
+    // Presentation handoff near closure, independent of captured postures.
+    coverUntil: 18,
     displays: Map<MockupDisplay, MockupDisplaySpec>.unmodifiable({
       MockupDisplay.cover: _flip7Cover,
       MockupDisplay.inner: _flip7Inner,

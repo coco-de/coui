@@ -160,6 +160,42 @@ void main() {
       },
     );
 
+    test(
+      'Flip shows both inner leaves and turns continuously onto its cover',
+      () {
+        final model = MockupProfiles.galaxyZFlip7;
+        final selected = MockupProfileSelection(
+          model: model,
+          condition: model.defaultCondition,
+        );
+        CoreMockupFoldPose flip(double angle) => CoreMockupFoldPose.compute(
+          angle: angle,
+          width: width,
+          height: height,
+          thickness: thickness,
+          perspective: perspective,
+          clamshell: true,
+          coverUntil: model.coverUntil,
+        );
+        expect(selected.resolve(foldAngle: 18).display, MockupDisplay.cover);
+        expect(selected.resolve(foldAngle: 18.01).display, MockupDisplay.inner);
+        for (final angle in [36.0, 45.0, 90.0, 144.0]) {
+          final pose = flip(angle);
+          expect(pose.cover.visible, isFalse, reason: '$angle°');
+          expect(pose.innerLeft.visible && pose.innerRight.visible, isTrue);
+          expect(pose.yaw, closeTo(-pose.turn / 2, _kTolerance));
+        }
+        for (final angle in [0.0, 18.0, 36.0, 90.0, 179.9]) {
+          final before = flip(angle);
+          final after = flip(angle + .01);
+          expect((before.yaw - after.yaw).abs(), lessThan(.001));
+        }
+        expect(flip(0).cover.visible, isTrue);
+        expect(flip(0).yaw, 0);
+        expect(flip(180).isFlat, isTrue);
+      },
+    );
+
     test('an angle outside the range reads as the nearer end', () {
       expect(CoreMockupFold.clampAngle(-40), CoreMockupFold.closed);
       expect(CoreMockupFold.clampAngle(400), CoreMockupFold.flat);
