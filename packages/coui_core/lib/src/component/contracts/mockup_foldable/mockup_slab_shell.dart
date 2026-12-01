@@ -44,11 +44,14 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
     required MockupCorners coverCorners,
     required double coverUntil,
     bool roundedRail = false,
+    bool clamshell = false,
   }) {
     // The fitted-cover mask hides the small mismatch between the two screen
     // aspects only while the leaves are physically nested. At wider openings
     // the projected 3D rails and fittings supply their own silhouette.
-    final revealEnd = roundedRail
+    final revealEnd = clamshell
+        ? 1.5 * coverUntil
+        : roundedRail
         ? math.min(
             coverUntil,
             math.atan2(2 * thickness, width / 2) * 180 / math.pi,
@@ -70,6 +73,35 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
     ];
     if (angle == 0) return face;
 
+    if (clamshell) {
+      // The cover glass fits within a half-stage. Once it faces the viewer,
+      // its rounded hinge-side corners, not the square cut through the open
+      // inner glass, define the top of the closed assembly.
+      final t = ((angle - coverUntil) / (revealEnd - coverUntil)).clamp(
+        0.0,
+        1.0,
+      );
+      final reveal = t * t * (3 - 2 * t);
+      final depth = -2 * thickness * math.min(1.0, angle / coverUntil);
+      final points = [...face];
+      for (final p in closed) {
+        final y = p.y + coverBody.top;
+        final nested = _atDepth(cover.matrix, (x: p.x, y: y), depth);
+        for (final (matrix, x) in [
+          (innerLeft.matrix, half - p.x),
+          (innerRight.matrix, half + p.x),
+        ]) {
+          for (final z in [0.0, -thickness]) {
+            final opened = _atDepth(matrix, (x: x, y: y), z);
+            points.add((
+              x: nested.x + reveal * (opened.x - nested.x),
+              y: nested.y + reveal * (opened.y - nested.y),
+            ));
+          }
+        }
+      }
+      return _convexHull(points);
+    }
     final reveal = angle / revealEnd;
     final inset = 1 - reveal;
     final edge = _perimeter(

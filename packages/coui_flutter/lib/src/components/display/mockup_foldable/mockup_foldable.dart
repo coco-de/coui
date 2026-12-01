@@ -550,6 +550,7 @@ class _MockupFoldableState extends State<MockupFoldable>
                     pose: pose,
                     resolved: resolved,
                     shells: shells,
+                    clamshell: widget.profile?.model.horizontalHinge ?? false,
                     coverUntil: _coverUntil,
                   ),
                   autoresize: true,
@@ -834,10 +835,12 @@ class _InnerFacePainter extends SnapshotPainter {
     required this.pose,
     required this.resolved,
     required this.shells,
+    required this.clamshell,
     required this.coverUntil,
   });
 
   final List<MockupSlabShell> shells;
+  final bool clamshell;
   final double coverUntil;
 
   final CoreMockupFoldPose pose;
@@ -870,6 +873,7 @@ class _InnerFacePainter extends SnapshotPainter {
     final clip = pose.backingClip(
       coverBody: resolved.poseCoverBody,
       roundedRail: resolved.coverBodyRect != null,
+      clamshell: clamshell,
       coverCorners: _radiiOf(resolved.coverBorderRadius),
       coverUntil: coverUntil,
     );

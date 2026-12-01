@@ -307,6 +307,52 @@ void main() {
       },
     );
 
+    test(
+      'a partly closed Flip has a rounded hinge end around the fitted lid',
+      () {
+        const body = (left: 8.0, top: 3.0, width: 170.0, height: 154.0);
+        const corners = (
+          topLeft: 12.0,
+          topRight: 25.0,
+          bottomRight: 25.0,
+          bottomLeft: 12.0,
+        );
+        final pose = CoreMockupFoldPose.compute(
+          angle: 14,
+          width: 380,
+          height: 160,
+          thickness: 6,
+          perspective: 2.5,
+          clamshell: true,
+          coverUntil: 18,
+        );
+        final clip = pose.backingClip(
+          coverBody: body,
+          coverCorners: corners,
+          coverUntil: 18,
+          clamshell: true,
+          roundedRail: true,
+        );
+        expect(clip, isNotEmpty);
+        final corner = CoreMockupFoldPose.project(
+          pose.cover.matrix,
+          body.left,
+          body.top,
+        );
+        // A bounding rectangle would contain the empty corner beyond the glass.
+        var inside = false;
+        for (var i = 0; i < clip.length; i++) {
+          final a = clip[i];
+          final b = clip[(i + 1) % clip.length];
+          if ((a.y > corner.y) != (b.y > corner.y) &&
+              corner.x < a.x + (corner.y - a.y) * (b.x - a.x) / (b.y - a.y)) {
+            inside = !inside;
+          }
+        }
+        expect(inside, isFalse);
+      },
+    );
+
     test('lid walls meet the fitted rear frame at an intermediate angle', () {
       final pose = poseAt(24);
       final body = (

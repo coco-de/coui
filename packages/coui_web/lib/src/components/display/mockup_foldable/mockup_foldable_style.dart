@@ -1067,6 +1067,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
   final clip = pose.backingClip(
     coverBody: coverGeometry?.body ?? coverBox,
     roundedRail: profile != null,
+    clamshell: profile?.model.horizontalHinge ?? false,
     coverCorners: cornersOf(coverBorderRadius!),
     coverUntil: profile?.model.coverUntil ?? CoreMockupFold.coverUntil,
   );
