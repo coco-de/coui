@@ -102,7 +102,7 @@ class CoreScaffoldStyle implements CoreStyle<CoreScaffoldStyle> {
   /// below system status controls. Bottom is added to the system bottom inset.
   final CoreEdgeInsets? appBarRailPadding;
 
-  /// Material and chrome for action capsules in the adaptive vertical rail.
+  /// Surface and appearance of action capsules in the adaptive vertical rail.
   /// A glass AppBar's authored capsule style takes precedence.
   final CorePopupStyle? appBarRailPopupStyle;
 

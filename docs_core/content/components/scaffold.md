@@ -664,7 +664,7 @@ Web 생성자는 `id` · `classes` · `css` · `attributes` · `eventHandlers`�
 | `headerBorderWidth` | `double?` | Thickness of the header's bottom border (logical px). |
 | `fabPadding` | `CoreEdgeInsets?` | Padding around a floating action button. |
 | `appBarRailPadding` | `CoreEdgeInsets?` | Physical insets around the adaptive app-bar rail, including clearance below system status controls. Bottom is added to the system bottom inset. |
-| `appBarRailPopupStyle` | `CorePopupStyle?` | Material and chrome for action capsules in the adaptive vertical rail. A glass AppBar's authored capsule style takes precedence. |
+| `appBarRailPopupStyle` | `CorePopupStyle?` | Surface and appearance of action capsules in the adaptive vertical rail. A glass AppBar's authored capsule style takes precedence. |
 
 ### `CoreScaffoldStyle` 변형별 기본값 (`CoreScaffoldVariantStyle`)
 

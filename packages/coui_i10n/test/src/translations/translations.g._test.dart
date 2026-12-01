@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
 import 'package:coui_i10n/coui_i10n.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('i10n', () {
