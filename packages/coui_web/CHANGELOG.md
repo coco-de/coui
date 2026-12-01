@@ -31,6 +31,21 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Preserve TextField placeholder typography independently of its value, including body hints over code values (#6275).
 - Keep Toast content beside its icon, let Accordion follow parent width constraints, and restore the icon-only navigation rail's Core minimum width (#6274, #6276, #6277).
 
+## [0.194.0](https://github.com/coco-de/coui/compare/coui_web-v0.193.2...coui_web-v0.194.0) (2026-12-01)
+
+
+### 기능
+
+* **mockup:** 기기 프로필과 화면 가림 검사를 추가한다 ([#106](https://github.com/coco-de/coui/issues/106)) ([cb7437f](https://github.com/coco-de/coui/commit/cb7437f481d5e1964f2f1f4c0314c773b75ca94a))
+* **rich-editor:** 툴바를 한 줄로 두고 넘치면 가로로 스크롤한다 ([#111](https://github.com/coco-de/coui/issues/111)) ([39347d8](https://github.com/coco-de/coui/commit/39347d80e31094ef0999f6cf56837a38b7f35bc2))
+
+
+### 버그 수정
+
+* **mockup:** Flip을 접는 도중의 시점과 커버 전환 개선 ([#110](https://github.com/coco-de/coui/issues/110)) ([11eae68](https://github.com/coco-de/coui/commit/11eae686a640a1c24304920664c9ac3924e79afa))
+* **mockup:** 닫힌 폴더블의 뒤판을 커버 윤곽에 맞춤 ([#108](https://github.com/coco-de/coui/issues/108)) ([89b04a6](https://github.com/coco-de/coui/commit/89b04a6becca74533183c50a6f8612c81c9dfe60))
+* **mockup:** 세로·가로 회전에서 폴더블 입체 프레임과 후면 카메라 렌더링 ([#113](https://github.com/coco-de/coui/issues/113)) ([139d039](https://github.com/coco-de/coui/commit/139d039519b29921d86d75c5a94321c4ccdba31d))
+
 ## [0.193.2](https://github.com/coco-de/coui/compare/coui_web-v0.193.1...coui_web-v0.193.2) (2026-11-30)
 
 
