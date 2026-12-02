@@ -11,6 +11,34 @@ MockupViewport lookup(MockupProfile model, [MockupCondition? condition]) =>
     ).resolve();
 
 void main() {
+  test(
+    'fold preview references are opt-in and leave exact measurements empty',
+    () {
+      final model = MockupProfiles.iphoneDuo;
+      final open = model.captures.singleWhere(
+        (c) => c.id == 'duo-reference-open-split-right',
+      );
+      final exact = MockupProfileSelection(
+        model: model,
+        condition: open.condition,
+      );
+      final preview = MockupProfileSelection(
+        model: model,
+        condition: open.condition,
+        previewFoldSafeArea: true,
+      );
+      final view = preview.resolve(foldAngle: 97);
+      expect(exact.resolve(foldAngle: 97).safeAreaReference, isNull);
+      expect(view.capture, isNull);
+      expect(view.safeRect, isNull);
+      expect(view.regions, isEmpty);
+      expect(view.safeAreaReference?.window, open.window);
+      expect(view.safeAreaReference?.capture, same(open));
+      expect(preview.resolve(foldAngle: 180).safeAreaReference, isNull);
+      expect(preview.resolve(foldAngle: 3).safeAreaReference, isNull);
+    },
+  );
+
   test('profile keys and source IDs uniquely identify the bundled windows', () {
     final ids = <String>{};
     for (final profile in MockupProfiles.models) {

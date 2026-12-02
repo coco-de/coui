@@ -146,9 +146,10 @@ class MockupProfileFace extends StatelessWidget {
   }
 
   Widget _screen(BuildContext context) {
-    final bounds = _rect(viewport.contentRect(contentFit));
-    final window = _rect(viewport.window);
-    final windowCorners = viewport.capture?.windowCorners;
+    final layout = viewport.safeAreaReference ?? viewport;
+    final bounds = _rect(layout.contentRect(contentFit));
+    final window = _rect(layout.window);
+    final windowCorners = layout.capture?.windowCorners;
     final colors = Theme.of(context).colorScheme;
     final background = colors.resolve(chrome.screenBackground).toValue();
     final barColor = colors.resolve(CoreColor.secondary).toValue();
@@ -230,7 +231,7 @@ class MockupProfileFace extends StatelessWidget {
                       ),
                     ),
                     if (active && showSafeArea) ...[
-                      for (final margin in viewport.safeAreaMargins)
+                      for (final margin in layout.safeAreaMargins)
                         _overlay(
                           _rect(margin).shift(-window.topLeft),
                           BoxDecoration(
@@ -243,7 +244,7 @@ class MockupProfileFace extends StatelessWidget {
                                 .toValue(),
                           ),
                         ),
-                      if (viewport.safeRect case final safe?)
+                      if (layout.safeRect case final safe?)
                         _overlay(
                           _rect(safe).shift(-window.topLeft),
                           BoxDecoration(
@@ -288,7 +289,7 @@ class MockupProfileFace extends StatelessWidget {
                     BoxDecoration(color: hingeColor.withValues(alpha: .6)),
                   ),
               ],
-              if (viewport.systemBars case final bars?)
+              if (layout.systemBars case final bars?)
                 for (final (:rect, :visible) in [
                   if (bars.top > 0)
                     (

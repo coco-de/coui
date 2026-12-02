@@ -136,6 +136,46 @@ void main() {
     expect(example.readings(), before);
   });
 
+  test('Duo slider resolves each measured endpoint on the selected axes', () {
+    final preview = MockupInspection.playground({'mode': 'foldable'});
+    final motion = MockupFoldInteraction()..beginDrag();
+    for (final angle in [3.0, 0.0, 3.0, 135.0, 179.0, 180.0]) {
+      motion.dragTo(preview, angle);
+      final view = preview.viewport;
+      if (angle == 3) {
+        expect(view.cameraBounds, hasLength(1));
+        expect(view.regions, isEmpty);
+      }
+      if ([0.0, 135.0, 180.0].contains(angle)) {
+        expect(view.safeInsets?.right, 84);
+        expect(view.safeInsets?.bottom, 34);
+        expect(MockupInspection.playground(preview.playgroundProps).viewport.capture?.id, view.capture!.id);
+      } else {
+        expect(view.safeInsets, isNull);
+      }
+    }
+    preview.choices.singleWhere((c) => c.label == '회전').change('portrait');
+    motion.dragTo(preview, 0);
+    motion.dragTo(preview, 180);
+    expect(preview.viewport.condition.rotation, MockupRotation.portrait);
+    expect(preview.viewport.capture, isNull);
+  });
+
+  test('the intermediate layout is reproducible and never borrows a different rotation or mode', () {
+    final demo = MockupInspection.playground({'mode': 'foldable'});
+    demo.selectPosture(0);
+    demo.setSliderAngle(97);
+    for (final inspection in [demo, MockupInspection.playground(demo.playgroundProps)]) {
+      final view = inspection.viewport;
+      expect(view.safeInsets, isNull);
+      expect(view.safeAreaReference?.safeInsets?.right, 84);
+      expect(view.safeAreaReference?.display, MockupDisplay.inner);
+      expect(inspection.readings()['안전 영역 미리보기 기준'], contains('duo-reference-'));
+      inspection.rotateRight();
+      expect(inspection.viewport.safeAreaReference, isNull);
+    }
+  });
+
   test('Duo open presets resolve both halves of the split window', () {
     final example = MockupInspection()
       ..selectModel('iphone-duo')
@@ -175,7 +215,7 @@ void main() {
       motion.advance(preview, 1);
       expect(preview.viewport.capture?.condition.innerCamera, enabled);
       expect(preview.viewport.regions.any((r) => r.kind == MockupRegionKind.camera), enabled);
-      motion.beginDrag(preview);
+      motion.beginDrag();
       motion.dragTo(preview, 0);
       motion.dragTo(preview, 180);
       expect(preview.condition.innerCamera, enabled);
@@ -190,7 +230,7 @@ void main() {
       final view = example.viewport;
       expect(view.capture, isNull);
       expect(view.safeInsets, isNull);
-      final gap = motion.appPadding(example)!;
+      final gap = view.safeAreaReference?.safeInsets ?? motion.appPadding(example)!;
       for (final camera in view.cameraBounds) {
         expect(
           camera.left + camera.width <= gap.left ||

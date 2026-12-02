@@ -57,11 +57,12 @@ Component profileFace({
   final rail = viewport.frameRail;
   final height = availableHeight ?? profileFaceHeight(viewport, width);
   final geometry = viewport.fitFrame(width, height);
-  final window = viewport.window;
+  final layout = viewport.safeAreaReference ?? viewport;
+  final window = layout.window;
   final decorationFill = CoreColor.onSurface.scaleAlpha(.18).toValue();
-  final bars = viewport.systemBars;
-  final bounds = viewport.contentRect(contentFit);
-  final windowCorners = viewport.capture?.windowCorners;
+  final bars = layout.systemBars;
+  final bounds = layout.contentRect(contentFit);
+  final windowCorners = layout.capture?.windowCorners;
   CoreMockupDeviceRect inWindow(CoreMockupDeviceRect rect) => (
     left: rect.left - window.left,
     top: rect.top - window.top,
@@ -82,13 +83,13 @@ Component profileFace({
           ),
         ),
         if (active && showSafeArea) ...[
-          for (final margin in viewport.safeAreaMargins)
+          for (final margin in layout.safeAreaMargins)
             _layer('safe-area-margin', inWindow(margin), {
               'background-color': CoreColor.categoryOrange
                   .scaleAlpha(CoreOpacity.opacity25)
                   .toValue(),
             }),
-          if (viewport.safeRect case final safe?)
+          if (layout.safeRect case final safe?)
             _layer('safe-area', inWindow(safe), {
               'background-color': CoreColor.success
                   .scaleAlpha(CoreOpacity.opacity16)

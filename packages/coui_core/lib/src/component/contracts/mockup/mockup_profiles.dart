@@ -4,6 +4,7 @@ library;
 
 import 'package:coui_core/src/component/contracts/mockup/mockup_device_rect.dart';
 import 'package:coui_core/src/component/contracts/mockup/mockup_profile.dart';
+import 'package:coui_core/src/component/contracts/mockup_foldable/mockup_fold.dart';
 
 /// Built-in profiles with version 1 geometry and provenance.
 abstract final class MockupProfiles {
@@ -49,6 +50,12 @@ abstract final class MockupProfiles {
     reference: 'measurements/v1/iphone-15-pro-sim.json',
     date: '2026-11-30',
     version: '1',
+  );
+  static const CoreMockupDeviceRect _duoCoverCamera = (
+    left: 399 + 2 / 3,
+    top: 29 + 1 / 3,
+    width: 37,
+    height: 37,
   );
   static const _duoInsets = MockupInsets(
     top: 0,
@@ -267,8 +274,10 @@ abstract final class MockupProfiles {
     platform: .ios,
     kind: .foldable,
     coverUntil: 45,
+    displayCamera: const CoreFoldDisplayCamera(),
     partialAngle: 135,
     innerRotationOffset: 1,
+    sideButtonLengths: (volume: 104, lock: 62),
     displays: const {
       .cover: MockupDisplaySpec(
         width: 466,
@@ -276,6 +285,7 @@ abstract final class MockupProfiles {
         scale: 3,
         radius: 59,
         corners: _duoCorners,
+        cameraArtwork: [_duoCoverCamera],
         source: _coverSource,
       ),
       .inner: MockupDisplaySpec(
@@ -295,12 +305,7 @@ abstract final class MockupProfiles {
         window: (left: 0, top: 0, width: 466, height: 678),
         safeInsets: _duoInsets,
         regions: [
-          MockupRegion(.camera, (
-            left: 399 + 2 / 3,
-            top: 29 + 1 / 3,
-            width: 37,
-            height: 37,
-          )),
+          MockupRegion(.camera, _duoCoverCamera),
           MockupRegion(.reserved, (left: 382, top: 0, width: 84, height: 174)),
         ],
       ),

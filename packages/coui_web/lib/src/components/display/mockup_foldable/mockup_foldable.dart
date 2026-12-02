@@ -194,6 +194,7 @@ typedef _FaceInputs = ({
   CoreColor? frameColor,
   MockupProfileSelection? profile,
   MockupCapture? capture,
+  MockupCapture? safeAreaReference,
   double? profiledHeight,
   int quarterTurns,
   CoreColor screenOffColor,
@@ -298,6 +299,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
       profile: profile,
       contentFit: component.contentFit,
       foldAngle: _motion.angle,
+      angleTravel: component.foldAngle - _motion.angle,
       showCamera: component.showCamera,
       showStatus: component.showStatus,
       mockupFoldableStyle: component.mockupFoldableStyle,
@@ -381,7 +383,9 @@ class _MockupFoldableState extends State<MockupFoldable> {
           showGestureBar: inputs.showGestureBar,
           screenBrightness: inputs.screenBrightness,
         );
-        if (inputs.quarterTurns == 0) return face;
+        // Keep the keyed app at the same tree depth through every quarter
+        // turn, including zero. A different wrapper can replace its inherited
+        // FoldScope while Jaspr is reconciling the moved subtree.
         final nativeWidth = inputs.quarterTurns.isOdd
             ? inputs.profiledHeight!
             : width;
@@ -507,6 +511,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
         frameColor: component.frameColor,
         profile: component.profile,
         capture: runtime.viewport?.capture,
+        safeAreaReference: runtime.viewport?.safeAreaReference?.capture,
         profiledHeight: runtime.profiledHeight,
         quarterTurns: runtime.quarterTurns,
         screenOffColor: runtime.screenOffColor,
@@ -566,16 +571,15 @@ class _MockupFoldableState extends State<MockupFoldable> {
     );
 
     final optics = resolved.optics;
-    Component mesh(
-      List<MockupOpticalFacet> facets,
-      String layer,
+    Component projectedLayer(
+      Map<String, String> attributes,
+      List<Component> children,
     ) => Component.element(
       tag: 'svg',
       attributes: {
         'viewBox': '0 0 ${shell.width} ${shell.height}',
         'aria-hidden': 'true',
-        'data-mockup-mesh': layer,
-        if (layer == 'rear-camera') 'data-mockup-hardware': layer,
+        ...attributes,
       },
       styles: const Styles(
         raw: {
@@ -587,48 +591,126 @@ class _MockupFoldableState extends State<MockupFoldable> {
           'pointer-events': 'none',
         },
       ),
-      children: [
+      children: children,
+    );
+    Component mesh(
+      List<MockupOpticalFacet> facets,
+      String layer,
+    ) => projectedLayer(
+      {
+        'data-mockup-mesh': layer,
+        if (layer == 'rear-camera') 'data-mockup-hardware': layer,
+      },
+      [
         for (final facet in facets)
           Component.element(
             tag: 'polygon',
             attributes: {
-              'points': facet.points
-                  .map(
-                    (point) =>
-                        '${point.x.toStringAsFixed(4)},'
-                        '${point.y.toStringAsFixed(4)}',
-                  )
-                  .join(' '),
+              'points': _svgPoints(facet.points),
               'fill': '#${facet.rgb.toRadixString(16).padLeft(6, '0')}',
             },
           ),
       ],
     );
-    final backing = <Component>[
-      if (optics != null && optics.rearCamera.isNotEmpty)
-        mesh(optics.rearCamera, 'rear-camera'),
-      _shell(
-        shell.slabs.firstOrNull,
+    Component reflection(MockupGlassReflection light, String side) {
+      final id = 'coui-reflection-$_railId-$side';
+      return projectedLayer(
+        {'data-mockup-mesh': '$side-reflection'},
+        [
+          Component.element(
+            tag: 'defs',
+            children: [
+              Component.element(
+                tag: 'linearGradient',
+                attributes: {
+                  'id': id,
+                  'gradientUnits': 'userSpaceOnUse',
+                  'x1': '${light.start.x}',
+                  'y1': '${light.start.y}',
+                  'x2': '${light.end.x}',
+                  'y2': '${light.end.y}',
+                },
+                children: [
+                  for (final (offset, opacity) in [
+                    (0, 0.0),
+                    (.5, light.opacity),
+                    (1, 0.0),
+                  ])
+                    Component.element(
+                      tag: 'stop',
+                      attributes: {
+                        'offset': '$offset',
+                        'stop-color': 'white',
+                        'stop-opacity': '$opacity',
+                      },
+                    ),
+                ],
+              ),
+            ],
+          ),
+          Component.element(
+            tag: 'polygon',
+            attributes: {
+              'points': _svgPoints(light.outline),
+              'fill': 'url(#$id)',
+            },
+          ),
+        ],
+      );
+    }
+
+    // A profiled leaf has an opaque backing behind its face and a visible
+    // bevel above it. The interactive flat screen occupies the same opening.
+    List<Component> leaf(MockupSlabShell? slab, Component face, String side) {
+      final profiled = component.profile != null;
+      final chassis = _shell(
+        slab,
         shell.fill,
         shell.width,
         shell.height,
-        gradientId: component.profile != null ? 'coui-rail-$_railId-r' : null,
+        gradientId: profiled ? 'coui-rail-$_railId-$side' : null,
+      );
+      if (!profiled) return [chassis, face];
+      return [
+        if (bent && slab != null)
+          projectedLayer(
+            const {'data-mockup-mesh': 'slab-base'},
+            [
+              Component.element(
+                tag: 'polygon',
+                attributes: {
+                  'points': _svgPoints(slab.outline),
+                  'fill': shell.fill,
+                },
+              ),
+            ],
+          ),
+        face,
+        chassis,
+      ];
+    }
+
+    final backing = <Component>[
+      if (optics != null && optics.rearCamera.isNotEmpty)
+        mesh(optics.rearCamera, 'rear-camera'),
+      ...leaf(
+        shell.slabs.firstOrNull,
+        half(resolved.rightHalf, resolved.rightHalfCut, resolved.rightShade),
+        'r',
       ),
-      half(resolved.rightHalf, resolved.rightHalfCut, resolved.rightShade),
+      if (optics?.rightReflection case final light?) reflection(light, 'right'),
       if (optics != null && optics.rightGlass.isNotEmpty)
         mesh(optics.rightGlass, 'right-glass'),
       if (optics != null &&
           !resolved.coverFacesViewer &&
           optics.cover.isNotEmpty)
         mesh(optics.cover, 'outer-glass'),
-      _shell(
+      ...leaf(
         shell.slabs.lastOrNull,
-        shell.fill,
-        shell.width,
-        shell.height,
-        gradientId: component.profile != null ? 'coui-rail-$_railId-l' : null,
+        half(resolved.leftHalf, resolved.leftHalfCut, resolved.leftShade),
+        'l',
       ),
-      half(resolved.leftHalf, resolved.leftHalfCut, resolved.leftShade),
+      if (optics?.leftReflection case final light?) reflection(light, 'left'),
       if (optics != null && optics.leftGlass.isNotEmpty)
         mesh(optics.leftGlass, 'left-glass'),
     ];
@@ -636,6 +718,22 @@ class _MockupFoldableState extends State<MockupFoldable> {
       // Back to front: every part is absolute in the root, so DOM order is
       // paint order. That order holds at every angle — the only parts that
       // ever overlap are the cover and what lies under it.
+      if (component.profile != null)
+        projectedLayer(
+          const {'data-mockup-layer': 'side-buttons'},
+          [
+            if (!shell.slabs.any((slab) => slab.buttons.isNotEmpty))
+              for (final button in shell.buttons)
+                Component.element(
+                  tag: 'polygon',
+                  attributes: {
+                    'data-mockup-hardware': 'side-button',
+                    'points': _svgPoints(button),
+                    'fill': 'color-mix(in srgb, ${shell.fill} 67.5%, #0e1014)',
+                  },
+                ),
+          ],
+        ),
       div(
         [faces.live],
         classes: resolved.live.className,
@@ -643,6 +741,24 @@ class _MockupFoldableState extends State<MockupFoldable> {
         // Hidden but mounted while bent: out of focus and out of reach.
         attributes: bent ? _kInert : null,
       ),
+      // The hinge is an external fitting. Only the nested slabs are
+      // trimmed to the fitted cover when the device is closed.
+      if (component.profile != null)
+        projectedLayer(
+          const {'data-mockup-layer': 'hinge'},
+          [
+            if (shell.slabs.firstOrNull?.spine case final spine?
+                when bent && spine.isNotEmpty)
+              Component.element(
+                tag: 'polygon',
+                attributes: {
+                  'data-mockup-hardware': 'hinge',
+                  'fill': 'color-mix(in srgb, ${shell.fill} 72%, #17181b)',
+                  'points': _svgPoints(spine),
+                },
+              ),
+          ],
+        ),
       div(
         backing,
         classes: 'absolute left-0 top-0',
@@ -664,13 +780,14 @@ class _MockupFoldableState extends State<MockupFoldable> {
             ? null
             : _kInert,
       ),
+      if (optics?.coverReflection case final light?) reflection(light, 'cover'),
       if (optics != null &&
           resolved.coverFacesViewer &&
           optics.cover.isNotEmpty)
         mesh(optics.cover, 'outer-glass'),
     ];
     return div(
-      runtime.quarterTurns != 0
+      component.profile != null
           ? [
               div(
                 styles: Styles(
@@ -706,13 +823,22 @@ class _MockupFoldableState extends State<MockupFoldable> {
     int turns,
     double width,
     double height,
-  ) => switch (turns) {
+  ) => switch (turns % 4) {
+    0 => 'none',
     1 => 'translateX(${pinnedLengthCss(height)}) rotate(90deg)',
     2 =>
       'translate(${pinnedLengthCss(width)}, ${pinnedLengthCss(height)}) '
           'rotate(180deg)',
     _ => 'translateY(${pinnedLengthCss(width)}) rotate(-90deg)',
   };
+
+  static String _svgPoints(List<MockupShellPoint> points) => points
+      .map(
+        (point) =>
+            '${point.x.toStringAsFixed(4)},'
+            '${point.y.toStringAsFixed(4)}',
+      )
+      .join(' ');
 
   /// Projected walls and their backing share the transformed face's stage.
   /// The backing closes antialiased joins between adjacent wall segments.
@@ -731,12 +857,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
     }) => Component.element(
       tag: 'polygon',
       attributes: {
-        'points': points
-            .map(
-              (point) =>
-                  '${point.x.toStringAsFixed(4)},${point.y.toStringAsFixed(4)}',
-            )
-            .join(' '),
+        'points': _svgPoints(points),
         'fill': color,
         'data-mockup-hardware': ?hardware,
         if (opacity != null) 'fill-opacity': opacity.toStringAsFixed(4),
@@ -765,25 +886,13 @@ class _MockupFoldableState extends State<MockupFoldable> {
       ),
       children: [
         if (slab != null) ...[
-          if (slab.spine.isNotEmpty)
-            polygon(
-              slab.spine,
-              'color-mix(in srgb, $fill 72%, #17181b)',
-              hardware: 'hinge',
-            ),
           if (slab.rearCamera.isNotEmpty)
             polygon(
               slab.rearCamera,
               'color-mix(in srgb, $fill 35%, #0e1014)',
               hardware: 'rear-camera',
             ),
-          for (final button in slab.buttons)
-            polygon(
-              button,
-              'color-mix(in srgb, $fill 67.5%, #0e1014)',
-              hardware: 'side-button',
-            ),
-          polygon(slab.outline, fill),
+          if (gradientId == null) polygon(slab.outline, fill),
           if (gradientId != null)
             Component.element(
               tag: 'defs',
@@ -801,6 +910,12 @@ class _MockupFoldableState extends State<MockupFoldable> {
                 wall.light > 0 ? 'white' : 'black',
                 opacity: wall.light.abs() * .50,
               ),
+          for (final button in slab.buttons)
+            polygon(
+              button,
+              'color-mix(in srgb, $fill 67.5%, #0e1014)',
+              hardware: 'side-button',
+            ),
         ],
       ],
     );

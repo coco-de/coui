@@ -430,10 +430,12 @@ class MockupProfile {
     required this.defaultCondition,
     required this.captures,
     this.navigationModes = const [],
+    this.displayCamera,
     this.coverUntil = CoreMockupFold.coverUntil,
     this.partialAngle = CoreMockupFold.halfOpen,
     this.innerRotationOffset = 0,
     this.horizontalHinge = false,
+    this.sideButtonLengths = defaultSideButtonLengths,
   }) : assert(coverUntil >= 0 && coverUntil < 180, 'Invalid cover threshold.'),
        assert(
          partialAngle > coverUntil && partialAngle < 180,
@@ -467,11 +469,23 @@ class MockupProfile {
   /// Largest hinge angle that selects the cover display.
   final double coverUntil;
 
+  /// Inspection camera framing for the active display, independent of captures.
+  final CoreFoldDisplayCamera? displayCamera;
+
   /// Model-specific partial-opening preset in degrees.
   final double partialAngle;
 
   /// Whether the hinge runs across the upright cover, as on a clamshell.
   final bool horizontalHinge;
+
+  /// Artwork lengths along the physical rail, in native logical display units.
+  final ({double volume, double lock}) sideButtonLengths;
+
+  /// Compact rocker and lock key used by default on folding frames.
+  static const ({double volume, double lock}) defaultSideButtonLengths = (
+    volume: 64,
+    lock: 38,
+  );
 
   /// Quarter turns from cover to inner coordinates for the same physical pose.
   final int innerRotationOffset;
@@ -498,7 +512,15 @@ class MockupProfile {
 /// An environment independent of preview size, theme and inspection layers.
 class MockupProfileSelection {
   /// Select an exact environment on a specific device.
-  const MockupProfileSelection({required this.model, required this.condition});
+  const MockupProfileSelection({
+    required this.model,
+    required this.condition,
+    this.previewFoldSafeArea = false,
+  });
+
+  /// Allow the preview layout to use safe bounds from a compatible hinge
+  /// angle. The current angle's measurement and hardware regions stay exact.
+  final bool previewFoldSafeArea;
 
   /// Selected device profile.
   final MockupProfile model;
@@ -531,13 +553,58 @@ class MockupProfileSelection {
     final capture = model.captures
         .where((entry) => entry.condition == key)
         .singleOrNull;
-    return MockupViewport._(model, key, capture?.screen ?? spec, capture);
+    MockupViewport? reference;
+    if (previewFoldSafeArea &&
+        capture == null &&
+        foldAngle != null &&
+        model.kind == MockupDeviceKind.foldable) {
+      var distance = double.infinity;
+      for (final record in model.captures) {
+        final angle = record.condition.foldAngle;
+        if (angle == null ||
+            record.condition != key.copyWith(foldAngle: angle)) {
+          continue;
+        }
+        final screen = record.screen ?? spec;
+        if (screen.width != spec.width ||
+            screen.height != spec.height ||
+            screen.scale != spec.scale) {
+          continue;
+        }
+        final candidate = MockupViewport._(
+          model,
+          record.condition,
+          screen,
+          record,
+        );
+        if (candidate.safeRect == null) continue;
+        final delta = (angle - foldAngle).abs();
+        if (delta < distance || angle == condition.foldAngle) {
+          reference = candidate;
+          distance = delta;
+          if (angle == condition.foldAngle) break;
+        }
+      }
+    }
+    return MockupViewport._(
+      model,
+      key,
+      capture?.screen ?? spec,
+      capture,
+      reference,
+    );
   }
 }
 
 /// Screen and window geometry resolved for one preview frame.
 class MockupViewport {
-  const MockupViewport._(this.model, this.condition, this.screen, this.capture);
+  const MockupViewport._(
+    this.model,
+    this.condition,
+    this.screen,
+    this.capture, [
+    this.safeAreaReference,
+  ]);
 
   /// CoUI's vector frame surrounds the measured display in screen units.
   static const rail = 4.0;
@@ -553,6 +620,10 @@ class MockupViewport {
 
   /// Exact observation or null when this condition is unmeasured.
   final MockupCapture? capture;
+
+  /// Source of preview-only window and safe-area geometry between poses.
+  /// Null for exact observations and for conditions without a matching source.
+  final MockupViewport? safeAreaReference;
 
   /// Display currently carrying the child.
   MockupDisplay get display => condition.display;
