@@ -74,6 +74,7 @@ class MockupFoldable extends UiStatefulComponent
     this.profile,
     this.contentFit = MockupContentFit.fullScreen,
     this.showSafeArea = false,
+    this.measurements = const {},
     this.showCutouts = false,
     this.showHinge = false,
     this.showSystemBars = false,
@@ -95,6 +96,9 @@ class MockupFoldable extends UiStatefulComponent
 
   /// Highlights the captured safe rectangle.
   final bool showSafeArea;
+
+  /// Numeric guides to draw on the active display.
+  final Set<MockupMeasurement> measurements;
 
   /// Highlights measured cutout and camera rectangles.
   final bool showCutouts;
@@ -139,6 +143,7 @@ class MockupFoldable extends UiStatefulComponent
     ValueGetter<MockupProfileSelection?>? profile,
     MockupContentFit? contentFit,
     bool? showSafeArea,
+    Set<MockupMeasurement>? measurements,
     bool? showCutouts,
     bool? showHinge,
     bool? showSystemBars,
@@ -161,6 +166,7 @@ class MockupFoldable extends UiStatefulComponent
       profile: profile == null ? this.profile : profile(),
       contentFit: contentFit ?? this.contentFit,
       showSafeArea: showSafeArea ?? this.showSafeArea,
+      measurements: measurements ?? this.measurements,
       showCutouts: showCutouts ?? this.showCutouts,
       showHinge: showHinge ?? this.showHinge,
       showSystemBars: showSystemBars ?? this.showSystemBars,
@@ -200,6 +206,7 @@ typedef _FaceInputs = ({
   CoreColor screenOffColor,
   MockupContentFit contentFit,
   bool showSafeArea,
+  Set<MockupMeasurement> measurements,
   bool showCutouts,
   bool showHinge,
   bool showSystemBars,
@@ -374,6 +381,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
           frameColor: inputs.frameColor,
           contentFit: inputs.contentFit,
           showSafeArea: inputs.showSafeArea,
+          measurements: inputs.measurements,
           showCutouts: inputs.showCutouts,
           showStatusBar: inputs.showStatus,
           showHinge: inputs.showHinge,
@@ -517,6 +525,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
         screenOffColor: runtime.screenOffColor,
         contentFit: component.contentFit,
         showSafeArea: component.showSafeArea,
+        measurements: component.measurements,
         showCutouts: component.showCutouts,
         showHinge: component.showHinge,
         showSystemBars: component.showSystemBars,

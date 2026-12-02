@@ -54,6 +54,7 @@ class MockupDevice extends UiComponent
     this.profile,
     this.contentFit = MockupContentFit.fullScreen,
     this.showSafeArea = false,
+    this.measurements = const {},
     this.showCutouts = false,
     this.showHinge = false,
     this.showSystemBars = false,
@@ -80,6 +81,9 @@ class MockupDevice extends UiComponent
 
   /// Highlights the captured safe rectangle.
   final bool showSafeArea;
+
+  /// Numeric guides to draw on the active display.
+  final Set<MockupMeasurement> measurements;
 
   /// Highlights measured cutout and camera rectangles.
   final bool showCutouts;
@@ -163,6 +167,7 @@ class MockupDevice extends UiComponent
             frameColor: frameColor,
             contentFit: contentFit,
             showSafeArea: showSafeArea,
+            measurements: measurements,
             showCutouts: showCutouts,
             showStatusBar:
                 showStatusBar ??
@@ -264,6 +269,7 @@ class MockupDevice extends UiComponent
     ValueGetter<MockupProfileSelection?>? profile,
     MockupContentFit? contentFit,
     bool? showSafeArea,
+    Set<MockupMeasurement>? measurements,
     bool? showCutouts,
     bool? showHinge,
     bool? showSystemBars,
@@ -290,6 +296,7 @@ class MockupDevice extends UiComponent
       profile: profile == null ? this.profile : profile(),
       contentFit: contentFit ?? this.contentFit,
       showSafeArea: showSafeArea ?? this.showSafeArea,
+      measurements: measurements ?? this.measurements,
       showCutouts: showCutouts ?? this.showCutouts,
       showHinge: showHinge ?? this.showHinge,
       showSystemBars: showSystemBars ?? this.showSystemBars,

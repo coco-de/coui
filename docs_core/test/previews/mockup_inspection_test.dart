@@ -4,6 +4,26 @@ import 'package:docs_core/previews/examples/mockup_fold_interaction.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('selected measurements follow device, display and playground restore', () {
+    final panel = MockupInspection.playground({'mode': 'flip', 'model': 'galaxy-z-flip8'});
+    panel.selectPosture(0);
+    expect(panel.measurementReadings, isEmpty);
+    for (final item in panel.measurementSwitches) {
+      item.change(true);
+    }
+    expect(panel.measurementReadings.join(' '), contains('399.16 × 353.26 dp'));
+    expect(panel.measurementReadings.join(' '), contains('(180.21, 353.26) 218.95 × 88 dp'));
+    expect(panel.measurementReadings.join(' '), contains('R 5.05 / R 5.05 / R 40.84 / R 40.84'));
+    expect(panel.referenceUrl, 'https://windowinsets.info/galaxy-z-flip8');
+    panel.measurementSwitches[1].change(false);
+    final restored = MockupInspection.playground(panel.playgroundProps);
+    expect(restored.measurementReadings, orderedEquals(panel.measurementReadings));
+    expect(restored.measurements, isNot(contains(MockupMeasurement.insets)));
+    restored.selectModel('iphone-duo');
+    expect(restored.referenceUrl, 'https://safearea.info/iphone-duo');
+    expect(restored.measurementReadings.first, endsWith('pt'));
+    expect(restored.code, contains('measurements: {'));
+  });
   test('compact controls and Dart reproduce a rotated 1:1 Display Zoom window', () {
     final example = MockupInspection.playground({'mode': 'device', 'frameColor': 'primary'});
     expect(example.model.id, 'iphone-18-pro-max');

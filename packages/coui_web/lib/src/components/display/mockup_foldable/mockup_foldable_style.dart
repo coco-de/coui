@@ -1063,6 +1063,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
 
   final clip = pose.backingClip(
     coverBody: coverGeometry?.body ?? coverBox,
+    fixedRailCorners: cornersOf(innerBorderRadius!),
     roundedRail: profile != null,
     clamshell: profile?.model.horizontalHinge ?? false,
     coverCorners: cornersOf(coverBorderRadius!),
@@ -1105,7 +1106,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
         coverBody: profile?.model.horizontalHinge == true
             ? coverGeometry?.body
             : null,
-        innerCorners: cornersOf(innerBorderRadius!),
+        innerCorners: cornersOf(innerBorderRadius),
         coverCorners: cornersOf(coverBorderRadius),
       ),
     ),

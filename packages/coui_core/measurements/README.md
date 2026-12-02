@@ -13,6 +13,7 @@ Version 1 stores geometry in logical points (UIKit) or dp (Android). The origin 
 | Galaxy S24, portrait, gestural and three-button navigation | Selected numeric measurements from the public SM-S921N RTL captures, Android 16 / One UI 8.5, API 36. Each catalog record links to its versioned upstream capture. [Source](https://windowinsets.info/galaxy-s24) |
 | Galaxy Z Fold7, portrait cover and inner, gesture and three-button navigation | SM-F966U, Android 16 / One UI 8.5, API 36. The inner screen uses the September 25 natural-orientation capture. [Source](https://windowinsets.info/galaxy-z-fold7) |
 | Galaxy Z Flip7, portrait cover and inner, gesture and three-button navigation | SM-F766N, Android 16 / One UI 8.5, API 36. Cover and inner display densities are 420 and 480 dpi. [Source](https://windowinsets.info/galaxy-z-flip7) |
+| Galaxy Z Flip8, portrait cover and inner, gesture and three-button navigation | SM-F776B, Android 17 / One UI 9.0, API 37. Cover and inner densities are 380 and 480 dpi. [Source](https://windowinsets.info/galaxy-z-flip8) |
 
 The Android camera silhouettes are CoUI vector artwork. Their illustrative lens sizes and positions are independent of the recorded cutout rectangles. On the Flip7 the artwork shows two rear lenses on the cover and one front lens on the inner display. Its preview switches to the cover at 45° as the projected lid fills the foreground. This threshold is a CoUI presentation rule.
 

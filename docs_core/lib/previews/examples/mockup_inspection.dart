@@ -25,6 +25,11 @@ class MockupInspection {
 
   MockupInspection.playground(Map<String, String> props) : _compact = true {
     setMode(props['mode'] ?? 'device');
+    final selected = props['measurements']?.split(',') ?? const [];
+    measurements = {
+      for (final kind in MockupMeasurement.values)
+        if (selected.contains(kind.name)) kind,
+    };
     frameColor = props['frameColor'] ?? '기본';
     if (props['model'] case final id? when hasProfile && compactModels.containsKey(id)) {
       selectModel(id);
@@ -152,6 +157,7 @@ class MockupInspection {
           'innerCamera': _innerCamera.toString(),
           'horizontalToolbar': condition.horizontalToolbar.toString(),
           'fitSafeArea': fitSafeArea.toString(),
+          if (measurements.isNotEmpty) 'measurements': measurements.map((kind) => kind.name).join(','),
           'safeArea': safeArea.toString(),
           'systemBars': systemBars.toString(),
           'cutouts': cutouts.toString(),
@@ -166,6 +172,54 @@ class MockupInspection {
   double angle = 0;
   bool fitSafeArea = true;
   bool safeArea = true;
+  Set<MockupMeasurement> measurements = const {};
+
+  List<InspectorSwitch> get measurementSwitches => [
+    for (final kind in MockupMeasurement.values)
+      (
+        label: switch (kind) {
+          .safeArea => 'Safe Area',
+          .insets => 'Insets',
+          .displayCutout => 'Display Cutout',
+          .cornerRadius => 'Corner Radius',
+        },
+        enabled: true,
+        value: measurements.contains(kind),
+        change: (on) => measurements = on ? {...measurements, kind} : measurements.difference({kind}),
+      ),
+  ];
+
+  Iterable<String> get measurementReadings sync* {
+    if (measurements.isEmpty) return;
+    final view = viewport;
+    final layout = view.safeAreaReference ?? view;
+    final unit = view.unit.name;
+    final number = MockupMeasurementGeometry.number;
+    for (final kind in MockupMeasurement.values.where(measurements.contains)) {
+      switch (kind) {
+        case .safeArea:
+          final rect = layout.safeRect;
+          yield rect == null ? 'Safe Area · 미측정' : 'Safe Area · ${number(rect.width)} × ${number(rect.height)} $unit';
+        case .insets:
+          final sides = layout.safeInsets;
+          yield sides == null
+              ? 'Insets · 미측정'
+              : 'Insets · 위 ${number(sides.top)} / 오른쪽 ${number(sides.right)} / 아래 ${number(sides.bottom)} / 왼쪽 ${number(sides.left)} $unit';
+        case .displayCutout:
+          final cutouts = view.measureMarks({kind});
+          yield cutouts.isEmpty
+              ? 'Display Cutout · ${view.capture?.regions == null ? '미측정' : '없음'}'
+              : 'Display Cutout · ${cutouts.map((mark) => '(${number(mark.bounds.left)}, ${number(mark.bounds.top)}) ${mark.label}').join(' · ')}';
+        case .cornerRadius:
+          final radii = view.measureMarks({kind}).map((mark) => mark.label);
+          yield radii.isEmpty ? 'Corner Radius · 미측정' : 'Corner Radius · 왼쪽 위부터 시계 방향 ${radii.join(' / ')} $unit';
+      }
+    }
+  }
+
+  String get referenceUrl =>
+      'https://${model.platform == MockupPlatform.android ? 'windowinsets.info' : 'safearea.info'}/${model.id}';
+
   bool cutouts = false;
   bool camera = true;
   bool hinge = true;
@@ -553,7 +607,11 @@ class MockupInspection {
     final view = viewport;
     if (view.capture != null) return '';
     final ref = view.safeAreaReference;
-    return ref == null || (!safeArea && !fitSafeArea)
+    return ref == null ||
+            (!safeArea &&
+                !fitSafeArea &&
+                !measurements.contains(MockupMeasurement.safeArea) &&
+                !measurements.contains(MockupMeasurement.insets))
         ? '이 조건은 미측정'
         : '이 조건은 미측정 · 안전 영역은 ${ref.condition.foldAngle!.round()}° 기준';
   }
@@ -590,7 +648,7 @@ final profile = MockupProfileSelection(
 Mockup.${folds ? 'foldable' : 'device'}(
   profile: profile,$colorArg${folds ? '\n  foldAngle: ${angle.toStringAsFixed(1)},' : ''}
   contentFit: .${fitSafeArea ? 'safeArea' : 'fullScreen'},
-  showSafeArea: $safeArea,
+  showSafeArea: $safeArea,${measurements.isEmpty ? '' : '\n  measurements: {${measurements.map((kind) => ".${kind.name}").join(", ")}},'}
   showSystemBars: $systemBars,
   showCutouts: $cutouts,
   showCamera: $camera,

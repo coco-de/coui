@@ -2,9 +2,10 @@ import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/base/brightness_scope.dart';
 import 'package:coui_web/src/components/display/mockup_device/mockup_device_style.dart';
 import 'package:coui_web/src/components/infra/outlined_container/outlined_container.dart';
+import 'package:coui_web/src/components/text/text.dart' show Text;
 import 'package:coui_web/src/util/core_to_css.dart';
 import 'package:jaspr/dom.dart' show Styles, div;
-import 'package:jaspr/jaspr.dart';
+import 'package:jaspr/jaspr.dart' hide Text;
 
 /// The open stage preserves the aspect of the inner body.
 double profileFaceHeight(MockupViewport viewport, double width) =>
@@ -43,6 +44,7 @@ Component profileFace({
   required CoreColor? frameColor,
   required MockupContentFit contentFit,
   required bool showSafeArea,
+  required Set<MockupMeasurement> measurements,
   required bool showCutouts,
   required bool showHinge,
   required bool showSystemBars,
@@ -159,6 +161,9 @@ Component profileFace({
             'box-shadow':
                 'inset 0 0 0 ${pinnedLengthCss(lens.width * .07)} #45474a',
         }),
+    if (active)
+      for (final mark in viewport.measureMarks(measurements))
+        ..._measurement(viewport, mark),
   ];
   final screen = div(
     screenChildren,
@@ -299,4 +304,39 @@ Iterable<(String, CoreMockupDeviceRect)> _barRects(
       ),
     );
   }
+}
+
+Iterable<Component> _measurement(
+  MockupViewport viewport,
+  MockupMeasureMark mark,
+) sync* {
+  final rgb = MockupMeasurementGeometry.ink(mark.kind) & 0xffffff;
+  final ink = '#${rgb.toRadixString(16).padLeft(6, '0')}';
+  yield _layer('measurement-bounds', mark.bounds, {
+    'box-sizing': 'border-box',
+    'min-width': '1px',
+    'min-height': '1px',
+    'outline': '1px solid $ink',
+    'outline-offset': '-1px',
+    'background': '${ink}20',
+  });
+  yield div(
+    [Text(mark.label)],
+    attributes: {
+      'data-mockup-measurement': mark.kind.name,
+      'aria-hidden': 'true',
+    },
+    styles: Styles(
+      raw: {
+        ..._box(viewport.measurementBadge(mark)),
+        'background': ink,
+        'color': '#fff',
+        'pointer-events': 'none',
+        'white-space': 'nowrap',
+        'border-radius': '3px',
+        'text-align': 'center',
+        'font': '600 14px/21px monospace',
+      },
+    ),
+  );
 }

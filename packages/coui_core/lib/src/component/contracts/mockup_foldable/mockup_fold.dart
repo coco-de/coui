@@ -226,10 +226,7 @@ class CoreMockupFoldPose {
       final orbit = CoreMockupFold._smoothStep(4, 42, clamped);
       yaw = clamped * math.pi / 180 * (1 - orbit) - turn / 2 * orbit;
     } else if (displayCamera != null) {
-      // Match the outside and inside views at the screen handoff. Orbiting
-      // through the inactive glass here would put a dark leaf in front of
-      // the app. Both views observe exactly the same articulated pose.
-      yaw = displayCamera.yaw(clamped, turn, screen);
+      yaw = displayCamera.yaw(clamped, turn, screen, handoff: coverUntil);
     } else if (book) {
       final orbit = CoreMockupFold._smoothStep(
         0,
@@ -253,9 +250,12 @@ class CoreMockupFoldPose {
     // In book view aim at the centre of the visible glass in model space.
     // This tracking translation is applied before perspective, so moving
     // the camera also gives the front glass and rear housing parallax.
-    final trackX = displayCamera != null && screen == CoreMockupFoldScreen.cover
-        ? width / 4 * math.cos(leftTilt)
-        : 0.0;
+    final trackX = displayCamera == null
+        ? 0.0
+        : width /
+              4 *
+              math.cos(leftTilt) *
+              (1 - displayCamera.innerViewWeight(clamped, handoff: coverUntil));
     final scene = CoreMockupFoldScene._(
       hingeX,
       height,

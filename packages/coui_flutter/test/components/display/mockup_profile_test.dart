@@ -73,6 +73,7 @@ void main() {
             width: (view.width + MockupViewport.rail * 2) / 2,
             profile: selection,
             contentFit: fit,
+            measurements: layers ? MockupMeasurement.values.toSet() : const {},
             showCutouts: layers,
             showSafeArea: layers,
             showCamera: layers,

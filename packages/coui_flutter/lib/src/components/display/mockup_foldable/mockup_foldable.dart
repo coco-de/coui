@@ -55,6 +55,7 @@ class MockupFoldable extends StatefulWidget
     this.profile,
     this.contentFit = .fullScreen,
     this.showSafeArea = false,
+    this.measurements = const {},
     this.showCutouts = false,
     this.showHinge = false,
     this.showSystemBars = false,
@@ -79,6 +80,9 @@ class MockupFoldable extends StatefulWidget
 
   /// Draws the measured safe area.
   final bool showSafeArea;
+
+  /// Numeric guides to draw on the active display.
+  final Set<MockupMeasurement> measurements;
 
   /// Draws the measured camera and cutout regions.
   final bool showCutouts;
@@ -120,6 +124,7 @@ class MockupFoldable extends StatefulWidget
     ValueGetter<MockupProfileSelection?>? profile,
     MockupContentFit? contentFit,
     bool? showSafeArea,
+    Set<MockupMeasurement>? measurements,
     bool? showCutouts,
     bool? showHinge,
     bool? showSystemBars,
@@ -138,6 +143,7 @@ class MockupFoldable extends StatefulWidget
       profile: profile == null ? this.profile : profile(),
       contentFit: contentFit ?? this.contentFit,
       showSafeArea: showSafeArea ?? this.showSafeArea,
+      measurements: measurements ?? this.measurements,
       showCutouts: showCutouts ?? this.showCutouts,
       showHinge: showHinge ?? this.showHinge,
       showSystemBars: showSystemBars ?? this.showSystemBars,
@@ -495,6 +501,7 @@ class _MockupFoldableState extends State<MockupFoldable>
       showHinge: widget.showHinge,
       showSystemBars: widget.showSystemBars,
       showSafeArea: widget.showSafeArea,
+      measurements: widget.measurements,
       child: active ? child : const SizedBox.shrink(),
     );
   }
@@ -1021,6 +1028,7 @@ class _InnerFacePainter extends SnapshotPainter {
     }
     final clip = pose.backingClip(
       coverBody: resolved.poseCoverBody,
+      fixedRailCorners: _radiiOf(resolved.innerBorderRadius),
       roundedRail: resolved.coverBodyRect != null,
       clamshell: clamshell,
       coverCorners: _radiiOf(resolved.coverBorderRadius),

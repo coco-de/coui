@@ -81,6 +81,7 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
     required CoreMockupDeviceRect coverBody,
     required MockupCorners coverCorners,
     required double coverUntil,
+    MockupCorners? fixedRailCorners,
     bool roundedRail = false,
     bool clamshell = false,
   }) {
@@ -109,6 +110,21 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
       for (final p in closed)
         CoreMockupFoldPose.project(cover.matrix, p.x, p.y + coverBody.top),
     ];
+    // Book keys sit on the fixed leaf. Its free edge can project beyond
+    // the fitted cover even at rest. Keep that sidewall in the backing
+    // mask, using the same bevel rings and tangents as the physical slab.
+    if (!clamshell && roundedRail && fixedRailCorners != null) {
+      final limit = math.min(half, height) / 2;
+      final top = fixedRailCorners.topRight.clamp(0.0, limit);
+      final bottom = height - fixedRailCorners.bottomRight.clamp(0.0, limit);
+      for (final t in _kRoundedRailDepths) {
+        final x = width + _railBulge(thickness, t);
+        for (final y in [top, bottom]) {
+          face.add(_atDepth(innerRight.matrix, (x: x, y: y), -t * thickness));
+        }
+      }
+      if (angle == 0) return _convexHull(face);
+    }
     if (angle == 0) return face;
 
     if (clamshell && coverBody.width > 0 && coverBody.height > 0) {
@@ -361,9 +377,7 @@ extension MockupFoldBodyGeometry on CoreMockupFoldPose {
           );
     // Each ring has the same arc samples. Project the rounded lip and both
     // glass tangents from 3D so the bevel follows the corners in either axis.
-    final levels = roundedRail
-        ? const [0.0, .12, .32, .68, .88, 1.0]
-        : const [0.0, 1.0];
+    final levels = roundedRail ? _kRoundedRailDepths : const [0.0, 1.0];
     final rings = <List<MockupShellPoint>>[];
     final walls = <MockupShellWall>[];
     if (roundedRail) {
@@ -563,6 +577,7 @@ double _metalTint(
 double _railBulge(double thickness, double depthFraction) =>
     .32 * thickness * math.sin(depthFraction * math.pi);
 
+const _kRoundedRailDepths = [0.0, .12, .32, .68, .88, 1.0];
 const _kArcSteps = 12;
 
 final _arcNormals = List<MockupShellPoint>.generate(4 * (_kArcSteps + 1), (
