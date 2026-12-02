@@ -90,6 +90,7 @@ class _HostState extends State<_Host> {
   static late _HostState current;
 
   late double _angle = component.angle;
+  late MockupProfileSelection? _profile = component.profile;
   late CoreMockupFoldableStyle? _style = component.style;
   late bool _showCamera = component.showCamera;
   late bool _showStatus = component.showStatus;
@@ -101,6 +102,9 @@ class _HostState extends State<_Host> {
   }
 
   void fold(double angle) => setState(() => _angle = angle);
+
+  void rotate(MockupProfileSelection selection) =>
+      setState(() => _profile = selection);
 
   void restyle(CoreMockupFoldableStyle? style) =>
       setState(() => _style = style);
@@ -114,7 +118,7 @@ class _HostState extends State<_Host> {
   Component build(BuildContext context) => MockupFoldable(
     id: 'fold',
     foldAngle: _angle,
-    profile: component.profile,
+    profile: _profile,
     showCamera: _showCamera,
     showStatus: _showStatus,
     mockupFoldableStyle: _style,
@@ -194,19 +198,27 @@ _device() {
               .single
           as DomElement;
   bool framePart(DomElement e) =>
-      e.component.attributes?['data-mockup-mesh'] == null;
-  final parts = _domChildren(root).where(framePart).toList();
+      e.component.attributes?['data-mockup-mesh'] == null &&
+      !{
+        'hinge',
+        'side-buttons',
+      }.contains(e.component.attributes?['data-mockup-layer']);
+  final stage = _HostState.current._profile == null
+      ? root
+      : _domChildren(root).single;
+  final parts = _domChildren(stage).where(framePart).toList();
   expect(parts, hasLength(3));
   final backing = _domChildren(parts[1]).where(framePart).toList();
   expect(backing, hasLength(4));
 
+  final profiled = _HostState.current._profile != null;
   return (
     root: root,
     live: parts.first,
-    rightHalf: backing[1],
-    rightEdge: backing[0],
-    leftHalf: backing[3],
-    leftEdge: backing[2],
+    rightHalf: backing[profiled ? 0 : 1],
+    rightEdge: backing[profiled ? 1 : 0],
+    leftHalf: backing[profiled ? 2 : 3],
+    leftEdge: backing[profiled ? 3 : 2],
     cover: parts.last,
   );
 }
@@ -502,6 +514,19 @@ void main() {
           expect(original.mounted, isTrue);
           expect(original.count, 1);
           final device = _device();
+          if (angle == 180) {
+            _HostState.current.rotate(
+              MockupProfileSelection(
+                model: model,
+                condition: selection.condition.copyWith(
+                  rotation: .landscapeRight,
+                ),
+              ),
+            );
+            await tester.pump();
+            expect(original.mounted, isTrue);
+            expect(original.count, 1);
+          }
           final cover = angle <= 45;
           expect(
             _isUnder(_original, cover ? device.cover : device.live),

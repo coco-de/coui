@@ -268,6 +268,7 @@ class ResolvedMockupFoldableIsland {
 ResolvedMockupFoldable resolveMockupFoldable(
   BuildContext context, {
   required double widgetWidth,
+  double angleTravel = 180,
   CoreMockupFoldableStyle? mockupFoldableStyle,
   MockupProfileSelection? profile,
   CoreColor? frameColor,
@@ -290,8 +291,13 @@ ResolvedMockupFoldable resolveMockupFoldable(
   final shadeOpacity =
       merged.shadeOpacity ?? CoreMockupFoldableStyle.defaultShadeOpacity;
   final settledDuration =
-      merged.duration ?? CoreMockupFoldableStyle.defaultDuration;
-  final settledCurve = merged.curve ?? CoreMockupFoldableStyle.defaultCurve;
+      merged.duration ??
+      profile?.model.displayCamera?.durationFor(angleTravel) ??
+      CoreMockupFoldableStyle.defaultDuration;
+  final settledCurve =
+      merged.curve ??
+      profile?.model.displayCamera?.curve ??
+      CoreMockupFoldableStyle.defaultCurve;
   final layout = _layoutOf(merged, widgetWidth: widgetWidth);
   final perspective = layout.perspective;
   final innerDeviceStyle = layout.innerDeviceStyle;

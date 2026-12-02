@@ -197,13 +197,15 @@ class _MockupFoldableState extends State<MockupFoldable>
   /// source of truth shared with the Web resolver.
   double get _width => widget.width ?? CoreMockupFoldableStyle.defaultWidth;
 
-  ResolvedMockupFoldable _resolve() => resolveMockupFoldable(
-    context,
-    widgetWidth: _width,
-    profile: widget.profile,
-    frameColor: widget.frameColor,
-    mockupFoldableStyle: widget.mockupFoldableStyle,
-  );
+  ResolvedMockupFoldable _resolve({double angleTravel = 180}) =>
+      resolveMockupFoldable(
+        context,
+        widgetWidth: _width,
+        angleTravel: angleTravel,
+        profile: widget.profile,
+        frameColor: widget.frameColor,
+        mockupFoldableStyle: widget.mockupFoldableStyle,
+      );
 
   @override
   void initState() {
@@ -232,7 +234,9 @@ class _MockupFoldableState extends State<MockupFoldable>
     _snapshot.allowSnapshotting = !CoreMockupFold.innerIsFlat(angle);
     if (screen == _activeScreen &&
         state == _foldState &&
-        viewport?.capture == _activeViewport?.capture) {
+        viewport?.capture == _activeViewport?.capture &&
+        viewport?.safeAreaReference?.capture ==
+            _activeViewport?.safeAreaReference?.capture) {
       return;
     }
 
@@ -265,9 +269,9 @@ class _MockupFoldableState extends State<MockupFoldable>
   }
 
   void _moveTo(double target) {
-    final resolved = _resolve();
     // Read where the device is before the move is redefined.
     final shown = _angle;
+    final resolved = _resolve(angleTravel: target - shown);
     if (resolved.duration == Duration.zero) {
       // No move: the device is at the angle at once. The picture is not of
       // the angle, so a caller stepping the angle itself — a slider — does
@@ -406,6 +410,7 @@ class _MockupFoldableState extends State<MockupFoldable>
           coverUntil: _coverUntil,
           fadeScreens: profile == null,
           clamshell: profile?.model.horizontalHinge ?? false,
+          displayCamera: profile?.model.displayCamera,
           book: profile != null && !profile.model.horizontalHinge,
         ),
         innerFace: resolved.quarterTurns != 0
@@ -504,20 +509,19 @@ class _MockupFoldableState extends State<MockupFoldable>
   }) {
     final overflow = resolved.innerOverflow;
     final coverShade = pose.cover.shade * resolved.shadeOpacity;
-    final book =
-        widget.profile != null && !widget.profile!.model.horizontalHinge;
     final profile = widget.profile;
+    final innerViewport = profile?.resolve(foldAngle: CoreMockupFold.flat);
     final optics = profile == null
         ? null
         : pose.optics(
-            innerViewport: profile.resolve(foldAngle: CoreMockupFold.flat),
+            innerViewport: innerViewport!,
             coverViewport: profile.resolve(foldAngle: CoreMockupFold.closed),
             coverWidth: resolved.poseCoverWidth,
             showCamera: widget.showCamera,
           );
     final shells = pose.slabShells(
+      buttonViewport: innerViewport,
       roundedRail: widget.profile != null,
-      sideButtons: book,
       coverBody: widget.profile?.model.horizontalHinge == true
           ? resolved.poseCoverBody
           : null,
@@ -529,6 +533,25 @@ class _MockupFoldableState extends State<MockupFoldable>
       // A half turned towards the viewer is drawn larger than the stage.
       clipBehavior: .none,
       children: [
+        if (profile != null && !shells.any((slab) => slab.buttons.isNotEmpty))
+          Position.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _SideButtonPainter(
+                  pose.sideButtonOutlines(
+                    innerViewport: innerViewport,
+                    clamshell: profile.model.horizontalHinge,
+                    coverBody: resolved.poseCoverBody,
+                  ),
+                  Color.lerp(
+                    resolved.edgeColor,
+                    const Color(0xff0e1014),
+                    .325,
+                  )!,
+                ),
+              ),
+            ),
+          ),
         // The open body. Flat, it is painted as it is; bent, both halves are
         // painted from one picture of it, so the picture's box takes in what
         // the body paints outside its own.
@@ -611,6 +634,12 @@ class _MockupFoldableState extends State<MockupFoldable>
               ),
             ),
           ),
+        if (optics?.coverReflection case final light?)
+          Position.fill(
+            child: IgnorePointer(
+              child: CustomPaint(painter: _GlassReflectionPainter(light)),
+            ),
+          ),
         if (pose.cover.visible && optics != null && optics.cover.isNotEmpty)
           Position.fill(
             child: IgnorePointer(
@@ -634,6 +663,61 @@ class _MockupFoldableState extends State<MockupFoldable>
           ),
         ),
       );
+}
+
+class _SideButtonPainter extends CustomPainter {
+  const _SideButtonPainter(this.buttons, this.color);
+  final List<List<MockupShellPoint>> buttons;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    for (final button in buttons) {
+      canvas.drawPath(
+        Path()..addPolygon([for (final p in button) Offset(p.x, p.y)], true),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SideButtonPainter old) =>
+      old.buttons != buttons || old.color != color;
+}
+
+Path _shellPath(List<MockupShellPoint> points) =>
+    Path()..addPolygon([for (final p in points) Offset(p.x, p.y)], true);
+
+class _GlassReflectionPainter extends CustomPainter {
+  const _GlassReflectionPainter(this.light);
+  final MockupGlassReflection light;
+
+  static void draw(Canvas canvas, MockupGlassReflection? light) {
+    if (light == null || light.start == light.end) return;
+    const white = Color(0xffffffff);
+    canvas.drawPath(
+      _shellPath(light.outline),
+      Paint()
+        ..shader = ui.Gradient.linear(
+          Offset(light.start.x, light.start.y),
+          Offset(light.end.x, light.end.y),
+          [
+            white.withValues(alpha: 0),
+            white.withValues(alpha: light.opacity),
+            white.withValues(alpha: 0),
+          ],
+          const [0, .5, 1],
+        ),
+    );
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) => draw(canvas, light);
+
+  @override
+  bool shouldRepaint(_GlassReflectionPainter oldDelegate) =>
+      light != oldDelegate.light;
 }
 
 class _OpticsPainter extends CustomPainter {
@@ -891,7 +975,20 @@ class _InnerFacePainter extends SnapshotPainter {
     Offset offset,
     Size size,
     PaintingContextCallback painter,
-  ) => painter(context, offset);
+  ) {
+    painter(context, offset);
+    // Keep the visible bevel above the interactive face at full extension.
+    if (pose.isFlat && shells.isNotEmpty) {
+      final overflow = resolved.innerOverflow;
+      final canvas = context.canvas
+        ..save()
+        ..translate(offset.dx + overflow.left, offset.dy + overflow.top);
+      for (final shell in shells) {
+        _paintShell(canvas, shell);
+      }
+      canvas.restore();
+    }
+  }
 
   @override
   void paintSnapshot(
@@ -909,6 +1006,19 @@ class _InnerFacePainter extends SnapshotPainter {
     final canvas = context.canvas
       ..save()
       ..translate(offset.dx + overflow.left, offset.dy + overflow.top);
+    // The hinge projects beyond the cover even when the slabs are nested.
+    final spine = shells.firstOrNull?.spine;
+    if (spine != null && spine.isNotEmpty) {
+      canvas.drawPath(
+        Path()..addPolygon([for (final p in spine) Offset(p.x, p.y)], true),
+        Paint()
+          ..color = Color.lerp(
+            resolved.edgeColor,
+            const Color(0xff17181b),
+            .28,
+          )!,
+      );
+    }
     final clip = pose.backingClip(
       coverBody: resolved.poseCoverBody,
       roundedRail: resolved.coverBodyRect != null,
@@ -924,7 +1034,11 @@ class _InnerFacePainter extends SnapshotPainter {
 
     final layers = optics;
     if (layers != null) _OpticsPainter.draw(canvas, layers.rearCamera);
-    if (shells.isNotEmpty) _paintShell(canvas, shells.first);
+    final profiled = resolved.coverBodyRect != null;
+    if (shells.isNotEmpty) {
+      _paintBacking(canvas, shells.first);
+      if (!profiled) _paintShell(canvas, shells.first);
+    }
     _paintHalf(
       canvas,
       image,
@@ -938,11 +1052,16 @@ class _InnerFacePainter extends SnapshotPainter {
         picture.bottom,
       ),
     );
+    if (profiled && shells.isNotEmpty) _paintShell(canvas, shells.first);
     if (layers != null) {
+      _GlassReflectionPainter.draw(canvas, layers.rightReflection);
       _OpticsPainter.draw(canvas, layers.rightGlass);
       if (!pose.cover.visible) _OpticsPainter.draw(canvas, layers.cover);
     }
-    if (shells.isNotEmpty) _paintShell(canvas, shells.last);
+    if (shells.isNotEmpty) {
+      _paintBacking(canvas, shells.last);
+      if (!profiled) _paintShell(canvas, shells.last);
+    }
     _paintHalf(
       canvas,
       image,
@@ -951,35 +1070,27 @@ class _InnerFacePainter extends SnapshotPainter {
       pose.innerLeft,
       Rect.fromLTRB(picture.left, picture.top, resolved.hingeX, picture.bottom),
     );
-    if (layers != null) _OpticsPainter.draw(canvas, layers.leftGlass);
+    if (profiled && shells.isNotEmpty) _paintShell(canvas, shells.last);
+    if (layers != null) {
+      _GlassReflectionPainter.draw(canvas, layers.leftReflection);
+      _OpticsPainter.draw(canvas, layers.leftGlass);
+    }
     canvas.restore();
   }
 
-  void _paintShell(Canvas canvas, MockupSlabShell shell) {
-    Path path(List<MockupShellPoint> points) => Path()
-      ..addPolygon(
-        [for (final p in points) Offset(p.x, p.y)],
-        true,
-      );
+  void _paintBacking(Canvas canvas, MockupSlabShell shell) {
     final base = resolved.edgeColor;
     final paint = Paint()..color = base;
     final trim = Color.lerp(base, const Color(0xff0e1014), .65)!;
-    if (shell.spine.isNotEmpty) {
-      canvas.drawPath(
-        path(shell.spine),
-        Paint()..color = Color.lerp(base, const Color(0xff17181b), .28)!,
-      );
-    }
     if (shell.rearCamera.isNotEmpty) {
-      canvas.drawPath(path(shell.rearCamera), Paint()..color = trim);
+      canvas.drawPath(_shellPath(shell.rearCamera), Paint()..color = trim);
     }
-    for (final button in shell.buttons) {
-      canvas.drawPath(
-        path(button),
-        Paint()..color = Color.lerp(base, trim, .5)!,
-      );
-    }
-    canvas.drawPath(path(shell.outline), paint);
+    canvas.drawPath(_shellPath(shell.outline), paint);
+  }
+
+  void _paintShell(Canvas canvas, MockupSlabShell shell) {
+    final base = resolved.edgeColor;
+    final paint = Paint();
     for (final wall in shell.walls) {
       Color tint(double amount) => Color.lerp(
         base,
@@ -1000,7 +1111,13 @@ class _InnerFacePainter extends SnapshotPainter {
       } else {
         paint.color = tint(wall.light * .50);
       }
-      canvas.drawPath(path(wall.points), paint);
+      canvas.drawPath(_shellPath(wall.points), paint);
+    }
+    for (final button in shell.buttons) {
+      canvas.drawPath(
+        _shellPath(button),
+        Paint()..color = Color.lerp(base, const Color(0xff0e1014), .325)!,
+      );
     }
   }
 

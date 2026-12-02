@@ -404,11 +404,13 @@ class CoreMockupFoldableLayout {
     bool fadeScreens = true,
     bool clamshell = false,
     bool book = false,
+    CoreFoldDisplayCamera? displayCamera,
   }) => CoreMockupFoldPose.compute(
     angle: angle,
     fadeScreens: fadeScreens,
     clamshell: clamshell,
     book: book,
+    displayCamera: displayCamera,
     width: width * scale,
     height: height * scale,
     thickness: thickness * scale,

@@ -103,7 +103,7 @@ class _InspectorState extends State<MockupInspectorExample> with SingleTickerPro
     }
     rotation.advance(1);
     foldMotion.beginMove(inspection, target);
-    _animation.duration = CoreMockupFoldableStyle.defaultDuration;
+    _animation.duration = foldMotion.duration;
     _animation.forward(from: 0);
   }
 
@@ -122,7 +122,7 @@ class _InspectorState extends State<MockupInspectorExample> with SingleTickerPro
 
   void _slide(double angle) {
     if (!foldMotion.dragging) {
-      _change(() => inspection.setAngle(angle));
+      _change(() => inspection.setSliderAngle(angle));
       return;
     }
     setState(() => foldMotion.dragTo(inspection, angle));
@@ -397,10 +397,10 @@ class _InspectorState extends State<MockupInspectorExample> with SingleTickerPro
                         onChangeStart: (_) {
                           _animation.stop();
                           rotation.advance(1);
-                          foldMotion.beginDrag(inspection);
+                          foldMotion.beginDrag();
                         },
                         onChanged: _slide,
-                        onChangeEnd: (value) => _change(() => inspection.setAngle(value)),
+                        onChangeEnd: (value) => _change(() => inspection.setSliderAngle(value)),
                       ),
                     ),
                   ),
@@ -421,7 +421,7 @@ class _InspectorState extends State<MockupInspectorExample> with SingleTickerPro
                     [
                       MockupInspection.displayLabel(inspection.viewport.display),
                       MockupInspection.rotationLabel(inspection.condition.rotation),
-                      if (inspection.viewport.capture == null) '이 조건은 미측정',
+                      if (inspection.viewport.capture == null) inspection.measurementStatus,
                     ].join(' · '),
                   ).labelSmall.onSurfaceVariant,
                 ),

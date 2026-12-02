@@ -4,8 +4,11 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:coui_core/src/motion/easing_scale.dart';
 import 'package:coui_core/src/viewport/core_fold.dart';
 import 'package:meta/meta.dart';
+
+part 'mockup_fold_scene.dart';
 
 /// Which screen of a folding device carries its content.
 enum CoreMockupFoldScreen {
@@ -170,6 +173,7 @@ abstract final class CoreMockupFold {
 @immutable
 class CoreMockupFoldPose {
   const CoreMockupFoldPose._({
+    required this.scene,
     required this.width,
     required this.height,
     required this.thickness,
@@ -204,24 +208,29 @@ class CoreMockupFoldPose {
     bool fadeScreens = true,
     bool clamshell = false,
     bool book = false,
+    CoreFoldDisplayCamera? displayCamera,
     double coverUntil = CoreMockupFold.coverUntil,
   }) {
     final clamped = CoreMockupFold.clampAngle(angle);
     final hingeX = width / 2;
-    final coverWidth = width / 2;
+    final coverWidth = hingeX;
     // How far the left slab has turned from open, how far the whole device
     // turns back, and so how far the left slab stands from facing the
     // viewer.
     final turn = (CoreMockupFold.flat - clamped) * math.pi / 180;
     final double yaw;
+    final screen = CoreMockupFold.activeScreen(clamped, threshold: coverUntil);
     if (clamshell) {
       // Orbit over the physical opening arc. The display handoff is a
       // software choice and must never accelerate the viewing camera.
       final orbit = CoreMockupFold._smoothStep(4, 42, clamped);
       yaw = clamped * math.pi / 180 * (1 - orbit) - turn / 2 * orbit;
+    } else if (displayCamera != null) {
+      // Match the outside and inside views at the screen handoff. Orbiting
+      // through the inactive glass here would put a dark leaf in front of
+      // the app. Both views observe exactly the same articulated pose.
+      yaw = displayCamera.yaw(clamped, turn, screen);
     } else if (book) {
-      // In an inspection view both book leaves present equal perspective
-      // until the camera orbits onto the outer glass near closure.
       final orbit = CoreMockupFold._smoothStep(
         0,
         2 * math.max<double>(1, coverUntil),
@@ -236,45 +245,37 @@ class CoreMockupFoldPose {
     // Stepping the device back by two thirds of how far its outer edges
     // come forward keeps a part-open device narrower than an open one, as
     // it is in the hand.
-    final depth = -width / 6 * (math.sin(leftTilt) + math.sin(-yaw));
-
+    final forward = math.sin(leftTilt) + math.sin(-yaw);
+    final depth = displayCamera != null
+        ? -width / 16 * forward
+        : -width / 6 * forward;
     final distance = math.max<double>(perspective * width, 1);
-    final camera = _perspective(width / 2, height / 2, distance);
-    final placed = _multiply(
-      camera,
-      _multiply(_translation(0, 0, depth), _turnAbout(hingeX, yaw)),
+    // In book view aim at the centre of the visible glass in model space.
+    // This tracking translation is applied before perspective, so moving
+    // the camera also gives the front glass and rear housing parallax.
+    final trackX = displayCamera != null && screen == CoreMockupFoldScreen.cover
+        ? width / 4 * math.cos(leftTilt)
+        : 0.0;
+    final scene = CoreMockupFoldScene._(
+      hingeX,
+      height,
+      thickness,
+      distance,
+      depth,
+      trackX,
+      yaw,
+      turn,
+      centerSilhouette: displayCamera == null,
     );
-    final placedFold = _multiply(placed, _turnAbout(hingeX, turn));
-    final coverPlane = _coverPlane(hingeX, thickness);
-    final leftEdgePlane = _leftEdgePlane(thickness);
-    final rightEdgePlane = _rightEdgePlane(width);
-
-    // ─── Keep what is drawn in the middle of the stage ───
-    // Shut, the device is half as wide and lies on the right half. The
-    // leftmost and rightmost points it reaches — the hinge, each slab's
-    // outer edge front and back, both ends of the cover — are found where
-    // they land, and the picture is slid so they straddle the middle.
-    final reach = [
-      project(placed, hingeX, 0).x,
-      project(placed, width, 0).x,
-      project(_multiply(placed, rightEdgePlane), thickness, 0).x,
-      project(placedFold, 0, 0).x,
-      project(_multiply(placedFold, leftEdgePlane), 0, 0).x,
-      project(_multiply(placedFold, coverPlane), 0, 0).x,
-      project(_multiply(placedFold, coverPlane), coverWidth, 0).x,
-    ];
-    final slide =
-        width / 2 - (reach.reduce(math.min) + reach.reduce(math.max)) / 2;
-    final group = _multiply(_translation(slide, 0, 0), placed);
-    final folded = _multiply(_translation(slide, 0, 0), placedFold);
-
-    final innerRightMatrix = group;
-    final innerLeftMatrix = folded;
-    final coverMatrix = _multiply(folded, coverPlane);
-    final edgeLeftMatrix = _multiply(folded, leftEdgePlane);
-    final edgeRightMatrix = _multiply(group, rightEdgePlane);
+    final slide = scene.slide;
+    final innerRightMatrix = scene.right.matrix;
+    final innerLeftMatrix = scene.left.matrix;
+    final coverMatrix = scene.cover.matrix;
+    final edgeLeftMatrix = scene.leftEdge.matrix;
+    final edgeRightMatrix = scene.rightEdge.matrix;
 
     return CoreMockupFoldPose._(
+      scene: scene,
       width: width,
       height: height,
       thickness: thickness,
@@ -284,22 +285,24 @@ class CoreMockupFoldPose {
       depth: depth,
       slide: slide,
       distance: distance,
-      activeScreen: CoreMockupFold.activeScreen(clamped, threshold: coverUntil),
+      activeScreen: screen,
       isFlat: CoreMockupFold.innerIsFlat(clamped),
       innerRight: (
         matrix: innerRightMatrix,
         visible: _facesViewer(innerRightMatrix, width, height),
-        shade: _shadeOf(yaw),
+        shade: displayCamera?.glassShade(yaw) ?? _shadeOf(yaw),
       ),
       innerLeft: (
         matrix: innerLeftMatrix,
         visible: _facesViewer(innerLeftMatrix, width, height),
-        shade: _shadeOf(leftTilt),
+        shade: displayCamera?.glassShade(leftTilt) ?? _shadeOf(leftTilt),
       ),
       cover: (
         matrix: coverMatrix,
         visible: _facesViewer(coverMatrix, coverWidth, height),
-        shade: _shadeOf(math.pi - leftTilt),
+        shade:
+            displayCamera?.glassShade(math.pi - leftTilt) ??
+            _shadeOf(math.pi - leftTilt),
       ),
       edgeLeft: (
         matrix: edgeLeftMatrix,
@@ -319,6 +322,9 @@ class CoreMockupFoldPose {
           : 0,
     );
   }
+
+  /// Camera and hinge transforms consumed by both paint backends.
+  final CoreMockupFoldScene scene;
 
   /// Width of the open body the pose is of.
   final double width;
@@ -667,67 +673,3 @@ List<double> _perspective(double centerX, double centerY, double distance) =>
       -1 / distance,
       1,
     );
-
-/// The back of the left slab in the open body's frame: [thickness] behind
-/// the screen, and turned over so that it reads the right way round once the
-/// slab has folded onto the right half.
-List<double> _coverPlane(double hingeX, double thickness) => _matrix(
-  -1,
-  0,
-  0,
-  hingeX, //
-  0,
-  1,
-  0,
-  0,
-  0,
-  0,
-  -1,
-  -thickness,
-  0,
-  0,
-  0,
-  1,
-);
-
-/// The left slab's outer edge in the open body's frame: at the body's left
-/// edge, running from its back to its screen.
-List<double> _leftEdgePlane(double thickness) => _matrix(
-  0,
-  0,
-  -1,
-  0, //
-  0,
-  1,
-  0,
-  0,
-  1,
-  0,
-  0,
-  -thickness,
-  0,
-  0,
-  0,
-  1,
-);
-
-/// The right slab's outer edge in the open body's frame: at the body's right
-/// edge, running from its screen to its back.
-List<double> _rightEdgePlane(double width) => _matrix(
-  0,
-  0,
-  1,
-  width, //
-  0,
-  1,
-  0,
-  0,
-  -1,
-  0,
-  0,
-  0,
-  0,
-  0,
-  0,
-  1,
-);

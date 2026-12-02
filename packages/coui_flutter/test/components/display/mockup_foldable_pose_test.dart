@@ -264,6 +264,7 @@ void main() {
             height: r.poseHeight,
             coverUntil: profile?.model.coverUntil ?? CoreMockupFold.coverUntil,
             book: profile != null,
+            displayCamera: profile?.model.displayCamera,
             thickness: r.thickness,
             perspective: r.perspective,
           );
@@ -490,6 +491,58 @@ void main() {
   });
 
   group('MockupFoldable — the pixels', () {
+    for (final model in [
+      MockupProfiles.galaxyZFold7,
+      MockupProfiles.iphoneDuo,
+    ]) {
+      testWidgets(
+        '${model.id} keeps its lit rail and key exposure at full extension',
+        (tester) async {
+          final profile = MockupProfileSelection(
+            model: model,
+            condition: model.defaultCondition,
+          );
+          final flat = profile.resolve(foldAngle: 180);
+          useOneToOneView(tester, Size(flat.bodyWidth, flat.bodyHeight));
+          final boundary = GlobalKey();
+
+          Future<Pixels> draw(double angle) async {
+            await tester.pumpWidget(
+              foldableApp(
+                Mockup.foldable(
+                  width: flat.bodyWidth,
+                  profile: profile,
+                  foldAngle: angle,
+                  mockupFoldableStyle: kAtOnce,
+                  child: const SizedBox.expand(),
+                ),
+                boundary: boundary,
+              ),
+            );
+            await tester.pump();
+            return await capture(tester, boundary);
+          }
+
+          final bent = await draw(179);
+          final open = await draw(180);
+          for (final fraction in [.25, .42, .55, .63]) {
+            final y = flat.bodyHeight * fraction;
+            final before = bent.reachOnStageRow(y);
+            final after = open.reachOnStageRow(y);
+            expect(after.left, closeTo(before.left, 1));
+            expect(after.right, closeTo(before.right, 1));
+            // Inside the profile, the machined bevel retains its light-dark
+            // variation when the interactive child takes over from the snapshot.
+            final values = [
+              for (int x = 1; x <= 4; x++)
+                open.onStage(Offset(after.left + x, y)).r,
+            ];
+            expect(values.toSet().length, greaterThan(1));
+          }
+        },
+      );
+    }
+
     /// How far the table's device reaches left and right at half its height:
     /// the outer side of every part the table shows.
     ({double left, double right}) reachOf(FoldVector vector) {

@@ -54,6 +54,86 @@ void main() {
     _ => (width: width, height: height),
   };
 
+  test(
+    'glass reflections follow the leaves and fade continuously at contact',
+    () {
+      final model = MockupProfiles.iphoneDuo;
+      for (final rotation in [
+        MockupRotation.portrait,
+        MockupRotation.landscapeLeft,
+      ]) {
+        final profile = MockupProfileSelection(
+          model: model,
+          condition: model.defaultCondition.copyWith(rotation: rotation),
+        );
+        final inner = profile.resolve(foldAngle: 180);
+        final cover = profile.resolve(foldAngle: 0);
+        MockupFoldOptics optics(double angle) => poseAt(angle).optics(
+          innerViewport: inner,
+          coverViewport: cover,
+          coverWidth: width / 2,
+          showCamera: false,
+        );
+        final mid = optics(110);
+        final near = optics(179);
+        expect(mid.leftReflection!.opacity, greaterThan(.04));
+        expect(mid.rightReflection!.start, isNot(mid.leftReflection!.start));
+        expect(near.rightReflection!.opacity, lessThan(.005));
+        expect(optics(180).rightReflection, isNull);
+        expect(optics(0).coverReflection, isNull);
+      }
+    },
+  );
+
+  test('folding rail keys keep their native length at every preview scale', () {
+    for (final (model, lengths) in [
+      (MockupProfiles.iphoneDuo, [104.0, 62.0]),
+      (MockupProfiles.galaxyZFold7, [64.0, 38.0]),
+      (MockupProfiles.galaxyZFlip7, [64.0, 38.0]),
+    ]) {
+      for (final rotation in [
+        MockupRotation.portrait,
+        MockupRotation.landscapeLeft,
+      ]) {
+        final viewport = MockupProfileSelection(
+          model: model,
+          condition: model.defaultCondition.copyWith(rotation: rotation),
+        ).resolve(foldAngle: 180);
+        for (final scale in [.25, 1.0, 2.0]) {
+          final across = viewport.hasHorizontalHinge
+              ? viewport.bodyHeight
+              : viewport.bodyWidth;
+          final along = viewport.hasHorizontalHinge
+              ? viewport.bodyWidth
+              : viewport.bodyHeight;
+          final pose = CoreMockupFoldPose.compute(
+            angle: 180,
+            width: across * scale,
+            height: along * scale,
+            thickness: 8 * scale,
+            perspective:
+                1000000000, // Front elevation without perspective shortening.
+          );
+          final keys = pose.sideButtonOutlines(
+            innerViewport: viewport,
+            clamshell: model.horizontalHinge,
+          );
+          expect(keys, hasLength(2));
+          for (final (i, key) in keys.indexed) {
+            final coords =
+                key.map((p) => model.horizontalHinge ? p.x : p.y).toList()
+                  ..sort();
+            expect(
+              (coords.last - coords.first) / scale,
+              closeTo(lengths[i], 1e-5),
+              reason: '${model.label} $rotation at $scale',
+            );
+          }
+        }
+      }
+    }
+  });
+
   group('CoreMockupFold — the rules read from the angle', () {
     test('the table is not empty and covers both ends', () {
       final angles = [for (final v in vectors) (v['angle'] as num).toDouble()];
@@ -264,6 +344,43 @@ void main() {
         }
       },
     );
+
+    test('Duo frames the lit glass on either side of the display handoff', () {
+      final model = MockupProfiles.iphoneDuo;
+      CoreMockupFoldPose view(double angle, double scale) =>
+          CoreMockupFoldPose.compute(
+            width: 952 * scale,
+            height: 670 * scale,
+            thickness: 12 * scale,
+            perspective: 2.5,
+            angle: angle,
+            book: true,
+            displayCamera: model.displayCamera,
+            coverUntil: model.coverUntil,
+          );
+      for (final scale in [1.0, .5]) {
+        final half = 476 * scale;
+        double x(CoreMockupFoldPart part, double u) =>
+            CoreMockupFoldPose.project(part.matrix, u * half, 0).x;
+        for (final angle in [0.0, 20.0, 40.0, 45.0]) {
+          final pose = view(angle, scale);
+          final width = x(pose.cover, 1) - x(pose.cover, 0);
+          expect(width / half, inInclusiveRange(.94, 1.08));
+          expect(pose.cover.visible, isTrue);
+        }
+        for (final angle in [45.01, 60.0, 90.0, 135.0, 180.0]) {
+          final pose = view(angle, scale);
+          expect(pose.cover.visible, isFalse);
+          final middle = x(pose.innerRight, 1);
+          expect(x(pose.innerLeft, 1), closeTo(middle, 1e-8));
+          expect(
+            middle - x(pose.innerLeft, 0),
+            closeTo(x(pose.innerRight, 2) - middle, 1e-8),
+          );
+          expect(pose.innerLeft.shade, lessThan(.15));
+        }
+      }
+    });
 
     test(
       'the book rear camera protrudes past its own rail at oblique angles',

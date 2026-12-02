@@ -120,7 +120,7 @@ void main() {
     expect(fold().profile!.resolve(foldAngle: 87).capture, isNull);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('Duo keeps native app bounds during motion and releases them on an unmeasured stop', (tester) async {
+  testWidgets('Duo keeps referenced safe bounds during a drag and after release at 97 degrees', (tester) async {
     await tester.pumpWidget(
       const CoUIApp(
         theme: ThemeData(),
@@ -153,13 +153,17 @@ void main() {
     expect(appSize(), inside);
 
     slider().onChangeStart!(180);
-    slider().onChanged!(179);
+    slider().onChanged!(97);
     await tester.pump();
-    expect(fold().foldAngle, 179);
+    expect(fold().foldAngle, 97);
     expect(appSize(), inside);
-    slider().onChangeEnd!(179);
+    slider().onChangeEnd!(97);
     await tester.pump();
-    expect(appSize(), const Size(951, 669));
+    expect(appSize(), inside);
+    final view = fold().profile!.resolve(foldAngle: 97);
+    expect(view.safeRect, isNull);
+    expect(view.safeAreaReference?.safeRect?.width, 867);
+    expect(find.textContaining('안전 영역은 180° 기준'), findsOneWidget);
 
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -168,5 +172,13 @@ void main() {
     await tester.pump();
     expect(fold().foldAngle, 0);
     expect(appSize(), const Size(382, 644));
+
+    slider().onChangeStart!(0);
+    slider().onChanged!(180);
+    await tester.pump();
+    slider().onChangeEnd!(180);
+    await tester.pumpAndSettle();
+    expect(appSize(), inside);
+    expect(fold().profile!.resolve(foldAngle: 180).capture?.id, 'duo-reference-open');
   });
 }

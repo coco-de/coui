@@ -207,6 +207,26 @@ void main() {
         );
       }
       final open = document.querySelector('#open')!;
+      for (final name in ['open', 'partial', 'turned', 'cover']) {
+        final buttons = document.querySelectorAll(
+          '#$name [data-mockup-hardware="side-button"]',
+        );
+        expect(buttons, hasLength(2), reason: name);
+        expect(
+          buttons.every((element) => element.attributes['points']!.isNotEmpty),
+          isTrue,
+        );
+      }
+      final flatRails = open.querySelectorAll('[data-mockup-layer="chassis"]');
+      expect(flatRails, hasLength(2));
+      for (final rail in flatRails) {
+        expect(rail.querySelector('polygon[fill^="url("]'), isNotNull);
+      }
+      expect(open.querySelector('[data-mockup-mesh="slab-base"]'), isNull);
+      final reflection = document.querySelector(
+        '#partial [data-mockup-mesh="right-reflection"]',
+      );
+      expect(reflection?.querySelector('polygon[fill^="url("]'), isNotNull);
       final line = open.querySelector('[data-fold-width]')!;
       expect(double.parse(line.attributes['data-fold-width']!), greaterThan(0));
       expect(double.parse(line.attributes['data-fold-height']!), 0);
@@ -219,6 +239,12 @@ void main() {
         expect(half.classes, isNot(contains('hidden')));
       }
       final closed = document.querySelector('#cover')!;
+      final hinge = closed.querySelector('[data-mockup-hardware="hinge"]')!;
+      final clippedSlabs = closed.querySelector(
+        '[data-mockup-layer="backing"]',
+      )!;
+      expect(clippedSlabs.contains(hinge), isFalse);
+      expect(hinge.attributes['points'], isNotEmpty);
       final outerGlass = closed.querySelector(
         '[data-mockup-mesh="outer-glass"]',
       )!;
@@ -455,13 +481,19 @@ void main() {
       root.querySelectorAll('[data-mockup-hardware="side-button"]'),
       hasLength(2),
     );
+    expect(
+      shells.first.children.reversed
+          .take(2)
+          .map((e) => e.attributes['data-mockup-hardware']),
+      everyElement('side-button'),
+    );
     for (final shell in shells) {
       expect(shell.attributes['aria-hidden'], 'true');
       expect(shell.attributes['style'], contains('pointer-events: none'));
       expect(shell.attributes['style'], contains('overflow: visible'));
       expect(
-        shell
-            .querySelector('polygon:not([data-mockup-hardware])')!
+        shell.previousElementSibling!.previousElementSibling!
+            .querySelector('polygon')!
             .attributes['fill'],
         'rgb(var(--coui-primary))',
       );
@@ -477,7 +509,7 @@ void main() {
         expect(gradient.querySelectorAll('stop'), hasLength(4));
       }
       expect(shell.querySelectorAll('polygon[fill-opacity]'), isEmpty);
-      expect(shell.nextElementSibling!.attributes['inert'], '');
+      expect(shell.previousElementSibling!.attributes['inert'], '');
     }
   });
 

@@ -3,12 +3,23 @@ part of 'mockup_slab_shell.dart';
 /// One visible face of a CoUI glass or lens mesh, projected into the stage.
 typedef MockupOpticalFacet = ({List<MockupShellPoint> points, int rgb});
 
+/// A soft reflection projected onto a single rounded glass surface.
+typedef MockupGlassReflection = ({
+  List<MockupShellPoint> outline,
+  MockupShellPoint start,
+  MockupShellPoint end,
+  double opacity,
+});
+
 /// Optical parts in the paint order of their respective leaves.
 typedef MockupFoldOptics = ({
   List<MockupOpticalFacet> rearCamera,
   List<MockupOpticalFacet> rightGlass,
   List<MockupOpticalFacet> leftGlass,
   List<MockupOpticalFacet> cover,
+  MockupGlassReflection? rightReflection,
+  MockupGlassReflection? leftReflection,
+  MockupGlassReflection? coverReflection,
 });
 
 typedef _GlassFrame = ({
@@ -35,6 +46,9 @@ extension MockupOpticsProjection on CoreMockupFoldPose {
         rightGlass: empty,
         leftGlass: empty,
         cover: empty,
+        rightReflection: null,
+        leftReflection: null,
+        coverReflection: null,
       );
     }
     final glassDepth = thickness * .10;
@@ -42,17 +56,22 @@ extension MockupOpticsProjection on CoreMockupFoldPose {
     final lid = _glassFrame(coverViewport, coverWidth, height);
     final screen = inner.screen;
     final c = inner.corners;
-    List<MockupOpticalFacet> innerGlass(CoreMockupFoldPart part, bool right) {
-      if (!part.visible) return empty;
+    List<MockupShellPoint> innerEdge(bool right) {
       final half = width / 2;
       final x = right ? half : screen.left;
       final w = right ? screen.left + screen.width - half : half - x;
-      final edge = _perimeter(x, w, screen.height, (
+      return _perimeter(x, w, screen.height, (
         topLeft: right ? 0.0 : c.topLeft,
         bottomLeft: right ? 0.0 : c.bottomLeft,
         topRight: right ? c.topRight : 0.0,
         bottomRight: right ? c.bottomRight : 0.0,
       ), top: screen.top);
+    }
+
+    List<MockupOpticalFacet> innerGlass(CoreMockupFoldPart part, bool right) {
+      if (!part.visible) return empty;
+      final edge = innerEdge(right);
+      final half = width / 2;
       // The folding glass is a continuous sheet. There is no cut wall at
       // the hinge, and the image plane meets the adjacent sheet at z = 0.
       final mesh = _OpticalMesh(part.matrix)
@@ -62,10 +81,14 @@ extension MockupOpticsProjection on CoreMockupFoldPose {
 
     final outer = _OpticalMesh(cover.matrix);
     final r = lid.screen;
-    outer.glass(
-      _perimeter(r.left, r.width, r.height, lid.corners, top: r.top),
-      glassDepth,
+    final coverEdge = _perimeter(
+      r.left,
+      r.width,
+      r.height,
+      lid.corners,
+      top: r.top,
     );
+    outer.glass(coverEdge, glassDepth);
     final flip = coverViewport.model.horizontalHinge;
     if (showCamera && flip) {
       for (final lens in lid.lenses) {
@@ -87,7 +110,51 @@ extension MockupOpticsProjection on CoreMockupFoldPose {
         rise: -thickness * 1.9,
       );
     }
+    final light = _stageKeyLight(innerViewport.foldPoseQuarterTurns);
+    MockupGlassReflection? reflection(
+      CoreMockupFoldPart part,
+      List<MockupShellPoint> edge,
+      double rotation,
+      double depth,
+    ) {
+      if (!part.visible) return null;
+      final sn = math.sin(rotation);
+      final facing = math.cos(rotation);
+      final strength = .22 * sn.abs() * math.max(0.0, facing);
+      if (strength < .0001) return null;
+      // The reflection sweeps across the finite glass as the reflected
+      // viewing ray turns past the softbox. Clip it to this leaf's glass.
+      final left = edge.map((p) => p.x).reduce(math.min);
+      final right = edge.map((p) => p.x).reduce(math.max);
+      final span = right - left;
+      final center =
+          (left + right) / 2 +
+          span * (.65 * math.sin(2 * rotation) - light.x * .6);
+      final y = (edge.first.y + edge[edge.length ~/ 2].y) / 2;
+      final spread = .53 * span;
+      return (
+        outline: [for (final p in edge) _atDepth(part.matrix, p, depth)],
+        start: _atDepth(part.matrix, (
+          x: center - spread,
+          y: y - spread * light.y * .4,
+        ), depth),
+        end: _atDepth(part.matrix, (
+          x: center + spread,
+          y: y + spread * light.y * .4,
+        ), depth),
+        opacity: strength,
+      );
+    }
+
     return (
+      rightReflection: reflection(innerRight, innerEdge(true), yaw, 0),
+      leftReflection: reflection(innerLeft, innerEdge(false), yaw + turn, 0),
+      coverReflection: reflection(
+        cover,
+        coverEdge,
+        yaw + turn - math.pi,
+        glassDepth,
+      ),
       rearCamera: rear.faces,
       rightGlass: innerGlass(innerRight, true),
       leftGlass: innerGlass(innerLeft, false),

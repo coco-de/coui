@@ -35,7 +35,7 @@ class _InspectorState extends State<MockupInspectorExample> {
   void _tick(double timestamp) {
     _frame = null;
     if (!mounted || (!rotation.moving && foldMotion.target == null)) return;
-    final duration = rotation.moving ? MockupRotationTransition.duration : CoreMockupFoldableStyle.defaultDuration;
+    final duration = rotation.moving ? MockupRotationTransition.duration : foldMotion.duration;
     final progress = _reduceMotion ? 1.0 : ((timestamp - _startTime) / duration.inMilliseconds).clamp(0.0, 1.0);
     setState(() {
       if (rotation.moving) {
@@ -138,7 +138,7 @@ class _InspectorState extends State<MockupInspectorExample> {
 
   void _slide(double angle) {
     if (!foldMotion.dragging) {
-      _change(() => inspection.setAngle(angle));
+      _change(() => inspection.setSliderAngle(angle));
       return;
     }
     setState(() => foldMotion.dragTo(inspection, angle));
@@ -306,10 +306,10 @@ class _InspectorState extends State<MockupInspectorExample> {
               onChangeStart: (_) {
                 _cancelFrame();
                 rotation.advance(1);
-                foldMotion.beginDrag(inspection);
+                foldMotion.beginDrag();
               },
               onChanged: _slide,
-              onChangeEnd: (value) => _change(() => inspection.setAngle(value)),
+              onChangeEnd: (value) => _change(() => inspection.setSliderAngle(value)),
             ),
           ]),
           div(classes: 'w-12 shrink-0 text-end', [Text('${inspection.angle.round()}°').labelMedium.onSurfaceVariant]),
@@ -429,7 +429,7 @@ class _InspectorState extends State<MockupInspectorExample> {
                 [
                   MockupInspection.displayLabel(inspection.viewport.display),
                   MockupInspection.rotationLabel(inspection.condition.rotation),
-                  if (inspection.viewport.capture == null) '이 조건은 미측정',
+                  if (inspection.viewport.capture == null) inspection.measurementStatus,
                 ].join(' · '),
               ).labelSmall.onSurfaceVariant,
             ],

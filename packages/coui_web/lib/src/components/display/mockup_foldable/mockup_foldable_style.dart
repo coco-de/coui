@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/base/web_element_chrome.dart';
 import 'package:coui_web/src/base/web_layout.dart';
@@ -140,7 +142,13 @@ class ResolvedMockupFoldable implements WebResolvedChrome {
     required this.runtime,
     this.optics,
     this.coverFacesViewer = false,
-    this.shell = const (slabs: [], width: 0, height: 0, fill: 'transparent'),
+    this.shell = const (
+      slabs: [],
+      buttons: [],
+      width: 0,
+      height: 0,
+      fill: 'transparent',
+    ),
     this.backingClip,
   });
 
@@ -252,6 +260,7 @@ class ResolvedMockupFoldable implements WebResolvedChrome {
   /// Solid bodies and visible walls projected in the stage's coordinate space.
   final ({
     List<MockupSlabShell> slabs,
+    List<List<MockupShellPoint>> buttons,
     String fill,
     double width,
     double height,
@@ -403,6 +412,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
   required double foldAngle,
   required bool showCamera,
   required bool showStatus,
+  double angleTravel = 180,
   CoreMockupFoldableStyle? mockupFoldableStyle,
   CoreColor? frameColor,
   MockupProfileSelection? profile,
@@ -426,8 +436,14 @@ ResolvedMockupFoldable resolveMockupFoldable(
       merged.perspective ?? CoreMockupFoldableStyle.defaultPerspective;
   final shadeOpacity =
       merged.shadeOpacity ?? CoreMockupFoldableStyle.defaultShadeOpacity;
-  final duration = merged.duration ?? CoreMockupFoldableStyle.defaultDuration;
-  final curve = merged.curve ?? CoreMockupFoldableStyle.defaultCurve;
+  final duration =
+      merged.duration ??
+      profile?.model.displayCamera?.durationFor(angleTravel) ??
+      CoreMockupFoldableStyle.defaultDuration;
+  final curve =
+      merged.curve ??
+      profile?.model.displayCamera?.curve ??
+      CoreMockupFoldableStyle.defaultCurve;
   final screenOffColor =
       merged.screenOffColor ?? CoreMockupFoldableStyle.defaultScreenOffColor;
   final shadeColor =
@@ -478,6 +494,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
     foldAngle,
     fadeScreens: profile == null,
     clamshell: profile?.model.horizontalHinge ?? false,
+    displayCamera: profile?.model.displayCamera,
     book: profile != null && !profile.model.horizontalHinge,
   );
   // The radii the two faces were handed, read back from the styles they are
@@ -602,50 +619,22 @@ ResolvedMockupFoldable resolveMockupFoldable(
   String joinClasses(Iterable<String> fragments) =>
       fragments.where((c) => c.isNotEmpty).join(' ');
 
-  // The steps every part is placed by, from the stage inwards — the ones
-  // `CoreMockupFoldPose` names, written as CSS transform functions. The
-  // camera looks at the middle of the open body, so its `perspective()` is
-  // wrapped in the move there and back.
   final hingeX = layout.hingeX;
-  final centerX = layout.width / 2;
-  final centerY = layout.height / 2;
-  final placed = <String>[
-    'translateX(${span(pose.slide)})',
-    'translate(${span(centerX)}, ${span(centerY)})',
-    'perspective(${span(pose.distance)})',
-    'translate(${span(-centerX)}, ${span(-centerY)})',
-    'translateZ(${span(pose.depth)})',
-    'translateX(${span(hingeX)})',
-    'rotateY(${turnOf(pose.yaw)})',
-    'translateX(${span(-hingeX)})',
+  // Serialize the exact scene used by Canvas, retaining root-font scaling
+  // for length-bearing operations in CSS.
+  List<String> projectNode(CoreFoldSceneNode node) => [
+    for (final op in node.transforms)
+      switch (op) {
+        CoreFoldTranslation(:final x, :final y, :final z) =>
+          'translate3d(${span(x)}, ${y == 0 ? '0' : span(y)}, ${span(z)})',
+        CoreFoldPerspective(:final distance) =>
+          'perspective(${span(distance)})',
+        CoreFoldRotation(:final radians) when radians == math.pi =>
+          'rotateY(180deg)',
+        CoreFoldRotation(:final radians) => 'rotateY(${turnOf(radians)})',
+      },
   ];
-  // The left slab's parts are turned about the hinge first.
-  final folded = <String>[
-    ...placed,
-    'translateX(${span(hingeX)})',
-    'rotateY(${turnOf(pose.turn)})',
-    'translateX(${span(-hingeX)})',
-  ];
-  // Then each part that is not the screen's own plane is stood in its own:
-  // the right slab's outer edge at the body's right, running back; the left
-  // slab's at its left, from its back to its screen; and the cover on the
-  // back of the left slab, turned over so that it reads the right way round
-  // once the slab has folded onto the right half.
-  final rightEdgeSteps = <String>[
-    ...placed,
-    'translateX(${span(layout.width)})',
-    'rotateY(90deg)',
-  ];
-  final leftEdgeSteps = <String>[
-    ...folded,
-    'translateZ(${span(-layout.thickness)})',
-    'rotateY(-90deg)',
-  ];
-  final coverSteps = <String>[
-    ...folded,
-    'translate3d(${span(hingeX)}, 0, ${span(-layout.thickness)})',
-    'rotateY(180deg)',
-  ];
+  final scene = pose.scene;
 
   /// The inline placement of one part: its box at the stage's corner and the
   /// transform that stands it where the pose says.
@@ -969,13 +958,13 @@ ResolvedMockupFoldable resolveMockupFoldable(
       if (!pose.isFlat) _kUnseen,
     ]),
   );
-  final rightHalf = half(pose.innerRight, placed);
+  final rightHalf = half(pose.innerRight, projectNode(scene.right));
   final rightHalfCut = halfCut(leftSide: false);
-  final rightEdge = edge(pose.edgeRight, rightEdgeSteps);
+  final rightEdge = edge(pose.edgeRight, projectNode(scene.rightEdge));
   final rightEdgeFill = edgeFill(rightEdgeCut);
-  final leftHalf = half(pose.innerLeft, folded);
+  final leftHalf = half(pose.innerLeft, projectNode(scene.left));
   final leftHalfCut = halfCut(leftSide: true);
-  final leftEdge = edge(pose.edgeLeft, leftEdgeSteps);
+  final leftEdge = edge(pose.edgeLeft, projectNode(scene.leftEdge));
   final leftEdgeFill = edgeFill(leftEdgeCut);
   final cover = WebElementChrome(
     className: joinClasses([
@@ -984,7 +973,7 @@ ResolvedMockupFoldable resolveMockupFoldable(
     ]),
     inlineStyles: Styles(
       raw: placement(
-        coverSteps,
+        projectNode(scene.cover),
         width: layout.coverWidth,
         height: layout.height,
       ),
@@ -1102,10 +1091,17 @@ ResolvedMockupFoldable resolveMockupFoldable(
                   merged.edgeColor ??
                   CoreMockupFoldableStyle.defaultEdgeColor)
               .toValue(),
+      buttons: profile == null
+          ? const []
+          : pose.sideButtonOutlines(
+              innerViewport: flat,
+              clamshell: profile.model.horizontalHinge,
+              coverBody: coverGeometry?.body,
+            ),
       slabs: pose.slabShells(
+        buttonViewport: flat,
         roundedRail: profile != null,
 
-        sideButtons: profile != null && !profile.model.horizontalHinge,
         coverBody: profile?.model.horizontalHinge == true
             ? coverGeometry?.body
             : null,
@@ -1143,7 +1139,7 @@ CoreFoldLayout _profileFoldLayout(
   double angle,
   MockupContentFit fit,
 ) {
-  final bounds = viewport.contentRect(fit);
+  final bounds = (viewport.safeAreaReference ?? viewport).contentRect(fit);
   final measured = viewport.regions.where(
     (r) => r.kind == .hinge || r.kind == .foldLine,
   );

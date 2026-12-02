@@ -178,7 +178,8 @@ class MockupInspection {
     return model.horizontalHinge ? 'flip' : 'foldable';
   }
 
-  MockupProfileSelection get selection => MockupProfileSelection(model: model, condition: condition);
+  MockupProfileSelection get selection =>
+      MockupProfileSelection(model: model, condition: condition, previewFoldSafeArea: folds);
   MockupViewport get viewport => selection.resolve(foldAngle: folds ? angle : null);
 
   void selectModel(String id) {
@@ -237,6 +238,43 @@ class MockupInspection {
     } else {
       setAngle(value);
     }
+  }
+
+  /// The two faces can ship records from different measuring environments.
+  /// Follow a unique exact posture on the destination face while retaining
+  /// all user-selected display and window options.
+  void setSliderAngle(double value) {
+    setAngle(value);
+    final view = viewport;
+    var record = view.capture;
+    if (record == null && (baseCapture?.condition ?? model.defaultCondition).display != view.display) {
+      final key = view.condition;
+      record = model.captures.where((entry) {
+        final c = entry.condition;
+        return c == key.copyWith(osBuild: c.osBuild, sdk: c.sdk);
+      }).singleOrNull;
+      if (record == null && view.safeAreaReference == null) {
+        // Crossing displays can also switch the recording environment
+        // before the slider reaches a recorded angle.
+        final environments = {
+          for (final entry in model.captures)
+            if (entry.condition.foldAngle != null &&
+                entry.condition ==
+                    key.copyWith(
+                      osBuild: entry.condition.osBuild,
+                      sdk: entry.condition.sdk,
+                      foldAngle: entry.condition.foldAngle,
+                    ))
+              (entry.condition.osBuild, entry.condition.sdk),
+        };
+        if (environments.singleOrNull case final env?) {
+          condition = condition.copyWith(osBuild: env.$1, sdk: env.$2);
+          final ref = viewport.safeAreaReference?.capture;
+          if (ref != null) baseCapture = ref;
+        }
+      }
+    }
+    if (record != null) applyPostureCapture(record);
   }
 
   void setAngle(double value) {
@@ -490,6 +528,8 @@ class MockupInspection {
         '측정 각도': capture?.foldAngleMeasured == true && capture?.condition.foldAngle != null
             ? '${dimension(capture!.condition.foldAngle!)}°'
             : '미측정',
+      if (view.safeAreaReference case final ref?)
+        '안전 영역 미리보기 기준': '${ref.condition.foldAngle!.round()}° · ${ref.capture!.id}',
       '기록': capture?.id ?? '이 조건은 미측정',
       '안전 영역 (위 / 오른쪽 / 아래 / 왼쪽)': insets(view.safeInsets),
       '안전 영역 (x, y · 너비 × 높이)': switch (view.safeRect) {
@@ -507,6 +547,15 @@ class MockupInspection {
       if (model.platform == MockupPlatform.android) '제스처 (x, y · 너비 × 높이)': regionList({MockupRegionKind.gesture}),
       if (capture != null) '윈도 측정 출처': source(capture.source),
     };
+  }
+
+  String get measurementStatus {
+    final view = viewport;
+    if (view.capture != null) return '';
+    final ref = view.safeAreaReference;
+    return ref == null || (!safeArea && !fitSafeArea)
+        ? '이 조건은 미측정'
+        : '이 조건은 미측정 · 안전 영역은 ${ref.condition.foldAngle!.round()}° 기준';
   }
 
   String get code {
@@ -536,7 +585,7 @@ final condition = $base.copyWith(
   rotation: .${condition.rotation.name},${condition.navigation == null ? '' : "\n  navigation: '${condition.navigation}',"}$modes
 );
 final profile = MockupProfileSelection(
-  model: model, condition: condition,
+  model: model, condition: condition,${folds ? '\n  previewFoldSafeArea: true,' : ''}
 );
 Mockup.${folds ? 'foldable' : 'device'}(
   profile: profile,$colorArg${folds ? '\n  foldAngle: ${angle.toStringAsFixed(1)},' : ''}

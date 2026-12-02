@@ -10,40 +10,33 @@ class MockupFoldInteraction {
   double? target;
   double _start = 0;
   MockupCapture? _destination;
-  final _layouts = <MockupDisplay, MockupViewport>{};
   bool dragging = false;
+  Duration duration = CoreMockupFoldableStyle.defaultDuration;
 
   void stop() {
     target = null;
     _destination = null;
     dragging = false;
-    _layouts.clear();
   }
 
-  void _remember(MockupViewport view) {
-    if (view.capture != null) _layouts[view.display] = view;
-  }
-
-  void beginDrag(MockupInspection inspection) {
+  void beginDrag() {
     target = null;
     _destination = null;
     dragging = true;
-    _remember(inspection.viewport);
   }
 
   void dragTo(MockupInspection inspection, double angle) {
-    inspection.setAngle(angle);
-    if (dragging) _remember(inspection.viewport);
+    inspection.setSliderAngle(angle);
   }
 
-  /// Only the app's presentation is held between samples. The renderer and
-  /// measurement table continue to receive the exact current condition.
+  /// Extra clearance for a cover with exposed lenses and no layout reference.
   MockupInsets? appPadding(MockupInspection inspection) {
     final view = inspection.viewport;
     // The checkout can reserve room for its cameras even when a slider
     // stops between captures. Only the demo child gets this padding.
     if (inspection.fitSafeArea &&
         view.capture == null &&
+        view.safeAreaReference == null &&
         view.model.horizontalHinge &&
         view.display == MockupDisplay.cover) {
       final cameras = view.cameraBounds;
@@ -65,35 +58,16 @@ class MockupFoldInteraction {
         return MockupInsets(top: 0, right: right + gap, bottom: 0, left: 0);
       }
     }
-    final previous = _layouts[view.display];
-    if (view.capture != null ||
-        previous == null ||
-        previous.model != view.model ||
-        previous.condition.rotation != view.condition.rotation ||
-        previous.width != view.width ||
-        previous.height != view.height) {
-      return null;
-    }
-    final rect = previous.contentRect(inspection.fitSafeArea ? MockupContentFit.safeArea : MockupContentFit.fullScreen);
-    return MockupInsets(
-      left: rect.left,
-      top: rect.top,
-      right: view.width - rect.left - rect.width,
-      bottom: view.height - rect.top - rect.height,
-    );
+    return null;
   }
 
   void beginMove(MockupInspection inspection, double angle) {
     dragging = false;
-    _remember(inspection.viewport);
     _start = inspection.angle;
     target = angle;
+    // Keep short adjustments responsive and allow a full sweep to settle.
+    duration = inspection.model.displayCamera?.durationFor(angle - _start) ?? CoreMockupFoldableStyle.defaultDuration;
     _destination = inspection.postureCapture(angle);
-    final capture = _destination;
-    if (capture != null && capture.condition.display != inspection.viewport.display) {
-      final other = MockupProfileSelection(model: inspection.model, condition: inspection.postureCondition(capture));
-      _remember(other.resolve(foldAngle: angle));
-    }
   }
 
   void advance(MockupInspection inspection, double progress) {
@@ -105,7 +79,8 @@ class MockupFoldInteraction {
       stop();
       return;
     }
-    final angle = _start + (end - _start) * CoreMockupFoldableStyle.defaultCurve.transform(progress);
+    final curve = inspection.model.displayCamera?.curve ?? CoreMockupFoldableStyle.defaultCurve;
+    final angle = _start + (end - _start) * curve.transform(progress);
     final previousFace = inspection.condition.display;
     inspection.setAngle(angle);
     if (previousFace != inspection.condition.display &&
