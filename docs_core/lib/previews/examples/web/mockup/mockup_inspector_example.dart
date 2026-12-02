@@ -163,7 +163,6 @@ class _InspectorState extends State<MockupInspectorExample> {
         mockupFoldableStyle: const CoreMockupFoldableStyle(duration: Duration.zero),
         profile: inspection.selection,
         contentFit: fit,
-        showSafeArea: inspection.safeArea,
         measurements: inspection.measurements,
         showSystemBars: inspection.systemBars,
         showCutouts: inspection.cutouts,
@@ -187,7 +186,6 @@ class _InspectorState extends State<MockupInspectorExample> {
       frameColor: component.frameColor,
       profile: inspection.selection,
       contentFit: fit,
-      showSafeArea: inspection.safeArea,
       measurements: inspection.measurements,
       showSystemBars: inspection.systemBars,
       showCutouts: inspection.cutouts,
@@ -324,10 +322,7 @@ class _InspectorState extends State<MockupInspectorExample> {
     final choices = inspection.choices;
     final model = choices.firstWhere((choice) => choice.label == '기기');
     final record = choices.where((choice) => choice.label == '기준 기록').firstOrNull;
-    final toggles = [
-      ...inspection.deviceModeSwitches,
-      if (compact) inspection.inspectionSwitches.singleWhere((item) => item.label == '안전 영역 채우기'),
-    ];
+    final toggles = inspection.deviceModeSwitches;
     final stage = docsPreviewConstraintsFor('mockup', 'inspector').maxHeight - 2 * kDocsPreviewContentInset;
     final body = mockupPreviewSize(inspection);
     final box = rotation.size(body);

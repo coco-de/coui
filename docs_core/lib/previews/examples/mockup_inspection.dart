@@ -25,7 +25,8 @@ class MockupInspection {
 
   MockupInspection.playground(Map<String, String> props) : _compact = true {
     setMode(props['mode'] ?? 'device');
-    final selected = props['measurements']?.split(',') ?? const [];
+    final selected = props['measurements']?.split(',') ??
+        (props['safeArea'] == 'true' ? [MockupMeasurement.safeArea.name] : const <String>[]);
     measurements = {
       for (final kind in MockupMeasurement.values)
         if (selected.contains(kind.name)) kind,
@@ -50,7 +51,6 @@ class MockupInspection {
       );
       if (double.tryParse(props['angle'] ?? '') case final value?) setAngle(value);
       fitSafeArea = props['fitSafeArea'] != 'false';
-      safeArea = props['safeArea'] != 'false';
       systemBars = props['systemBars'] == 'true';
       cutouts = props['cutouts'] == 'true';
       camera = props['camera'] != 'false';
@@ -158,7 +158,6 @@ class MockupInspection {
           'horizontalToolbar': condition.horizontalToolbar.toString(),
           'fitSafeArea': fitSafeArea.toString(),
           if (measurements.isNotEmpty) 'measurements': measurements.map((kind) => kind.name).join(','),
-          'safeArea': safeArea.toString(),
           'systemBars': systemBars.toString(),
           'cutouts': cutouts.toString(),
           'camera': camera.toString(),
@@ -171,7 +170,6 @@ class MockupInspection {
   MockupCapture? baseCapture;
   double angle = 0;
   bool fitSafeArea = true;
-  bool safeArea = true;
   Set<MockupMeasurement> measurements = const {};
 
   List<InspectorSwitch> get measurementSwitches => [
@@ -501,7 +499,6 @@ class MockupInspection {
       ? const []
       : [
           (label: '안전 영역 맞춤', enabled: true, value: fitSafeArea, change: (on) => fitSafeArea = on),
-          (label: '안전 영역 채우기', enabled: true, value: safeArea, change: (on) => safeArea = on),
           (label: '시스템 바', enabled: true, value: systemBars, change: (on) => systemBars = on),
           (label: '컷아웃·예약 영역 경계', enabled: true, value: cutouts, change: (on) => cutouts = on),
           (label: '카메라 장식', enabled: true, value: camera, change: (on) => camera = on),
@@ -608,8 +605,7 @@ class MockupInspection {
     if (view.capture != null) return '';
     final ref = view.safeAreaReference;
     return ref == null ||
-            (!safeArea &&
-                !fitSafeArea &&
+            (!fitSafeArea &&
                 !measurements.contains(MockupMeasurement.safeArea) &&
                 !measurements.contains(MockupMeasurement.insets))
         ? '이 조건은 미측정'
@@ -647,8 +643,7 @@ final profile = MockupProfileSelection(
 );
 Mockup.${folds ? 'foldable' : 'device'}(
   profile: profile,$colorArg${folds ? '\n  foldAngle: ${angle.toStringAsFixed(1)},' : ''}
-  contentFit: .${fitSafeArea ? 'safeArea' : 'fullScreen'},
-  showSafeArea: $safeArea,${measurements.isEmpty ? '' : '\n  measurements: {${measurements.map((kind) => ".${kind.name}").join(", ")}},'}
+  contentFit: .${fitSafeArea ? 'safeArea' : 'fullScreen'},${measurements.isEmpty ? '' : '\n  measurements: {${measurements.map((kind) => ".${kind.name}").join(", ")}},'}
   showSystemBars: $systemBars,
   showCutouts: $cutouts,
   showCamera: $camera,

@@ -96,10 +96,17 @@ void main() {
     await tester.pump();
     expect(phone().profile!.condition.zoom, 'zoomed');
     expect(published!['displayZoom'], 'zoomed');
-    _toggle('안전 영역 채우기').onChanged!(false);
+    expect(find.byComponentPredicate((item) => item is Toggle && item.label == '안전 영역 채우기').evaluate(), isEmpty);
+    _toggle('Safe Area').onChanged!(true);
+    await tester.pump();
+    expect(phone().measurements, contains(MockupMeasurement.safeArea));
+    expect(published!['measurements'], 'safeArea');
+    _toggle('Safe Area').onChanged!(false);
     await tester.pump();
     expect(phone().showSafeArea, isFalse);
-    expect(published!['safeArea'], 'false');
+    expect(phone().measurements, isEmpty);
+    expect(phone().contentFit, MockupContentFit.safeArea);
+    expect(published!.containsKey('safeArea'), isFalse);
   });
 
   for (final mode in ['desktop', 'browser']) {
