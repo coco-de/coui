@@ -345,42 +345,63 @@ void main() {
       },
     );
 
-    test('Duo frames the lit glass on either side of the display handoff', () {
-      final model = MockupProfiles.iphoneDuo;
-      CoreMockupFoldPose view(double angle, double scale) =>
-          CoreMockupFoldPose.compute(
-            width: 952 * scale,
-            height: 670 * scale,
-            thickness: 12 * scale,
-            perspective: 2.5,
-            angle: angle,
-            book: true,
-            displayCamera: model.displayCamera,
-            coverUntil: model.coverUntil,
-          );
-      for (final scale in [1.0, .5]) {
-        final half = 476 * scale;
-        double x(CoreMockupFoldPart part, double u) =>
-            CoreMockupFoldPose.project(part.matrix, u * half, 0).x;
-        for (final angle in [0.0, 20.0, 40.0, 45.0]) {
-          final pose = view(angle, scale);
-          final width = x(pose.cover, 1) - x(pose.cover, 0);
-          expect(width / half, inInclusiveRange(.94, 1.08));
-          expect(pose.cover.visible, isTrue);
+    test(
+      'Duo follows one continuous camera path across the display handoff',
+      () {
+        final model = MockupProfiles.iphoneDuo;
+        CoreMockupFoldPose view(double angle, double scale) =>
+            CoreMockupFoldPose.compute(
+              width: 952 * scale,
+              height: 670 * scale,
+              thickness: 12 * scale,
+              perspective: 2.5,
+              angle: angle,
+              book: true,
+              displayCamera: model.displayCamera,
+              coverUntil: model.coverUntil,
+            );
+        for (final scale in [1.0, .5]) {
+          final half = 476 * scale;
+          double x(CoreMockupFoldPart part, double u) =>
+              CoreMockupFoldPose.project(part.matrix, u * half, 0).x;
+          for (final angle in [0.0, 8.0]) {
+            final pose = view(angle, scale);
+            final width = x(pose.cover, 1) - x(pose.cover, 0);
+            expect(width / half, inInclusiveRange(.94, 1.08));
+            expect(pose.cover.visible, isTrue);
+          }
+          // Watch both screen edges and the hinge, including the exact
+          // frame where the app switches faces. A camera cut would move
+          // these points a sizable fraction of a slab in a single step.
+          for (var degree = 1; degree <= 180; degree++) {
+            final before = view(degree - 1.0, scale);
+            final after = view(degree.toDouble(), scale);
+            expect((after.yaw - before.yaw).abs(), lessThan(.05));
+            for (final u in [0.0, 1.0, 2.0]) {
+              final oldLeaf = u == 0 ? before.innerLeft : before.innerRight;
+              final newLeaf = u == 0 ? after.innerLeft : after.innerRight;
+              expect(
+                (x(newLeaf, u) - x(oldLeaf, u)).abs(),
+                lessThan(half * .07),
+              );
+            }
+          }
+          expect(view(45, scale).activeScreen, CoreMockupFoldScreen.cover);
+          expect(view(45.01, scale).activeScreen, CoreMockupFoldScreen.inner);
+          for (final angle in [66.0, 90.0, 135.0, 180.0]) {
+            final pose = view(angle, scale);
+            expect(pose.cover.visible, isFalse);
+            final middle = x(pose.innerRight, 1);
+            expect(x(pose.innerLeft, 1), closeTo(middle, 1e-8));
+            expect(
+              middle - x(pose.innerLeft, 0),
+              closeTo(x(pose.innerRight, 2) - middle, 1e-8),
+            );
+            expect(pose.innerLeft.shade, lessThan(.15));
+          }
         }
-        for (final angle in [45.01, 60.0, 90.0, 135.0, 180.0]) {
-          final pose = view(angle, scale);
-          expect(pose.cover.visible, isFalse);
-          final middle = x(pose.innerRight, 1);
-          expect(x(pose.innerLeft, 1), closeTo(middle, 1e-8));
-          expect(
-            middle - x(pose.innerLeft, 0),
-            closeTo(x(pose.innerRight, 2) - middle, 1e-8),
-          );
-          expect(pose.innerLeft.shade, lessThan(.15));
-        }
-      }
-    });
+      },
+    );
 
     test(
       'the book rear camera protrudes past its own rail at oblique angles',
@@ -430,6 +451,89 @@ void main() {
         }
       },
     );
+
+    test('the folded Duo mask includes the rail beneath both key mounts', () {
+      final model = MockupProfiles.iphoneDuo;
+      final selection = MockupProfileSelection(
+        model: model,
+        condition: model.defaultCondition,
+      );
+      final inner = selection.resolve(foldAngle: 180);
+      final cover = selection.resolve(foldAngle: 0);
+      for (final scale in [.3, 1.0]) {
+        final width = inner.bodyWidth * scale;
+        final height = inner.bodyHeight * scale;
+        final fitted = cover.fitFrame(width / 2, height);
+        MockupCorners radii(MockupViewport view, double scale) {
+          final c = view.cornersInFoldPose;
+          double outer(double radius) => (radius + view.frameRail) * scale;
+          return (
+            topLeft: outer(c.topLeft),
+            topRight: outer(c.topRight),
+            bottomLeft: outer(c.bottomLeft),
+            bottomRight: outer(c.bottomRight),
+          );
+        }
+
+        final fixed = radii(inner, scale);
+        final lid = radii(cover, fitted.scale);
+        for (final angle in [0.0, 1.0, 2.0, 3.0, 5.0, 7.0, 9.0]) {
+          final pose = CoreMockupFoldPose.compute(
+            width: width,
+            height: height,
+            angle: angle,
+            thickness: 12 * scale,
+            perspective: 2.5,
+            displayCamera: model.displayCamera,
+            coverUntil: model.coverUntil,
+          );
+          final clip = pose.backingClip(
+            coverBody: fitted.body,
+            coverCorners: lid,
+            fixedRailCorners: fixed,
+            coverUntil: model.coverUntil,
+            roundedRail: true,
+          );
+          final rail = pose
+              .slabShells(
+                innerCorners: fixed,
+                coverCorners: lid,
+                roundedRail: true,
+              )
+              .first
+              .outline;
+          for (final key in pose.sideButtonOutlines(innerViewport: inner)) {
+            final ys = key.map((p) => p.y).toList()..sort();
+            final y = (ys.first + ys.last) / 2;
+            List<double> crossings(List<MockupShellPoint> polygon) {
+              final xs = <double>[];
+              var a = polygon.last;
+              for (final b in polygon) {
+                if ((a.y > y) != (b.y > y)) {
+                  xs.add(a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y));
+                }
+                a = b;
+              }
+              return xs..sort();
+            }
+
+            final edge = crossings(rail).last;
+            expect(
+              edge,
+              greaterThan(crossings(key).first),
+              reason: '$angle° key mount',
+            );
+            if (clip.isNotEmpty) {
+              expect(
+                crossings(clip).last,
+                greaterThanOrEqualTo(edge - 1e-6),
+                reason: '$angle° visible rail at scale $scale',
+              );
+            }
+          }
+        }
+      }
+    });
 
     test(
       'a partly closed Flip has a rounded hinge end around the fitted lid',

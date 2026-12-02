@@ -443,6 +443,7 @@ export 'src/component/contracts/mockup/mockup_device_layout.dart';
 export 'src/component/contracts/mockup/mockup_device_rect.dart';
 export 'src/component/contracts/mockup/mockup_device_style.dart';
 export 'src/component/contracts/mockup/mockup_device_theme.dart';
+export 'src/component/contracts/mockup/mockup_measurement.dart';
 export 'src/component/contracts/mockup/mockup_orientation.dart';
 export 'src/component/contracts/mockup/mockup_profile.dart';
 export 'src/component/contracts/mockup/mockup_profiles.dart';

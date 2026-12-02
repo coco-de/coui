@@ -42946,6 +42946,17 @@
             "fields": {}
           },
           {
+            "enum": "MockupMeasurement",
+            "members": [
+              "safeArea",
+              "insets",
+              "displayCutout",
+              "cornerRadius"
+            ],
+            "hidden": [],
+            "fields": {}
+          },
+          {
             "enum": "MockupPlatform",
             "members": [
               "ios",

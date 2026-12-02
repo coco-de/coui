@@ -6,12 +6,23 @@ final class CoreFoldDisplayCamera {
   /// Use active-display framing for this model.
   const CoreFoldDisplayCamera();
 
-  /// Both leaves project equally inside. Outside, follow the rotating cover
-  /// while leaving enough obliqueness to see its thickness.
-  double yaw(double angle, double turn, CoreMockupFoldScreen screen) =>
-      screen == CoreMockupFoldScreen.inner
-      ? -turn / 2
-      : .60 * angle * math.pi / 180;
+  /// Blend the camera aim over the approach to the display handoff.
+  /// The camera is already turning outwards before the cover becomes live.
+  double innerViewWeight(double angle, {double handoff = 45}) =>
+      CoreMockupFold._smoothStep(handoff - 37, handoff + 21, angle);
+
+  /// Camera rotation interpolated between cover tracking and an inside view
+  /// that frames the two leaves equally. App activation is independent.
+  double yaw(
+    double angle,
+    double turn,
+    CoreMockupFoldScreen screen, {
+    double handoff = 45,
+  }) {
+    final outside = .60 * angle * math.pi / 180;
+    return outside +
+        (-turn / 2 - outside) * innerViewWeight(angle, handoff: handoff);
+  }
 
   /// The display emits its own light. Its glass reflects more at grazing
   /// incidence, independently of the metal rails' directional illumination.
@@ -19,7 +30,7 @@ final class CoreFoldDisplayCamera {
       math.pow(1 - math.cos(tilt).abs(), 5).toDouble();
 
   /// Cubic approximation of a damped hinge coming to rest at the preset.
-  CoreCubicBezier get curve => (x1: .17, y1: 0, x2: .19, y2: 1);
+  CoreCubicBezier get curve => (x1: .32, y1: 0, x2: .28, y2: 1);
 
   /// Preset duration for a travel distance in degrees.
   Duration durationFor(double degrees) => Duration(

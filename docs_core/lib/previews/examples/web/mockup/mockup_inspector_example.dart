@@ -164,6 +164,7 @@ class _InspectorState extends State<MockupInspectorExample> {
         profile: inspection.selection,
         contentFit: fit,
         showSafeArea: inspection.safeArea,
+        measurements: inspection.measurements,
         showSystemBars: inspection.systemBars,
         showCutouts: inspection.cutouts,
         showCamera: inspection.camera,
@@ -187,6 +188,7 @@ class _InspectorState extends State<MockupInspectorExample> {
       profile: inspection.selection,
       contentFit: fit,
       showSafeArea: inspection.safeArea,
+      measurements: inspection.measurements,
       showSystemBars: inspection.systemBars,
       showCutouts: inspection.cutouts,
       showCamera: inspection.camera,
@@ -420,6 +422,8 @@ class _InspectorState extends State<MockupInspectorExample> {
             ),
           ],
         ),
+        _switches(inspection.measurementSwitches),
+        for (final reading in inspection.measurementReadings) Text(reading).labelSmall.onSurfaceVariant,
         _toolbar(),
         div(classes: 'flex flex-wrap items-center gap-2', [
           div(
@@ -433,6 +437,11 @@ class _InspectorState extends State<MockupInspectorExample> {
                 ].join(' · '),
               ).labelSmall.onSurfaceVariant,
             ],
+          ),
+          Link(
+            href: inspection.referenceUrl,
+            external: true,
+            child: Text('${inspection.model.label} 측정 자료').labelSmall,
           ),
           Button(
             id: _detailsTriggerId,

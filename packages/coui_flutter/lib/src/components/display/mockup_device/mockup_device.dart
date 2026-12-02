@@ -36,6 +36,7 @@ class MockupDevice extends StatelessWidget
     this.profile,
     this.contentFit = .fullScreen,
     this.showSafeArea = false,
+    this.measurements = const {},
     this.showCutouts = false,
     this.showHinge = false,
     this.showSystemBars = false,
@@ -261,6 +262,9 @@ class MockupDevice extends StatelessWidget
   /// Draws the measured safe area.
   final bool showSafeArea;
 
+  /// Numeric guides to draw on the active display.
+  final Set<MockupMeasurement> measurements;
+
   /// Draws the measured camera and cutout regions.
   final bool showCutouts;
 
@@ -311,6 +315,7 @@ class MockupDevice extends StatelessWidget
     ValueGetter<MockupProfileSelection?>? profile,
     MockupContentFit? contentFit,
     bool? showSafeArea,
+    Set<MockupMeasurement>? measurements,
     bool? showCutouts,
     bool? showHinge,
     bool? showSystemBars,
@@ -332,6 +337,7 @@ class MockupDevice extends StatelessWidget
       profile: profile == null ? this.profile : profile(),
       contentFit: contentFit ?? this.contentFit,
       showSafeArea: showSafeArea ?? this.showSafeArea,
+      measurements: measurements ?? this.measurements,
       showCutouts: showCutouts ?? this.showCutouts,
       showHinge: showHinge ?? this.showHinge,
       showSystemBars: showSystemBars ?? this.showSystemBars,
@@ -389,6 +395,7 @@ class MockupDevice extends StatelessWidget
           showHinge: showHinge,
           showSystemBars: showSystemBars,
           showSafeArea: showSafeArea,
+          measurements: measurements,
           child: child,
         ),
       );

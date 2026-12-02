@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/foundation.dart' show mapEquals;
+import 'package:url_launcher/link.dart' as launcher;
 
 import '../../../../internal/preview/flutter_playground_controls.dart';
 import '../../mockup_control_icons.dart';
@@ -168,6 +169,7 @@ class _InspectorState extends State<MockupInspectorExample> with SingleTickerPro
         profile: inspection.selection,
         contentFit: fit,
         showSafeArea: inspection.safeArea,
+        measurements: inspection.measurements,
         showSystemBars: inspection.systemBars,
         showCutouts: inspection.cutouts,
         showCamera: inspection.camera,
@@ -189,6 +191,7 @@ class _InspectorState extends State<MockupInspectorExample> with SingleTickerPro
       profile: inspection.selection,
       contentFit: fit,
       showSafeArea: inspection.safeArea,
+      measurements: inspection.measurements,
       showSystemBars: inspection.systemBars,
       showCutouts: inspection.cutouts,
       showCamera: inspection.camera,
@@ -374,6 +377,14 @@ class _InspectorState extends State<MockupInspectorExample> with SingleTickerPro
                 children: [for (final item in topSwitches) _switch(item)],
               ),
             _canvas(),
+            Wrap(
+              spacing: spacing,
+              runSpacing: spacing,
+              children: [
+                for (final item in inspection.measurementSwitches) _switch(item),
+              ],
+            ),
+            for (final reading in inspection.measurementReadings) Text(reading).labelSmall.onSurfaceVariant,
             DecoratedBox(
               decoration: BoxDecoration(
                 border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant.toValue())),
@@ -424,6 +435,16 @@ class _InspectorState extends State<MockupInspectorExample> with SingleTickerPro
                       if (inspection.viewport.capture == null) inspection.measurementStatus,
                     ].join(' · '),
                   ).labelSmall.onSurfaceVariant,
+                ),
+                launcher.Link(
+                  uri: Uri.parse(inspection.referenceUrl),
+                  target: launcher.LinkTarget.blank,
+                  builder: (context, follow) => Button(
+                    size: .sm,
+                    variant: .ghost,
+                    onPressed: follow,
+                    child: Text('${inspection.model.label} 측정 자료 ↗'),
+                  ),
                 ),
                 Button(
                   size: .sm,

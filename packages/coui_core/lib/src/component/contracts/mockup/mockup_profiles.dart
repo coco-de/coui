@@ -835,6 +835,113 @@ abstract final class MockupProfiles {
     ]),
   );
 
+  static const _flip8Condition = MockupCondition(
+    osBuild: 'Android 17 / One UI 9.0',
+    sdk: 'API 37',
+    display: .inner,
+    navigation: 'gesture',
+    foldAngle: 180,
+  );
+  static const _flip8Path = 'galaxy-flip/galaxy-z-flip8';
+  static const double _density380 = 380 / 160;
+  static final _flip8Cover = MockupDisplaySpec(
+    cameraArtwork: const [
+      (left: 232, top: 356, width: 70, height: 70),
+      (left: 311, top: 356, width: 70, height: 70),
+    ],
+    width: 948 / _density380,
+    height: 1048 / _density380,
+    scale: _density380,
+    corners: (
+      topLeft: 12 / _density380,
+      topRight: 12 / _density380,
+      bottomRight: 97 / _density380,
+      bottomLeft: 97 / _density380,
+    ),
+    source: _samsungSource(
+      '$_flip8Path/recapture-2026-09-23/cover-gesture',
+      '2026-09-23',
+    ),
+  );
+  static final _flip8Inner = MockupDisplaySpec(
+    cameraArtwork: const [(left: 173, top: 11, width: 14, height: 14)],
+    width: 360,
+    height: 840,
+    scale: 3,
+    radius: 22,
+    source: _samsungSource('$_flip8Path/main-gesture', '2026-09-22'),
+  );
+
+  /// Galaxy Z Flip8 clamshell, including its lower-right cover exclusion.
+  static final galaxyZFlip8 = MockupProfile(
+    id: 'galaxy-z-flip8',
+    label: 'Galaxy Z Flip8',
+    kind: .foldable,
+    platform: .android,
+    horizontalHinge: true,
+    // Presentation handoff near closure, independent of captured postures.
+    coverUntil: 18,
+    displays: Map<MockupDisplay, MockupDisplaySpec>.unmodifiable({
+      MockupDisplay.cover: _flip8Cover,
+      MockupDisplay.inner: _flip8Inner,
+    }),
+    defaultCondition: _flip8Condition,
+    navigationModes: const ['gesture', '3-button'],
+    captures: List.unmodifiable([
+      for (final gesture in [true, false]) ...[
+        _androidPortrait(
+          id: 'flip8-cover-${gesture ? 'gesture' : '3-button'}',
+          condition: _flip8Condition.copyWith(
+            display: .cover,
+            foldAngle: 0,
+            navigation: gesture ? 'gesture' : '3-button',
+          ),
+          source: _samsungSource(
+            '$_flip8Path/recapture-2026-09-23/cover-${gesture ? 'gesture' : 'threeButton'}',
+            '2026-09-23',
+          ),
+          display: _flip8Cover,
+          cutout: const MockupRegion(.cutout, (
+            left: 428 / _density380,
+            top: 839 / _density380,
+            width: 520 / _density380,
+            height: 209 / _density380,
+          )),
+          cutoutTopPx: 0,
+          cutoutBottomPx: 209,
+          statusPx: 0,
+          navigationBarPx: 114,
+          topGesturePx: 0,
+          sideGesturePx: gesture ? 71 : 0,
+          bottomGesturePx: gesture ? 96 : 114,
+        ),
+        _androidPortrait(
+          id: 'flip8-inner-${gesture ? 'gesture' : '3-button'}',
+          condition: _flip8Condition.copyWith(
+            navigation: gesture ? 'gesture' : '3-button',
+          ),
+          source: _samsungSource(
+            '$_flip8Path/main-${gesture ? 'gesture' : 'threeButton'}',
+            '2026-09-22',
+          ),
+          display: _flip8Inner,
+          cutout: const MockupRegion(.cutout, (
+            left: 509 / 3,
+            top: 0,
+            width: 62 / 3,
+            height: 36,
+          )),
+          cutoutTopPx: 108,
+          statusPx: 108,
+          navigationBarPx: gesture ? 45 : 144,
+          topGesturePx: 144,
+          sideGesturePx: gesture ? 90 : 0,
+          bottomGesturePx: gesture ? 96 : 144,
+        ),
+      ],
+    ]),
+  );
+
   /// Device menu in documentation order.
   static final List<MockupProfile> models = List.unmodifiable([
     iphone15Pro,
@@ -842,6 +949,7 @@ abstract final class MockupProfiles {
     iphoneDuo,
     galaxyZFold7,
     galaxyZFlip7,
+    galaxyZFlip8,
     pixel8,
     galaxyS24,
   ]);

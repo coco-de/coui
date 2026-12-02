@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:flutter/painting.dart' as painting;
 
 /// Screen corners at native scale, expanded by [outset] for the outer frame.
 BorderRadius profileRadius(MockupCorners corners, {double outset = 0}) {
@@ -31,6 +32,7 @@ class MockupProfileFace extends StatelessWidget {
     required this.showHinge,
     required this.showSystemBars,
     required this.showSafeArea,
+    required this.measurements,
     required this.child,
     super.key,
     this.height,
@@ -86,6 +88,9 @@ class MockupProfileFace extends StatelessWidget {
 
   /// Outline the measured safe rectangle.
   final bool showSafeArea;
+
+  /// Numeric guides to draw on the active display.
+  final Set<MockupMeasurement> measurements;
 
   /// Inner-screen fold posture reported to the child.
   final CoreFoldState? foldState;
@@ -357,6 +362,15 @@ class MockupProfileFace extends StatelessWidget {
                           ),
                   ),
                 ),
+            if (active && measurements.isNotEmpty)
+              _position(
+                Rect.fromLTWH(0, 0, viewport.width, viewport.height),
+                IgnorePointer(
+                  child: CustomPaint(
+                    painter: _MeasurementPainter(viewport, measurements),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -393,4 +407,52 @@ class _ScreenMask extends CustomClipper<RRect> {
 
   @override
   bool shouldReclip(_ScreenMask oldClipper) => oldClipper.radius != radius;
+}
+
+class _MeasurementPainter extends CustomPainter {
+  const _MeasurementPainter(this.viewport, this.selected);
+
+  final MockupViewport viewport;
+  final Set<MockupMeasurement> selected;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (final mark in viewport.measureMarks(selected)) {
+      final ink = Color(MockupMeasurementGeometry.ink(mark.kind));
+      final bounds = MockupProfileFace._rect(mark.bounds);
+      final brush = Paint()..color = ink.withValues(alpha: .13);
+      canvas.drawRect(bounds, brush);
+      brush
+        ..color = ink
+        ..style = PaintingStyle.stroke;
+      canvas.drawRect(bounds, brush);
+      final badge = MockupProfileFace._rect(viewport.measurementBadge(mark));
+      brush.style = PaintingStyle.fill;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(badge, const Radius.circular(3)),
+        brush,
+      );
+      final label = painting.TextPainter(
+        text: painting.TextSpan(
+          text: mark.label,
+          style: const painting.TextStyle(
+            color: Color(0xffffffff),
+            fontSize: 14,
+            fontFamily: 'monospace',
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        textDirection: ui.TextDirection.ltr,
+      )..layout();
+      label.paint(
+        canvas,
+        badge.center - Offset(label.width / 2, label.height / 2),
+      );
+      label.dispose();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MeasurementPainter old) =>
+      viewport != old.viewport || selected != old.selected;
 }

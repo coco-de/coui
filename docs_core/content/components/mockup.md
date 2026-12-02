@@ -26,6 +26,8 @@ source: display/mockup
 
 코드의 `checkoutScreen`에는 자신의 앱 화면을 넣으세요. Flutter는 `Widget`, Jaspr Web은 `Component`를 받습니다.
 
+기기를 선택하면 **측정 자료 ↗**에서 해당 모델의 공개 측정표를 열 수 있습니다. **Safe Area**, **Insets**, **Display Cutout**, **Corner Radius**를 각각 켜면 현재 화면의 도면과 수치가 표시됩니다. Android 수치는 dp, iOS 수치는 pt입니다. **상세보기**에는 현재 조건의 기록과 출처가 표시됩니다.
+
 ### 화면 가림 검사
 
 <LivePreview component="mockup" variants="inspector" />
@@ -34,7 +36,7 @@ source: display/mockup
 
 **부분 열림**을 선택하고 기기를 좌우로 회전해 보세요. 양쪽 화면과 둥근 금속 테두리가 힌지를 따라 함께 돌아갑니다. iPhone Duo와 Galaxy Z Fold7은 비스듬한 각도에서 뒤판의 카메라 돌출부와 측면 버튼도 보입니다. Flip7 커버를 기울이면 유리의 단면과 렌즈를 둘러싼 금속 링의 옆면이 보입니다. 유리 두께와 카메라 돌출 높이는 CoUI 외형 모델의 추정값입니다. 안전 영역 수치는 선택한 측정 기록에서 읽습니다. 커버와 내부 화면은 각자의 측정 조건을 사용합니다. 자세 버튼에서 닫힘·부분 열림·펼침을 선택하면 사용 가능한 기준 기록의 측정 환경까지 함께 선택합니다. 버튼을 누르면 현재 각도에서 선택한 자세까지 움직입니다. 모션 감소 설정에서는 즉시 전환합니다. 슬라이더를 드래그하면 선택한 OS와 빌드에서 손잡이의 각도를 그대로 따라갑니다. 검사 패널은 현재 각도의 기록이 없으면 **이 조건은 미측정**으로 표시합니다. 같은 화면·방향·측정 환경에 안전 영역 기록이 있으면 앱 배치와 영역 채우기에 그 기록을 적용하고 기준 각도를 표시합니다. 손잡이를 놓은 뒤에도 같은 배치가 유지됩니다. iPhone Duo 비교 자료는 [Safe Area의 iPhone Duo 페이지](https://safearea.info/iphone-duo)에서 확인할 수 있습니다.
 
-프레임을 **foldable**로 고르면 iPhone Duo와 Galaxy Z Fold7을 선택할 수 있습니다. **flip**을 고르면 Galaxy Z Flip7이 열립니다. 세로로 들었을 때 Fold7은 좌우로, Flip7은 위아래로 접힙니다. Flip7 미리보기는 두 내부 화면을 함께 보여 주다가 18° 이하에서 커버로 전환합니다. 18°는 미리보기의 연출 기준입니다. 두 모델 모두 커버와 내부 화면의 세로 모드에서 제스처·3버튼 내비게이션을 비교할 수 있습니다. 상세보기에는 화면별 해상도와 밀도, 시스템 바와 컷아웃 여백이 표시됩니다. 삼성 공개 기록은 화면을 식별하고 힌지 센서 각도는 제공하지 않아, 닫힘과 펼침에서 해당 화면의 참고값을 표시하고 중간 각도는 미측정으로 표시합니다. [Galaxy Z Fold7 측정표](https://windowinsets.info/galaxy-z-fold7) · [Galaxy Z Flip7 측정표](https://windowinsets.info/galaxy-z-flip7)
+프레임을 **foldable**로 고르면 iPhone Duo와 Galaxy Z Fold7을 선택할 수 있습니다. **flip**에서는 Galaxy Z Flip7과 Galaxy Z Flip8을 선택할 수 있습니다. 세로로 들었을 때 Fold7은 좌우로, Flip7은 위아래로 접힙니다. Flip7 미리보기는 두 내부 화면을 함께 보여 주다가 18° 이하에서 커버로 전환합니다. 18°는 미리보기의 연출 기준입니다. 두 모델 모두 커버와 내부 화면의 세로 모드에서 제스처·3버튼 내비게이션을 비교할 수 있습니다. 상세보기에는 화면별 해상도와 밀도, 시스템 바와 컷아웃 여백이 표시됩니다. 삼성 공개 기록은 화면을 식별하고 힌지 센서 각도는 제공하지 않아, 닫힘과 펼침에서 해당 화면의 참고값을 표시하고 중간 각도는 미측정으로 표시합니다. [Galaxy Z Fold7 측정표](https://windowinsets.info/galaxy-z-fold7) · [Galaxy Z Flip7 측정표](https://windowinsets.info/galaxy-z-flip7)
 
 iPhone Duo의 **펼침 · 180°**에서 내부 카메라와 가로 툴바를 켜거나, **Split View**를 켜고 왼쪽·오른쪽 윈도를 선택하세요. 검사표는 전체 디스플레이와 선택한 앱 윈도의 원점·크기·모서리를 따로 표시합니다. Galaxy S24 세로에서는 제스처에서 3버튼으로 바꾸면 하단 안전 여백이 15 dp에서 48 dp로 바뀝니다.
 
@@ -525,6 +527,7 @@ Flutter 에서만 따라옵니다.
 | `useDeviceResolution` | Device | `false` | 일반 폰·태블릿의 기준 논리 너비로 앱을 배치한 뒤 프레임 크기에 맞춰 축소 |
 | `profile` | Device, Foldable | `null` | 기기와 측정 조건 선택 |
 | `contentFit` | Device, Foldable | `.fullScreen` | 프로필 윈도 전체 또는 `.safeArea`에 콘텐츠 배치 |
+| `measurements` | Device, Foldable | `{}` | 선택한 안전 영역·인셋·컷아웃·모서리 반경의 치수 표시 |
 | `showSafeArea`, `showCutouts`, `showHinge`, `showSystemBars` | Device, Foldable | `false` | 측정한 영역을 각각 표시 |
 | `foldAngle` | Foldable | `180` | 접힘 각도와 활성 화면 선택 |
 
