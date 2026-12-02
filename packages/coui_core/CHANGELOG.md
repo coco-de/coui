@@ -15,6 +15,19 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Add `CoreStrokeWidth.hairlineAt` and `CoreSurfaceGeometryConstraint.hairline` / `atDevicePixelRatio`: the hairline step draws one pixel wide below a 2x screen on both platforms, as the Web's `--coui-stroke-width-0_5` already did (#6131).
 - Add the optional `NumberInput.errorText` contract so validation messages are distinct from normal descriptions.
 
+## [0.195.0](https://github.com/coco-de/coui/compare/coui_core-v0.194.0...coui_core-v0.195.0) (2026-12-02)
+
+
+### 기능
+
+* **mockup:** 기기 측정 가이드와 iPhone Duo 접힘 프레임 개선 ([#118](https://github.com/coco-de/coui/issues/118)) ([d7b84aa](https://github.com/coco-de/coui/commit/d7b84aae908cc0a7db9f0c2410d827ed9141382a))
+
+
+### 버그 수정
+
+* **mockup:** preserve foldable hardware and lighting across hinge angles ([#117](https://github.com/coco-de/coui/issues/117)) ([14affda](https://github.com/coco-de/coui/commit/14affda0f79cf400a1c2d6fed84f41a2ca8a715e))
+* **mockup:** 유리 단면과 카메라 돌출부를 3D로 투영 ([#115](https://github.com/coco-de/coui/issues/115)) ([a564bf4](https://github.com/coco-de/coui/commit/a564bf405fcd62f5b768d1aeffd4ead86fdd1fef))
+
 ## [0.194.0](https://github.com/coco-de/coui/compare/coui_core-v0.193.1...coui_core-v0.194.0) (2026-12-01)
 
 
