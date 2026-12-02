@@ -4,6 +4,15 @@ import 'package:docs_core/previews/examples/mockup_fold_interaction.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('restores the former fill switch when no measurement selection was saved', () {
+    final saved = MockupInspection.playground({'safeArea': 'true'});
+    expect(saved.measurements, {MockupMeasurement.safeArea});
+    saved.measurementSwitches.first.change(false);
+    expect(MockupInspection.playground(saved.playgroundProps).measurements, isEmpty);
+    final explicit = MockupInspection.playground({'safeArea': 'true', 'measurements': 'insets'});
+    expect(explicit.measurements, {MockupMeasurement.insets});
+  });
+
   test('selected measurements follow device, display and playground restore', () {
     final panel = MockupInspection.playground({'mode': 'flip', 'model': 'galaxy-z-flip8'});
     panel.selectPosture(0);

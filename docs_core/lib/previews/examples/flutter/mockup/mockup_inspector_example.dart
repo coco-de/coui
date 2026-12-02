@@ -168,7 +168,6 @@ class _InspectorState extends State<MockupInspectorExample> with SingleTickerPro
         mockupFoldableStyle: const CoreMockupFoldableStyle(duration: Duration.zero),
         profile: inspection.selection,
         contentFit: fit,
-        showSafeArea: inspection.safeArea,
         measurements: inspection.measurements,
         showSystemBars: inspection.systemBars,
         showCutouts: inspection.cutouts,
@@ -190,7 +189,6 @@ class _InspectorState extends State<MockupInspectorExample> with SingleTickerPro
       frameColor: widget.frameColor,
       profile: inspection.selection,
       contentFit: fit,
-      showSafeArea: inspection.safeArea,
       measurements: inspection.measurements,
       showSystemBars: inspection.systemBars,
       showCutouts: inspection.cutouts,
@@ -356,10 +354,7 @@ class _InspectorState extends State<MockupInspectorExample> with SingleTickerPro
   @override
   Widget build(BuildContext context) {
     const spacing = CoreSpace.space8;
-    final topSwitches = [
-      ...inspection.deviceModeSwitches,
-      if (compact) ...inspection.inspectionSwitches.where((item) => item.label == '안전 영역 채우기'),
-    ];
+    final topSwitches = inspection.deviceModeSwitches;
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 640),
       child: SingleChildScrollView(
