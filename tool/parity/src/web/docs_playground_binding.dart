@@ -41,6 +41,12 @@ String get docsPlaygroundRequestBindingScript =>
     authority:navigation.authority,payloadAuthority:navigation.payloadAuthority,payload:actualPayload};
   const authorityCheck=($documentationPlaygroundOperationAuthorityScript)(source,operation);
   if(authorityCheck.error)return fail(authorityCheck.error);
+  const selections=actualPayload.scene.selections;
+  if(!Array.isArray(selections)||selections.length!==1||!selections[0]||
+    typeof selections[0]!=='object'||Array.isArray(selections[0])||
+    typeof selections[0].component!=='string'||!selections[0].component)
+    return fail('PLAYGROUND_ORIGINAL_COMPONENT_REQUIRED');
+  const componentName=selections[0].component;
   const one=selector=>{try{const nodes=Array.from(document.querySelectorAll(selector));return nodes.length===1?nodes[0]:null;}catch(_){return null;}};
   const selector=request.selector,layoutSelector=request.layoutSelector;
   if(typeof selector!=='string'||!selector||typeof layoutSelector!=='string'||!layoutSelector)
@@ -79,7 +85,7 @@ String get docsPlaygroundRequestBindingScript =>
   const fixedAttrs={
     host:{id:'docs-shell',class:'docs manual',style:'width: 100%; min-width: 0','data-docs-scene':actualPayload.variant},
     content:{class:'content'},playground:{class:'docs-playground not-content','data-coui-typography-tier':'desktop'},
-    inner:{class:'docs-playground-inner'},stage:{class:'docs-playground-stage'},
+    inner:{class:'docs-playground-inner','data-playground-component':componentName},stage:{class:'docs-playground-stage'},
     platforms:{class:'docs-playground-platforms'},panes:{class:'docs-playground-panes'},pane:{class:'docs-playground-pane'},
   };
   // Capture display/width and normal ambient root declarations are recorded

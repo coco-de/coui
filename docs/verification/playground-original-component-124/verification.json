@@ -1,0 +1,87 @@
+{
+  "issue": 124,
+  "partOfIssue": 8,
+  "executionBase": "b4bb84d36b643b3e75e08b0c2425048fe1265a28",
+  "executionRevision": "base plus the frozen seven source hashes below; documentation added after execution",
+  "sourceSHA256": {
+    "tool/parity/src/web/client_docs_playground_source.dart": "09321c9818f1c864c44977146a4c7c115ec1030e04d9a6b35a4232bc1e70af6c",
+    "tool/parity/src/web/docs_playground_current_route.dart": "ea7e356c82336f1620984172eff25d70ce262c260ff83b4b2a9069629b00601b",
+    "tool/parity/src/web/docs_playground_binding.dart": "be9fb956b04efbd190676dd8e3ecfd29a38dfe4af6089a183a09ad012780027f",
+    "tool/parity/test/web/docs_playground_client_protocol_test.dart": "5fdfad35a5c858b385784def3672ac941818abe93952f91c8d59c6b2a199b482",
+    "tool/parity/test/web/docs_playground_current_route_grammar_test.dart": "f304779f393a0d29401c1d738516bcecb95267e34850c1e26f884ee673d255c4",
+    "tool/parity/test/web/fixtures/docs_playground_declaration_grammar.dart": "5638faf5257b333ce2b4a0a097645264df5111f4b177af3ba1a6d76c132b831e",
+    "tool/parity/test/web/fixtures/docs_playground_declaration_grammar_ego.dart": "e7cf021a668df43992264e1e755c3a038e30547206543c17f57caf12400864d6"
+  },
+  "change": "Bind exactly the normal INNER data-playground-component to the authenticated original singleton scene selection, including a different documentation page slug. Retain all other declaration, ownership and lifecycle guards.",
+  "scope": {
+    "CoUIPublicAPIChanges": 0,
+    "componentOrDesignChanges": 0,
+    "manifestBaselineToleranceChanges": 0,
+    "factoryReplay": false,
+    "opaquePreviewTraversal": false,
+    "armedRouteConditionChanged": false
+  },
+  "validation": {
+    "format": "seven scoped Dart files; no drift",
+    "analysis": "seven scoped files passed fatal-infos. Three successful production stages and two unchanged test stages reused explicitly by identical inputs; remaining helper and Ego-entry stages fresh. Earlier failed lint/typecheck attempts retained.",
+    "VMProtocol": {
+      "passed": 64,
+      "failed": 0,
+      "skipped": 0
+    },
+    "EgoDeclarationControls": {
+      "passed": 8,
+      "failed": 0,
+      "claim": "Original normal factory declarations before mounting; no live ownership or paint credit"
+    },
+    "genuineEgoCapture": {
+      "entries": 4,
+      "attempted": 4,
+      "succeeded": 4,
+      "failures": 0,
+      "unattempted": 0,
+      "sourceCompleteWeb": 4,
+      "sameQuantityEligibleValidated": 0,
+      "scope": "Button and affected Autocomplete original scenes, light and dark; current source cut. Focused verification, not whole-domain parity.",
+      "keys": [
+        "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-defaultStyle",
+        "button-docs-v2-a02c99c76cb05794257a49c7c156091b-dark-defaultStyle",
+        "autocomplete-docs-v2-cfc74e51f9c9828fce7a30927f03172c-light-defaultStyle",
+        "autocomplete-docs-v2-cfc74e51f9c9828fce7a30927f03172c-dark-defaultStyle"
+      ],
+      "inputSTARTEqualsEOF": true,
+      "environmentRestored": true,
+      "automaticRetry": false,
+      "forcedKill": false
+    }
+  },
+  "historicalFailure": "9257482a full Web attempt stopped at 510 successes / 1 ARMED_ROUTE_CHANGED / 3581 unattempted. Current focused4 did not reproduce it; its cause is unproven and the original condition remains unchanged. Failure diagnostics use only already-read snapshots.",
+  "artifactRoot": "weever-parallel-residual-jjrdof5a/Root/current-main-b4bb-playground-route-fix-20261203",
+  "proofs": [
+    {
+      "path": "Root-focused4-DIAGNOSTIC-FIRST/EOF.json",
+      "sha256": "b7c1add28c2e0d5657e3488b3e058b0a30279810a27f845f6e8b8288515bfbfb",
+      "bytes": 4884
+    },
+    {
+      "path": "Root-focused4-DIAGNOSTIC-FIRST/captured/egolite-capture-exit.json",
+      "sha256": "85189d781ca62d21f28e935a7078d1ad59cfdb4d5cebcce3e92f2176d8cf4592",
+      "bytes": 180
+    },
+    {
+      "path": "Root-focused4-DIAGNOSTIC-FIRST/box-observations/box-observation-completeness.json",
+      "sha256": "767808f244e4c5bb927c7e42716ea30ea413bcad5c90a1e4b57b4e554dbc4b65",
+      "bytes": 214
+    },
+    {
+      "path": "Root-Ego-current-route-actual/declaration-controls.ACTUAL.json",
+      "sha256": "4dfebd13461002259b6d72b2a9c8412f242eda6790a3cb39119ee130474dd4f1",
+      "bytes": 2781
+    },
+    {
+      "path": "A-quality-MANUAL4-composed7/handoff.ACTUAL64PASS-static-and-standalone-test-compile.json",
+      "sha256": "a0177d439fdbeab40d76143febe5a5c5616baaa4e10141c4b0fee606ec4b3c5a",
+      "bytes": 6860
+    }
+  ]
+}

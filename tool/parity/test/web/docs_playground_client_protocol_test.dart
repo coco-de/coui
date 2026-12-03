@@ -37,6 +37,7 @@ Future<Map<String, Object?>> _run({
   String duringLegacy = '',
   bool own = false,
   bool combined = false,
+  Object? sceneComponent = 'chat',
 }) async {
   final descriptor = clientBoxSourceDescriptor(
     _entry(),
@@ -76,10 +77,11 @@ const node=(tag,attributes={},children=[])=>{
 const text=()=>({nodeType:3,isConnected:true,parentNode:null});
 const opaque=(tag='div')=>node(tag);
 const descriptor=${jsonEncode(descriptor)},variant=${jsonEncode(_entry().variant)};
+const sceneComponent=${jsonEncode(sceneComponent)};
 const names=['capture','host','content','playground','ambient-root','scroll-root','backdrop','inner','main','stage','platforms','panes','pane'];
 const fixed={host:{id:'docs-shell',class:'docs manual',style:'width: 100%; min-width: 0','data-docs-scene':variant},
   content:{class:'content'},playground:{class:'docs-playground not-content','data-coui-typography-tier':'desktop'},
-  inner:{class:'docs-playground-inner'},main:{class:'docs-playground-main'},stage:{class:'docs-playground-stage'},
+  inner:{class:'docs-playground-inner','data-playground-component':sceneComponent},main:{class:'docs-playground-main'},stage:{class:'docs-playground-stage'},
   platforms:{class:'docs-playground-platforms'},panes:{class:'docs-playground-panes'},pane:{class:'docs-playground-pane'}};
 const nodes=Object.fromEntries(names.map(r=>[r,node(r==='content'?'section':'div',fixed[r]??{})]));
 nodes.capture.a={'data-parity-key':descriptor.entryKey,'data-parity-client-key':descriptor.entryKey,style:'display: flex; width: 800px'};
@@ -97,7 +99,7 @@ const slots={inner:[[nodes.main],[]]};
 const raw={kind:'current-client-docs-playground-stage-raw-v1',sceneReference:variant,quantityBoundary:'own-docs-playground-stage-only',factoryOrCallbackReplayed:false,opaqueInteriorsRead:false,
   ownedOrder:names,ownedGraph:names.map(role=>({role,namespaceURI:html,localName:nodes[role].localName,attributes:{...nodes[role].a},
     slots:(slots[role]??(role==='playground'||role==='scroll-root'?[nodes[role].childNodes]:nodes[role].childNodes.map(n=>[n]))).map(s=>s.map(token))}))};
-const payload={key:descriptor.entryKey,component:'chat',variant,width:800,scene:{tag:'Playground'},currentClientBoxSource:descriptor};
+const payload={key:descriptor.entryKey,component:'chat',variant,width:800,scene:{tag:'Playground',selections:[{component:sceneComponent}]},currentClientBoxSource:descriptor};
 const url='file:///protocol-only.html#'+encodeURIComponent(JSON.stringify(payload));
 const authority={component:'chat',reference:variant,tag:'Playground',documentPath:'/protocol-only/chat.md',documentSha256:'0'.repeat(64),sourceClosureSha256:'1'.repeat(64),manifestSha256:'2'.repeat(64),sceneValueSha256:'3'.repeat(64)};
 const operation={kind:'canonical-runtime-navigation-v1',navigationURL:url,preparedPayload:payload,authority,payloadAuthority:{...authority}};
@@ -161,6 +163,25 @@ void main() {
     expect(r['result'], {'applied': true, 'current': true});
     expect(r['cssReads'], 0);
   });
+  test('inner component comes from the original scene selection', () async {
+    // The protocol-only page/entry remains chat while its selected component
+    // is autocomplete, as renderWebScene's componentName argument permits.
+    final r = await _run(sceneComponent: 'autocomplete');
+    expect(r['result'], {'applied': true, 'current': true});
+    expect(r['cssReads'], 0);
+  });
+  for (final component in <Object?>['', null, 7, true]) {
+    test('malformed selected component $component fails before DOM', () async {
+      final r = await _run(sceneComponent: component);
+      expect(
+        (r['result']! as Map)['error'],
+        'PLAYGROUND_ORIGINAL_COMPONENT_REQUIRED',
+      );
+      expect(r['selectors'], 0);
+      expect(r['cssReads'], 0);
+      expect(r['events'], 0);
+    });
+  }
   test(
     [
       'strict false is earlier than source/descript',
@@ -232,6 +253,46 @@ void main() {
     ),
     ('changed navigation', "operation.navigationURL='file:///other';"),
     ('typed rejection', 'typedValid=false;'),
+    (
+      'joint wrong inner component',
+      [
+        "nodes.inner.a['data-playground-component']='f",
+        "oreign';raw.ownedGraph[7].attributes['data-pl",
+        "ayground-component']='foreign';",
+      ].join(),
+    ),
+    (
+      'joint missing inner component',
+      [
+        "delete nodes.inner.a['data-playground-compone",
+        "nt'];delete raw.ownedGraph[7].attributes['dat",
+        "a-playground-component'];",
+      ].join(),
+    ),
+    (
+      'joint extra inner attribute',
+      "nodes.inner.a.id='foreign';raw.ownedGraph[7].attributes.id='foreign';",
+    ),
+    (
+      'joint inner style',
+      [
+        "nodes.inner.a.style='padding: 91px';raw.owned",
+        "Graph[7].attributes.style='padding: 91px';",
+      ].join(),
+    ),
+    (
+      'joint inner event attribute',
+      "nodes.inner.a.onclick='foreign()';"
+          "raw.ownedGraph[7].attributes.onclick='foreign()';",
+    ),
+    (
+      'inner wrapper with valid component attribute',
+      [
+        "const w=node('div',{},[nodes.main]);set(nodes",
+        '.inner,[w]);raw.ownedGraph[7].slots[0]=[{opaq',
+        'ue:shape(w)}];',
+      ].join(),
+    ),
     (
       'owner joint padding',
       [
@@ -403,6 +464,14 @@ void main() {
     ('typed current ref', 'typedValid=false;'),
     ('nested raw replacement', 'receipt.currentRaw={...raw};'),
     ('current owner declaration', "nodes.stage.a.style='padding: 91px';"),
+    (
+      'joint selected component declaration',
+      [
+        "nodes.inner.a['data-playground-component']='f",
+        "oreign';raw.ownedGraph[7].attributes['data-pl",
+        "ayground-component']='foreign';",
+      ].join(),
+    ),
   ]) {
     test('combined phase rejects $name during legacy', () async {
       final r = await _run(combined: true, duringLegacy: mutation);
