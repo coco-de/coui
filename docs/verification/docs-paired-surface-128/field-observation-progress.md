@@ -49,3 +49,7 @@ Serve the generated `index.html` on loopback. Use its exported normal readiness 
 For ordinary browser tests, install the generated `docs_button_sample_test.html` beside `tool/parity/test/web/docs_button_sample_test.dart` before running that test. It uses the pinned package:test custom-HTML bootstrap and the same normal head. Remove the generated HTML afterward; its embedded assets should not be committed. The ordinary adapter was analyzed but was not executed here; the compiled actual Ego entry exercises the same three shared controls.
 
 The only dependency metadata change declares the already-resolved universal_web 1.1.1+1 as a direct root development dependency for its public typed DOM API. Genuine offline resolution changed its lock classification only. No component implementation, design token, package export or public component API changed.
+
+## Archive trace fixture
+
+The first PR CI run reported 2,506 passed, one failed and one skipped in the parity suite. The failing pre-existing archive test compared complete CDP traces from two runs whose cleanup poll counts depended on wall-clock scheduling. Both archive trace scenarios now request the same immediate exact environment restoration from the fake Page. Complete method-list equality and the HTML/sampler assertions remain; delayed/fallback restoration tests and production transport/timeouts are unchanged. Scoped analysis and all 54 backend protocol tests passed after this fixture correction. The original CI failure remains preserved.

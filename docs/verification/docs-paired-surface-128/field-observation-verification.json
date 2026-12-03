@@ -16,7 +16,8 @@
     "tool/parity/test/web/fixtures/docs_button_sample_controls.dart": "27ab4f4c644458980e4934231aa04ebfd25746aee0392bd3772377646af83118",
     "tool/parity/test/web/fixtures/docs_button_sample_ego.dart": "80d2432e1bd78b3f08a0824f4b71dfab63e17c87e0313e0c681232fcbbd3f5a9",
     "tool/parity/test/web/docs_button_sample_test.dart": "5583d7be448a068ecd8065e5d2311c4ba6cc931e89802a605c2d5c706a665ab5",
-    "tool/parity/test/web/fixtures/generate_docs_button_sample_harness.dart": "1c25333e33c7feb2c4b70e3d0e9423a7a625f2fd936ad0490b60b1de50640697"
+    "tool/parity/test/web/fixtures/generate_docs_button_sample_harness.dart": "1c25333e33c7feb2c4b70e3d0e9423a7a625f2fd936ad0490b60b1de50640697",
+    "tool/parity/test/web/ego_capture_backend_test.dart": "da63068c411f0817e588056915329b2fe9ea1239078c104b2109cc5cef585a3b"
   },
   "model": {
     "syntheticVmTestsPassed": 56,
@@ -107,5 +108,18 @@
     "crossEngineConstraintCorrespondenceProved": false,
     "wholePaintCropProved": false,
     "wholeCorpusParityClaim": false
+  },
+  "ciRegression": {
+    "firstRun": 47213773122,
+    "failedJob": 144637737416,
+    "originalLogSha256": "2866c1943928bd7292efa5affc58aee8155d8f3beeb88ccaa3b93a97d56a63ec",
+    "originalOutcome": "2506 passed, 1 failed, 1 skipped",
+    "cause": "Exact call-trace comparison included different real-time cleanup poll counts in two mock runs.",
+    "fixtureCorrection": "Only those two archive trace scenarios request exact immediate fake cleanup. Full call-list equality and HTML/sampler assertions remain; delayed/fallback tests keep original inputs.",
+    "productionTransportOrTimeoutsChanged": false,
+    "wholeBackendVmTestsPassed": 54,
+    "scopedFatalAnalysisPassed": true,
+    "receiptSha256": "45196a68bdbb71365e7e9d5e1ac50191a114395a4e197229459753f79754e429",
+    "newHeadCiPending": true
   }
 }

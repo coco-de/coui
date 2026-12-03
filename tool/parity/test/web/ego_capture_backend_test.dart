@@ -63,6 +63,7 @@ Map<String, Object?> box(
 Future<Map<String, Object?>> transportProtocol(
   String mode, {
   Map<String, Object?>? sourceFields,
+  bool clearRestoresExactly = false,
 }) async {
   final directory = Directory.systemTemp.createTempSync('ego-native-protocol-');
   try {
@@ -185,6 +186,7 @@ Future<Map<String, Object?>> transportProtocol(
     final script = File('${directory.path}/protocol.mjs')
       ..writeAsStringSync('''
 const mockMode=${jsonEncode(mode)}, mockCalls=[];
+const mockClearRestoresExactly=${jsonEncode(clearRestoresExactly)};
 globalThis.mockMode=mockMode;
 globalThis.mockSamplerCalls=0;
 globalThis.mockHtml='<div data-parity-key="mock-playground">한글 &amp; '+
@@ -265,7 +267,7 @@ const mockPage={
     if(method==='Emulation.clearDeviceMetricsOverride'){
       const offline=mockEnvironment.offline;
       mockEnvironment=mockCopy(mockBefore);mockEnvironment.offline=offline;
-      if(mockMode!=='clear-exact' && mockMode!=='clear-delayed' && mockMode!=='clear-settling-native-error' && mockMode!=='clear-settled-then-drift'){
+      if(!mockClearRestoresExactly && mockMode!=='clear-exact' && mockMode!=='clear-delayed' && mockMode!=='clear-settling-native-error' && mockMode!=='clear-settled-then-drift'){
         mockEnvironment.width=800;mockEnvironment.height=1200;
         mockEnvironment.visual.width=800;mockEnvironment.visual.height=1200;
         if(mockMode.startsWith('fallback-') || mockMode==='explicit-delayed')mockEnvironment.dpr=1;
@@ -424,8 +426,14 @@ void main() {
     test(
       'HTML is captured before the sampler microtask without a second evaluate',
       () async {
-        final actual = await transportProtocol('archive-same-turn');
-        final unarchived = await transportProtocol('archive-foreign-stage');
+        final actual = await transportProtocol(
+          'archive-same-turn',
+          clearRestoresExactly: true,
+        );
+        final unarchived = await transportProtocol(
+          'archive-foreign-stage',
+          clearRestoresExactly: true,
+        );
         expect(actual['exit'], 0, reason: '${actual['stderr']}');
         expect(unarchived['exit'], 0, reason: '${unarchived['stderr']}');
         final mock = actual['mock']! as Map;
@@ -433,6 +441,20 @@ void main() {
         expect(mock['htmlAfter'], 'after-microtask');
         expect(actual['archivedHtml'], contains('opaque preview'));
         expect(actual['archivedHtml'], isNot(contains('after-microtask')));
+        for (final result in [actual, unarchived]) {
+          final cleanup = result['cleanup']! as Map;
+          expect(cleanup['complete'], isTrue);
+          expect(cleanup['observedEnvironmentEqual'], isTrue);
+          final restoration = cleanup['metricsRestoration']! as Map;
+          expect(restoration['afterClear'], cleanup['beforeEnvironment']);
+          expect(restoration.containsKey('visibleSizeParameters'), isFalse);
+          expect(
+            protocolCalls(result).where(
+              (call) => call['method'] == 'Emulation.setVisibleSize',
+            ),
+            isEmpty,
+          );
+        }
         expect(
           protocolCalls(actual).map((c) => c['method']).toList(),
           protocolCalls(unarchived).map((c) => c['method']).toList(),
