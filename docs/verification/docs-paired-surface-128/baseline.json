@@ -1,0 +1,88 @@
+{
+  "issue": 128,
+  "partOfIssue": 8,
+  "executionBase": "d118578cabf73855c60bf9f7efcc24348f4d01df",
+  "state": "Failing pre-change baseline; not product-defect classification or fixture equivalence proof",
+  "capture": {
+    "entriesEachEngine": 4074,
+    "fieldsEachRoot": 17,
+    "nativeAndWebOriginalCaptureExit": 0,
+    "nativeIndependentExit": 0,
+    "webIndependentManual2Exit": 0,
+    "webFirstIndependentFailure": "Missing runtime approval reviewer metadata; separately preserved; unchanged reader passed MANUAL2",
+    "webOriginalFlatIndependent": {
+      "sha256": "6f805a333538db88e44323dc1bebc0181a82ca8c995e8f7d1be831958ee999c6",
+      "bytes": 3978
+    }
+  },
+  "canonicalBoth": {
+    "CLI": 1,
+    "matrix": {
+      "pass": 3,
+      "fail": 4071,
+      "infra": 0,
+      "skipped": 0
+    },
+    "propertyFailKeys": 4070,
+    "propertyMismatchCells": 19033,
+    "crossParityPixelsCompared": 4,
+    "crossParityPixelFailures": 1,
+    "ownBaselineChecks": 224,
+    "ownBaselineFailures": 103,
+    "missingBaselinePerPlatform": 3962,
+    "report": {
+      "sha256": "ce37fb249b69c097b880a039508c56c0900a0a852a6b0c84877fe94a0d35bc99",
+      "bytes": 16782238
+    }
+  },
+  "additionalPixelOnly": {
+    "scope": "Additional full4074 --signal=pixel --mode=both diagnostic; canonical BOTH result preserved",
+    "CLI": 1,
+    "matrix": {
+      "pass": 533,
+      "fail": 3541,
+      "infra": 0,
+      "skipped": 0
+    },
+    "differentPNGDimensions": 3516,
+    "report": {
+      "sha256": "9af595b29d58f40c2fa126cd34c4086d38edfcfbc350bc25c745321893c48672",
+      "bytes": 752869
+    }
+  },
+  "example": {
+    "key": "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-defaultStyle",
+    "nativeSurface": "800x200 preview-only _PlaygroundFrame",
+    "webSurface": "558x374 docs-playground-stage including platform ToggleGroup",
+    "nativeFirstText": "Button label",
+    "webFirstText": "Platform ToggleGroup label",
+    "images": {
+      "flutter": {
+        "file": "button-playground.before.flutter.png",
+        "sha256": "0880c7fc3c15e03345292e6dc3b9d4f37506f07b014ca6f675fc67a860396250",
+        "bytes": 4072
+      },
+      "web": {
+        "file": "button-playground.before.web.png",
+        "sha256": "3cccd3fce23967ca4ba21c6ca77b0a4c69162f06622c79c7e852fca8d58807ee",
+        "bytes": 7262
+      }
+    }
+  },
+  "diagnosis": {
+    "allSixTagsHaveRootFrameOrOwnerDifferences": true,
+    "all328PlaygroundWidthsDiffer": true,
+    "sameNamedDemoBodiesCanDiffer": "button/states:4 Native buttons versus10 Web buttons plus captions",
+    "allCasesAndFailuresRetained": true,
+    "productBugCountClaim": false,
+    "sourceOwnershipOrPairedEligibilityClaim": false
+  },
+  "scopeOfThisBaselineCommit": {
+    "componentOrDesignChanges": 0,
+    "publicAPIChanges": 0,
+    "baselinePromotion": false,
+    "comparisonThresholdChanges": 0,
+    "captureOrComparatorChanges": 0
+  },
+  "localEvidenceRoot": "weever-parallel-residual-jjrdof5a/Root/current-main127-full-20261203"
+}
