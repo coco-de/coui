@@ -218,9 +218,9 @@ class DragScopeController extends ChangeNotifier {
       return;
     }
 
-    SchedulerBinding.instance.addPostFrameCallback(
-      (_) => super.notifyListeners(),
-    );
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (hasListeners) super.notifyListeners();
+    });
   }
 
   @override
@@ -290,6 +290,10 @@ class DragScope extends StatefulWidget
     return marker?.scopeContext.findRenderObject() as RenderBox?;
   }
 
+  /// The compositor link for placing a drag preview in scope coordinates.
+  static LayerLink? layerLinkOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_DragScopeMarker>()?.layerLink;
+
   /// The engine runtime controller.
   ///
   /// Supply one to observe or drive the scope from outside its subtree;
@@ -308,6 +312,8 @@ class DragScope extends StatefulWidget
 
 class _DragScopeState extends State<DragScope>
     with SingleTickerProviderStateMixin {
+  final _layerLink = LayerLink();
+  bool _active = true;
   DragScopeController? _ownController;
   Ticker? _autoScrollTicker;
   Duration _lastTick = .zero;
@@ -344,7 +350,7 @@ class _DragScopeState extends State<DragScope>
   /// out — are skipped rather than queued, so nothing accumulates for a
   /// reader that will never hear it.
   void _announce(CoreDragAnnouncement announcement) {
-    if (!widget.announcements || !mounted) return;
+    if (!widget.announcements || !_active || !mounted) return;
 
     final described = _controller.describeAnnouncement?.call(announcement);
     if (described != null) {
@@ -364,7 +370,7 @@ class _DragScopeState extends State<DragScope>
 
   /// Hands one sentence to the platform's announcement service.
   void _speak(String message) {
-    if (!widget.announcements || !mounted) return;
+    if (!widget.announcements || !_active || !mounted) return;
 
     final context = this.context;
     if (!MediaQuery.supportsAnnounceOf(context)) return;
@@ -496,6 +502,18 @@ class _DragScopeState extends State<DragScope>
   }
 
   @override
+  void deactivate() {
+    _active = false;
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _active = true;
+  }
+
+  @override
   void dispose() {
     _autoScrollTicker?.dispose();
     _controller
@@ -513,8 +531,9 @@ class _DragScopeState extends State<DragScope>
     return _DragScopeMarker(
       controller: _controller,
       scopeContext: context,
+      layerLink: _layerLink,
       state: _controller.state,
-      child: widget.child,
+      child: CompositedTransformTarget(link: _layerLink, child: widget.child),
     );
   }
 }
@@ -524,6 +543,7 @@ class _DragScopeMarker extends InheritedWidget {
   const _DragScopeMarker({
     required this.controller,
     required this.scopeContext,
+    required this.layerLink,
     required this.state,
     required super.child,
   });
@@ -532,6 +552,7 @@ class _DragScopeMarker extends InheritedWidget {
 
   /// The scope element, used as the shared measurement origin.
   final BuildContext scopeContext;
+  final LayerLink layerLink;
 
   /// Snapshot of the engine state that produced this build.
   ///

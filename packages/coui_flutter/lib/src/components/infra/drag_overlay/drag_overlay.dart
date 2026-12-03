@@ -99,35 +99,25 @@ class _DragOverlayState extends State<DragOverlay> {
     final session = _scope?.session;
     if (session == null) return const SizedBox.shrink();
 
-    final anchor = _anchorOf(session);
+    final link = DragScope.layerLinkOf(context);
+    final rect = _scope?.registry.itemRects[session.activeId];
+    if (link == null || rect == null) return const SizedBox.shrink();
 
     return Position(
-      top: anchor.dy,
-      left: anchor.dx,
-      // The copy is a picture of the drag, not a target for it — letting
-      // it swallow pointers would starve the engine of the very moves it
-      // is drawing.
-      child: IgnorePointer(child: widget.builder(overlayContext, session)),
-    );
-  }
-
-  /// Where the copy sits in global coordinates.
-  ///
-  /// The item's measured slot plus how far the drag has travelled: the
-  /// session reports movement from the press point, so anchoring at the
-  /// slot keeps the copy under the cursor without it jumping on grab.
-  Offset _anchorOf(CoreDragSession session) {
-    final scopeBox = DragScope.renderBoxOf(context);
-    final rect = _scope?.registry.itemRects[session.activeId];
-    if (scopeBox == null || rect == null || !scopeBox.hasSize) {
-      return .zero;
-    }
-
-    final scopeOrigin = scopeBox.localToGlobal(.zero);
-
-    return Offset(
-      scopeOrigin.dx + rect.left + session.transform.x,
-      scopeOrigin.dy + rect.top + session.transform.y,
+      top: 0,
+      left: 0,
+      // The item rect and drag offset are both in scope coordinates. The
+      // follower carries the scope's position and scale into the overlay,
+      // including when a scrolling or animated parent moves the scope.
+      child: CompositedTransformFollower(
+        link: link,
+        showWhenUnlinked: false,
+        offset: Offset(
+          rect.left + session.transform.x,
+          rect.top + session.transform.y,
+        ),
+        child: IgnorePointer(child: widget.builder(overlayContext, session)),
+      ),
     );
   }
 
