@@ -1,5 +1,5 @@
 // The brands CoUI's Figma export knows about — `coui` (the library's own
-// colours), `unibook` and `medibooks` (tenant brands). One list, read by
+// colours) and every tenant brand after it. One list, read by
 // `export_figma_tokens.dart` (which publishes the first as the library's
 // `Semantic/ Color` collection and every other as a brand value table) and by
 // the tests that pin each brand's values.
@@ -83,6 +83,16 @@ final kFigmaBrands = CoreBrandRegistry([
     displayName: '미라클 알람',
     color: CoreColor(0xFFF22A4B),
     onLightFill: CoreBrandOnFill.white,
+  ),
+  // Glyphy — one brand colour, #3B5CDB, built by the same CoUI brand rule
+  // as 미라클 알람: the colour lands on step 600 exactly. White reaches
+  // 5.6:1 on it, so the rule's own light on-fill is already white and
+  // nothing is stated. The info ramp turns away from the brand blue, and
+  // link and syntax-function, which read it, turn with it.
+  const CoreBrand.fromColor(
+    id: 'glyphy',
+    displayName: 'Glyphy',
+    color: CoreColor(0xFF3B5CDB),
   ),
 ]);
 
