@@ -121,6 +121,30 @@ void main() {
       expect(find.textContaining('dragging'), findsNothing);
     });
 
+    testWidgets('unmounting the scope cancels a live drag cleanly', (
+      tester,
+    ) async {
+      final controller = DragScopeController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_clippedDrag(controller));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('grab me')),
+        kind: .mouse,
+      );
+      await gesture.moveBy(const Offset(0, 100));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('dragging item-1'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await gesture.cancel();
+      await tester.pumpAndSettle();
+
+      expect(controller.session, isNull);
+      expect(find.text('dragging item-1'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('mounting an overlay does not disturb the drag', (
       tester,
     ) async {
