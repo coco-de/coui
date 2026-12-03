@@ -15,3 +15,13 @@ All six documentation tags have frame or owner differences. Some named demos als
 `baseline.json` records the executed full-domain diagnostic counts and original-file hashes. The unchanged BOTH/BOTH report retains every failure. A separate original pixel-only run covers all4,074 pairs without replacing the property result. No product-defect total or pass claim is inferred from these reports.
 
 The fix must declare corresponding actual surfaces and real paint/text owners before capture, preserve scene inputs and all keys/fields/criteria, and retain an explicit mismatch for differently authored fixtures until a shared case definition is proved. Hiding controls, selecting by measured values, copying expected styles into probes, or dropping cases is not a valid fix.
+
+## First implemented owner recipe
+
+The new `docs-selected-component-surface-v1` witness authenticates the real Button returned by the normal Playground factory. It follows retained declaration and mount identities to the Button, its production paint owner and its exact declared Text leaf. It supplies no expected layout, paint or typography values. The normal documentation controls stay mounted.
+
+Native follows the original preview receipt and declared frame children, separates the exterior FocusOutline from Button fill, and prunes caller-owned slots before authenticating production paint. Web follows the existing current-route proof, the original Playground action seat and Button/Text declarations, then validates their actual DOM nodes, complete declared attribute roster and sole physical text leaf. Same-valued replacement objects and DOM nodes are not interchangeable with those retained owners.
+
+This is a bounded foundation for #128. The witness is not wired into the production capture coordinator, and it does not establish all 17 measurement channels, corresponding cross-platform constraints or whole-paint crop bounds. Opaque named demos and unsupported scenes remain explicitly unproved. The existing 4,074-key reports, thresholds, failures and legacy quantities remain unchanged.
+
+Scoped verification and the actual Ego control outcomes are recorded in `owner-witness-verification.json`. Native runtime results refer to their retained pre-format snapshot; the final source has separately reviewed equivalent logic and passing scoped static checks.
