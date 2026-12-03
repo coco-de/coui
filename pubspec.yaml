@@ -48,6 +48,9 @@ dev_dependencies:
   coui_core: any
   jaspr: ^0.24.0-beta.1
   jaspr_test: ^0.24.0-beta.1
+  # Match Jaspr's public DOM types when sampling authenticated render owners.
+  # This package is already resolved transitively in the workspace.
+  universal_web: ^1.1.1
   # html — tool/parity/src/web/ssr_render.dart (#3605) 가 SSR 전체 문서에서
   # <body> 내부만 잘라내는 데 쓴다. jaspr_test 의 전이 의존이라 새로 끌어오는
   # 패키지는 없다.
