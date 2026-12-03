@@ -34,7 +34,7 @@ selftest:collection-overrides`.
 
 브랜드는 라이브러리의 컬렉션이 아니다. 라이브러리에는 CoUI 의 색 컬렉션(`Semantic/ Color ·
 CoUI`) 하나만 있고, 다른 코드 브랜드(`export_figma_tokens.dart` 가 읽는
-`bin/figma_brands/brands.dart` 의 목록 — 지금 Unibook · Medibooks · 미라클 알람 · Glyphy)는 **CoUI 와 다른 값만 담은
+`bin/figma_brands/brands.dart` 의 목록 — 지금 Unibook · Medibooks · 미라클 알람 · Geullo)는 **CoUI 와 다른 값만 담은
 표**로 이 플러그인 번들에 들어 있다(`src/data/brands.json`, 익스포터가 쓰는 추적 생성 파일 —
 `check_figma_export_fresh.sh` 가 코드와 같은지 본다). 브랜드 탭의 **브랜드 확장 컬렉션 만들기**
 가 소비 파일에서 그 표를 쓴다:

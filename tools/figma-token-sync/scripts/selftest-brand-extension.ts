@@ -187,7 +187,7 @@ const valueAt = (ext: FakeExtension, name: string, mode: string): unknown =>
 
 function tableChecks(): void {
   assertEq(BRANDS.library, { brand: 'coui', collection: 'Semantic/ Color · CoUI', modes: [...MODES] }, 'the library collection and its modes');
-  assertEq(BRANDS.brands.map((b) => b.id), ['unibook', 'medibooks', 'miracle-alarm', 'glyphy'], 'the code brands beyond the library brand');
+  assertEq(BRANDS.brands.map((b) => b.id), ['unibook', 'medibooks', 'miracle-alarm', 'geullo'], 'the code brands beyond the library brand');
 
   for (const brand of BRANDS.brands) {
     assert(brand.overrides.length > 0, `${brand.id}: a table with rows`);
