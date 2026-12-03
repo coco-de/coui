@@ -30,7 +30,24 @@ class RecordedDocsPlaygroundInput {
   late final _Declaration _initial;
 
   _Declaration _declarations() {
-    final held = <Object?>[scene, content, host, capture];
+    if (scene.selections.length != 1 ||
+        scene.selections.single.component == null ||
+        scene.selections.single.component!.isEmpty) {
+      throw _changed('one original Playground component selection');
+    }
+    // renderWebScene passes this exact selection to componentName. The page
+    // slug is not necessarily the component selected by a Playground block.
+    final selection = scene.selections.single;
+    final componentName = selection.component!;
+    final held = <Object?>[
+      scene,
+      scene.selections,
+      selection,
+      componentName,
+      content,
+      host,
+      capture,
+    ];
     final values = <String, Object?>{};
     div node(Component input, String role, String classes) {
       if (input.runtimeType != div) throw _changed('$role public div');
@@ -39,7 +56,7 @@ class RecordedDocsPlaygroundInput {
       if (d.id != null ||
           d.styles != null ||
           d.events != null ||
-          (role != 'playground' && d.attributes != null)) {
+          (role != 'playground' && role != 'inner' && d.attributes != null)) {
         throw _changed('$role fixed normal channels before collection reads');
       }
       if (role == 'playground' &&
@@ -47,6 +64,12 @@ class RecordedDocsPlaygroundInput {
             coui.kTypographyTierAttribute: coui.CoreBreakpointTier.desktop.name,
           })) {
         throw _changed('normal public typography-tier declaration');
+      }
+      if (role == 'inner' &&
+          !_map(d.attributes ?? const {}, {
+            'data-playground-component': componentName,
+          })) {
+        throw _changed('normal original Playground component declaration');
       }
       _declare(d, role, held, values);
       return d;
@@ -154,7 +177,9 @@ class RecordedDocsPlaygroundInput {
       if (v['id'] != null ||
           v['styles'] != null ||
           v['events'] != null ||
-          (role != 'playground' && v['attributes'] != null)) {
+          (role != 'playground' &&
+              role != 'inner' &&
+              v['attributes'] != null)) {
         throw _changed('$role fixed normal declaration channels');
       }
     }

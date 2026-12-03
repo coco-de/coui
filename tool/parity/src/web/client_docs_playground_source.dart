@@ -216,7 +216,10 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
         if (!_same(initial.held, before.held) ||
             jsonEncode(initial.parameters) != jsonEncode(before.parameters) ||
             jsonEncode(initial.raw) != jsonEncode(before.raw)) {
-          throw StateError('CLIENT_PLAYGROUND_ARMED_ROUTE_CHANGED');
+          throw StateError(
+            'CLIENT_PLAYGROUND_ARMED_ROUTE_CHANGED '
+            '${jsonEncode(_armedRouteDiagnostic(initial, before))}',
+          );
         }
         if (!_same(before.held, after.held) ||
             jsonEncode(before.parameters) != jsonEncode(after.parameters) ||
@@ -305,3 +308,35 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
 
 bool _same(List<Object?> a, List<Object?> b) =>
     a.length == b.length && a.indexed.every((p) => identical(p.$2, b[p.$1]));
+
+// Failure-only details from the two already-read snapshots. Do not inspect
+// components, mounted routes or DOM again while reporting the original guard.
+Map<String, Object?> _armedRouteDiagnostic(
+  PlaygroundCurrentRoute initial,
+  PlaygroundCurrentRoute before,
+) => {
+  'heldInitialLength': initial.held.length,
+  'heldBeforeLength': before.held.length,
+  'heldChangedIndices': _changedIdentityIndices(initial.held, before.held),
+  'sameCapture': identical(initial.capture, before.capture),
+  'sameRegistry': identical(initial.registry, before.registry),
+  'sameStage': identical(initial.stage, before.stage),
+  'ownedInitialLength': initial.owned.length,
+  'ownedBeforeLength': before.owned.length,
+  'ownedChangedIndices': _changedIdentityIndices(initial.owned, before.owned),
+  'parametersInitial': initial.parameters,
+  'parametersBefore': before.parameters,
+  'rawInitial': initial.raw,
+  'rawBefore': before.raw,
+};
+
+List<int> _changedIdentityIndices(
+  List<Object?> initial,
+  List<Object?> before,
+) => [
+  for (var i = 0; i < initial.length || i < before.length; i++)
+    if (i >= initial.length ||
+        i >= before.length ||
+        !identical(initial[i], before[i]))
+      i,
+];
