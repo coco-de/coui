@@ -213,7 +213,14 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
         }
         final before = _read(root);
         final after = _read(root);
-        if (!_same(initial.held, before.held) ||
+        // Independent FoldScopeHost updates may precede the first request.
+        // Its current scope/layout identities join the frozen full route here;
+        // original declarations, topology and other inputs remain held at arm.
+        if (!_same(initial.armHeld, before.armHeld) ||
+            !identical(initial.capture, before.capture) ||
+            !identical(initial.registry, before.registry) ||
+            !identical(initial.stage, before.stage) ||
+            !_same(initial.owned, before.owned) ||
             jsonEncode(initial.parameters) != jsonEncode(before.parameters) ||
             jsonEncode(initial.raw) != jsonEncode(before.raw)) {
           throw StateError(
@@ -318,6 +325,12 @@ Map<String, Object?> _armedRouteDiagnostic(
   'heldInitialLength': initial.held.length,
   'heldBeforeLength': before.held.length,
   'heldChangedIndices': _changedIdentityIndices(initial.held, before.held),
+  'armHeldInitialLength': initial.armHeld.length,
+  'armHeldBeforeLength': before.armHeld.length,
+  'armHeldChangedIndices': _changedIdentityIndices(
+    initial.armHeld,
+    before.armHeld,
+  ),
   'sameCapture': identical(initial.capture, before.capture),
   'sameRegistry': identical(initial.registry, before.registry),
   'sameStage': identical(initial.stage, before.stage),

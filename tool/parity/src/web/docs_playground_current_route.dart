@@ -210,7 +210,7 @@ class RecordedDocsPlaygroundInput {
         !identical(contentElement.component, themeReturn.child)) {
       throw _changed('normal Content factory from same original host');
     }
-    r.held.addAll([
+    r.retain([
       inherited,
       themeReturn,
       themeReturn.child,
@@ -254,31 +254,38 @@ class RecordedDocsPlaygroundInput {
     final localizations =
         r.inherited(e, coui.CouiLocalizationsScope)
             as coui.CouiLocalizationsScope;
-    r.held.add(localizations.localizations);
+    r.retain([localizations.localizations]);
     e = _sole(e);
     final density = r.inherited(e, coui.DensityScope) as coui.DensityScope;
-    r.held.add(density.density);
+    r.retain([density.density]);
     e = _sole(e);
     final quality =
         r.inherited(e, coui.AdaptiveQualityScope) as coui.AdaptiveQualityScope;
-    r.held.addAll([quality.tier, quality.opensHold]);
+    r.retain([quality.tier, quality.opensHold]);
     e = _sole(e);
     if (e.component.runtimeType != FoldScopeHost) {
       throw _changed('normal FoldScopeHost');
     }
     final fold = e.component as FoldScopeHost;
-    r.stateful(e, fold);
-    r.held.addAll([fold.child, fold.direction]);
+    r
+      ..stateful(e, fold)
+      ..retain([fold.child, fold.direction]);
     e = _sole(e);
-    final layout = r.inherited(e, FoldLayoutScope) as FoldLayoutScope;
+    // FoldScopeHost independently republishes this measured scope on resize.
+    // Its mounted edge and forwarding inputs stay fixed before the request;
+    // the current component/layout identities are frozen at the first receipt.
+    final layout =
+        r.inherited(e, FoldLayoutScope, currentAtRequest: true)
+            as FoldLayoutScope;
     if (!identical(layout.child, fold.child) ||
         layout.direction != fold.direction) {
       throw _changed('normal FoldLayoutScope forwarding');
     }
-    r.held.addAll([layout.layout, layout.direction]);
+    r.held.add(layout.layout);
+    r.retain([layout.direction]);
     e = _sole(e);
     final theme = r.inherited(e, coui.Theme) as coui.Theme;
-    r.held.add(theme.data);
+    r.retain([theme.data]);
     e = _sole(e);
     final ambient = r.owned(e, 'ambient-root', theme.child);
     final ambientInput = theme.child;
@@ -306,7 +313,7 @@ class RecordedDocsPlaygroundInput {
     }
     e = _sole(scrollDom.element);
     final icon = r.inherited(e, coui.IconTheme) as coui.IconTheme;
-    r.held.add(icon.data);
+    r.retain([icon.data]);
     e = _sole(e);
     if (e.component.runtimeType != coui.RecentColorsScope) {
       throw _changed('normal public RecentColorsScope');
@@ -319,7 +326,7 @@ class RecordedDocsPlaygroundInput {
         !identical((e.component as InheritedComponent).child, recent.child)) {
       throw _changed('actual RecentColors normal inherited return');
     }
-    r.held.addAll([
+    r.retain([
       recent.child,
       e,
       e.component,
@@ -334,7 +341,7 @@ class RecordedDocsPlaygroundInput {
     final portalElement = _sole(e);
     final portal =
         r.inherited(portalElement, coui.OverlayPortal) as coui.OverlayPortal;
-    r.held.add(portal.controller);
+    r.retain([portal.controller]);
     final overlayChildren = r.fragment(_sole(portalElement));
     if (overlayChildren.length != 6) {
       throw _changed('style/backdrop/four-layer roster');
@@ -391,6 +398,7 @@ class PlaygroundCurrentRoute {
     this.stage,
     this.owned,
     this.held,
+    this.armHeld,
     this.parameters,
     this.raw,
   );
@@ -399,6 +407,7 @@ class PlaygroundCurrentRoute {
   final DomRenderElement stage;
   final List<DomRenderElement> owned;
   final List<Object?> held;
+  final List<Object?> armHeld;
   final Map<String, Object?> parameters;
   final Map<String, Object?> raw;
 }
@@ -457,8 +466,15 @@ class _Own {
 }
 
 class _Reader {
-  _Reader(this.held);
+  _Reader(this.held) : armHeld = List<Object?>.of(held);
   final List<Object?> held;
+  final List<Object?> armHeld;
+
+  void retain(Iterable<Object?> references) {
+    held.addAll(references);
+    armHeld.addAll(references);
+  }
+
   final Map<String, _Own> nodes = {};
   final Map<String, Object?> values = {};
 
@@ -466,10 +482,14 @@ class _Reader {
     if (e.runtimeType != StatefulElement || !identical(e.component, expected)) {
       throw _changed('normal public StatefulElement factory');
     }
-    held.addAll([e, e.component, e.parent, e.slot, e.slot.target]);
+    retain([e, e.component, e.parent, e.slot, e.slot.target]);
   }
 
-  InheritedComponent inherited(Element e, Type expected) {
+  InheritedComponent inherited(
+    Element e,
+    Type expected, {
+    bool currentAtRequest = false,
+  }) {
     if (e.runtimeType != InheritedElement ||
         e.component.runtimeType != expected ||
         e.component is! InheritedComponent) {
@@ -481,6 +501,14 @@ class _Reader {
       throw _changed('public inherited child forwarding');
     }
     held.addAll([e, input, input.child, e.parent, e.slot, e.slot.target]);
+    armHeld.addAll([
+      e,
+      if (!currentAtRequest) input,
+      input.child,
+      e.parent,
+      e.slot,
+      e.slot.target,
+    ]);
     return input;
   }
 
@@ -492,7 +520,7 @@ class _Reader {
       throw _changed('normal public Fragment factory');
     }
     final children = _ordered(e, (input as Fragment).children);
-    held.addAll([
+    retain([
       e,
       input,
       input.children,
@@ -511,7 +539,7 @@ class _Reader {
       throw _changed('public current slot/render frontier');
     }
     final render = target.renderObject as DomRenderObject;
-    held.addAll([e, e.component, e.parent, e.slot, target, render]);
+    retain([e, e.component, e.parent, e.slot, target, render]);
     if (render is DomRenderFragment) {
       // Only public transparent Fragment children.
       // Never walk an opaque Element interior.
@@ -521,7 +549,7 @@ class _Reader {
     if (render is! DomRenderElement && render is! DomRenderText) {
       throw _changed('unambiguous public top renderer');
     }
-    held.add(render.node);
+    retain([render.node]);
     return [render];
   }
 
@@ -628,7 +656,7 @@ class _Reader {
         !_map(attributes, actualAttrs)) {
       throw _changed('$role live declaration differs');
     }
-    held.addAll([
+    retain([
       declared,
       input,
       declared.parent,
@@ -692,6 +720,7 @@ class _Reader {
       stage,
       owned.map((n) => n.render).toList(),
       held,
+      armHeld,
       values,
       {
         'kind': 'current-client-docs-playground-stage-raw-v1',

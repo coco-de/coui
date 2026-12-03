@@ -1,0 +1,92 @@
+{
+  "issue": 126,
+  "partOfIssue": 8,
+  "executionBase": "b54a1dfca19c134a4a75e5ecb1d2eea5c24d34da",
+  "executionRevision": "base plus the five frozen Dart hashes; verification document added after execution",
+  "sourceSHA256": {
+    "tool/parity/src/web/client_docs_playground_source.dart": "b0b2b9428e221695a98dfaeb21f760be3c6ec7774da249e7f086e6573ac6dd27",
+    "tool/parity/src/web/docs_playground_current_route.dart": "2690fe02384200ac324d708f128258b6d7dc478d3c09d112b0b79a63244004fa",
+    "tool/parity/test/web/fixtures/docs_playground_lifecycle_controls.dart": "02524ce53590a29d34e4d984b34b2dfdb9c404d8e8a454b402086192eb40bddd",
+    "tool/parity/test/web/fixtures/docs_playground_lifecycle_ego.dart": "4831b5959c2f14a5f69faa1a6cb77c92bd08cfb966ec3aa475e4f20e66fdc4d8",
+    "tool/parity/test/web/docs_playground_lifecycle_test.dart": "795e42b678aeef8841a70de5bb7f6719f5f5c3410c501381904692ae95ec413d"
+  },
+  "change": "Retain every original arm identity except the public FoldLayoutScope input and CoreFoldLayout that FoldScopeHost independently republishes. Hold its Element, child, parent, slot, target and direction at arm. Freeze both live identities in the first synchronous exchange and all subsequent validations.",
+  "scope": {
+    "CoUIPublicAPIChanges": 0,
+    "componentOrDesignChanges": 0,
+    "dependencyChanges": 0,
+    "selectorManifestBaselineToleranceChanges": 0,
+    "factoryReplay": false,
+    "privateStateRead": false,
+    "opaquePreviewTraversal": false,
+    "fullHeldBeforeAfterAndCachedGuardsChanged": false
+  },
+  "validation": {
+    "format": "five changed Dart files; no drift",
+    "analysis": "all five passed fatal-infos: client stage from FIRST and route stage from MANUAL2 explicitly retained with exact file/options/metadata/SDK proof; three test files fresh in MANUAL3. Cosmetic route dependency change is documented, not claimed as an identical whole closure.",
+    "VMProtocol": {
+      "passed": 64,
+      "failed": 0,
+      "skipped": 0
+    },
+    "EgoLifecycle": {
+      "passedCases": 6,
+      "failed": 0,
+      "environmentRestored": true,
+      "RED": "Original b54 observer fails after actual viewport 900x700 to1000x750: held320/325 change, all13 owners/raw/parameters agree.",
+      "GREEN": "Same normal resize accepts a valid first receipt; another actual resize to1100x800 invalidates it.",
+      "otherControls": "Original baseline accepts. Equal-valued/changed Theme replacements and an extra owned attribute reject at the existing source checks. Theme controls establish child-forwarding rejection, not isolated arm-time Theme-data credit.",
+      "testProvenance": "Portable MD origin is trace-only and excluded by original DocsScene identity. Original component/attributes/props/reference retained.",
+      "literalBrowserTestAdapterExecuted": false,
+      "sharedHelperExecutedInGenuineEgo": true
+    },
+    "genuineEgoCapture": {
+      "entries": 6,
+      "attempted": 6,
+      "succeeded": 6,
+      "failures": 0,
+      "unattempted": 0,
+      "scope": "Original ColorPicker, Autocomplete and Button descriptors, light and dark; all17 fields; focused diagnostics only.",
+      "sourceCompleteWire": 6,
+      "sameQuantityEligibleValidated": 0,
+      "sourceInputsSTARTEqualsEOF": true,
+      "automaticRetry": false,
+      "forcedKill": false
+    }
+  },
+  "historicalFailure": "Full b54 Web FIRST remains484successful/1failed/3589unattempted. Its whole-domain failure is preserved; these focused results are not a whole-domain or numerical parity pass.",
+  "earlierDevelopmentChecks": "FIRST route cascade lint and MANUAL2 helper collection/dependency/style diagnostics remain preserved. Both ended without TERM/KILL; only unfinished or changed stages continued. No dependency additions or ignore rules.",
+  "artifactRoot": "weever-parallel-residual-jjrdof5a/Root/issue126-lifecycle-20261203",
+  "proofs": [
+    {
+      "path": "quality-MANUAL3/EOF.runner.json",
+      "sha256": "e3ac4ff84ec3fa49a8c4a7b0695dc96bbeff5776fc88ce6df697fa4418b259d8",
+      "bytes": 12271
+    },
+    {
+      "path": "quality-MANUAL3/EOF.official.json",
+      "sha256": "d288c1569a6db6374fa651742297b98393cc0b813f25c0e5e6170aab966a15fc",
+      "bytes": 268
+    },
+    {
+      "path": "Ego-lifecycle-controls.ACTUAL.json",
+      "sha256": "8628b4186f5e100dc21851a7408132f9c95a8b6c1241208ad72898465d6112d3",
+      "bytes": 53570
+    },
+    {
+      "path": "focused6-SOURCEONLY-C/EOF.json",
+      "sha256": "fee65e6dd6dea689b521ae9bd5508de2a25b180b6b3f9549dc30fce5b0615824",
+      "bytes": 7942
+    },
+    {
+      "path": "focused6-SOURCEONLY-C/captured/egolite-capture-exit.json",
+      "sha256": "502e764884555eadfaefb716eeecb00a4c58afe78798bef2cc578a7090712f13",
+      "bytes": 181
+    },
+    {
+      "path": "focused6-SOURCEONLY-C/box-observations/box-observation-completeness.json",
+      "sha256": "1ea9353356a6865ccdb744008e2c16bdcc162a8a72f01e00578ff6aaa060babb",
+      "bytes": 214
+    }
+  ]
+}
