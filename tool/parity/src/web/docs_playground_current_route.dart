@@ -29,6 +29,10 @@ class RecordedDocsPlaygroundInput {
   final div capture;
   late final _Declaration _initial;
 
+  /// The original opaque seat, not proof of anything mounted inside it.
+  /// A separate semantic quantity must validate its public child/mount edges.
+  Component get originalPreviewSeat => _initial.previewSeat;
+
   _Declaration _declarations() {
     if (scene.selections.length != 1 ||
         scene.selections.single.component == null ||
@@ -183,7 +187,7 @@ class RecordedDocsPlaygroundInput {
         throw _changed('$role fixed normal declaration channels');
       }
     }
-    return _Declaration(held, values);
+    return _Declaration(held, values, pane.children.single);
   }
 
   PlaygroundCurrentRoute read(Element root) {
@@ -401,6 +405,7 @@ class PlaygroundCurrentRoute {
     this.armHeld,
     this.parameters,
     this.raw,
+    this.previewPaneElement,
   );
   final DomRenderElement capture;
   final DomRenderElement registry;
@@ -410,12 +415,14 @@ class PlaygroundCurrentRoute {
   final List<Object?> armHeld;
   final Map<String, Object?> parameters;
   final Map<String, Object?> raw;
+  final Element previewPaneElement;
 }
 
 class _Declaration {
-  _Declaration(this.held, this.values);
+  _Declaration(this.held, this.values, this.previewSeat);
   final List<Object?> held;
   final Map<String, Object?> values;
+  final Component previewSeat;
 }
 
 void _declare(
@@ -731,6 +738,7 @@ class _Reader {
         'ownedOrder': owned.map((n) => n.role).toList(),
         'ownedGraph': graph,
       },
+      nodes['pane']!.element,
     );
   }
 }

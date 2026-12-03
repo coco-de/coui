@@ -1,0 +1,132 @@
+{
+  "issue": 128,
+  "baseCommit": "d118578cabf73855c60bf9f7efcc24348f4d01df",
+  "recordedUTC": "2026-12-03T20:31:04.893558+00:00",
+  "quantity": "docs-selected-component-surface-v1",
+  "finalSourceSha256": {
+    "tool/parity/src/source/docs_capture_surface.dart": "1f295be2f5b2631df1fb00a3162a3ec305dd3adcba9301e9bdf26223efdbe6c6",
+    "packages/coui_flutter/test/parity/docs_capture_surface.dart": "7368e4a7420216e970ae6bf7b4600c274fe81581f48ca32e2ecee00887a6eec3",
+    "packages/coui_flutter/test/parity/docs_button_playground_witness_test.dart": "808ae03225462e993cc0b407db329426375fad8b41ae47ade6240ee447854fb7",
+    "tool/parity/src/web/docs_capture_surface.dart": "d51aef7450d8d94ce382d1119f35d71230aa369eaf76ba4c8ccdc81a8066abd3",
+    "tool/parity/src/web/docs_playground_current_route.dart": "1d066e2d049fd23db3ec369ca9febbb65ee25f6bea428daf287e953193d41cd8",
+    "tool/parity/test/web/fixtures/docs_button_surface_controls.dart": "89c639e85ea2515ec031ea1a008e217bf0be8593474e5f3c34aa2d7590bf3413",
+    "tool/parity/test/web/docs_button_surface_test.dart": "6c304fe8d07b2dcbc5c950c8cb403e9da3e6ac39d6ef762f188bea43c6740d30",
+    "tool/parity/test/web/fixtures/docs_button_surface_ego.dart": "e71fc54e673c7efd358889e6ac52b12e108408eefe8f588a9b07574a970fb36d"
+  },
+  "native": {
+    "tests": 7,
+    "passed": 7,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "testedSourceSha256": {
+      "packages/coui_flutter/test/parity/docs_button_playground_witness_test.dart": "cd46374c0f3bccb80e0cf75eb0e5afacfd27f11b485aa2eb0d47f52199baa6e7",
+      "packages/coui_flutter/test/parity/docs_capture_surface.dart": "6f70461207b09b36fce199760ebe02d13ecbe732f9edb5e7e8032fbbe7867fa2",
+      "tool/parity/src/source/docs_capture_surface.dart": "325b43eedd4717f8dc9248f5c4d1a9e9e24fcdaa5ea0fd2041724f428d83e12f"
+    },
+    "finalSourceRuntimeRerun": false,
+    "postRuntimeChanges": "Reviewed equivalent formatting, final-class restriction, narrowed import, brace, removed unused import and typed equivalent exception catch.",
+    "productionPaintAmbiguityNegativeBranchExecuted": false,
+    "runtimeReceiptSha256": "ebcfa688ad56e45afd458231d8f8a75d7fc29a767c2b496146c68d72376feb03"
+  },
+  "static": {
+    "allEightChangedDartFilesFatalAnalysisPassed": true,
+    "scopedFormatChecksPassed": true,
+    "composedAcrossPreservedInvocations": true,
+    "nativeThreeFileReceiptSha256": "21291a7f66d3c2f1af93b7abdce83e822e4a6780a38e429b0752cb881989e30e",
+    "webFiveFileAndProtocolReceiptSha256": "f1d1d42b86cbae0cc8c19b0e97389f3640f8b23f917b0411019eea6532676c45",
+    "finalClassifierOnlyReceiptSha256": "56f534872173dceaeb682ebff756a5d1ffc91482261052ec709ff4d0b3df4bac",
+    "unchangedVmProtocolTests": 64,
+    "unchangedVmProtocolPassed": 64
+  },
+  "ego": {
+    "actualAgentSpace": 13,
+    "page": "p1",
+    "old12ObservedAbsent": true,
+    "positivePassedOnBothCompiles": true,
+    "positiveFinalRawEvidenceSha256": "26dd852f5711768a11f1384293fccedce19ca7870289d977c99df6e8800dd2d4",
+    "controls": [
+      {
+        "control": "equal-button",
+        "passed": true,
+        "freshHealthyDocument": true,
+        "reason": "Bad state: DOCS_CAPTURE_SURFACE_STALE",
+        "compiledSha256": "02606a47cac2a10141bc7e9f419b4966674d5f4e428ff27f38b9048ad935d89e",
+        "rawEvidenceSha256": "2f35d42b40dc60ce416a48573530255628259e832ddb90eeb305d1c90d592ecc"
+      },
+      {
+        "control": "equal-text",
+        "passed": true,
+        "freshHealthyDocument": true,
+        "reason": "Bad state: DOCS_CAPTURE_SURFACE_AMBIGUOUS_DECLARED_CHILD",
+        "compiledSha256": "02606a47cac2a10141bc7e9f419b4966674d5f4e428ff27f38b9048ad935d89e",
+        "rawEvidenceSha256": "a9314c1ccd394eab61403c6a4fde9b6e207c7043c05cdb4bb9dce33ca99c650b"
+      },
+      {
+        "control": "extra-root-attribute",
+        "passed": true,
+        "freshHealthyDocument": true,
+        "reason": "Bad state: DOCS_CAPTURE_SURFACE_DOM_DECLARATION_CHANGED",
+        "compiledSha256": "02606a47cac2a10141bc7e9f419b4966674d5f4e428ff27f38b9048ad935d89e",
+        "rawEvidenceSha256": "5f62e2cb171115bb46b0ba8beaaedaba60385669c989af4795d8fcfa25079a26"
+      },
+      {
+        "control": "cloned-root-dom",
+        "passed": true,
+        "freshHealthyDocument": true,
+        "reason": "Bad state: CLIENT_PLAYGROUND_SOURCE_CHANGED: pane whole immediate physical child roster",
+        "compiledSha256": "ea479b4f7831a0440568068a7d18f2b72fe061b965a6cf4068e322784a35ae6c",
+        "rawEvidenceSha256": "ae1fc2295e9414bcbfdab685dad2bc72e739b55f75bdd04dc9a918273a7eec07"
+      },
+      {
+        "control": "foreign-text-leaf",
+        "passed": true,
+        "freshHealthyDocument": true,
+        "reason": "Bad state: DOCS_CAPTURE_SURFACE_TEXT_LEAF_CHANGED",
+        "compiledSha256": "02606a47cac2a10141bc7e9f419b4966674d5f4e428ff27f38b9048ad935d89e",
+        "rawEvidenceSha256": "bf2ea21a5a44bffcc8073e28202b0c94c893f05f42b0221b09c0dd9cd31290a3"
+      },
+      {
+        "control": "changed-text-leaf",
+        "passed": true,
+        "freshHealthyDocument": true,
+        "reason": "Bad state: DOCS_CAPTURE_SURFACE_TEXT_LEAF_CHANGED",
+        "compiledSha256": "02606a47cac2a10141bc7e9f419b4966674d5f4e428ff27f38b9048ad935d89e",
+        "rawEvidenceSha256": "54674cfadf88b98726b23a278d5e04c389fe8c44fb53def034e3fc08cfa3927b"
+      },
+      {
+        "control": "empty-text-leaf",
+        "passed": true,
+        "freshHealthyDocument": true,
+        "reason": "Bad state: DOCS_CAPTURE_SURFACE_TEXT_LEAF_CHANGED",
+        "compiledSha256": "02606a47cac2a10141bc7e9f419b4966674d5f4e428ff27f38b9048ad935d89e",
+        "rawEvidenceSha256": "fe361a0f1f644da50392ea4062a8624f61d8908477973a5be1128dd56075ee11"
+      },
+      {
+        "control": "extra-text-leaf",
+        "passed": true,
+        "freshHealthyDocument": true,
+        "reason": "Bad state: DOCS_CAPTURE_SURFACE_TEXT_LEAF_CHANGED",
+        "compiledSha256": "02606a47cac2a10141bc7e9f419b4966674d5f4e428ff27f38b9048ad935d89e",
+        "rawEvidenceSha256": "3da04b317e33472607086b636603a2150abb33e0590df6b5afc970ee4db676ba"
+      }
+    ],
+    "firstClonedDomClassificationFailurePreserved": true,
+    "firstClonedDomError": "CLIENT_PLAYGROUND_SOURCE_CHANGED: pane whole immediate physical child roster",
+    "classifierOnlyPatchSha256": "15cca6f671789af2b77806681bb137bba6c941a702d358b3f60d27fe25778f76",
+    "secondCompileProductionOwnerGuardsChanged": false,
+    "browserSpaceFinished": true,
+    "bothOwnedLoopbackServersExitedZero": true
+  },
+  "scope": {
+    "productionCoordinatorIntegrated": false,
+    "all17FieldsProved": false,
+    "crossEngineConstraintsProved": false,
+    "wholePaintExtentProved": false,
+    "wholeCorpusParityClaim": false,
+    "legacy4074KeyReportsChanged": false,
+    "publicComponentApiChanged": false,
+    "componentDesignChanged": false,
+    "unsupportedAndOpaqueScenes": "retained explicitly unproved"
+  }
+}
