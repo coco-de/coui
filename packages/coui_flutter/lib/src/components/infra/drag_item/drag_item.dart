@@ -199,8 +199,6 @@ class _DragItemState extends State<DragItem> {
   }
 
   void _handleDragDown(DragDownDetails details) {
-    if (!_grabAllowedAt(details.globalPosition)) return;
-
     _sincePointerDown
       ..reset()
       ..start();
@@ -300,9 +298,13 @@ class _DragItemState extends State<DragItem> {
 
   Map<Type, GestureRecognizerFactory> _panGestures() {
     return {
-      PanGestureRecognizer:
-          GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
-            () => PanGestureRecognizer(supportedDevices: _dragDevices),
+      _DragItemPanRecognizer:
+          GestureRecognizerFactoryWithHandlers<_DragItemPanRecognizer>(
+            () => _DragItemPanRecognizer(
+              supportedDevices: _dragDevices,
+              canGrab: _grabAllowedAt,
+              hasHandle: () => _handles.isNotEmpty,
+            ),
             (instance) => instance
               ..onDown = _handleDragDown
               ..onUpdate = _handleDragUpdate
@@ -507,6 +509,37 @@ class _DragItemState extends State<DragItem> {
         ),
       ),
     );
+  }
+}
+
+class _DragItemPanRecognizer extends PanGestureRecognizer {
+  _DragItemPanRecognizer({
+    required this.canGrab,
+    required this.hasHandle,
+    super.supportedDevices,
+  });
+
+  final bool Function(Offset) canGrab;
+  final bool Function() hasHandle;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) =>
+      super.isPointerAllowed(event) && canGrab(event.position);
+
+  @override
+  bool hasSufficientGlobalDistanceToAccept(
+    PointerDeviceKind pointerDeviceKind,
+    double? deviceTouchSlop,
+  ) {
+    // A handle is an explicit grab. Match the scrollable's drag threshold
+    // so the handle can win the arena when both see the same movement.
+    return hasHandle()
+        ? globalDistanceMoved.abs() >
+              computeHitSlop(pointerDeviceKind, gestureSettings)
+        : super.hasSufficientGlobalDistanceToAccept(
+            pointerDeviceKind,
+            deviceTouchSlop,
+          );
   }
 }
 
