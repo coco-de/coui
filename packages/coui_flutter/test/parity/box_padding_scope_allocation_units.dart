@@ -11,6 +11,7 @@ import 'package:flutter/widgets.dart'
     show
         Actions,
         Column,
+        CompositedTransformTarget,
         EdgeInsets,
         Element,
         Flex,
@@ -251,7 +252,16 @@ _Current _locate(
   final Element layout;
   if (shape.scope == DragScope) {
     publicChild = (scopeElement.widget as DragScope).child;
-    layout = inherited(scopeElement, publicChild);
+    final target = _only(_only(scopeElement));
+    _exact(target, CompositedTransformTarget);
+    final compositor = target.widget as CompositedTransformTarget;
+    if (!identical(compositor.child, publicChild) ||
+        target is! RenderObjectElement ||
+        target.renderObject.runtimeType != RenderLeaderLayer) {
+      throw _changed('DragScope compositor forwarding its public child');
+    }
+    own(inherited(scopeElement, compositor), 'CompositedTransformTarget');
+    layout = exactChild(target, publicChild);
   } else {
     publicChild = (scopeElement.widget as SubfocusScope).child;
     final outer = _only(scopeElement);
