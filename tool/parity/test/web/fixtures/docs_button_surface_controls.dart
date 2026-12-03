@@ -59,6 +59,14 @@ class DocsButtonSurfaceFixture {
   late final AppBinding binding;
   WebDocsCaptureSurface? _witness;
 
+  /// The retained normal mount, authenticated again before a sampler reads it.
+  WebDocsCaptureSurface get currentWitness {
+    final witness = _witness;
+    if (witness == null) throw StateError('Ready must precede sampling');
+    witness.requireCurrent();
+    return witness;
+  }
+
   Future<Map<String, Object?>> ready() async {
     for (var i = 0; i < 2; i++) {
       final done = Completer<void>();

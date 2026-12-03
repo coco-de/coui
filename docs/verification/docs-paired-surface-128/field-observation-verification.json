@@ -1,0 +1,111 @@
+{
+  "issue": 128,
+  "recordedUTC": "2026-12-03T21:58:28.307750+00:00",
+  "scope": "Actual owned field sampling and strict additive records; no producer integration or parity comparison",
+  "finalDartSourceSha256": {
+    "tool/parity/src/model/docs_surface_observation.dart": "59f96687c68c7fae27e33ab81d44e3ee7daeb8f1180ff26bc544e0bc41e3df44",
+    "tool/parity/src/model/docs_surface_pair.dart": "786b066009dbc40c1a2448411f213fc88ea03c2a034393e62e33b1b5d350b2f8",
+    "tool/parity/test/model/docs_surface_observation_test.dart": "df97f517f93f5c0c4f5dfd1415fd8c55352147ae25d9f3f4495447524f112795",
+    "tool/parity/test/model/docs_surface_pair_test.dart": "400fbe5c0590dec466b952de2fb9796250eee766fed7d607e829b140da032e9a",
+    "packages/coui_flutter/test/parity/docs_capture_padding.dart": "19b8ff89629b6fbb4e71cc99f9bfaaff639e4350292fcd8dca624e8b43711d0a",
+    "packages/coui_flutter/test/parity/docs_button_padding_witness_test.dart": "0d105d7ffe0c060394d6a19faaab2d92997d9c29f3c3a1dc23e50ada099c343e",
+    "packages/coui_flutter/test/parity/docs_capture_sample.dart": "e4d61e9125c7e0678097aab06f092f66baebf12086f385ad0d53a863196179ba",
+    "packages/coui_flutter/test/parity/docs_button_sample_witness_test.dart": "6fe812e6ebd6bbe39cafab506294b808c852c699ccd03124d03de4a6196514f6",
+    "tool/parity/src/web/docs_capture_sample.dart": "e3e1ea761a138c137183e0caaec8dd0b5ba07c3a11ca2547ef332e2159a431ad",
+    "tool/parity/test/web/fixtures/docs_button_surface_controls.dart": "e86686e221f6de14bec54ce253850c8ce27cd5b768e6fa0a4f133dd631c4bbf1",
+    "tool/parity/test/web/fixtures/docs_button_sample_controls.dart": "27ab4f4c644458980e4934231aa04ebfd25746aee0392bd3772377646af83118",
+    "tool/parity/test/web/fixtures/docs_button_sample_ego.dart": "80d2432e1bd78b3f08a0824f4b71dfab63e17c87e0313e0c681232fcbbd3f5a9",
+    "tool/parity/test/web/docs_button_sample_test.dart": "5583d7be448a068ecd8065e5d2311c4ba6cc931e89802a605c2d5c706a665ab5",
+    "tool/parity/test/web/fixtures/generate_docs_button_sample_harness.dart": "1c25333e33c7feb2c4b70e3d0e9423a7a625f2fd936ad0490b60b1de50640697"
+  },
+  "model": {
+    "syntheticVmTestsPassed": 56,
+    "fourFileFatalAnalysisPassed": true,
+    "receiptSha256": "09ed5515d6a6118c371fb73662807f4cd22800693156f2f42c0e5988433c191f",
+    "realProducerAuthenticatorConnected": false
+  },
+  "nativePadding": {
+    "runtimeTestsPassed": 8,
+    "twoFileFatalAnalysisPassed": true,
+    "receiptSha256": "04e142058818bf29a3c6668cb35e8db8595127b1cb84e87c968950adf60729b3",
+    "expandedConstraintsProved": false
+  },
+  "nativeSample": {
+    "runtimeTestsPassed": 9,
+    "normalLightAndDarkObservedFields": 13,
+    "normalLightAndDarkUnprovedFields": [
+      "borderColor",
+      "outlineWidthPx",
+      "outlineOffsetPx",
+      "opacity"
+    ],
+    "all17FieldsRetained": true,
+    "sampleHelperBytesMatchRuntimeSnapshot": true,
+    "finalTestOnlyCosmeticChangeAfterRuntime": "cascade syntax; equivalent calls/assertions reviewed, no runtime rerun",
+    "finalFatalAnalysisPassed": true,
+    "runtimeReceiptSha256": "1c531485e9d573cf3fcd4b2087746356d70298a3085439c3a0cf60bcc38dd60c",
+    "composedRuntimeAndFinalStaticReceiptSha256": "a1318bec546c1e77ccf36924a6bf2bfab4982ca96dc9d73b1346c1dee625525b",
+    "finalOwnedCleanupProcessCount": 1,
+    "wholeSourceAuthority": "Native unit receipt hashes are mechanics-only fixtures, not whole-capture source attestation."
+  },
+  "webSample": {
+    "finalCompiledSha256": "562ef6b419ad11a62396767d44372c462fb690b7ae15a4cc9080bba4498d42fb",
+    "normalHtmlSha256": "03914c0693d15f75c978734229efcb25c50666eecc4c80402a8d1c6e87cbf7dc",
+    "sourceAssetBaselineHead": "0e8fb710e1142c96510a0b3e967645ed711bcdbe",
+    "originalManifestEpochHead": "d118578cabf73855c60bf9f7efcc24348f4d01df",
+    "originalManifestSha256": "f750f5dad37d327ea11c0028b4aba1e47dd53c71513f1905771d0a21b70a7d06",
+    "originalSelectedDescriptorFields": 17,
+    "normalHeadProvider": "Unchanged writeHarnessFile + ThemeConfig, vendored Tailwind, local font/icon and docs-shell loaders",
+    "positiveObservedFields": 14,
+    "positiveUnprovedFields": [
+      "outlineWidthPx",
+      "outlineOffsetPx",
+      "opacity"
+    ],
+    "transformedObservedFields": 12,
+    "transformedUnprovedFields": 5,
+    "actualEgoSpace": 14,
+    "actualEgoPage": "p1",
+    "actualFreshDocumentCasesPassed": 3,
+    "rawEvidence": {
+      "positive": {
+        "sha256": "342d01f66b930e904d74d17e355bdbc81097eaa089792689a52b6a19b404788d",
+        "bytes": 17335,
+        "passed": true,
+        "freshDocument": true
+      },
+      "ancestor-transform": {
+        "sha256": "673817728e7ecb3eada00c993a73ecd839391dfc4376e3d86bbfa9021c65ac8e",
+        "bytes": 17148,
+        "passed": true,
+        "freshDocument": true
+      },
+      "external-letter-spacing": {
+        "sha256": "c8e5881f0718d8df1003aa106ef19f12fcbbc327c3df247bf7fc10eb7dde7837",
+        "bytes": 17010,
+        "passed": true,
+        "freshDocument": true
+      }
+    },
+    "ordinaryBrowserAdapterTestsExecuted": false,
+    "ordinaryCustomHtml": "Generated externally; install beside docs_button_sample_test.dart before ordinary browser execution. The actual Ego entry uses the same shared controls.",
+    "finalFixtureQualityCompileNormalAssetReceiptSha256": "071ca7d5204b74b0c221a372c01267707cc622b3c21e06b45fb7a463d6fa7cc4",
+    "firstMissingNormalHeadFailurePreserved": true,
+    "intermediateAncestorStyleCleanupFailurePreserved": true,
+    "observerCriteriaChangedToMakeControlsPass": false
+  },
+  "compatibility": {
+    "canonicalJsonPngLoaderComparatorChanged": false,
+    "existing4074ReportsRewritten": false,
+    "productComponentOrDesignTokenChanged": false,
+    "publicComponentApiChanged": false,
+    "rootDevDependency": "universal_web 1.1.1+1 already resolved; genuine offline get changed only transitive→direct dev classification"
+  },
+  "remaining": {
+    "productionCoordinatorIntegrated": false,
+    "actualSourceAuthenticatedEligibility": false,
+    "crossEngineConstraintCorrespondenceProved": false,
+    "wholePaintCropProved": false,
+    "wholeCorpusParityClaim": false
+  }
+}
