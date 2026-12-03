@@ -290,6 +290,10 @@ class DragScope extends StatefulWidget
     return marker?.scopeContext.findRenderObject() as RenderBox?;
   }
 
+  /// The compositor link for placing a drag preview in scope coordinates.
+  static LayerLink? layerLinkOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_DragScopeMarker>()?.layerLink;
+
   /// The engine runtime controller.
   ///
   /// Supply one to observe or drive the scope from outside its subtree;
@@ -308,6 +312,7 @@ class DragScope extends StatefulWidget
 
 class _DragScopeState extends State<DragScope>
     with SingleTickerProviderStateMixin {
+  final _layerLink = LayerLink();
   DragScopeController? _ownController;
   Ticker? _autoScrollTicker;
   Duration _lastTick = .zero;
@@ -513,8 +518,9 @@ class _DragScopeState extends State<DragScope>
     return _DragScopeMarker(
       controller: _controller,
       scopeContext: context,
+      layerLink: _layerLink,
       state: _controller.state,
-      child: widget.child,
+      child: CompositedTransformTarget(link: _layerLink, child: widget.child),
     );
   }
 }
@@ -524,6 +530,7 @@ class _DragScopeMarker extends InheritedWidget {
   const _DragScopeMarker({
     required this.controller,
     required this.scopeContext,
+    required this.layerLink,
     required this.state,
     required super.child,
   });
@@ -532,6 +539,7 @@ class _DragScopeMarker extends InheritedWidget {
 
   /// The scope element, used as the shared measurement origin.
   final BuildContext scopeContext;
+  final LayerLink layerLink;
 
   /// Snapshot of the engine state that produced this build.
   ///
