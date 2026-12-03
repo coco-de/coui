@@ -393,26 +393,36 @@ void main() {
     // CoUI's mapping reads every shared slot, so the table of a colour brand
     // can differ from the library only in the primary family (which the CTA
     // rule fills from the brand's ramp) and in the status families the rule
-    // turned away from the brand colour. Anything else in the table is a
-    // shared slot that drifted.
+    // turned away from the brand colour — with the slots that read a turned
+    // ramp under another name (`statusReaders`). Anything else in the table
+    // is a shared slot that drifted.
     const primaryFamily = ['primary', 'tertiary', 'accent'];
     const primaryRuleSlots = {
       'color/surface-tint',
       'color/focus-ring',
+    };
+    // Slots that read a status ramp under another name — a link and a
+    // function name read the info ramp (`CouiSemanticMapping`), so they
+    // turn when info turns, and only then.
+    const statusReaders = {
+      'color/link': 'info',
+      'color/syntax-function': 'info',
     };
 
     for (final brand in tableBrands.where(
       (b) => b.source is CoreBrandSchemeSource,
     )) {
       test('${brand.displayName}: only the primary family and the turned '
-          'status families differ from the library', () {
+          'status families (and the slots that read them) differ from the '
+          'library', () {
         final shifted =
             (brand.source as CoreBrandSchemeSource).palette.statusShifts.keys;
         final stray = [
           for (final slot in overrides[brand.id]!.keys)
             if (!primaryRuleSlots.contains(slot) &&
                 !primaryFamily.any(slot.contains) &&
-                !shifted.any(slot.contains))
+                !shifted.any(slot.contains) &&
+                !shifted.contains(statusReaders[slot]))
               slot,
         ];
         expect(stray, isEmpty);
