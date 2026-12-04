@@ -2,6 +2,40 @@ import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('a fitted table keeps the final column visible with large text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      CoUIApp(
+        theme: const ThemeData(),
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(2)),
+            child: SizedBox(
+              width: 700,
+              child: Table.data<int, void>(
+                items: const [1],
+                expandColumnsToFill: true,
+                columns: [
+                  for (final label in ['Title', 'Description', 'Action'])
+                    TableColumnDef(
+                      headerText: label,
+                      width: 230,
+                      cellBuilder: (_, item) => Text('row $item'),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Action').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('loading rows paint visible placeholders for each column', (
     tester,
   ) async {

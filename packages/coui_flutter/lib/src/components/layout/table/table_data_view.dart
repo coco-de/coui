@@ -258,7 +258,6 @@ class _DataViewState<T, S> extends State<TableDataView<T, S>> {
   ) {
     final scale = Theme.of(context).scaling;
     final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
-    final columnScale = scale * math.max(1.0, textScale);
     final headerHeight = widget.headerHeight ?? 42 * scale * textScale;
     final rowHeight = widget.rowHeight ?? 56 * scale * textScale;
     final byId = {
@@ -281,14 +280,20 @@ class _DataViewState<T, S> extends State<TableDataView<T, S>> {
         ((widget.showNumberColumn ? 70 : 0) +
             (widget.showCheckboxColumn ? 50 : 0)) *
         scale;
-    final total = indices.fold(
+    final baseWidth = indices.fold(
       0.0,
-      (n, i) => n + widget.columns[i].width * columnScale,
+      (total, index) => total + widget.columns[index].width * scale,
     );
-    final ratio =
-        widget.expandColumnsToFill && bounds.hasBoundedWidth && total > 0
-        ? math.max(1.0, (bounds.maxWidth - leading) / total)
-        : 1.0;
+    final available = bounds.maxWidth - leading;
+    // A fitted grid keeps all its actions in the viewport. A scrolling grid
+    // can give enlarged text more room without sacrificing an action.
+    final fits =
+        widget.expandColumnsToFill &&
+        bounds.hasBoundedWidth &&
+        baseWidth > 0 &&
+        baseWidth <= available;
+    final columnScale = fits ? scale : scale * math.max(1.0, textScale);
+    final ratio = fits ? available / baseWidth : 1.0;
     final widths = {
       for (final i in indices)
         i:
