@@ -136,9 +136,7 @@ void _generate(DocsSceneBodyArguments args) {
     });
   }
 
-  for (final path in _kMetadataSources) {
-    source(path);
-  }
+  _kMetadataSources.forEach(source);
   for (final declaration in reviewed.declarations) {
     for (final excerpt in [declaration.flutter, declaration.web]) {
       final current = source(excerpt.source.repoPath);

@@ -217,17 +217,21 @@ void main() {
           expect(row[gate], false);
         }
       }
-      final card = decoded.rows.firstWhere((r) {
-        final scene = r['originalScene']! as Map<String, Object?>;
-        return scene['tag'] == 'Card';
-      })['originalScene']! as Map<String, Object?>;
+      final card =
+          decoded.rows.firstWhere((r) {
+                final scene = r['originalScene']! as Map<String, Object?>;
+                return scene['tag'] == 'Card';
+              })['originalScene']!
+              as Map<String, Object?>;
       expect(card['captureUnit'], 'whole-card');
       expect(card['nativeCardBody'], contains('**Original body**'));
       expect(card['cardBody'], isNotEmpty);
-      final anatomy = decoded.rows.firstWhere((r) {
-        final scene = r['originalScene']! as Map<String, Object?>;
-        return scene['tag'] == 'Anatomy';
-      })['originalScene']! as Map<String, Object?>;
+      final anatomy =
+          decoded.rows.firstWhere((r) {
+                final scene = r['originalScene']! as Map<String, Object?>;
+                return scene['tag'] == 'Anatomy';
+              })['originalScene']!
+              as Map<String, Object?>;
       expect(anatomy['anatomyBody'], isNotEmpty);
       expect(anatomy['anatomyParts'], ['label@']);
     });

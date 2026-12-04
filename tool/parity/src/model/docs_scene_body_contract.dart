@@ -600,9 +600,7 @@ Map<String, Object?> _scene(Object? value) {
         }
     }
   }
-  for (final origin in _list(v['origins'])) {
-    _string(origin);
-  }
+  _list(v['origins']).forEach(_string);
   for (final part in _list(v['anatomyParts'])) {
     if (part is! String) {
       throw const FormatException('Invalid original anatomy part.');
@@ -757,10 +755,10 @@ void _slug(String value) {
 /// Validates an input path before file access; creates no source reference.
 void validateDocsSceneBodyRepoPath(String value) {
   if (RegExp(r'[\x00-\x1f\x7f]').hasMatch(value) ||
-      value.contains('\\') ||
+      value.contains(r'\') ||
       value.startsWith('/') ||
       value.split('/').any((s) => s.isEmpty || s == '.' || s == '..') ||
-      RegExp(r'^[A-Za-z]:').hasMatch(value)) {
+      RegExp('^[A-Za-z]:').hasMatch(value)) {
     throw const FormatException('Expected a portable repository file path.');
   }
 }
