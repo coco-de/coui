@@ -534,6 +534,11 @@ void main() {
       expect(right, greaterThan(2));
       expect(contrast(moving, .2, .4), lessThan(left * .8));
       expect(contrast(moving, .6, .8), closeTo(right, .1));
+      double retained(double from, double to) =>
+          contrast(moving, from, to) / contrast(resting, from, to);
+      expect(retained(.12, .23), lessThan(retained(.26, .35)));
+      expect(retained(.26, .35), lessThan(retained(.38, .47)));
+      expect(retained(.38, .47), greaterThan(.7));
     });
 
     for (final model in [
@@ -576,8 +581,8 @@ void main() {
             final after = open.reachOnStageRow(y);
             expect(after.left, closeTo(before.left, 1));
             expect(after.right, closeTo(before.right, 1));
-            // Inside the profile, the machined bevel retains its light-dark
-            // variation when the interactive child takes over from the snapshot.
+            // The bevel keeps its light-dark variation when the interactive
+            // child takes over from the snapshot.
             final values = [
               for (int x = 1; x <= 4; x++)
                 open.onStage(Offset(after.left + x, y)).r,

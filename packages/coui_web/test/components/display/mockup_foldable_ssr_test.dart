@@ -135,7 +135,7 @@ void main() {
     tester,
   ) async {
     final root = await _render(tester, 144);
-    expect(_style(root, '--coui-fold-filter'), 'none');
+    expect(_style(root, '--coui-fold-sigma'), '0px');
     final masks = root.querySelectorAll('[data-mockup-layer="fold-blur-left"]');
     expect(masks, isEmpty);
   });

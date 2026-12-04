@@ -84,8 +84,17 @@ abstract final class CoreMockupFold {
   /// Time for the moving half to become fully sharp again.
   static const blurFade = Duration(milliseconds: CoreDuration.fast);
 
-  /// Gaussian blur on the left half, in logical screen units.
-  static const double blurSigma = 3.5;
+  /// Number of narrow, non-overlapping samples across the moving pane.
+  static const blurBands = 16;
+
+  /// Relative radius at a point from the hinge (0) to the free edge (1).
+  static double blurFalloff(double distance) =>
+      math.pow(distance.clamp(0.0, 1.0), 1.35).toDouble();
+
+  /// Maximum radius in logical units while either screen is turning.
+  /// Retain a small radius at the endpoints for the trailing fade.
+  static double motionBlurSigma(double angle) =>
+      1.5 + 5.5 * math.sin(clampAngle(angle) * math.pi / 180);
 
   /// Shut: the two halves lie on each other and the cover screen faces out.
   static const double closed = 0;

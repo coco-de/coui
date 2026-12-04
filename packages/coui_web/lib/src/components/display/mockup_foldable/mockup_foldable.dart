@@ -232,26 +232,48 @@ typedef _FaceInputs = ({
 /// screen carries it, the open body drawn again for a half, and the cover.
 typedef _Faces = ({Component live, Component copy, Component cover});
 
-Component _foldBlur() => const div(
-  [],
-  attributes: {
-    'aria-hidden': 'true',
-    'data-mockup-layer': 'fold-blur-left',
-  },
-  styles: Styles(
-    raw: {
-      'position': 'absolute',
-      'left': '0',
-      'top': '0',
-      'width': '50%',
-      'height': '100%',
-      'pointer-events': 'none',
-      'backdrop-filter': 'var(--coui-fold-filter,none)',
-      '-webkit-backdrop-filter': 'var(--coui-fold-filter,none)',
-      'transition': 'backdrop-filter var(--coui-fold-fade,0ms) ease-out',
-    },
-  ),
-);
+Component _foldBlur(int turns) {
+  const bands = CoreMockupFold.blurBands;
+  final horizontalHinge = turns.isOdd;
+  final side = const ['left', 'top', 'right', 'bottom'][turns];
+  Component strip(int i) {
+    final falloff = CoreMockupFold.blurFalloff(1 - i / (bands - 1));
+    final filter = 'blur(calc(var(--coui-fold-sigma,0px) * $falloff))';
+    return div(
+      const [],
+      styles: Styles(
+        raw: {
+          'grid-area': horizontalHinge
+              ? '${turns == 3 ? bands - i : i + 1} / 1'
+              : '1 / ${turns == 2 ? bands - i : i + 1}',
+          'backdrop-filter': filter,
+          '-webkit-backdrop-filter': filter,
+          'transition': 'backdrop-filter var(--coui-fold-fade,0ms) ease-out',
+        },
+      ),
+    );
+  }
+
+  return div(
+    [for (var i = 0; i < bands - 1; i++) strip(i)],
+    attributes: {'aria-hidden': 'true', 'data-mockup-layer': 'fold-blur-$side'},
+    styles: Styles(
+      raw: {
+        'position': 'absolute',
+        side: '0',
+        if (horizontalHinge) 'left': '0' else 'top': '0',
+        'width': horizontalHinge ? '100%' : '50%',
+        'height': horizontalHinge ? '50%' : '100%',
+        'display': 'grid',
+        if (horizontalHinge)
+          'grid-template-rows': 'repeat($bands, 1fr)'
+        else
+          'grid-template-columns': 'repeat($bands, 1fr)',
+        'pointer-events': 'none',
+      },
+    ),
+  );
+}
 
 class _MockupFoldableState extends State<MockupFoldable> {
   /// Keeps the content one subtree as it moves between the inner screen and
@@ -435,7 +457,9 @@ class _MockupFoldableState extends State<MockupFoldable> {
           contentFit: inputs.contentFit,
           showSafeArea: inputs.showSafeArea,
           measurements: inputs.measurements,
-          motionOverlay: active && inputs.showFoldBlur ? _foldBlur() : null,
+          motionOverlay: active && inputs.showFoldBlur
+              ? _foldBlur(inputs.quarterTurns)
+              : null,
           showCutouts: inputs.showCutouts,
           showStatusBar: inputs.showStatus,
           showHinge: inputs.showHinge,
@@ -538,7 +562,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
                   // A picture of an operating system, not content.
                   attributes: _kPicture,
                 ),
-              if (content != null && inputs.showFoldBlur) _foldBlur(),
+              if (content != null && inputs.showFoldBlur) _foldBlur(0),
             ],
             classes: screen.root.className,
             styles: screen.root.inlineStyles,
@@ -880,9 +904,9 @@ class _MockupFoldableState extends State<MockupFoldable> {
         ?resolved.root.inlineStyles,
         Styles(
           raw: {
-            '--coui-fold-filter': _blurring
-                ? 'blur(${CoreMockupFold.blurSigma}px)'
-                : 'none',
+            '--coui-fold-sigma': _blurring
+                ? '${CoreMockupFold.motionBlurSigma(_motion.angle)}px'
+                : '0px',
             '--coui-fold-fade': _blurring || prefersReducedMotion
                 ? '0ms'
                 : '${CoreMockupFold.blurFade.inMilliseconds}ms',

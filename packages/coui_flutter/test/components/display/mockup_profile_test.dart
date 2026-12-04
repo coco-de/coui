@@ -219,6 +219,45 @@ void main() {
     },
   );
 
+  testWidgets('the moving pane follows a portrait and rotated Flip7 hinge', (
+    tester,
+  ) async {
+    final model = MockupProfiles.galaxyZFlip7;
+    for (final rotation in MockupRotation.values) {
+      final profile = MockupProfileSelection(
+        model: model,
+        condition: model.defaultCondition.copyWith(rotation: rotation),
+      );
+      Future<void> draw(double angle) => tester.pumpWidget(
+        foldableApp(
+          Mockup.foldable(
+            profile: profile,
+            width: 280,
+            foldAngle: angle,
+            mockupFoldableStyle: kAtOnce,
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await draw(180);
+      await draw(144);
+      final top = rotation == MockupRotation.portrait;
+      final bottom = rotation == MockupRotation.portraitUpsideDown;
+      final side = top
+          ? 'top'
+          : bottom
+          ? 'bottom'
+          : rotation == MockupRotation.landscapeLeft
+          ? 'right'
+          : 'left';
+      final mask = tester.widget<FractionallySizedBox>(
+        find.byKey(ValueKey('mockup.fold.blur.$side')),
+      );
+      expect(mask.heightFactor, top || bottom ? .5 : 1);
+      expect(mask.widthFactor, top || bottom ? 1 : .5);
+    }
+  });
+
   testWidgets(
     'Flip7 keeps its child upright and folds across the selected hinge',
     (tester) async {

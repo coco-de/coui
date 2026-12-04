@@ -192,7 +192,7 @@ class _MockupFoldableState extends State<MockupFoldable>
       )..addStatusListener((status) {
         if (status == AnimationStatus.completed) _reportMotion(false);
       });
-  late double _lastShownAngle;
+  late final ValueNotifier<double> _shownAngle;
   bool _motionActive = false;
 
   void _reportMotion(bool active) {
@@ -206,8 +206,8 @@ class _MockupFoldableState extends State<MockupFoldable>
   }
 
   void _trackAngle(double angle) {
-    if (_lastShownAngle == angle) return;
-    _lastShownAngle = angle;
+    if (_shownAngle.value == angle) return;
+    _shownAngle.value = angle;
     if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
     _reportMotion(true);
     _blurClock.stop();
@@ -259,7 +259,7 @@ class _MockupFoldableState extends State<MockupFoldable>
   void initState() {
     super.initState();
     final angle = CoreMockupFold.clampAngle(widget.foldAngle);
-    _lastShownAngle = angle;
+    _shownAngle = ValueNotifier(angle);
     _from = angle;
     _to = angle;
     _activeScreen = _screenAt(angle);
@@ -375,6 +375,7 @@ class _MockupFoldableState extends State<MockupFoldable>
   @override
   void dispose() {
     _blurQuietTimer?.cancel();
+    _shownAngle.dispose();
     _blurClock.dispose();
     _controller.dispose();
     _snapshot.dispose();
@@ -407,7 +408,9 @@ class _MockupFoldableState extends State<MockupFoldable>
             mockupDeviceStyle: resolved.innerDeviceStyle,
             child: _Screen(
               screen: CoreMockupFoldScreen.inner,
-              motionOverlay: onCover ? null : _FoldBlur(_blurClock),
+              motionOverlay: onCover
+                  ? null
+                  : _FoldBlur(_blurClock, _shownAngle),
               foldState: _foldState,
               widgetWidth: _width,
               showCamera: widget.showCamera,
@@ -440,7 +443,9 @@ class _MockupFoldableState extends State<MockupFoldable>
             mockupDeviceStyle: resolved.coverDeviceStyle,
             child: _Screen(
               screen: CoreMockupFoldScreen.cover,
-              motionOverlay: onCover ? _FoldBlur(_blurClock) : null,
+              motionOverlay: onCover
+                  ? _FoldBlur(_blurClock, _shownAngle)
+                  : null,
               widgetWidth: _width,
               showCamera: widget.showCamera,
               showStatus: widget.showStatus,
@@ -537,7 +542,13 @@ class _MockupFoldableState extends State<MockupFoldable>
     );
     return MockupProfileFace(
       viewport: viewport,
-      motionOverlay: active ? _FoldBlur(_blurClock) : null,
+      motionOverlay: active
+          ? _FoldBlur(
+              _blurClock,
+              _shownAngle,
+              turns: viewport.foldPoseQuarterTurns,
+            )
+          : null,
       active: active,
       standbyColor: active ? null : resolved.screenOffColor,
       foldState: onCover ? null : _foldState,
@@ -813,35 +824,69 @@ MockupCorners _radiiOf(BorderRadius radii) => (
 Color _faded(Color color, double share) =>
     color.withValues(alpha: color.a * share);
 
-/// Draw on the unprojected glass so the hinge bends content and guides
-/// together. Clipping before the backdrop filter keeps the other half sharp.
+/// Sample the blur in glass coordinates, before the two leaves are projected.
+/// In each strip the filter reads the underlying image past its clip edges.
 class _FoldBlur extends StatelessWidget {
-  const _FoldBlur(this.clock);
-  final Animation<double> clock;
+  const _FoldBlur(this.fade, this.angle, {this.turns = 0});
+  final Animation<double> fade;
+  final ValueNotifier<double> angle;
+  final int turns;
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
-    animation: clock,
+    animation: Listenable.merge([fade, angle]),
     builder: (context, _) {
-      if (clock.value >= 1) return const SizedBox.shrink();
+      if (fade.value >= 1) return const SizedBox.shrink();
       final sigma =
-          CoreMockupFold.blurSigma *
-          (1 - Curves.easeOut.transform(clock.value));
+          CoreMockupFold.motionBlurSigma(angle.value) *
+          (1 - Curves.easeOut.transform(fade.value));
+      final horizontalHinge = turns.isOdd;
+      final (side, alignment) = switch (turns) {
+        1 => ('top', Alignment.topCenter),
+        2 => ('right', Alignment.centerRight),
+        3 => ('bottom', Alignment.bottomCenter),
+        _ => ('left', Alignment.centerLeft),
+      };
+      const bands = CoreMockupFold.blurBands;
       return IgnorePointer(
         child: FractionallySizedBox(
-          key: const ValueKey('mockup.fold.blur.left'),
-          alignment: Alignment.centerLeft,
-          widthFactor: .5,
-          child: ClipRect(
-            child: BackdropFilter(
-              filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
-              child: const SizedBox.expand(),
-            ),
+          key: ValueKey('mockup.fold.blur.$side'),
+          alignment: alignment,
+          widthFactor: horizontalHinge ? 1 : .5,
+          heightFactor: horizontalHinge ? .5 : 1,
+          child: Flex(
+            direction: horizontalHinge ? Axis.vertical : Axis.horizontal,
+            textDirection: turns == 2 ? TextDirection.rtl : TextDirection.ltr,
+            verticalDirection: turns == 3
+                ? VerticalDirection.up
+                : VerticalDirection.down,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < bands; i++)
+                Expanded(
+                  child: _strip(
+                    sigma * CoreMockupFold.blurFalloff(1 - i / (bands - 1)),
+                  ),
+                ),
+            ],
           ),
         ),
       );
     },
   );
+
+  Widget _strip(double sigma) => sigma <= 0
+      ? const SizedBox.expand()
+      : ClipRect(
+          child: BackdropFilter(
+            filter: ui.ImageFilter.blur(
+              sigmaX: sigma,
+              sigmaY: sigma,
+              tileMode: ui.TileMode.clamp,
+            ),
+            child: const SizedBox.expand(),
+          ),
+        );
 }
 
 /// What this device puts on a face's screen, inside the face's `MockupDevice`:
