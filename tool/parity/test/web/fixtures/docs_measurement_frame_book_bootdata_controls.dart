@@ -104,7 +104,7 @@ final class DocsMeasurementFrameBookBootdataControls {
           ..setAttribute('type', kDocsMeasurementFrameBookPayloadType)
           ..textContent = payload.textContent;
         parent.appendChild(duplicate);
-        restore = duplicate.remove;
+        restore = () => parent.removeChild(duplicate);
       case 'body':
         final body = web.document.body;
         if (body == null) throw StateError('Actual normal body required.');
