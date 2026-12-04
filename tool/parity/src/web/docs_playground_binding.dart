@@ -56,7 +56,8 @@ String get docsPlaygroundRequestBindingScript =>
   const captures=Array.from(document.querySelectorAll('[data-parity-key]')).filter(n=>
     n.getAttribute('data-parity-key')===descriptor.entryKey&&n.getAttribute('data-parity-client-key')===descriptor.entryKey);
   if(captures.length!==1)return fail('PLAYGROUND_ORIGINAL_CAPTURE_CHANGED');
-  const capture=captures[0],exchange={request:descriptor};
+  const capture=captures[0],exchange={request:descriptor,
+    ...(request.docsSurfaceRequest?{docsSurfaceRequest:request.docsSurfaceRequest}:{})};
   capture.dispatchEvent(new CustomEvent(${jsonEncode(kClientDocsPlaygroundSourceEvent)},{detail:exchange,bubbles:false}));
   if(exchange.error)return fail(exchange.error);
   const reply=exchange.response;
@@ -152,6 +153,19 @@ String get docsPlaygroundRequestBindingScript =>
     return collect||opaqueIndex===opaqueNodes.length;
   };
   if(!match(true)||typedValidate(reply)!==true)return fail('PLAYGROUND_CURRENT_TYPED_BINDING_CHANGED');
+  let surfaceRecord=null,validateSurface=null;
+  if(Object.hasOwn(request,'docsSurfaceRequest')){
+    const response=exchange.docsSurfaceResponse;
+    if(!exact(response,['record','validateCurrentSample'])||typeof response.validateCurrentSample!=='function'||
+      !exact(response.record,['schemaVersion','observation','readEvent'])||response.record.schemaVersion!==1||
+      response.record.observation?.key!==descriptor.entryKey||response.validateCurrentSample()!==true)
+      return fail('DOCS_SURFACE_CURRENT_RESPONSE_REQUIRED');
+    const recordBytes=JSON.stringify(response.record),requestBytes=JSON.stringify(request.docsSurfaceRequest);
+    surfaceRecord=response.record;
+    validateSurface=()=>{try{return response.record===surfaceRecord&&JSON.stringify(surfaceRecord)===recordBytes&&
+      JSON.stringify(request.docsSurfaceRequest)===requestBytes&&response.validateCurrentSample()===true;
+    }catch(_){return false;}};
+  }else if(Object.hasOwn(exchange,'docsSurfaceResponse'))return fail('DOCS_SURFACE_UNREQUESTED_RESPONSE');
   const graph=v=>{const out=[];const visit=x=>{if(x&&typeof x==='object'){out.push(x);for(const child of Object.values(x))visit(child);}};visit(v);return out;};
   const held=[...graph(source),...graph(descriptor),...graph(receipt),...graph(navigation)];
   const frozen=[source,descriptor,receipt,navigation].map(v=>JSON.stringify(v));
@@ -165,10 +179,26 @@ String get docsPlaygroundRequestBindingScript =>
       now.length===held.length&&now.every((n,i)=>n===held[i])&&
       [source,descriptor,receipt,navigation].every((v,i)=>JSON.stringify(v)===frozen[i])&&
       location.href===navigation.navigationURL&&one(selector)===stage&&one(layoutSelector)===stage&&
-      grammar()&&match(false)&&typedValidate(reply)===true;
+      grammar()&&match(false)&&typedValidate(reply)===true&&(!validateSurface||validateSurface());
   }catch(_){return false;}};
   return {applied:true,registryResultElement:registry,fieldUnitElement:stage,paddingSource:stage,frameSource:stage,registryIsLayoutRoot:false,
     authority:'Original frozen navigation plus same normal DocsScene/content/host returns and exact mounted public factory/slot prefix; opaque interiors excluded',
-    currentClientSource:receipt,clientEvidence:{ownedNodeRoles:roles,wholeOwnedPrefixValidated:true,foreignInteriorUsedForAuthority:false},validateCurrentBinding};
+    currentClientSource:receipt,clientEvidence:{ownedNodeRoles:roles,wholeOwnedPrefixValidated:true,foreignInteriorUsedForAuthority:false},validateCurrentBinding,
+    ...(surfaceRecord?{docsSurfaceRecord:surfaceRecord}:{})};
+}
+''';
+
+/// The new quantity uses the same original synchronous exchange and retained
+/// Dart owners. The selector below remains only the unchanged legacy sampler.
+String docsSurfaceAndLegacyObservationScript(String legacyScript) =>
+    '''
+(request) => {
+  const binding=($docsPlaygroundRequestBindingScript)(request);
+  if(binding.error)throw new Error(binding.error);
+  if(!binding.applied||!binding.docsSurfaceRecord||!binding.validateCurrentBinding())
+    throw new Error('DOCS_SURFACE_CURRENT_RESPONSE_REQUIRED');
+  const legacy=JSON.parse(($legacyScript)(request.selector));
+  if(!binding.validateCurrentBinding())throw new Error('DOCS_SURFACE_CHANGED_DURING_LEGACY_READ');
+  return JSON.stringify({legacy,docsSurface:binding.docsSurfaceRecord});
 }
 ''';

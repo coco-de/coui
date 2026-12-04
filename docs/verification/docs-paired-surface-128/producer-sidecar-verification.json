@@ -1,0 +1,88 @@
+{
+  "issue": 128,
+  "recordedUTC": "2026-12-04T00:18:08.279159+00:00",
+  "scope": "Additive selected-owner records in normal Flutter/Ego capture; no canonical cutover or source-authenticated comparison.",
+  "sourceBeforeCheckpoint": "ffb7681846d1f352ce37e851b5f3f95eeef58b20",
+  "finalChangedSourceSHA256": {
+    ".github/workflows/public-ci.yml": "2bbb0c2b0c8977f7c72ce145ba08b31df51d819e0a70b0000f3604ebd69b023d",
+    "packages/coui_flutter/test/parity/docs_button_surface_sidecar_test.dart": "a4eb8d68f0b54db8dc71b34f1327906b6b61d54be37dc00973b70ab5508632a5",
+    "packages/coui_flutter/test/parity/docs_surface_sidecar.dart": "2a6e4ac347fca90060c643112092f2c173d10d8eb8498a3992b3ae883035dfb8",
+    "packages/coui_flutter/test/parity/flutter_capture_matrix_test.dart": "6eedd58accddb5273f7ab89ba43af7eea3101d10b318b96cde4ec3db99cf66d1",
+    "tool/parity/capture_egolite.dart": "c653a2a90e3748b83e3e625b2c6914a5669f762c3042d941d0cd5e9c7c00bb15",
+    "tool/parity/docs_surface_request.dart": "358f75f3d37d27497814f363e25e9e63b5bdb135f2a2ea46a363230d2ad5c7d8",
+    "tool/parity/src/cli/docs_surface_output.dart": "840a203daf49f826b2f010fa67af43d5ca68a985a01d8834f8ac421c5389f947",
+    "tool/parity/src/model/docs_surface_capture_request.dart": "8554846fc11aeddc94f176640c529cad764edb4a0dfaa2fc11251da79374c726",
+    "tool/parity/src/web/client_docs_playground_source.dart": "0dd5db3b08d078cc0ac6c11e32bf9db450e8bc8618154107530aa7412247902a",
+    "tool/parity/src/web/computed_style_probe.dart": "9fd60874499d5405d1940b7043a942a943746c354008956a29b67945e858a48e",
+    "tool/parity/src/web/docs_playground_binding.dart": "8d1363e06cab186c43e71172d989bb0c1531d572aa5c49ce3710c23fadec52de",
+    "tool/parity/src/web/docs_surface_request_head.dart": "c31dd67b1fe1d620d2449b32efe1cb048132425ccc15d4fc9fd4d98f8ceecdd5",
+    "tool/parity/src/web/ego_capture_backend.dart": "67328986ff36064e293834204e5f6634e6efe600269cb4c9069d882798e99047",
+    "tool/parity/src/web/ego_capture_transport.mjs": "1f6c2eafaf7b030ab11a07ec754e43464a03d0057bf0f6d0cbca6601ad97b5a9",
+    "tool/parity/src/web/web_capture_backend.dart": "0a9484771fc043d144d689c558e53fe00aef574c9061ef4427a60a6806071ea2",
+    "tool/parity/test/cli/docs_surface_output_test.dart": "1726424eacbcd3064196d89aceb23d24cf96fcce6a60c25633aa08feb737ad16",
+    "tool/parity/test/fixtures/docs_surface_capture_fixture.dart": "f9e2d938e6a4008fcf1b9c73d27cda71ea144d1192a0d30f1c76350b4c9b7a7a",
+    "tool/parity/test/model/docs_surface_capture_request_test.dart": "afe1e51d57140fd235ecacea550997c1e833826bafa6dc1d5be3b90335fc1b24",
+    "tool/parity/test/web/docs_surface_capture_artifacts_test.dart": "4e6afaeea04d494f87fdea950cf0a60d57adbad949564b12a792ff7c0b448856",
+    "tool/parity/test/web/docs_surface_capture_runtime_test.dart": "d0ae06618406c70241401ab04a47fea61626294d0220115743587536c8340b9f"
+  },
+  "WebLocal": {
+    "modelSyntheticAndNodeWireTests": 11,
+    "filesystemTests": 6,
+    "writerTests": 4,
+    "existingProtocolTests": 64,
+    "distinctTestsPassed": 85,
+    "qualifiedViaExplicitPriorAndFinalSourceComposition": true,
+    "finalHandoffByteSHA256": "ffbdb88ce63208f5a80dd19ad25518e20d201fd2e5b4af0a16e4c355b4d2189c",
+    "priorRuntimeCompiledSHA256": "0505579943c022f047d48d270b2c4955b4cc6a50f22ee5a13bd3f148512eaf4c",
+    "browserAdapterAnalyzed": true,
+    "browserAdapterExecuted": false
+  },
+  "NativeLocal": {
+    "testsPassed": 11,
+    "finalHandoffByteSHA256": "7a32049827c5a7a9bdb398f81702c7afd7682feb97ba00fd17207a38587b0563",
+    "finalWriterOnlyCascadeAfterRuntime": true,
+    "inverseToRuntimeSourceExact": true,
+    "finalStaticPassed": true
+  },
+  "failuresPreserved": {
+    "WebInitialAllDiagnostics": 40,
+    "WebSecondRootGeneratorDiagnostics": 3,
+    "WebThirdRedundantDefaultArgument": 1,
+    "NativeFirstRuntimePassed": 8,
+    "NativeFirstFixtureErrors": 3,
+    "NativeFirstAnalyzerDiagnostics": 9,
+    "NativeSecondRuntimePassed": 11,
+    "NativeSecondStaticInfos": 1,
+    "NativeFixtureCause": "Test overlay lacked production width key; final actual subtree now matches the final factory return.",
+    "productionReceiptGuardsWeakened": false
+  },
+  "wireContract": {
+    "legacyConfigKeys": 6,
+    "legacyReplyKeys": 6,
+    "legacyReceiptKeys": 8,
+    "requestChannel": "separate immutable versioned normal-document head declaration",
+    "allOriginalRowsAnd17FieldsRetained": true,
+    "literalFileSHASeparateFromTaggedJSONDigest": true,
+    "numericRoundingOrEpsilon": false,
+    "readArtifactOutcomeSeparation": true,
+    "defaultCLIControlFlowChanged": false
+  },
+  "compatibility": {
+    "componentLibrarySourceOrExportsChanged": false,
+    "publicComponentAPIChanged": false,
+    "designTokensChanged": false,
+    "dependencyFilesChanged": false,
+    "canonicalJSONPNGLoaderComparatorChanged": false
+  },
+  "actualCoordinatorCapture": {
+    "executed": false,
+    "pending": "Genuine source/manifest request export and declared Button defaultStyle scope on both normal producers."
+  },
+  "remaining": {
+    "realProducerAuthenticatorConnected": false,
+    "sourceAuthenticatedEligibility": false,
+    "sharedCaseCorrespondenceProved": false,
+    "constraintPhaseAndCropCorrespondenceProved": false,
+    "wholeCorpusParityClaim": false
+  }
+}
