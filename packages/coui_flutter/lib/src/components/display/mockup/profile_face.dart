@@ -172,12 +172,25 @@ class MockupProfileFace extends StatelessWidget {
     final foldRegions = viewport.regions.where(
       (r) => r.kind == .hinge || r.kind == .foldLine,
     );
+    // A full-screen child consumes the measured insets through SafeArea.
+    // The safe-area slot already applied them when positioning the child.
+    final insets = contentFit == MockupContentFit.fullScreen
+        ? layout.safeInsets
+        : null;
+    final padding = insets == null
+        ? EdgeInsets.zero
+        : EdgeInsets.fromLTRB(
+            insets.left,
+            insets.top,
+            insets.right,
+            insets.bottom,
+          );
     final media = (MediaQuery.maybeOf(context) ?? const MediaQueryData())
         .copyWith(
           size: bounds.size,
           devicePixelRatio: viewport.screen.scale,
-          padding: EdgeInsets.zero,
-          viewPadding: EdgeInsets.zero,
+          padding: padding,
+          viewPadding: padding,
           viewInsets: EdgeInsets.zero,
           systemGestureInsets: EdgeInsets.zero,
           displayFeatures: [

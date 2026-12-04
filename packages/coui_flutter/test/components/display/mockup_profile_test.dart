@@ -156,6 +156,49 @@ void main() {
     },
   );
 
+  testWidgets('a Flip7 header consumes its simulated safe area exactly once', (
+    tester,
+  ) async {
+    final model = MockupProfiles.galaxyZFlip7;
+    final selection = MockupProfileSelection(
+      model: model,
+      condition: model.defaultCondition,
+    );
+    final insets = selection.resolve(foldAngle: 180).safeInsets!;
+    expect(insets.top, closeTo(36.33, .02));
+    Rect? header;
+    for (final fit in MockupContentFit.values) {
+      for (final guides in [false, true]) {
+        await tester.pumpWidget(
+          foldableApp(
+            Mockup.foldable(
+              width: 280,
+              profile: selection,
+              foldAngle: 180,
+              contentFit: fit,
+              showSafeArea: guides,
+              child: const SafeArea(child: SizedBox.expand(key: _kSlot)),
+            ),
+          ),
+        );
+        final safeArea = find
+            .ancestor(of: find.byKey(_kSlot), matching: find.byType(SafeArea))
+            .first;
+        final media = MediaQuery.of(tester.element(safeArea));
+        final top = fit == MockupContentFit.fullScreen ? insets.top : 0.0;
+        expect(media.padding.top, top);
+        expect(media.viewPadding.top, top);
+        final bounds = _paintedBounds(tester, find.byKey(_kSlot));
+        header ??= bounds;
+        expect((bounds.topLeft - header.topLeft).distance, lessThan(.01));
+        expect(
+          (bounds.bottomRight - header.bottomRight).distance,
+          lessThan(.01),
+        );
+      }
+    }
+  });
+
   testWidgets(
     'generic resolution scales the native viewport into the same content slot',
     (tester) async {

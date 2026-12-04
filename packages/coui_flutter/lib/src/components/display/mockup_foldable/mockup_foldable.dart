@@ -7,15 +7,6 @@ import 'package:coui_flutter/src/components/display/mockup/profile_face.dart';
 import 'package:flutter/rendering.dart'
     show PaintingContextCallback, RenderProxyBox;
 
-/// Notifies a host that a rasterized screen is needed for the fold effect.
-class MockupFoldMotionNotification extends Notification {
-  /// True from the first hinge change until the debounced fade finishes.
-  const MockupFoldMotionNotification({required this.active});
-
-  /// Whether the glass is moving or its blur is settling.
-  final bool active;
-}
-
 /// Unified cross-platform folding-device mockup.
 ///
 /// Draws a device that folds down its middle around the caller's screen
@@ -171,6 +162,15 @@ class MockupFoldable extends StatefulWidget
 
   @override
   State<MockupFoldable> createState() => _MockupFoldableState();
+}
+
+/// Notifies a host that a rasterized screen is needed for the fold effect.
+class MockupFoldMotionNotification extends Notification {
+  /// True from the first hinge change until the debounced fade finishes.
+  const MockupFoldMotionNotification({required this.active});
+
+  /// Whether the glass is moving or its blur is settling.
+  final bool active;
 }
 
 class _MockupFoldableState extends State<MockupFoldable>
