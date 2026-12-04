@@ -1,9 +1,27 @@
 {
   "issue": 128,
-  "recordedUTC": "2026-12-04T01:37:47.521564+00:00",
-  "scope": "Typed selected-owner roles for additional singleton props Playgrounds; all rows/fields retained, comparison ineligible.",
-  "finalSourceSHA256": {
-    ".github/workflows/public-ci.yml": "0b0cae28e2398d0627331936ddb04ed401bd0186f9162c99dab4ee1f72a1b935",
+  "recordedUTC": "2026-12-04T02:38:22.487366+00:00",
+  "scope": "Additive typed selected-owner props-role sidecars; scoped producer integrity, not authenticated pairing or numeric parity.",
+  "producerCohort": {
+    "sourceHead": "64e2620cdf6302cc98e99ef563540227966f75eb",
+    "sourceTree": "c644e073562afc8a1d64518ef6c2d0d16daff8d7",
+    "sourceAndMetadataStableThroughBothProducers": true,
+    "selectedOriginalDefaultStyleRows": 318,
+    "requestedFieldsPerRow": 17,
+    "fieldRowsPerPlatform": 5406,
+    "manifestByteSHA256": "3a77ec4d261796d71a50268c2968f8307f6c1220be3b4d48ddd167c209b16b0f",
+    "supportedRecipeRows": 14,
+    "unsupportedRows": 304,
+    "tags": {
+      "Playground": 16,
+      "Anatomy": 12,
+      "VariantRow": 42,
+      "SizeSpec": 6,
+      "Card": 142,
+      "Preview": 100
+    }
+  },
+  "sourceSHA256AtProducerCohort": {
     "packages/coui_flutter/test/parity/docs_capture_props_sample.dart": "c926ed2092af911a89fb84a498eda2dd7247da0f7d75eaca047fa3a33e37f64e",
     "packages/coui_flutter/test/parity/docs_capture_props_surface.dart": "d95c3a282560f8ba678a894109ec3b25974caf85ab70f62c12cc6ae9ee08ad54",
     "packages/coui_flutter/test/parity/docs_capture_surface.dart": "a28b5bb9a3225ccdff7e37d52af12205f8c6e22dc4b1d0ef5bbe412015271b5a",
@@ -12,54 +30,494 @@
     "tool/parity/docs_surface_request.dart": "21a0293ac392cf286ee509615948f53df55f705eeffc0e78de9ce72c4413fd14",
     "tool/parity/src/source/docs_capture_surface.dart": "619bd6633824069cb4a28923c4224e49d020f0d03688162d0be61fe8685e1c06",
     "tool/parity/src/web/client_docs_playground_source.dart": "681d2a86ee10762b5fcff8c7a221309466c9651f18d51e64b04aecc4158f3815",
-    "tool/parity/src/web/docs_capture_props_surface.dart": "d27447e2274d94bceb8dafcbc77959925ee7a7e3f29ba064847f30b5a97ea207",
+    "tool/parity/src/web/docs_capture_props_surface.dart": "f4782d0fde7ac0b184422e15c94be29cd400ee83ce3f189ab740dd91766cf876",
     "tool/parity/src/web/docs_capture_sample.dart": "5cb86037ad3351faf0b02d6ba9af26189da35cf671eada36ce1f1c4a7ecd191b",
     "tool/parity/src/web/docs_capture_surface.dart": "86366a96a85dd6edeb175bf858b49377766adfebefd6ab7957a374f4717bd411",
     "tool/parity/src/web/docs_props_channel_values.dart": "97ce933fb43bfe016ce8f3d401387e18b5fee5264840899b53c7a9abce613db7",
     "tool/parity/src/web/ego_capture_backend.dart": "2dae4ca9cb27f9b15a81dee25b188da4ebb36516fd307074d639d8601c8a03c5",
     "tool/parity/test/source/docs_capture_surface_recipe_test.dart": "059d29f679ee4c13582bdb5680bf4a2d361587a4e1098442a9b1a76e45fba988",
     "tool/parity/test/web/docs_props_channel_values_test.dart": "2515f307fb1377b8dfa3e91b1edef925f18796c3dfc69ea031752a04baf638d5",
-    "tool/parity/test/web/docs_props_surface_test.dart": "ab08d29d980f2137190de678d928d5a49768f54ce71c896c4dac9008a528cc18",
-    "tool/parity/test/web/fixtures/docs_props_surface_controls.dart": "f14614355aabf93e447ce0949718255470b0beec96a899c84d2db3eb301dfd01",
+    "tool/parity/test/web/docs_props_surface_test.dart": "aef3e7d8dc1977a85e607c10e56cbfce2fa5a22cec1c55b4e20116b37c0f17a7",
+    "tool/parity/test/web/fixtures/docs_props_surface_controls.dart": "d60150207f5472c8a3a30f4d90ff1b2623cabecc7c7b54ff856de3e6006b3dad",
     "tool/parity/test/web/fixtures/docs_props_surface_ego.dart": "40c7865418700e33d2e1afce2ac849095e56345540337a064e7b9e4573e88d90"
   },
-  "Native": {
-    "testsPassed": 47,
-    "newControls": 27,
-    "existingButtonRegressions": 20,
-    "analysisFiles": 5,
-    "analysisIssues": 0,
-    "runtimeBaseHead": "92c8cb5998b000077b427bbbe7a9928d8c179ced",
-    "handoffByteSHA256": "6e99d33731c9f02fb8ff83f06fd6828a663ba67b3ed5f4cbfe4dfadca595423a"
+  "platforms": {
+    "Native": {
+      "producerExitCode": 0,
+      "producerElapsedSeconds": 35.809633291,
+      "sourceAndMetadataSTARTEqualsEOF": true,
+      "independentDTOExitCode": 0,
+      "independentDTOElapsedSeconds": 11.978648542,
+      "orderedRows": 318,
+      "sidecarRecords": 318,
+      "statusRecords": 318,
+      "requestedFieldsPerRow": 17,
+      "supportedRecipeRows": 14,
+      "unsupportedRows": 304,
+      "actualReadEvents": 14,
+      "observedFields": 150,
+      "unprovedFields": 5256,
+      "observedByField": {
+        "fontFamily": 14,
+        "fontWeight": 14,
+        "fontSizePx": 14,
+        "lineHeightPx": 14,
+        "letterSpacingPx": 14,
+        "color": 14,
+        "backgroundColor": 8,
+        "borderColor": 2,
+        "borderWidthPx": 8,
+        "borderRadiusPx": 8,
+        "paddingPx": 8,
+        "boxShadow": 4,
+        "outlineWidthPx": 0,
+        "outlineOffsetPx": 0,
+        "opacity": 0,
+        "widthPx": 14,
+        "heightPx": 14
+      },
+      "unprovedByField": {
+        "fontFamily": 304,
+        "fontWeight": 304,
+        "fontSizePx": 304,
+        "lineHeightPx": 304,
+        "letterSpacingPx": 304,
+        "color": 304,
+        "backgroundColor": 310,
+        "borderColor": 316,
+        "borderWidthPx": 310,
+        "borderRadiusPx": 310,
+        "paddingPx": 310,
+        "boxShadow": 314,
+        "outlineWidthPx": 318,
+        "outlineOffsetPx": 318,
+        "opacity": 318,
+        "widthPx": 304,
+        "heightPx": 304
+      },
+      "actualReadsByRecipe": {
+        "button": 2,
+        "badge": 2,
+        "label": 2,
+        "validationBadge": 2,
+        "text": 2,
+        "textBlock": 2,
+        "outlinedContainer": 2
+      },
+      "fieldCountsByRecipe": {
+        "button": {
+          "rows": 2,
+          "observedFields": 26,
+          "unprovedFields": 8
+        },
+        "unsupported": {
+          "rows": 304,
+          "observedFields": 0,
+          "unprovedFields": 5168
+        },
+        "badge": {
+          "rows": 2,
+          "observedFields": 24,
+          "unprovedFields": 10
+        },
+        "label": {
+          "rows": 2,
+          "observedFields": 16,
+          "unprovedFields": 18
+        },
+        "validationBadge": {
+          "rows": 2,
+          "observedFields": 26,
+          "unprovedFields": 8
+        },
+        "text": {
+          "rows": 2,
+          "observedFields": 16,
+          "unprovedFields": 18
+        },
+        "textBlock": {
+          "rows": 2,
+          "observedFields": 16,
+          "unprovedFields": 18
+        },
+        "outlinedContainer": {
+          "rows": 2,
+          "observedFields": 26,
+          "unprovedFields": 8
+        }
+      },
+      "engineLocalActualReadPhases": {
+        "settled-runtime": 14
+      },
+      "canonicalJSON": 318,
+      "canonicalPNG": 318,
+      "canonicalJSONParsed": true,
+      "allPNGChunkCRCsExact": true,
+      "eventReferencesValidatedByExistingDTO": true,
+      "originalFullDescriptorsExact": true,
+      "normalSceneIdentitiesExact": true,
+      "cleanup": {
+        "TERMRequested": false,
+        "forcedKill": false,
+        "automaticRetry": false,
+        "officialPIDAbsent": true,
+        "officialPGAbsent": true,
+        "jobDirectoriesRemaining": 0
+      },
+      "evidence": {
+        "producerEOF": {
+          "artifactName": "EOF.official.json",
+          "byteSHA256": "c9293e4aecc3e8a266833d37006ae7a73d06cadcfeeba1da4ad3e2ac43511df1",
+          "bytes": 312
+        },
+        "DTOValidation": {
+          "artifactName": "DTO-validation.ACTUAL.json",
+          "byteSHA256": "dc92bd5fdc4d74cb6958ef7038ed4ec0d55cb8eeb81d433f3b054699a3200ea4",
+          "bytes": 115469
+        },
+        "canonicalPNGIntegrity": {
+          "artifactName": "canonical-presence-and-PNG-CRC.ACTUAL.json",
+          "byteSHA256": "183fc7942565782025605f25d4c2f7e7cc703941e3ff99000d50071c06e26d1f",
+          "bytes": 88707
+        },
+        "independentHandoff": {
+          "artifactName": "handoff.ACTUAL-current64e-Native318-integrity.json",
+          "byteSHA256": "d4345c7e5128589177a85f964dcaa79c36ce734b10a73434c25d029d22da2f0d",
+          "bytes": 6712
+        }
+      }
+    },
+    "Web": {
+      "producerExitCode": 0,
+      "producerElapsedSeconds": 267.82759033300005,
+      "sourceAndMetadataSTARTEqualsEOF": true,
+      "independentDTOExitCode": 0,
+      "independentDTOElapsedSeconds": 9.582801,
+      "orderedRows": 318,
+      "sidecarRecords": 318,
+      "statusRecords": 318,
+      "requestedFieldsPerRow": 17,
+      "supportedRecipeRows": 14,
+      "unsupportedRows": 304,
+      "actualReadEvents": 14,
+      "observedFields": 156,
+      "unprovedFields": 5250,
+      "observedByField": {
+        "fontFamily": 14,
+        "fontWeight": 14,
+        "fontSizePx": 14,
+        "lineHeightPx": 14,
+        "letterSpacingPx": 14,
+        "color": 14,
+        "backgroundColor": 8,
+        "borderColor": 4,
+        "borderWidthPx": 8,
+        "borderRadiusPx": 8,
+        "paddingPx": 8,
+        "boxShadow": 8,
+        "outlineWidthPx": 0,
+        "outlineOffsetPx": 0,
+        "opacity": 0,
+        "widthPx": 14,
+        "heightPx": 14
+      },
+      "unprovedByField": {
+        "fontFamily": 304,
+        "fontWeight": 304,
+        "fontSizePx": 304,
+        "lineHeightPx": 304,
+        "letterSpacingPx": 304,
+        "color": 304,
+        "backgroundColor": 310,
+        "borderColor": 314,
+        "borderWidthPx": 310,
+        "borderRadiusPx": 310,
+        "paddingPx": 310,
+        "boxShadow": 310,
+        "outlineWidthPx": 318,
+        "outlineOffsetPx": 318,
+        "opacity": 318,
+        "widthPx": 304,
+        "heightPx": 304
+      },
+      "actualReadsByRecipe": {
+        "button": 2,
+        "badge": 2,
+        "label": 2,
+        "validationBadge": 2,
+        "text": 2,
+        "textBlock": 2,
+        "outlinedContainer": 2
+      },
+      "fieldCountsByRecipe": {
+        "button": {
+          "rows": 2,
+          "observedFields": 28,
+          "unprovedFields": 6
+        },
+        "unsupported": {
+          "rows": 304,
+          "observedFields": 0,
+          "unprovedFields": 5168
+        },
+        "badge": {
+          "rows": 2,
+          "observedFields": 26,
+          "unprovedFields": 8
+        },
+        "label": {
+          "rows": 2,
+          "observedFields": 16,
+          "unprovedFields": 18
+        },
+        "validationBadge": {
+          "rows": 2,
+          "observedFields": 26,
+          "unprovedFields": 8
+        },
+        "text": {
+          "rows": 2,
+          "observedFields": 16,
+          "unprovedFields": 18
+        },
+        "textBlock": {
+          "rows": 2,
+          "observedFields": 16,
+          "unprovedFields": 18
+        },
+        "outlinedContainer": {
+          "rows": 2,
+          "observedFields": 28,
+          "unprovedFields": 6
+        }
+      },
+      "engineLocalActualReadPhases": {
+        "client-settled": 14
+      },
+      "canonicalJSON": 318,
+      "canonicalPNG": 318,
+      "canonicalJSONParsed": true,
+      "allPNGChunkCRCsExact": true,
+      "eventReferencesValidatedByExistingDTO": true,
+      "originalFullDescriptorsExact": true,
+      "normalSceneIdentitiesExact": true,
+      "cleanup": {
+        "TERMRequested": false,
+        "forcedKill": false,
+        "automaticRetry": false,
+        "officialPIDAbsent": true,
+        "officialPGAbsent": true,
+        "jobDirectoriesRemaining": 0
+      },
+      "evidence": {
+        "producerEOF": {
+          "artifactName": "EOF.official.json",
+          "byteSHA256": "d96c33bb190bdaf3dd6ce7a5df42a142f13dfa2583a1471380d24f600a8f204a",
+          "bytes": 318
+        },
+        "DTOValidation": {
+          "artifactName": "DTO-validation.ACTUAL.json",
+          "byteSHA256": "0b853b35edeb6ae93e9bf1f41e09682c73ab1d3d43603e9440a1ed81395d7daa",
+          "bytes": 115445
+        },
+        "canonicalPNGIntegrity": {
+          "artifactName": "canonical-presence-and-PNG-CRC.ACTUAL.json",
+          "byteSHA256": "f6ab76c40a494e4b04370f9b1e1b744ac489a413feed37bed6dc5ef597331f00",
+          "bytes": 88724
+        },
+        "independentHandoff": {
+          "artifactName": "handoff.ACTUAL-current64e-Web318-integrity.json",
+          "byteSHA256": "7a4c819073157bd9c60915c325310cb15d3be079699c0e626adc2571db70ca11",
+          "bytes": 7350
+        }
+      },
+      "actualRuntimePayload": {
+        "artifactName": "runtime-script.EMBEDDED-ACTUAL.js",
+        "byteSHA256": "50d9d0b062393cfd53ab2f3be47471d98e6944928661aebb32955545ce9c36d1",
+        "bytes": 13090308,
+        "HTMLDocumentsWithSamePayload": 16,
+        "SSRDocumentsWithoutRuntimeBodyScript": 302,
+        "HTMLClosure": {
+          "artifactName": "actual-HTML-runtime-closure.ALL318.json",
+          "byteSHA256": "1e1ac920f68d25f5294b9aafb533634cb4c41004776d7ab5004723fc8d413725",
+          "bytes": 198795
+        },
+        "producerPreExecutionBinaryDigestClaim": false,
+        "reproducibleBuildEqualityClaim": false
+      }
+    }
   },
-  "WebShared": {
-    "VMTestsPassed": 79,
-    "existingProtocolTests": 64,
-    "analysisFilesComposed": 13,
-    "handoffByteSHA256": "25808e4d556fdc2eae5aefecb76e0c2c9cc0b683f4c02fdb60702665b82f9e33",
-    "compiledEgoEntryByteSHA256": "3777f95085f5a5f4eaed20ccb042842d26be29a77bff4b5b4419b5ab61903b3e",
-    "compiledEgoEntryBytes": 4651932,
-    "compileBaseHead": "7c383bbbad369b50dd0fae08069a13a651370a81",
-    "normalHeadAssetsRequired": true,
-    "browserExecutionPerformedByA": false
+  "currentRequestBookLineage": {
+    "sourceHead": "64e2620cdf6302cc98e99ef563540227966f75eb",
+    "sourceTree": "c644e073562afc8a1d64518ef6c2d0d16daff8d7",
+    "requests": 318,
+    "supportedSourceRecipes": 14,
+    "unsupportedSourceRecipes": 304,
+    "allOriginalDescriptorsSceneIdentitiesContextsDependenciesAndRequestDigestsExact": true,
+    "expectedCanonicalBookSHA256": "040c0aeb1bfb6c6fdc10fcd4c70c1595978b108d2edc19a4ff303489ecfc711d",
+    "actualBookSHA256": "040c0aeb1bfb6c6fdc10fcd4c70c1595978b108d2edc19a4ff303489ecfc711d",
+    "actualGeneratorCaptureId": "docs-props-current-MANUAL2",
+    "originalProducerNewBookBytePreflightBound": false,
+    "thisLaterCheckExplicitlyPinsCurrentBook": true,
+    "generatorWasNotRerun": true,
+    "independentHandoff": {
+      "artifactName": "handoff.LATER-current-book-semantic-byte-equivalence.json",
+      "byteSHA256": "d6f017e84d267d13910bb6c45ba46cfcc16eb8091da3b50fcb20c2883d13096e",
+      "bytes": 4715
+    }
   },
-  "sharedDeclaration": {
-    "finalSHA256": "619bd6633824069cb4a28923c4224e49d020f0d03688162d0be61fe8685e1c06",
-    "NativeRuntimeSHA256": "fc9ac63b39bdd0df2f0f1f2326045ef702e030637c7b8c7bf8c378539122e4aa",
-    "onlyAdjacentLiteralSplitAfterNativeRuntime": true
+  "currentRequestBookLineageExplanation": "Producer preflight retained the inherited FIRST book roster; current book040c was not newly byte-pinned by that preflight. A later independent reconstruction from genuine current MD, exact318 descriptors, source64e, actual generator flags/context/dependencies and digests serialized exactly to the actual current book. This is later evidence, not a producer rerun or backdated preflight.",
+  "currentRequestBookSemanticEvidence": {
+    "artifactName": "book-semantic.ACTUAL.json",
+    "byteSHA256": "8efb02a276ab583a67f6e64d3a01221655137db895e34624deae990ee25b8586",
+    "bytes": 764
   },
-  "actualNormalFactoryInputChanges": false,
-  "currentChipPairRemainsUnproved": true,
-  "componentLibraryPublicAPITokensDependenciesChanged": false,
-  "canonicalCaptureComparisonChanged": false,
-  "actualEgoControlsAndCurrentManifestProducersExecuted": false,
-  "remaining": {
-    "realProducerAuthenticator": false,
-    "sharedCaseCorrespondence": false,
-    "constraintCorrespondence": false,
-    "wholePaintExtent": false,
+  "EgoControls": {
+    "rootObservedCLIExitCode": 0,
+    "sourceHead": "64e2620cdf6302cc98e99ef563540227966f75eb",
+    "sourceSTARTEqualsEOF": true,
+    "freshDocumentReadyChecks": 33,
+    "supportedPositiveBindings": 11,
+    "unsupportedPairDeclarationControls": 1,
+    "mutationRejectionControls": 21,
+    "primaryOwnerOrPhysicalLeafMutations": 20,
+    "selectedTextWrapperMutation": {
+      "count": 1,
+      "cachedAndFreshBothRejected": true
+    },
+    "compiledM7EgoEntryByteSHA256": "5b1660d380a34982c326eba908316583ea297bd665147dc0ac37fcae308870ab",
+    "compiledM7EgoEntryBytes": 4654060,
+    "compileSourceBaseHead": "9f759ab611d6478b4788e65871fd2e23a8bf7c8f",
+    "compileDirtyFixtureInputsRecorded": true,
+    "normalHeadAssetBaselineSeparateFromSyntheticUnitCases": true,
+    "resultsEvidence": {
+      "artifactName": "EOF.ACTUAL.json",
+      "byteSHA256": "6c2252f191a5347aef8e37a9c6ca9480e30b8abae65a49c4b7974b891e4d63c2",
+      "bytes": 3467
+    },
+    "sourceBookendEvidence": {
+      "artifactName": "source.EOF.json",
+      "byteSHA256": "23365ffc193fb5a247efb0cd58308211ae030f0bd108d75fb0d322f5994a6474",
+      "bytes": 7985
+    },
+    "independentHandoff": {
+      "artifactName": "handoff.C-independent-actual33-fresh-baselines-and21-rejections.json",
+      "byteSHA256": "1b640716a2ba7516358641e4f9ba56536eab0e811402ebd0ecc51a00810963f7",
+      "bytes": 22068
+    }
+  },
+  "localQuality": {
+    "NativeEarlierRuntime": {
+      "passed": 47,
+      "newControls": 27,
+      "existingButtonRegressions": 20,
+      "presetNamedCaseCaveat": "One case used preset:lead, but the normal factory reads presets; it exercised the default branch. This47-test receipt does not prove that intended Native preset branch.",
+      "sourceBaseHead": "92c8cb5998b000077b427bbbe7a9928d8c179ced",
+      "actualReceiptByteSHA256": "6e99d33731c9f02fb8ff83f06fd6828a663ba67b3ed5f4cbfe4dfadca595423a",
+      "sharedDeclarationAtThatRuntime": {
+        "finalSHA256": "619bd6633824069cb4a28923c4224e49d020f0d03688162d0be61fe8685e1c06",
+        "NativeRuntimeSHA256": "fc9ac63b39bdd0df2f0f1f2326045ef702e030637c7b8c7bf8c378539122e4aa",
+        "onlyAdjacentLiteralSplitAfterNativeRuntime": true
+      }
+    },
+    "NativeCorrectedPresetFocused": {
+      "status": "actual-pass",
+      "testsPassed": 1,
+      "testsFailed": 0,
+      "testsSkipped": 0,
+      "usesActualProperty": "presets",
+      "actualPropertyValue": "lead",
+      "actualTextBlockPresetListLength": 1,
+      "directActualParentIsBuilderAsserted": true,
+      "fixedCurrentInputsSTARTEqualsEOF": true,
+      "sourceHead": "64e2620cdf6302cc98e99ef563540227966f75eb",
+      "testOnlyDirtySourceByteSHA256": "929bce69ae4e7b9aa4fd5f7ae7c02d74af75b344e7e094fe33542d9d449244e2",
+      "earlier47TestSuiteRerun": false,
+      "producerRecapturePerformed": false,
+      "analysisIssues": 0,
+      "officialExitCode": 0,
+      "officialElapsedSeconds": 40.587165500000005,
+      "focusedReceipt": {
+        "artifactName": "EOF.official.json",
+        "byteSHA256": "1563c43ac01952f6996c14c2069717bd1d59c97cd494ed1b73947144765459a8",
+        "bytes": 318
+      },
+      "focusedSourceBookends": {
+        "artifactName": "EOF.runner.json",
+        "byteSHA256": "7b4793aaac270b18968dace35624547e59f0db8fa93465b01bdcda4be737453d",
+        "bytes": 11635
+      },
+      "focusedTestOutput": {
+        "artifactName": "flutter-test.log",
+        "byteSHA256": "99033f2fe81e90174a10d7f7bd232824376576efb2f99eb8052b5f534ae2b947",
+        "bytes": 1477
+      },
+      "independentHandoff": {
+        "artifactName": "handoff.ACTUAL-Native-preset-ONE-focused-PASS.json",
+        "byteSHA256": "8e7d55f992f87c6a737d5c96ca07abe9f09bfac1239d97cc97265da13624009a",
+        "bytes": 3234
+      }
+    },
+    "WebSharedVM": {
+      "passed": 79,
+      "existingProtocolCases": 64,
+      "newRecipeAndBorderCases": 15,
+      "actualReceiptByteSHA256": "25808e4d556fdc2eae5aefecb76e0c2c9cc0b683f4c02fdb60702665b82f9e33",
+      "sourceBaseHead": "7c383bbbad369b50dd0fae08069a13a651370a81",
+      "VMInputFilesUnchangedSinceRun": true
+    },
+    "WebMountedWrapperAndFixtureStatic": {
+      "affectedFilesAnalyzed": 6,
+      "issues": 0,
+      "runtimeM5O1ByteSHA256": "a3eb69d41e1d83205a0b774e071b1fdf30641311114d4059390a3e22b05b0c46",
+      "M7FixtureAnalysisIssues": 0,
+      "M7Evidence": {
+        "artifactName": "handoff.ACTUAL-TextBlock-fixture-static-and-Ego-compile-PASS.json",
+        "byteSHA256": "39e079e5782d716ea71233498d70701e9fa49d0d598566bc8ff4a1f47f1bfa8f",
+        "bytes": 2828
+      }
+    }
+  },
+  "retainedEarlierFailures": [
+    "Native request-fixture dependency errors and narrowed-import diagnostics",
+    "Web border regression exposed equality after premature rounding",
+    "First Ego props fixture used Stateless rather than required Stateful tool context",
+    "First Web scoped producer failed at typed Text wrapper assertion",
+    "Second Ego controls completed12 positives then failed its first negative classifier; remaining negatives were unexecuted",
+    "Classifier-only M6 compile retained without browser execution before known TextBlock mutation applicability correction"
+  ],
+  "remainingProofs": {
+    "realProducerProofAuthenticator": false,
     "sourceAuthenticatedEligibility": false,
+    "crossEngineSemanticCheckpointCorrespondence": false,
+    "sharedDemoCaseCorrespondence": false,
+    "constraintCorrespondence": false,
+    "wholePaintExtentAndCropCorrespondence": false,
+    "numericParityPerformed": false,
     "wholeCorpusParityClaim": false
   },
-  "earlierFailuresPreserved": true
+  "engineLocalFramesOrTimestampsMustNotBeComparedAsCrossEngineIdentities": true,
+  "componentLibraryPublicAPITokensOrDependenciesChanged": false,
+  "canonicalCaptureComparisonChanged": false,
+  "defaultLegacyProtocolShapesChanged": false,
+  "earlierFailureArtifactsPreserved": true,
+  "originalManifestLineage": {
+    "exportSourceHead": "9f759ab611d6478b4788e65871fd2e23a8bf7c8f",
+    "allRows": 20370,
+    "allManifestSHA256": "9e4b6cc467d65b17dbff373269d9a324d0ad22fbae410d099ae9d9225f1e0d7c",
+    "defaultRows": 4074,
+    "defaultManifestSHA256": "f750f5dad37d327ea11c0028b4aba1e47dd53c71513f1905771d0a21b70a7d06",
+    "cohortSelectionDeclaredBeforeExecution": true,
+    "selectedPageComponents": [
+      "button",
+      "badge",
+      "validation-badge",
+      "chip",
+      "outlined-container",
+      "label",
+      "text",
+      "text-block"
+    ],
+    "originalOrderAndFullDescriptorsPreserved": true
+  }
 }

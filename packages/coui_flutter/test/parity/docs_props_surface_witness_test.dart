@@ -277,10 +277,18 @@ void main() {
     final mounted = await _mount(
       tester,
       'text-block',
-      scene: _fixtureScene('text-block', {'preset': 'lead'}),
+      scene: _fixtureScene('text-block', {'presets': 'lead'}),
     );
     final sample = NativeDocsPropsSample.read(mounted.surface);
     expect(mounted.surface.componentElement.widget, isA<coui.TextBlock>());
+    final block = mounted.surface.componentElement.widget as coui.TextBlock;
+    expect(block.presets, hasLength(1));
+    Element? actualParent;
+    mounted.surface.componentElement.visitAncestorElements((element) {
+      actualParent = element;
+      return false;
+    });
+    expect(actualParent!.widget, isA<Builder>());
     expect(sample.values[PropertyField.fontSizePx], isNotNull);
   });
 
