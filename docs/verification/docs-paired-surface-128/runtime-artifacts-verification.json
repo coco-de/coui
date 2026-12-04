@@ -83,6 +83,22 @@
     "compiledSyntheticJSExecuted": false,
     "productionCaptureByQualityJob": false,
     "sourceAndMetadataSDKBookendsStable": true,
+    "resourceAdmissionCorrection": {
+      "configuredAdmissionBytes": 4362076160,
+      "configuredAdmissionGiB": 4.0625,
+      "runtimeFloorBytes": 4294967296,
+      "earlierLocalUpdatesClaimedAdmissionBytes": 8589934592,
+      "actualInitialFreeDiskBytes": null,
+      "originalExecutionRecordsRewritten": false,
+      "functionalResultsRemainAsRecorded": true,
+      "freshSDKRunClaim": false,
+      "configurationEvidence": {
+        "artifactName": "Runtime-quality-MANUAL2-A/config.ACTUAL-GO.json",
+        "byteSHA256": "f145e158395c4330767b0ab048caa1b22d4df7f0c6c7e5105ffc2c1a674e75fb",
+        "bytes": 6508
+      },
+      "laterDomainProducerAndIndependentConfiguredAdmissionBytes": 8589934592
+    },
     "actualInvocationOrdinal": 2,
     "elapsedSeconds": 63.158978167,
     "receipt": {
@@ -96,6 +112,14 @@
       "warnings": 1,
       "typeErrors": 0,
       "testsAttempted": false,
+      "configuredAdmissionBytes": 4362076160,
+      "runtimeFloorBytes": 4294967296,
+      "actualInitialFreeDiskBytes": null,
+      "configurationEvidence": {
+        "artifactName": "Runtime-quality-FIRST-A/config.ACTUAL-GO.json",
+        "byteSHA256": "2c56faa124ead209a0e02f261bdfa76ce314063f1728064521c632fb65192438",
+        "bytes": 6485
+      },
       "receipt": {
         "artifactName": "Runtime-quality-FIRST-A/handoff.ACTUAL-FIRST-static-failure-preserved.json",
         "byteSHA256": "a32dda5beeeb7f4c7e7d72323928119898917106b6ee2d9bccc96178af44602e",

@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../../tool/parity/src/model/docs_surface_context_audit.dart';
 import 'docs_capture_sample.dart';
+import 'docs_text_role_output.dart';
 
 /// Passive context of the already-read, selected Button's actual render roles.
 ///
@@ -138,6 +139,7 @@ _ContextState _read(NativeDocsCaptureSample sample) {
       : null;
   final physicalView = view?.flutterView;
   final json = <String, Object?>{
+    'roleOutput': NativeDocsTextRoleOutput.read(sample: sample).raw,
     'roles': {
       'geometry': geometry.json,
       'paint': paint.json,

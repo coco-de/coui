@@ -4,7 +4,7 @@ import 'package:jaspr/client.dart';
 import 'package:universal_web/web.dart' as web;
 
 import 'docs_capture_sample.dart';
-import 'docs_capture_surface.dart';
+import 'docs_text_role_output.dart';
 
 /// Actual browser context around the existing normal Button scalar sample.
 ///
@@ -33,7 +33,7 @@ final class WebDocsCaptureContext {
     if (isObserverGenerationCurrent?.call() == false) {
       throw StateError('DOCS_CAPTURE_CONTEXT_GENERATION_CHANGED');
     }
-    final snapshot = _readContext(sample.surface);
+    final snapshot = _readContext(sample);
     sample.requireCurrent();
     return WebDocsCaptureContext._(
       sample,
@@ -95,7 +95,7 @@ final class WebDocsCaptureContext {
     if (_generationCurrent?.call() == false) {
       throw StateError('DOCS_CAPTURE_CONTEXT_GENERATION_CHANGED');
     }
-    final current = _readContext(sample.surface);
+    final current = _readContext(sample);
     sample.requireCurrent();
     if (!_sameObjects(_snapshot.nodes, current.nodes) ||
         !_sameObjects(_snapshot.parents, current.parents) ||
@@ -130,7 +130,8 @@ final class _ContextSnapshot {
   final web.Document document;
 }
 
-_ContextSnapshot _readContext(WebDocsCaptureSurface surface) {
+_ContextSnapshot _readContext(WebDocsCaptureSample sample) {
+  final surface = sample.surface;
   final route = surface.input.read(surface.captureElement);
   final document = web.document;
   final documentElement = document.documentElement;
@@ -196,6 +197,7 @@ _ContextSnapshot _readContext(WebDocsCaptureSurface surface) {
   }
 
   final facts = <String, Object?>{
+    'roleOutput': WebDocsTextRoleOutput.read(sample: sample).raw,
     'roleChains': {
       'geometry': geometryChain,
       'paint': paintChain,
