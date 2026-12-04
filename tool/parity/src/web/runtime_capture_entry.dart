@@ -5,11 +5,13 @@ import 'dart:convert';
 
 import 'package:coui_web/coui_web.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
+import 'package:docs_core/internal/preview/web_playground_view.dart';
 import 'package:docs_core/internal/preview/web_scene.dart';
 import 'package:docs_core/previews/web_registry.dart';
 import 'package:docs_core/site_head.dart' show docsContentTheme;
 import 'package:jaspr/client.dart' as client show runApp;
 
+import 'client_docs_measurement_frame.dart';
 import 'client_docs_playground_source.dart';
 import 'client_stage_callback_source.dart';
 import 'client_visual_value_source.dart';
@@ -23,6 +25,16 @@ void main() {
 
 /// The exact client harness, also mountable by browser contract tests.
 Component runtimeCaptureApp(Map<String, Object?> config) {
+  final measurementFrame = ClientDocsMeasurementFrame.fromConfig(config);
+  if (measurementFrame != null) {
+    return Component.fragment([
+      Style(styles: docsContentTheme().styles),
+      CoUIWeb(
+        theme: .coui,
+        child: buildWebPlaygroundRoot(measurementFrame),
+      ),
+    ]);
+  }
   final observer =
       ClientDocsPlaygroundSource.fromConfig(config) ??
       ClientStageCallbackSource.fromConfig(config) ??
