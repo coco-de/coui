@@ -5,6 +5,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 
+/// Optional keys for navigation and the currently selected page.
+typedef PaginationControlKeys = ({
+  Key first,
+  Key previous,
+  Key current,
+  Key next,
+  Key last,
+});
+
 /// A unified cross-platform pagination control.
 ///
 /// `Pagination` renders a row of square page-number buttons flanked
@@ -51,6 +60,8 @@ class Pagination extends StatefulWidget implements CorePaginationContract {
     this.hidePreviousOnFirstPage = false,
     this.hideNextOnLastPage = false,
     this.showLabel = false,
+    this.windowed = false,
+    this.controlKeys,
     this.variant = CorePaginationVariant.defaultVariant,
     this.role = .defaultRole,
     this.paginationStyle,
@@ -93,6 +104,12 @@ class Pagination extends StatefulWidget implements CorePaginationContract {
   /// chevron.
   final bool showLabel;
 
+  /// Use a consecutive window with persistent first and last buttons.
+  final bool windowed;
+
+  /// Keys on the actual interactive targets in the windowed layout.
+  final PaginationControlKeys? controlKeys;
+
   /// The visual variant of the pagination control.
   final CorePaginationVariant variant;
 
@@ -121,6 +138,8 @@ class Pagination extends StatefulWidget implements CorePaginationContract {
     bool? hidePreviousOnFirstPage,
     bool? hideNextOnLastPage,
     bool? showLabel,
+    bool? windowed,
+    PaginationControlKeys? controlKeys,
     CorePaginationVariant? variant,
     CoreSurfaceRole? role,
     CorePaginationStyle? paginationStyle,
@@ -128,6 +147,8 @@ class Pagination extends StatefulWidget implements CorePaginationContract {
     return Pagination(
       key: key ?? this.key,
       page: page ?? this.page,
+      windowed: windowed ?? this.windowed,
+      controlKeys: controlKeys ?? this.controlKeys,
       totalPages: totalPages ?? this.totalPages,
       onPageChanged: onPageChanged ?? this.onPageChanged,
       enabled: enabled ?? this.enabled,
@@ -345,6 +366,86 @@ class _PaginationState extends State<Pagination> {
     // sb-text-style-repackage — base button typography (labelLarge role
     // + medium weight + `buttonTextStyle` slot) now resolved paint-ready.
     final baseTextStyle = resolved.buttonTextStyle;
+
+    if (widget.windowed && widget.totalPages > 0) {
+      final page = widget.page.clamp(1, widget.totalPages);
+      final keys = widget.controlKeys;
+      Widget control(
+        int target,
+        String name,
+        IconName icon,
+        String label,
+        Key? key,
+      ) => KeyedSubtree(
+        key: key,
+        child: _buildButton(
+          onTap: target == page
+              ? null
+              : () => widget.onPageChanged?.call(target),
+          hoverKey: name,
+          resolved: resolved,
+          baseTextStyle: baseTextStyle,
+          active: false,
+          semanticLabel: label,
+          child: Icon(icon, iconStyle: resolved.iconStyle),
+        ),
+      );
+      return Semantics(
+        container: true,
+        label: localizations.paginationLabel,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            mainAxisSize: .min,
+            spacing: resolved.itemSpacing,
+            children: [
+              control(
+                1,
+                'first',
+                LucideIcons.chevronsLeft,
+                localizations.paginationJumpToPage(1),
+                keys?.first,
+              ),
+              control(
+                math.max(1, page - 1),
+                'previous',
+                LucideIcons.chevronLeft,
+                localizations.buttonPrevious,
+                keys?.previous,
+              ),
+              for (final n in CorePaginationLayout.windowedPages(
+                page: page,
+                totalPages: widget.totalPages,
+                maxPages: widget.maxPages,
+              ))
+                KeyedSubtree(
+                  key: n == page ? keys?.current : null,
+                  child: _buildEntry(
+                    CorePaginationPageEntry(page: n, active: n == page),
+                    resolved,
+                    baseTextStyle,
+                    localizations,
+                  ),
+                ),
+              control(
+                math.min(widget.totalPages, page + 1),
+                'next',
+                LucideIcons.chevronRight,
+                localizations.buttonNext,
+                keys?.next,
+              ),
+              control(
+                widget.totalPages,
+                'last',
+                LucideIcons.chevronsRight,
+                localizations.paginationJumpToPage(widget.totalPages),
+                keys?.last,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     List<CorePaginationEntry> entriesAt(CorePaginationCompaction compaction) =>
         CorePaginationLayout.entries(

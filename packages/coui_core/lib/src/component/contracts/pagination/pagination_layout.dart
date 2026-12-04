@@ -130,6 +130,21 @@ final class CorePaginationEllipsisEntry extends CorePaginationEntry {
 
 /// The row a `Pagination` draws at each compaction step.
 abstract final class CorePaginationLayout {
+  /// Consecutive page numbers centered on [page], within the available range.
+  static Iterable<int> windowedPages({
+    required int page,
+    required int totalPages,
+    required int maxPages,
+  }) sync* {
+    if (totalPages < 1) return;
+    final count = maxPages.clamp(1, totalPages);
+    final current = page.clamp(1, totalPages);
+    final first = (current - count ~/ 2).clamp(1, totalPages - count + 1);
+    for (var n = first; n < first + count; n++) {
+      yield n;
+    }
+  }
+
   /// The buttons of a row at [compaction], in reading order.
   static List<CorePaginationEntry> entries({
     required int page,

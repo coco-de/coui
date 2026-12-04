@@ -609,6 +609,24 @@ class PtCoUILocalizations extends CoUILocalizations {
   String sortableHandleLabel(int position, int count) =>
       'Ordenar o item $position de $count';
 
+  @override
+  String get tableAscending => 'Crescente';
+
+  @override
+  String get tableDescending => 'Decrescente';
+
+  @override
+  String get tableUnsorted => 'Sem ordenação';
+
+  @override
+  String get tableRetry => 'Tentar novamente';
+
+  @override
+  String get tableRefresh => 'Atualizar';
+
+  @override
+  String get tableEmpty => 'Sem dados';
+
   // Screen-reader hint. Keep the key names Space, Enter and Esc untranslated.
   @override
   String get sortableHandleHint =>

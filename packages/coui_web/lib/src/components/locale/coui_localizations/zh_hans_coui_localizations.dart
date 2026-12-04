@@ -594,6 +594,24 @@ class ZhHansCouiLocalizations extends CouiLocalizations {
   String sortableHandleLabel(int position, int count) =>
       '排序第 $position/$count 项';
 
+  @override
+  String get tableAscending => '升序';
+
+  @override
+  String get tableDescending => '降序';
+
+  @override
+  String get tableUnsorted => '未排序';
+
+  @override
+  String get tableRetry => '重试';
+
+  @override
+  String get tableRefresh => '刷新';
+
+  @override
+  String get tableEmpty => '暂无数据';
+
   // Screen-reader hint. Keep the key names Space, Enter and Esc untranslated.
   @override
   String get sortableHandleHint => '按 Space 或 Enter 拾取和放下。使用方向键移动，按 Esc 取消。';

@@ -805,6 +805,13 @@ abstract class CouiLocalizations {
   /// How to reorder a `Sortable` item from the keyboard.
   String get sortableHandleHint;
 
+  String get tableAscending => 'Ascending';
+  String get tableDescending => 'Descending';
+  String get tableUnsorted => 'Not sorted';
+  String get tableRetry => 'Retry';
+  String get tableRefresh => 'Refresh';
+  String get tableEmpty => 'No data';
+
   /// Announcement when a `Sortable` item is picked up from the keyboard.
   String sortableAnnouncePickedUp(int position, int count);
 

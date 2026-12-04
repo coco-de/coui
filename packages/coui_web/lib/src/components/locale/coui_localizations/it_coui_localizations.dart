@@ -610,6 +610,24 @@ class ItCouiLocalizations extends CouiLocalizations {
   String sortableHandleLabel(int position, int count) =>
       'Sposta elemento $position di $count';
 
+  @override
+  String get tableAscending => 'Crescente';
+
+  @override
+  String get tableDescending => 'Decrescente';
+
+  @override
+  String get tableUnsorted => 'Nessun ordinamento';
+
+  @override
+  String get tableRetry => 'Riprova';
+
+  @override
+  String get tableRefresh => 'Aggiorna';
+
+  @override
+  String get tableEmpty => 'Nessun dato';
+
   // Screen-reader hint. Keep the key names Space, Enter and Esc untranslated.
   @override
   String get sortableHandleHint =>

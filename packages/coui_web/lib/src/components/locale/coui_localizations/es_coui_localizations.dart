@@ -609,6 +609,24 @@ class EsCouiLocalizations extends CouiLocalizations {
   String sortableHandleLabel(int position, int count) =>
       'Cambiar posición: elemento $position de $count';
 
+  @override
+  String get tableAscending => 'Ascendente';
+
+  @override
+  String get tableDescending => 'Descendente';
+
+  @override
+  String get tableUnsorted => 'Sin ordenar';
+
+  @override
+  String get tableRetry => 'Reintentar';
+
+  @override
+  String get tableRefresh => 'Actualizar';
+
+  @override
+  String get tableEmpty => 'Sin datos';
+
   // Screen-reader hint. Keep the key names Space, Enter and Esc untranslated.
   @override
   String get sortableHandleHint =>

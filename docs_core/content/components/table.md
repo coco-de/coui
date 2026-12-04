@@ -28,6 +28,32 @@ source: layout/table
 
 `Table`은 행(`CoreTableRowData<W>`)과 셀(`CoreTableCellData<W>`)의 목록을 받아 표를 그립니다. `W`는 Flutter의 `Widget`, Web의 `Component`입니다. 셀 단위의 hover · 선택, 행 · 열 병합(`rowSpan` · `columnSpan`), flex · 고정 · 내용 크기의 열과 행, 고정 행 · 열(`frozenCells`)과 스크롤 위치를 받습니다. 열이나 행의 크기를 끌어서 바꿔야 하면 `ResizableTable`과 `ResizableTableController`를 씁니다. 두 플랫폼이 같은 데이터 타입과 같은 이름의 속성을 쓰지만, 그리는 방식과 일부 동작은 다릅니다([플랫폼 차이](#플랫폼-차이)).
 
+## Flutter에서 목록 데이터 표시하기
+
+`Table.data<T, S>`에 현재 페이지의 항목과 `TableColumnDef<T, S>` 목록을 전달합니다.
+높이가 제한된 영역에서는 보이는 행과 그 주변만 만들고, 세로로 스크롤할 때 열 제목을 고정합니다.
+
+```dart
+Table.data<String, String>(
+  items: const ['Atlas', 'Index'],
+  columns: [
+    TableColumnDef(
+      id: 'title',
+      headerText: '제목',
+      width: 200,
+      resizable: true,
+      cellBuilder: (_, title) => Text(title),
+    ),
+  ],
+  enableColumnResize: true,
+)
+```
+
+`sortState`와 `onSortChanged`로 정렬 방향을 받아 목록을 다시 조회할 수 있습니다.
+페이지 번호는 1부터 시작하며, `onSelectAll`은 현재 페이지를 기준으로 동작합니다.
+열의 표시와 순서를 바꾸는 화면에서는 `toolbarBuilder`에서 가시성 컨트롤러를 받고,
+`enableColumnReorder`로 헤더 드래그를 켭니다. 푸터에는 `Pagination`을 배치할 수 있습니다.
+
 ## 구조
 
 표는 행으로, 행은 셀로 이루어집니다. 마지막 행에서 시작하는 셀을 빼면 셀마다 아래에 구분선이 있고, 세로선은 없습니다. 바깥 테두리와 표 전체의 배경은 기본으로 없습니다.
