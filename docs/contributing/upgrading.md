@@ -16,6 +16,9 @@
 | Figma 이름/축/구조 변경 | 기존 인스턴스·override·id/key를 보존하는가? |
 | 외부 SDK/의존성 상향 | 모든 workspace 패키지, 생성기, CI의 도구 버전이 호환되는가? |
 
+어떤 이름이 공개 API인지는 [공개 API 스냅샷](public-api.md)에 적혀 있습니다.
+이름을 더하거나 빼는 변경은 그 스냅샷의 diff로 나타납니다.
+
 <a id="deprecation"></a>
 
 ### 공개 API의 deprecation

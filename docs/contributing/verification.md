@@ -14,7 +14,7 @@
 | Flutter | 해당 디렉터리 analyze/format, widget 테스트, 실행 앱에서 상태·override·배율 확인 |
 | Web | 해당 디렉터리 analyze/format, resolver/컴포넌트 테스트, 실제 DOM·키보드·computed style 확인 |
 | Figma exporter/builder | export 결과, typecheck/selftest, 관련 구조 가드, 실제 Import/Generate·리사이즈·identity 확인 |
-| 공개 API/기본 동작 | 위 검사 + 소비자 사용처 조사 + [호환성 및 마이그레이션](upgrading.md) |
+| 공개 API/기본 동작 | 위 검사 + 소비자 사용처 조사 + [호환성 및 마이그레이션](upgrading.md). 내보내는 이름이 바뀌면 [공개 API 스냅샷](public-api.md)도 갱신 |
 
 문서만 고쳤다고 매번 앱 전체 테스트를 새로 작성할 필요는 없습니다. 반대로
 기능 변경을 문서 검사만으로 끝내면 안 됩니다. PR에 적용되는 CI는 별도로
