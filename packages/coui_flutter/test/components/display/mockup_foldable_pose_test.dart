@@ -491,6 +491,51 @@ void main() {
   });
 
   group('MockupFoldable — the pixels', () {
+    testWidgets('only the left projected stripes soften while folding', (
+      tester,
+    ) async {
+      useOneToOneView(tester, table.size);
+      final boundary = GlobalKey();
+      final stripes = Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < 80; i++)
+            Expanded(
+              child: ColoredBox(
+                color: i.isEven
+                    ? const Color(0xffffffff)
+                    : const Color(0xff222222),
+              ),
+            ),
+        ],
+      );
+      await pumpAt(tester, 180, child: stripes, boundary: boundary);
+      await pumpAt(tester, 144, child: stripes, boundary: boundary);
+      final moving = await capture(tester, boundary);
+      await tester.pump(CoreMockupFold.blurQuiet);
+      await tester.pump(
+        CoreMockupFold.blurFade + const Duration(milliseconds: 1),
+      );
+      final resting = await capture(tester, boundary);
+
+      double contrast(Pixels image, double from, double to) {
+        final y = table.height / 2;
+        double sample(int x) => image.onStage(Offset(x.toDouble(), y)).r;
+        var sum = 0.0;
+        for (var x = (table.width * from).ceil(); x < table.width * to; x++) {
+          sum += (sample(x + 1) - sample(x)).abs();
+        }
+        return sum;
+      }
+
+      final left = contrast(resting, .2, .4);
+      final right = contrast(resting, .6, .8);
+      expect(left, greaterThan(2));
+      expect(right, greaterThan(2));
+      expect(contrast(moving, .2, .4), lessThan(left * .8));
+      expect(contrast(moving, .6, .8), closeTo(right, .1));
+    });
+
     for (final model in [
       MockupProfiles.galaxyZFold7,
       MockupProfiles.iphoneDuo,

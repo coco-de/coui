@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -5,6 +6,15 @@ import 'package:coui_flutter/coui_flutter.dart';
 import 'package:coui_flutter/src/components/display/mockup/profile_face.dart';
 import 'package:flutter/rendering.dart'
     show PaintingContextCallback, RenderProxyBox;
+
+/// Notifies a host that a rasterized screen is needed for the fold effect.
+class MockupFoldMotionNotification extends Notification {
+  /// True from the first hinge change until the debounced fade finishes.
+  const MockupFoldMotionNotification({required this.active});
+
+  /// Whether the glass is moving or its blur is settling.
+  final bool active;
+}
 
 /// Unified cross-platform folding-device mockup.
 ///
@@ -164,7 +174,7 @@ class MockupFoldable extends StatefulWidget
 }
 
 class _MockupFoldableState extends State<MockupFoldable>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   /// Carries the content from one screen to the other with its state.
   final GlobalKey _contentKey = GlobalKey(debugLabel: 'MockupFoldable content');
 
@@ -173,6 +183,38 @@ class _MockupFoldableState extends State<MockupFoldable>
 
   /// Runs one move, 0 to 1, between [_from] and [_to].
   late final AnimationController _controller;
+  Timer? _blurQuietTimer;
+  late final _blurClock =
+      AnimationController(
+        vsync: this,
+        duration: CoreMockupFold.blurFade,
+        value: 1,
+      )..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _reportMotion(false);
+      });
+  late double _lastShownAngle;
+  bool _motionActive = false;
+
+  void _reportMotion(bool active) {
+    if (_motionActive == active) return;
+    _motionActive = active;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _motionActive == active) {
+        MockupFoldMotionNotification(active: active).dispatch(context);
+      }
+    });
+  }
+
+  void _trackAngle(double angle) {
+    if (_lastShownAngle == angle) return;
+    _lastShownAngle = angle;
+    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
+    _reportMotion(true);
+    _blurClock.stop();
+    if (_blurClock.value != 0) _blurClock.value = 0;
+    _blurQuietTimer?.cancel();
+    _blurQuietTimer = Timer(CoreMockupFold.blurQuiet, _blurClock.forward);
+  }
 
   late double _from;
   late double _to;
@@ -217,6 +259,7 @@ class _MockupFoldableState extends State<MockupFoldable>
   void initState() {
     super.initState();
     final angle = CoreMockupFold.clampAngle(widget.foldAngle);
+    _lastShownAngle = angle;
     _from = angle;
     _to = angle;
     _activeScreen = _screenAt(angle);
@@ -234,6 +277,7 @@ class _MockupFoldableState extends State<MockupFoldable>
   /// yet reached.
   void _sync() {
     final angle = _angle;
+    _trackAngle(angle);
     final screen = _screenAt(angle);
     final viewport = widget.profile?.resolve(foldAngle: angle);
     final state = CoreMockupFold.foldState(angle);
@@ -317,6 +361,11 @@ class _MockupFoldableState extends State<MockupFoldable>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if ((MediaQuery.maybeOf(context)?.disableAnimations ?? false) &&
+        _motionActive) {
+      _blurQuietTimer?.cancel();
+      _blurClock.value = 1;
+    }
     if (_controller.isAnimating && _resolve().duration == Duration.zero) {
       _moveTo(_to);
     }
@@ -325,6 +374,8 @@ class _MockupFoldableState extends State<MockupFoldable>
 
   @override
   void dispose() {
+    _blurQuietTimer?.cancel();
+    _blurClock.dispose();
     _controller.dispose();
     _snapshot.dispose();
     super.dispose();
@@ -356,6 +407,7 @@ class _MockupFoldableState extends State<MockupFoldable>
             mockupDeviceStyle: resolved.innerDeviceStyle,
             child: _Screen(
               screen: CoreMockupFoldScreen.inner,
+              motionOverlay: onCover ? null : _FoldBlur(_blurClock),
               foldState: _foldState,
               widgetWidth: _width,
               showCamera: widget.showCamera,
@@ -388,6 +440,7 @@ class _MockupFoldableState extends State<MockupFoldable>
             mockupDeviceStyle: resolved.coverDeviceStyle,
             child: _Screen(
               screen: CoreMockupFoldScreen.cover,
+              motionOverlay: onCover ? _FoldBlur(_blurClock) : null,
               widgetWidth: _width,
               showCamera: widget.showCamera,
               showStatus: widget.showStatus,
@@ -484,6 +537,7 @@ class _MockupFoldableState extends State<MockupFoldable>
     );
     return MockupProfileFace(
       viewport: viewport,
+      motionOverlay: active ? _FoldBlur(_blurClock) : null,
       active: active,
       standbyColor: active ? null : resolved.screenOffColor,
       foldState: onCover ? null : _foldState,
@@ -759,6 +813,37 @@ MockupCorners _radiiOf(BorderRadius radii) => (
 Color _faded(Color color, double share) =>
     color.withValues(alpha: color.a * share);
 
+/// Draw on the unprojected glass so the hinge bends content and guides
+/// together. Clipping before the backdrop filter keeps the other half sharp.
+class _FoldBlur extends StatelessWidget {
+  const _FoldBlur(this.clock);
+  final Animation<double> clock;
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: clock,
+    builder: (context, _) {
+      if (clock.value >= 1) return const SizedBox.shrink();
+      final sigma =
+          CoreMockupFold.blurSigma *
+          (1 - Curves.easeOut.transform(clock.value));
+      return IgnorePointer(
+        child: FractionallySizedBox(
+          key: const ValueKey('mockup.fold.blur.left'),
+          alignment: Alignment.centerLeft,
+          widthFactor: .5,
+          child: ClipRect(
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: sigma, sigmaY: sigma),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
 /// What this device puts on a face's screen, inside the face's `MockupDevice`:
 /// the content — clear of the status island, and told what the device's fold
 /// is — and the island over it.
@@ -788,10 +873,12 @@ class _Screen extends StatelessWidget {
     required this.showCamera,
     required this.showStatus,
     required this.child,
+    this.motionOverlay,
     this.foldState,
     this.mockupFoldableStyle,
   });
 
+  final Widget? motionOverlay;
   final CoreMockupFoldScreen screen;
   final CoreFoldState? foldState;
   final double widgetWidth;
@@ -915,6 +1002,7 @@ class _Screen extends StatelessWidget {
         children: [
           Position.fill(child: SafeArea(child: child)),
           if (island != null) Position.fill(child: _island(island)),
+          if (motionOverlay case final overlay?) Position.fill(child: overlay),
         ],
       ),
     );

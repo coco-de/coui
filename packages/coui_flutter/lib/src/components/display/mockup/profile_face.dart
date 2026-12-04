@@ -34,6 +34,7 @@ class MockupProfileFace extends StatelessWidget {
     required this.showSafeArea,
     required this.measurements,
     required this.child,
+    this.motionOverlay,
     super.key,
     this.height,
     this.active = true,
@@ -91,6 +92,9 @@ class MockupProfileFace extends StatelessWidget {
 
   /// Numeric guides to draw on the active display.
   final Set<MockupMeasurement> measurements;
+
+  /// Optional fold-motion paint above all guides on the active glass.
+  final Widget? motionOverlay;
 
   /// Inner-screen fold posture reported to the child.
   final CoreFoldState? foldState;
@@ -371,6 +375,8 @@ class MockupProfileFace extends StatelessWidget {
                   ),
                 ),
               ),
+            if (motionOverlay case final overlay?)
+              Position.fill(child: overlay),
           ],
         ),
       ),

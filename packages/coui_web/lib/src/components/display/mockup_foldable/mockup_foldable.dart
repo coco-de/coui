@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/base/fold_scope.dart';
 import 'package:coui_web/src/base/ui_events.dart';
@@ -207,6 +209,7 @@ typedef _FaceInputs = ({
   MockupContentFit contentFit,
   bool showSafeArea,
   Set<MockupMeasurement> measurements,
+  bool showFoldBlur,
   bool showCutouts,
   bool showHinge,
   bool showSystemBars,
@@ -229,6 +232,27 @@ typedef _FaceInputs = ({
 /// screen carries it, the open body drawn again for a half, and the cover.
 typedef _Faces = ({Component live, Component copy, Component cover});
 
+Component _foldBlur() => const div(
+  [],
+  attributes: {
+    'aria-hidden': 'true',
+    'data-mockup-layer': 'fold-blur-left',
+  },
+  styles: Styles(
+    raw: {
+      'position': 'absolute',
+      'left': '0',
+      'top': '0',
+      'width': '50%',
+      'height': '100%',
+      'pointer-events': 'none',
+      'backdrop-filter': 'var(--coui-fold-filter,none)',
+      '-webkit-backdrop-filter': 'var(--coui-fold-filter,none)',
+      'transition': 'backdrop-filter var(--coui-fold-fade,0ms) ease-out',
+    },
+  ),
+);
+
 class _MockupFoldableState extends State<MockupFoldable> {
   /// Keeps the content one subtree as it moves between the inner screen and
   /// the cover, so what it holds is not built anew when the screen changes.
@@ -237,6 +261,30 @@ class _MockupFoldableState extends State<MockupFoldable> {
   static int _nextRailId = 0;
   final int _railId = _nextRailId++;
   late final MockupFoldMotion _motion;
+  Timer? _quiet;
+  Timer? _fade;
+  bool _showFoldBlur = false;
+  late double _lastShownAngle;
+  bool _blurring = false;
+
+  void _trackAngle() {
+    final angle = _motion.angle;
+    if (angle == _lastShownAngle) return;
+    _lastShownAngle = angle;
+    _quiet?.cancel();
+    _fade?.cancel();
+    _showFoldBlur = _blurring = kMockupFoldHasFrames && !prefersReducedMotion;
+    if (_blurring) {
+      _quiet = Timer(CoreMockupFold.blurQuiet, () {
+        if (!mounted) return;
+        setState(() => _blurring = false);
+        _fade = Timer(CoreMockupFold.blurFade, () {
+          if (mounted) setState(() => _showFoldBlur = false);
+        });
+      });
+    }
+  }
+
   _FaceInputs? _faceInputs;
   _Faces? _faces;
 
@@ -249,6 +297,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
       requestFrame: requestMockupFoldFrame,
       onFrame: _handleFrame,
     );
+    _lastShownAngle = _motion.angle;
   }
 
   @override
@@ -271,10 +320,13 @@ class _MockupFoldableState extends State<MockupFoldable> {
           : Duration.zero,
       curve: runtime.curve,
     );
+    _trackAngle();
   }
 
   @override
   void dispose() {
+    _quiet?.cancel();
+    _fade?.cancel();
     _motion.dispose();
     super.dispose();
   }
@@ -290,6 +342,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
         curve: CoreEasing.linear,
       );
     }
+    _trackAngle();
     setState(() {});
   }
 
@@ -382,6 +435,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
           contentFit: inputs.contentFit,
           showSafeArea: inputs.showSafeArea,
           measurements: inputs.measurements,
+          motionOverlay: active && inputs.showFoldBlur ? _foldBlur() : null,
           showCutouts: inputs.showCutouts,
           showStatusBar: inputs.showStatus,
           showHinge: inputs.showHinge,
@@ -484,6 +538,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
                   // A picture of an operating system, not content.
                   attributes: _kPicture,
                 ),
+              if (content != null && inputs.showFoldBlur) _foldBlur(),
             ],
             classes: screen.root.className,
             styles: screen.root.inlineStyles,
@@ -526,6 +581,7 @@ class _MockupFoldableState extends State<MockupFoldable> {
         contentFit: component.contentFit,
         showSafeArea: component.showSafeArea,
         measurements: component.measurements,
+        showFoldBlur: _showFoldBlur,
         showCutouts: component.showCutouts,
         showHinge: component.showHinge,
         showSystemBars: component.showSystemBars,
@@ -820,9 +876,20 @@ class _MockupFoldableState extends State<MockupFoldable> {
           : parts,
       id: component.id,
       classes: component.rootClasses(resolved.root.className),
-      styles: component.css != null
-          ? Styles.combine([?resolved.root.inlineStyles, component.css!])
-          : resolved.root.inlineStyles,
+      styles: Styles.combine([
+        ?resolved.root.inlineStyles,
+        Styles(
+          raw: {
+            '--coui-fold-filter': _blurring
+                ? 'blur(${CoreMockupFold.blurSigma}px)'
+                : 'none',
+            '--coui-fold-fade': _blurring || prefersReducedMotion
+                ? '0ms'
+                : '${CoreMockupFold.blurFade.inMilliseconds}ms',
+          },
+        ),
+        ?component.css,
+      ]),
       attributes: component.componentAttributes,
       events: component.events,
     );
