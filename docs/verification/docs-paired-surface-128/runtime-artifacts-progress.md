@@ -40,6 +40,13 @@ frozen relative paths across caller-list/CWD changes. They do not execute the
 resulting JS or capture the production application. FIRST remains a failed
 invocation: four infos and one warning stopped analysis before tests.
 
+Resource-setting correction: FIRST and MANUAL2 configured admission at
+4,362,076,160 bytes (4.0625 GiB), despite earlier local updates saying 8 GiB.
+Their runtime floor was 4 GiB; exact initial free bytes were not recorded.
+Original configs and results remain unchanged. This corrects the resource claim,
+not the recorded functional results. The later actual domain, production capture
+and independent reader configured 8 GiB admission explicitly.
+
 Quality ran on main `2b45f48cffd9c3f2b6253b7148dabd30ffd25aed` plus recorded working
 files. The same six source bytes were later checkpointed in clean producer commit
 `cfc914014d416066e98fc0b0ce0941969eb5874c`, tree
