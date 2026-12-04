@@ -174,8 +174,12 @@ jobs:
           tool/parity/test/model/docs_surface_observation_test.dart
           tool/parity/test/model/docs_surface_pair_test.dart
           tool/parity/test/model/docs_surface_capture_request_test.dart
+          tool/parity/test/model/docs_surface_context_audit_test.dart
           tool/parity/test/web/docs_surface_capture_artifacts_test.dart
+          tool/parity/test/web/docs_context_read_test.dart
+          tool/parity/test/web/docs_context_transport_test.dart
           tool/parity/test/cli/docs_surface_output_test.dart
+          tool/parity/test/cli/ego_context_retention_test.dart
           tool/parity/test/source/docs_capture_surface_recipe_test.dart
           tool/parity/test/web/docs_props_channel_values_test.dart
           tool/parity/test/web/public_wrapper_real_entry_test.dart

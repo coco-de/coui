@@ -193,6 +193,7 @@ void main() {
       ? NativeDocsSurfaceSidecars.fromEnvironment(
           manifestFile: manifestFile,
           sourceRoot: findRepoRoot(),
+          canonicalOutput: Directory(_outDirPath()),
         )
       : null;
 

@@ -1,0 +1,469 @@
+{
+  "issue": 128,
+  "recordedUTC": "2026-12-04T05:36:10.877316+00:00",
+  "checkpoint": "qualified local source, actual Ego controls, Native280 complete and failed-Web280 ledger integrity; no full Web capture or parity pass",
+  "scope": "Additive actual Button read/context diagnostics; full original requested roster/all17 retained; no authentication or numeric verdict.",
+  "sourceBaseHead": "e3ea971158c3cbc748dce8fc2d9687a4bdc99061",
+  "sourceBaseTree": "5b90e434c2c12d7e5ff44f729603953832a47a3f",
+  "workingSourceChangesRecordedSeparately": true,
+  "sourceFreeze": {
+    "artifactName": "source-FROZEN-MANUAL3-SDK.json",
+    "byteSHA256": "ed566543476e65cd24b7a866b01ef9e11229f3288fe8cabd8616c75fee1ae023",
+    "bytes": 5592
+  },
+  "protocolAndLedger": {
+    "legacyConfig6Reply6Receipt8Unchanged": true,
+    "ordinaryCLIDefaultsUnchanged": true,
+    "v1ObservationAndPairGateUnchanged": true,
+    "canonicalCriteriaUnchanged": true,
+    "allOriginalRequestedRowsDescriptorsOrderAnd17FieldReferencesRetained": true,
+    "sourceReadStatus": [
+      "sampled",
+      "unsupported",
+      "notCompleted",
+      "unattempted"
+    ],
+    "sampledMeansActualV1ReadEventNotContextSuccess": true,
+    "contextAvailability": [
+      "available",
+      "unavailable"
+    ],
+    "actualScalarReadRetainedOnContextFailure": true,
+    "artifactWriteOutcomesSeparate": true,
+    "canonicalExitBeforeFinalContextOnlyWrites": true,
+    "dataDigestsAreNotAuthentication": true
+  },
+  "localQuality": {
+    "WebShared": {
+      "VM": {
+        "passed": 107,
+        "failed": 0,
+        "skipped": 0,
+        "files": 8,
+        "includesExistingProtocol64AndRecipeBorder15": true,
+        "dataIntegrityIsNotActualAuthentication": true
+      },
+      "NodeSyntaxChecks": {
+        "count": 2,
+        "exitCodes": [
+          0,
+          0
+        ]
+      },
+      "compilation": {
+        "runtimeO1": {
+          "artifactName": "runtime_capture_entry.js",
+          "byteSHA256": "500c6c6c7ed4094acfdd3f019d01616d4f522c5da202b5bcd947d62be6ad5b72",
+          "bytes": 13116849
+        },
+        "EgoFixtureO2": {
+          "artifactName": "docs-button-context.js",
+          "byteSHA256": "c52dcdb8ef20684abc1ddef5016832ca6b56570369b02160fea396a16a9fb0ed",
+          "bytes": 4653153
+        }
+      },
+      "analysis": {
+        "freshMANUAL3Files": 3,
+        "reusedUnchangedMANUAL2DirectFiles": 18,
+        "issues": 0,
+        "wholeDependencyClosureExactClaim": false,
+        "MANUAL2OverallPass": false
+      },
+      "composedReceipt": {
+        "artifactName": "handoff.ACTUAL-composed-analysis-VM107-Node2-compiles2-PASS.json",
+        "byteSHA256": "c942dd92581969ed912e7a15089375f599b8febd6d67e16bc2e1094d5f3fa782",
+        "bytes": 8882
+      },
+      "sourceAndMetadataBookends": {
+        "artifactName": "EOF.runner.json",
+        "byteSHA256": "772f05e7a80a8873c9b33039e3fb4fdda02828a8ad11c5bf1f39234f294d2b48",
+        "bytes": 13732
+      },
+      "browserExecutionByA": false
+    },
+    "Native": {
+      "MANUAL2ContextRuntime": {
+        "passed": 9,
+        "failed": 0,
+        "runtimeExitCode": 0,
+        "overallInvocationExitCode": 1,
+        "staticInfosAtThatEpoch": 4,
+        "receipt": {
+          "artifactName": "handoff.ACTUAL-MANUAL2-context9PASS-static4pending-FIRST15separate.json",
+          "byteSHA256": "a2aac2e46d14156a953466e6d39cf253027aa670556126ff175526268985ae53",
+          "bytes": 19422
+        }
+      },
+      "FIRSTSidecarRuntime": {
+        "individuallyPassed": 15,
+        "overallInvocationExitCode": 1,
+        "originalTestSHA256": "fa58a6c4d85f705d42c95e79059f50ccd82b36542ca3822a31586d84a577e951",
+        "receipt": {
+          "artifactName": "handoff.ACTUAL-FIRST-23PASS-one-fixture-error-static7.json",
+          "byteSHA256": "0149a5bb216a0250fa52b3b20dfc58ef30e65df4bec97d99e71cc09711afa8c9",
+          "bytes": 20068
+        }
+      },
+      "MANUAL3FinalAnalysis": {
+        "files": 6,
+        "issues": 0,
+        "exitCode": 0,
+        "runtimeTests": 0
+      },
+      "freshFinalSource24TestRerun": false,
+      "ambientDPRNegativeFirstGuard": "existing-source DOCS_CAPTURE_SAMPLE_CHANGED",
+      "ambientDPRFreshRebindAndPhysicalDPRSeparationPassed": true,
+      "composedReceipt": {
+        "artifactName": "handoff.COMPOSED-Native-context-quality-analysis6-context9-FIRST15.json",
+        "byteSHA256": "e367fde94f158e6a0d2ebf73e320141f109a9ca1a02658c5c74cccce2f7c5fac",
+        "bytes": 21585
+      },
+      "sourceEpochs": {
+        "MANUAL2ToFinal": [
+          {
+            "repositoryPath": "packages/coui_flutter/test/parity/docs_capture_context.dart",
+            "runtimeSourceSHA256": "c5deae6d04cf38cae7ac34efff68b181537bfaac929134244b12d8b74c5ac861",
+            "finalAnalyzedSourceSHA256": "81e9e36dd776f51e852141fcc9757db1a08acb86482e8265f6341925cc48f1af"
+          },
+          {
+            "repositoryPath": "packages/coui_flutter/test/parity/docs_capture_context_test.dart",
+            "runtimeSourceSHA256": "3d06b3ba98c83e6ce521c355ca5085808fc577b11308fc938f838de0897520d4",
+            "finalAnalyzedSourceSHA256": "de74c24b58a6183c5d99e84eeb45ef1627b86cdccfa1c0102d518629c17b2c4b"
+          }
+        ],
+        "FIRSTSidecarTestRuntimeSHA256": "fa58a6c4d85f705d42c95e79059f50ccd82b36542ca3822a31586d84a577e951",
+        "finalAnalyzedSidecarTestSHA256": "08417ac76b20afa94168298fd20cf82092ab326aaec2f713906211d25c5b2e64",
+        "cosmeticOnlyMANUAL2ToFinalPatch": {
+          "artifactName": "MANUAL2-to-final-Native-cosmetic-only.patch",
+          "byteSHA256": "ceef0b69ba74e7167950162a50fd0f225e4a36388b7770cc2d57e1a2a94b12e2",
+          "bytes": 2801
+        },
+        "unchangedNativeProducerSources": [
+          {
+            "name": "docs_surface_sidecar.dart",
+            "sha256": "3853a60d25e0de3f3d799c43e1ea1a55e351713a7f1db1595e4c321e3fa88483",
+            "FIRST_MANUAL2_MANUAL3ByteExact": true
+          },
+          {
+            "name": "docs_context_sidecar.dart",
+            "sha256": "93ca4861d083f95377dababc0554afd678b1e81cc010389d1dc4866b51a70ee1",
+            "FIRST_MANUAL2_MANUAL3ByteExact": true
+          },
+          {
+            "name": "flutter_capture_matrix_test.dart",
+            "sha256": "69dba8b784dfee23bcbf2c3b80a252004a95551b4c99a58ed426cc7ad699f306",
+            "FIRST_MANUAL2_MANUAL3ByteExact": true
+          }
+        ]
+      },
+      "sourceAndMetadataBookendsStable": true
+    }
+  },
+  "retainedFailures": {
+    "WebFIRST": {
+      "staticInfos": 13,
+      "typeErrors": 0,
+      "VMOrCompileAttempted": false,
+      "staticWarnings": 2,
+      "staticDiagnostics": 15
+    },
+    "WebMANUAL2": {
+      "staticInfos": 3,
+      "typeErrors": 0,
+      "VMOrCompileAttempted": false
+    },
+    "NativeFIRST": {
+      "staticInfos": 7,
+      "passed": 23,
+      "fixtureErrors": 1,
+      "overallExitCode": 1,
+      "intendedAmbientGuardExecuted": false
+    },
+    "NativeMANUAL2": {
+      "staticInfos": 4,
+      "contextRuntimePassed": 9,
+      "overallExitCode": 1
+    }
+  },
+  "actualEgoControls": {
+    "status": "actual-pass",
+    "freshNormalAssetDocuments": 7,
+    "negativeRejections": 6,
+    "all17FieldsAccountedEachHealthyReady": true,
+    "normalFactoryCallsEachReady": 1,
+    "sameOriginalWitnessEachReady": true,
+    "afterFramesStillCurrent": true,
+    "mutationFirstRejectionOrigins": {
+      "after-frames": null,
+      "ancestor-direction": "context",
+      "ancestor-writing-mode": "scalar-sample",
+      "ancestor-transform": "scalar-sample",
+      "context-only-direction": "context",
+      "cloned-root-dom": "original-owner-route",
+      "viewport-height-only": "original-owner-route"
+    },
+    "contextOnlyDirectionScalarRemainedCurrent": true,
+    "realViewportMutation": {
+      "heightDeltaPx": 37,
+      "widthUnchanged": true,
+      "DPRUnchanged": true,
+      "originalExactlyRestored": true,
+      "input": {
+        "artifactName": "viewport-change-input.ACTUAL.json",
+        "byteSHA256": "de0b9493d76777ecdd85f3656f0551e78746ce72c3e9bd8fde515cc323804b67",
+        "bytes": 323
+      },
+      "restoration": {
+        "artifactName": "viewport-restoration.ACTUAL.json",
+        "byteSHA256": "9951a87d0991e4b2ae5be60e500dccb1f0d3749582ad36d624e9a1b6ba97e99f",
+        "bytes": 231
+      }
+    },
+    "observerGenerationAtStandaloneSeam": "unavailable",
+    "rasterFrameRelation": "unavailable",
+    "sourceBaseHead": "e3ea971158c3cbc748dce8fc2d9687a4bdc99061",
+    "sourceEpoch": "recorded MANUAL3 working changes; not a clean committed build claim",
+    "compiledEgoEntryByteSHA256": "c52dcdb8ef20684abc1ddef5016832ca6b56570369b02160fea396a16a9fb0ed",
+    "normalHeadByteSHA256": "03914c0693d15f75c978734229efcb25c50666eecc4c80402a8d1c6e87cbf7dc",
+    "readyReceipts": [
+      {
+        "artifactName": "after-frames.ready.ACTUAL.json",
+        "byteSHA256": "bd87692e0f82fd0f0ab2482385929afc7e4bdbd01e3b586954295a2e4b611ba9",
+        "bytes": 106797
+      },
+      {
+        "artifactName": "ancestor-direction.ready.ACTUAL.json",
+        "byteSHA256": "fb386a6ff9bd4b27859b5957f056ec590e8d629ec17e622c2dab12174a9b71e7",
+        "bytes": 106797
+      },
+      {
+        "artifactName": "ancestor-transform.ready.ACTUAL.json",
+        "byteSHA256": "ffcdd8a76a76265ac2e6d3d7043b9572a2e456310bc8f94809ec0fb88065f2ad",
+        "bytes": 106785
+      },
+      {
+        "artifactName": "ancestor-writing-mode.ready.ACTUAL.json",
+        "byteSHA256": "c5d4970cf9bd9fa8baa5a76b1f84ce761dcd48f7183a1c474e6553c165fbfe6d",
+        "bytes": 106798
+      },
+      {
+        "artifactName": "cloned-root-dom.ready.ACTUAL.json",
+        "byteSHA256": "c3a0481db433363f811684a9c5fca16b5030773ca533c935fa022b89a7ed9fad",
+        "bytes": 106798
+      },
+      {
+        "artifactName": "context-only-direction.ready.ACTUAL.json",
+        "byteSHA256": "587dc2494f0c2ca864bfa084d371ada79c98102f7a63456a30f3939cfadf90b8",
+        "bytes": 106797
+      },
+      {
+        "artifactName": "viewport-height-only.ready.ACTUAL.json",
+        "byteSHA256": "127b75a6ccf362052b1aaed55f2af325b2e58b62c57bda8b3572bbcbf9ddc64d",
+        "bytes": 106798
+      }
+    ],
+    "EOF": {
+      "artifactName": "EOF.ACTUAL.json",
+      "byteSHA256": "af01e4bd3a8423560e2d95ec4f8582b831ffb0845a41d85644a6957582f838d1",
+      "bytes": 2914
+    },
+    "handoff": {
+      "artifactName": "handoff.ACTUAL-Ego-context-controls-PASS.json",
+      "byteSHA256": "b6a988ae5d390f53ae34e19a8026abb5817362cce1b2f48beb0f81974853b9ae",
+      "bytes": 3294
+    },
+    "automaticRetry": false,
+    "canonicalOrNumericComparisonPerformed": false,
+    "sourceAuthenticated": false,
+    "pairEligible": false
+  },
+  "contextProducerCohort": {
+    "status": "Native-complete; Web-producer-failed; independent-reference-ledgers-validated",
+    "sourceHead": "499ab05980e94f6b195289a09a3ca7771a79f8c1",
+    "sourceTree": "e66529aaafb6e9b36445effb0264d985e082cd1a",
+    "sourceCleanAtProducerSTART": true,
+    "rows": 280,
+    "fieldsPerRow": 17,
+    "allOriginalDescriptorsAndOrderRetained": true,
+    "styles": 5,
+    "themes": 2,
+    "manifest": {
+      "artifactName": "Root-domain-FIRST/manifest-button-all-styles.json",
+      "byteSHA256": "e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+      "bytes": 620938
+    },
+    "newRequestBook": {
+      "artifactName": "Root-domain-FIRST/request-book-button-all-styles.json",
+      "byteSHA256": "c18fe8cea070179ca79e3fdcd204842e4447af7b205695dba2d852f9e3d25759",
+      "bytes": 1101332
+    },
+    "preexecutionInputBinding": {
+      "bothNewInputsInOriginalSTARTPinsAndActualCommands": true,
+      "NativePinCount": 110,
+      "WebPinCount": 112,
+      "guard": "SHA256; no retrospective mode-bookend claim",
+      "laterReadOnlyAudit": {
+        "artifactName": "B-producer-preexecution-record-audit-499ab/audit.LATER-READONLY-retained-preexecution-records.json",
+        "byteSHA256": "3cbb2cb7db95f399d7ba2a8eb46436d183328b6f9609f061e583eedad5b9df38",
+        "bytes": 4119
+      },
+      "laterAuditIsNewOrBackdatedPreflight": false
+    },
+    "Native": {
+      "producerExitCode": 0,
+      "independentExitCode": 0,
+      "canonicalJSON": 280,
+      "canonicalPNGWithCRCChecks": 280,
+      "actualReadEvents": 10,
+      "sourceReadStatusCounts": {
+        "sampled": 10,
+        "unsupported": 270
+      },
+      "contextAvailabilityCounts": {
+        "available": 10,
+        "unavailable": 270
+      },
+      "fieldStatusCounts": {
+        "observed": 128,
+        "unproved": 4632
+      },
+      "scalarReadReferences": 128,
+      "producerAndReaderInputBookendsStable": true,
+      "receipt": {
+        "artifactName": "Native-producer-FIRST-independent-C/handoff.ACTUAL-Native280-originalDTO-CRC-context-integrity.json",
+        "byteSHA256": "d736303a61de1a9d4f849cc00639c22a9c3a90cf07ca8874d12d125059ead736",
+        "bytes": 9148
+      }
+    },
+    "Web": {
+      "producerExitCode": 2,
+      "producerCapturePassed": false,
+      "failedLedgerReadbackExitCode": 0,
+      "readbackScope": "Full280/all17 typed request/v1/context reference ledger; not whole-canonical CRC or full capture success",
+      "canonicalProgress": {
+        "attempted": 2,
+        "succeeded": 1,
+        "failed": 1,
+        "unattempted": 278
+      },
+      "failureKey": "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-liquidGlass",
+      "failureCode": "DOCS_CAPTURE_SURFACE_DOM_DECLARATION_CHANGED",
+      "sourceReadStatusCounts": {
+        "sampled": 1,
+        "notCompleted": 1,
+        "unattempted": 278
+      },
+      "contextAvailabilityCounts": {
+        "available": 1,
+        "unavailable": 279
+      },
+      "fieldStatusCounts": {
+        "observed": 14,
+        "unproved": 4746
+      },
+      "scalarReadReferences": 14,
+      "contextArtifactFailures": {},
+      "failureAndArtifactOutcomeMapsRetainedInReceipt": true,
+      "producerAndReaderInputBookendsStable": true,
+      "receipt": {
+        "artifactName": "Web-FIRST-failed-progress-readback-C/handoff.FAILED-WebFIRST280-full-ledger-reference-readback.json",
+        "byteSHA256": "5a2cf4b6740958472f09bc599f6322849239f25507c5bb89f02941333206b020",
+        "bytes": 11529
+      }
+    },
+    "copiedMetadataForgeryControls": {
+      "rejectedPerReader": 7,
+      "coverage": [
+        "row-sourceAuthenticated-true",
+        "field-sourceAuthenticated-true",
+        "book-sourceAuthenticated-true",
+        "row-pairEligible-true",
+        "field-pairEligible-true",
+        "book-pairEligible-true",
+        "wrong-scalar-pointer"
+      ],
+      "actualAuthenticationCredit": false
+    },
+    "allOfficialProducerAndReaderCleanupVerified": true,
+    "TERMRequested": false,
+    "forcedKill": false,
+    "automaticRetry": false,
+    "sourceAuthenticated": false,
+    "pairEligible": false,
+    "numericOrCropPassClaim": false
+  },
+  "remainingProofs": {
+    "sourceAuthenticated": false,
+    "pairEligible": false,
+    "producerAuthenticator": false,
+    "sharedSemanticCaseAndCheckpoint": false,
+    "browserIncomingConstraintInterpretation": false,
+    "crossEngineConstraintCorrespondence": false,
+    "rasterFrameIdentity": false,
+    "wholePaintAndCropCoverage": false,
+    "numericParity": false
+  },
+  "componentPublicAPITokensDependenciesOrProductRenderingChanged": false,
+  "previousFailureArtifactsPreserved": true,
+  "WebStrictOwnerLimitation": {
+    "actualSourceHead": "499ab05980e94f6b195289a09a3ca7771a79f8c1",
+    "failureKey": "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-liquidGlass",
+    "failureCode": "DOCS_CAPTURE_SURFACE_DOM_DECLARATION_CHANGED",
+    "DOMDelta": {
+      "initialInlineProperties": 10,
+      "currentInlineProperties": 12,
+      "allInitialInlinePropertiesUnchanged": true,
+      "addedInlineProperties": [
+        "--coui-surface-rim-sweep",
+        "backdrop-filter"
+      ],
+      "addedID": "coui-refracted-8",
+      "classAndTypeUnchanged": true,
+      "readback": {
+        "artifactName": "liquidGlass-failure-sourceonly-A/initial-versus-current-DOM.ACTUAL-readback.json",
+        "byteSHA256": "ef73b4393e33b2b4a12056fb5ea096480e24ad253eecd17978df0910919380e3",
+        "bytes": 8711
+      },
+      "DOMDiagnosticAuthenticatesImperativeWriter": false
+    },
+    "normalSourceSeam": [
+      "packages/coui_web/lib/src/base/surface_refraction_host_web.dart",
+      "packages/coui_web/lib/src/components/infra/outlined_container/refraction_map_web.dart"
+    ],
+    "publicImperativeAttachmentReceiptAvailable": false,
+    "ordinaryControl": {
+      "entrypoint": "tool/parity/capture_egolite.dart",
+      "contextRequested": false,
+      "v1SurfaceRequested": true,
+      "sameCleanSourceAndManifestAndNewBook": true,
+      "exitCode": 2,
+      "attempted": 2,
+      "succeeded": 1,
+      "failed": 1,
+      "unattempted": 278,
+      "sameFailureKeyAndCode": true,
+      "completedPNGByteIdentical": true,
+      "fullNonemptyByRoleEqual": true,
+      "guardSourceUnchangedFromParent": true,
+      "parentBuildExecuted": false,
+      "universalDefaultEquivalenceClaim": false,
+      "receipt": {
+        "artifactName": "Root-Web-ordinary-control-FIRST/handoff.ACTUAL-ordinary-vs-context-same-source-control.json",
+        "byteSHA256": "3de4cf6f33d19d963aed52eb8a3c3100e26f2925f2bde2be4b5b78f66a7ce37c",
+        "bytes": 3801
+      },
+      "nonemptyByRoleReceipt": {
+        "artifactName": "Root-Web-ordinary-control-FIRST/positive-nonempty-byRole-readback.ACTUAL.json",
+        "byteSHA256": "5e9271a932066bc3bacc15ccdc65aac8f21ff3ff0ee1aa9d17db5fa384fb91b7",
+        "bytes": 990
+      }
+    },
+    "completeAttributeGuardRetained": true,
+    "idOrStyleExemptionsAdded": false,
+    "postDecorationSnapshotAcceptedAsProof": false,
+    "materialEffectDisabled": false,
+    "recipeRelabelledUnsupported": false,
+    "productOrPublicAPIFixIncluded": false,
+    "fullWebCapturePass": false
+  }
+}

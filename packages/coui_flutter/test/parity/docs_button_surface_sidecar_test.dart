@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../tool/parity/src/model/box_observation_source_spec.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
+import '../../../../tool/parity/src/model/docs_surface_context_audit.dart';
 import '../../../../tool/parity/src/model/docs_surface_observation.dart';
 import '../../../../tool/parity/src/model/docs_surface_pair.dart';
 import '../../../../tool/parity/src/model/matrix_entry.dart';
@@ -120,13 +121,16 @@ final class _Fixture {
   late final DocsSurfaceCaptureBook book;
   late final List<ParityMatrixEntry> entries;
 
-  NativeDocsSurfaceSidecars open({String name = 'out'}) =>
+  NativeDocsSurfaceSidecars open({String name = 'out', bool context = false}) =>
       NativeDocsSurfaceSidecars.fromEnvironment(
         manifestFile: manifest,
         sourceRoot: findRepoRoot(),
+        canonicalOutput: Directory('${root.path}/canonical'),
         environment: {
           'PARITY_DOCS_SURFACE_OBSERVATIONS_OUT': '${root.path}/$name',
           'PARITY_DOCS_SURFACE_REQUEST_BOOK': bookFile.path,
+          if (context)
+            'PARITY_DOCS_SURFACE_CONTEXT_OUT': '${root.path}/$name-context',
         },
       )!;
 
@@ -325,6 +329,117 @@ void main() {
     expect(() => fixture.open(), throwsA(isA<FileSystemException>()));
   });
 
+  test('context-only opt-in cannot silently use the legacy skip path', () {
+    final environment = {
+      'PARITY_DOCS_SURFACE_CONTEXT_OUT': '${directory.path}/context-only',
+    };
+    expect(
+      NativeDocsSurfaceSidecars.isRequested(environment: environment),
+      isTrue,
+    );
+    expect(
+      () => NativeDocsSurfaceSidecars.requireManifestForOptIn(
+        null,
+        environment: environment,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => NativeDocsSurfaceSidecars.fromEnvironment(
+        manifestFile: fixture.manifest,
+        sourceRoot: findRepoRoot(),
+        environment: environment,
+      ),
+      throwsFormatException,
+    );
+  });
+
+  test(
+    'attempted failure before a read never becomes unattempted/unsupported',
+    () {
+      final writer = fixture.open(context: true);
+      final entry = fixture.entries.first;
+      // Ledger mechanics only: the stopped entry never reached sampling.
+      writer
+        ..started(entry)
+        ..failed(entry, StateError('injected-before-source-read'));
+      final context = DocsSurfaceContextAuditRow.fromJson(
+        jsonDecode(
+          File(
+            '${directory.path}/out-context/'
+            '${entry.key}.flutter.docs-context.v1.json',
+          ).readAsStringSync(),
+        ),
+        request: writer.requestFor(entry),
+        sourceRecord: fixture.read(writer, entry),
+      );
+      expect(context.toJson()['sourceReadStatus'], 'notCompleted');
+      expect(context.toJson()['contextAvailability'], 'unavailable');
+    },
+  );
+
+  testWidgets(
+    'context companion preserves v1 bytes and the original full roster',
+    (
+      tester,
+    ) async {
+      final off = fixture.open(name: 'off');
+      final entry = fixture.entries.first;
+      await _capture(tester, fixture, off, entry);
+      final originalBytes = fixture.record(off, entry).readAsBytesSync();
+      final writer = fixture.open(name: 'with-context', context: true);
+      await _capture(
+        tester,
+        fixture,
+        writer,
+        entry,
+        comparePixelsAfterRead: true,
+      );
+      expect(fixture.record(writer, entry).readAsBytesSync(), originalBytes);
+      final records = {
+        for (final entry in fixture.entries)
+          entry.key: fixture.read(writer, entry),
+      };
+      final rows = [
+        for (final entry in fixture.entries)
+          DocsSurfaceContextAuditRow.fromJson(
+            jsonDecode(
+              File(
+                '${directory.path}/with-context-context/'
+                '${entry.key}.flutter.docs-context.v1.json',
+              ).readAsStringSync(),
+            ),
+            request: writer.requestFor(entry),
+            sourceRecord: records[entry.key],
+          ),
+      ];
+      final all = DocsSurfaceContextAuditBook(
+        requests: writer.book,
+        platform: 'flutter',
+        rows: rows,
+      );
+      expect(
+        DocsSurfaceContextAuditBook.fromJson(
+          all.toJson(),
+          requests: writer.book,
+          sourceRecords: records,
+        ).toJson(),
+        all.toJson(),
+      );
+      expect(rows.first.toJson()['sourceReadStatus'], 'sampled');
+      expect(rows.first.toJson()['contextAvailability'], 'available');
+      final facts = rows.first.toJson()['context']! as Map<String, Object?>;
+      expect(facts['platform'], 'flutter');
+      expect(rows.first.toJson()['sourceAuthenticated'], isFalse);
+      expect(rows.first.toJson()['pairEligible'], isFalse);
+      for (final row in rows.skip(1)) {
+        expect(row.toJson()['sourceReadStatus'], 'unattempted');
+        expect(row.toJson()['context'], isNull);
+        expect(row.toJson()['fields']! as List, hasLength(17));
+      }
+    },
+  );
+
   test('missing book and mismatched full descriptor fail before capture', () {
     expect(
       () => NativeDocsSurfaceSidecars.fromEnvironment(
@@ -420,7 +535,7 @@ void main() {
   testWidgets(
     'unsupported opaque scene stays unproved without source fabrication',
     (tester) async {
-      final writer = fixture.open();
+      final writer = fixture.open(context: true);
       final entry = fixture.entries.last;
       expect(writer.needsReceipt(entry), false);
       await _capture(tester, fixture, writer, entry);
@@ -430,6 +545,18 @@ void main() {
         record.observation.fields.every((f) => f is DocsUnprovedField),
         true,
       );
+      final context = DocsSurfaceContextAuditRow.fromJson(
+        jsonDecode(
+          File(
+            '${directory.path}/out-context/'
+            '${entry.key}.flutter.docs-context.v1.json',
+          ).readAsStringSync(),
+        ),
+        request: writer.requestFor(entry),
+        sourceRecord: record,
+      );
+      expect(context.toJson()['sourceReadStatus'], 'unsupported');
+      expect(context.toJson()['context'], isNull);
     },
   );
 
@@ -437,7 +564,7 @@ void main() {
     testWidgets('supported missing source/receipt is infra ($omitAuthority)', (
       tester,
     ) async {
-      final writer = fixture.open();
+      final writer = fixture.open(context: true);
       final entry = fixture.entries.first;
       try {
         await _capture(
@@ -458,6 +585,15 @@ void main() {
             'DOCS_SURFACE_MISSING_SOURCE_AUTHORITY_OR_RECEIPT',
           ),
         );
+        final beforeFailureCallback =
+            jsonDecode(
+                  File(
+                    '${directory.path}/out-context/'
+                    '${entry.key}.flutter.docs-context.v1.json',
+                  ).readAsStringSync(),
+                )
+                as Map<String, Object?>;
+        expect(beforeFailureCallback['sourceReadStatus'], 'notCompleted');
         writer.failed(entry, error);
       }
       expect(
@@ -472,6 +608,18 @@ void main() {
       expect(status['sourceReadFailure'], isNotNull);
       expect(status['sidecarWriteFailure'], null);
       expect(status['canonicalCaptureOrArtifactFailure'], null);
+      final context = DocsSurfaceContextAuditRow.fromJson(
+        jsonDecode(
+          File(
+            '${directory.path}/out-context/'
+            '${entry.key}.flutter.docs-context.v1.json',
+          ).readAsStringSync(),
+        ),
+        request: writer.requestFor(entry),
+        sourceRecord: fixture.read(writer, entry),
+      );
+      expect(context.toJson()['sourceReadStatus'], 'notCompleted');
+      expect(context.toJson()['context'], isNull);
     });
   }
 
@@ -505,6 +653,46 @@ void main() {
       contains('Unattempted'),
     );
   });
+
+  testWidgets(
+    'a companion I/O failure preserves the already-written actual v1 read',
+    (tester) async {
+      final writer = fixture.open(context: true);
+      final entry = fixture.entries.first;
+      final path =
+          '${directory.path}/out-context/'
+          '${entry.key}.flutter.docs-context.v1.json';
+      try {
+        await _capture(
+          tester,
+          fixture,
+          writer,
+          entry,
+          beforeRead: () {
+            File(path).deleteSync();
+            Directory(path).createSync();
+          },
+        );
+        fail('The directory must block only the companion write.');
+      } on FileSystemException catch (error) {
+        writer.failed(entry, error);
+      }
+      final record = fixture.read(writer, entry);
+      expect(record.readEvent, isNotNull);
+      final stage = DocsSurfaceContextAuditRow.fromJson(
+        jsonDecode(File('$path.writing').readAsStringSync()),
+        request: writer.requestFor(entry),
+        sourceRecord: record,
+      );
+      expect(stage.toJson()['sourceReadStatus'], 'sampled');
+      expect(stage.toJson()['context'], isNotNull);
+      final status = fixture.status(writer, entry);
+      expect(status['actualReadExists'], isTrue);
+      expect(status['primaryReadDurablyWritten'], isTrue);
+      expect(status['sidecarWriteFailure'], isNotNull);
+      expect(status['sourceReadFailure'], isNull);
+    },
+  );
 
   testWidgets(
     'failed primary sidecar write retains actual event in stage/status',

@@ -3,7 +3,7 @@ const fs = await import('node:fs/promises');
 const nodePath = await import('node:path');
 const journalFS = await import('node:fs');
 const journalPath = __INSTRUCTIONS__ + '.trace.jsonl';
-const journalOperations = new Set(['worker','instructions','other','taskSpace','Page.events','Runtime.evaluate','Runtime.releaseObject','DOM.getBoxModel','Page.captureScreenshot','Page.navigate','Page.snapshot','Emulation.setDeviceMetricsOverride','Emulation.clearDeviceMetricsOverride','Emulation.setVisibleSize','Fetch.enable','Fetch.disable','Fetch.fulfillRequest','Network.emulateNetworkConditions','geometry','clips','result','cleanup']);
+const journalOperations = new Set(['worker','instructions','other','taskSpace','Page.events','Runtime.evaluate','Runtime.releaseObject','DOM.getBoxModel','Page.captureScreenshot','Page.navigate','Page.snapshot','Emulation.setDeviceMetricsOverride','Emulation.clearDeviceMetricsOverride','Emulation.setVisibleSize','Fetch.enable','Fetch.disable','Fetch.fulfillRequest','Network.emulateNetworkConditions','geometry','clips','result','context-read','context-source-read','cleanup']);
 const journalCodes = new Set(['CAPTURE_CANCELLED','EGO_CDP_REQUEST_TIMEOUT','EGO_PAGE_NOT_AGENT_OWNED','EGO_SPACE_NOT_AGENT_OWNED','EGO_TASK_SPACE_NOT_FOUND','EGO_USER_TAKEOVER','EACCES','EPERM','ENOENT','EIO','ENOSPC','EROFS','EISDIR','EMFILE','EINVAL']);
 let journalSequence=0,journalWriteFailed=false;
 // Synchronous append keeps overlapping evaluate/event-pump records distinct.
@@ -44,7 +44,7 @@ const stopNative = (call,error) => {
   terminalStop ||= {call,error:errorInfo(error),nativeCallsAtDetection:calls.length};
 };
 const writeJSON = async (path,value) => {
-  const operation=path===input.geometryPath?'geometry':path===input.resultPath?'result':'cleanup';
+  const operation=path===input.geometryPath?'geometry':path===input.resultPath?'result':path===input.docsContextReadPath?'context-read':path===input.docsContextSourceReadPath?'context-source-read':'cleanup';
   journal(operation,'begin');
   try {await fs.writeFile(`${path}.tmp`,JSON.stringify(value));await fs.rename(`${path}.tmp`,path);journal(operation,'end');}
   catch(error){journal(operation,'error',error);throw error;}
@@ -171,7 +171,7 @@ const playgroundHtmlArchiveRequested = () => {
   return true;
 };
 const playgroundHtmlExpression = request => `(() => {
-  const combinedRaw=${expression(input.scripts.probeAndBox,request)};
+  const combinedRaw=${expression(input.docsContextAuditRequest?input.scripts.contextAuditAndLegacy:input.scripts.probeAndBox,request)};
   const key=${JSON.stringify(input.currentClientBoxSource.entryKey)};
   const captures=Array.from(document.querySelectorAll('[data-parity-key]')).filter(n=>
     n.getAttribute('data-parity-key')===key && n.getAttribute('data-parity-client-key')===key);
@@ -228,6 +228,24 @@ try {
   const byRole={};
   const boxPaddingByRole={};
   let docsSurface;
+  let docsContextAudit,docsContextArtifacts;
+  const contextTransport=input.docsContextAuditRequest?await import(input.docsContextTransportModuleUri):null;
+  const persistContextRead=async observed=>{
+    if(!input.docsContextAuditRequest)return;
+    const digest=observed.docsSurface?.readEvent?.requestSha256;
+    if(docsContextArtifacts || typeof digest!=='string')
+      throw new Error('DOCS_CONTEXT_SINGLE_CURRENT_SOURCE_READ_REQUIRED');
+    let outcome=observed.docsContextAudit;
+    if(!outcome||typeof outcome!=='object'||!Object.hasOwn(outcome,'context')||!Object.hasOwn(outcome,'reason'))
+      outcome={context:null,reason:'DOCS_CONTEXT_CURRENT_RESPONSE_REQUIRED'};
+    if(digest!==input.docsContextAuditRequest.requestValueSha256)
+      outcome={context:null,reason:'DOCS_CONTEXT_ORIGINAL_REQUEST_CHANGED'};
+    docsContextAudit=outcome;
+    docsContextArtifacts=await contextTransport.persistDocsContextRead({
+      schemaVersion:1,requestValueSha256:digest,sourceRecord:observed.docsSurface,
+      context:outcome.context,reason:outcome.reason,
+    },{source:input.docsContextSourceReadPath,context:input.docsContextReadPath},writeJSON);
+  };
   const state={boxes,byRole,captureContext};
   const stages=input.probes.filter(probe=>probe.role==='stage');
   // Canonical non-stage order: PNG, then raw probes.
@@ -236,6 +254,7 @@ try {
     if(input.additiveBoxObservations || input.docsSurfaceRequest){
       const request={selector:probe.webSelector,layoutSelector:probe.webSelector,requested:probe.fields.includes('paddingPx'),source:probe.boxObservationSource || null,runtimeOperationReceipt:input.runtimeOperationReceipt || null,...(input.requiredCurrentSsrKind?{requiredCurrentSsrKind:input.requiredCurrentSsrKind}:{}),currentSsrSource:input.currentSsrSource || null,...(input.documentationSceneRoute?{documentationSceneTag:input.documentationSceneTag,documentationSceneRoute:input.documentationSceneRoute}:{}),...(input.currentClientBoxSource?{currentClientBoxSource:input.currentClientBoxSource}:{})};
       if(input.docsSurfaceRequest)request.docsSurfaceRequest=input.docsSurfaceRequest;
+      if(input.docsContextAuditRequest)request.docsContextAuditRequest=input.docsContextAuditRequest;
       let observed;
       if(archivePlaygroundHtml){
         const envelope=await evaluate(playgroundHtmlExpression(request));
@@ -243,9 +262,11 @@ try {
           typeof envelope.currentHtml!=='string' || !envelope.currentHtml || envelope.harnessURL!==input.url)
           throw new Error('PLAYGROUND_CURRENT_HTML_CAPTURE_REQUIRED');
         observed=JSON.parse(envelope.combinedRaw);
+        await persistContextRead(observed);
         await writePlaygroundHtml(envelope.currentHtml);
       }else{
-        observed=JSON.parse(await evaluate(expression(input.additiveBoxObservations?input.scripts.probeAndBox:input.scripts.docsSurfaceAndLegacy,request)));
+        observed=JSON.parse(await evaluate(expression(input.docsContextAuditRequest?input.scripts.contextAuditAndLegacy:input.additiveBoxObservations?input.scripts.probeAndBox:input.scripts.docsSurfaceAndLegacy,request)));
+        await persistContextRead(observed);
       }
       byRole[probe.role]=observed.legacy;
       if(input.additiveBoxObservations)boxPaddingByRole[probe.role]=observed.box;
@@ -266,6 +287,7 @@ try {
   await writeJSON(input.resultPath,{...state,...shots,userAgent,requests,
     ...(input.additiveBoxObservations?{boxPaddingByRole}:{}),
     ...(input.docsSurfaceRequest?{docsSurface}:{}),
+    ...(input.docsContextAuditRequest?{docsContextAudit,docsContextArtifacts}:{}),
     environment:await evaluate('({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,offline:!navigator.onLine})'),
     backend:'Ego Lite native CDP',rasterBackend:'Managed Ego; GPU/software mode not established'});
 } catch(error) {

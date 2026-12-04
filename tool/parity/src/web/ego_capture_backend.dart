@@ -25,6 +25,8 @@ import 'breakpoint_showcase_ssr_source.dart';
 import 'card_accordion_frame_ssr_source.dart';
 import 'client_box_source_protocol.dart';
 import 'computed_style_probe.dart';
+import 'docs_context_binding.dart';
+import 'docs_context_request_head.dart';
 import 'docs_playground_binding.dart';
 import 'docs_size_ssr_source.dart';
 import 'docs_surface_request_head.dart';
@@ -234,6 +236,8 @@ superviseEgoCaptureWorker({
           'geometry',
           'clips',
           'result',
+          'context-read',
+          'context-source-read',
           'cleanup',
         };
         const phases = {
@@ -386,11 +390,15 @@ Future<WebCaptureResult> captureEgoEntry({
   required String iconifyHeadHtml,
   bool additiveBoxObservations = false,
   DocsSurfaceCaptureRequest? docsSurfaceRequest,
+  bool docsContextAudit = false,
   String? docsSurfaceManifestSha256,
   File? sourceManifest,
   int timeoutMs = 30000,
   int availableWidthPx = kCaptureAvailableWidthPx,
 }) async {
+  if (docsContextAudit && docsSurfaceRequest == null) {
+    throw const FormatException('Context audit requires an original request.');
+  }
   if (workDir.existsSync() && workDir.listSync().isNotEmpty) {
     throw StateError('Ego work directory must be empty: ${workDir.path}');
   }
@@ -406,6 +414,8 @@ Future<WebCaptureResult> captureEgoEntry({
       : DocsCaptureSurface(docsScene, sourceComponent: entry.component);
   final readDocsSurface =
       docsSurfaceRequest != null && surfaceContract?.supportsPlayground == true;
+  final readDocsContext =
+      docsContextAudit && surfaceContract?.supportsButtonPlayground == true;
   final currentClientBoxSource = clientBoxSourceDescriptor(
     entry,
     additiveBoxObservations: additiveBoxObservations || readDocsSurface,
@@ -474,6 +484,9 @@ Future<WebCaptureResult> captureEgoEntry({
   );
   if (readDocsSurface) {
     final html = file.readAsStringSync();
+    final contextScript = readDocsContext
+        ? docsContextRequestHeadScript(docsSurfaceRequest.sha256)
+        : '';
     if (html.split('</head>').length != 2) {
       throw StateError('Normal capture head required.');
     }
@@ -485,7 +498,7 @@ Future<WebCaptureResult> captureEgoEntry({
           'request': docsSurfaceRequest.toJson(),
           'manifestSha256': docsSurfaceManifestSha256,
           'authority': surfaceAuthority,
-        })}</head>',
+        })}$contextScript</head>',
       ),
     );
   }
@@ -554,6 +567,18 @@ Future<WebCaptureResult> captureEgoEntry({
         if (additiveBoxObservations) 'additiveBoxObservations': true,
         'currentClientBoxSource': ?currentClientBoxSource,
         if (readDocsSurface) 'docsSurfaceRequest': docsSurfaceRequest.toJson(),
+        if (readDocsContext) ...{
+          'docsContextAuditRequest': {
+            'schemaVersion': 1,
+            'requestValueSha256': docsSurfaceRequest!.sha256,
+          },
+          'docsContextReadPath': '${workDir.path}/$kDocsContextReadFilename',
+          'docsContextSourceReadPath':
+              '${workDir.path}/$kDocsContextSourceReadFilename',
+          'docsContextTransportModuleUri': File(
+            '${findRepoRoot().path}/tool/parity/src/web/docs_context_transport.mjs',
+          ).absolute.uri.toString(),
+        },
         'currentClientHtmlArchivePath': ?playgroundHtml?.absolute.path,
         'runtimeOperationReceipt': ?runtimeOperationReceipt,
         'requiredCurrentSsrKind': ?requiredCurrentSsrKind,
@@ -581,6 +606,14 @@ Future<WebCaptureResult> captureEgoEntry({
           if (readDocsSurface)
             'docsSurfaceAndLegacy': docsSurfaceAndLegacyObservationScript(
               computedStyleProbeScript,
+            ),
+          if (readDocsContext)
+            'contextAuditAndLegacy': docsContextAuditObservationScript(
+              additiveBoxObservations
+                  ? computedStyleAndBoxObservationScript
+                  : docsSurfaceAndLegacyObservationScript(
+                      computedStyleProbeScript,
+                    ),
             ),
           if (additiveBoxObservations)
             'probeAndBox': computedStyleAndBoxObservationScript,

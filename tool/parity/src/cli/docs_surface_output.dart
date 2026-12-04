@@ -10,6 +10,7 @@ Directory prepareDocsSurfaceOutputDirectory({
   required Directory canonicalOutput,
   required Directory sourceRoot,
   required File requestBook,
+  Iterable<Directory> additionalDisjointDirectories = const [],
 }) {
   final candidate = p.normalize(output.absolute.path);
   if (FileSystemEntity.typeSync(candidate, followLinks: false) !=
@@ -27,7 +28,12 @@ Directory prepareDocsSurfaceOutputDirectory({
       p.equals(resolved, other) ||
       p.isWithin(resolved, other) ||
       p.isWithin(other, resolved);
-  if (overlaps(source) || overlaps(canonical) || overlaps(book)) {
+  if (overlaps(source) ||
+      overlaps(canonical) ||
+      overlaps(book) ||
+      additionalDisjointDirectories.any(
+        (directory) => overlaps(_resolveFuture(directory.absolute.path)),
+      )) {
     throw FileSystemException(
       'Docs surface output overlaps capture inputs/output.',
       candidate,
