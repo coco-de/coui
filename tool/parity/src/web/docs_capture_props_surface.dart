@@ -142,6 +142,32 @@ _PropsRead _readProps(
     held.add(child);
   }
 
+  DomComponent requiredSpan(Component original) {
+    final element = _identityDescendant(selectedElement, original);
+    final DomComponent output;
+    if (original is coui.span) {
+      output = _forwardedPropsDom(
+        element,
+        original,
+        tag: 'span',
+        id: original.id,
+        classes: original.classes,
+        styles: original.styles,
+        attributes: original.attributes,
+        events: original.events,
+        children: original.children,
+      );
+    } else if (original is DomComponent &&
+        original.tag == 'span' &&
+        identical(_domInput(element), original)) {
+      output = original;
+    } else {
+      throw StateError('DOCS_CAPTURE_PROPS_DECLARED_SPAN_CHANGED');
+    }
+    ownDom(element);
+    return output;
+  }
+
   switch (contract.recipe!) {
     case DocsSurfaceRecipe.badge:
       if (selected is! coui.Badge) {
@@ -160,7 +186,7 @@ _PropsRead _readProps(
       if (children.first is! coui.Icon) {
         throw StateError('DOCS_CAPTURE_PROPS_VALIDATION_ICON_EDGE_CHANGED');
       }
-      final label = _requiredSpan(children[1]);
+      final label = requiredSpan(children[1]);
       final text = _requiredChildren(label, 1).single;
       if (text is! coui.Text || text.data != selected.label) {
         throw StateError('DOCS_CAPTURE_PROPS_VALIDATION_LABEL_EDGE_CHANGED');
@@ -202,7 +228,7 @@ _PropsRead _readProps(
       if (children.length != expected) {
         throw StateError('DOCS_CAPTURE_PROPS_CHIP_SLOT_ROSTER_CHANGED');
       }
-      final label = _requiredSpan(children[index]);
+      final label = requiredSpan(children[index]);
       final text = _requiredChildren(label, 1).single;
       final original = selected.label!;
       final limit = selected.maxLength;
@@ -240,10 +266,21 @@ _PropsRead _readProps(
       }
       suppliedText(text);
     case DocsSurfaceRecipe.text:
-      if (selected is! DomComponent || selected.tag != 'div') {
+      if (selected is! coui.div) {
         throw StateError('DOCS_CAPTURE_PROPS_TEXT_WRAPPER_CHANGED');
       }
-      final text = _requiredChildren(selected, 1).single;
+      final output = _forwardedPropsDom(
+        selectedElement,
+        selected,
+        tag: 'div',
+        id: selected.id,
+        classes: selected.classes,
+        styles: selected.styles,
+        attributes: selected.attributes,
+        events: selected.events,
+        children: selected.children,
+      );
+      final text = _requiredChildren(output, 1).single;
       suppliedText(text);
       geometryElement = textElement!;
     case DocsSurfaceRecipe.textBlock:
@@ -303,11 +340,35 @@ List<Component> _requiredChildren(DomComponent owner, int length) {
   return children;
 }
 
-DomComponent _requiredSpan(Component component) {
-  if (component is! DomComponent || component.tag != 'span') {
-    throw StateError('DOCS_CAPTURE_PROPS_DECLARED_SPAN_CHANGED');
+/// The pinned public div/span build forwards these inputs unchanged. Observe
+/// its already-built single output; never call that build or a factory again.
+DomComponent _forwardedPropsDom(
+  Element element,
+  Component original, {
+  required String tag,
+  required String? id,
+  required String? classes,
+  required coui.Styles? styles,
+  required Map<String, String>? attributes,
+  required Map<String, EventCallback>? events,
+  required List<Component> children,
+}) {
+  final target = element.slot.target;
+  final output = _domInput(element);
+  if (!identical(element.component, original) ||
+      target is! DomElement ||
+      !identical(_only(element), target) ||
+      !identical(target.component, output) ||
+      output.tag != tag ||
+      output.id != id ||
+      output.classes != classes ||
+      !identical(output.styles, styles) ||
+      !identical(output.attributes, attributes) ||
+      !identical(output.events, events) ||
+      !identical(output.children, children)) {
+    throw StateError('DOCS_CAPTURE_PROPS_FORWARDED_DOM_CHANGED');
   }
-  return component;
+  return output;
 }
 
 int _stylePrefix(List<Component> children) =>

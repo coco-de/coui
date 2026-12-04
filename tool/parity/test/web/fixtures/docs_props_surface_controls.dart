@@ -106,6 +106,13 @@ final class DocsPropsSurfaceFixture {
 
   void replacePrimaryText() {
     final owner = surface.textElement;
+    if (owner != null) {
+      final original = owner.component;
+      if (original is coui.TextBlock) {
+        owner.update(original.copyWith());
+        return;
+      }
+    }
     if (owner == null || owner.component is! coui.Text) {
       throw StateError('Plain supplied Text required');
     }
@@ -126,6 +133,69 @@ final class DocsPropsSurfaceFixture {
         textScaler: text.textScaler,
       ),
     );
+  }
+
+  Map<String, Object?> replaceSelectedWrapperAndReject() {
+    surface.requireCurrent();
+    sample.requireCurrent();
+    final original = surface.selectedComponent;
+    if (original is! div) {
+      throw StateError('This control requires the declared Text div wrapper');
+    }
+    final matches = <Element>[];
+    void visit(Element element) {
+      if (identical(element.component, original)) {
+        matches.add(element);
+      }
+      element.visitChildren(visit);
+    }
+
+    visit(binding.rootElement!);
+    if (matches.length != 1) {
+      throw StateError('One retained selected wrapper is required');
+    }
+    matches.single.update(
+      div(
+        original.children,
+        id: original.id,
+        classes: original.classes,
+        styles: original.styles,
+        attributes: original.attributes,
+        events: original.events,
+        key: original.key,
+      ),
+    );
+    String requireRejection(void Function() check) {
+      try {
+        check();
+      } on Object catch (error) {
+        if (error is! StateError ||
+            (!error.message.startsWith('DOCS_CAPTURE_PROPS_') &&
+                !error.message.startsWith(
+                  'CLIENT_PLAYGROUND_SOURCE_CHANGED:',
+                ))) {
+          rethrow;
+        }
+        return '$error';
+      }
+      throw StateError('Foreign selected wrapper was accepted');
+    }
+
+    final cached = requireRejection(sample.requireCurrent);
+    final fresh = requireRejection(() {
+      WebDocsPropsSurface.bind(
+        contract: contract,
+        input: input,
+        captureElement: surface.captureElement,
+      );
+    });
+    return {
+      'rejected': true,
+      'cachedRejected': true,
+      'freshRejected': true,
+      'cachedReason': cached,
+      'freshReason': fresh,
+    };
   }
 
   Map<String, Object?> describe() => {
@@ -157,6 +227,9 @@ final class DocsPropsSurfaceFixture {
   };
 
   Map<String, Object?> mutateAndReject(String command) {
+    if (command == 'equal-selected-wrapper') {
+      return replaceSelectedWrapperAndReject();
+    }
     surface.requireCurrent();
     sample.requireCurrent();
     if (command == 'equal-primary-text') {
@@ -175,11 +248,12 @@ final class DocsPropsSurfaceFixture {
       sample.requireCurrent();
     } on Object catch (error) {
       if (error is! StateError ||
-          !const [
-            'DOCS_CAPTURE_PROPS_',
-            'DOCS_CAPTURE_SAMPLE_CHANGED',
-            'CLIENT_PLAYGROUND_SOURCE_CHANGED',
-          ].any(error.message.contains)) {
+          (error.message != 'DOCS_CAPTURE_SURFACE_AMBIGUOUS_DECLARED_CHILD' &&
+              !const [
+                'DOCS_CAPTURE_PROPS_',
+                'DOCS_CAPTURE_SAMPLE_CHANGED',
+                'CLIENT_PLAYGROUND_SOURCE_CHANGED',
+              ].any(error.message.contains))) {
         rethrow;
       }
       rejected = true;
@@ -196,9 +270,14 @@ Object _wire(Object value) => switch (value) {
   _ => value,
 };
 
-final class _PropsStage extends StatelessComponent {
+final class _PropsStage extends StatefulComponent {
   const _PropsStage(this.capture);
   final div capture;
   @override
-  Component build(BuildContext context) => capture;
+  State<_PropsStage> createState() => _PropsStageState();
+}
+
+final class _PropsStageState extends State<_PropsStage> {
+  @override
+  Component build(BuildContext context) => component.capture;
 }

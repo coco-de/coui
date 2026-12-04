@@ -114,6 +114,18 @@ void main() {
     expect(fixture.surface.componentElement.component, isA<coui.TextBlock>());
     expect(fixture.normalSceneFactoryCalls, 1);
   });
+  testClient('Text rejects an equal-valued foreign selected div wrapper', (
+    tester,
+  ) async {
+    final fixture = DocsPropsSurfaceFixture('text');
+    tester.pumpComponent(fixture.app);
+    fixture.binding = tester.binding;
+    addTearDown(tester.binding.detachRootComponent);
+    await fixture.ready();
+    final result = fixture.replaceSelectedWrapperAndReject();
+    expect(result['cachedRejected'], true);
+    expect(result['freshRejected'], true);
+  });
   testClient('compound Chip remains unsupported and is never collapsed', (
     tester,
   ) async {
