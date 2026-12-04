@@ -118,7 +118,8 @@ final class EgoWorkerCleanupIncomplete implements Exception {
   @override
   String toString() =>
       'EGO_WORKER_CLEANUP_INCOMPLETE '
-      'pid=$pid exitObserved=$workerExitObserved actualExitCode=$actualExitCode '
+      'pid=$pid exitObserved=$workerExitObserved '
+      'actualExitCode=$actualExitCode '
       'termRequested=$termRequested termSignalAccepted=$termSignalAccepted '
       'diagnosticWriteError=$diagnosticWriteError';
 }
@@ -143,10 +144,16 @@ superviseEgoCaptureWorker({
 }) async {
   final termOnly = terminationMode == EgoWorkerTerminationMode.termOnly;
   if (geometryResponse != null && !termOnly) {
-    throw ArgumentError('A separate geometry response requires TERM-only mode.');
+    throw ArgumentError(
+      'A separate geometry response requires TERM-only mode.',
+    );
   }
   if (termOnly && termExitGrace <= Duration.zero) {
-    throw ArgumentError.value(termExitGrace, 'termExitGrace', 'Must be positive');
+    throw ArgumentError.value(
+      termExitGrace,
+      'termExitGrace',
+      'Must be positive',
+    );
   }
   var termRequested = false;
   bool? termSignalAccepted;
@@ -224,7 +231,7 @@ superviseEgoCaptureWorker({
           terminationDiagnosticError = '$error';
         }
         try {
-          termSignalAccepted = process.kill(ProcessSignal.sigterm);
+          termSignalAccepted = process.kill();
         } on Object catch (error) {
           termSignalAccepted = false;
           terminationDiagnosticError = '$error';
@@ -385,9 +392,10 @@ superviseEgoCaptureWorker({
         'cancelWriteError': cancelWriteError?.toString(),
         'workerCleanup': workerCleanup,
         'overallCleanupComplete': overallCleanupComplete,
-        'unconfirmedRestoration': (termOnly
-                  ? !overallCleanupComplete
-                  : hardKilled || workerCleanup == null)
+        'unconfirmedRestoration':
+            (termOnly
+                ? !overallCleanupComplete
+                : hardKilled || workerCleanup == null)
             ? ['fetch', 'offline', 'metrics']
             : null,
         'parentBrowserCalls': 0,

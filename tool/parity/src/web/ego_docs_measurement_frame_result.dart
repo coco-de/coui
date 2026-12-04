@@ -32,54 +32,99 @@ final class WebDocsMeasurementFrameCaptureResult {
   }) {
     final v = _object(value);
     _keys(v, const {
-      'schemaVersion', 'kind', 'key', 'quantityId', 'caseId', 'harnessURL',
-      'read', 'png', 'retainedRemoteReferences', 'captureError', 'cleanup',
+      'schemaVersion',
+      'kind',
+      'key',
+      'quantityId',
+      'caseId',
+      'harnessURL',
+      'read',
+      'png',
+      'retainedRemoteReferences',
+      'captureError',
+      'cleanup',
       'cleanupPublicationError',
-      'sourceAuthenticated', 'pairEligible', 'sharedFrameProved',
-      'wholePaintExtentProved', 'cropCorrespondenceProved',
+      'sourceAuthenticated',
+      'pairEligible',
+      'sharedFrameProved',
+      'wholePaintExtentProved',
+      'cropCorrespondenceProved',
     });
-    if (v['schemaVersion'] is! int || v['schemaVersion'] != 1 ||
+    if (v['schemaVersion'] is! int ||
+        v['schemaVersion'] != 1 ||
         v['kind'] != 'ego-docs-measurement-frame-worker-result' ||
-        !frameCase.supportsFrame || v['key'] != frameCase.key ||
+        !frameCase.supportsFrame ||
+        v['key'] != frameCase.key ||
         v['caseId'] != frameCase.caseId ||
         v['quantityId'] != DocsMeasurementFrameRecipe.quantity ||
         v['harnessURL'] != expectedHarnessURL ||
-        v['sourceAuthenticated'] != false || v['pairEligible'] != false ||
-        v['sharedFrameProved'] != false || v['wholePaintExtentProved'] != false ||
+        v['sourceAuthenticated'] != false ||
+        v['pairEligible'] != false ||
+        v['sharedFrameProved'] != false ||
+        v['wholePaintExtentProved'] != false ||
         v['cropCorrespondenceProved'] != false) {
       throw const FormatException('Closed new-frame result required.');
     }
     final read = _object(v['read']);
-    _keys(read, const {'observed', 'writeStatus', 'writeError', 'packet', 'path'});
-    if (read['observed'] is! bool || read['path'] != expectedReadPath ||
-        !const {'notAttempted', 'written', 'failed'}.contains(read['writeStatus'])) {
+    _keys(read, const {
+      'observed',
+      'writeStatus',
+      'writeError',
+      'packet',
+      'path',
+    });
+    if (read['observed'] is! bool ||
+        read['path'] != expectedReadPath ||
+        !const {
+          'notAttempted',
+          'written',
+          'failed',
+        }.contains(read['writeStatus'])) {
       throw const FormatException('Invalid frame read-publication outcome.');
     }
     final packet = read['packet'] == null ? null : _object(read['packet']);
     if ((read['observed'] == true) != (packet != null) ||
         (read['writeStatus'] == 'written' && packet == null) ||
         (read['writeStatus'] == 'failed') != (read['writeError'] != null)) {
-      throw const FormatException('Frame read and publication are inconsistent.');
+      throw const FormatException(
+        'Frame read and publication are inconsistent.',
+      );
     }
     DocsMeasurementFrameRow? row;
     if (packet != null) {
       row = decodeWebDocsMeasurementFrameReadPacket(
-        packet, frameCase: frameCase, expectedHarnessURL: expectedHarnessURL,
+        packet,
+        frameCase: frameCase,
+        expectedHarnessURL: expectedHarnessURL,
       );
     }
     final png = _object(v['png']);
     _keys(png, const {
-      'attempted', 'rawWriteStatus', 'rawWriteError', 'path', 'rawMetadata',
-      'validatedCurrentBeforeAndAfterScreenshot', 'clip', 'geometry',
+      'attempted',
+      'rawWriteStatus',
+      'rawWriteError',
+      'path',
+      'rawMetadata',
+      'validatedCurrentBeforeAndAfterScreenshot',
+      'clip',
+      'geometry',
     });
     if (png['attempted'] is! bool ||
         png['validatedCurrentBeforeAndAfterScreenshot'] is! bool ||
-        !const {'notAttempted', 'written', 'failed'}.contains(png['rawWriteStatus']) ||
+        !const {
+          'notAttempted',
+          'written',
+          'failed',
+        }.contains(png['rawWriteStatus']) ||
         (png['rawWriteStatus'] == 'failed') != (png['rawWriteError'] != null) ||
-        (png['rawWriteStatus'] != 'notAttempted' ? png['path'] != expectedPngPath : png['path'] != null)) {
+        (png['rawWriteStatus'] != 'notAttempted'
+            ? png['path'] != expectedPngPath
+            : png['path'] != null)) {
       throw const FormatException('Invalid actual frame PNG outcome.');
     }
-    final metadata = png['rawMetadata'] == null ? null : _object(png['rawMetadata']);
+    final metadata = png['rawMetadata'] == null
+        ? null
+        : _object(png['rawMetadata']);
     if (metadata != null) {
       _keys(metadata, const {'sha256', 'bytes', 'pixelWidth', 'pixelHeight'});
       if (metadata['sha256'] is! String ||
@@ -91,35 +136,59 @@ final class WebDocsMeasurementFrameCaptureResult {
       }
     }
     if (png['validatedCurrentBeforeAndAfterScreenshot'] == true &&
-        (row == null || read['writeStatus'] != 'written' || png['attempted'] != true ||
-         png['rawWriteStatus'] != 'written' || metadata == null)) {
-      throw const FormatException('Validated PNG requires its actual durable read.');
+        (row == null ||
+            read['writeStatus'] != 'written' ||
+            png['attempted'] != true ||
+            png['rawWriteStatus'] != 'written' ||
+            metadata == null)) {
+      throw const FormatException(
+        'Validated PNG requires its actual durable read.',
+      );
     }
-    if ((png['attempted'] == true && (row == null || read['writeStatus'] != 'written')) ||
-        (png['attempted'] == false && (metadata != null || png['rawWriteStatus'] != 'notAttempted')) ||
+    if ((png['attempted'] == true &&
+            (row == null || read['writeStatus'] != 'written')) ||
+        (png['attempted'] == false &&
+            (metadata != null || png['rawWriteStatus'] != 'notAttempted')) ||
         (png['rawWriteStatus'] == 'written' && metadata == null)) {
-      throw const FormatException('PNG operation requires its actual durable read.');
+      throw const FormatException(
+        'PNG operation requires its actual durable read.',
+      );
     }
     if (png['clip'] != null) {
-      final expected = egoDocsMeasurementFrameClip(_object(png['geometry']), frameCase: frameCase);
-      if (docsSurfaceJsonSha256(png['clip']) != docsSurfaceJsonSha256(expected['frame'])) {
+      final expected = egoDocsMeasurementFrameClip(
+        _object(png['geometry']),
+        frameCase: frameCase,
+      );
+      if (docsSurfaceJsonSha256(png['clip']) !=
+          docsSurfaceJsonSha256(expected['frame'])) {
         throw const FormatException('Actual held-frame clip changed.');
       }
       final clip = _object(png['clip']);
       if (png['validatedCurrentBeforeAndAfterScreenshot'] == true &&
-          (metadata?['pixelWidth'] != clip['width'] || metadata?['pixelHeight'] != clip['height'])) {
-        throw const FormatException('Actual PNG dimensions differ from its clip.');
+          (metadata?['pixelWidth'] != clip['width'] ||
+              metadata?['pixelHeight'] != clip['height'])) {
+        throw const FormatException(
+          'Actual PNG dimensions differ from its clip.',
+        );
       }
     } else if (png['attempted'] == true) {
-      throw const FormatException('Screenshot requires the actual held-frame clip.');
+      throw const FormatException(
+        'Screenshot requires the actual held-frame clip.',
+      );
     }
     final retained = _object(v['retainedRemoteReferences']);
     _keys(retained, const {'envelopeObjectId', 'frameObjectId', 'meaning'});
     if ([retained['envelopeObjectId'], retained['frameObjectId']].any(
           (id) => id != null && (id is! String || id.isEmpty),
-        ) || (row != null && retained['envelopeObjectId'] == null) ||
-        retained['meaning'] != 'actual worker CDP handles; cleanup release outcomes recorded separately; not source authentication') {
-      throw const FormatException('Actual diagnostic remote references required.');
+        ) ||
+        (row != null && retained['envelopeObjectId'] == null) ||
+        retained['meaning'] !=
+            'actual worker CDP handles; '
+                'cleanup release outcomes recorded separately; '
+                'not source authentication') {
+      throw const FormatException(
+        'Actual diagnostic remote references required.',
+      );
     }
     final error = v['captureError'] == null ? null : _object(v['captureError']);
     final cleanup = _object(v['cleanup']);
@@ -138,7 +207,8 @@ final class WebDocsMeasurementFrameCaptureResult {
       captureError: error,
       cleanup: cleanup,
       cleanupPublicationError: v['cleanupPublicationError'] == null
-          ? null : _object(v['cleanupPublicationError']),
+          ? null
+          : _object(v['cleanupPublicationError']),
       rawResult: v,
     );
   }
@@ -162,19 +232,23 @@ final class WebDocsMeasurementFrameCaptureResult {
   /// only when both currentness guards and its own copy/write have succeeded.
   Uint8List readOriginalRawPng(File file) {
     final metadata = rawPngMetadata;
-    if (rawPngWriteStatus != 'written' || metadata == null ||
+    if (rawPngWriteStatus != 'written' ||
+        metadata == null ||
         file.absolute.path != _object(rawResult['png'])['path'] ||
-        FileSystemEntity.typeSync(file.path, followLinks: false) != FileSystemEntityType.file) {
+        FileSystemEntity.typeSync(file.path, followLinks: false) !=
+            FileSystemEntityType.file) {
       throw const FormatException('Actual raw PNG file required.');
     }
     final bytes = file.readAsBytesSync();
     if (bytes.length != metadata['bytes'] ||
-        docsSurfaceBytesSha256(bytes) != metadata['sha256'] || bytes.length < 33 ||
+        docsSurfaceBytesSha256(bytes) != metadata['sha256'] ||
+        bytes.length < 33 ||
         bytes.sublist(0, 8).join(',') != '137,80,78,71,13,10,26,10') {
       throw const FormatException('Raw PNG bytes changed.');
     }
     final data = ByteData.sublistView(bytes);
-    if (data.getUint32(8) != 13 || String.fromCharCodes(bytes.sublist(12, 16)) != 'IHDR' ||
+    if (data.getUint32(8) != 13 ||
+        String.fromCharCodes(bytes.sublist(12, 16)) != 'IHDR' ||
         data.getUint32(16) != metadata['pixelWidth'] ||
         data.getUint32(20) != metadata['pixelHeight']) {
       throw const FormatException('Actual raw PNG dimensions changed.');
@@ -192,46 +266,70 @@ DocsMeasurementFrameRow decodeWebDocsMeasurementFrameReadPacket(
 }) {
   final packet = _object(value);
   _keys(packet, const {
-    'schemaVersion', 'kind', 'key', 'quantityId', 'caseId',
-    'caseValueSha256', 'harnessURL', 'row', 'frameRect', 'viewport',
-    'boundary', 'sourceAuthenticated', 'pairEligible',
-    'sharedFrameProved', 'wholePaintExtentProved', 'cropCorrespondenceProved',
+    'schemaVersion',
+    'kind',
+    'key',
+    'quantityId',
+    'caseId',
+    'caseValueSha256',
+    'harnessURL',
+    'row',
+    'frameRect',
+    'viewport',
+    'boundary',
+    'sourceAuthenticated',
+    'pairEligible',
+    'sharedFrameProved',
+    'wholePaintExtentProved',
+    'cropCorrespondenceProved',
   });
-  if (packet['schemaVersion'] is! int || packet['schemaVersion'] != 1 ||
+  if (packet['schemaVersion'] is! int ||
+      packet['schemaVersion'] != 1 ||
       packet['kind'] != 'ego-docs-measurement-frame-read-packet' ||
-      packet['key'] != frameCase.key || packet['caseId'] != frameCase.caseId ||
+      packet['key'] != frameCase.key ||
+      packet['caseId'] != frameCase.caseId ||
       packet['caseValueSha256'] != frameCase.caseSha256 ||
       packet['quantityId'] != DocsMeasurementFrameRecipe.quantity ||
       packet['harnessURL'] != expectedHarnessURL ||
-      packet['boundary'] != 'same-synchronous-frame-event-and-retained-validator' ||
-      packet['sourceAuthenticated'] != false || packet['pairEligible'] != false ||
-      packet['sharedFrameProved'] != false || packet['wholePaintExtentProved'] != false ||
-       packet['cropCorrespondenceProved'] != false) {
+      packet['boundary'] !=
+          'same-synchronous-frame-event-and-retained-validator' ||
+      packet['sourceAuthenticated'] != false ||
+      packet['pairEligible'] != false ||
+      packet['sharedFrameProved'] != false ||
+      packet['wholePaintExtentProved'] != false ||
+      packet['cropCorrespondenceProved'] != false) {
     throw const FormatException('Original frame read packet required.');
   }
   final rect = _object(packet['frameRect']);
   _keys(rect, const {'x', 'y', 'width', 'height'});
-  for (final item in rect.values) { _finite(item); }
+  rect.values.forEach(_finite);
   if (_finite(rect['width']) <= 0 || _finite(rect['height']) <= 0) {
     throw const FormatException('Finite positive frame rectangle required.');
   }
   final viewport = _object(packet['viewport']);
   _keys(viewport, const {'width', 'height', 'devicePixelRatio'});
-  if (viewport['width'] != 800 || viewport['height'] != 1200 ||
+  if (viewport['width'] != 800 ||
+      viewport['height'] != 1200 ||
       viewport['devicePixelRatio'] != 1) {
     throw const FormatException('Original Web viewport required.');
   }
   final row = DocsMeasurementFrameRow.fromJson(
-    packet['row'], frameCase: frameCase, expectedPlatform: 'web',
+    packet['row'],
+    frameCase: frameCase,
+    expectedPlatform: 'web',
   );
   if (row.frameReadStatus != DocsMeasurementFrameReadStatus.read ||
       row.framePngStatus != DocsMeasurementFramePngStatus.notAttempted) {
     throw const FormatException('Original synchronous pre-PNG read required.');
   }
   final event = row.frameReadEvent!;
-  if (docsSurfaceJsonSha256(_object(event['frameFacts'])['rect']) != docsSurfaceJsonSha256(rect) ||
-      docsSurfaceJsonSha256(_object(event['checkpoint'])['viewport']) != docsSurfaceJsonSha256(viewport)) {
-    throw const FormatException('Packet rectangle/viewport must retain the actual row facts.');
+  if (docsSurfaceJsonSha256(_object(event['frameFacts'])['rect']) !=
+          docsSurfaceJsonSha256(rect) ||
+      docsSurfaceJsonSha256(_object(event['checkpoint'])['viewport']) !=
+          docsSurfaceJsonSha256(viewport)) {
+    throw const FormatException(
+      'Packet rectangle/viewport must retain the actual row facts.',
+    );
   }
   return row;
 }
@@ -242,22 +340,38 @@ Map<String, Object?> egoDocsMeasurementFrameClip(
   Map<String, Object?> raw, {
   required DocsMeasurementFrameCase frameCase,
 }) {
-  _keys(raw, const {'schemaVersion', 'key', 'caseId', 'borderQuad', 'scrollX', 'scrollY'});
-  if (raw['schemaVersion'] is! int || raw['schemaVersion'] != 1 || raw['key'] != frameCase.key ||
-      raw['caseId'] != frameCase.caseId || raw['borderQuad'] is! List) {
+  _keys(raw, const {
+    'schemaVersion',
+    'key',
+    'caseId',
+    'borderQuad',
+    'scrollX',
+    'scrollY',
+  });
+  if (raw['schemaVersion'] is! int ||
+      raw['schemaVersion'] != 1 ||
+      raw['key'] != frameCase.key ||
+      raw['caseId'] != frameCase.caseId ||
+      raw['borderQuad'] is! List) {
     throw const FormatException('Original held-frame geometry required.');
   }
   final values = raw['borderQuad']! as List;
-  if (values.length != 8) throw const FormatException('Four actual corners required.');
+  if (values.length != 8) {
+    throw const FormatException('Four actual corners required.');
+  }
   final quad = [for (final value in values) _finite(value)];
   final box = captureBorderQuadBounds(quad);
   if (box.width <= 0 || box.height <= 0) {
     throw const FormatException('Positive actual frame bounds required.');
   }
-  final clip = captureCdpClip(Rectangle<num>(
-    box.left + _finite(raw['scrollX']), box.top + _finite(raw['scrollY']),
-    box.width, box.height,
-  ));
+  final clip = captureCdpClip(
+    Rectangle<num>(
+      box.left + _finite(raw['scrollX']),
+      box.top + _finite(raw['scrollY']),
+      box.width,
+      box.height,
+    ),
+  );
   if (clip['width']! <= 0 || clip['height']! <= 0) {
     throw const FormatException('Positive finite rounded clip required.');
   }
@@ -269,14 +383,17 @@ Map<String, Object?> _object(Object? value) {
     throw const FormatException('JSON object with String keys required.');
   }
   return Map<String, Object?>.unmodifiable({
-    for (final entry in value.entries) entry.key as String: _freeze(entry.value),
+    for (final entry in value.entries)
+      entry.key as String: _freeze(entry.value),
   });
 }
+
 void _keys(Map<String, Object?> value, Set<String> keys) {
   if (value.length != keys.length || !keys.every(value.containsKey)) {
     throw const FormatException('Closed frame-transport object required.');
   }
 }
+
 num _finite(Object? value) {
   if (value is! num || !value.isFinite) {
     throw const FormatException('Finite actual coordinate required.');
@@ -289,5 +406,7 @@ Object? _freeze(Object? value) {
   if (value is num) return _finite(value);
   if (value is Map) return _object(value);
   if (value is List) return List<Object?>.unmodifiable(value.map(_freeze));
-  throw const FormatException('Only finite JSON transport facts are supported.');
+  throw const FormatException(
+    'Only finite JSON transport facts are supported.',
+  );
 }

@@ -36,7 +36,8 @@ final class WebDocsMeasurementFrameCaptureFailure implements Exception {
   final String? resultReadError;
 
   @override
-  String toString() => 'Authored Web frame capture failed: $cause; '
+  String toString() =>
+      'Authored Web frame capture failed: $cause; '
       'workerMayStillBeRunning=$workerMayStillBeRunning; '
       'resultReadError=$resultReadError';
 }
@@ -58,10 +59,14 @@ Future<WebDocsMeasurementFrameCaptureResult> captureEgoMeasurementFrame({
   required void Function(DocsMeasurementFrameRow row) retainReadBeforePng,
   int timeoutMs = 30000,
 }) async {
-  final frameCase = book.caseFor(entry);
-  frameCase.requireScene(scene);
-  if (!frameCase.supportsFrame || space <= 0 || page.isEmpty || timeoutMs <= 0) {
-    throw const FormatException('Actual supported frame and owned page required.');
+  final frameCase = book.caseFor(entry)..requireScene(scene);
+  if (!frameCase.supportsFrame ||
+      space <= 0 ||
+      page.isEmpty ||
+      timeoutMs <= 0) {
+    throw const FormatException(
+      'Actual supported frame and owned page required.',
+    );
   }
   if (FileSystemEntity.typeSync(workDir.path, followLinks: false) !=
       FileSystemEntityType.notFound) {
@@ -70,7 +75,8 @@ Future<WebDocsMeasurementFrameCaptureResult> captureEgoMeasurementFrame({
   final decoded = DocsMeasurementFrameBook.fromJson(
     jsonDecode(utf8.decode(originalFrameBookBytes)),
   );
-  if (docsSurfaceJsonSha256(decoded.toJson()) != docsSurfaceJsonSha256(book.toJson())) {
+  if (docsSurfaceJsonSha256(decoded.toJson()) !=
+      docsSurfaceJsonSha256(book.toJson())) {
     throw const FormatException('Actual complete frame-book bytes changed.');
   }
   final boot = createDocsMeasurementFrameBookBootdata(originalFrameBookBytes);
@@ -90,7 +96,9 @@ Future<WebDocsMeasurementFrameCaptureResult> captureEgoMeasurementFrame({
   if (normalHtml.split('</head>').length != 2) {
     throw StateError('Exactly one normal harness head required.');
   }
-  html.writeAsStringSync(normalHtml.replaceFirst('</head>', '${boot.html}</head>'));
+  html.writeAsStringSync(
+    normalHtml.replaceFirst('</head>', '${boot.html}</head>'),
+  );
   final runtimePayload = <String, Object?>{
     'key': entry.key,
     'component': entry.component,
@@ -111,85 +119,119 @@ Future<WebDocsMeasurementFrameCaptureResult> captureEgoMeasurementFrame({
   final resultFile = File(p.join(workDir.path, 'frame-worker-result.json'));
   final cancel = File(p.join(workDir.path, 'cancel.json'));
   final cleanup = File(p.join(workDir.path, 'cleanup.json'));
-  final softDeadline = DateTime.now().add(Duration(milliseconds: timeoutMs * 3));
+  final softDeadline = DateTime.now().add(
+    Duration(milliseconds: timeoutMs * 3),
+  );
   final instructions = File(p.join(workDir.path, 'frame-instructions.json'))
-    ..writeAsStringSync(jsonEncode({
-      'space': space,
-      'page': page,
-      'url': '$url',
-      'width': kCaptureAvailableWidthPx,
-      'timeoutMs': timeoutMs,
-      'softDeadlineEpochMs': softDeadline.millisecondsSinceEpoch,
-      'cleanupCallTimeoutMs': 2000,
-      'cancelPath': cancel.absolute.path,
-      'imagePatterns': kCaptureImageRequestPatterns,
-      'networkImageBase64': base64Encode(loadParityNetworkImageBytes()),
-      'runtimeReady': _frameReady(entry.key),
-      'fixedTime': kFixedTimeCaptureComponents.contains(entry.component),
-      'frameRequest': {
-        'schemaVersion': 1,
-        'quantityId': DocsMeasurementFrameRecipe.quantity,
-        'key': entry.key,
-        'caseId': frameCase.caseId,
-        'caseValueSha256': frameCase.caseSha256,
-      },
-      'scripts': {
-        'iconify': kCaptureIconifyReadyScript,
-        'fonts': kCaptureFontsReadyScript,
-        'images': kCaptureImageDecodeScript,
-        'initialAnimation': kCaptureInitialAnimationScript,
-        'twoFrames': kCaptureTwoFramesScript,
-      },
-      'readPath': read.absolute.path,
-      'geometryPath': geometry.absolute.path,
-      'clipsPath': clips.absolute.path,
-      'pngPath': rawPng.absolute.path,
-      'resultPath': resultFile.absolute.path,
-      'cleanupPath': cleanup.absolute.path,
-    }), flush: true);
-  final workerFile = File(p.join(
-    findRepoRoot().path, 'tool/parity/src/web/ego_docs_measurement_frame_worker.mjs',
-  ));
+    ..writeAsStringSync(
+      jsonEncode({
+        'space': space,
+        'page': page,
+        'url': '$url',
+        'width': kCaptureAvailableWidthPx,
+        'timeoutMs': timeoutMs,
+        'softDeadlineEpochMs': softDeadline.millisecondsSinceEpoch,
+        'cleanupCallTimeoutMs': 2000,
+        'cancelPath': cancel.absolute.path,
+        'imagePatterns': kCaptureImageRequestPatterns,
+        'networkImageBase64': base64Encode(loadParityNetworkImageBytes()),
+        'runtimeReady': _frameReady(entry.key),
+        'fixedTime': kFixedTimeCaptureComponents.contains(entry.component),
+        'frameRequest': {
+          'schemaVersion': 1,
+          'quantityId': DocsMeasurementFrameRecipe.quantity,
+          'key': entry.key,
+          'caseId': frameCase.caseId,
+          'caseValueSha256': frameCase.caseSha256,
+        },
+        'scripts': {
+          'iconify': kCaptureIconifyReadyScript,
+          'fonts': kCaptureFontsReadyScript,
+          'images': kCaptureImageDecodeScript,
+          'initialAnimation': kCaptureInitialAnimationScript,
+          'twoFrames': kCaptureTwoFramesScript,
+        },
+        'readPath': read.absolute.path,
+        'geometryPath': geometry.absolute.path,
+        'clipsPath': clips.absolute.path,
+        'pngPath': rawPng.absolute.path,
+        'resultPath': resultFile.absolute.path,
+        'cleanupPath': cleanup.absolute.path,
+      }),
+      flush: true,
+    );
+  final workerFile = File(
+    p.join(
+      findRepoRoot().path,
+      'tool/parity/src/web/ego_docs_measurement_frame_worker.mjs',
+    ),
+  );
   final worker = workerFile.readAsStringSync().replaceAll(
-    '__INSTRUCTIONS__', jsonEncode(instructions.absolute.path),
+    '__INSTRUCTIONS__',
+    jsonEncode(instructions.absolute.path),
   );
   final process = await Process.start('ego-browser', ['nodejs']);
   var exited = false;
-  unawaited(process.exitCode.then((_) { exited = true; }));
+  unawaited(
+    process.exitCode.then((_) {
+      exited = true;
+    }),
+  );
   // These futures catch their own errors. Do not join them if the supervisor
   // reports a pending child; actual outer process liveness remains unproved.
-  final stdoutLog = _saveLog(process.stdout, File(p.join(workDir.path, 'worker.stdout.log')));
-  final stderrLog = _saveLog(process.stderr, File(p.join(workDir.path, 'worker.stderr.log')));
+  final stdoutLog = _saveLog(
+    process.stdout,
+    File(p.join(workDir.path, 'worker.stdout.log')),
+  );
+  final stderrLog = _saveLog(
+    process.stderr,
+    File(p.join(workDir.path, 'worker.stderr.log')),
+  );
   WebDocsMeasurementFrameCaptureResult? result;
   String? resultReadError;
   void readExistingResult() {
     if (FileSystemEntity.typeSync(resultFile.path, followLinks: false) !=
-        FileSystemEntityType.file) return;
+        FileSystemEntityType.file) {
+      return;
+    }
     try {
       result = WebDocsMeasurementFrameCaptureResult.fromJson(
-        jsonDecode(resultFile.readAsStringSync()), frameCase: frameCase,
-        expectedHarnessURL: '$url', expectedReadPath: read.absolute.path,
+        jsonDecode(resultFile.readAsStringSync()),
+        frameCase: frameCase,
+        expectedHarnessURL: '$url',
+        expectedReadPath: read.absolute.path,
         expectedPngPath: rawPng.absolute.path,
       );
-    } on Object catch (error) { resultReadError = '$error'; }
+    } on Object catch (error) {
+      resultReadError = '$error';
+    }
   }
+
   try {
     process.stdin.write(worker);
     await process.stdin.close();
     var delivered = false;
     final outcome = await superviseEgoCaptureWorker(
-      process: process, entry: entry, geometry: geometry, clips: clips,
-      cancel: cancel, cleanup: cleanup,
+      process: process,
+      entry: entry,
+      geometry: geometry,
+      clips: clips,
+      cancel: cancel,
+      cleanup: cleanup,
       receipt: File(p.join(workDir.path, 'parent-control.json')),
       softDeadline: softDeadline,
       terminationMode: EgoWorkerTerminationMode.termOnly,
       geometryResponse: (state) {
-        if (delivered) throw StateError('Only one current frame read is allowed.');
-        if (FileSystemEntity.typeSync(read.path, followLinks: false) != FileSystemEntityType.file) {
+        if (delivered) {
+          throw StateError('Only one current frame read is allowed.');
+        }
+        if (FileSystemEntity.typeSync(read.path, followLinks: false) !=
+            FileSystemEntityType.file) {
           throw const FormatException('Actual regular read packet required.');
         }
         final row = decodeWebDocsMeasurementFrameReadPacket(
-          jsonDecode(read.readAsStringSync()), frameCase: frameCase,
+          jsonDecode(read.readAsStringSync()),
+          frameCase: frameCase,
           expectedHarnessURL: '$url',
         );
         delivered = true;
@@ -202,26 +244,36 @@ Future<WebDocsMeasurementFrameCaptureResult> captureEgoMeasurementFrame({
     final logErrors = await Future.wait([stdoutLog, stderrLog]);
     readExistingResult();
     final actual = result;
-    if (outcome.exitCode != 0 || outcome.cancelled || outcome.hardKilled ||
-        actual == null || actual.captureError != null || !actual.cleanupComplete ||
+    if (outcome.exitCode != 0 ||
+        outcome.cancelled ||
+        outcome.hardKilled ||
+        actual == null ||
+        actual.captureError != null ||
+        !actual.cleanupComplete ||
         !actual.validatedCurrentBeforeAndAfterScreenshot ||
         logErrors.any((error) => error != null)) {
-      throw StateError('Worker outcome=${outcome.exitCode}; cancelled=${outcome.cancelled}; '
-          'hardKilled=${outcome.hardKilled}; logErrors=$logErrors; '
-          'captureError=${actual?.captureError}; cleanupComplete=${actual?.cleanupComplete}');
+      throw StateError(
+        'Worker outcome=${outcome.exitCode}; cancelled=${outcome.cancelled}; '
+        'hardKilled=${outcome.hardKilled}; logErrors=$logErrors; '
+        'captureError=${actual?.captureError}; '
+        'cleanupComplete=${actual?.cleanupComplete}',
+      );
     }
     return actual;
   } on EgoWorkerCleanupIncomplete catch (error) {
     readExistingResult();
     throw WebDocsMeasurementFrameCaptureFailure(
-      cause: error, result: result,
+      cause: error,
+      result: result,
       workerMayStillBeRunning: !error.workerExitObserved,
       resultReadError: resultReadError,
     );
   } on Object catch (error) {
     readExistingResult();
     throw WebDocsMeasurementFrameCaptureFailure(
-      cause: error, result: result, workerMayStillBeRunning: !exited,
+      cause: error,
+      result: result,
+      workerMayStillBeRunning: !exited,
       resultReadError: resultReadError,
     );
   }
@@ -230,7 +282,7 @@ Future<WebDocsMeasurementFrameCaptureResult> captureEgoMeasurementFrame({
 Future<String?> _saveLog(Stream<List<int>> source, File destination) async {
   IOSink? sink;
   try {
-    sink = destination.openWrite(mode: FileMode.write);
+    sink = destination.openWrite();
     await for (final chunk in source) {
       sink.add(chunk);
       // Retain each received diagnostic chunk while a child is still pending.
@@ -240,13 +292,17 @@ Future<String?> _saveLog(Stream<List<int>> source, File destination) async {
     await sink.close();
     return null;
   } on Object catch (error) {
-    try { await sink?.close(); }
-    on Object catch (closeError) { return '$error; log close also failed: $closeError'; }
+    try {
+      await sink?.close();
+    } on Object catch (closeError) {
+      return '$error; log close also failed: $closeError';
+    }
     return '$error';
   }
 }
 
-String _frameReady(String key) => '''
+String _frameReady(String key) =>
+    '''
 () => {
   const nodes=Array.from(document.querySelectorAll('[data-parity-key][data-docs-measurement-quantity]'))
     .filter(n=>n.getAttribute('data-parity-key')===${jsonEncode(key)} &&
