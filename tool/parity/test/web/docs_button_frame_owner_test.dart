@@ -6,7 +6,9 @@ import 'package:jaspr_test/client_test.dart';
 import 'fixtures/docs_button_frame_owner_controls.dart';
 
 void main() {
-  testClient('new frame entry consumes the original mounted Button roles', (tester) async {
+  testClient('new frame entry consumes the original mounted Button roles', (
+    tester,
+  ) async {
     final fixture = DocsButtonFrameOwnerFixture();
     tester.pumpComponent(fixture.app);
     fixture.binding = tester.binding;
@@ -22,10 +24,20 @@ void main() {
     expect(result['sourceAuthenticated'], false);
     expect(result['pairEligible'], false);
   });
-  for (final mutation in ['documentation-getters', 'same-valued-return', 'equal-text',
-    'cloned-root-dom', 'foreign-text-leaf', 'extra-root-attribute', 'reparent-seat',
-    'duplicate-mount', 'consumed-padding']) {
-    testClient('new entry keeps actual owner guards for $mutation', (tester) async {
+  for (final mutation in [
+    'documentation-getters',
+    'same-valued-return',
+    'equal-text',
+    'cloned-root-dom',
+    'foreign-text-leaf',
+    'extra-root-attribute',
+    'reparent-seat',
+    'duplicate-mount',
+    'consumed-padding',
+  ]) {
+    testClient('new entry keeps actual owner guards for $mutation', (
+      tester,
+    ) async {
       final fixture = DocsButtonFrameOwnerFixture();
       tester.pumpComponent(fixture.app);
       fixture.binding = tester.binding;

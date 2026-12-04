@@ -22,8 +22,12 @@ final class DocsButtonFrameOwnerFixture {
   WebDocsCaptureSample? _sample;
 
   WebDocsCaptureSurface _bind() => WebDocsCaptureSurface.bindMeasurementFrame(
-    contract: DocsCaptureSurface(frame.input.scene,
-      sourceComponent: frame.input.frameCase.originalRequest.descriptor['component'] as String),
+    contract: DocsCaptureSurface(
+      frame.input.scene,
+      sourceComponent:
+          frame.input.frameCase.originalRequest.descriptor['component']!
+              as String,
+    ),
     witness: frame.currentWitness,
   );
 
@@ -43,9 +47,16 @@ final class DocsButtonFrameOwnerFixture {
       'entryKind': surface.entryKind.name,
       'actualRuntimeCaptureAppBranch': true,
       'normalSelectionFactoryCalls': frame.input.normalSelectionFactoryCalls,
-      'sameMountedOriginalReturn': identical(surface.componentElement, frame.currentWitness.returnElement) &&
-        identical(surface.button, frame.input.originalReturn),
-      'selectedGeometryIsFrame': identical(surface.geometry, frame.currentWitness.frame),
+      'sameMountedOriginalReturn':
+          identical(
+            surface.componentElement,
+            frame.currentWitness.returnElement,
+          ) &&
+          identical(surface.button, frame.input.originalReturn),
+      'selectedGeometryIsFrame': identical(
+        surface.geometry,
+        frame.currentWitness.frame,
+      ),
       'actualTextLeaf': surface.textLeaf.node.data,
       'originalLabel': frame.input.scene.selections.single.label,
       'fieldCount': sample.values.length + sample.unproved.length,
@@ -62,8 +73,8 @@ final class DocsButtonFrameOwnerFixture {
     } on Object catch (error) {
       if (error is! StateError ||
           !(error.message.startsWith('DOCS_CAPTURE_SURFACE_') ||
-            error.message.startsWith('DOCS_CAPTURE_SAMPLE_') ||
-            error.message.startsWith('DOCS_MEASUREMENT_FRAME_'))) {
+              error.message.startsWith('DOCS_CAPTURE_SAMPLE_') ||
+              error.message.startsWith('DOCS_MEASUREMENT_FRAME_'))) {
         rethrow;
       }
       return error.message;
@@ -90,26 +101,40 @@ final class DocsButtonFrameOwnerFixture {
       final node = surface.paint.node;
       final originalAttributes = node.outerHTML;
       final css = web.window.getComputedStyle(node);
-      final top = double.parse(css.getPropertyValue('padding-top').replaceFirst('px', ''));
-      final bottom = double.parse(css.getPropertyValue('padding-bottom').replaceFirst('px', ''));
+      final top = double.parse(
+        css.getPropertyValue('padding-top').replaceFirst('px', ''),
+      );
+      final bottom = double.parse(
+        css.getPropertyValue('padding-bottom').replaceFirst('px', ''),
+      );
       if (bottom <= 1) throw StateError('Safe actual bottom inset required');
-      final style = web.document.createElement('style');
       // Negative-only stylesheet. It is outside the capture and never supplies
-      // positive sample values. Total padding is kept to preserve frame geometry.
-      style.textContent = 'button { padding-top: ${top + 1}px !important; '
-          'padding-bottom: ${bottom - 1}px !important; }';
+      // positive sample values. Keep total padding to preserve frame geometry.
+      final style = web.document.createElement('style')
+        ..textContent =
+            'button { padding-top: ${top + 1}px !important; '
+            'padding-bottom: ${bottom - 1}px !important; }';
       web.document.head!.appendChild(style);
       try {
         await _frames();
         surface.requireCurrent();
         if (node.outerHTML != originalAttributes ||
-            double.parse(web.window.getComputedStyle(node)
-              .getPropertyValue('padding-top').replaceFirst('px', '')) == top) {
+            double.parse(
+                  web.window
+                      .getComputedStyle(node)
+                      .getPropertyValue('padding-top')
+                      .replaceFirst('px', ''),
+                ) ==
+                top) {
           throw StateError('Isolated used padding change was not established');
         }
         final reason = _reject(sample.requireCurrent);
-        return {'mutation': mutation, 'ownerStillCurrent': true,
-          'cachedActualSampleRejected': true, 'reason': reason};
+        return {
+          'mutation': mutation,
+          'ownerStillCurrent': true,
+          'cachedActualSampleRejected': true,
+          'reason': reason,
+        };
       } finally {
         style.parentNode!.removeChild(style);
         await _frames();
@@ -117,7 +142,11 @@ final class DocsButtonFrameOwnerFixture {
         sample.requireCurrent();
       }
     }
-    if (const ['same-valued-return', 'reparent-seat', 'duplicate-mount'].contains(mutation)) {
+    if (const [
+      'same-valued-return',
+      'reparent-seat',
+      'duplicate-mount',
+    ].contains(mutation)) {
       await frame.mutateAndReject(mutation);
     } else {
       switch (mutation) {

@@ -206,7 +206,8 @@ final class _NativeDocumentationEntry extends _NativeSurfaceEntry {
     if (receipt.sceneValueAuthority.component != contract.sourceComponent ||
         receipt.sceneValueAuthority.tag != contract.scene.tag ||
         receipt.sceneValueAuthority.reference != contract.scene.reference ||
-        receipt.sceneValueAuthority.sceneValueSha256 != contract.sceneValueSha256) {
+        receipt.sceneValueAuthority.sceneValueSha256 !=
+            contract.sceneValueSha256) {
       throw StateError('DOCS_CAPTURE_SURFACE_RECEIPT_SCENE_MISMATCH');
     }
   }

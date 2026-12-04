@@ -205,8 +205,12 @@ final class _WebDocumentationEntry extends _WebSurfaceEntry {
     if (!identical(selected.component, seat.child)) {
       throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: original Button/Text');
     }
-    return (element: selected, button: seat.child as coui.Button,
-      held: route.held, parameters: jsonEncode(route.parameters));
+    return (
+      element: selected,
+      button: seat.child as coui.Button,
+      held: route.held,
+      parameters: jsonEncode(route.parameters),
+    );
   }
 }
 
@@ -232,10 +236,20 @@ final class _WebMeasurementFrameEntry extends _WebSurfaceEntry {
     return (
       element: witness.returnElement,
       button: original,
-      held: [witness, input, witness.frameElement, witness.frameDomElement,
-        witness.actionElement, witness.returnElement, original],
-      parameters: jsonEncode({'entryKind': kind.name,
-        'caseId': input.frameCase.caseId, 'sceneIdentity': input.scene.identity}),
+      held: [
+        witness,
+        input,
+        witness.frameElement,
+        witness.frameDomElement,
+        witness.actionElement,
+        witness.returnElement,
+        original,
+      ],
+      parameters: jsonEncode({
+        'entryKind': kind.name,
+        'caseId': input.frameCase.caseId,
+        'sceneIdentity': input.scene.identity,
+      }),
     );
   }
 }
