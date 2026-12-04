@@ -12,6 +12,13 @@ import '../../src/model/property_field.dart';
 import '../fixtures/docs_surface_capture_fixture.dart';
 
 void main() {
+  Object? jsObjectKinds(Object? value) => switch (value) {
+    Map<Object?, Object?> m => <Object?, Object?>{
+      for (final e in m.entries) e.key: jsObjectKinds(e.value),
+    },
+    List<Object?> values => values.map(jsObjectKinds).toList(),
+    _ => value,
+  };
   DocsSurfaceCaptureBook book() => DocsSurfaceCaptureBook(
     manifestSha256: 'e' * 64,
     captureId: 'synthetic-capture',
@@ -22,6 +29,40 @@ void main() {
   );
   Map<String, Object?> copy(Object? v) =>
       (jsonDecode(jsonEncode(v)) as Map).cast<String, Object?>();
+
+  test('nested dartify maps normalize by actual string keys', () {
+    final original = book();
+    final wire = jsObjectKinds(original.toJson());
+    final decoded = DocsSurfaceCaptureBook.fromJson(wire);
+    expect(decoded.toJson(), original.toJson());
+    expect(
+      docsSurfaceJsonSha256(wire),
+      docsSurfaceJsonSha256(original.toJson()),
+    );
+    final probe =
+        (decoded.requests.first.descriptor['probes']! as List).single as Map;
+    expect(() => probe['foreign'] = true, throwsUnsupportedError);
+  });
+  test('nested non-string keys and non-JSON values remain rejected', () {
+    for (final invalid in [
+      <Object?, Object?>{1: 'foreign'},
+      <Object?, Object?>{'nested': Object()},
+      <Object?, Object?>{'value': double.nan},
+    ]) {
+      expect(() => docsSurfaceJsonSha256(invalid), throwsFormatException);
+      expect(
+        () => syntheticCaptureRequest().sampled(
+          platform: 'web',
+          values: {},
+          unproved: {for (final f in PropertyField.values) f: 'Not sampled'},
+          raw: {'nested': invalid},
+          ownerEvidence: {},
+          actualPhase: 'synthetic',
+        ),
+        throwsFormatException,
+      );
+    }
+  });
 
   test(
     'book roundtrip preserves full ordered descriptors, not selected keys',

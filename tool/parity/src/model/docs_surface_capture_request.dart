@@ -433,15 +433,21 @@ Object? _canonical(Object? v) => switch (v) {
   bool b => ['boolean', b],
   String s => ['string', s],
   num n => ['number', _numberBits(n)],
-  Map<String, Object?> m => [
-    'object',
-    [
-      for (final k in m.keys.toList()..sort()) [k, _canonical(m[k])],
-    ],
-  ],
+  Map<Object?, Object?> m => _canonicalObject(m),
   List<Object?> l => ['array', l.map(_canonical).toList()],
   _ => throw const FormatException('Expected typed finite JSON data.'),
 };
+
+Object _canonicalObject(Map<Object?, Object?> value) {
+  final object = _object(value);
+  return [
+    'object',
+    [
+      for (final key in object.keys.toList()..sort())
+        [key, _canonical(object[key])],
+    ],
+  ];
+}
 
 String _numberBits(num value) {
   const safeInteger = 9007199254740991;
@@ -466,8 +472,8 @@ Map<String, Object?> _freeze(Map<String, Object?> v) {
     null || bool() || String() => x,
     num n when n.isFinite => n,
     List<Object?> l => List<Object?>.unmodifiable(l.map(freeze)),
-    Map<String, Object?> m => Map<String, Object?>.unmodifiable(
-      m.map((k, v) => MapEntry(k, freeze(v))),
+    Map<Object?, Object?> m => Map<String, Object?>.unmodifiable(
+      _object(m).map((k, v) => MapEntry(k, freeze(v))),
     ),
     _ => throw const FormatException('Expected finite JSON data.'),
   };
@@ -478,7 +484,7 @@ Map<String, Object?> _object(Object? v) {
   if (v is! Map || v.keys.any((k) => k is! String)) {
     throw const FormatException('Expected JSON object.');
   }
-  return v.cast<String, Object?>();
+  return Map<String, Object?>.from(v);
 }
 
 void _keys(Map<String, Object?> v, Set<String> keys) {

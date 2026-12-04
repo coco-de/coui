@@ -76,9 +76,9 @@ another pump or await. A missing required owner/source receipt is an error.
 
 ## Verification scope
 
-Focused verification covers 11 request/event-model cases, six filesystem guard
+Focused verification covers 13 request/event-model cases, six filesystem guard
 cases, four artifact-writer cases and 64 existing Playground protocol cases.
-These are 85 distinct VM tests, rather than the sum of repeated runs. The model
+These are 87 distinct VM tests, rather than the sum of repeated runs. The model
 includes an actual Node JSON round trip; synthetic identities exercise protocol
 mechanics and grant no source authentication.
 
@@ -90,8 +90,21 @@ Overlay lifecycle and verifies the final actual return. Production receipt
 guards were preserved. A final writer-only cascade change received separate
 clean analysis; its preceding runtime snapshot remains distinct.
 
-The production Web runtime compiled successfully before the final unused
-literal-byte-hash helper was added. The browser contract adapter was analyzed
-and has not been executed. Actual coordinator capture and the corresponding
-source/evidence records are still pending at this checkpoint. No complete
-cross-platform parity result is claimed.
+The first genuine coordinator run at source `8937f4df` passed all 56 Native
+captures; an independent reader verified all 56 sidecars, 56 JSONs and 56 PNG
+CRCs. Its two supported reads each contain 13 observed and four unproved fields;
+54 unsupported rows remain fully unproved.
+
+Web FIRST failed before client mounting. Its one failed and 55 unattempted rows
+retain every field as unproved. A diagnostic reload of the same failed input
+identified the nested Maps returned by Dart's JS `dartify()` boundary. The new
+decoder had incorrectly required String-typed Map generics. It now checks actual
+String keys recursively, preserves the closed schemas and rejects non-JSON
+values. A compiled Dart JS control successfully decodes that genuine retained
+56-row book through `dartify()`. CI runs the same control on a freshly generated
+Button request book; this is metadata verification, not a capture verdict.
+
+Prior runtime compilation and captures keep their original source identities.
+The browser contract adapter was analyzed and has not been executed. Actual
+coordinator capture of the corrected source is still pending at this checkpoint.
+No complete cross-platform parity result is claimed.
