@@ -4,8 +4,10 @@ import 'dart:math' as math;
 import 'package:coui_core/coui_core.dart';
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
+import 'package:path/path.dart' as p;
 
 import '../model/matrix_entry.dart';
+import 'runtime_capture_artifacts.dart';
 
 /// These examples require a timer, viewport, or ResizeObserver. Rendering
 /// their server fallback and waiting longer cannot produce the runtime state.
@@ -21,6 +23,38 @@ bool requiresClientCapture(MatrixEntry entry) {
 }
 
 Future<String>? _compiledScript;
+({
+  Directory sourceRoot,
+  Directory outputDirectory,
+  List<String> additionalDisjointPaths,
+})?
+_artifactRetention;
+
+/// Requests a separate compiler bundle before the process's first compilation.
+/// The normal loader keeps its one-compilation cache and output unchanged.
+void requestRuntimeCaptureArtifactRetention({
+  required Directory sourceRoot,
+  required Directory outputDirectory,
+  Iterable<String> additionalDisjointPaths = const [],
+}) {
+  if (_compiledScript != null || _artifactRetention != null) {
+    throw StateError('Runtime artifact retention must precede the first load.');
+  }
+  final root = Directory(sourceRoot.resolveSymbolicLinksSync());
+  final paths = List<String>.unmodifiable(
+    additionalDisjointPaths.map((path) => p.normalize(p.absolute(path))),
+  );
+  final output = validateRuntimeCaptureArtifactOutput(
+    outputDirectory: outputDirectory,
+    sourceRoot: root,
+    additionalDisjointPaths: paths,
+  );
+  _artifactRetention = (
+    sourceRoot: root,
+    outputDirectory: output,
+    additionalDisjointPaths: paths,
+  );
+}
 
 /// One compilation per process, shared across matrix entries and themes.
 Future<String> loadRuntimeCaptureScript() =>
@@ -31,21 +65,46 @@ Future<String> _compileRuntimeCaptureScript() async {
     'coui-runtime-capture-',
   );
   try {
+    final retention = _artifactRetention;
     final output = File('${directory.path}/entry.js');
-    final result = await Process.run(Platform.resolvedExecutable, [
+    final arguments = <String>[
       'compile',
       'js',
       '-O1',
       '-o',
       output.path,
       'tool/parity/src/web/runtime_capture_entry.dart',
-    ]);
+    ];
+    final compilerWorkingDirectory = Directory.current.path;
+    final result = await Process.run(
+      Platform.resolvedExecutable,
+      arguments,
+      workingDirectory: retention == null ? null : compilerWorkingDirectory,
+    );
     if (result.exitCode != 0) {
       throw StateError(
         'Client capture compilation failed: ${result.stdout}\n${result.stderr}',
       );
     }
-    return output.readAsStringSync();
+    final script = output.readAsStringSync();
+    if (retention != null) {
+      validateRuntimeCaptureArtifactOutput(
+        outputDirectory: retention.outputDirectory,
+        sourceRoot: retention.sourceRoot,
+        additionalDisjointPaths: retention.additionalDisjointPaths,
+      );
+      retainRuntimeCaptureArtifacts(
+        sourceRoot: retention.sourceRoot,
+        outputDirectory: retention.outputDirectory,
+        javascript: output,
+        sourceMap: File('${output.path}.map'),
+        consumedJavaScript: script,
+        compilerArgv: [Platform.resolvedExecutable, ...arguments],
+        compilerWorkingDirectory: compilerWorkingDirectory,
+        compilerExitCode: result.exitCode,
+      );
+    }
+    return script;
   } finally {
     directory.deleteSync(recursive: true);
   }

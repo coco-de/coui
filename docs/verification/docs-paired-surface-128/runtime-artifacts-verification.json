@@ -1,0 +1,331 @@
+{
+  "schemaVersion": 1,
+  "issue": 128,
+  "recordedUTC": "2026-12-04T07:11:58.619513+00:00",
+  "scope": "Actual first runtime compiler artifacts plus separate finite failed-capture integrity readback; no authentication or parity verdict.",
+  "sourceEpochs": {
+    "qualityBaseHead": "2b45f48cffd9c3f2b6253b7148dabd30ffd25aed",
+    "qualityBaseTree": "8c6870d9f2e9538b13c8eb589090401948f4415d",
+    "qualityUsesRecordedWorkingFiles": true,
+    "producerCleanHead": "cfc914014d416066e98fc0b0ce0941969eb5874c",
+    "producerTree": "755587c5bc68ec96ff7014ba14cfda321102fac3",
+    "sameSixQualifiedSourceBytesAtProducerCheckpoint": true,
+    "qualifiedFiles": [
+      {
+        "repositoryPath": "tool/parity/src/web/runtime_capture.dart",
+        "byteSHA256": "05f077a493bcafddf2be901fa712d719733aceba10ad734dad81926e68c323d5",
+        "bytes": 6871
+      },
+      {
+        "repositoryPath": "tool/parity/src/web/runtime_capture_artifacts.dart",
+        "byteSHA256": "52a12fe97aa732f863a7c233f67d9c475ed37fb595f2f0f63004938b9d959368",
+        "bytes": 12653
+      },
+      {
+        "repositoryPath": "tool/parity/test/web/runtime_capture_artifacts_test.dart",
+        "byteSHA256": "807f5a3c0afc8dc2bafe403669f9da1884efa14edb60affa29466bc6dd54bb6e",
+        "bytes": 8661
+      },
+      {
+        "repositoryPath": "tool/parity/test/web/runtime_capture_retention_test.dart",
+        "byteSHA256": "b69b186190cf015d67172fbcb4f1fa6e8936d041a2064083a287907910ab1439",
+        "bytes": 3436
+      },
+      {
+        "repositoryPath": "tool/parity/test/web/fixtures/runtime_capture_retention_control.dart",
+        "byteSHA256": "fe8ec318385cd2b9b6d89017b16b7a94fa95ea35c5f803cd6050632416a506f0",
+        "bytes": 10015
+      },
+      {
+        "repositoryPath": "tool/parity/capture_runtime_artifacts.dart",
+        "byteSHA256": "e0148ca3eeedc0c06f54ac7aedd1efe97da09a1916da47c2bfa1862b80695550",
+        "bytes": 2220
+      }
+    ]
+  },
+  "implementation": {
+    "entrypoint": "tool/parity/capture_runtime_artifacts.dart",
+    "optIn": "--runtime-artifacts=NEW_EXTERNAL_DIR",
+    "preFirstLoadRegistrationRequired": true,
+    "duplicateAndLateRegistrationRejected": true,
+    "protectedPathsFrozenBeforeAsyncCompile": true,
+    "freshExternalDisjointOutputRequired": true,
+    "singleCachedFutureIncludesFailure": true,
+    "sameOriginalCompileArgv": [
+      "compile",
+      "js",
+      "-O1",
+      "-o",
+      "<actual temporary entry.js>",
+      "tool/parity/src/web/runtime_capture_entry.dart"
+    ],
+    "originalConsumedStringUnmodified": true,
+    "copiesRetainedBeforeTemporaryCleanup": true,
+    "standaloneProductionSubstitution": false,
+    "perCaseRecompile": false,
+    "cacheGetterPublisher": false,
+    "automaticMapSourceReads": false,
+    "ordinaryCLIDefaultsChanged": false,
+    "legacyConfig6Reply6Receipt8Changed": false,
+    "v1ObservationPairGateOrCanonicalCriteriaChanged": false,
+    "componentPublicAPITokensDependenciesOrProductRenderingChanged": false
+  },
+  "quality": {
+    "formatCheckedFiles": 6,
+    "analyzedFiles": 6,
+    "analysisExitCode": 0,
+    "VMTestsPassed": 14,
+    "VMTestsFailed": 0,
+    "VMTestsSkipped": 0,
+    "filesystemTests": 11,
+    "isolatedRealCompilerLoaderTests": 3,
+    "isolatedCompilerInput": "Synthetic minimal owned Dart entrypoint; not production capture",
+    "compiledSyntheticJSExecuted": false,
+    "productionCaptureByQualityJob": false,
+    "sourceAndMetadataSDKBookendsStable": true,
+    "actualInvocationOrdinal": 2,
+    "elapsedSeconds": 63.158978167,
+    "receipt": {
+      "artifactName": "Runtime-quality-MANUAL2-A/handoff.ACTUAL-format6-analysis6-tests14-PASS.json",
+      "byteSHA256": "8b01727ccd310da0bc16e3bd037ada30fac811495e74ee0099fcfac047d0da46",
+      "bytes": 7240
+    },
+    "retainedFIRST": {
+      "analysisExitCode": 1,
+      "infos": 4,
+      "warnings": 1,
+      "typeErrors": 0,
+      "testsAttempted": false,
+      "receipt": {
+        "artifactName": "Runtime-quality-FIRST-A/handoff.ACTUAL-FIRST-static-failure-preserved.json",
+        "byteSHA256": "a32dda5beeeb7f4c7e7d72323928119898917106b6ee2d9bccc96178af44602e",
+        "bytes": 5174
+      }
+    }
+  },
+  "finiteControlScope": {
+    "originalFullManifestRows": 20370,
+    "retainedButtonCohortRows": 280,
+    "requestedRows": 2,
+    "selection": "First two original ordered Button rows, declared before execution; known failure included",
+    "orderedKeys": [
+      "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-defaultStyle",
+      "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-liquidGlass"
+    ],
+    "all17FieldsPerRow": true,
+    "fullOriginalDescriptorsPreserved": true,
+    "qualifiesWhole280": false,
+    "bothNewInputsPinnedBeforeProducerSTART": true,
+    "manifest": {
+      "artifactName": "manifest-TWO-FIRST-ORIGINAL-ROWS.json",
+      "byteSHA256": "5af07e7fe4d155a7553f8a43f58686d8d6f846754413ee0ab0f08ef28679d0ad",
+      "bytes": 4511,
+      "mode": "0o644"
+    },
+    "newRequestBook": {
+      "artifactName": "request-book-TWO-FIRST-ORIGINAL-ROWS.json",
+      "byteSHA256": "a29694f5b7a4e887ce154a2428afcfdd3a5d8c0cc5bf8754658c3e62b3c41a40",
+      "bytes": 8141,
+      "mode": "0o644"
+    },
+    "domainReceipt": {
+      "artifactName": "Root-domain-FIRST/handoff.ACTUAL-current-domain-and-TWO-original-rows-new-book-PASS.json",
+      "byteSHA256": "912524f6a48b3eadf7df82fa39928b1e066b322b148f7127a89eecf5a2e4ad28",
+      "bytes": 5071
+    }
+  },
+  "actualProducer": {
+    "status": "FAILED",
+    "exitCode": 2,
+    "elapsedSeconds": 30.370196667,
+    "attempted": 2,
+    "completed": 1,
+    "failed": 1,
+    "unattempted": 0,
+    "failureKey": "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-liquidGlass",
+    "failureCode": "DOCS_CAPTURE_SURFACE_DOM_DECLARATION_CHANGED",
+    "failureSuppressedOrRecipeRelabelledUnsupported": false,
+    "sourceSTARTEqualsEOF": true,
+    "executedSourcePins": 122,
+    "TERMRequested": false,
+    "forcedKill": false,
+    "automaticRetry": false,
+    "officialCleanupVerified": true,
+    "EOF": {
+      "artifactName": "Root-Web-producer-FIRST/EOF.official.json",
+      "byteSHA256": "13eb2f2e07e878677c4cef0c080b603a50c104081ae0e0a92ca4ab85bfaa747d",
+      "bytes": 312
+    },
+    "originalConfig": {
+      "artifactName": "Root-Web-producer-FIRST/config.ACTUAL-GO.json",
+      "byteSHA256": "0d08731ac8fa3306a1cc210b0fb9052878780958161717297b9402c2a696d209",
+      "bytes": 23539
+    }
+  },
+  "retainedCompilerBundle": {
+    "javascript": {
+      "artifactName": "entry.js",
+      "byteSHA256": "3234511aebc781cbee930a4ad789fabde243e1e1276956d0e2cf7e67677f6736",
+      "bytes": 13116833,
+      "mode": "0o644"
+    },
+    "sourceMap": {
+      "artifactName": "entry.js.map",
+      "byteSHA256": "4ad06159ffabfb3f3872d090eb23d516988a2e226ea8ec7ff04425dfa06df588",
+      "bytes": 4872357,
+      "mode": "0o644"
+    },
+    "manifest": {
+      "artifactName": "Root-Web-producer-FIRST/compiler/runtime-capture-artifacts.v1.json",
+      "byteSHA256": "c95b917b56947a1d075af146f99e44a2a32f3518a2e2a8dcf870945a7d326ee9",
+      "bytes": 3701
+    },
+    "sourceMapVersion": 3,
+    "sourceMapFile": "entry.js",
+    "sourceMappingURL": "entry.js.map",
+    "rawSHABytesModesVerified": true,
+    "consumedTextUTF8SHA256": "3234511aebc781cbee930a4ad789fabde243e1e1276956d0e2cf7e67677f6736",
+    "consumedTextUTF8Bytes": 13116833,
+    "rawFileBytesEqualConsumedUTF8": true,
+    "originalManifestEmbeddedPayloadRelation": null,
+    "originalManifestNotRewrittenByReadback": true,
+    "originalTemporaryInputsGone": true,
+    "retainedCopiesSurvive": true,
+    "sourceMapMappingSemanticsValidated": false,
+    "referencedSourceFilesOpenedByVerifier": false
+  },
+  "independentReadback": {
+    "exitCode": 0,
+    "elapsedSeconds": 12.643993625,
+    "separateFromProducerCaptureSuccess": true,
+    "exactOriginalHTMLPayloads": [
+      {
+        "key": "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-defaultStyle",
+        "html": {
+          "artifactName": "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-defaultStyle.html",
+          "byteSHA256": "65c8fb808c5ab7227d3a317f948384ed7428a3b2cbe2447172a8628d369c5870",
+          "bytes": 33594210,
+          "mode": "0o644"
+        },
+        "inlineScriptOrdinal": 9,
+        "payloadSHA256": "3234511aebc781cbee930a4ad789fabde243e1e1276956d0e2cf7e67677f6736",
+        "payloadBytes": 13116833,
+        "exactConsumedRuntimePayload": true
+      },
+      {
+        "key": "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-liquidGlass",
+        "html": {
+          "artifactName": "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-liquidGlass.html",
+          "byteSHA256": "abfbcb3d7d20f42374c535866dd1cbbe416c0b8d1a4f3e388487e14fd4dc0e6a",
+          "bytes": 33594231,
+          "mode": "0o644"
+        },
+        "inlineScriptOrdinal": 9,
+        "payloadSHA256": "3234511aebc781cbee930a4ad789fabde243e1e1276956d0e2cf7e67677f6736",
+        "payloadBytes": 13116833,
+        "exactConsumedRuntimePayload": true
+      }
+    ],
+    "fullOriginalRows": 2,
+    "fieldsPerRow": 17,
+    "sourceReadStatusCounts": {
+      "sampled": 1,
+      "notCompleted": 1
+    },
+    "contextAvailabilityCounts": {
+      "available": 1,
+      "unavailable": 1
+    },
+    "fieldStatusCounts": {
+      "observed": 14,
+      "unproved": 20
+    },
+    "scalarReadReferences": 14,
+    "bundleMetadataForgeriesRejected": 4,
+    "ledgerMetadataForgeriesRejected": 7,
+    "forgeryControlsUseDerivativeCopiesOnly": true,
+    "forgeryControlsAuthenticateLiveExecution": false,
+    "firstCanonicalOriginalLoaderDTOReadback": true,
+    "firstCanonicalPNG": {
+      "dimensions": [
+        558,
+        374
+      ],
+      "chunks": 6,
+      "allChunkCRCsExact": true
+    },
+    "pristineInputsSTARTEqualsEOF": true,
+    "bookendedInputRefs": 198,
+    "TERMRequested": false,
+    "forcedKill": false,
+    "automaticRetry": false,
+    "cleanup": {
+      "reclaimedKiB": 12,
+      "reportedProcsStopped": 0,
+      "verify": "ok"
+    },
+    "operatorSeal": {
+      "artifactName": "Runtime-independent-FIRST-B/handoff.OPERATOR-SEAL-ACTUAL-independent-FIRST-EOF0.json",
+      "byteSHA256": "37b271ea356902e71a7a0d042d77e42500f578c2bb40ad51dc28d23cefd9394f",
+      "bytes": 3276
+    },
+    "bundleAndPayloadReceipt": {
+      "artifactName": "Runtime-independent-FIRST-B/bundle-and-payload.ACTUAL.json",
+      "byteSHA256": "067c7c951aea9aa5212ac8077f802bb22c00c97efa14fec8a32715061b9986fe",
+      "bytes": 7939
+    },
+    "outputIndex": {
+      "artifactName": "Runtime-independent-FIRST-B/artifact-index.ACTUAL.json",
+      "byteSHA256": "12f07d5dc8e312cde54db425cdc242b7f9609412265611d5ca85d33b5f53b41b",
+      "bytes": 8649
+    }
+  },
+  "typedApprovalReferenceClosure": {
+    "status": "FAILED",
+    "preparedBrowserGoal": 18,
+    "actualBrowserGoal": 21,
+    "actualPage": "p1",
+    "staleAlias": "Original actual config.RootGORef still contains prepared approval SHA/size",
+    "declaredPreparedApprovalSHA256": "93cdf60e0174604aa0580b932f30ca17c7389d8b78f80dd7fa41d69d12f5ea64",
+    "declaredPreparedApprovalBytes": 1364,
+    "actualApprovalSHA256": "8094f4bfca0fd60943107affd921edcf18a9edb64788e4b7e11361ade236b2ba",
+    "actualApprovalBytes": 896,
+    "actualInlineGOEqualsActualFile": true,
+    "actualApprovalAndBrowserRecordHashesInOriginalSTART122Pins": true,
+    "actualBrowserRecordUTC": "2026-12-04T06:46:48.836Z",
+    "actualApprovalUTC": "2026-12-04T06:48:41.035944+00:00",
+    "actualProducerSTARTUTC": "2026-12-04T06:48:41.655436+00:00",
+    "actualChronologyCorrect": true,
+    "preparedAndActualFilesPreservedUnchanged": true,
+    "retrofitOrBackdatedPreflightClaim": false,
+    "postEOFChronologyReadback": {
+      "artifactName": "Runtime-independent-FIRST-B/postEOF-literal-browser-chronology.ACTUAL.json",
+      "byteSHA256": "f7b8995146f8a1b5b87f27acd184ac3763215218ef3a88c5908a240c16e484e5",
+      "bytes": 2463
+    }
+  },
+  "finiteInvarianceOnly": {
+    "scope": "First completed defaultStyle row vs earlier context-off ordinary control at499ab",
+    "PNGByteEqual": true,
+    "PNGByteSHA256": "3cccd3fce23967ca4ba21c6ca77b0a4c69162f06622c79c7e852fca8d58807ee",
+    "fullNonemptyByRoleEqual": true,
+    "entireCanonicalJSONFilesEqual": false,
+    "parentBuildExecuted": false,
+    "wholeMatrixInvarianceClaim": false,
+    "numericParityClaim": false
+  },
+  "claims": {
+    "producerCapturePassed": false,
+    "typedApprovalReferenceClosurePassed": false,
+    "rawBundleAndTwoStaticHTMLPayloadIntegrityPassed": true,
+    "sourceAuthenticated": false,
+    "pairEligible": false,
+    "compilerOrBrowserExecutionAuthenticated": false,
+    "imperativeMaterialWriterAuthenticated": false,
+    "sourceMapMappingsSemanticallyValidated": false,
+    "sharedFrameOrCheckpointProved": false,
+    "cropCorrespondenceOrWholePaintExtentProved": false,
+    "fullParityPassed": false
+  },
+  "allPriorFailuresAndPristineArtifactsPreserved": true
+}
