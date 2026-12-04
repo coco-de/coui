@@ -1,6 +1,6 @@
 {
   "issue": 128,
-  "recordedUTC": "2026-12-04T00:35:37.136092+00:00",
+  "recordedUTC": "2026-12-04T00:48:05.490606+00:00",
   "scope": "Additive selected-owner records in normal Flutter/Ego capture; no canonical cutover or source-authenticated comparison.",
   "sourceBeforeCheckpoint": "ffb7681846d1f352ce37e851b5f3f95eeef58b20",
   "finalChangedSourceSHA256": {
@@ -107,7 +107,56 @@
       "failureIsPreserved": true,
       "diagnosticReloadWasRecapture": false
     },
-    "correctedSourceActualRunsPending": true
+    "correctedSourceActualRunsPending": false,
+    "MANUAL2": {
+      "sourceHead": "79453857a56eb6cb1e11d5f64672eab63f1d9533",
+      "sourceTree": "1c2581f89cd59706b119e7bfeff41928f769926f",
+      "manifestSha256": "20e7bae0c8e5acf2ee4edf00808cd1d49d27c5767ca785ba3eff1ba6c6881ca9",
+      "rowsExpected": 56,
+      "fieldsPerRow": 17,
+      "Native": {
+        "producerExit": 0,
+        "passed": 56,
+        "failed": 0,
+        "skipped": 0,
+        "orderedRecords": 56,
+        "actualReads": 2,
+        "unsupportedRows": 54,
+        "observedFields": 26,
+        "unprovedFields": 926,
+        "canonicalJSONs": 56,
+        "PNGCRC": 56,
+        "independentHandoffByteSHA256": "3cc7566e22ce4315ee67540f4564a3b505ad3a2ade014361400dc1a017ba07b1",
+        "actualPhaseCounts": {
+          "settled-runtime": 2
+        }
+      },
+      "Web": {
+        "producerExit": 0,
+        "succeeded": 56,
+        "failed": 0,
+        "unattempted": 0,
+        "orderedRecords": 56,
+        "actualReads": 2,
+        "unsupportedRows": 54,
+        "observedFields": 28,
+        "unprovedFields": 924,
+        "canonicalJSONs": 56,
+        "PNGCRCAndDecompression": 56,
+        "literalArtifactFiles": 843,
+        "literalArtifactBytes": 1179510507,
+        "independentHandoffByteSHA256": "c0fbe5a48865f5c90c929dfefc077e927cefd998e62c4ecede17bcbc60e98ae4",
+        "embeddedRuntimeByteSHA256": "8f770655f50702c0ea08dd11f03cc1eb9d8b1335d2735106a8aaf91b67272970",
+        "embeddedRuntimeBytes": 13047154,
+        "runtimeSource": "Identical byte ranges in two actual production Playground HTMLs; no standalone compiler output claimed"
+      },
+      "sourceMetadataHEADStableThroughActualJobs": true,
+      "outerTERMOrForcedKillOrAutomaticRetry": false,
+      "fullSourceExportCombinations": 20370,
+      "fullDefaultStyleRequestRows": 4074,
+      "executedScope": "predeclared Button/defaultStyle subset, not complete corpus",
+      "sourceAuthenticationOrNumericalComparisonClaim": false
+    }
   },
   "remaining": {
     "realProducerAuthenticatorConnected": false,

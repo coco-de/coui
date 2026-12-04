@@ -104,7 +104,18 @@ values. A compiled Dart JS control successfully decodes that genuine retained
 56-row book through `dartify()`. CI runs the same control on a freshly generated
 Button request book; this is metadata verification, not a capture verdict.
 
-Prior runtime compilation and captures keep their original source identities.
-The browser contract adapter was analyzed and has not been executed. Actual
-coordinator capture of the corrected source is still pending at this checkpoint.
+Corrected source `79453857` then completed all 56 normal captures on each
+platform. Independent readers verified all ordered records and fields, canonical
+JSONs and PNG CRCs. Native has 26 observed and 926 unproved fields; Web has 28
+observed and 924 unproved fields. Each platform has two actual reads and 54
+unsupported rows. Both Web Playground HTMLs contain the same freshly compiled
+production runtime (byte SHA-256 `8f770655f50702c0ea08dd11f03cc1eb9d8b1335d2735106a8aaf91b67272970`).
+That digest identifies embedded byte ranges, not a separately retained compiler
+output file.
+
+The full source export still contains 20,370 combinations, and the default-style
+request book retains 4,074 rows. Executed captures here cover the predeclared
+56-row Button/defaultStyle subset. Prior failures and captures retain their
+original source identities. The browser contract adapter was analyzed and has
+not been executed; genuine Ego coordinator captures are recorded separately.
 No complete cross-platform parity result is claimed.
