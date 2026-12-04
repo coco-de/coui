@@ -196,7 +196,13 @@ class _DataViewState<T, S> extends State<TableDataView<T, S>> {
     if (widget.isLoading) {
       body =
           widget.skeletonBuilder?.call(context) ??
-          _LoadingRows(columns: widget.columns.length);
+          _LoadingRows(
+            widths: [
+              if (widget.showCheckboxColumn) 50,
+              if (widget.showNumberColumn) 70,
+              for (final column in widget.columns) column.width,
+            ],
+          );
     } else if (widget.errorMessage != null || widget.items.isEmpty) {
       final error = widget.errorMessage;
       body = error == null && widget.emptyBuilder != null
@@ -724,20 +730,37 @@ class _DataRowSurfaceState extends State<_DataRowSurface> {
 }
 
 class _LoadingRows extends StatelessWidget {
-  const _LoadingRows({required this.columns});
-  final int columns;
+  const _LoadingRows({required this.widths});
+  final List<double> widths;
+
   @override
-  Widget build(BuildContext context) => ListView.builder(
-    key: const Key('loading_indicator'),
-    itemCount: 5,
-    shrinkWrap: true,
-    itemBuilder: (context, _) => Row(
-      children: [
-        for (var i = 0; i < columns; i++)
-          const Expanded(
-            child: Padding(padding: EdgeInsets.all(8), child: Skeleton()),
-          ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final scale = Theme.of(context).scaling;
+    return ListView.builder(
+      key: const Key('loading_indicator'),
+      shrinkWrap: true,
+      itemCount: 6,
+      itemBuilder: (context, row) => SizedBox(
+        height: (row == 0 ? 42 : 56) * scale,
+        child: Row(
+          children: [
+            for (final width in widths)
+              Expanded(
+                flex: math.max(1, width.round()),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8 * scale),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FractionallySizedBox(
+                      widthFactor: row == 0 ? 0.45 : 0.7,
+                      child: const Skeleton(height: 12),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

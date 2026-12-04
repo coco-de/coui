@@ -2,6 +2,31 @@ import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('loading rows paint visible placeholders for each column', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      CoUIApp(
+        theme: const ThemeData(),
+        home: Table.data<String, void>(
+          items: const [],
+          isLoading: true,
+          columns: [
+            TableColumnDef(
+              headerText: 'Value',
+              width: 100,
+              cellBuilder: (_, item) => Text(item),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    final placeholder = find.byType(Skeleton).first;
+    expect(tester.getSize(placeholder).width, greaterThan(0));
+    expect(tester.getSize(placeholder).height, greaterThan(0));
+  });
+
   testWidgets('builds visible rows on demand and pins the column header', (
     tester,
   ) async {
