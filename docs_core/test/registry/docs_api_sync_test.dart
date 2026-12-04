@@ -513,14 +513,21 @@ Future<T?> showThing<T>(
       r'\bComponentThemeData\b': 'ComponentThemeData(존재하지 않음) → CoreComponentTheme + ThemeData.fromCore',
       r'\bButtonVariant\b': 'bare ButtonVariant(존재하지 않음) → CoreButtonVariant',
       r'\bButtonSize\b': 'bare ButtonSize(존재하지 않음) → CoreComponentSize',
-      r'pub\.dev/packages/coui_': 'pub.dev 링크(존재하지 않는 패키지 페이지, publish_to: none)',
       r'35\+\s*(?:내장\s*)?테마': '"35+ 테마" 주장(실제 CoreThemePresets 는 4개뿐)',
     };
 
+    final pubLinks = RegExp(r'\bpub\.dev/packages/(coui_\w+)');
+    final privatePackage = RegExp(r'''^publish_to:[ \t]*['"]?none['"]?[ \t]*(?:#.*)?$''', multiLine: true);
     final offenders = <String>[];
     for (final page in pages) {
       final source = page.readAsStringSync();
       final hits = banned.entries.where((e) => RegExp(e.key).hasMatch(source)).map((e) => e.value).toList();
+      for (final package in pubLinks.allMatches(source).map((m) => m.group(1)!).toSet()) {
+        final manifest = File('../packages/$package/pubspec.yaml');
+        if (!manifest.existsSync() || privatePackage.hasMatch(manifest.readAsStringSync())) {
+          hits.add('pub.dev 링크(게시 대상이 아닌 패키지: $package)');
+        }
+      }
       if (hits.isNotEmpty) {
         offenders.add('${page.uri.pathSegments.last}: ${hits.join(", ")}');
       }

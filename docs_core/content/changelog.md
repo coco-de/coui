@@ -42,16 +42,16 @@ design: true
 
 ## 특정 버전에 고정하기
 
-`pubspec.yaml`의 `dependencies`에 사용할 패키지의 정확한 버전을 적습니다. 다음은 Flutter 예시입니다.
+`pubspec.yaml`의 `dependencies`에서 `<버전>`을 위 pub.dev 링크에서 고른 버전 번호로 바꿉니다.
 
 ```yaml
 dependencies:
-  coui_flutter: 0.200.0
+  coui_flutter: <버전>
 ```
 
-Jaspr 프로젝트에서는 `coui_web: 0.196.0`처럼 Web 패키지 버전을 적습니다. Pub이 플랫폼 패키지의 제약에 맞는 `coui_core`를 함께 설치합니다. 앱에서 같은 패키지 조합을 재현하려면 `pubspec.lock`을 커밋하세요.
+Jaspr 프로젝트에서는 `coui_web: <버전>`을 사용합니다. Pub이 플랫폼 패키지의 제약에 맞는 `coui_core`를 함께 설치합니다. 앱에서 같은 패키지 조합을 재현하려면 `pubspec.lock`을 커밋하세요.
 
-다른 버전을 설치할 때는 위 pub.dev 링크에서 게시된 버전을 고릅니다. CoUI `0.x`에서는 마이너 릴리스에도 호환성이 깨지는 변경을 포함할 수 있으므로 업그레이드 전에 CHANGELOG의 `BREAKING CHANGES` 절을 확인하세요.
+CoUI `0.x`에서는 마이너 릴리스에도 호환성이 깨지는 변경을 포함할 수 있으므로 업그레이드 전에 CHANGELOG의 `BREAKING CHANGES` 절을 확인하세요.
 
 ## 과거 릴리스 문서 (버전 스위처)
 
