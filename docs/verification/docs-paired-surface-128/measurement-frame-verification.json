@@ -1,0 +1,1109 @@
+{
+  "schemaVersion": 1,
+  "kind": "measurement-frame-foundation-verification",
+  "intendedRepositoryPath": "docs/verification/docs-paired-surface-128/measurement-frame-verification.json",
+  "currentIntegration": {
+    "scope": "Fresh qualification at the normal current-main integration; historical 5c/a958 receipts below remain historical.",
+    "sourceHead": "676dd3eb1a4b299a789809d4fc760125fb4bd19a",
+    "sourceTree": "cb0743383cefd888f1bdd15d155df08ffa0bbe76",
+    "normalMergedMain": "3ba3b6a172a7a548eca8293131b4316425f2e4f6",
+    "normalIntegrationRef": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/normal-integration.ACTUAL.json",
+      "sha256": "b961f5d6854dad3caf7ed67344151d73c3f861a0ffdb8bcb3e2f9fa256cad587",
+      "bytes": 1224,
+      "mode": "0o644"
+    },
+    "sameTwelveQualifiedDartBytesAndSeparateCIChange": true,
+    "branchDiffAgainstCurrentMainFiles": 13,
+    "componentAPIOrTokenOrProductRendererChangesByThisBranch": false,
+    "currentMetadata": [
+      {
+        "path": "/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/.dart_tool/package_config.json",
+        "sha256": "64fe7c07a2070eeb77c93734ddf63f1272e3349a36c98abe5a1952225a803d45",
+        "bytes": 44061,
+        "mode": "0o644"
+      },
+      {
+        "path": "/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/.dart_tool/package_graph.json",
+        "sha256": "787aa0a1273c4b03e3805bf907d821e10ddc41984b50ad83942e3b4bcd83ae7d",
+        "bytes": 44707,
+        "mode": "0o644"
+      },
+      {
+        "path": "/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/pubspec.yaml",
+        "sha256": "fbfd6d8ed5e39c9ed69e769bfa323cd3f45c2b4ea0878ce7b2649db712e8fcad",
+        "bytes": 31118,
+        "mode": "0o644"
+      },
+      {
+        "path": "/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/pubspec.lock",
+        "sha256": "68d08ac4ba9e2c6a7a22096af6417947b654ba1632289713ba77c60881813629",
+        "bytes": 50860,
+        "mode": "0o644"
+      },
+      {
+        "path": "/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/analysis_options.yaml",
+        "sha256": "7e136949c933671559ff62445b7c8e57cbd1b1b361f324f5d1c515b10a9aa16d",
+        "bytes": 9541,
+        "mode": "0o644"
+      }
+    ],
+    "Native": {
+      "receipt": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Native-quality-FIRST-A/handoff.ACTUAL-current676-Native12-PASS.json",
+        "sha256": "fbe1113a39ffbdba9e0adf23841ffd7f57b3f96e329dcaff40d8f1780ee0615c",
+        "bytes": 7858,
+        "mode": "0o644"
+      },
+      "runner": "Flutter widget test runner; Dart formatter and Flutter analyzer",
+      "visiblePassed": 12,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "hiddenLoadingExcluded": [
+        {
+          "testID": 1,
+          "name": "loading /Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/packages/coui_flutter/test/parity/docs_measurement_frame_test.dart"
+        }
+      ],
+      "allThreeStagesExit0": true,
+      "stagesWithActualArgv": [
+        {
+          "name": "format-check-two",
+          "argv": [
+            "/Users/minhyeok/fvm/versions/3.50.1/bin/cache/dart-sdk/bin/dart",
+            "format",
+            "--output=none",
+            "--set-exit-if-changed",
+            "/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/packages/coui_flutter/test/parity/docs_measurement_frame.dart",
+            "/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/packages/coui_flutter/test/parity/docs_measurement_frame_test.dart"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 0.25865925
+        },
+        {
+          "name": "analyze-two",
+          "argv": [
+            "/Users/minhyeok/fvm/versions/3.50.1/bin/flutter",
+            "--suppress-analytics",
+            "--no-version-check",
+            "analyze",
+            "--no-pub",
+            "--fatal-infos",
+            "/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/packages/coui_flutter/test/parity/docs_measurement_frame.dart",
+            "/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/packages/coui_flutter/test/parity/docs_measurement_frame_test.dart"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 37.099787
+        },
+        {
+          "name": "flutter-test",
+          "argv": [
+            "/Users/minhyeok/fvm/versions/3.50.1/bin/flutter",
+            "--suppress-analytics",
+            "--no-version-check",
+            "test",
+            "--no-pub",
+            "test/parity/docs_measurement_frame_test.dart",
+            "--concurrency=1",
+            "--reporter=json",
+            "--timeout=60s"
+          ],
+          "exitCode": 0,
+          "elapsedSeconds": 12.377212541000006
+        }
+      ],
+      "elapsedMonotonicSeconds": 50.416005125,
+      "requiredSHA256Pins": 2978,
+      "fixedRefCount": 2979,
+      "sourceMetadataHeadBookendsExact": true,
+      "cleanup": {
+        "officialLog": {
+          "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Native-quality-FIRST-A/official-job.log",
+          "sha256": "e61c1f194d0e0334c51cb445c52976084cd9e00c449b2b2be3384074212d0333",
+          "bytes": 106,
+          "mode": "0o644"
+        },
+        "reclaimedKB": 12,
+        "procsStopped": 0,
+        "verify": "ok",
+        "PIDAndPGAbsent": true,
+        "jobDirectoriesPresent": [],
+        "TERMRequested": false,
+        "forcedKill": false,
+        "automaticRetry": false
+      }
+    },
+    "Web": {
+      "receipt": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Web-quality-FIRST-B/independent-readback-B/handoff.ACTUAL-current-Web10-five-stage-VM22-two-compiles-PASS-B.json",
+        "sha256": "55d6acd245156854213a9ced2919982ada2cb149100157a5b1ff189c9eab4dc0",
+        "bytes": 1244,
+        "mode": "0o644"
+      },
+      "summaryRef": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Web-quality-FIRST-B/independent-readback-B/summary.ACTUAL.json",
+        "sha256": "34272e2c54b2f93a542f552483dabc5dd51ab8bbedae71614402544ae103e5fc",
+        "bytes": 5480,
+        "mode": "0o644"
+      },
+      "runner": "Dart VM package:test for the model and CLI tests; Dart formatter/analyzer and Dart JavaScript compilers",
+      "stageCount": 5,
+      "stageNames": [
+        "format-check-ten",
+        "analyze-ten",
+        "pure-VM-model-and-CLI-22",
+        "compile-Ego-O2",
+        "compile-normal-runtime-O1"
+      ],
+      "allStagesExit0": true,
+      "visiblePassed": 22,
+      "modelPassed": 18,
+      "CLIPassed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "hiddenLoadersExcluded": 2,
+      "elapsedMonotonicSeconds": 66.27828979200001,
+      "requiredSHA256Refs": 4520,
+      "literalClosureDart": 4432,
+      "literalClosureMetadata": 65,
+      "sourceMetadataBookendsExact": true,
+      "compiled": [
+        {
+          "optimization": "-O2",
+          "javascript": {
+            "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Web-quality-FIRST-B/docs-measurement-frame.js",
+            "sha256": "2c2b06f93eb8dec50bfaeaed1cbafe164a5e6159600616cded91c9f680462ce5",
+            "bytes": 4778209,
+            "mode": "0o644"
+          },
+          "sourceMap": {
+            "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Web-quality-FIRST-B/docs-measurement-frame.js.map",
+            "sha256": "d7662e7d2a9efc92835e295060a76a781b436bf678c6c96d847c298d8fe982f0",
+            "bytes": 3361697,
+            "mode": "0o644"
+          },
+          "mapV3FileAndDirectiveExact": true
+        },
+        {
+          "optimization": "-O1",
+          "javascript": {
+            "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Web-quality-FIRST-B/runtime-entry.js",
+            "sha256": "da6ffdf7c862f63588e5637727acc03be9ad6768321652609a80ba0c1c6b5fdf",
+            "bytes": 13221775,
+            "mode": "0o644"
+          },
+          "sourceMap": {
+            "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Web-quality-FIRST-B/runtime-entry.js.map",
+            "sha256": "2b6c4077440be31b08c3eee876e7395bc108ce7fce823f63c17e23b152bce6fc",
+            "bytes": 4883065,
+            "mode": "0o644"
+          },
+          "mapV3FileAndDirectiveExact": true
+        }
+      ],
+      "cleanup": {
+        "reclaimedKB": 12,
+        "procsStopped": 0,
+        "verify": "ok",
+        "recordedPIDPGAbsent": true,
+        "physicalJobboxDirectoriesEmpty": true,
+        "TERM": false,
+        "KILL": false,
+        "retry": false
+      },
+      "browserControlsExecutedInThisJob": false
+    },
+    "freshBooks": {
+      "receipt": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-frame-book-FIRST/handoff.ACTUAL-current676-frame-books-FIRST-structural-PASS.json",
+        "sha256": "1352334f16097d15f63e91630b4584d6cf16fdc09a001f0c270d8c192ed3cccb",
+        "bytes": 9959,
+        "mode": "0o644"
+      },
+      "freshOriginalRequestBook": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-frame-book-FIRST/outputs/request-book.button280.current676.json",
+        "sha256": "610e045c26286cb6c0760d933664c0711f8d107ff784713d6f266274511c8595",
+        "bytes": 1102456,
+        "mode": "0o644"
+      },
+      "newFrameBook": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-frame-book-FIRST/outputs/frame-book.button280.current676.json",
+        "sha256": "d7e97ba01d45a81b0b589f19ca79c26f0e286028451ddf39eb45d5d1f3a306fb",
+        "bytes": 2275734,
+        "mode": "0o644"
+      },
+      "retainedOriginalManifest": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-text-layout-facts-20261204/Root-domain-FIRST/manifest-button-all-styles.json",
+        "sha256": "e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+        "bytes": 620938,
+        "mode": "0o644"
+      },
+      "retainedManifestEpoch": {
+        "sourceHead": "d7681cd352f2dac0bd39a5f46678900de50cffba",
+        "sourceTree": "2dff7c95b19fd529c2c7e9e7e09e430b58065329",
+        "newALLExportClaimed": false
+      },
+      "entries": 280,
+      "requestedFieldsPerDescriptor": 17,
+      "supportedPropsDeclarations": 10,
+      "unsupportedDeclarations": 270,
+      "countsAreCaptureCounts": false,
+      "wholeOrderedOriginalDescriptorsRetained": true,
+      "newALLOrManifestExportClaim": false,
+      "sourceOriginSHA256Count": 13,
+      "actualCommands": [
+        {
+          "name": "fresh-request-book",
+          "argv": [
+            "/Users/minhyeok/fvm/versions/3.50.1/bin/cache/dart-sdk/bin/dart",
+            "--packages=/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/.dart_tool/package_config.json",
+            "tool/parity/docs_surface_request.dart",
+            "--manifest=/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-text-layout-facts-20261204/Root-domain-FIRST/manifest-button-all-styles.json",
+            "--manifest-sha256=e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+            "--source-head=676dd3eb1a4b299a789809d4fc760125fb4bd19a",
+            "--source-tree=cb0743383cefd888f1bdd15d155df08ffa0bbe76",
+            "--capture-id=shared-preview-frame-676-button280-FIRST",
+            "--out=/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-frame-book-FIRST/outputs/request-book.button280.current676.json"
+          ]
+        },
+        {
+          "name": "fresh-frame-book",
+          "argv": [
+            "/Users/minhyeok/fvm/versions/3.50.1/bin/cache/dart-sdk/bin/dart",
+            "--packages=/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/.dart_tool/package_config.json",
+            "tool/parity/docs_measurement_frame_request.dart",
+            "--manifest=/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-text-layout-facts-20261204/Root-domain-FIRST/manifest-button-all-styles.json",
+            "--manifest-sha256=e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+            "--source-head=676dd3eb1a4b299a789809d4fc760125fb4bd19a",
+            "--source-tree=cb0743383cefd888f1bdd15d155df08ffa0bbe76",
+            "--request-book=/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-frame-book-FIRST/outputs/request-book.button280.current676.json",
+            "--out=/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-frame-book-FIRST/outputs/frame-book.button280.current676.json"
+          ]
+        },
+        {
+          "name": "independent-JSON-source-check",
+          "argv": [
+            "/usr/bin/python3",
+            "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-frame-book-FIRST/check_books.py"
+          ]
+        }
+      ],
+      "actualElapsedMonotonicSeconds": 11.859934417,
+      "bookends": {
+        "requiredSHA256Pins": 57,
+        "fixedFileRefsIncludingExecutedConfig": 58,
+        "storedSTARTEqualsEOF": true,
+        "allFixedAndRequiredRefsPhysicallyRehashedAtReadback": true
+      },
+      "cleanup": {
+        "officialLog": {
+          "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-frame-book-FIRST/official-job.log",
+          "sha256": "9a646ff63235c5ea91e8401d896ebb91b9aaec4cf0a84d86d2bc6d99ad7ee5a8",
+          "bytes": 108,
+          "mode": "0o644"
+        },
+        "reclaimedKB": 12,
+        "procsStopped": 0,
+        "verify": "ok",
+        "officialPIDAndPGAbsent": true,
+        "jobDirectoriesPresent": [],
+        "TERMRequested": false,
+        "forcedKill": false,
+        "automaticRetry": false
+      }
+    },
+    "normalAssets": {
+      "receipt": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-normal-assets-MANUAL2-independent-B/handoff.ACTUAL-current676-MANUAL2-complete-assets-PASS-B.json",
+        "sha256": "a09fde88b387deab20f0c55588ef3b597a1a360439e0660f20cc2ba37baffb4d",
+        "bytes": 1277,
+        "mode": "0o644"
+      },
+      "summaryRef": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-normal-assets-MANUAL2-independent-B/summary.ACTUAL.json",
+        "sha256": "a76d9bdd1e149b2d2e2e37c08ae164d83122ffeffefacb77a4b140553ae5d524",
+        "bytes": 4074,
+        "mode": "0o644"
+      },
+      "actualInvocationOrdinal": 2,
+      "recordedExitCode": 0,
+      "elapsedMonotonicSeconds": 8.288732333999999,
+      "physicalSHABytesModesExactRefs": 5235,
+      "inputRefsBeforeSupplementAndGOBookkeeping": 5233,
+      "additionalGeneratorImportsIncluded": 678,
+      "literalGeneratorDartFiles": 4889,
+      "literalGeneratorPackageMetadata": 57,
+      "generatorDirectiveAndExplicitAssetCoverageExact": true,
+      "recordedInputsSTARTEqualsEOF": true,
+      "currentInputsMatchRecordedEOF": true,
+      "compiledJS": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Web-quality-FIRST-B/docs-measurement-frame.js",
+        "sha256": "2c2b06f93eb8dec50bfaeaed1cbafe164a5e6159600616cded91c9f680462ce5",
+        "bytes": 4778209,
+        "mode": "0o644"
+      },
+      "copiedJS": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-normal-assets-MANUAL2/normal-assets/docs-button-sample.js",
+        "sha256": "2c2b06f93eb8dec50bfaeaed1cbafe164a5e6159600616cded91c9f680462ce5",
+        "bytes": 4778209,
+        "mode": "0o644"
+      },
+      "retainedMap": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Web-quality-FIRST-B/docs-measurement-frame.js.map",
+        "sha256": "d7662e7d2a9efc92835e295060a76a781b436bf678c6c96d847c298d8fe982f0",
+        "bytes": 3361697,
+        "mode": "0o644"
+      },
+      "mapInstalledBesideCopiedAsset": false,
+      "generatedAssets": 7,
+      "priorFIRST": {
+        "functionalExitCode": 0,
+        "sourceClosurePASS": false,
+        "missingGeneratorImportPins": 678,
+        "limitation": {
+          "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-normal-assets-FIRST/pin-coverage-limitation.ACTUAL.json",
+          "sha256": "f2f234c932396ae988b93541c9e56e27cf081d3de24fb04263a9aa754fb50a9e",
+          "bytes": 937,
+          "mode": "0o644"
+        }
+      },
+      "programsUnchangedForManualContinuation": true,
+      "cleanup": {
+        "reclaimedKB": 12,
+        "procsStopped": 0,
+        "verify": "ok",
+        "recordedPIDPGAbsent": true,
+        "physicalJobboxDirectoriesEmpty": true,
+        "TERM": false,
+        "KILL": false,
+        "retry": false
+      },
+      "browserExecutedInAssetJob": false
+    },
+    "Ego": {
+      "receipt": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/integration-main3ba/Root-Ego-frame-FIRST/handoff.ACTUAL-current676-Ego15-controls-PASS-and-cleanup.json",
+        "sha256": "d670e5c2e721752bf4f8be7966afd3fff09d869c3ea311d0c03680386d6d0b59",
+        "bytes": 7303,
+        "mode": "0o644"
+      },
+      "runner": "Root-operated Ego execution of the shared compiled controls in fresh normal documents; not the package:test browser suite",
+      "actualPassed": 15,
+      "normalPositives": 2,
+      "strictNegatives": 13,
+      "healthyBaselinesRequired": true,
+      "factoryCallsPerInput": 1,
+      "positiveDOMFrameSizes": {
+        "button": [
+          800,
+          200
+        ],
+        "textAreaRows20": [
+          800,
+          446
+        ]
+      },
+      "DOMSizesAreNotProductionPNGs": true,
+      "compiledJS_SHA256": "2c2b06f93eb8dec50bfaeaed1cbafe164a5e6159600616cded91c9f680462ce5",
+      "actualSpace": 28,
+      "operatorHistory": {
+        "initialSpace27": "actual absent error before documents executed; confirmed list only protected user0; reopened same goal28 per standing authorization",
+        "originalViewport": "800x1200 DPR1 restored before EACH fresh document",
+        "sourceCodeChangesForBrowserPass": false
+      },
+      "viewportProcedure": "Original 800 x 1200 / DPR 1 applied externally before each fresh document; no fixture repinning or positive style changes.",
+      "sourcePinsAfterEOF": "all equal",
+      "sourcePinCount": 8,
+      "cleanup": {
+        "UTC": "2026-12-04T15:31:01.325390+00:00",
+        "exitCode": 0,
+        "elapsedSeconds": 266.086395708,
+        "TERMRequested": false,
+        "TERMReason": null,
+        "forcedKill": false,
+        "automaticRetry": false,
+        "waitCapReached": false,
+        "jobDirectoriesPresent": [],
+        "officialPIDAbsent": true,
+        "officialPGAbsent": true
+      },
+      "exactOwnedServerPIDStoppedWithSIGTERMAfterControls": true,
+      "supervisorTERMRequested": false,
+      "cleanupLogFacts": {
+        "reclaimedKB": 12,
+        "procsStopped": 0,
+        "verify": "ok"
+      },
+      "browserPackageSuiteExecuted": false,
+      "normalRuntimeO1CompiledSeparatelyNotBrowserQualified": true
+    },
+    "limitations": {
+      "all17ComponentFields": "explicit unproved",
+      "sourceAuthenticated": false,
+      "sharedFrameProved": false,
+      "pairEligible": false,
+      "numericParityClaim": false,
+      "cropProved": false,
+      "exteriorWholePaintProved": false,
+      "newFrameProductionCorpusOrPNGClaim": false,
+      "legacyV1ScalarsCriteriaOrStrictWebGuardChanged": false
+    },
+    "historicalEpochsRelabelled": false,
+    "retainedHistoricalPreparationInput": {
+      "note": "Immutable historical Web MANUAL2 Root-GO was a pinned retained input; it is not current generated package metadata or a current execution authorization.",
+      "ref": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Web-quality-MANUAL2-B/Root-GO.ACTUAL.json",
+        "sha256": "a3eef5d1d17aae4bdcaba1967c8d9b3e9a07481243c7539197a337e3e24bb1f9",
+        "bytes": 1749,
+        "mode": "0o644"
+      }
+    }
+  },
+  "historicalFieldsScope": "The following executedQualifications, epochs, compiledOutputs, declarativeBook and literalLocalReceipts describe the earlier dirty 5c / clean a958 qualification. They are preserved and not relabeled as current676 runs.",
+  "scope": "New authored test environment/quantity only; runtime component APIs, tokens, product renderers and legacy canonical contracts unchanged.",
+  "quantityId": "docs-props-measurement-frame-v1",
+  "policy": {
+    "logicalWidth": 800,
+    "minimumNaturalHeight": 200,
+    "alignment": "center",
+    "ownPadding": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "ownBorder": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "overflowClip": false,
+    "backdrop": "ordinary current theme surfaceContainer semantic token/resolver; no peer RGBA input",
+    "localeOrigins": {
+      "flutter": "ordinary captureLocalizations en-US",
+      "web": "ordinary buildWebPlaygroundRoot ko"
+    },
+    "localeCorrespondenceProved": false,
+    "finiteFramePNGBoundaryProvesExteriorPaint": false
+  },
+  "namespaces": {
+    "frameReadStatusAndEvent": "new frame facts only; not v1 scalar sourceReadStatus/readEvent",
+    "framePngStatus": "independent from frame read/capture failure",
+    "componentFields": "all17 remain explicit unproved",
+    "declaredCaseID": "input-derived digest, not authenticated frame/source proof"
+  },
+  "status": {
+    "foundationQualified": true,
+    "newFrameProducerIntegrated": false,
+    "newFrameCorpusCaptured": false,
+    "newFrameProductionPNGClaim": false,
+    "browserPackageSuiteExecuted": false,
+    "legacyFull4074ReportsAndWebGuardChanged": false,
+    "componentAPITokensOrProductRendererChanged": false
+  },
+  "declarativeBook": {
+    "entries": 280,
+    "requestedFieldsPerDescriptor": 17,
+    "supportedPropsDeclarations": 10,
+    "unsupportedDeclarations": 270,
+    "countsAreCaptureCounts": false,
+    "orderedFullDescriptorsExact": true,
+    "retainedManifestEpoch": {
+      "sourceHead": "d7681cd352f2dac0bd39a5f46678900de50cffba",
+      "sourceTree": "2dff7c95b19fd529c2c7e9e7e09e430b58065329",
+      "newALLExportClaimed": false
+    },
+    "freshOriginalRequestAndNewFrameBookAt": {
+      "head": "a958b585ef5b87112c00e94e00d3c1094ac576b3",
+      "tree": "1383b90314f4427c621fc4716e9891bc6bfc2f4b"
+    },
+    "typedModelCheck": "Actual current CLI fromJson/requireOriginal; Python stage independently checked JSON/source reference structure only.",
+    "sourceReferenceSHA256Count": 13,
+    "officialElapsedSeconds": 13.681350291
+  },
+  "executedQualifications": {
+    "model": {
+      "epoch": "MANUAL2 dirty5c+exact source hashes",
+      "visiblePassed": 18,
+      "failed": 0,
+      "skipped": 0,
+      "loadingHiddenExcluded": 1
+    },
+    "Native": {
+      "epoch": "MANUAL3 dirty5c+exact source hashes",
+      "visiblePassed": 12,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "loadingHiddenExcluded": 1
+    },
+    "Web": {
+      "epoch": "MANUAL2 dirty5c+exact source hashes",
+      "allSixStagesExit0": true,
+      "visibleCLIIOPassed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "loadingHiddenExcluded": 1,
+      "EgoO2Compiled": true,
+      "normalRuntimeO1Compiled": true,
+      "browserTestsExecutedInSDKJob": 0
+    },
+    "Ego": {
+      "actualControlsPassed": 15,
+      "firstPositiveControls": 1,
+      "manualFollowupControls": 14,
+      "normalPositives": 2,
+      "negativeControls": 13,
+      "eachNegativeHadHealthyBaseline": true,
+      "actualNormalRuntimeBranch": true,
+      "normalFactoryCallsPerInput": 1,
+      "positiveDOMFrameSizes": {
+        "button": [
+          800,
+          200
+        ],
+        "textAreaRows20": [
+          800,
+          446
+        ]
+      },
+      "DOMSizesAreNotCorpusPNGCounts": true,
+      "sameRetainedCompiledJS": "c3ac57fc5ddc4342a203cbd3bc9e8ee8c8bf0262a0242a312c62d49c8758202f",
+      "viewportProcedure": "Original800x1200/DPR1 reapplied externally before each fresh document; no fixture/browser guard or component style change.",
+      "officialEOFUTC": "2026-12-04T15:00:04.055286+00:00",
+      "supervisorMonotonicElapsedSeconds": 199.384807041,
+      "ownedServerClosed": true,
+      "cleanup": {
+        "reclaimedKB": 12,
+        "procsStopped": 0,
+        "verify": "ok",
+        "PIDPGAbsentAtEOF": true,
+        "jobDirectoriesPresent": [],
+        "TERMRequested": false,
+        "forcedKill": false,
+        "automaticRetry": false
+      }
+    }
+  },
+  "epochs": {
+    "SDKRunBaseHead": "5c864e4cd972b66e0b5bed6271a340108d82958b",
+    "SDKRunBaseTree": "5f4fe04d6e2745c849b9f250548c5661a3cd910d",
+    "SDKQualifiedDirtyFilesNamedByFrozenHashes": true,
+    "cleanPushedCheckpoint": {
+      "head": "a958b585ef5b87112c00e94e00d3c1094ac576b3",
+      "tree": "1383b90314f4427c621fc4716e9891bc6bfc2f4b",
+      "same12QualifiedDartBytes": true,
+      "CIOnlyChangeSeparate": true,
+      "allSDKRerunAtCheckpointClaim": false
+    },
+    "normalAssetBaseline": [
+      "5c864e4cd972b66e0b5bed6271a340108d82958b",
+      "5f4fe04d6e2745c849b9f250548c5661a3cd910d"
+    ],
+    "normalAssetActualExecutionGit": [
+      "a958b585ef5b87112c00e94e00d3c1094ac576b3",
+      "1383b90314f4427c621fc4716e9891bc6bfc2f4b"
+    ],
+    "originalUnitManifestHead": "d7681cd352f2dac0bd39a5f46678900de50cffba",
+    "compiledSourceEpoch": {
+      "head": "5c864e4cd972b66e0b5bed6271a340108d82958b",
+      "tree": "5f4fe04d6e2745c849b9f250548c5661a3cd910d",
+      "scope": "actualM2dirtyworkingfiles; no cleancommit relabel"
+    },
+    "compiledEpochRelabelled": false
+  },
+  "WebM2ClockLabels": {
+    "supervisorReportedMonotonicElapsedSeconds": 103.270275959,
+    "supervisorClockImplementation": "Python time.monotonic difference in retained invoke.py",
+    "actualUTCIntervalSeconds": 3981.706713,
+    "analyzerStdoutReportedSeconds": 3650.4,
+    "stageReportedMonotonicElapsedSeconds": [
+      {
+        "name": "format-apply-eight",
+        "seconds": 0.528293084
+      },
+      {
+        "name": "format-check-eight",
+        "seconds": 0.6140340829999998
+      },
+      {
+        "name": "analyze-eight",
+        "seconds": 51.150359667
+      },
+      {
+        "name": "pure-VM-CLI-four",
+        "seconds": 2.535415417000003
+      },
+      {
+        "name": "compile-Ego-O2",
+        "seconds": 31.972159458000007
+      },
+      {
+        "name": "compile-normal-runtime-O1",
+        "seconds": 15.130771832999997
+      }
+    ],
+    "clockDiscrepancyCauseInferred": false,
+    "notLabeled103SecondUTCWallInterval": true
+  },
+  "compiledOutputs": [
+    {
+      "stage": "compile-Ego-O2",
+      "compiledSuccessfully": true,
+      "JS": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Web-quality-MANUAL2-B/docs-measurement-frame.js",
+        "sha256": "c3ac57fc5ddc4342a203cbd3bc9e8ee8c8bf0262a0242a312c62d49c8758202f",
+        "bytes": 4774652,
+        "mode": "0o644"
+      },
+      "map": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Web-quality-MANUAL2-B/docs-measurement-frame.js.map",
+        "sha256": "898a9e676ff817a321e433a1ed98806d0db860b7e1193852715c318d4ab60e09",
+        "bytes": 3353126,
+        "mode": "0o644"
+      },
+      "deps": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Web-quality-MANUAL2-B/docs-measurement-frame.js.deps",
+        "sha256": "eabbd54e7d5092301cf9e1889feb4467d265d15f1bf2a4746d7ce2ef2a0630b7",
+        "bytes": 462490,
+        "mode": "0o644"
+      },
+      "mapVersion": 3,
+      "mapSourceCount": 2223,
+      "sourceMappingURLMatchesRetainedMap": true,
+      "browserExecuted": false
+    },
+    {
+      "stage": "compile-normal-runtime-O1",
+      "compiledSuccessfully": true,
+      "JS": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Web-quality-MANUAL2-B/runtime-entry.js",
+        "sha256": "1fa7921075c0450e3d3ac9387e672213c923e4de157b17ce0d729c8008301e65",
+        "bytes": 13211965,
+        "mode": "0o644"
+      },
+      "map": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Web-quality-MANUAL2-B/runtime-entry.js.map",
+        "sha256": "65205818889711d263858298c5e5b21eb3385276c6932f7cc3a64c1a5ae1596b",
+        "bytes": 4872873,
+        "mode": "0o644"
+      },
+      "deps": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Web-quality-MANUAL2-B/runtime-entry.js.deps",
+        "sha256": "a11ac201cb8dd817119d4065af507cc94aa2ae922c9664b93f596d68546f9d01",
+        "bytes": 462223,
+        "mode": "0o644"
+      },
+      "mapVersion": 3,
+      "mapSourceCount": 2221,
+      "sourceMappingURLMatchesRetainedMap": true,
+      "browserExecuted": false
+    }
+  ],
+  "frozenQualifiedDartFiles": [
+    {
+      "repoPath": "tool/parity/src/model/docs_measurement_frame.dart",
+      "sha256": "a2c52c7b807ec1b5ce12a4fd9e06df551a0064cb749ce610ddcea80f60456943",
+      "bytes": 24736,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/test/model/docs_measurement_frame_test.dart",
+      "sha256": "4873767f7fa15cb7a57355f1aa7ecb25ae13fc214b0c2f40c9ff82b973a52e37",
+      "bytes": 22456,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "packages/coui_flutter/test/parity/docs_measurement_frame.dart",
+      "sha256": "5c5415691bbdf11c4652062b6053dda4619e316f12c22729c7ad469fcd8e7229",
+      "bytes": 16329,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "packages/coui_flutter/test/parity/docs_measurement_frame_test.dart",
+      "sha256": "18b7bce75b38b655467ac7dad9bf16e5ba219b874f6654f432d0419bc8a8c07c",
+      "bytes": 17299,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/src/web/docs_measurement_frame.dart",
+      "sha256": "c37053f684f8705d35d27f77cbff84948cc229779a56a8e7b38c6686319c4362",
+      "bytes": 19951,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/test/web/docs_measurement_frame_test.dart",
+      "sha256": "2e454e8061ff7d4d8a8d379bed324848260cc92b88e95e0b8a6fef57563a5dc6",
+      "bytes": 3566,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/test/web/fixtures/docs_measurement_frame_controls.dart",
+      "sha256": "35c6cc6cb7e959f9229a0ee0eb71207f3633a23e7fad5cd9f1c4d9289fc9cde2",
+      "bytes": 17365,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/test/web/fixtures/docs_measurement_frame_ego.dart",
+      "sha256": "17a84ddf4d591315d711006284464c734aa02023a933002e65ce9cbbbb8e0283",
+      "bytes": 1047,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/docs_measurement_frame_request.dart",
+      "sha256": "4e6d20931e36b437b71aa90676223b2fc9ab4a2637d11dbd852549e64efe7bba",
+      "bytes": 9787,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/test/cli/docs_measurement_frame_request_test.dart",
+      "sha256": "ebc33d213f5808a27f73ba088c9ce4c955e8d4af485801979ed08a2a590be0c1",
+      "bytes": 2718,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/src/web/client_docs_measurement_frame.dart",
+      "sha256": "23057f5a832d58a330412ecb3fb92d57276b4e33d247149ce303d59570fd3f57",
+      "bytes": 10236,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/src/web/runtime_capture_entry.dart",
+      "sha256": "ba8abb533e230e580d7d5ad2115eab9e0caae259c67aa8506c2380ef038eeba7",
+      "bytes": 5227,
+      "mode": "0o644"
+    }
+  ],
+  "CIWorkflowSeparate": [
+    {
+      "repoPath": ".github/workflows/public-ci.yml",
+      "sha256": "85b02b2562a56cbc985838b2384e462ffe29aebf5ba42cce96801b0b6c495b3d",
+      "bytes": 11652,
+      "mode": "0o644"
+    }
+  ],
+  "literalLocalReceipts": {
+    "modelVM18": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Model-quality-MANUAL2-C/handoff.ACTUAL-model-MANUAL2-analysis2-VM18-PASS.json",
+      "sha256": "fb82309e8d20773e8c192807a14f212d84c8900a1065ad067292202fb1b7515d",
+      "bytes": 10590,
+      "mode": "0o644"
+    },
+    "NativeWidget12": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Native-quality-MANUAL3-A/handoff.ACTUAL-MANUAL3-static-and-12-widget-PASS.json",
+      "sha256": "48f198f562e9e13e5f9615630abdfc9dec35d9b5b80538049f36445e9ff86512",
+      "bytes": 7185,
+      "mode": "0o644"
+    },
+    "WebStaticCLI4Compiles": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Web-quality-MANUAL2-B/handoff.ACTUAL-Web8-MANUAL2-CLI4-two-JS-compiles-PASS-C.json",
+      "sha256": "01a58e55e26d298ecbdbc8e71b4c8aae995f54b17373891a983df316bef09301",
+      "bytes": 15778,
+      "mode": "0o644"
+    },
+    "Ego15FinalCleanup": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-Ego-frame-FIRST/handoff.ACTUAL-Ego15-frame-controls-PASS-and-cleanup.json",
+      "sha256": "5181c8afe863b4dd6f84186f0321e196c21bf99301c70e15a44291cd51053f03",
+      "bytes": 2875,
+      "mode": "0o644"
+    },
+    "currentCleanCheckpoint": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/code-checkpoint-pushed.ACTUAL.json",
+      "sha256": "5f6b396a16f7fa18f2d03092fb02713602c21b89e54853009bd891ee232fd199",
+      "bytes": 329,
+      "mode": "0o644"
+    },
+    "sourceFrozenBeforeCheckpoint": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/source-FROZEN-code-checkpoint.ACTUAL.json",
+      "sha256": "d6f08296e6404da7d8e3c68a8f0cb5e44c842626ab880eac8dd36ef96fd90dd8",
+      "bytes": 3079,
+      "mode": "0o644"
+    },
+    "normalAssets": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-normal-assets-FIRST/asset-readback.ACTUAL.json",
+      "sha256": "a04ff80dcf98ab719e8f6dcae7f53fb30f930a66b2075aa3584bcc497ebe7cd6",
+      "bytes": 1233,
+      "mode": "0o644"
+    },
+    "originalRetainedManifest": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-text-layout-facts-20261204/Root-domain-FIRST/manifest-button-all-styles.json",
+      "sha256": "e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+      "bytes": 620938,
+      "mode": "0o644"
+    },
+    "freshCurrentRequestBook": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-frame-book-FIRST/outputs/request-book.button280.current.json",
+      "sha256": "63db84c99ab7fa493d8824f77184be3fa20cbed1a3d419b3ac4d7608b9bc4148",
+      "bytes": 1102737,
+      "mode": "0o644"
+    },
+    "newFrameBook": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-frame-book-FIRST/outputs/frame-book.button280.current.json",
+      "sha256": "f06d3fc9abd28f61828615eedf808ab23b197b56099d1ab8d13a3da95f38fd37",
+      "bytes": 2276015,
+      "mode": "0o644"
+    },
+    "bookOfficialEOF": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-frame-book-FIRST/EOF.official.json",
+      "sha256": "992cedb0445beef8171e1680b4efc2cd0cf67ccec456305cd6da4a14e51ea8da",
+      "bytes": 312,
+      "mode": "0o644"
+    },
+    "bookRunnerEOF": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-frame-book-FIRST/EOF.runner.json",
+      "sha256": "00e3615a4ad39ec17c1c574db9225ff142d36919cc8f07a848f9c5d19a7c7088",
+      "bytes": 17647,
+      "mode": "0o644"
+    },
+    "bookStructuralCheck": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-frame-book-FIRST/independent-JSON-source-check.stdout",
+      "sha256": "12e694f0cec3b91e306b130082ca514e84457095cf39e4620709cc9f013aca52",
+      "bytes": 1354,
+      "mode": "0o644"
+    },
+    "EgoPositive": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-Ego-frame-FIRST/positive-FIRST.ACTUAL.json",
+      "sha256": "1f38d840eac5c4816c3bc5212f8f8fa40dc54e85f073cf39cf110a5c88e1f534",
+      "bytes": 8224,
+      "mode": "0o644"
+    },
+    "EgoRemaining14Followup": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-Ego-frame-FIRST/remaining-followup1.ACTUAL.json",
+      "sha256": "89f3225ef8bebbfc2de8180659aeca0d18d32c6f6af12f2da17830eb2be282ed",
+      "bytes": 143002,
+      "mode": "0o644"
+    },
+    "bookIndependentHandoffs": [
+      {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-frame-book-FIRST/handoff.ACTUAL-current-frame-books-FIRST-structural-PASS.json",
+        "sha256": "2f800819f0cbfa18be274dc4876e7e6907f7486b5b32f325b1e9fb055dc76f92",
+        "bytes": 7170,
+        "mode": "0o644"
+      }
+    ],
+    "assetIndependentHandoffs": [
+      {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-normal-assets-FIRST/handoff.SOURCEONLY-normal-assets-FIRST-READY-DISABLED.json",
+        "sha256": "b53426f54098b6834fc916f7d1eb476e9d8ebfd5aae4777d6e49a673dbdf03c5",
+        "bytes": 4131,
+        "mode": "0o644"
+      }
+    ]
+  },
+  "preservedFailureHistory": {
+    "modelFIRST": {
+      "kind": "12 static infos; VM not launched",
+      "officialEOF": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Model-quality-FIRST-C/EOF.official.json",
+        "sha256": "5b429dcb476f78bb87c508e804f43ef9ff78d7a4a8489e6f2cd19403a5409e03",
+        "bytes": 312,
+        "mode": "0o644"
+      },
+      "diagnostics": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Model-quality-FIRST-C/analyze-model-two.stdout",
+        "sha256": "b29b7fa5db658956bd63a575e05f353cc17575b6795259bf5b3390e9324e5bdb",
+        "bytes": 2458,
+        "mode": "0o644"
+      }
+    },
+    "NativeFIRST": {
+      "kind": "11 type/style findings; widget tests not launched",
+      "officialEOF": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Native-quality-FIRST-A/EOF.official.json",
+        "sha256": "71efa6ca23e354ae00eb15e208ad443015554d3ba6eda1aba191f55807aac420",
+        "bytes": 312,
+        "mode": "0o644"
+      },
+      "runnerEOF": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Native-quality-FIRST-A/EOF.runner.json",
+        "sha256": "660eaa5d5588d3032553423cf30b8e2c9e060fff3d9953a16b3ec77b7b8f9c9c",
+        "bytes": 866679,
+        "mode": "0o644"
+      }
+    },
+    "NativeMANUAL2": {
+      "kind": "static passed;10 tests passed+2 setup errors before intended negative guard",
+      "handoff": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Native-quality-MANUAL2-A/handoff.ACTUAL-MANUAL2-static-PASS-10PASS-2SETUPERROR.json",
+        "sha256": "d4178323dc02687ed0fa11a3d7cda4dd28636eab1a1be8a50534e1d2ba23254a",
+        "bytes": 3875,
+        "mode": "0o644"
+      },
+      "unexecutedAtThatEpoch": [
+        "equal-valued foreign return rejection",
+        "equal-valued frame-host rejection"
+      ]
+    },
+    "WebFIRST": {
+      "kind": "17 static findings; VM/JS/browser not launched",
+      "officialEOF": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Web-quality-FIRST-B/EOF.official.json",
+        "sha256": "077c9a91764fa3960fda4be7accdeb782efdcf61ddf1e17d72ebec87d840a137",
+        "bytes": 312,
+        "mode": "0o644"
+      },
+      "diagnostics": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Web-quality-FIRST-B/analyze-eight.stdout",
+        "sha256": "b866f2d3d96636b8c0275e3d660da37227946edfffbb16081a3a7e78484aa5f4",
+        "bytes": 3809,
+        "mode": "0o644"
+      }
+    },
+    "EgoRemainingFIRST": {
+      "kind": "operator missing original viewport before tall baseline;0 remaining controls completed",
+      "receipt": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-Ego-frame-FIRST/remaining-FIRST.operator-failure.ACTUAL.json",
+        "sha256": "a75390a5727666054db3a2df610f30e6cf4ea45f129a7cdcdd757bff2ad8cfb8",
+        "bytes": 629,
+        "mode": "0o644"
+      },
+      "reportedDefaultViewport": {
+        "width": 960,
+        "height": 891,
+        "devicePixelRatio": 2
+      },
+      "manualFollowupOnlyRestoredDeclaredViewport": {
+        "width": 800,
+        "height": 1200,
+        "devicePixelRatio": 1
+      },
+      "codeGuardStylePatch": false
+    },
+    "EgoInitialCleanupReadback": {
+      "kind": "read-only reporting validator expected wrong marker procs=0; corrected to actual procs_stopped=0",
+      "newExecutionFailure": false,
+      "initialPendingHandoffPreserved": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-Ego-frame-FIRST/handoff.ACTUAL-Ego15-frame-controls-PASS.json",
+        "sha256": "e09e8dca2171bc978554f1b9509f2c38c0e2713642a086ca08513bcfd31470bc",
+        "bytes": 2173,
+        "mode": "0o644"
+      }
+    }
+  },
+  "reproductionCommands": {
+    "modelTests": [
+      "dart",
+      "test",
+      "tool/parity/test/model/docs_measurement_frame_test.dart",
+      "--concurrency=1",
+      "--reporter=json"
+    ],
+    "CLIIOTests": [
+      "dart",
+      "test",
+      "--reporter=json",
+      "tool/parity/test/cli/docs_measurement_frame_request_test.dart"
+    ],
+    "NativeWidgetTestEquivalent": [
+      "flutter",
+      "--suppress-analytics",
+      "--no-version-check",
+      "test",
+      "--no-pub",
+      "test/parity/docs_measurement_frame_test.dart",
+      "--concurrency=1",
+      "--reporter=json"
+    ],
+    "EgoCompile": [
+      "dart",
+      "compile",
+      "js",
+      "-O2",
+      "-o",
+      "NEW_OUT/docs-measurement-frame.js",
+      "tool/parity/test/web/fixtures/docs_measurement_frame_ego.dart"
+    ],
+    "runtimeCompile": [
+      "dart",
+      "compile",
+      "js",
+      "-O1",
+      "-o",
+      "NEW_OUT/runtime-entry.js",
+      "tool/parity/src/web/runtime_capture_entry.dart"
+    ],
+    "actualCurrentBookStageArgv": [
+      [
+        "/Users/minhyeok/fvm/versions/3.50.1/bin/cache/dart-sdk/bin/dart",
+        "--packages=/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/.dart_tool/package_config.json",
+        "tool/parity/docs_surface_request.dart",
+        "--manifest=/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-text-layout-facts-20261204/Root-domain-FIRST/manifest-button-all-styles.json",
+        "--manifest-sha256=e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+        "--source-head=a958b585ef5b87112c00e94e00d3c1094ac576b3",
+        "--source-tree=1383b90314f4427c621fc4716e9891bc6bfc2f4b",
+        "--capture-id=shared-preview-frame-a958-button280-FIRST",
+        "--out=/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-frame-book-FIRST/outputs/request-book.button280.current.json"
+      ],
+      [
+        "/Users/minhyeok/fvm/versions/3.50.1/bin/cache/dart-sdk/bin/dart",
+        "--packages=/Users/minhyeok/orca/workspaces/coui/128-shared-preview-frame/.dart_tool/package_config.json",
+        "tool/parity/docs_measurement_frame_request.dart",
+        "--manifest=/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-text-layout-facts-20261204/Root-domain-FIRST/manifest-button-all-styles.json",
+        "--manifest-sha256=e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+        "--source-head=a958b585ef5b87112c00e94e00d3c1094ac576b3",
+        "--source-tree=1383b90314f4427c621fc4716e9891bc6bfc2f4b",
+        "--request-book=/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-frame-book-FIRST/outputs/request-book.button280.current.json",
+        "--out=/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-frame-book-FIRST/outputs/frame-book.button280.current.json"
+      ],
+      [
+        "/usr/bin/python3",
+        "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/Root-frame-book-FIRST/check_books.py"
+      ]
+    ],
+    "EgoCommands": {
+      "normalDocument": "index.html?case=normal",
+      "tallDocument": "index.html?case=tall-text-area",
+      "bridge": "JSON.parse(await window.__COUI_DOCS_MEASUREMENT_FRAME__(COMMAND))",
+      "commands": [
+        "ready",
+        "width",
+        "minimum-height",
+        "alignment",
+        "padding",
+        "border",
+        "overflow-clip",
+        "same-valued-return",
+        "same-valued-frame",
+        "cloned-frame",
+        "reparent-seat",
+        "duplicate-mount",
+        "root-theme",
+        "foreign-runtime-row"
+      ],
+      "freshDocumentAndDeclaredOriginalViewportForEach": true
+    }
+  },
+  "flags": {
+    "sourceAuthenticated": false,
+    "sharedFrameProved": false,
+    "pairEligible": false,
+    "cropCorrespondenceProved": false,
+    "wholePaintExtentProved": false,
+    "numericParityClaim": false,
+    "all17ComponentFieldsUnproved": true
+  },
+  "portableDocsPreparation": {
+    "location": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/portable-docs-C",
+    "repositoryEditedByC": false,
+    "SDKBrowserGitExecutedForThisAppend": false,
+    "currentReceiptsVerifiedBySHA256": true,
+    "currentIntegrationFirstInPortableSummary": true,
+    "earlierExactReadyCopiesPreserved": true
+  },
+  "historicalPortableReadyCopies": {
+    "progress": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/portable-docs-C/history-5c-a958-READY/measurement-frame-progress.md",
+      "sha256": "6c2f7f3cb60a623953178d131dbe710ba9b492824a563914fda29e1645105915",
+      "bytes": 6975,
+      "mode": "0o644"
+    },
+    "verification": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/portable-docs-C/history-5c-a958-READY/measurement-frame-verification.json",
+      "sha256": "5bcec10dbcd1df4bb31f3d0652b4f58f9ccd7decd5957e6f2f25f487ac16211b",
+      "bytes": 26596,
+      "mode": "0o644"
+    }
+  }
+}
