@@ -341,12 +341,13 @@ final class _Plan {
       }
       entries.add(entry);
     }
-    final book = DocsMeasurementFrameBook.fromJson(
-      jsonDecode(utf8.decode(frameBytes)),
-    )..requireOriginal(
-      entries: entries,
-      actualManifestSha256: env['PARITY_FRAME_MANIFEST_SHA256']!,
-    );
+    final book =
+        DocsMeasurementFrameBook.fromJson(
+          jsonDecode(utf8.decode(frameBytes)),
+        )..requireOriginal(
+          entries: entries,
+          actualManifestSha256: env['PARITY_FRAME_MANIFEST_SHA256']!,
+        );
     final scenes = <String, DocsScene>{};
     final parsed = <String, List<DocsScene>>{};
     for (final entry in entries) {
@@ -427,7 +428,6 @@ final class _Plan {
   final DocsMeasurementFrameBook book;
   final Map<String, DocsScene> scenesByKey;
   final Directory output;
-
 
   void requireInputsAndSource() {
     String git(List<String> args) {
