@@ -16,10 +16,16 @@ import 'client_docs_playground_source.dart';
 import 'client_stage_callback_source.dart';
 import 'client_visual_value_source.dart';
 import 'current_client_box_source.dart';
+import 'docs_measurement_frame_book_bootdata.dart';
 
 void main() {
   final config = (jsonDecode(Uri.decodeComponent(Uri.base.fragment)) as Map)
       .cast<String, Object?>();
+  if (hasDocsMeasurementFrameBookReference(config)) {
+    final resolved = resolveDocsMeasurementFrameBookBootdata(config);
+    client.runApp(runtimeCaptureApp(resolved));
+    return;
+  }
   client.runApp(runtimeCaptureApp(config));
 }
 

@@ -92,6 +92,37 @@ void writeEgoPlaygroundHtmlReference({
     ..renameSync(reference.path);
 }
 
+/// Operational cleanup policy; legacy callers keep their existing escalation.
+enum EgoWorkerTerminationMode { legacyEscalation, termOnly }
+
+/// A tracked worker or its cleanup remains unconfirmed; retain owned resources.
+/// Pending exitCode is liveness evidence, not an independent OS-process probe.
+final class EgoWorkerCleanupIncomplete implements Exception {
+  const EgoWorkerCleanupIncomplete({
+    required this.pid,
+    required this.actualExitCode,
+    required this.termRequested,
+    required this.termSignalAccepted,
+    required this.receiptPath,
+    this.diagnosticWriteError,
+  });
+
+  final int pid;
+  final int? actualExitCode;
+  final bool termRequested;
+  final bool? termSignalAccepted;
+  final String receiptPath;
+  final String? diagnosticWriteError;
+  bool get workerExitObserved => actualExitCode != null;
+
+  @override
+  String toString() =>
+      'EGO_WORKER_CLEANUP_INCOMPLETE '
+      'pid=$pid exitObserved=$workerExitObserved actualExitCode=$actualExitCode '
+      'termRequested=$termRequested termSignalAccepted=$termSignalAccepted '
+      'diagnosticWriteError=$diagnosticWriteError';
+}
+
 /// Gives an owned worker a cancellation and cleanup window before termination.
 /// No browser calls are made by this process supervisor.
 Future<({int exitCode, bool cancelled, bool hardKilled})>
@@ -105,7 +136,22 @@ superviseEgoCaptureWorker({
   required File receipt,
   required DateTime softDeadline,
   Duration cleanupGrace = _kEgoCleanupGrace,
+  EgoWorkerTerminationMode terminationMode =
+      EgoWorkerTerminationMode.legacyEscalation,
+  Duration termExitGrace = _kEgoKillGrace,
+  Map<String, Object?> Function(Map<String, Object?> state)? geometryResponse,
 }) async {
+  final termOnly = terminationMode == EgoWorkerTerminationMode.termOnly;
+  if (geometryResponse != null && !termOnly) {
+    throw ArgumentError('A separate geometry response requires TERM-only mode.');
+  }
+  if (termOnly && termExitGrace <= Duration.zero) {
+    throw ArgumentError.value(termExitGrace, 'termExitGrace', 'Must be positive');
+  }
+  var termRequested = false;
+  bool? termSignalAccepted;
+  String? terminationDiagnosticError;
+  int? observedExitCode;
   var ended = false;
   var answered = false;
   var cancelled = false;
@@ -127,6 +173,7 @@ superviseEgoCaptureWorker({
 
   final exited = process.exitCode.then((code) {
     ended = true;
+    observedExitCode = code;
     return code;
   });
   while (!ended) {
@@ -135,15 +182,14 @@ superviseEgoCaptureWorker({
       try {
         final state = (jsonDecode(geometry.readAsStringSync()) as Map)
             .cast<String, Object?>();
-        File('${clips.path}.tmp')
-          ..writeAsStringSync(
-            jsonEncode(
-              egoCaptureClips(
+        final response = geometryResponse == null
+            ? egoCaptureClips(
                 entry: entry,
                 boxes: (state['boxes']! as Map).cast<String, Object?>(),
-              ),
-            ),
-          )
+              )
+            : geometryResponse(state);
+        File('${clips.path}.tmp')
+          ..writeAsStringSync(jsonEncode(response))
           ..renameSync(clips.path);
       } on Object catch (error) {
         bridgeError = error;
@@ -161,38 +207,71 @@ superviseEgoCaptureWorker({
       requestCancel('parent soft deadline');
     }
     if (cancelled && DateTime.now().isAfter(cancelAt!.add(cleanupGrace))) {
-      hardKilled = true;
-      File('${receipt.path}.termination-request.json').writeAsStringSync(
-        jsonEncode({
-          'PID': process.pid,
-          'phase': 'cleanup grace expired',
-          'overallCleanupComplete': false,
-          'unconfirmedRestoration': ['fetch', 'offline', 'metrics'],
-          'parentBrowserCalls': 0,
-        }),
-      );
-      process.kill();
+      if (termOnly) {
+        termRequested = true;
+        try {
+          File('${receipt.path}.termination-request.json').writeAsStringSync(
+            jsonEncode({
+              'PID': process.pid,
+              'phase': 'cleanup grace expired; owned worker SIGTERM requested',
+              'signal': 'SIGTERM',
+              'overallCleanupComplete': false,
+              'unconfirmedRestoration': ['fetch', 'offline', 'metrics'],
+              'parentBrowserCalls': 0,
+            }),
+          );
+        } on Object catch (error) {
+          terminationDiagnosticError = '$error';
+        }
+        try {
+          termSignalAccepted = process.kill(ProcessSignal.sigterm);
+        } on Object catch (error) {
+          termSignalAccepted = false;
+          terminationDiagnosticError = '$error';
+        }
+      } else {
+        hardKilled = true;
+        File('${receipt.path}.termination-request.json').writeAsStringSync(
+          jsonEncode({
+            'PID': process.pid,
+            'phase': 'cleanup grace expired',
+            'overallCleanupComplete': false,
+            'unconfirmedRestoration': ['fetch', 'offline', 'metrics'],
+            'parentBrowserCalls': 0,
+          }),
+        );
+        process.kill();
+      }
       break;
     }
     await Future<void>.delayed(_kClipBridgePollInterval);
   }
-  final exitCode = await exited.timeout(
-    _kEgoKillGrace,
-    onTimeout: () async {
-      hardKilled = true;
-      File('${receipt.path}.termination-escalated.json').writeAsStringSync(
-        jsonEncode({
-          'PID': process.pid,
-          'phase': 'owned worker SIGKILL requested',
-          'overallCleanupComplete': false,
-          'unconfirmedRestoration': ['fetch', 'offline', 'metrics'],
-          'parentBrowserCalls': 0,
-        }),
-      );
-      process.kill(ProcessSignal.sigkill);
-      return await exited.timeout(_kEgoKillGrace);
-    },
-  );
+  int? exitCode;
+  if (termOnly) {
+    try {
+      exitCode = await exited.timeout(termExitGrace);
+    } on TimeoutException {
+      exitCode = observedExitCode;
+    }
+  } else {
+    exitCode = await exited.timeout(
+      _kEgoKillGrace,
+      onTimeout: () async {
+        hardKilled = true;
+        File('${receipt.path}.termination-escalated.json').writeAsStringSync(
+          jsonEncode({
+            'PID': process.pid,
+            'phase': 'owned worker SIGKILL requested',
+            'overallCleanupComplete': false,
+            'unconfirmedRestoration': ['fetch', 'offline', 'metrics'],
+            'parentBrowserCalls': 0,
+          }),
+        );
+        process.kill(ProcessSignal.sigkill);
+        return await exited.timeout(_kEgoKillGrace);
+      },
+    );
+  }
   Object? workerCleanup;
   try {
     if (cleanup.existsSync()) {
@@ -287,29 +366,68 @@ superviseEgoCaptureWorker({
   } on Object {
     journalReadFailed = true;
   }
-  receipt.writeAsStringSync(
-    jsonEncode({
-      'PID': process.pid,
-      'actualExitCode': exitCode,
-      'cooperativeCancelRequested': cancelled,
-      'cleanupGraceMilliseconds': cleanupGrace.inMilliseconds,
-      'hardKilled': hardKilled,
-      'bridgeError': bridgeError?.toString(),
-      'cancelWriteError': cancelWriteError?.toString(),
-      'workerCleanup': workerCleanup,
-      'overallCleanupComplete':
-          !hardKilled &&
-          workerCleanup is Map &&
-          workerCleanup['complete'] == true,
-      'unconfirmedRestoration': hardKilled || workerCleanup == null
-          ? ['fetch', 'offline', 'metrics']
-          : null,
-      'parentBrowserCalls': 0,
-      'workerEntryConfirmed': workerEntryConfirmed,
-      'lastDurableWorkerState': lastDurableWorkerState,
-      'journalReadFailed': journalReadFailed,
-    }),
-  );
+  final overallCleanupComplete =
+      !hardKilled &&
+      !termRequested &&
+      exitCode != null &&
+      workerCleanup is Map &&
+      workerCleanup['complete'] == true;
+  String? receiptWriteError;
+  try {
+    receipt.writeAsStringSync(
+      jsonEncode({
+        'PID': process.pid,
+        'actualExitCode': exitCode,
+        'cooperativeCancelRequested': cancelled,
+        'cleanupGraceMilliseconds': cleanupGrace.inMilliseconds,
+        'hardKilled': hardKilled,
+        'bridgeError': bridgeError?.toString(),
+        'cancelWriteError': cancelWriteError?.toString(),
+        'workerCleanup': workerCleanup,
+        'overallCleanupComplete': overallCleanupComplete,
+        'unconfirmedRestoration': (termOnly
+                  ? !overallCleanupComplete
+                  : hardKilled || workerCleanup == null)
+            ? ['fetch', 'offline', 'metrics']
+            : null,
+        'parentBrowserCalls': 0,
+        'workerEntryConfirmed': workerEntryConfirmed,
+        'lastDurableWorkerState': lastDurableWorkerState,
+        'journalReadFailed': journalReadFailed,
+        if (termOnly) ...{
+          'terminationMode': 'TERM_ONLY',
+          'workerExitObserved': exitCode != null,
+          'termRequested': termRequested,
+          'termSignalAccepted': termSignalAccepted,
+          'cleanupIncomplete': !overallCleanupComplete,
+          'preserveOwnedResources': !overallCleanupComplete,
+          'livenessEvidence': exitCode == null
+              ? 'tracked Process.exitCode remains pending after TERM grace'
+              : 'tracked Process.exitCode observed',
+          'terminationDiagnosticError': terminationDiagnosticError,
+        },
+      }),
+    );
+  } on Object catch (error) {
+    if (!termOnly) {
+      rethrow;
+    }
+    receiptWriteError = '$error';
+  }
+  if (termOnly && (!overallCleanupComplete || receiptWriteError != null)) {
+    throw EgoWorkerCleanupIncomplete(
+      pid: process.pid,
+      actualExitCode: exitCode,
+      termRequested: termRequested,
+      termSignalAccepted: termSignalAccepted,
+      receiptPath: receipt.path,
+      diagnosticWriteError: receiptWriteError ?? terminationDiagnosticError,
+    );
+  }
+  if (exitCode == null) {
+    throw StateError('Tracked worker exit was not observed.');
+  }
+
   return (exitCode: exitCode, cancelled: cancelled, hardKilled: hardKilled);
 }
 
