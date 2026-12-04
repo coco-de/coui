@@ -611,6 +611,24 @@ class RuCoUILocalizations extends CoUILocalizations {
   String sortableHandleLabel(int position, int count) =>
       'Поменять порядок: элемент $position из $count';
 
+  @override
+  String get tableAscending => 'По возрастанию';
+
+  @override
+  String get tableDescending => 'По убыванию';
+
+  @override
+  String get tableUnsorted => 'Без сортировки';
+
+  @override
+  String get tableRetry => 'Повторить';
+
+  @override
+  String get tableRefresh => 'Обновить';
+
+  @override
+  String get tableEmpty => 'Нет данных';
+
   // Screen-reader hint. Keep the key names Space, Enter and Esc untranslated.
   @override
   String get sortableHandleHint =>

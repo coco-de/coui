@@ -33,6 +33,9 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// rather than floating over unrelated page content, so it does not earn
 /// the functional role.
 class Table extends StatefulWidget implements CoreTableContract<Widget> {
+  /// Builds a scrollable, typed data table with a pinned header and lazy rows.
+  static const data = TableDataView.new;
+
   /// Creates a [Table].
   const Table({
     required this.rows,

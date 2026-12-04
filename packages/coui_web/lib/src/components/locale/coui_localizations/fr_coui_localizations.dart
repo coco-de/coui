@@ -608,6 +608,24 @@ class FrCouiLocalizations extends CouiLocalizations {
   String sortableHandleLabel(int position, int count) =>
       'Déplacer l’élément $position sur $count';
 
+  @override
+  String get tableAscending => 'Croissant';
+
+  @override
+  String get tableDescending => 'Décroissant';
+
+  @override
+  String get tableUnsorted => 'Non trié';
+
+  @override
+  String get tableRetry => 'Réessayer';
+
+  @override
+  String get tableRefresh => 'Actualiser';
+
+  @override
+  String get tableEmpty => 'Aucune donnée';
+
   // Screen-reader hint. Keep the key names Space, Enter and Esc untranslated.
   @override
   String get sortableHandleHint =>

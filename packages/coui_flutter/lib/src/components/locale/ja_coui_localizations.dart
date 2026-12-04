@@ -594,6 +594,24 @@ class JaCoUILocalizations extends CoUILocalizations {
   String sortableHandleLabel(int position, int count) =>
       '$count個中$position番目の項目の順序移動';
 
+  @override
+  String get tableAscending => '昇順';
+
+  @override
+  String get tableDescending => '降順';
+
+  @override
+  String get tableUnsorted => '並べ替えなし';
+
+  @override
+  String get tableRetry => '再試行';
+
+  @override
+  String get tableRefresh => '更新';
+
+  @override
+  String get tableEmpty => 'データなし';
+
   // Screen-reader hint. Keep the key names Space, Enter and Esc untranslated.
   @override
   String get sortableHandleHint => 'Space または Enter でつかみます。矢印キーで移動、Esc でキャンセル。';

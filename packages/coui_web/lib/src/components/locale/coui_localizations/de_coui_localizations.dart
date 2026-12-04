@@ -614,6 +614,24 @@ class DeCouiLocalizations extends CouiLocalizations {
   String sortableHandleLabel(int position, int count) =>
       'Position $position von $count verschieben';
 
+  @override
+  String get tableAscending => 'Aufsteigend';
+
+  @override
+  String get tableDescending => 'Absteigend';
+
+  @override
+  String get tableUnsorted => 'Unsortiert';
+
+  @override
+  String get tableRetry => 'Erneut versuchen';
+
+  @override
+  String get tableRefresh => 'Aktualisieren';
+
+  @override
+  String get tableEmpty => 'Keine Daten';
+
   // Screen-reader hint. Keep the key names Space, Enter and Esc untranslated.
   @override
   String get sortableHandleHint =>
