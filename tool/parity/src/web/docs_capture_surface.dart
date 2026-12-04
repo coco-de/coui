@@ -7,6 +7,8 @@ import 'package:jaspr/client.dart';
 import '../source/docs_capture_surface.dart';
 import 'docs_playground_current_route.dart';
 
+part 'docs_capture_props_surface.dart';
+
 /// A new selected-component witness. The older opaque stage receipt does not
 /// establish this interior ownership, and no CSS values identify these owners.
 final class WebDocsCaptureSurface {

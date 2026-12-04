@@ -135,7 +135,7 @@ void _generate(List<String> args) {
       scene,
       sourceComponent: entry.component,
     );
-    if (contract.supportsButtonPlayground) supported++;
+    if (contract.supportsPlayground) supported++;
     entries.add(entry);
     requests.add(
       DocsSurfaceCaptureRequest(

@@ -168,6 +168,16 @@ Element _declaredChild(Element parent, Widget? child) {
 }
 
 List<Element> _buttonPath(ValidatedPreviewReceipt receipt) {
+  final path = nativeDocsSelectedPath(receipt);
+  if (path.last.widget is! coui.Button) {
+    throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: selected public type');
+  }
+  return path;
+}
+
+/// The normal Playground's exact declared selection seat, before typed roles.
+/// This follows public child edges, never a descendant/type/value search.
+List<Element> nativeDocsSelectedPath(ValidatedPreviewReceipt receipt) {
   // The receipt return is _PlaygroundFrame. Its normal build has already run.
   final constrained = _only(receipt.registryResultElement);
   final constrainedInput = constrained.widget;
@@ -185,9 +195,6 @@ List<Element> _buttonPath(ValidatedPreviewReceipt receipt) {
     throw StateError('DOCS_CAPTURE_SURFACE_FRAME_CHANGED');
   }
   final component = _declaredChild(center, centerInput.child);
-  if (component.widget is! coui.Button) {
-    throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: selected public type');
-  }
   return [receipt.registryResultElement, constrained, frame, center, component];
 }
 
