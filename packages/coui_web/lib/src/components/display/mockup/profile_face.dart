@@ -52,6 +52,7 @@ Component profileFace({
   required bool showStatusBar,
   required bool showGestureBar,
   required CoreBrightness? screenBrightness,
+  Component? motionOverlay,
   CoreColor? standbyColor,
   double? availableHeight,
   bool active = true,
@@ -164,6 +165,7 @@ Component profileFace({
     if (active)
       for (final mark in viewport.measureMarks(measurements))
         ..._measurement(viewport, mark),
+    ?motionOverlay,
   ];
   final screen = div(
     screenChildren,

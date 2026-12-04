@@ -131,6 +131,15 @@ List<html.Element> _islands(html.Element element) => element.querySelectorAll(
 html.Element _screenOf(html.Element island) => island.parent!.parent!.parent!;
 
 void main() {
+  testServer('the left-half fold filter starts clear at a resting angle', (
+    tester,
+  ) async {
+    final root = await _render(tester, 144);
+    expect(_style(root, '--coui-fold-sigma'), '0px');
+    final masks = root.querySelectorAll('[data-mockup-layer="fold-blur-left"]');
+    expect(masks, isEmpty);
+  });
+
   group('MockupFoldable SSR — the parts and their order', () {
     for (final angle in [180.0, 144.0, 60.0, 0.0]) {
       testServer('at $angle° each painted face follows its shell', (

@@ -34,6 +34,7 @@ class MockupProfileFace extends StatelessWidget {
     required this.showSafeArea,
     required this.measurements,
     required this.child,
+    this.motionOverlay,
     super.key,
     this.height,
     this.active = true,
@@ -91,6 +92,9 @@ class MockupProfileFace extends StatelessWidget {
 
   /// Numeric guides to draw on the active display.
   final Set<MockupMeasurement> measurements;
+
+  /// Optional fold-motion paint above all guides on the active glass.
+  final Widget? motionOverlay;
 
   /// Inner-screen fold posture reported to the child.
   final CoreFoldState? foldState;
@@ -168,12 +172,25 @@ class MockupProfileFace extends StatelessWidget {
     final foldRegions = viewport.regions.where(
       (r) => r.kind == .hinge || r.kind == .foldLine,
     );
+    // A full-screen child consumes the measured insets through SafeArea.
+    // The safe-area slot already applied them when positioning the child.
+    final insets = contentFit == MockupContentFit.fullScreen
+        ? layout.safeInsets
+        : null;
+    final padding = insets == null
+        ? EdgeInsets.zero
+        : EdgeInsets.fromLTRB(
+            insets.left,
+            insets.top,
+            insets.right,
+            insets.bottom,
+          );
     final media = (MediaQuery.maybeOf(context) ?? const MediaQueryData())
         .copyWith(
           size: bounds.size,
           devicePixelRatio: viewport.screen.scale,
-          padding: EdgeInsets.zero,
-          viewPadding: EdgeInsets.zero,
+          padding: padding,
+          viewPadding: padding,
           viewInsets: EdgeInsets.zero,
           systemGestureInsets: EdgeInsets.zero,
           displayFeatures: [
@@ -371,6 +388,8 @@ class MockupProfileFace extends StatelessWidget {
                   ),
                 ),
               ),
+            if (motionOverlay case final overlay?)
+              Position.fill(child: overlay),
           ],
         ),
       ),

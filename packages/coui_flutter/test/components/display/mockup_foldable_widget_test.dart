@@ -120,6 +120,38 @@ bool _innerIsStill(WidgetTester tester) => tester
     .allowSnapshotting;
 
 void main() {
+  testWidgets(
+    'only the left screen blurs until the last angle change settles',
+    (tester) async {
+      final events = <bool>[];
+      Widget display(double angle) => foldableApp(
+        NotificationListener<MockupFoldMotionNotification>(
+          onNotification: (motion) {
+            events.add(motion.active);
+            return false;
+          },
+          child: _foldable(angle),
+        ),
+      );
+      final filter = find.byKey(const ValueKey('mockup.fold.blur.left'));
+      await tester.pumpWidget(display(180));
+      expect(filter, findsNothing);
+      await tester.pumpWidget(display(155));
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.pumpWidget(display(144));
+      await tester.pump(const Duration(milliseconds: 85));
+      final mask = tester.widget<FractionallySizedBox>(filter);
+      expect(mask.widthFactor, .5);
+      expect(mask.alignment, Alignment.centerLeft);
+      expect(events, [true]);
+      await tester.pumpWidget(display(144));
+      await tester.pump(const Duration(milliseconds: 15));
+      await tester.pump(CoreMockupFold.blurFade + _kTick);
+      expect(filter, findsNothing);
+      expect(events, [true, false]);
+    },
+  );
+
   group('MockupFoldable — the two faces', () {
     testWidgets('the stage is the open body at every angle; the cover is half '
         'as wide and as tall', (tester) async {
