@@ -57,7 +57,8 @@ String get docsPlaygroundRequestBindingScript =>
     n.getAttribute('data-parity-key')===descriptor.entryKey&&n.getAttribute('data-parity-client-key')===descriptor.entryKey);
   if(captures.length!==1)return fail('PLAYGROUND_ORIGINAL_CAPTURE_CHANGED');
   const capture=captures[0],exchange={request:descriptor,
-    ...(request.docsSurfaceRequest?{docsSurfaceRequest:request.docsSurfaceRequest}:{})};
+    ...(request.docsSurfaceRequest?{docsSurfaceRequest:request.docsSurfaceRequest}:{}),
+    ...(Object.hasOwn(request,'docsContextAuditRequest')?{docsContextAuditRequest:request.docsContextAuditRequest}:{})};
   capture.dispatchEvent(new CustomEvent(${jsonEncode(kClientDocsPlaygroundSourceEvent)},{detail:exchange,bubbles:false}));
   if(exchange.error)return fail(exchange.error);
   const reply=exchange.response;
@@ -166,6 +167,33 @@ String get docsPlaygroundRequestBindingScript =>
       JSON.stringify(request.docsSurfaceRequest)===requestBytes&&response.validateCurrentSample()===true;
     }catch(_){return false;}};
   }else if(Object.hasOwn(exchange,'docsSurfaceResponse'))return fail('DOCS_SURFACE_UNREQUESTED_RESPONSE');
+  let contextOutcome=null,validateContext=null;
+  if(Object.hasOwn(request,'docsContextAuditRequest')){
+    const asked=request.docsContextAuditRequest,response=exchange.docsContextAuditResponse;
+    const unavailable=reason=>({context:null,reason});
+    if(!exact(asked,['schemaVersion','requestValueSha256'])||asked.schemaVersion!==1||
+      !surfaceRecord?.readEvent||surfaceRecord.readEvent.requestSha256!==asked.requestValueSha256){
+      contextOutcome=unavailable('DOCS_CONTEXT_ORIGINAL_REQUEST_CHANGED');
+    }else if(!exact(response,['schemaVersion','requestValueSha256','facts','reason','validateCurrentAudit'])||
+      response.schemaVersion!==1||response.requestValueSha256!==asked.requestValueSha256||
+      typeof response.validateCurrentAudit!=='function'){
+      contextOutcome=unavailable('DOCS_CONTEXT_CURRENT_RESPONSE_REQUIRED');
+    }else{
+      const facts=response.facts,reason=response.reason,validator=response.validateCurrentAudit;
+      const available=exact(facts,['platform','origin','facts','checkpoint','limitations'])&&facts.platform==='web'&&reason===null;
+      const failed=facts===null&&typeof reason==='string'&&reason.length>0;
+      contextOutcome=available?{context:facts,reason:null}:failed?unavailable(reason):unavailable('DOCS_CONTEXT_INVALID_OUTCOME');
+      const askedBytes=JSON.stringify(asked),factsBytes=JSON.stringify(facts);
+      const objects=v=>{const out=[];const visit=x=>{if(x&&typeof x==='object'){out.push(x);for(const child of Object.values(x))visit(child);}};visit(v);return out;};
+      const heldContext=[...objects(asked),...objects(facts)];
+      validateContext=()=>{try{const now=[...objects(asked),...objects(facts)];return (
+        request.docsContextAuditRequest===asked&&response.facts===facts&&response.reason===reason&&response.validateCurrentAudit===validator&&
+        JSON.stringify(asked)===askedBytes&&JSON.stringify(facts)===factsBytes&&
+        now.length===heldContext.length&&now.every((v,i)=>v===heldContext[i])&&validator()===true);
+      }catch(_){return false;}};
+      if(!validateContext())contextOutcome=unavailable('DOCS_CONTEXT_CURRENT_VALIDATION_FAILED');
+    }
+  }
   const graph=v=>{const out=[];const visit=x=>{if(x&&typeof x==='object'){out.push(x);for(const child of Object.values(x))visit(child);}};visit(v);return out;};
   const held=[...graph(source),...graph(descriptor),...graph(receipt),...graph(navigation)];
   const frozen=[source,descriptor,receipt,navigation].map(v=>JSON.stringify(v));
@@ -184,7 +212,8 @@ String get docsPlaygroundRequestBindingScript =>
   return {applied:true,registryResultElement:registry,fieldUnitElement:stage,paddingSource:stage,frameSource:stage,registryIsLayoutRoot:false,
     authority:'Original frozen navigation plus same normal DocsScene/content/host returns and exact mounted public factory/slot prefix; opaque interiors excluded',
     currentClientSource:receipt,clientEvidence:{ownedNodeRoles:roles,wholeOwnedPrefixValidated:true,foreignInteriorUsedForAuthority:false},validateCurrentBinding,
-    ...(surfaceRecord?{docsSurfaceRecord:surfaceRecord}:{})};
+    ...(surfaceRecord?{docsSurfaceRecord:surfaceRecord}:{}),
+    ...(contextOutcome?{docsContextAuditOutcome:contextOutcome,validateCurrentContextAudit:validateContext}:{})};
 }
 ''';
 

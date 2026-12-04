@@ -10,10 +10,13 @@ import 'package:jaspr/dom.dart' show div;
 
 import '../model/box_observation_source_spec.dart';
 import '../model/docs_surface_capture_request.dart';
+import '../model/docs_surface_context_audit.dart';
 import 'client_box_source_protocol.dart';
 import 'current_client_box_source.dart';
+import 'docs_capture_context.dart';
 import 'docs_capture_sample.dart';
 import 'docs_capture_surface.dart';
+import 'docs_context_request_head.dart';
 import 'docs_playground_current_route.dart';
 import 'docs_surface_request_head.dart';
 
@@ -24,6 +27,8 @@ external JSObject get _global;
 
 JSAny? _surfaceHead() =>
     _global.getProperty<JSAny?>(kDocsSurfaceHeadRequest.toJS);
+JSAny? _contextHead() =>
+    _global.getProperty<JSAny?>(kDocsContextHeadRequest.toJS);
 
 extension type _Exchange(JSObject _) implements JSObject {
   external JSAny? get request;
@@ -34,6 +39,18 @@ extension type _Exchange(JSObject _) implements JSObject {
   external JSAny? get docsSurfaceRequest;
   external JSObject? get docsSurfaceResponse;
   external set docsSurfaceResponse(JSObject? value);
+  external JSAny? get docsContextAuditRequest;
+  external JSObject? get docsContextAuditResponse;
+  external set docsContextAuditResponse(JSObject? value);
+}
+extension type _ContextReply._(JSObject _) implements JSObject {
+  external factory _ContextReply({
+    required int schemaVersion,
+    required String requestValueSha256,
+    required JSObject? facts,
+    required String? reason,
+    required JSFunction validateCurrentAudit,
+  });
 }
 extension type _SurfaceReply._(JSObject _) implements JSObject {
   external factory _SurfaceReply({
@@ -70,9 +87,13 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
     this.descriptor,
     this._surfaceHeadIdentity,
     this._surfaceDeclaration,
+    this._contextHeadIdentity,
+    this._contextDeclaration,
+    this._contextSetupError,
   ) : _configBytes = jsonEncode(config),
       _descriptorBytes = jsonEncode(descriptor),
-      _surfaceBytes = jsonEncode(_surfaceDeclaration);
+      _surfaceBytes = jsonEncode(_surfaceDeclaration),
+      _contextBytes = jsonEncode(_contextDeclaration);
 
   static ClientDocsPlaygroundSource? fromConfig(Map<String, Object?> config) {
     final value = config['currentClientBoxSource'];
@@ -160,11 +181,43 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
       }
       declaration = envelope.cast<String, Object?>();
     }
+    // No new global getter is used by the legacy/no-surface path.
+    JSAny? contextHead;
+    Map<String, Object?>? contextDeclaration;
+    String? contextSetupError;
+    if (declaration != null) {
+      try {
+        contextHead = _contextHead();
+        if (contextHead != null) {
+          final value = contextHead.dartify();
+          final request = DocsSurfaceCaptureRequest.fromJson(
+            declaration['request'],
+          );
+          if (value is! Map ||
+              value.length != 2 ||
+              !const [
+                'schemaVersion',
+                'requestValueSha256',
+              ].every(value.containsKey) ||
+              value['schemaVersion'] is! int ||
+              value['schemaVersion'] != 1 ||
+              value['requestValueSha256'] != request.sha256) {
+            throw StateError('DOCS_CONTEXT_CLOSED_REQUEST_REQUIRED');
+          }
+          contextDeclaration = value.cast<String, Object?>();
+        }
+      } on Object catch (error) {
+        contextSetupError = _contextFailureReason(error);
+      }
+    }
     return ClientDocsPlaygroundSource._(
       config,
       Map.unmodifiable(descriptor),
       head,
       declaration,
+      contextHead,
+      contextDeclaration,
+      contextSetupError,
     );
   }
 
@@ -175,6 +228,10 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
   final JSAny? _surfaceHeadIdentity;
   final Map<String, Object?>? _surfaceDeclaration;
   final String _surfaceBytes;
+  final JSAny? _contextHeadIdentity;
+  final Map<String, Object?>? _contextDeclaration;
+  final String _contextBytes;
+  final String? _contextSetupError;
   RecordedDocsPlaygroundInput? _pending;
   RecordedDocsPlaygroundInput? _input;
   int _generation = 0;
@@ -238,6 +295,11 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
     return input.read(root);
   }
 
+  bool _contextHeadCurrent() =>
+      _contextDeclaration == null ||
+      (identical(_contextHead(), _contextHeadIdentity) &&
+          jsonEncode(_contextHead().dartify()) == _contextBytes);
+
   @override
   void arm(Element root, {required bool Function() isMounted}) {
     if (_disposed || !isMounted()) return;
@@ -248,6 +310,7 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
     _remove?.call();
     _Reply? cached;
     _SurfaceReply? surfaceReply;
+    _ContextReply? contextReply;
     WebDocsSurfaceSample? surfaceSample;
     String? surfaceRecordBytes;
     JSObject? surfaceRecord;
@@ -270,6 +333,19 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
             jsonEncode(exchange.request.dartify()) != _descriptorBytes) {
           throw StateError('CLIENT_PLAYGROUND_CURRENT_REQUEST_CHANGED');
         }
+        var contextRequestError = _contextSetupError;
+        if (contextRequestError == null && _contextHeadIdentity != null) {
+          try {
+            if (_contextDeclaration == null ||
+                !_contextHeadCurrent() ||
+                jsonEncode(exchange.docsContextAuditRequest.dartify()) !=
+                    _contextBytes) {
+              contextRequestError = 'DOCS_CONTEXT_CURRENT_REQUEST_CHANGED';
+            }
+          } on Object catch (error) {
+            contextRequestError = _contextFailureReason(error);
+          }
+        }
         if (cached != null) {
           if (!identical(requestIdentity, exchange.request) ||
               cachedValidation?.call() != true) {
@@ -279,6 +355,9 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
           if (surfaceReply != null) {
             surfaceSample!.requireCurrent();
             exchange.docsSurfaceResponse = surfaceReply;
+          }
+          if (contextReply != null) {
+            exchange.docsContextAuditResponse = contextReply;
           }
           return;
         }
@@ -441,6 +520,60 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
             throw StateError('DOCS_SURFACE_CHANGED_DURING_READ');
           }
           exchange.docsSurfaceResponse = surfaceReply;
+          if (_contextHeadIdentity != null || _contextSetupError != null) {
+            WebDocsCaptureContext? context;
+            DocsSurfaceContextFacts? facts;
+            var contextError = contextRequestError;
+            if (contextError == null) {
+              try {
+                if (sample is! WebDocsCaptureSample) {
+                  throw StateError('DOCS_CONTEXT_BUTTON_RECIPE_REQUIRED');
+                }
+                context = WebDocsCaptureContext.read(
+                  sample: sample,
+                  observerGeneration: generation,
+                  isObserverGenerationCurrent: () =>
+                      !_disposed &&
+                      isMounted() &&
+                      generation == _generation &&
+                      _currentURL == url,
+                );
+                facts = DocsSurfaceContextFacts(
+                  platform: 'web',
+                  origin: 'Normal Button first synchronous client exchange.',
+                  facts: context.raw,
+                  checkpoint: context.checkpoint,
+                  limitations: WebDocsCaptureContext.limitations,
+                );
+              } on Object catch (error) {
+                contextError = _contextFailureReason(error);
+                context = null;
+                facts = null;
+              }
+            }
+            final factsBytes = jsonEncode(facts?.toJson());
+            final factsObject = facts?.toJson().jsify() as JSObject?;
+            final retainedContext = context;
+            bool validateContext() {
+              try {
+                retainedContext?.requireCurrent();
+                return validateSurface() &&
+                    (retainedContext == null || _contextHeadCurrent()) &&
+                    jsonEncode(factsObject.dartify()) == factsBytes;
+              } on Object {
+                return false;
+              }
+            }
+
+            contextReply = _ContextReply(
+              schemaVersion: 1,
+              requestValueSha256: request.sha256,
+              facts: factsObject,
+              reason: contextError,
+              validateCurrentAudit: validateContext.toJS,
+            );
+            exchange.docsContextAuditResponse = contextReply;
+          }
         } else if (exchange.docsSurfaceRequest != null) {
           throw StateError('DOCS_SURFACE_UNDECLARED_REQUEST');
         }
@@ -509,3 +642,13 @@ List<int> _changedIdentityIndices(
         !identical(initial[i], before[i]))
       i,
 ];
+
+// Even malformed companion metadata cannot make error formatting abort v1.
+String _contextFailureReason(Object error) {
+  try {
+    final text = '$error';
+    return text.isEmpty ? 'DOCS_CONTEXT_READ_FAILED' : text;
+  } on Object {
+    return 'DOCS_CONTEXT_FAILURE_REASON_UNAVAILABLE';
+  }
+}

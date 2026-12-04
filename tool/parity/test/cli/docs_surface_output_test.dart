@@ -70,6 +70,26 @@ void main() {
     expect(() => prepare(book.path), throwsA(isA<FileSystemException>()));
     expect(book.readAsStringSync(), '{}');
   });
+  test('additional surface/work outputs are disjoint before creation', () {
+    final work = Directory('${root.path}/work');
+    final surface = Directory('${root.path}/surface')..createSync();
+    for (final forbidden in [
+      Directory('${work.path}/context'),
+      Directory('${surface.path}/context'),
+    ]) {
+      expect(
+        () => prepareDocsSurfaceOutputDirectory(
+          output: forbidden,
+          canonicalOutput: canonical,
+          sourceRoot: source,
+          requestBook: book,
+          additionalDisjointDirectories: [work, surface],
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(forbidden.existsSync(), false);
+    }
+  });
   test('resolved ancestor aliases work but cannot bypass source overlap', () {
     final physical = Directory('${root.path}/physical')..createSync();
     final alias = Link('${root.path}/alias')..createSync(physical.path);

@@ -1,0 +1,300 @@
+{
+  "issue": 128,
+  "recordedUTC": "2026-12-04T05:15:17.910859+00:00",
+  "checkpoint": "qualified local source and actual Ego controls; 280-row context producer pending",
+  "scope": "Additive actual Button read/context diagnostics; full original requested roster/all17 retained; no authentication or numeric verdict.",
+  "sourceBaseHead": "e3ea971158c3cbc748dce8fc2d9687a4bdc99061",
+  "sourceBaseTree": "5b90e434c2c12d7e5ff44f729603953832a47a3f",
+  "workingSourceChangesRecordedSeparately": true,
+  "sourceFreeze": {
+    "artifactName": "source-FROZEN-MANUAL3-SDK.json",
+    "byteSHA256": "ed566543476e65cd24b7a866b01ef9e11229f3288fe8cabd8616c75fee1ae023",
+    "bytes": 5592
+  },
+  "protocolAndLedger": {
+    "legacyConfig6Reply6Receipt8Unchanged": true,
+    "ordinaryCLIDefaultsUnchanged": true,
+    "v1ObservationAndPairGateUnchanged": true,
+    "canonicalCriteriaUnchanged": true,
+    "allOriginalRequestedRowsDescriptorsOrderAnd17FieldReferencesRetained": true,
+    "sourceReadStatus": [
+      "sampled",
+      "unsupported",
+      "notCompleted",
+      "unattempted"
+    ],
+    "sampledMeansActualV1ReadEventNotContextSuccess": true,
+    "contextAvailability": [
+      "available",
+      "unavailable"
+    ],
+    "actualScalarReadRetainedOnContextFailure": true,
+    "artifactWriteOutcomesSeparate": true,
+    "canonicalExitBeforeFinalContextOnlyWrites": true,
+    "dataDigestsAreNotAuthentication": true
+  },
+  "localQuality": {
+    "WebShared": {
+      "VM": {
+        "passed": 107,
+        "failed": 0,
+        "skipped": 0,
+        "files": 8,
+        "includesExistingProtocol64AndRecipeBorder15": true,
+        "dataIntegrityIsNotActualAuthentication": true
+      },
+      "NodeSyntaxChecks": {
+        "count": 2,
+        "exitCodes": [
+          0,
+          0
+        ]
+      },
+      "compilation": {
+        "runtimeO1": {
+          "artifactName": "runtime_capture_entry.js",
+          "byteSHA256": "500c6c6c7ed4094acfdd3f019d01616d4f522c5da202b5bcd947d62be6ad5b72",
+          "bytes": 13116849
+        },
+        "EgoFixtureO2": {
+          "artifactName": "docs-button-context.js",
+          "byteSHA256": "c52dcdb8ef20684abc1ddef5016832ca6b56570369b02160fea396a16a9fb0ed",
+          "bytes": 4653153
+        }
+      },
+      "analysis": {
+        "freshMANUAL3Files": 3,
+        "reusedUnchangedMANUAL2DirectFiles": 18,
+        "issues": 0,
+        "wholeDependencyClosureExactClaim": false,
+        "MANUAL2OverallPass": false
+      },
+      "composedReceipt": {
+        "artifactName": "handoff.ACTUAL-composed-analysis-VM107-Node2-compiles2-PASS.json",
+        "byteSHA256": "c942dd92581969ed912e7a15089375f599b8febd6d67e16bc2e1094d5f3fa782",
+        "bytes": 8882
+      },
+      "sourceAndMetadataBookends": {
+        "artifactName": "EOF.runner.json",
+        "byteSHA256": "772f05e7a80a8873c9b33039e3fb4fdda02828a8ad11c5bf1f39234f294d2b48",
+        "bytes": 13732
+      },
+      "browserExecutionByA": false
+    },
+    "Native": {
+      "MANUAL2ContextRuntime": {
+        "passed": 9,
+        "failed": 0,
+        "runtimeExitCode": 0,
+        "overallInvocationExitCode": 1,
+        "staticInfosAtThatEpoch": 4,
+        "receipt": {
+          "artifactName": "handoff.ACTUAL-MANUAL2-context9PASS-static4pending-FIRST15separate.json",
+          "byteSHA256": "a2aac2e46d14156a953466e6d39cf253027aa670556126ff175526268985ae53",
+          "bytes": 19422
+        }
+      },
+      "FIRSTSidecarRuntime": {
+        "individuallyPassed": 15,
+        "overallInvocationExitCode": 1,
+        "originalTestSHA256": "fa58a6c4d85f705d42c95e79059f50ccd82b36542ca3822a31586d84a577e951",
+        "receipt": {
+          "artifactName": "handoff.ACTUAL-FIRST-23PASS-one-fixture-error-static7.json",
+          "byteSHA256": "0149a5bb216a0250fa52b3b20dfc58ef30e65df4bec97d99e71cc09711afa8c9",
+          "bytes": 20068
+        }
+      },
+      "MANUAL3FinalAnalysis": {
+        "files": 6,
+        "issues": 0,
+        "exitCode": 0,
+        "runtimeTests": 0
+      },
+      "freshFinalSource24TestRerun": false,
+      "ambientDPRNegativeFirstGuard": "existing-source DOCS_CAPTURE_SAMPLE_CHANGED",
+      "ambientDPRFreshRebindAndPhysicalDPRSeparationPassed": true,
+      "composedReceipt": {
+        "artifactName": "handoff.COMPOSED-Native-context-quality-analysis6-context9-FIRST15.json",
+        "byteSHA256": "e367fde94f158e6a0d2ebf73e320141f109a9ca1a02658c5c74cccce2f7c5fac",
+        "bytes": 21585
+      },
+      "sourceEpochs": {
+        "MANUAL2ToFinal": [
+          {
+            "repositoryPath": "packages/coui_flutter/test/parity/docs_capture_context.dart",
+            "runtimeSourceSHA256": "c5deae6d04cf38cae7ac34efff68b181537bfaac929134244b12d8b74c5ac861",
+            "finalAnalyzedSourceSHA256": "81e9e36dd776f51e852141fcc9757db1a08acb86482e8265f6341925cc48f1af"
+          },
+          {
+            "repositoryPath": "packages/coui_flutter/test/parity/docs_capture_context_test.dart",
+            "runtimeSourceSHA256": "3d06b3ba98c83e6ce521c355ca5085808fc577b11308fc938f838de0897520d4",
+            "finalAnalyzedSourceSHA256": "de74c24b58a6183c5d99e84eeb45ef1627b86cdccfa1c0102d518629c17b2c4b"
+          }
+        ],
+        "FIRSTSidecarTestRuntimeSHA256": "fa58a6c4d85f705d42c95e79059f50ccd82b36542ca3822a31586d84a577e951",
+        "finalAnalyzedSidecarTestSHA256": "08417ac76b20afa94168298fd20cf82092ab326aaec2f713906211d25c5b2e64",
+        "cosmeticOnlyMANUAL2ToFinalPatch": {
+          "artifactName": "MANUAL2-to-final-Native-cosmetic-only.patch",
+          "byteSHA256": "ceef0b69ba74e7167950162a50fd0f225e4a36388b7770cc2d57e1a2a94b12e2",
+          "bytes": 2801
+        },
+        "unchangedNativeProducerSources": [
+          {
+            "name": "docs_surface_sidecar.dart",
+            "sha256": "3853a60d25e0de3f3d799c43e1ea1a55e351713a7f1db1595e4c321e3fa88483",
+            "FIRST_MANUAL2_MANUAL3ByteExact": true
+          },
+          {
+            "name": "docs_context_sidecar.dart",
+            "sha256": "93ca4861d083f95377dababc0554afd678b1e81cc010389d1dc4866b51a70ee1",
+            "FIRST_MANUAL2_MANUAL3ByteExact": true
+          },
+          {
+            "name": "flutter_capture_matrix_test.dart",
+            "sha256": "69dba8b784dfee23bcbf2c3b80a252004a95551b4c99a58ed426cc7ad699f306",
+            "FIRST_MANUAL2_MANUAL3ByteExact": true
+          }
+        ]
+      },
+      "sourceAndMetadataBookendsStable": true
+    }
+  },
+  "retainedFailures": {
+    "WebFIRST": {
+      "staticInfos": 13,
+      "typeErrors": 0,
+      "VMOrCompileAttempted": false,
+      "staticWarnings": 2,
+      "staticDiagnostics": 15
+    },
+    "WebMANUAL2": {
+      "staticInfos": 3,
+      "typeErrors": 0,
+      "VMOrCompileAttempted": false
+    },
+    "NativeFIRST": {
+      "staticInfos": 7,
+      "passed": 23,
+      "fixtureErrors": 1,
+      "overallExitCode": 1,
+      "intendedAmbientGuardExecuted": false
+    },
+    "NativeMANUAL2": {
+      "staticInfos": 4,
+      "contextRuntimePassed": 9,
+      "overallExitCode": 1
+    }
+  },
+  "actualEgoControls": {
+    "status": "actual-pass",
+    "freshNormalAssetDocuments": 7,
+    "negativeRejections": 6,
+    "all17FieldsAccountedEachHealthyReady": true,
+    "normalFactoryCallsEachReady": 1,
+    "sameOriginalWitnessEachReady": true,
+    "afterFramesStillCurrent": true,
+    "mutationFirstRejectionOrigins": {
+      "after-frames": null,
+      "ancestor-direction": "context",
+      "ancestor-writing-mode": "scalar-sample",
+      "ancestor-transform": "scalar-sample",
+      "context-only-direction": "context",
+      "cloned-root-dom": "original-owner-route",
+      "viewport-height-only": "original-owner-route"
+    },
+    "contextOnlyDirectionScalarRemainedCurrent": true,
+    "realViewportMutation": {
+      "heightDeltaPx": 37,
+      "widthUnchanged": true,
+      "DPRUnchanged": true,
+      "originalExactlyRestored": true,
+      "input": {
+        "artifactName": "viewport-change-input.ACTUAL.json",
+        "byteSHA256": "de0b9493d76777ecdd85f3656f0551e78746ce72c3e9bd8fde515cc323804b67",
+        "bytes": 323
+      },
+      "restoration": {
+        "artifactName": "viewport-restoration.ACTUAL.json",
+        "byteSHA256": "9951a87d0991e4b2ae5be60e500dccb1f0d3749582ad36d624e9a1b6ba97e99f",
+        "bytes": 231
+      }
+    },
+    "observerGenerationAtStandaloneSeam": "unavailable",
+    "rasterFrameRelation": "unavailable",
+    "sourceBaseHead": "e3ea971158c3cbc748dce8fc2d9687a4bdc99061",
+    "sourceEpoch": "recorded MANUAL3 working changes; not a clean committed build claim",
+    "compiledEgoEntryByteSHA256": "c52dcdb8ef20684abc1ddef5016832ca6b56570369b02160fea396a16a9fb0ed",
+    "normalHeadByteSHA256": "03914c0693d15f75c978734229efcb25c50666eecc4c80402a8d1c6e87cbf7dc",
+    "readyReceipts": [
+      {
+        "artifactName": "after-frames.ready.ACTUAL.json",
+        "byteSHA256": "bd87692e0f82fd0f0ab2482385929afc7e4bdbd01e3b586954295a2e4b611ba9",
+        "bytes": 106797
+      },
+      {
+        "artifactName": "ancestor-direction.ready.ACTUAL.json",
+        "byteSHA256": "fb386a6ff9bd4b27859b5957f056ec590e8d629ec17e622c2dab12174a9b71e7",
+        "bytes": 106797
+      },
+      {
+        "artifactName": "ancestor-transform.ready.ACTUAL.json",
+        "byteSHA256": "ffcdd8a76a76265ac2e6d3d7043b9572a2e456310bc8f94809ec0fb88065f2ad",
+        "bytes": 106785
+      },
+      {
+        "artifactName": "ancestor-writing-mode.ready.ACTUAL.json",
+        "byteSHA256": "c5d4970cf9bd9fa8baa5a76b1f84ce761dcd48f7183a1c474e6553c165fbfe6d",
+        "bytes": 106798
+      },
+      {
+        "artifactName": "cloned-root-dom.ready.ACTUAL.json",
+        "byteSHA256": "c3a0481db433363f811684a9c5fca16b5030773ca533c935fa022b89a7ed9fad",
+        "bytes": 106798
+      },
+      {
+        "artifactName": "context-only-direction.ready.ACTUAL.json",
+        "byteSHA256": "587dc2494f0c2ca864bfa084d371ada79c98102f7a63456a30f3939cfadf90b8",
+        "bytes": 106797
+      },
+      {
+        "artifactName": "viewport-height-only.ready.ACTUAL.json",
+        "byteSHA256": "127b75a6ccf362052b1aaed55f2af325b2e58b62c57bda8b3572bbcbf9ddc64d",
+        "bytes": 106798
+      }
+    ],
+    "EOF": {
+      "artifactName": "EOF.ACTUAL.json",
+      "byteSHA256": "af01e4bd3a8423560e2d95ec4f8582b831ffb0845a41d85644a6957582f838d1",
+      "bytes": 2914
+    },
+    "handoff": {
+      "artifactName": "handoff.ACTUAL-Ego-context-controls-PASS.json",
+      "byteSHA256": "b6a988ae5d390f53ae34e19a8026abb5817362cce1b2f48beb0f81974853b9ae",
+      "bytes": 3294
+    },
+    "automaticRetry": false,
+    "canonicalOrNumericComparisonPerformed": false,
+    "sourceAuthenticated": false,
+    "pairEligible": false
+  },
+  "contextProducerCohort": {
+    "status": "pending",
+    "rows": null,
+    "actualReads": null,
+    "receipt": null,
+    "plannedRows": 280
+  },
+  "remainingProofs": {
+    "sourceAuthenticated": false,
+    "pairEligible": false,
+    "producerAuthenticator": false,
+    "sharedSemanticCaseAndCheckpoint": false,
+    "browserIncomingConstraintInterpretation": false,
+    "crossEngineConstraintCorrespondence": false,
+    "rasterFrameIdentity": false,
+    "wholePaintAndCropCoverage": false,
+    "numericParity": false
+  },
+  "componentPublicAPITokensDependenciesOrProductRenderingChanged": false,
+  "previousFailureArtifactsPreserved": true
+}
