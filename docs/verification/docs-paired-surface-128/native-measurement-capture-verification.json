@@ -1,0 +1,566 @@
+{
+  "schemaVersion": 1,
+  "kind": "Native-authored-measurement-frame-capture-verification",
+  "intendedRepositoryPath": "docs/verification/docs-paired-surface-128/native-measurement-capture-verification.json",
+  "status": "ACTUAL_NATIVE_PRODUCER_AND_INDEPENDENT_INTEGRITY_PASS; REUSED_OUTPUT_EXPECTED_REJECTION_VERIFIED",
+  "quantityId": "docs-props-measurement-frame-v1",
+  "source": {
+    "captureHead": "f5376bec559b24adee2378ac64b1a32695c5abc2",
+    "captureTree": "101cc48e640f58f5c5820f7da523e815b23709d4",
+    "normalMainIntegrated": "06c8a37a6a855f397169b1660c544b5f14bcb77d",
+    "qualifiedProducer": {
+      "path": "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/packages/coui_flutter/test/parity/docs_measurement_frame_capture_test.dart",
+      "sha256": "3b64690ff86b9968d92b58bfc4bfce3c8fc67bae910b5a93e557de3ef0f78680",
+      "bytes": 18677,
+      "mode": "0o644"
+    },
+    "NativePubspec": {
+      "path": "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/packages/coui_flutter/pubspec.yaml",
+      "sha256": "d1008c7e34e3ea3de55f99fe4be2510912488759f5cdf271a62814b384c1d72e",
+      "bytes": 4651,
+      "mode": "0o644"
+    },
+    "staticQualificationEpoch": "Dirty formatted source at cleanbasee01; this cleancommit carries exactsamequalifiedDartbytes, not an SDKrerun atthishead",
+    "staticWasNotRerunAtCleanCaptureHead": true,
+    "genuineMetadata": [
+      {
+        "path": "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/.dart_tool/package_config.json",
+        "sha256": "64fe7c07a2070eeb77c93734ddf63f1272e3349a36c98abe5a1952225a803d45",
+        "bytes": 44061,
+        "mode": "0o644"
+      },
+      {
+        "path": "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/.dart_tool/package_graph.json",
+        "sha256": "b60543e5ad47e0de313fb5cd0e0a5ba6bc0b5a1485259cfdae824b09abf172b3",
+        "bytes": 44723,
+        "mode": "0o644"
+      },
+      {
+        "path": "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/pubspec.lock",
+        "sha256": "68d08ac4ba9e2c6a7a22096af6417947b654ba1632289713ba77c60881813629",
+        "bytes": 50860,
+        "mode": "0o644"
+      }
+    ]
+  },
+  "metadataFix": {
+    "actualFIRSTStaticFindings": 14,
+    "firstHadNoWidgetOrCaptureExecution": true,
+    "fix": "13 style findings plus proper Native dev_dependency path:^1.9.1; no version upgrade, ignores, criterion relaxation or product renderer change.",
+    "actualGenuinePubgetExitCode": 0,
+    "actualGenuinePubgetMonotonicSeconds": 3.34765625,
+    "packageGraphSHA256": "b60543e5ad47e0de313fb5cd0e0a5ba6bc0b5a1485259cfdae824b09abf172b3",
+    "packageConfigSHA256": "64fe7c07a2070eeb77c93734ddf63f1272e3349a36c98abe5a1952225a803d45",
+    "lockSHA256": "68d08ac4ba9e2c6a7a22096af6417947b654ba1632289713ba77c60881813629",
+    "lockUnchanged": true,
+    "generatedMetadataNotInjectedOrRewritten": true
+  },
+  "staticMANUAL2": {
+    "exitCode": 0,
+    "elapsedMonotonicSeconds": 38.410210082999996,
+    "stages": [
+      {
+        "name": "format-apply-one",
+        "argv": [
+          "/Users/minhyeok/fvm/versions/3.50.1/bin/cache/dart-sdk/bin/dart",
+          "format",
+          "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/packages/coui_flutter/test/parity/docs_measurement_frame_capture_test.dart"
+        ],
+        "cwd": "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/packages/coui_flutter",
+        "exitCode": 0,
+        "elapsedSeconds": 0.300082584
+      },
+      {
+        "name": "format-check-one",
+        "argv": [
+          "/Users/minhyeok/fvm/versions/3.50.1/bin/cache/dart-sdk/bin/dart",
+          "format",
+          "--output=none",
+          "--set-exit-if-changed",
+          "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/packages/coui_flutter/test/parity/docs_measurement_frame_capture_test.dart"
+        ],
+        "cwd": "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/packages/coui_flutter",
+        "exitCode": 0,
+        "elapsedSeconds": 0.2708756670000001
+      },
+      {
+        "name": "analyze-one",
+        "argv": [
+          "/Users/minhyeok/fvm/versions/3.50.1/bin/flutter",
+          "--suppress-analytics",
+          "--no-version-check",
+          "analyze",
+          "--no-pub",
+          "--fatal-infos",
+          "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/packages/coui_flutter/test/parity/docs_measurement_frame_capture_test.dart"
+        ],
+        "cwd": "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/packages/coui_flutter",
+        "exitCode": 0,
+        "elapsedSeconds": 35.762802542
+      }
+    ],
+    "widgetTestsExecuted": 0,
+    "capturesExecuted": 0,
+    "sourceMetadataBookendsExact": true
+  },
+  "freshDomain": {
+    "head": "f5376bec559b24adee2378ac64b1a32695c5abc2",
+    "tree": "101cc48e640f58f5c5820f7da523e815b23709d4",
+    "counts": {
+      "freshALL": 20370,
+      "wholeButton": 280,
+      "requestedFieldsPerEntry": 17,
+      "propsFrameDeclarations": 10,
+      "unsupportedDeclarations": 270,
+      "captures": 0
+    },
+    "cohort": {
+      "orderedParentSubsequenceExact": true,
+      "fullDescriptorsAndProbeOrderExact": true,
+      "embeddedFreshRequestBookExact": true,
+      "filterOnly": "component == 'button'",
+      "styleCounts": {
+        "defaultStyle": 56,
+        "liquidGlass": 56,
+        "neoBrutalism": 56,
+        "claymorphism": 56,
+        "neumorphism": 56
+      },
+      "themeCounts": {
+        "light": 140,
+        "dark": 140
+      },
+      "supportOrDefaultStyleFiltering": false,
+      "countsWereUnknownBeforeExecution": true
+    },
+    "freshALLManifest": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/fresh-domain-books-FIRST-A/outputs/manifest-ALL.current.json",
+      "sha256": "9e4b6cc467d65b17dbff373269d9a324d0ad22fbae410d099ae9d9225f1e0d7c",
+      "bytes": 45644300,
+      "mode": "0o644"
+    },
+    "freshWholeButtonManifest": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/fresh-domain-books-FIRST-A/outputs/manifest-button-all-styles.current.json",
+      "sha256": "e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+      "bytes": 620938,
+      "mode": "0o644"
+    },
+    "freshRequestBook": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/fresh-domain-books-FIRST-A/outputs/request-book-button.current.json",
+      "sha256": "cfcaf9102ec1ea4d607529c920ffdf2e5e8b3d933a11c6ab0a73c28ca5f34f5f",
+      "bytes": 1105828,
+      "mode": "0o644"
+    },
+    "newFrameBook": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/fresh-domain-books-FIRST-A/outputs/frame-book-button.current.json",
+      "sha256": "e9e29322212521a50c40a540958e5791bf0678002bced282b552e2828b966295",
+      "bytes": 2280786,
+      "mode": "0o644"
+    },
+    "provenance": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/fresh-domain-books-FIRST-A/ALL-export-provenance.ACTUAL.json",
+      "sha256": "dbbcd3efd2494833609fc60a6f4c345f5af03fdd997c4201a9626b7ef6e20c18",
+      "bytes": 927,
+      "mode": "0o644"
+    },
+    "derivation": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/fresh-domain-books-FIRST-A/Button-cohort-derivation.ACTUAL.json",
+      "sha256": "861955da09b81a03a58c4a9348f889917973126fd97f178b8b97f8ca47409e75",
+      "bytes": 3746,
+      "mode": "0o644"
+    },
+    "historicalHashCoincidenceDoesNotMeanOldFileReuse": true,
+    "currentGeneratedNotRelabelled": true,
+    "elapsedMonotonicSeconds": 52.015298042
+  },
+  "actualCapture": {
+    "actualInvocationOrdinal": 1,
+    "officialExitCode": 0,
+    "originalCLIExitCode": 0,
+    "elapsedMonotonicSeconds": 19.031028542,
+    "frameworkVisibleTestsPassed": 1,
+    "frameworkFailed": 0,
+    "frameworkSkipped": 0,
+    "frameworkHiddenLoaderSetupTeardownExcluded": 3,
+    "visibleDriverTestID": 4,
+    "driverTestName": "original ordered authored-frame roster",
+    "frameworkPassCountIsNotRowCount": true,
+    "terminalState": "completed",
+    "originalOrderedRows": 280,
+    "frameReadStatusCounts": {
+      "read": 10,
+      "unsupported": 270
+    },
+    "framePngStatusCounts": {
+      "written": 10,
+      "notAttempted": 270
+    },
+    "actualNewFramePNGs": 10,
+    "captureFailures": {},
+    "sourceInputEOFStatus": "unchanged",
+    "sourceInputEOFError": null,
+    "sourceSTARTEqualsEOF": true,
+    "requiredTypedAndSHAPins": 10063,
+    "runnerDidNotPerformFrameLedgerSemanticValidation": true,
+    "actualCommand": [
+      "/Users/minhyeok/fvm/versions/3.50.1/bin/flutter",
+      "--suppress-analytics",
+      "--no-version-check",
+      "test",
+      "--no-pub",
+      "test/parity/docs_measurement_frame_capture_test.dart",
+      "--tags=parity",
+      "--concurrency=1",
+      "--reporter=json",
+      "--timeout=600s"
+    ],
+    "commandWorkdir": "/Users/minhyeok/orca/workspaces/coui/128-native-measurement-capture/packages/coui_flutter",
+    "actualEnvironment": {
+      "PARITY_FRAME_MANIFEST": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/fresh-domain-books-FIRST-A/outputs/manifest-button-all-styles.current.json",
+      "PARITY_FRAME_MANIFEST_SHA256": "e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+      "PARITY_FRAME_BOOK": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/fresh-domain-books-FIRST-A/outputs/frame-book-button.current.json",
+      "PARITY_FRAME_BOOK_SHA256": "e9e29322212521a50c40a540958e5791bf0678002bced282b552e2828b966295",
+      "PARITY_FRAME_SOURCE_HEAD": "f5376bec559b24adee2378ac64b1a32695c5abc2",
+      "PARITY_FRAME_SOURCE_TREE": "101cc48e640f58f5c5820f7da523e815b23709d4",
+      "PARITY_FRAME_OUT": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/frames"
+    },
+    "resource": {
+      "admissionBytes": 8589934592,
+      "runtimeFloorBytes": 4294967296,
+      "jobSeconds": 900,
+      "waitSeconds": 960,
+      "cleanupSeconds": 60,
+      "maxHeavyJobs": 2
+    },
+    "cleanup": {
+      "UTC": "2026-12-04T16:44:32.275619+00:00",
+      "exitCode": 0,
+      "elapsedSeconds": 19.031028542,
+      "TERMRequested": false,
+      "TERMReason": null,
+      "forcedKill": false,
+      "automaticRetry": false,
+      "waitCapReached": false,
+      "jobDirectoriesPresent": [],
+      "officialPIDAbsent": true,
+      "officialPGAbsent": true
+    },
+    "officialCleanupLiteral": "job-scope: Native-authored-frame-original-Button-allstyles-FIRST-Root.OSCQsH reclaimed=12KB procs_stopped=0 verify=ok",
+    "RootGOMeaning": "Internal operator execution record within existing authorization, not a separate user approval.",
+    "operatorNoopAssertion": "A redundant literal assertion provided no validation evidence. Effective full typed/SHA pre-START checks and exact independently peered program SHA correspondence are separately retained; no source/config/criteria rewrite or positive retry."
+  },
+  "independentReadback": {
+    "receipt": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/handoff.ACTUAL-FIRST-Native-frame-capture-independent-PASS.json",
+      "sha256": "563dfe9ad29b3c63a3f2d541911b40e9ec0b45924a7e914f09e3bdd1843deb8f",
+      "bytes": 8721,
+      "mode": "0o644"
+    },
+    "counts": {
+      "originalRows": 280,
+      "allComponentFieldsPerRow": 17,
+      "unprovedComponentFieldRows": 4760,
+      "readAndWrittenFrames": 10,
+      "unsupportedAndPNGnotAttempted": 270,
+      "visibleFrameworkDriverPasses": 1,
+      "frameworkFailures": 0,
+      "frameworkSkips": 0,
+      "hiddenLoaderSetupTeardownExcluded": 3,
+      "factoryCallsRecorded": 10
+    },
+    "checks": {
+      "orderedOriginalDescriptorsAndCasesExact": true,
+      "all17AlwaysUnprovedAndFalseGatesNullProofIDs": true,
+      "all280RequestCaseAnd10ReadEventTypedJSONDigestsRecomputed": true,
+      "all10PerRowJSONEqualsAggregate": true,
+      "all10PNGByteSHAMetadataIHDRCRCAndScanlineLengthPASS": true,
+      "PNGDimensions": {
+        "800x200": 10
+      },
+      "recordedNativeViewDPR": [
+        3.0
+      ],
+      "nativeViewLogicalSize": [
+        800,
+        1200
+      ],
+      "rasterPixelRatioRecorded": 1,
+      "factoryOncePerActualSupportedFrameRecorded": true
+    },
+    "inputIntegrity": {
+      "typedInputRefs": 10063,
+      "SHAmapRefs": 10063,
+      "typedAndMapPathsUniqueAndCorrespond": true,
+      "allPhysicalSHABytesModeRegularFileChecksPASS": true,
+      "sourceAndTypedMapAndExecutedConfigSTARTEqualsEOF": true,
+      "cleanStatusRecorded": true
+    },
+    "derivedOutputIntegrityIndex": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/independent-frame-output-index.ACTUAL.json",
+      "sha256": "bc52fe63284e8115005843ee6fed8ff11636831fc1f6c76f93cde72b342b07f9",
+      "bytes": 13277,
+      "mode": "0o644"
+    },
+    "cleanup": {
+      "officialLog": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/official-job.log",
+        "sha256": "afd4809589644e38c26f1712de632546f8b9c1486cd98c0c7207175bd21a96c4",
+        "bytes": 118,
+        "mode": "0o644"
+      },
+      "reclaimedKB": 12,
+      "procsStopped": 0,
+      "verify": "ok",
+      "PIDAndPGAbsent": true,
+      "jobDirectoriesPresent": [],
+      "TERMRequested": false,
+      "forcedKill": false,
+      "automaticRetry": false
+    },
+    "coverageAndLimits": {
+      "declaredRuntimeCoverage": {
+        "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-runtime-assets-SOURCEONLY-C/coverage-and-limits.SOURCEONLY.md",
+        "sha256": "20807c3631639510ee42319eb123e7e7ca174e648fcbdb341028c8a774aa5b29",
+        "bytes": 4145,
+        "mode": "0o644"
+      },
+      "sourceAuthenticated": false,
+      "pairEligible": false,
+      "sharedFrameProved": false,
+      "wholePaintExtentProved": false,
+      "cropCorrespondenceProved": false,
+      "componentMetricsInferred": false,
+      "newSDKGitBrowserRepoEditsByIndependentReadback": false,
+      "scope": "Actual new finite authored Native frame raster/facts only. Input hashes and recorded live guards do not authenticate source, OS/fontconfig/generated runtime state, shared frame or exterior paint."
+    },
+    "newSDKExecuted": false,
+    "interpretation": "Independent recorded-input/artifact/raw-JSON/typed-digest integrity readback; no additional capture or Dart DTO execution is claimed by this seal."
+  },
+  "reusedOutputNegativeControl": {
+    "status": "EXPECTED_REJECTION_VERIFIED",
+    "receipt": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-reused-output-control-FIRST/handoff.ACTUAL-existing-output-REJECTED-prior22files-UNCHANGED.json",
+      "sha256": "b8ebeaabd62b07a4854abdf80b5486ad6b59dd569776f8b3a31333d00eb0f8b0",
+      "bytes": 3763,
+      "mode": "0o644"
+    },
+    "rawCLIExitCode": 1,
+    "officialExitCode": 1,
+    "driverBodyStarted": false,
+    "exactGuard": "Docs surface output must be a new path.",
+    "protectedExistingFiles": 22,
+    "pathsBytesModesMtimesUnchanged": true,
+    "sourceSTARTEqualsEOF": true,
+    "elapsedMonotonicSeconds": 5.361875334,
+    "cleanup": {
+      "UTC": "2026-12-04T16:50:03.395760+00:00",
+      "exitCode": 1,
+      "elapsedSeconds": 5.361875334,
+      "TERMRequested": false,
+      "TERMReason": null,
+      "forcedKill": false,
+      "automaticRetry": false,
+      "waitCapReached": false,
+      "jobDirectoriesPresent": [],
+      "officialPIDAbsent": true,
+      "officialPGAbsent": true
+    },
+    "cleanupLogFacts": {
+      "reclaimedKB": 12,
+      "procsStopped": 0,
+      "verify": "ok"
+    },
+    "positiveRetry": false,
+    "additionalSuccessfulCaptureCount": 0
+  },
+  "scopeAndLimits": {
+    "componentFieldsPerRow": 17,
+    "componentFieldStatuses": "all explicit unproved",
+    "componentFieldsInWholeLedger": 4760,
+    "sourceAuthenticated": false,
+    "sharedFrameProved": false,
+    "pairEligible": false,
+    "numericParityProved": false,
+    "wholePaintExtentProved": false,
+    "cropCorrespondenceProved": false,
+    "oldV1CanonicalPNGJSONOrGuardsChanged": false,
+    "WebFrameProducerOrPairedCorpusClaim": false,
+    "runtimeInventory": "Source-derived 2,169 physical references, 2,055 additions to static basis; not a dynamic read trace or full OS/SDK authentication.",
+    "generatedOutputs": "Future listener/dill, unit-test asset manifests and compiled shaders, fonts.conf/native hook outputs are not invented pre-START inputs; actual retained artifacts must be distinguished from source declarations.",
+    "environmentLimits": "OS libraries, system fontconfig state/cache, optional hook/transformer behavior and full SDK tool execution closure remain outside authentication; declared bundle assets are not proof each was drawn.",
+    "abruptFailureLimit": "Controlled terminal ledger handling is not a guarantee after process kill or failed storage."
+  },
+  "foundationSeparate": {
+    "PR": 140,
+    "normalMergeCommit": "06c8a37a6a855f397169b1660c544b5f14bcb77d",
+    "exactHeadCI12Passed": true,
+    "postmergeRun": 47372434376,
+    "postmergeConclusion": "success",
+    "postmergeJobCount": 12,
+    "postmergeAllJobsSuccess": true,
+    "coverageBase": 77.37,
+    "coverageHead": 77.37,
+    "deltaPercentagePoints": 0,
+    "sourceMetadataArchiveAndOwnedParentReclaimed": true,
+    "foundationQualificationNotRelabelledAsThisCapture": true
+  },
+  "literalLocalReceipts": {
+    "staticFIRSTFailure": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-quality-FIRST-B/handoff.ACTUAL-FIRST-static14-FAILED.json",
+      "sha256": "57bf948b36e4ce4c20de344564eb6a5310f244ef2bbabef78787782279135f12",
+      "bytes": 1385,
+      "mode": "0o644"
+    },
+    "sourceFixedUnqualifiedCheckpoint": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/source-fixed-unqualified-checkpoint.ACTUAL.json",
+      "sha256": "0846852240b4dc3b599c7df638c1731b0d0860862bbbb8e9ab4400d85dfbe6cd",
+      "bytes": 2206,
+      "mode": "0o644"
+    },
+    "genuineBootstrapOfficialEOF": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/bootstrap-after-path-devdep-FIRST/EOF.official.json",
+      "sha256": "ac53a16c44296cd82ab44b24a00372529fdd348a528960e15a70b5b97c8316de",
+      "bytes": 310,
+      "mode": "0o644"
+    },
+    "staticMANUAL2": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-quality-MANUAL2-Root/handoff.ACTUAL-MANUAL2-onefile-static-PASS.json",
+      "sha256": "4fb9c4e32a0dcf8fe9cd0e0dba845fe8f85ebf2e3b61e32dccb47c5c0d0c782f",
+      "bytes": 2579,
+      "mode": "0o644"
+    },
+    "qualifiedCleanCheckpoint": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/qualified-clean-checkpoint.ACTUAL.json",
+      "sha256": "7b5a5b550ff84e4c0740f166974f9aa1e859cb100dff696c91e7da17cd0068e1",
+      "bytes": 2297,
+      "mode": "0o644"
+    },
+    "freshALLButtonBooks": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/fresh-domain-books-FIRST-A/handoff.ACTUAL-fresh-ALL-Button-books-FIRST-independent-PASS.json",
+      "sha256": "e826921f6ffd473598abd5f0ee8eb30bc00cfd5b3a7164ddb1cdad44dc53454b",
+      "bytes": 13137,
+      "mode": "0o644"
+    },
+    "captureConfig": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/config.ACTUAL-GO.json",
+      "sha256": "7947318930b6c718f815c678bb6a7b44b81aef960d152b738fc01e18b5ca9ca9",
+      "bytes": 4501688,
+      "mode": "0o644"
+    },
+    "captureRootGO": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/Root-GO.ACTUAL.json",
+      "sha256": "9599ad8cebde649d16ab4ecf8882c08fcc1eeee97f0403d0aed51ffc622c690e",
+      "bytes": 629,
+      "mode": "0o644"
+    },
+    "captureRunnerSTART": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/START.runner.json",
+      "sha256": "a6952055e3c28e8a50dfd549cf836409682b598af689818af93adae2db2b6270",
+      "bytes": 4628174,
+      "mode": "0o644"
+    },
+    "captureRunnerEOF": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/EOF.runner.json",
+      "sha256": "db98c25dca1ae1671d2cde0383307ccbb73335dd8dd918076d4060b08b2b2f8c",
+      "bytes": 4628335,
+      "mode": "0o644"
+    },
+    "captureOfficialEOF": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/EOF.official.json",
+      "sha256": "62c176a78ff8a52434f9160a2c1252256796faa39b98f1e080b9925a86e70ed0",
+      "bytes": 312,
+      "mode": "0o644"
+    },
+    "captureRawJSONStdout": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/native-frame-whole-original-roster.stdout",
+      "sha256": "b8872e8b4224f46476523cc065a8778e6d878d11f3c1ca01d95ce3bf168d7b1c",
+      "bytes": 2330,
+      "mode": "0o644"
+    },
+    "captureOfficialCleanupLog": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/official-job.log",
+      "sha256": "afd4809589644e38c26f1712de632546f8b9c1486cd98c0c7207175bd21a96c4",
+      "bytes": 118,
+      "mode": "0o644"
+    },
+    "fullProducerLedger": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/frames/frame-producer-progress.json",
+      "sha256": "011846e398b626dd2031666f78a56ef4406be3613c2b4a2f1bb4c38753261224",
+      "bytes": 1218001,
+      "mode": "0o644"
+    },
+    "unusedRedundantOperatorAssertionDisclosure": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/Root-peer-program-correspondence.ACTUAL.json",
+      "sha256": "0e7f32eb18bbb77f11bf6dad36b887dd420afedfa9606ef8b7478bc5c17850b2",
+      "bytes": 1258,
+      "mode": "0o644"
+    },
+    "captureSourcePeer": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/peer.C-SOURCEONLY-native-capture-runner-material-GO.json",
+      "sha256": "03a18957b156fc22c872a16dab40b65d9fb664f8166d517d2a980712232c7581",
+      "bytes": 3336,
+      "mode": "0o644"
+    },
+    "runtimeInventory": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-runtime-assets-SOURCEONLY-C/runtime-inputs.SOURCEONLY.json",
+      "sha256": "8dbfeabd89daf0aad0bedc68743d679122293fe2bb45733f5c249c81ca1dba05",
+      "bytes": 1044980,
+      "mode": "0o644"
+    },
+    "runtimeCoverageLimits": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-runtime-assets-SOURCEONLY-C/coverage-and-limits.SOURCEONLY.md",
+      "sha256": "20807c3631639510ee42319eb123e7e7ca174e648fcbdb341028c8a774aa5b29",
+      "bytes": 4145,
+      "mode": "0o644"
+    },
+    "foundationMerge": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/publication/merge-proof.ACTUAL.json",
+      "sha256": "f36d98fe0a5f3048dfa3f0debd5e0ba7e142809a402d7901b726d5e0fd3070ea",
+      "bytes": 632,
+      "mode": "0o644"
+    },
+    "foundationCoverage": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/publication/coverage-gate.ACTUAL-PASS.json",
+      "sha256": "ca8f987de531f86578785923616afb2fb9d5e8bd3cd55a56c2afc6d1da0f93f2",
+      "bytes": 2718,
+      "mode": "0o644"
+    },
+    "foundationPostmergeCI": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/publication/postmerge-main-Package-checks-current.ACTUAL.json",
+      "sha256": "997a98e78f06e001f1eac584b45760d9de0ae6124ce92bbb969f2fa3aac56327",
+      "bytes": 34649,
+      "mode": "0o644"
+    },
+    "foundationArchive": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/publication/public-source-and-genuine-metadata-archive.ACTUAL.json",
+      "sha256": "9709d951627188df4175715fc50e1b866ec6c0799d566a64cfe035764a718a3b",
+      "bytes": 2207,
+      "mode": "0o644"
+    },
+    "foundationReclaim": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-shared-preview-frame-20261204/publication/reclaim-current-worktree.ACTUAL.json",
+      "sha256": "7847c3d4797afa42b413b4054368d47000272241c59dc7804a5ea2b80f361fbb",
+      "bytes": 2757,
+      "mode": "0o644"
+    },
+    "reusedOutputNegativeControl": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-reused-output-control-FIRST/handoff.ACTUAL-existing-output-REJECTED-prior22files-UNCHANGED.json",
+      "sha256": "b8ebeaabd62b07a4854abdf80b5486ad6b59dd569776f8b3a31333d00eb0f8b0",
+      "bytes": 3763,
+      "mode": "0o644"
+    },
+    "independentCaptureIntegrity": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/handoff.ACTUAL-FIRST-Native-frame-capture-independent-PASS.json",
+      "sha256": "563dfe9ad29b3c63a3f2d541911b40e9ec0b45924a7e914f09e3bdd1843deb8f",
+      "bytes": 8721,
+      "mode": "0o644"
+    },
+    "derivedOutputIntegrityIndex": {
+      "path": "/Users/minhyeok/orca/artifacts/coui/weever-parallel-residual-jjrdof5a/Root/issue128-native-measurement-capture-20261205/Native-capture-FIRST/independent-frame-output-index.ACTUAL.json",
+      "sha256": "bc52fe63284e8115005843ee6fed8ff11636831fc1f6c76f93cde72b342b07f9",
+      "bytes": 13277,
+      "mode": "0o644"
+    }
+  },
+  "preparedBy": "C; final external portable docs only, no SDK/Git/browser/repository edits; no leases held."
+}
