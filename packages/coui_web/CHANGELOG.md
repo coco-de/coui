@@ -31,6 +31,15 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Preserve TextField placeholder typography independently of its value, including body hints over code values (#6275).
 - Keep Toast content beside its icon, let Accordion follow parent width constraints, and restore the icon-only navigation rail's Core minimum width (#6274, #6276, #6277).
 
+## [0.196.0](https://github.com/coco-de/coui/compare/coui_web-v0.195.0...coui_web-v0.196.0) (2026-12-04)
+
+
+### 기능
+
+* **mockup:** add progressive blur to the moving foldable pane ([aa14ba3](https://github.com/coco-de/coui/commit/aa14ba3e15efe00ea143c1735a53855ebad0c40b))
+* **mockup:** blur the left half of the glass during hinge motion ([1d147ca](https://github.com/coco-de/coui/commit/1d147cab69e5621f04bd04a132d0bfdb8e65d814))
+* **mockup:** grade fold blur from the hinge to the moving edge ([b0e91f0](https://github.com/coco-de/coui/commit/b0e91f0bf84a7cd8749b7292d64a9deaaf777a5a))
+
 ## [0.195.0](https://github.com/coco-de/coui/compare/coui_web-v0.194.0...coui_web-v0.195.0) (2026-12-02)
 
 
