@@ -15,6 +15,7 @@ void main() {
     addTearDown(tester.binding.detachRootComponent);
     final result = await fixture.ready();
     expect(result['normalSceneFactoryCalls'], 1);
+    expect(fixture.currentWitness.entryKind.name, 'normalDocumentation');
     expect(result['rootTag'], 'button');
     expect(result['textIsOriginalButtonChild'], true);
     expect(result['text'], result['originalLabel']);

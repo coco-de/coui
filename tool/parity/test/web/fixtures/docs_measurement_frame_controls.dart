@@ -215,6 +215,14 @@ final class DocsMeasurementFrameFixture {
     };
   }
 
+  /// Test controls may consume the same genuine mounted return without replay.
+  WebDocsMeasurementFrameWitness get currentWitness {
+    final witness = _witness;
+    if (witness == null) throw StateError('Healthy ready must precede access');
+    witness.requireCurrent();
+    return witness;
+  }
+
   Map<String, Object?> _readRuntime(WebDocsMeasurementFrameWitness witness) {
     final frameCase = input.frameCase;
     final exchange = _Exchange(

@@ -17,6 +17,12 @@ enum DocsSurfaceRecipe {
   textBlock,
 }
 
+/// Distinct tool entry paths. Neither kind authenticates source or pairing.
+enum DocsCaptureSurfaceEntryKind {
+  normalDocumentation,
+  authoredMeasurementFrame,
+}
+
 /// A semantic target declared before either engine measures a scene.
 ///
 /// Recipes name real normal Playground returns and source-declared subroles.

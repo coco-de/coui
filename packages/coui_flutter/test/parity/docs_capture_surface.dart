@@ -5,12 +5,13 @@ import 'package:flutter/widgets.dart'
 
 import '../../../../tool/parity/src/source/docs_capture_surface.dart';
 import 'box_padding_preview_receipts.dart';
+import 'docs_measurement_frame.dart';
 
 /// Real mounted owners of the selected component, not its documentation frame.
 final class NativeDocsCaptureSurface {
   NativeDocsCaptureSurface._(
     this.contract,
-    this.receipt,
+    this._entry,
     this.componentElement,
     this.button,
     this.geometry,
@@ -35,16 +36,27 @@ final class NativeDocsCaptureSurface {
     required DocsCaptureSurface contract,
     required ValidatedPreviewReceipt receipt,
   }) {
+    return NativeDocsCaptureSurface._bind(
+      contract: contract,
+      entry: _NativeDocumentationEntry(receipt),
+    );
+  }
+
+  factory NativeDocsCaptureSurface.bindMeasurementFrame({
+    required DocsCaptureSurface contract,
+    required NativeDocsMeasurementFrameWitness witness,
+  }) => NativeDocsCaptureSurface._bind(
+    contract: contract,
+    entry: _NativeMeasurementFrameEntry(witness),
+  );
+
+  factory NativeDocsCaptureSurface._bind({
+    required DocsCaptureSurface contract,
+    required _NativeSurfaceEntry entry,
+  }) {
     contract.requireButtonPlayground();
-    receipt.requireCurrent();
-    if (receipt.sceneValueAuthority.component != contract.sourceComponent ||
-        receipt.sceneValueAuthority.tag != contract.scene.tag ||
-        receipt.sceneValueAuthority.reference != contract.scene.reference ||
-        receipt.sceneValueAuthority.sceneValueSha256 !=
-            contract.sceneValueSha256) {
-      throw StateError('DOCS_CAPTURE_SURFACE_RECEIPT_SCENE_MISMATCH');
-    }
-    final path = _buttonPath(receipt);
+    entry.requireContract(contract);
+    final path = _buttonPath(entry);
     final element = path.last;
     final button = element.widget as coui.Button;
     final label = button.child;
@@ -63,7 +75,7 @@ final class NativeDocsCaptureSurface {
     }
     return NativeDocsCaptureSurface._(
       contract,
-      receipt,
+      entry,
       element,
       button,
       geometry,
@@ -86,7 +98,8 @@ final class NativeDocsCaptureSurface {
   }
 
   final DocsCaptureSurface contract;
-  final ValidatedPreviewReceipt receipt;
+  final _NativeSurfaceEntry _entry;
+
   final Element componentElement;
   final coui.Button button;
   final RenderBox geometry;
@@ -108,13 +121,30 @@ final class NativeDocsCaptureSurface {
   final Element _contentElement;
   final Widget _contentInput;
 
+  DocsCaptureSurfaceEntryKind get entryKind => _entry.kind;
+
+  /// The old registry receipt is never manufactured for an authored frame.
+  ValidatedPreviewReceipt get receipt {
+    final entry = _entry;
+    if (entry is! _NativeDocumentationEntry) {
+      throw StateError('DOCS_CAPTURE_SURFACE_NORMAL_DOCUMENTATION_REQUIRED');
+    }
+    return entry.receipt;
+  }
+
+  /// Old entries retain the exact old root. New entries use the actual frame.
+  RenderObject? get captureCoordinateRoot {
+    _entry.requireContract(contract);
+    return _entry.captureCoordinateRoot;
+  }
+
   /// Layout bounds do not prove coverage of an outside FocusOutline/shadow.
   bool get layoutBoundsProveWholePaintExtent => false;
 
   void requireCurrent() {
     contract.requireButtonPlayground();
-    receipt.requireCurrent();
-    final path = _buttonPath(receipt);
+    _entry.requireContract(contract);
+    final path = _buttonPath(_entry);
     final content = _productionContent(componentElement, button);
     if (path.length != _frameElements.length ||
         [for (var i = 0; i < path.length; i++) i].any(
@@ -150,6 +180,62 @@ final class NativeDocsCaptureSurface {
   }
 }
 
+sealed class _NativeSurfaceEntry {
+  const _NativeSurfaceEntry();
+  DocsCaptureSurfaceEntryKind get kind;
+  List<Element> get selectedPath;
+  RenderObject? get captureCoordinateRoot;
+  void requireContract(DocsCaptureSurface contract);
+}
+
+final class _NativeDocumentationEntry extends _NativeSurfaceEntry {
+  const _NativeDocumentationEntry(this.receipt);
+  final ValidatedPreviewReceipt receipt;
+
+  @override
+  DocsCaptureSurfaceEntryKind get kind =>
+      DocsCaptureSurfaceEntryKind.normalDocumentation;
+  @override
+  List<Element> get selectedPath => nativeDocsSelectedPath(receipt);
+  @override
+  RenderObject? get captureCoordinateRoot =>
+      receipt.captureRoot.findRenderObject();
+  @override
+  void requireContract(DocsCaptureSurface contract) {
+    receipt.requireCurrent();
+    if (receipt.sceneValueAuthority.component != contract.sourceComponent ||
+        receipt.sceneValueAuthority.tag != contract.scene.tag ||
+        receipt.sceneValueAuthority.reference != contract.scene.reference ||
+        receipt.sceneValueAuthority.sceneValueSha256 != contract.sceneValueSha256) {
+      throw StateError('DOCS_CAPTURE_SURFACE_RECEIPT_SCENE_MISMATCH');
+    }
+  }
+}
+
+final class _NativeMeasurementFrameEntry extends _NativeSurfaceEntry {
+  const _NativeMeasurementFrameEntry(this.witness);
+  final NativeDocsMeasurementFrameWitness witness;
+
+  @override
+  DocsCaptureSurfaceEntryKind get kind =>
+      DocsCaptureSurfaceEntryKind.authoredMeasurementFrame;
+  @override
+  List<Element> get selectedPath => [witness.returnElement];
+  @override
+  RenderObject get captureCoordinateRoot => witness.frame;
+  @override
+  void requireContract(DocsCaptureSurface contract) {
+    witness.requireCurrent();
+    final fixture = witness.fixture;
+    contract.requireCurrent(fixture.scene);
+    if (fixture.frameCase.originalRequest.descriptor['component'] !=
+            contract.sourceComponent ||
+        !identical(witness.returnElement.widget, fixture.originalReturn)) {
+      throw StateError('DOCS_CAPTURE_SURFACE_FRAME_RETURN_CHANGED');
+    }
+  }
+}
+
 Element _only(Element parent) {
   final children = <Element>[];
   parent.visitChildren(children.add);
@@ -167,8 +253,8 @@ Element _declaredChild(Element parent, Widget? child) {
   return actual;
 }
 
-List<Element> _buttonPath(ValidatedPreviewReceipt receipt) {
-  final path = nativeDocsSelectedPath(receipt);
+List<Element> _buttonPath(_NativeSurfaceEntry entry) {
+  final path = entry.selectedPath;
   if (path.last.widget is! coui.Button) {
     throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: selected public type');
   }
