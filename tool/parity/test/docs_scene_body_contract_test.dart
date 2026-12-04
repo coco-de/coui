@@ -236,6 +236,34 @@ void main() {
       expect(anatomy['anatomyParts'], ['label@']);
     });
 
+    test('metadata relocation preserves the original scene identity', () {
+      final f = _fixture();
+      final movedScenes = {
+        for (final entry in f.scenes.entries)
+          entry.key: {
+            ...entry.value,
+            'origins': ['/RELOCATED/${entry.value['tag']}[0]'],
+          },
+      };
+      final relocated = _rebuild(f, scenes: movedScenes);
+      for (var i = 0; i < f.contract.rows.length; i++) {
+        final original = f.contract.rows[i];
+        final moved = relocated.rows[i];
+        final oldScene = original['originalScene']! as Map<String, Object?>;
+        final movedScene = moved['originalScene']! as Map<String, Object?>;
+        expect(
+          DocsScene.fromJson(movedScene).identity,
+          DocsScene.fromJson(oldScene).identity,
+        );
+        expect(movedScene['origins'], movedScenes[moved['key']]!['origins']);
+        expect(
+          moved['sceneMetadataSha256'],
+          isNot(original['sceneMetadataSha256']),
+        );
+        expect(moved.containsKey('sceneValueSha256'), isFalse);
+      }
+    });
+
     test('explicit mismatch retains both bodies without equivalence', () {
       final f = _fixture(reviewed: true);
       final decoded = DocsSceneBodyContract.fromJson(f.contract.toJson());

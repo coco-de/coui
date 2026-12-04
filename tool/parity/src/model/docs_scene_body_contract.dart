@@ -281,7 +281,9 @@ final class DocsSceneBodyContract {
           'key': entry.key,
           'originalDescriptor': descriptor,
           'originalScene': scene,
-          'sceneValueSha256': docsSurfaceJsonSha256(scene),
+          // Full typed-JSON metadata includes source origins. This differs
+          // from the original sceneValueSha256 identity contract.
+          'sceneMetadataSha256': docsSurfaceJsonSha256(scene),
           'documentSource': document.toJson(),
           'normalDispatch': _dispatch(parsed.tag),
           'disposition': {
