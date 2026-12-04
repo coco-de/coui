@@ -93,7 +93,7 @@ String sourceValidatedComputedStyleAndBoxScript(String boxSamplerScript) =>
   if (text.applied && !text.validateCurrentBinding()) throw new Error('TEXT_SHOWCASE_BINDING_CHANGED_DURING_BOX_READ');
   if (paint.applied && !paint.validateCurrentBinding()) throw new Error('DEVICE_PAINT_SOURCE_STALE');
   if (surfaceFrame.applied && !surfaceFrame.validateCurrentBinding()) throw new Error('SURFACE_FRAME_BINDING_CHANGED_DURING_BOX_READ');
-  return JSON.stringify({legacy,box});
+  return JSON.stringify({legacy,box,...(playground.docsSurfaceRecord?{docsSurface:playground.docsSurfaceRecord}:{})});
 }
 ''';
 

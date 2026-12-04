@@ -13,9 +13,11 @@ import 'package:docs_core/markdown/repo_root.dart' show findRepoRoot;
 
 import '../model/capture_motion.dart';
 import '../model/capture_surface.dart';
+import '../model/docs_surface_capture_request.dart';
 import '../model/matrix_entry.dart';
 import '../model/network_image_fixture.dart';
 import '../model/property_field.dart';
+import '../source/docs_capture_surface.dart';
 import '../source/playground_value_authority.dart';
 import 'bottom_action_bar_ssr_source.dart';
 import 'box_padding_observation_probe.dart';
@@ -23,7 +25,9 @@ import 'breakpoint_showcase_ssr_source.dart';
 import 'card_accordion_frame_ssr_source.dart';
 import 'client_box_source_protocol.dart';
 import 'computed_style_probe.dart';
+import 'docs_playground_binding.dart';
 import 'docs_size_ssr_source.dart';
+import 'docs_surface_request_head.dart';
 import 'element_capture.dart';
 import 'framed_collection_ssr_source.dart';
 import 'public_wrapper_ssr_source.dart';
@@ -381,6 +385,8 @@ Future<WebCaptureResult> captureEgoEntry({
   required String fontFaceCss,
   required String iconifyHeadHtml,
   bool additiveBoxObservations = false,
+  DocsSurfaceCaptureRequest? docsSurfaceRequest,
+  String? docsSurfaceManifestSha256,
   File? sourceManifest,
   int timeoutMs = 30000,
   int availableWidthPx = kCaptureAvailableWidthPx,
@@ -390,12 +396,24 @@ Future<WebCaptureResult> captureEgoEntry({
   }
   workDir.createSync(recursive: true);
   final client = requiresClientCapture(entry);
+  docsSurfaceRequest?.requireEntry(entry);
+  final docsScene =
+      docsSurfaceRequest != null && entry.variant.startsWith(docsScenePrefix)
+      ? resolveDocsScene(entry.component, entry.variant)
+      : null;
+  final surfaceContract = docsScene == null
+      ? null
+      : DocsCaptureSurface(docsScene, sourceComponent: entry.component);
+  final readDocsSurface =
+      docsSurfaceRequest != null &&
+      surfaceContract?.supportsButtonPlayground == true;
   final currentClientBoxSource = clientBoxSourceDescriptor(
     entry,
-    additiveBoxObservations: additiveBoxObservations,
+    additiveBoxObservations: additiveBoxObservations || readDocsSurface,
   );
   final playgroundHtml =
-      currentClientBoxSource?['kind'] == kClientDocsPlaygroundSourceKind &&
+      additiveBoxObservations &&
+          currentClientBoxSource?['kind'] == kClientDocsPlaygroundSourceKind &&
           entry.probes.single.fields.contains(PropertyField.paddingPx)
       ? File('${workDir.path}/current-client-playground.html')
       : null;
@@ -413,6 +431,30 @@ Future<WebCaptureResult> captureEgoEntry({
       : null;
   Map<String, Object?>? currentSsrSource;
   Map<String, String>? documentationSceneRoute;
+  Map<String, String>? surfaceAuthority;
+  if (readDocsSurface) {
+    if (!client ||
+        sourceManifest == null ||
+        docsSurfaceManifestSha256 == null ||
+        sha256.convert(sourceManifest.readAsBytesSync()).toString() !=
+            docsSurfaceManifestSha256) {
+      throw const FormatException(
+        'Docs surface requires the actual original manifest.',
+      );
+    }
+    surfaceAuthority = readPlaygroundValueAuthority(
+      sourceRoot: findRepoRoot(),
+      manifestFile: sourceManifest,
+      entryKey: entry.key,
+      component: entry.component,
+      reference: entry.variant,
+    );
+    docsSurfaceRequest.requireScene(
+      scene: docsScene!,
+      authority: surfaceAuthority,
+      manifestSha256: docsSurfaceManifestSha256,
+    );
+  }
   final file = await prepareWebCaptureHarness(
     entry: entry,
     themeConfig: themeConfig,
@@ -431,6 +473,23 @@ Future<WebCaptureResult> captureEgoEntry({
           }
         : null,
   );
+  if (readDocsSurface) {
+    final html = file.readAsStringSync();
+    if (html.split('</head>').length != 2) {
+      throw StateError('Normal capture head required.');
+    }
+    file.writeAsStringSync(
+      html.replaceFirst(
+        '</head>',
+        '${docsSurfaceRequestHeadScript({
+          'schemaVersion': 1,
+          'request': docsSurfaceRequest.toJson(),
+          'manifestSha256': docsSurfaceManifestSha256,
+          'authority': surfaceAuthority,
+        })}</head>',
+      ),
+    );
+  }
   final runtimePayload = client
       ? <String, Object?>{
           'key': entry.key,
@@ -449,7 +508,7 @@ Future<WebCaptureResult> captureEgoEntry({
     fragment: runtimePayload == null ? null : jsonEncode(runtimePayload),
   );
   Map<String, Object?>? runtimeOperationReceipt;
-  if (additiveBoxObservations &&
+  if ((additiveBoxObservations || readDocsSurface) &&
       entry.probes.any(
         (probe) =>
             probe.boxObservationSource?.nativeAdapterId ==
@@ -495,6 +554,7 @@ Future<WebCaptureResult> captureEgoEntry({
         'probes': entry.probes.map((probe) => probe.toJson()).toList(),
         if (additiveBoxObservations) 'additiveBoxObservations': true,
         'currentClientBoxSource': ?currentClientBoxSource,
+        if (readDocsSurface) 'docsSurfaceRequest': docsSurfaceRequest.toJson(),
         'currentClientHtmlArchivePath': ?playgroundHtml?.absolute.path,
         'runtimeOperationReceipt': ?runtimeOperationReceipt,
         'requiredCurrentSsrKind': ?requiredCurrentSsrKind,
@@ -519,6 +579,10 @@ Future<WebCaptureResult> captureEgoEntry({
           'twoFrames': kCaptureTwoFramesScript,
           'context': kCaptureContextScript,
           'probe': computedStyleProbeScript,
+          if (readDocsSurface)
+            'docsSurfaceAndLegacy': docsSurfaceAndLegacyObservationScript(
+              computedStyleProbeScript,
+            ),
           if (additiveBoxObservations)
             'probeAndBox': computedStyleAndBoxObservationScript,
           'box': egoCaptureBoxScript,
@@ -616,6 +680,19 @@ Future<WebCaptureResult> captureEgoEntry({
               role.key as String: (role.value as Map).cast<String, Object?>(),
           }
         : const {},
+    docsSurface: docsSurfaceRequest == null
+        ? null
+        : readDocsSurface
+        ? DocsSurfaceCaptureRecord.fromJson(
+            result['docsSurface'],
+            request: docsSurfaceRequest,
+          )
+        : docsSurfaceRequest.unproved(
+            platform: 'web',
+            reason:
+                surfaceContract?.unprovedReason ??
+                'This original scene has no semantic-owner recipe.',
+          ),
     chromeVersion: result['userAgent']! as String,
     renderPhase: client
         ? 'client-settled'

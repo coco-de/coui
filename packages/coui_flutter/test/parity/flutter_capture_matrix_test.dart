@@ -63,6 +63,7 @@ import 'capture_host.dart';
 import 'capture_localizations.dart';
 import 'capture_motion_host.dart';
 import 'chrome_node_probe.dart';
+import 'docs_surface_sidecar.dart';
 import 'flutter_property_snapshot.dart';
 import 'integer_capture.dart';
 import 'parity_capture_binding.dart';
@@ -145,6 +146,9 @@ void main() {
   });
 
   final manifestPath = _manifestPath();
+  NativeDocsSurfaceSidecars.requireManifestForOptIn(
+    manifestPath == null ? null : File(manifestPath),
+  );
   if (manifestPath == null) {
     // No manifest configured — leave exactly one `parity`-tagged test so
     // `flutter test --tags parity` (run without a manifest, e.g. by
@@ -184,6 +188,14 @@ void main() {
     return;
   }
 
+  final surfaceRequested = NativeDocsSurfaceSidecars.isRequested();
+  final docsSurfaceSidecars = surfaceRequested
+      ? NativeDocsSurfaceSidecars.fromEnvironment(
+          manifestFile: manifestFile,
+          sourceRoot: findRepoRoot(),
+        )
+      : null;
+
   DocsSceneDeclarations? docsDeclarations;
   BoxObservationError? docsDeclarationError;
   final needsDocsDeclarations =
@@ -215,20 +227,34 @@ void main() {
 
   for (final entry in entries) {
     testWidgets(entry.key, (tester) async {
-      await runParityEntryWithStubbedNetwork(
-        stubImageBytes,
-        // The calendar reads today from the clock — capture at the fixed
-        // moment the Web harness also renders at, not at the test's clock.
-        () => withClock(
-          Clock.fixed(kCaptureNow),
-          () => _captureEntry(
-            tester,
-            entry,
-            docsDeclarations: docsDeclarations,
-            docsDeclarationError: docsDeclarationError,
+      try {
+        docsSurfaceSidecars?.started(entry);
+        await runParityEntryWithStubbedNetwork(
+          stubImageBytes,
+          // The calendar reads today from the clock — capture at the fixed
+          // moment the Web harness also renders at, not at the test's clock.
+          () => withClock(
+            Clock.fixed(kCaptureNow),
+            () => _captureEntry(
+              tester,
+              entry,
+              docsDeclarations: docsDeclarations,
+              docsDeclarationError: docsDeclarationError,
+              docsSurfaceSidecars: docsSurfaceSidecars,
+            ),
           ),
-        ),
-      );
+        );
+        docsSurfaceSidecars?.succeeded(entry);
+      } on Object catch (error) {
+        try {
+          docsSurfaceSidecars?.failed(entry, error);
+        } on Object catch (ledgerError) {
+          debugPrint(
+            '${entry.key}: additive surface ledger write failed: $ledgerError',
+          );
+        }
+        rethrow;
+      }
     });
   }
 }
@@ -253,6 +279,7 @@ Future<void> _captureEntry(
   ParityMatrixEntry entry, {
   DocsSceneDeclarations? docsDeclarations,
   BoxObservationError? docsDeclarationError,
+  NativeDocsSurfaceSidecars? docsSurfaceSidecars,
 }) async {
   requireCaptureProbes(
     component: entry.component,
@@ -304,9 +331,10 @@ Future<void> _captureEntry(
   final captureNotes = <String>[];
   final needsPlaygroundReceipt =
       (Platform.environment['PARITY_PAIRED_BOX_OBSERVATIONS_OUT']?.isNotEmpty ??
-          false) &&
-      rootProbe.boxObservationSource?['nativeAdapterId'] ==
-          'docs-playground-stage-frame-v1';
+              false) &&
+          rootProbe.boxObservationSource?['nativeAdapterId'] ==
+              'docs-playground-stage-frame-v1' ||
+      (docsSurfaceSidecars?.needsReceipt(entry) ?? false);
   SceneValueAuthority? sceneAuthority;
   BoxObservationError? receiptError;
   final needsDocsDeclaration =
@@ -684,6 +712,21 @@ Future<void> _captureEntry(
     });
     image = captured!;
   }
+
+  // The integer-width helper's final rebuild is now mounted. Record the real
+  // selected-owner read synchronously before another pump/await or legacy write.
+  docsSurfaceSidecars?.captured(
+    entry: entry,
+    captureRoot: rootKey.currentContext! as Element,
+    receipts: receipts,
+    authority: sceneAuthority,
+    sourceError: receiptError,
+    actualPhase: kFixedTimeCaptureComponents.contains(entry.component)
+        ? 'initial-frame'
+        : settled
+        ? 'settled-runtime'
+        : 'unsettled-runtime',
+  );
 
   // ── flutterFinder sanity check — the first line of defense against a
   // vacuous/wrong capture (`tester.allWidgets` is cheap; this is not a

@@ -25,6 +25,7 @@ import '../model/capture_body.dart';
 import '../model/capture_clock.dart';
 import '../model/capture_motion.dart';
 import '../model/capture_surface.dart';
+import '../model/docs_surface_capture_request.dart';
 import '../model/matrix_entry.dart';
 import '../model/network_image_fixture.dart';
 import '../model/property_field.dart';
@@ -177,6 +178,7 @@ class WebCaptureResult {
     this.captureContext = const {},
     this.pngByRole = const {},
     this.boxPaddingByRole = const {},
+    this.docsSurface,
   });
 
   final Uint8List pngBytes;
@@ -207,6 +209,7 @@ class WebCaptureResult {
   final Map<String, Uint8List> pngByRole;
 
   final Map<String, Map<String, Object?>> boxPaddingByRole;
+  final DocsSurfaceCaptureRecord? docsSurface;
 }
 
 /// Builds the SSR'd, `CoUIWeb`-wrapped, `data-parity-key`-tagged body HTML
@@ -863,8 +866,23 @@ void writeWebCaptureArtifacts({
   required MatrixEntry entry,
   required Directory outDir,
   Directory? boxObservationOutDir,
+  Directory? docsSurfaceOutDir,
 }) {
   outDir.createSync(recursive: true);
+  if (docsSurfaceOutDir != null) {
+    final record = result.docsSurface;
+    if (record == null ||
+        record.observation.key != entry.key ||
+        record.observation.platform != 'web') {
+      throw StateError('${entry.key}: missing additive docs surface record');
+    }
+    docsSurfaceOutDir.createSync(recursive: true);
+    File(
+      p.join(docsSurfaceOutDir.path, '${entry.key}.web.docs-surface.v1.json'),
+    ).writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(record.toJson()),
+    );
+  }
   File(
     p.join(outDir.path, '${entry.key}.web.png'),
   ).writeAsBytesSync(result.pngBytes);

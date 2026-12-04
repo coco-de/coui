@@ -227,13 +227,15 @@ try {
   const boxes={root:await measureBox(root.webSelector)};
   const byRole={};
   const boxPaddingByRole={};
+  let docsSurface;
   const state={boxes,byRole,captureContext};
   const stages=input.probes.filter(probe=>probe.role==='stage');
   // Canonical non-stage order: PNG, then raw probes.
   let shots=stages.length===0?await captureShots(state):null;
   for(const probe of input.probes){
-    if(input.additiveBoxObservations){
+    if(input.additiveBoxObservations || input.docsSurfaceRequest){
       const request={selector:probe.webSelector,layoutSelector:probe.webSelector,requested:probe.fields.includes('paddingPx'),source:probe.boxObservationSource || null,runtimeOperationReceipt:input.runtimeOperationReceipt || null,...(input.requiredCurrentSsrKind?{requiredCurrentSsrKind:input.requiredCurrentSsrKind}:{}),currentSsrSource:input.currentSsrSource || null,...(input.documentationSceneRoute?{documentationSceneTag:input.documentationSceneTag,documentationSceneRoute:input.documentationSceneRoute}:{}),...(input.currentClientBoxSource?{currentClientBoxSource:input.currentClientBoxSource}:{})};
+      if(input.docsSurfaceRequest)request.docsSurfaceRequest=input.docsSurfaceRequest;
       let observed;
       if(archivePlaygroundHtml){
         const envelope=await evaluate(playgroundHtmlExpression(request));
@@ -243,9 +245,14 @@ try {
         observed=JSON.parse(envelope.combinedRaw);
         await writePlaygroundHtml(envelope.currentHtml);
       }else{
-        observed=JSON.parse(await evaluate(expression(input.scripts.probeAndBox,request)));
+        observed=JSON.parse(await evaluate(expression(input.additiveBoxObservations?input.scripts.probeAndBox:input.scripts.docsSurfaceAndLegacy,request)));
       }
-      byRole[probe.role]=observed.legacy;boxPaddingByRole[probe.role]=observed.box;
+      byRole[probe.role]=observed.legacy;
+      if(input.additiveBoxObservations)boxPaddingByRole[probe.role]=observed.box;
+      if(input.docsSurfaceRequest){
+        if(docsSurface || !observed.docsSurface)throw new Error('DOCS_SURFACE_SINGLE_CURRENT_READ_REQUIRED');
+        docsSurface=observed.docsSurface;
+      }
     }else{
       byRole[probe.role]=JSON.parse(await evaluate(expression(input.scripts.probe,probe.webSelector)));
     }
@@ -258,6 +265,7 @@ try {
   const userAgent=await evaluate('navigator.userAgent');
   await writeJSON(input.resultPath,{...state,...shots,userAgent,requests,
     ...(input.additiveBoxObservations?{boxPaddingByRole}:{}),
+    ...(input.docsSurfaceRequest?{docsSurface}:{}),
     environment:await evaluate('({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,offline:!navigator.onLine})'),
     backend:'Ego Lite native CDP',rasterBackend:'Managed Ego; GPU/software mode not established'});
 } catch(error) {

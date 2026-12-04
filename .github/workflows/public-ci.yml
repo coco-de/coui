@@ -147,6 +147,20 @@ jobs:
           flutter-version: '3.50.1'
       - run: flutter pub get --no-example --enforce-lockfile
 
+      - name: Check compiled docs request interop
+        run: |
+          boundary_dir=$(mktemp -d "$RUNNER_TEMP/docs-surface-boundary.XXXXXX")
+          trap 'rm -rf "$boundary_dir"' EXIT
+          dart tool/parity/manifest.dart --components=button --out="$boundary_dir/manifest.json"
+          dart tool/parity/docs_surface_request.dart \
+            --manifest="$boundary_dir/manifest.json" \
+            --manifest-sha256="$(sha256sum "$boundary_dir/manifest.json" | cut -d ' ' -f1)" \
+            --source-head="$(git rev-parse HEAD)" --source-tree="$(git rev-parse 'HEAD^{tree}')" \
+            --capture-id=ci-docs-request-interop --out="$boundary_dir/book.json"
+          dart compile js -O1 -o "$boundary_dir/control.js" tool/parity/test/fixtures/docs_surface_dartify_control.dart
+          node tool/parity/test/fixtures/run_docs_surface_dartify_control.cjs \
+            "$boundary_dir/book.json" "$boundary_dir/manifest.json" "$boundary_dir/control.js"
+
       - name: Test parity source contracts
         run: >-
           dart test --concurrency=1
@@ -159,6 +173,9 @@ jobs:
           tool/parity/test/model/box_observation_structured_source_spec_test.dart
           tool/parity/test/model/docs_surface_observation_test.dart
           tool/parity/test/model/docs_surface_pair_test.dart
+          tool/parity/test/model/docs_surface_capture_request_test.dart
+          tool/parity/test/web/docs_surface_capture_artifacts_test.dart
+          tool/parity/test/cli/docs_surface_output_test.dart
           tool/parity/test/web/public_wrapper_real_entry_test.dart
           tool/parity/test/web/docs_size_original_entry_source_test.dart
           tool/parity/test/web/docs_size_binding_test.dart
