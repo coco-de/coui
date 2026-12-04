@@ -66,7 +66,9 @@ dart test tool/test/public_api_test.dart
 | `- Name` | 공개되던 이름이 사라졌습니다 | 그 이름을 쓰던 소비자 코드가 컴파일되지 않습니다. [deprecation 절차](upgrading.md#deprecation)를 거쳤는지 확인합니다. 이름을 바꿨다면 `+`와 `-`가 함께 나옵니다 |
 | `+`·`-` 뒤에 `package:… show Name`이나 `hide Name` | 다른 패키지에서 다시 내보내는 범위가 바뀌었습니다 | 위 두 줄과 같은 기준으로 판단합니다 |
 | `… has no snapshot` | 새 공개 라이브러리에 스냅샷이 없습니다 | 스냅샷을 갱신하면 파일이 생깁니다 |
-| `<경로>:<줄>: Unrecognised top-level declaration` | 스캐너가 읽지 못하는 최상위 구문입니다 | 스냅샷을 고치지 않습니다. [`tool/public_api.dart`](../../tool/public_api.dart)가 그 구문을 읽게 고치고 [`tool/test/public_api_test.dart`](../../tool/test/public_api_test.dart)에 사례를 추가합니다 |
+| `… belongs to no public library` | 공개 라이브러리가 없어진 스냅샷 파일입니다 | 라이브러리를 지운 것이 의도인지 확인한 뒤 스냅샷을 갱신하면 파일이 지워집니다 |
+| `… is not in the generated form` | 항목은 맞지만 정렬이나 머리말이 생성 결과와 다릅니다 | 스냅샷을 갱신합니다 |
+| `<경로>:<줄>: Unrecognised top-level declaration`처럼 파일 경로로 시작하는 메시지 | 스캐너가 읽지 못하는 구문입니다 | 스냅샷을 고치지 않습니다. [`tool/public_api.dart`](../../tool/public_api.dart)가 그 구문을 읽게 고치고 [`tool/test/public_api_test.dart`](../../tool/test/public_api_test.dart)에 사례를 추가합니다 |
 
 ## 스냅샷 갱신
 
@@ -82,7 +84,8 @@ git diff -- tool/test/public_api
 정렬이나 형식이 생성 결과와 다르면 테스트가 실패합니다.
 
 파일을 바꾸지 않고 확인만 하려면 `dart run tool/public_api.dart --check`를
-실행합니다. 차이가 있으면 같은 메시지를 내고 종료 코드 1로 끝납니다.
+실행합니다. 차이가 있으면 같은 메시지를 내고 종료 코드 1로 끝납니다. 인자 없이
+실행하면 라이브러리별 이름 수만 출력하고, 모르는 인자는 거부합니다.
 
 ## PR에 적을 것
 
@@ -98,6 +101,8 @@ git diff -- tool/test/public_api
   실행됩니다.
 - 읽지 못하는 구문은 건너뛰지 않고 실패합니다. 조용히 빠진 이름은 스냅샷에서
   드러나지 않기 때문입니다.
+- 라이브러리들이 서로를 export하는 순환은 Dart에서 허용되지만 이 도구는 따라가지
+  않고 `Export cycle: …`로 실패합니다.
 - 게시하는 패키지 목록은 `tool/public_api.dart`의
   `kPublishedPackageDirectories`입니다. workspace 패키지 가운데
   `publish_to: none`이 없는 것과 이 목록이 다르면 테스트가 실패합니다.

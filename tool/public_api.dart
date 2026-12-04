@@ -63,42 +63,75 @@ const String kGuidePath = 'docs/contributing/public-api.md';
 // ---------------------------------------------------------------------------
 
 void main(List<String> args) {
-  final surfaces = collectSurfaces();
+  exitCode = runPublicApi(args, out: stdout, err: stderr);
+}
 
-  if (args.contains('--update')) {
-    final written = writeSnapshots(surfaces);
-    stdout.writeln(
-      'Wrote ${surfaces.length} snapshot(s) under $kSnapshotDirectory '
-      '(${written.length} changed).',
-    );
-    for (final path in written) {
-      stdout.writeln('  $path');
-    }
-    return;
+/// Runs the command line and returns its exit code: 0 when the snapshots are
+/// current or were written, 1 when `--check` finds one stale, 2 when the tree
+/// cannot be read, and 64 when [args] is not a known mode. A mistyped
+/// `--check` must not fall through to the summary and pass.
+int runPublicApi(
+  List<String> args, {
+  required StringSink out,
+  required StringSink err,
+  String root = '.',
+  List<String> packageDirectories = kPublishedPackageDirectories,
+}) {
+  final mode = args.isEmpty ? null : args.first;
+  if (args.length > 1 ||
+      (mode != null && mode != '--check' && mode != '--update')) {
+    err
+      ..writeln('Unknown arguments: ${args.join(' ')}')
+      ..writeln('Usage: dart run tool/public_api.dart [--check | --update]');
+
+    return 64;
   }
 
-  if (args.contains('--check')) {
-    final drift = [
-      for (final surface in surfaces) ?describeDrift(surface),
-      ...describeStraySnapshots(surfaces),
-    ];
-    if (drift.isEmpty) {
-      stdout.writeln(
+  final List<LibrarySurface> surfaces;
+  try {
+    surfaces = collectSurfaces(
+      root: root,
+      packageDirectories: packageDirectories,
+    );
+  } on FormatException catch (error) {
+    err.writeln('❌ ${error.message}');
+
+    return 2;
+  }
+
+  switch (mode) {
+    case '--update':
+      final written = writeSnapshots(surfaces, root: root);
+      out.writeln(
+        'Wrote ${surfaces.length} snapshot(s) under $kSnapshotDirectory '
+        '(${written.length} changed).',
+      );
+      for (final path in written) {
+        out.writeln('  $path');
+      }
+    case '--check':
+      final drift = [
+        for (final surface in surfaces) ?describeDrift(surface, root: root),
+        ...describeStraySnapshots(surfaces, root: root),
+      ];
+      if (drift.isNotEmpty) {
+        drift.forEach(err.writeln);
+
+        return 1;
+      }
+      out.writeln(
         '✅ public API: ${surfaces.length} libraries match their snapshots.',
       );
-      return;
-    }
-    drift.forEach(stderr.writeln);
-    exitCode = 1;
-    return;
+    default:
+      for (final surface in surfaces) {
+        out.writeln(
+          '${surface.uri}: ${surface.names.length} names, '
+          '${surface.reexports.length} re-export entries',
+        );
+      }
   }
 
-  for (final surface in surfaces) {
-    stdout.writeln(
-      '${surface.uri}: ${surface.names.length} names, '
-      '${surface.reexports.length} re-export entries',
-    );
-  }
+  return 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -663,7 +696,6 @@ ExportDirective _exportDirective(List<_Token> tokens, String source) {
 
 const Set<String> _kClassModifiers = {
   'abstract',
-  'augment',
   'base',
   'final',
   'interface',
@@ -703,18 +735,24 @@ List<TopLevelDeclaration> _declarationsOf(
     modifiers += 1;
   }
   if (modifiers < tokens.length && tokens[modifiers].isWord('class')) {
-    return [named(modifiers + 1, DeclarationKind.classDeclaration)];
+    return [
+      named(
+        _nameAfterConst(tokens, modifiers + 1),
+        DeclarationKind.classDeclaration,
+      ),
+    ];
   }
+  // `mixin` cannot name a type, so a word behind it is the name of a mixin,
+  // also when the declaration ends in `;` instead of a body.
   if (modifiers > 0 &&
       tokens[modifiers - 1].isWord('mixin') &&
       modifiers < tokens.length &&
-      tokens[modifiers].isWord() &&
-      hasBody) {
+      tokens[modifiers].isWord()) {
     return [named(modifiers, DeclarationKind.mixinDeclaration)];
   }
 
-  if (first.isWord('enum') && hasBody) {
-    return [named(1, DeclarationKind.enumDeclaration)];
+  if (first.isWord('enum')) {
+    return [named(_nameAfterConst(tokens, 1), DeclarationKind.enumDeclaration)];
   }
 
   if (first.isWord('extension') &&
@@ -753,9 +791,7 @@ List<TopLevelDeclaration> _extension(
       tokens[2].isWord() &&
       !(tokens[2].isWord('on') && tokens.length > 3 && tokens[3].isWord());
   if (isExtensionType) {
-    final name = tokens[2].isWord('const') ? 3 : 2;
-
-    return [named(name, DeclarationKind.extensionType)];
+    return [named(_nameAfterConst(tokens, 2), DeclarationKind.extensionType)];
   }
   // `extension on T` and `extension<T> on List<T>` declare no name.
   if (second.isPunctuation('<')) return const [];
@@ -766,6 +802,11 @@ List<TopLevelDeclaration> _extension(
 
   return [named(1, DeclarationKind.extensionDeclaration)];
 }
+
+/// The index of the name that starts at [index]. A primary constructor may
+/// put `const` in front of it: `class const Point(final int x)`.
+int _nameAfterConst(List<_Token> tokens, int index) =>
+    index < tokens.length && tokens[index].isWord('const') ? index + 1 : index;
 
 /// The index of the name in front of the parameter list at [parameters],
 /// stepping over a type parameter list between the two.
@@ -1175,15 +1216,20 @@ final class _Package {
   /// The public names [path] declares itself, parts included.
   Set<String> _declared(String path) {
     final unit = _unit(path);
-
-    return {
-      ...unit.publicNames,
-      for (final part in unit.parts)
-        ..._declared(
+    final names = {...unit.publicNames};
+    for (final part in unit.parts) {
+      final partPath =
           _resolve(part, path) ??
-              (throw FormatException('$path: part $part leaves the package')),
-        ),
-    };
+          (throw FormatException('$path: part $part leaves the package'));
+      // The language allows no directive but `part of` in a part file.
+      // Should it come to allow an export there, nothing here follows it.
+      if (_unit(partPath).exports.isNotEmpty) {
+        throw FormatException('$partPath: export directive in a part file');
+      }
+      names.addAll(_declared(partPath));
+    }
+
+    return names;
   }
 
   /// Everything the library at [path] exports.
@@ -1276,7 +1322,7 @@ String? describeDrift(LibrarySurface surface, {String root = '.'}) {
         '   Every public library is pinned. Create it with:\n'
         '     $kUpdateCommand';
   }
-  final content = file.readAsStringSync();
+  final content = _readText(file);
   final recorded = parseSnapshot(content);
   final current = surface.entries;
   final added = current.difference(recorded).toList()..sort();
@@ -1336,7 +1382,7 @@ List<String> writeSnapshots(
   for (final surface in surfaces) {
     final file = File(_join(root, surface.snapshotPath));
     final content = surface.render();
-    if (file.existsSync() && file.readAsStringSync() == content) continue;
+    if (file.existsSync() && _readText(file) == content) continue;
     file
       ..createSync(recursive: true)
       ..writeAsStringSync(content);
@@ -1352,14 +1398,22 @@ List<String> writeSnapshots(
   return changed;
 }
 
-/// The snapshot files under [root], relative to it, sorted.
+/// The text of [file] with `\n` line endings, however Git checked it out.
+String _readText(File file) => file.readAsStringSync().replaceAll('\r\n', '\n');
+
+/// The snapshot files under [root], relative to it, sorted. Links are not
+/// followed: [writeSnapshots] deletes from this list, and must not reach
+/// into another directory.
 List<String> _snapshotFiles(String root) {
   final directory = Directory(_join(root, kSnapshotDirectory));
   if (!directory.existsSync()) return const [];
   final prefix = _normalize(directory.path);
 
   return [
-    for (final entity in directory.listSync(recursive: true))
+    for (final entity in directory.listSync(
+      recursive: true,
+      followLinks: false,
+    ))
       if (entity is File && entity.path.endsWith('.txt'))
         [
           kSnapshotDirectory,

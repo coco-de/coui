@@ -61,6 +61,10 @@ sealed class Sealed {}
 class Generic<T extends Comparable<T>> extends Plain implements Sealed {}
 class Application = Plain with MixinClass;
 class Declaring(final int x, final int y);
+class const Constant(final int x);
+abstract final class const ConstantGeneric<T>(final T value) {}
+mixin class const ConstantMixin(int x);
+class Bodyless;
 ''';
 
       expect(_declarations(source), [
@@ -77,6 +81,10 @@ class Declaring(final int x, final int y);
           'Generic',
           'Application',
           'Declaring',
+          'Constant',
+          'ConstantGeneric',
+          'ConstantMixin',
+          'Bodyless',
         ])
           (name: name, kind: DeclarationKind.classDeclaration),
       ]);
@@ -86,11 +94,15 @@ class Declaring(final int x, final int y);
       const source = '''
 mixin Focusable on Object {}
 base mixin Sealing<T> implements Comparable<T> {}
+mixin Marker;
+base mixin MarkerOn on Object;
 ''';
 
       expect(_declarations(source), [
         (name: 'Focusable', kind: DeclarationKind.mixinDeclaration),
         (name: 'Sealing', kind: DeclarationKind.mixinDeclaration),
+        (name: 'Marker', kind: DeclarationKind.mixinDeclaration),
+        (name: 'MarkerOn', kind: DeclarationKind.mixinDeclaration),
       ]);
     });
 
@@ -103,11 +115,15 @@ enum Rich<T> implements Comparable<Rich<T>> {
   const Rich(this.value);
   final int value;
 }
+enum const Declared(final int value) { one(1) }
+enum Empty;
 ''';
 
       expect(_declarations(source), [
         (name: 'Size', kind: DeclarationKind.enumDeclaration),
         (name: 'Rich', kind: DeclarationKind.enumDeclaration),
+        (name: 'Declared', kind: DeclarationKind.enumDeclaration),
+        (name: 'Empty', kind: DeclarationKind.enumDeclaration),
       ]);
     });
 
@@ -245,6 +261,9 @@ final closure = () {
   return 1;
 };
 final base = 1;
+var mixin = 2;
+var sealed = 3;
+int interface = 4, on = 5, type = 6;
 ''';
 
       expect(_declarations(source), [
@@ -261,6 +280,11 @@ final base = 1;
           'record',
           'closure',
           'base',
+          'mixin',
+          'sealed',
+          'interface',
+          'on',
+          'type',
         ])
           (name: name, kind: DeclarationKind.variable),
       ]);
@@ -419,16 +443,22 @@ part 'e.dart';
   // dropping. It has to stop there, not carry on with a shorter list.
   group('parseUnit fails instead of guessing', () {
     test('on a declaration keyword it does not know', () {
-      expect(
-        () => parseUnit('macro class Future {}'),
-        throwsA(
-          isA<FormatException>().having(
-            (e) => e.message,
-            'message',
-            'Unrecognised top-level declaration',
+      for (final source in [
+        'macro class Future {}',
+        'augment class Future {}',
+      ]) {
+        expect(
+          () => parseUnit(source),
+          throwsA(
+            isA<FormatException>().having(
+              (e) => e.message,
+              'message',
+              'Unrecognised top-level declaration',
+            ),
           ),
-        ),
-      );
+          reason: source,
+        );
+      }
     });
 
     test('on source that is not lexically complete', () {
@@ -758,6 +788,31 @@ class DemoPart {}
       );
     });
 
+    // The language allows no directive but `part of` in a part file. Were
+    // an export allowed there, the walk would pass it by.
+    test('and fails on an export directive in a part file', () {
+      final fixture = _Fixture()
+        ..write('packages/demo/lib/demo.dart', "part 'demo_part.dart';\n")
+        ..write('packages/demo/lib/demo_part.dart', '''
+part of 'demo.dart';
+
+export 'src/a.dart';
+''')
+        ..write('packages/demo/lib/src/a.dart', 'class A {}\n');
+
+      expect(
+        fixture.surfaces,
+        throwsA(
+          isA<FormatException>().having(
+            (e) => e.message,
+            'message',
+            'packages/demo/lib/demo_part.dart: '
+                'export directive in a part file',
+          ),
+        ),
+      );
+    });
+
     test('and fails on an export it cannot follow', () {
       final missing = _Fixture()
         ..write('packages/demo/lib/demo.dart', "export 'src/missing.dart';\n");
@@ -847,6 +902,22 @@ export 'src/a.dart' show A;
       );
     });
 
+    // Git may check a text file out with CRLF line endings. It is the same
+    // snapshot.
+    test('a snapshot checked out with CRLF line endings is current', () {
+      final fixture = fixtureWith("export 'src/a.dart';\n");
+      final surface = fixture.surface();
+      writeSnapshots([surface], root: fixture.root.path);
+      final path = '${fixture.root.path}/${surface.snapshotPath}';
+      File(path).writeAsStringSync(
+        File(path).readAsStringSync().replaceAll('\n', '\r\n'),
+      );
+
+      expect(File(path).readAsStringSync(), contains('\r\n'));
+      expect(describeDrift(surface, root: fixture.root.path), isNull);
+      expect(writeSnapshots([surface], root: fixture.root.path), isEmpty);
+    });
+
     test('a public library without a snapshot is drift', () {
       final fixture = fixtureWith("export 'src/a.dart';\n");
 
@@ -873,6 +944,142 @@ export 'src/a.dart' show A;
         describeStraySnapshots(surfaces, root: fixture.root.path),
         isEmpty,
       );
+    });
+
+    // Updating deletes the snapshot files that belong to no library. It
+    // must not reach through a link into another directory to do so.
+    test(
+      'a link inside the snapshot directory is not followed',
+      () {
+        final fixture = fixtureWith("export 'src/a.dart';\n")
+          ..write('elsewhere/notes.txt', 'keep\n')
+          ..write('tool/test/public_api/demo/demo.txt', '');
+        Link(
+          '${fixture.root.path}/tool/test/public_api/link',
+        ).createSync('${fixture.root.path}/elsewhere');
+        final surfaces = fixture.surfaces();
+
+        expect(
+          describeStraySnapshots(surfaces, root: fixture.root.path),
+          isEmpty,
+        );
+        writeSnapshots(surfaces, root: fixture.root.path);
+        expect(
+          File('${fixture.root.path}/elsewhere/notes.txt').existsSync(),
+          isTrue,
+        );
+      },
+      testOn: '!windows',
+    );
+  });
+
+  group('the command line', () {
+    ({int code, String out, String err}) run(
+      _Fixture fixture,
+      List<String> args,
+    ) {
+      final out = StringBuffer();
+      final err = StringBuffer();
+      final code = runPublicApi(
+        args,
+        out: out,
+        err: err,
+        root: fixture.root.path,
+        packageDirectories: const ['packages/demo'],
+      );
+
+      return (code: code, out: out.toString(), err: err.toString());
+    }
+
+    _Fixture fixture() => _Fixture()
+      ..write('packages/demo/lib/demo.dart', "export 'src/a.dart';\n")
+      ..write('packages/demo/lib/src/a.dart', 'class A {}\n');
+
+    test('writes with --update, and --check then passes', () {
+      final demo = fixture();
+
+      final update = run(demo, ['--update']);
+      expect(update.code, 0);
+      expect(update.out, contains('tool/test/public_api/demo/demo.txt'));
+
+      final check = run(demo, ['--check']);
+      expect(check.code, 0);
+      expect(check.out, contains('1 libraries match their snapshots'));
+      expect(check.err, isEmpty);
+    });
+
+    test('--check exits 1 with the drift, and writes nothing', () {
+      final demo = fixture();
+      run(demo, ['--update']);
+      demo.write('packages/demo/lib/src/a.dart', 'class A {}\nclass B {}\n');
+      final snapshot = File(
+        '${demo.root.path}/tool/test/public_api/demo/demo.txt',
+      );
+      final before = snapshot.readAsStringSync();
+
+      final check = run(demo, ['--check']);
+
+      expect(check.code, 1);
+      expect(check.err, contains('     + B\n'));
+      expect(snapshot.readAsStringSync(), before);
+    });
+
+    test('prints a summary without arguments, and writes nothing', () {
+      final demo = fixture();
+
+      final summary = run(demo, []);
+
+      expect(summary.code, 0);
+      expect(summary.out, contains('package:demo/demo.dart: 1 names'));
+      expect(
+        Directory('${demo.root.path}/tool/test/public_api').existsSync(),
+        isFalse,
+      );
+    });
+
+    // A mistyped flag used to fall through to the summary and exit 0, which
+    // a script reads as a passed check.
+    test('refuses arguments it does not know', () {
+      final demo = fixture();
+
+      for (final args in [
+        ['--chekc'],
+        ['check'],
+        ['--check', '--update'],
+      ]) {
+        final result = run(demo, args);
+
+        expect(result.code, 64, reason: '$args');
+        expect(result.err, contains('Usage: '), reason: '$args');
+        expect(result.out, isEmpty, reason: '$args');
+      }
+    });
+
+    test('exits 2 with the file and line when it cannot read the tree', () {
+      final demo = fixture()
+        ..write('packages/demo/lib/src/a.dart', 'macro class A {}\n');
+
+      final check = run(demo, ['--check']);
+
+      expect(check.code, 2);
+      expect(
+        check.err,
+        contains(
+          'packages/demo/lib/src/a.dart:1: '
+          'Unrecognised top-level declaration',
+        ),
+      );
+    });
+  });
+
+  // The drift message and the header of every snapshot send the reader to
+  // the guide. A page that moved would leave them pointing nowhere.
+  group('the contributor guide', () {
+    test('is where the messages point, and names the update command', () {
+      final guide = File(kGuidePath);
+
+      expect(guide.existsSync(), isTrue, reason: kGuidePath);
+      expect(guide.readAsStringSync(), contains(kUpdateCommand));
     });
   });
 
