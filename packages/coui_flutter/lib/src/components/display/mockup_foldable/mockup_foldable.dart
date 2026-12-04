@@ -208,7 +208,7 @@ class _MockupFoldableState extends State<MockupFoldable>
   void _trackAngle(double angle) {
     if (_shownAngle.value == angle) return;
     _shownAngle.value = angle;
-    if (MediaQuery.maybeOf(context)?.disableAnimations ?? false) return;
+    if (resolveReducedMotion(context)) return;
     _reportMotion(true);
     _blurClock.stop();
     if (_blurClock.value != 0) _blurClock.value = 0;
@@ -361,8 +361,7 @@ class _MockupFoldableState extends State<MockupFoldable>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if ((MediaQuery.maybeOf(context)?.disableAnimations ?? false) &&
-        _motionActive) {
+    if (resolveReducedMotion(context) && _motionActive) {
       _blurQuietTimer?.cancel();
       _blurClock.value = 1;
     }
