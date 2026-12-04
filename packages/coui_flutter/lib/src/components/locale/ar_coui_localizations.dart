@@ -604,6 +604,24 @@ class ArCoUILocalizations extends CoUILocalizations {
   String sortableHandleLabel(int position, int count) =>
       'تغيير ترتيب العنصر $position من $count';
 
+  @override
+  String get tableAscending => 'تصاعدي';
+
+  @override
+  String get tableDescending => 'تنازلي';
+
+  @override
+  String get tableUnsorted => 'بدون ترتيب';
+
+  @override
+  String get tableRetry => 'إعادة المحاولة';
+
+  @override
+  String get tableRefresh => 'تحديث';
+
+  @override
+  String get tableEmpty => 'لا توجد بيانات';
+
   // Screen-reader hint. Keep the key names Space, Enter and Esc untranslated.
   @override
   String get sortableHandleHint =>

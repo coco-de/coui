@@ -4,6 +4,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:coui_core/src/motion/duration_token.dart';
 import 'package:coui_core/src/motion/easing_scale.dart';
 import 'package:coui_core/src/viewport/core_fold.dart';
 import 'package:meta/meta.dart';
@@ -77,6 +78,24 @@ typedef CoreMockupFoldEdgeCut = ({
 /// number, so a device held at any angle is drawn the same on both platforms
 /// and an animation is nothing more than the angle changing.
 abstract final class CoreMockupFold {
+  /// Time without a change in the displayed angle before motion blur fades.
+  static const blurQuiet = Duration(milliseconds: CoreDuration.instant);
+
+  /// Time for the moving half to become fully sharp again.
+  static const blurFade = Duration(milliseconds: CoreDuration.fast);
+
+  /// Number of narrow, non-overlapping samples across the moving pane.
+  static const blurBands = 16;
+
+  /// Relative radius at a point from the hinge (0) to the free edge (1).
+  static double blurFalloff(double distance) =>
+      math.pow(distance.clamp(0.0, 1.0), 1.35).toDouble();
+
+  /// Maximum radius in logical units while either screen is turning.
+  /// Retain a small radius at the endpoints for the trailing fade.
+  static double motionBlurSigma(double angle) =>
+      1.5 + 5.5 * math.sin(clampAngle(angle) * math.pi / 180);
+
   /// Shut: the two halves lie on each other and the cover screen faces out.
   static const double closed = 0;
 

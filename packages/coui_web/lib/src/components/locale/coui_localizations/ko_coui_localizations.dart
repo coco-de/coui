@@ -597,6 +597,24 @@ class KoCouiLocalizations extends CouiLocalizations {
   String sortableHandleLabel(int position, int count) =>
       '$count개 중 $position번째 항목 순서 바꾸기';
 
+  @override
+  String get tableAscending => '오름차순';
+
+  @override
+  String get tableDescending => '내림차순';
+
+  @override
+  String get tableUnsorted => '정렬 없음';
+
+  @override
+  String get tableRetry => '다시 시도';
+
+  @override
+  String get tableRefresh => '새로고침';
+
+  @override
+  String get tableEmpty => '데이터 없음';
+
   // Screen-reader hint. Keep the key names Space, Enter and Esc untranslated.
   @override
   String get sortableHandleHint =>

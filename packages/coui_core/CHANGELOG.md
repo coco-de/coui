@@ -15,6 +15,17 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Add `CoreStrokeWidth.hairlineAt` and `CoreSurfaceGeometryConstraint.hairline` / `atDevicePixelRatio`: the hairline step draws one pixel wide below a 2x screen on both platforms, as the Web's `--coui-stroke-width-0_5` already did (#6131).
 - Add the optional `NumberInput.errorText` contract so validation messages are distinct from normal descriptions.
 
+## [0.196.0](https://github.com/coco-de/coui/compare/coui_core-v0.195.0...coui_core-v0.196.0) (2026-12-04)
+
+
+### 기능
+
+* **core:** Glyphy 브랜드 이름을 Geullo 로 바꾼다 ([#123](https://github.com/coco-de/coui/issues/123)) ([b4bb84d](https://github.com/coco-de/coui/commit/b4bb84d36b643b3e75e08b0c2425048fe1265a28))
+* **core:** Glyphy 브랜드를 브랜드 색 [#3](https://github.com/coco-de/coui/issues/3)B5CDB 하나로 추가한다 ([#120](https://github.com/coco-de/coui/issues/120)) ([ac7440a](https://github.com/coco-de/coui/commit/ac7440afc7f17f78da820ea5b8fb681e6ae6f06d))
+* **mockup:** add progressive blur to the moving foldable pane ([aa14ba3](https://github.com/coco-de/coui/commit/aa14ba3e15efe00ea143c1735a53855ebad0c40b))
+* **mockup:** blur the left half of the glass during hinge motion ([1d147ca](https://github.com/coco-de/coui/commit/1d147cab69e5621f04bd04a132d0bfdb8e65d814))
+* **mockup:** grade fold blur from the hinge to the moving edge ([b0e91f0](https://github.com/coco-de/coui/commit/b0e91f0bf84a7cd8749b7292d64a9deaaf777a5a))
+
 ## [0.195.0](https://github.com/coco-de/coui/compare/coui_core-v0.194.0...coui_core-v0.195.0) (2026-12-02)
 
 

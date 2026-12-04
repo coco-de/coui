@@ -31,6 +31,46 @@ BuildContext _themedContext(ComponentTester tester) {
 const _kRawGreen = CoreColor(0xFF00FF00);
 
 void main() {
+  testComponents('windowed controls navigate using stable keys', (
+    tester,
+  ) async {
+    const keys = (
+      first: ValueKey('first'),
+      previous: ValueKey('previous'),
+      current: ValueKey('current'),
+      next: ValueKey('next'),
+      last: ValueKey('last'),
+    );
+    final visited = <int>[];
+    pumpWithTheme(
+      tester,
+      Pagination(
+        page: 5,
+        totalPages: 20,
+        windowed: true,
+        controlKeys: keys,
+        onPageChanged: visited.add,
+      ).copyWith(),
+    );
+
+    for (final page in ['4', '5', '6']) {
+      expect(find.text(page), findsOneComponent);
+    }
+    expect(find.text('7'), findsNothing);
+    for (final key in [
+      keys.first,
+      keys.previous,
+      keys.current,
+      keys.next,
+      keys.last,
+    ]) {
+      await tester.click(
+        find.byComponentPredicate((c) => c is Clickable && c.key == key),
+      );
+    }
+    expect(visited, [1, 4, 5, 6, 20]);
+  });
+
   group('Pagination hover colour — default (class-safe) path', () {
     testComponents(
       'inactive-enabled button keeps the hover:bg-* / hover:text-* utility '

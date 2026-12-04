@@ -1,5 +1,21 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.200.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.199.0...coui_flutter-v0.200.0) (2026-12-04)
+
+
+### 기능
+
+* **mockup:** add progressive blur to the moving foldable pane ([aa14ba3](https://github.com/coco-de/coui/commit/aa14ba3e15efe00ea143c1735a53855ebad0c40b))
+* **mockup:** blur the left half of the glass during hinge motion ([1d147ca](https://github.com/coco-de/coui/commit/1d147cab69e5621f04bd04a132d0bfdb8e65d814))
+* **mockup:** grade fold blur from the hinge to the moving edge ([b0e91f0](https://github.com/coco-de/coui/commit/b0e91f0bf84a7cd8749b7292d64a9deaaf777a5a))
+
+
+### 버그 수정
+
+* **drag:** 🐛 다이얼로그에서 정렬 미리보기와 스크롤을 개선한다 ([#121](https://github.com/coco-de/coui/issues/121)) ([fd51fc5](https://github.com/coco-de/coui/commit/fd51fc51574950bccb7e53edf0ce6f44d6f30736))
+* **mockup:** expose measured safe insets to full-screen Flutter children ([86aed19](https://github.com/coco-de/coui/commit/86aed1994e5cd7919394bc052f1f6e67ec68d104))
+* **mockup:** honor the shared reduced-motion preference ([ce28ccc](https://github.com/coco-de/coui/commit/ce28cccccf194e7d7300182c3424ad345bf435ad))
+
 ## [0.199.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.198.0...coui_flutter-v0.199.0) (2026-12-02)
 
 

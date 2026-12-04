@@ -38,6 +38,12 @@ abstract final class CoreBundledIcons {
       width: 24,
       height: 24,
     ),
+    'lucide:arrow-up-down': IconSvgData(
+      body:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 16l-4 4l-4-4m4 4V4M3 8l4-4l4 4M7 4v16"/>',
+      width: 24,
+      height: 24,
+    ),
     'lucide:atom': IconSvgData(
       body:
           '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="12" r="1"/><path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9c-4.54-4.52-9.87-6.54-11.9-4.5c-2.04 2.03-.02 7.36 4.5 11.9c4.54 4.52 9.87 6.54 11.9 4.5"/><path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9c-2.03-2.04-7.36-.02-11.9 4.5c-4.52 4.54-6.54 9.87-4.5 11.9c2.03 2.04 7.36.02 11.9-4.5"/></g>',
@@ -92,9 +98,21 @@ abstract final class CoreBundledIcons {
       width: 24,
       height: 24,
     ),
+    'lucide:chevrons-left': IconSvgData(
+      body:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m11 17l-5-5l5-5m7 10l-5-5l5-5"/>',
+      width: 24,
+      height: 24,
+    ),
     'lucide:chevrons-left-right': IconSvgData(
       body:
           '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m9 7l-5 5l5 5m6-10l5 5l-5 5"/>',
+      width: 24,
+      height: 24,
+    ),
+    'lucide:chevrons-right': IconSvgData(
+      body:
+          '<path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m6 17l5-5l-5-5m7 10l5-5l-5-5"/>',
       width: 24,
       height: 24,
     ),

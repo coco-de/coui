@@ -301,6 +301,12 @@ export 'src/components/layout/swipe_actions/swipe_actions_style.dart';
 export 'src/components/layout/table/table_layout_render.dart';
 export 'src/components/layout/table/table_style.dart';
 export 'src/components/layout/table/table.dart';
+export 'src/components/layout/table/table_data_view.dart';
+export 'src/components/layout/table/table_sort_state.dart';
+export 'src/components/layout/table/table_visibility_controller.dart';
+export 'src/components/layout/table/table_column_def.dart';
+export 'src/components/layout/table/table_resize_controller.dart';
+
 export 'src/components/layout/table/resizable_table_controller.dart';
 export 'src/components/layout/table/resizable_table.dart';
 export 'src/components/display/timeline/timeline.dart';
