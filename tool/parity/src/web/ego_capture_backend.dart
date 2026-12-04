@@ -405,8 +405,7 @@ Future<WebCaptureResult> captureEgoEntry({
       ? null
       : DocsCaptureSurface(docsScene, sourceComponent: entry.component);
   final readDocsSurface =
-      docsSurfaceRequest != null &&
-      surfaceContract?.supportsButtonPlayground == true;
+      docsSurfaceRequest != null && surfaceContract?.supportsPlayground == true;
   final currentClientBoxSource = clientBoxSourceDescriptor(
     entry,
     additiveBoxObservations: additiveBoxObservations || readDocsSurface,

@@ -1,0 +1,65 @@
+{
+  "issue": 128,
+  "recordedUTC": "2026-12-04T01:37:47.521564+00:00",
+  "scope": "Typed selected-owner roles for additional singleton props Playgrounds; all rows/fields retained, comparison ineligible.",
+  "finalSourceSHA256": {
+    ".github/workflows/public-ci.yml": "0b0cae28e2398d0627331936ddb04ed401bd0186f9162c99dab4ee1f72a1b935",
+    "packages/coui_flutter/test/parity/docs_capture_props_sample.dart": "c926ed2092af911a89fb84a498eda2dd7247da0f7d75eaca047fa3a33e37f64e",
+    "packages/coui_flutter/test/parity/docs_capture_props_surface.dart": "d95c3a282560f8ba678a894109ec3b25974caf85ab70f62c12cc6ae9ee08ad54",
+    "packages/coui_flutter/test/parity/docs_capture_surface.dart": "a28b5bb9a3225ccdff7e37d52af12205f8c6e22dc4b1d0ef5bbe412015271b5a",
+    "packages/coui_flutter/test/parity/docs_props_surface_witness_test.dart": "c56cec8de47425ade2e5d6faf5aafed23168f6904a4fd9155839ac915764cefb",
+    "packages/coui_flutter/test/parity/docs_surface_sidecar.dart": "0ef2b9a2630f596b5e7d9470e38824f892bc7d0629e3932b84bf0d40660f0ae1",
+    "tool/parity/docs_surface_request.dart": "21a0293ac392cf286ee509615948f53df55f705eeffc0e78de9ce72c4413fd14",
+    "tool/parity/src/source/docs_capture_surface.dart": "619bd6633824069cb4a28923c4224e49d020f0d03688162d0be61fe8685e1c06",
+    "tool/parity/src/web/client_docs_playground_source.dart": "681d2a86ee10762b5fcff8c7a221309466c9651f18d51e64b04aecc4158f3815",
+    "tool/parity/src/web/docs_capture_props_surface.dart": "d27447e2274d94bceb8dafcbc77959925ee7a7e3f29ba064847f30b5a97ea207",
+    "tool/parity/src/web/docs_capture_sample.dart": "5cb86037ad3351faf0b02d6ba9af26189da35cf671eada36ce1f1c4a7ecd191b",
+    "tool/parity/src/web/docs_capture_surface.dart": "86366a96a85dd6edeb175bf858b49377766adfebefd6ab7957a374f4717bd411",
+    "tool/parity/src/web/docs_props_channel_values.dart": "97ce933fb43bfe016ce8f3d401387e18b5fee5264840899b53c7a9abce613db7",
+    "tool/parity/src/web/ego_capture_backend.dart": "2dae4ca9cb27f9b15a81dee25b188da4ebb36516fd307074d639d8601c8a03c5",
+    "tool/parity/test/source/docs_capture_surface_recipe_test.dart": "059d29f679ee4c13582bdb5680bf4a2d361587a4e1098442a9b1a76e45fba988",
+    "tool/parity/test/web/docs_props_channel_values_test.dart": "2515f307fb1377b8dfa3e91b1edef925f18796c3dfc69ea031752a04baf638d5",
+    "tool/parity/test/web/docs_props_surface_test.dart": "ab08d29d980f2137190de678d928d5a49768f54ce71c896c4dac9008a528cc18",
+    "tool/parity/test/web/fixtures/docs_props_surface_controls.dart": "f14614355aabf93e447ce0949718255470b0beec96a899c84d2db3eb301dfd01",
+    "tool/parity/test/web/fixtures/docs_props_surface_ego.dart": "40c7865418700e33d2e1afce2ac849095e56345540337a064e7b9e4573e88d90"
+  },
+  "Native": {
+    "testsPassed": 47,
+    "newControls": 27,
+    "existingButtonRegressions": 20,
+    "analysisFiles": 5,
+    "analysisIssues": 0,
+    "runtimeBaseHead": "92c8cb5998b000077b427bbbe7a9928d8c179ced",
+    "handoffByteSHA256": "6e99d33731c9f02fb8ff83f06fd6828a663ba67b3ed5f4cbfe4dfadca595423a"
+  },
+  "WebShared": {
+    "VMTestsPassed": 79,
+    "existingProtocolTests": 64,
+    "analysisFilesComposed": 13,
+    "handoffByteSHA256": "25808e4d556fdc2eae5aefecb76e0c2c9cc0b683f4c02fdb60702665b82f9e33",
+    "compiledEgoEntryByteSHA256": "3777f95085f5a5f4eaed20ccb042842d26be29a77bff4b5b4419b5ab61903b3e",
+    "compiledEgoEntryBytes": 4651932,
+    "compileBaseHead": "7c383bbbad369b50dd0fae08069a13a651370a81",
+    "normalHeadAssetsRequired": true,
+    "browserExecutionPerformedByA": false
+  },
+  "sharedDeclaration": {
+    "finalSHA256": "619bd6633824069cb4a28923c4224e49d020f0d03688162d0be61fe8685e1c06",
+    "NativeRuntimeSHA256": "fc9ac63b39bdd0df2f0f1f2326045ef702e030637c7b8c7bf8c378539122e4aa",
+    "onlyAdjacentLiteralSplitAfterNativeRuntime": true
+  },
+  "actualNormalFactoryInputChanges": false,
+  "currentChipPairRemainsUnproved": true,
+  "componentLibraryPublicAPITokensDependenciesChanged": false,
+  "canonicalCaptureComparisonChanged": false,
+  "actualEgoControlsAndCurrentManifestProducersExecuted": false,
+  "remaining": {
+    "realProducerAuthenticator": false,
+    "sharedCaseCorrespondence": false,
+    "constraintCorrespondence": false,
+    "wholePaintExtent": false,
+    "sourceAuthenticatedEligibility": false,
+    "wholeCorpusParityClaim": false
+  },
+  "earlierFailuresPreserved": true
+}

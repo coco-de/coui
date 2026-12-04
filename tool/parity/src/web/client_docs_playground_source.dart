@@ -248,7 +248,7 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
     _remove?.call();
     _Reply? cached;
     _SurfaceReply? surfaceReply;
-    WebDocsCaptureSample? surfaceSample;
+    WebDocsSurfaceSample? surfaceSample;
     String? surfaceRecordBytes;
     JSObject? surfaceRecord;
     JSAny? requestIdentity;
@@ -375,12 +375,37 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
             authority: (envelope['authority']! as Map).cast<String, String>(),
             manifestSha256: envelope['manifestSha256']! as String,
           );
-          final surface = WebDocsCaptureSurface.bind(
-            contract: contract,
-            input: input,
-            captureElement: root,
-          );
-          final sample = WebDocsCaptureSample.read(surface);
+          final WebDocsSurfaceSample sample;
+          final Map<String, Object?> roles;
+          if (contract.supportsButtonPlayground) {
+            final surface = WebDocsCaptureSurface.bind(
+              contract: contract,
+              input: input,
+              captureElement: root,
+            );
+            sample = WebDocsCaptureSample.read(surface);
+            roles = {
+              'ownerRole': 'Button production owner',
+              'rootTag': surface.geometry.node.localName,
+              'textTag': surface.text.node.localName,
+              'label': (surface.button.child as coui.Text).data,
+            };
+          } else {
+            final surface = WebDocsPropsSurface.bind(
+              contract: contract,
+              input: input,
+              captureElement: root,
+            );
+            sample = WebDocsPropsSample.read(surface);
+            roles = {
+              'ownerRole': surface.ownerRole,
+              'rootTag': surface.geometry.node.localName,
+              'textTag': surface.text?.node.localName,
+              'paintTag': surface.paint?.node.localName,
+              'label': surface.primaryText,
+              'separateBorderPaint': surface.hasSeparateBorderPaint,
+            };
+          }
           final record = request.sampled(
             platform: 'web',
             values: sample.values,
@@ -391,10 +416,7 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
               'runtimeGeneration': generation,
               'harnessURL': url,
               'sceneValueAuthority': envelope['authority'],
-              'ownerRole': 'Button production owner',
-              'rootTag': surface.geometry.node.localName,
-              'textTag': surface.text.node.localName,
-              'label': (surface.button.child as coui.Text).data,
+              ...roles,
             },
           );
           sample.requireCurrent();
