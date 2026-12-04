@@ -10,6 +10,8 @@ import '../../../../tool/parity/src/model/matrix_entry.dart' as model;
 import '../../../../tool/parity/src/source/docs_capture_surface.dart';
 import 'box_padding_preview_receipts.dart';
 import 'docs_capture_padding.dart';
+import 'docs_capture_props_sample.dart';
+import 'docs_capture_props_surface.dart';
 import 'docs_capture_sample.dart';
 import 'docs_capture_surface.dart';
 import 'parity_matrix_entry.dart';
@@ -187,7 +189,7 @@ final class NativeDocsSurfaceSidecars {
           DocsCaptureSurface(
             scene,
             sourceComponent: entry.component,
-          ).supportsButtonPlayground;
+          ).supportsPlayground;
     } on Object catch (error) {
       _readFailures[entry.key] = '$error';
       _readErrors[entry.key] = error;
@@ -284,6 +286,33 @@ final class NativeDocsSurfaceSidecars {
       epoch: receipts.epoch,
       sceneValueAuthority: authority,
     );
+    if (!contract.supportsButtonPlayground) {
+      final surface = NativeDocsPropsSurface.bind(
+        contract: contract,
+        receipt: receipt,
+      );
+      final sample = NativeDocsPropsSample.read(surface)..requireCurrent();
+      final record = request.sampled(
+        platform: 'flutter',
+        values: sample.values,
+        unproved: sample.unproved,
+        raw: sample.raw,
+        ownerEvidence: {
+          'actualValueAuthority': authority.toJson(),
+          'normalMountedReceiptCurrent': true,
+          'selectedRecipe': contract.recipe!.name,
+          'componentAttached': surface.geometry.attached,
+          'paintAttached': surface.paint?.attached,
+          'textAttached': surface.text?.attached,
+          'layoutBoundsProveWholePaintExtent': false,
+          'expandedConstraintProvenanceProved': false,
+        },
+        actualPhase: actualPhase,
+      );
+      sample.requireCurrent();
+      _finish(request, record);
+      return;
+    }
     final surface = NativeDocsCaptureSurface.bind(
       contract: contract,
       receipt: receipt,
