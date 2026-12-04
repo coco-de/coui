@@ -44,7 +44,11 @@ extension type _RuntimeReply(JSObject _) implements JSObject {
 /// Synthetic input metadata; the mounted normal registry return is genuine.
 /// This fixture is not a full-manifest, source-authentication or pairing test.
 final class DocsMeasurementFrameFixture {
-  DocsMeasurementFrameFixture({bool tall = false, this.runtimeBranch = true}) {
+  DocsMeasurementFrameFixture({
+    bool tall = false,
+    this.runtimeBranch = true,
+    this.runtimeConfigTransform,
+  }) {
     final component = tall ? 'text-area' : 'button';
     scene = DocsScene(
       tag: 'Playground',
@@ -112,7 +116,7 @@ final class DocsMeasurementFrameFixture {
     );
     final Component originalApp;
     if (runtimeBranch) {
-      originalApp = runtimeCaptureApp({
+      final config = <String, Object?>{
         'key': entry.key,
         'component': entry.component,
         'variant': entry.variant,
@@ -123,7 +127,12 @@ final class DocsMeasurementFrameFixture {
           'book': book.toJson(),
           'descriptor': entry.toJson(),
         },
-      });
+      };
+      originalApp = runtimeCaptureApp(
+        runtimeConfigTransform == null
+            ? config
+            : runtimeConfigTransform!(config),
+      );
     } else {
       _input = WebDocsMeasurementFrameInput(
         frameCase: book.caseFor(entry),
@@ -136,6 +145,8 @@ final class DocsMeasurementFrameFixture {
   }
 
   final bool runtimeBranch;
+  final Map<String, Object?> Function(Map<String, Object?>)?
+  runtimeConfigTransform;
   late final DocsScene scene;
   WebDocsMeasurementFrameInput? _input;
   WebDocsMeasurementFrame? _stage;

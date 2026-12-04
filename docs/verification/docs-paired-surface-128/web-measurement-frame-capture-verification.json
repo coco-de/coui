@@ -1,0 +1,1145 @@
+{
+  "schemaVersion": 1,
+  "kind": "Web-measurement-transport-verification-progress",
+  "documentStatus": "LOCAL_EXECUTION_VERIFIED;PR_AND_CI_TRACKED_SEPARATELY",
+  "intendedRepositoryPath": "docs/verification/docs-paired-surface-128/web-measurement-frame-capture-verification.json",
+  "quantityId": "docs-props-measurement-frame-v1",
+  "scope": "Tool-only opt-in whole-book transport/worker/collector; product component APIs, tokens and runtime dependencies unchanged. No source authentication or numeric parity.",
+  "currentQualifiedCompileEpoch": {
+    "sourceHead": "4441f16786de4074b4334ee47b33db62656b39c8",
+    "sourceTree": "e924dfed9f166b9d9cd136c74ac9892b593dd20d",
+    "cleanAtEOF": true,
+    "noFormatterDelta": true,
+    "actualCompileEpochNotRelabelled": true
+  },
+  "qualificationHistory": {
+    "FIRST": {
+      "receipt": {
+        "evidenceRelativePath": "Bootdata-quality-FIRST-C/handoff.ACTUAL-FIRST-static9-FAILED.json",
+        "sha256": "17e151253a5426f9a76fc9a4631d8c53bf07f7e89ed8517d0b4a9ff7aa02bb51",
+        "bytes": 2765
+      },
+      "sourceHead": "06c8a37a6a855f397169b1660c544b5f14bcb77d",
+      "sourceTree": "c70e0ce5b1ab001855503b3aa36f859aea7d64cc",
+      "result": "STATIC_FAILED",
+      "diagnostics": 9,
+      "detail": "1 JSAny type error,2 map inference warnings,6 type/style infos; no VM/Node/compiles/browser executed."
+    },
+    "MANUAL2": {
+      "receipt": {
+        "evidenceRelativePath": "Composed-Web-quality-MANUAL2-C/handoff.ACTUAL-MANUAL2-static19infos-FAILED.json",
+        "sha256": "a3c4de1d44a64d8f4edde4c0c43858f916e4ae96b0582b717a94d48487082c4d",
+        "bytes": 2834
+      },
+      "sourceHead": "bae1b480a5436837a02963bb594c002e212deb26",
+      "sourceTree": "a6eb4b3c1d8b69ab905d6ebb29af2d8b02a17171",
+      "elapsedMonotonicSeconds": 36.516114125,
+      "result": "STATIC_FAILED",
+      "infos": 19,
+      "warnings": 0,
+      "errors": 0,
+      "noVMNodeCompilesBrowser": true,
+      "properCorrectionRef": {
+        "evidenceRelativePath": "source-fix-MANUAL2-19-Root/handoff.SOURCEONLY-proper-19-corrections.json",
+        "sha256": "1a2d2b8f4d3aaa1d855d0f7914386c9636ff5c872b560aab0bdcb21a35e0c729",
+        "bytes": 1179
+      }
+    },
+    "MANUAL3": {
+      "receipt": {
+        "evidenceRelativePath": "Composed-Web-quality-MANUAL3-C/handoff.ACTUAL-MANUAL3-VM105-NodePASS-interopCompileFAILED.json",
+        "sha256": "885c3fc0ffd8e60361776bb5f02c7f9fa24a64f01222935b6de2c035a0155acf",
+        "bytes": 3266
+      },
+      "sourceHead": "ca078b13f80e5de736874b3aaae382f30c0c20f0",
+      "sourceTree": "3f4629423d040666ced40e3179e5f4a87766d0da",
+      "elapsedMonotonicSeconds": 79.66186425,
+      "static13Issues": 0,
+      "mainVisibleVMPassed": 51,
+      "legacyVisibleVMPassed": 54,
+      "totalVisibleVMPassed": 105,
+      "failed": 0,
+      "skipped": 0,
+      "NodeSyntaxPASS": true,
+      "newEgoO2CompileExitCode": 1,
+      "compileFailure": "Unsupported external JS extension-type method tear-off at restore=duplicate.remove;",
+      "oldEgoO2AndNormalO1": "UNRUN",
+      "officialTERMOrKILLOrRetry": false,
+      "intentionalLegacySyntheticChildSIGKILLTestExecuted": true,
+      "correction": "Public normal closure restore=()=>parent.removeChild(duplicate); exact same created duplicate, no criteria/guard/style change.",
+      "correctionRef": {
+        "evidenceRelativePath": "source-fix-MANUAL3-interop-Root/handoff.SOURCEONLY-one-interop-correction.json",
+        "sha256": "3414b4304d0d5ff064e4b62e462ec29c9b885646e6e06b0ba070e4050e6fc490",
+        "bytes": 792
+      },
+      "VMAndNodeNotRelabelledAsMANUAL4": true
+    },
+    "MANUAL4": {
+      "receipt": {
+        "evidenceRelativePath": "Composed-Web-compile-MANUAL4-C/handoff.ACTUAL-MANUAL4-one-static-3JS-PASS.json",
+        "sha256": "a37a60fae2d84e0755cbcf34006b008341f79d948ae8c0258cf14bcf13b55758",
+        "bytes": 5298
+      },
+      "elapsedMonotonicSeconds": 74.418091125,
+      "all6StagesPASS": true,
+      "changedFixtureFatalIssues": 0,
+      "newVMTestsExecuted": 0,
+      "newNodeSyntaxChecksExecuted": 0,
+      "browserExecuted": false,
+      "productionMainExecuted": false,
+      "commands": [
+        {
+          "name": "format-apply-one",
+          "argvPortablePrefixesOnly": [
+            "$DART",
+            "format",
+            "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_controls.dart"
+          ],
+          "workingDirectory": ".",
+          "exitCode": 0,
+          "elapsedMonotonicSeconds": 0.351432083
+        },
+        {
+          "name": "format-check-one",
+          "argvPortablePrefixesOnly": [
+            "$DART",
+            "format",
+            "--output=none",
+            "--set-exit-if-changed",
+            "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_controls.dart"
+          ],
+          "workingDirectory": ".",
+          "exitCode": 0,
+          "elapsedMonotonicSeconds": 0.30696737499999993
+        },
+        {
+          "name": "analyze-one",
+          "argvPortablePrefixesOnly": [
+            "$FLUTTER",
+            "--suppress-analytics",
+            "--no-version-check",
+            "analyze",
+            "--no-pub",
+            "--fatal-infos",
+            "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_controls.dart"
+          ],
+          "workingDirectory": ".",
+          "exitCode": 0,
+          "elapsedMonotonicSeconds": 33.128113917
+        },
+        {
+          "name": "compile-new-bootdata-Ego-O2",
+          "argvPortablePrefixesOnly": [
+            "$DART",
+            "compile",
+            "js",
+            "-O2",
+            "-o",
+            "$EVIDENCE/Composed-Web-compile-MANUAL4-C/docs-measurement-frame-bootdata.js",
+            "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_ego.dart"
+          ],
+          "workingDirectory": ".",
+          "exitCode": 0,
+          "elapsedMonotonicSeconds": 13.180965708999999
+        },
+        {
+          "name": "compile-old-frame-Ego-O2",
+          "argvPortablePrefixesOnly": [
+            "$DART",
+            "compile",
+            "js",
+            "-O2",
+            "-o",
+            "$EVIDENCE/Composed-Web-compile-MANUAL4-C/docs-measurement-frame-regression.js",
+            "tool/parity/test/web/fixtures/docs_measurement_frame_ego.dart"
+          ],
+          "workingDirectory": ".",
+          "exitCode": 0,
+          "elapsedMonotonicSeconds": 13.046161042000001
+        },
+        {
+          "name": "compile-normal-runtime-O1",
+          "argvPortablePrefixesOnly": [
+            "$DART",
+            "compile",
+            "js",
+            "-O1",
+            "-o",
+            "$EVIDENCE/Composed-Web-compile-MANUAL4-C/runtime-entry.js",
+            "tool/parity/src/web/runtime_capture_entry.dart"
+          ],
+          "workingDirectory": ".",
+          "exitCode": 0,
+          "elapsedMonotonicSeconds": 12.964599958
+        }
+      ],
+      "bookendsPASS": true,
+      "PIDPGGoneJobboxesEmpty": true,
+      "officialTERMOrKILLOrAutomaticRetry": false
+    }
+  },
+  "actualPriorVMAndNodeCommands": [
+    {
+      "name": "format-apply-thirteen",
+      "argvPortablePrefixesOnly": [
+        "$DART",
+        "format",
+        "tool/parity/src/web/docs_measurement_frame_book_bootdata.dart",
+        "tool/parity/src/web/runtime_capture_entry.dart",
+        "tool/parity/test/model/docs_measurement_frame_book_bootdata_test.dart",
+        "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_controls.dart",
+        "tool/parity/test/web/docs_measurement_frame_book_bootdata_test.dart",
+        "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_ego.dart",
+        "tool/parity/test/web/fixtures/docs_measurement_frame_controls.dart",
+        "tool/parity/capture_docs_measurement_frame.dart",
+        "tool/parity/src/web/ego_docs_measurement_frame_backend.dart",
+        "tool/parity/src/web/ego_docs_measurement_frame_result.dart",
+        "tool/parity/test/web/ego_docs_measurement_frame_result_test.dart",
+        "tool/parity/src/web/ego_capture_backend.dart",
+        "tool/parity/test/web/ego_capture_worker_lifecycle_test.dart"
+      ],
+      "workingDirectory": ".",
+      "exitCode": 0,
+      "elapsedMonotonicSeconds": 0.28331333400000003
+    },
+    {
+      "name": "format-check-thirteen",
+      "argvPortablePrefixesOnly": [
+        "$DART",
+        "format",
+        "--output=none",
+        "--set-exit-if-changed",
+        "tool/parity/src/web/docs_measurement_frame_book_bootdata.dart",
+        "tool/parity/src/web/runtime_capture_entry.dart",
+        "tool/parity/test/model/docs_measurement_frame_book_bootdata_test.dart",
+        "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_controls.dart",
+        "tool/parity/test/web/docs_measurement_frame_book_bootdata_test.dart",
+        "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_ego.dart",
+        "tool/parity/test/web/fixtures/docs_measurement_frame_controls.dart",
+        "tool/parity/capture_docs_measurement_frame.dart",
+        "tool/parity/src/web/ego_docs_measurement_frame_backend.dart",
+        "tool/parity/src/web/ego_docs_measurement_frame_result.dart",
+        "tool/parity/test/web/ego_docs_measurement_frame_result_test.dart",
+        "tool/parity/src/web/ego_capture_backend.dart",
+        "tool/parity/test/web/ego_capture_worker_lifecycle_test.dart"
+      ],
+      "workingDirectory": ".",
+      "exitCode": 0,
+      "elapsedMonotonicSeconds": 0.24269745899999995
+    },
+    {
+      "name": "analyze-thirteen",
+      "argvPortablePrefixesOnly": [
+        "$FLUTTER",
+        "--suppress-analytics",
+        "--no-version-check",
+        "analyze",
+        "--no-pub",
+        "--fatal-infos",
+        "tool/parity/src/web/docs_measurement_frame_book_bootdata.dart",
+        "tool/parity/src/web/runtime_capture_entry.dart",
+        "tool/parity/test/model/docs_measurement_frame_book_bootdata_test.dart",
+        "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_controls.dart",
+        "tool/parity/test/web/docs_measurement_frame_book_bootdata_test.dart",
+        "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_ego.dart",
+        "tool/parity/test/web/fixtures/docs_measurement_frame_controls.dart",
+        "tool/parity/capture_docs_measurement_frame.dart",
+        "tool/parity/src/web/ego_docs_measurement_frame_backend.dart",
+        "tool/parity/src/web/ego_docs_measurement_frame_result.dart",
+        "tool/parity/test/web/ego_docs_measurement_frame_result_test.dart",
+        "tool/parity/src/web/ego_capture_backend.dart",
+        "tool/parity/test/web/ego_capture_worker_lifecycle_test.dart"
+      ],
+      "workingDirectory": ".",
+      "exitCode": 0,
+      "elapsedMonotonicSeconds": 33.712143666
+    },
+    {
+      "name": "pure-VM-boot14-result7-life8-model18-CLI4",
+      "argvPortablePrefixesOnly": [
+        "$DART",
+        "test",
+        "--concurrency=1",
+        "--reporter=json",
+        "tool/parity/test/model/docs_measurement_frame_book_bootdata_test.dart",
+        "tool/parity/test/web/ego_docs_measurement_frame_result_test.dart",
+        "tool/parity/test/web/ego_capture_worker_lifecycle_test.dart",
+        "tool/parity/test/model/docs_measurement_frame_test.dart",
+        "tool/parity/test/cli/docs_measurement_frame_request_test.dart"
+      ],
+      "workingDirectory": ".",
+      "exitCode": 0,
+      "elapsedMonotonicSeconds": 27.957493334
+    },
+    {
+      "name": "existing-worker-full-regression",
+      "argvPortablePrefixesOnly": [
+        "$DART",
+        "test",
+        "--concurrency=1",
+        "--reporter=json",
+        "tool/parity/test/web/ego_capture_backend_test.dart"
+      ],
+      "workingDirectory": ".",
+      "exitCode": 0,
+      "elapsedMonotonicSeconds": 12.754098582999994
+    },
+    {
+      "name": "node-syntax-new-frame-worker",
+      "argvPortablePrefixesOnly": [
+        "$NODE",
+        "--check",
+        "tool/parity/src/web/ego_docs_measurement_frame_worker.mjs"
+      ],
+      "workingDirectory": ".",
+      "exitCode": 0,
+      "elapsedMonotonicSeconds": 0.020819541999998137
+    },
+    {
+      "name": "compile-new-bootdata-Ego-O2",
+      "argvPortablePrefixesOnly": [
+        "$DART",
+        "compile",
+        "js",
+        "-O2",
+        "-o",
+        "$EVIDENCE/Composed-Web-quality-MANUAL3-C/docs-measurement-frame-bootdata.js",
+        "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_ego.dart"
+      ],
+      "workingDirectory": ".",
+      "exitCode": 1,
+      "elapsedMonotonicSeconds": 3.3853820409999997
+    }
+  ],
+  "compiledOutputsAtMANUAL4": [
+    {
+      "stage": "compile-new-bootdata-Ego-O2",
+      "javascript": {
+        "evidenceRelativePath": "Composed-Web-compile-MANUAL4-C/docs-measurement-frame-bootdata.js",
+        "sha256": "6b8a377fc5777234c16853b5ca9a557384221c324ab3fb7ff7179f45551e968a",
+        "bytes": 4785428
+      },
+      "sourceMap": {
+        "evidenceRelativePath": "Composed-Web-compile-MANUAL4-C/docs-measurement-frame-bootdata.js.map",
+        "sha256": "4f21a16150705ebdf4f0038fcde18f4cf568037241f906af3132776f3934a08e",
+        "bytes": 3371346
+      },
+      "browserExecuted": false
+    },
+    {
+      "stage": "compile-old-frame-Ego-O2",
+      "javascript": {
+        "evidenceRelativePath": "Composed-Web-compile-MANUAL4-C/docs-measurement-frame-regression.js",
+        "sha256": "7ebd5bbf978cf15c986051dca0ee90433662a8e334fdda961dbaebcefe31faeb",
+        "bytes": 4778248
+      },
+      "sourceMap": {
+        "evidenceRelativePath": "Composed-Web-compile-MANUAL4-C/docs-measurement-frame-regression.js.map",
+        "sha256": "2942d480ad89c5e6c68c5dd5b8ab4bb28c6feddf3bd2acdbf007521422d5319e",
+        "bytes": 3365064
+      },
+      "browserExecuted": false
+    },
+    {
+      "stage": "compile-normal-runtime-O1",
+      "javascript": {
+        "evidenceRelativePath": "Composed-Web-compile-MANUAL4-C/runtime-entry.js",
+        "sha256": "053291d0dfebcee17322880283931da038d43d7019b39b828dcbc3ee8a29d47c",
+        "bytes": 13237370
+      },
+      "sourceMap": {
+        "evidenceRelativePath": "Composed-Web-compile-MANUAL4-C/runtime-entry.js.map",
+        "sha256": "921116d6d78808dacaeec07240645396e09af8f8d2216058b6b4349dc5d49d59",
+        "bytes": 4891830
+      },
+      "browserExecuted": false
+    }
+  ],
+  "sourceRelativeCurrentInputs": [
+    {
+      "repoPath": "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_controls.dart",
+      "sha256": "f2103161a9a37635479398eefd580daa0c873446ac83b93ec29039cef416f092",
+      "bytes": 6879,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/src/web/docs_measurement_frame_book_bootdata.dart",
+      "sha256": "9405bc5f3b789be45fc132d4466ab480f3e2718810dbd58f7e9a014bb2ef8f57",
+      "bytes": 6332,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/src/web/runtime_capture_entry.dart",
+      "sha256": "1c17ad0262209de337e2a000a5adea921703238957164e99ac367e3041c3a184",
+      "bytes": 5467,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/test/model/docs_measurement_frame_book_bootdata_test.dart",
+      "sha256": "ceaf2d5be5c392d05a140736412c6a00b01c96a7ad269040878a3ee99126bee7",
+      "bytes": 6477,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/test/web/docs_measurement_frame_book_bootdata_test.dart",
+      "sha256": "58a211019428d3a1dca10be35e4790797fc0b6406c5718e8e89c3259f7d1ce15",
+      "bytes": 3316,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/test/web/fixtures/docs_measurement_frame_book_bootdata_ego.dart",
+      "sha256": "a7c7fb695e12adc3bf9bc42ace4e8ba9628a4b0d1a053550c1967ec4be286e00",
+      "bytes": 1037,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/test/web/fixtures/docs_measurement_frame_controls.dart",
+      "sha256": "a492bae343d1fbff769d89fed3266a02ee4cf9579d1afc7564d9f7ed883f49e6",
+      "bytes": 17652,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/capture_docs_measurement_frame.dart",
+      "sha256": "799480e2997101941d43521e723f962af55a5a5ceba51555509556c4cead3f1f",
+      "bytes": 20795,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/src/web/ego_docs_measurement_frame_backend.dart",
+      "sha256": "f52d515283e7a0d6a982bc61a22dfa59a4a2e2434f0d913dc9b79a73c8aa209a",
+      "bytes": 11264,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/src/web/ego_docs_measurement_frame_result.dart",
+      "sha256": "03a54fe29437c9ac8969b96fc124e3cc38966b63c4d42eb7604b330f00d4807b",
+      "bytes": 14842,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/test/web/ego_docs_measurement_frame_result_test.dart",
+      "sha256": "382c601f0307b1912bafeee2eb80b917f40540ec93d53a38ed1428aaec86e59b",
+      "bytes": 9706,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/src/web/ego_capture_backend.dart",
+      "sha256": "d045f54987fe1c43466ddc661806a98b231fe74b6715ff63688d39157aa62860",
+      "bytes": 31210,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/test/web/ego_capture_worker_lifecycle_test.dart",
+      "sha256": "e33bf88dd87e4337e6cf5673fae6b904c1ad3987783a8832fedc82ed6ea20d77",
+      "bytes": 10089,
+      "mode": "0o644"
+    },
+    {
+      "repoPath": "tool/parity/src/web/ego_docs_measurement_frame_worker.mjs",
+      "sha256": "f0a303d3c28f8a04c2a9b9fe780edb3c8c281353104e31604047b777f7b0e21a",
+      "bytes": 25696,
+      "mode": "0o644"
+    }
+  ],
+  "transportPolicy": {
+    "bookRefKind": "embeddedBase64",
+    "rawWholeBookMaximumBytes": 16777216,
+    "capFailureMeansRejectNotSubset": true,
+    "payload": "One exact non-executable HEAD script with closed id/type and one text child.",
+    "integrity": "Exact canonical base64/raw byte length/SHA, strict UTF-8/JSON/full typed book before unchanged runtimeCaptureApp/fromConfig.",
+    "ordinaryOfflineTiming": "Embedded bytes preserve existing offline-before-navigation; no HTTP/fetch fallback or large-fragment-capacity assumption.",
+    "legacyWithoutReference": "Original synchronous direct route retained; no old guard-failure fallback.",
+    "newNamespace": [
+      "frameReadStatus",
+      "frameReadEvent",
+      "framePngStatus"
+    ],
+    "sourceAndCaseHashesAreNotAuthentication": true
+  },
+  "plannedFullRoster": {
+    "intendedOriginalButtonRows": 280,
+    "allRequestedComponentFieldsPerRow": 17,
+    "fullOriginalOrderedDescriptorRetentionRequired": true,
+    "noSupportOrStyleFiltering": true,
+    "allSelectedComponentChannels": "explicit unproved",
+    "futureFreshCountsMustComeFromActualOutputs": true,
+    "actualFreshDeclarationCounts": {
+      "wholeALL": 20370,
+      "originalButtonRows": 280,
+      "allRequestedComponentFieldsPerRow": 17,
+      "supportedFrameDeclarations": 10,
+      "unsupportedFrameDeclarations": 270
+    },
+    "declarationsAreNotProductionCaptureCounts": true
+  },
+  "futureResults": {
+    "normalAssets": {
+      "status": "ACTUAL_PASS",
+      "receipt": {
+        "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/handoff.ACTUAL-normal-two-fixture-assets-PASS.json",
+        "sha256": "57576be67786d9b4d8226e78343e471b3de5bc456ce2a63411ec6bb8e598793d",
+        "bytes": 6625
+      },
+      "counts": {
+        "generators": 2,
+        "outputFiles": 14
+      },
+      "officialElapsedSeconds": 15.822234958000001,
+      "actualFixedInputs": 6221,
+      "sourceSTARTEqualsEOF": true,
+      "successfulM4JSBytesCopiedExactly": true,
+      "compilerOrFactoryOrBrowserExecutedByAssetJob": false,
+      "wholeCurrentCohortClaim": false,
+      "priorGenericDescriptorEpochPreserved": "d7681cd352f2dac0bd39a5f46678900de50cffba",
+      "outputs": [
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/frame/current-original-scene.json",
+          "sha256": "9c64d11a73b78ade7cfbc2cced9031250134e99f7b9b8224264b1abbcbf2e585",
+          "bytes": 513,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/frame/docs-button-sample.js",
+          "sha256": "7ebd5bbf978cf15c986051dca0ee90433662a8e334fdda961dbaebcefe31faeb",
+          "bytes": 4778248,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/frame/docs_button_sample_test.html",
+          "sha256": "4a0190bd3574f5705db2ca27d7f77ea219ecddec103efca30859d4062a68ac5c",
+          "bytes": 20402601,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/frame/index.html",
+          "sha256": "03914c0693d15f75c978734229efcb25c50666eecc4c80402a8d1c6e87cbf7dc",
+          "bytes": 20402545,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/frame/normal-asset-generation.json",
+          "sha256": "1df5e655dc7c5de6617b0af7f4dd1ca20fe644f761f9932982a110e6e2acf969",
+          "bytes": 23322,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/frame/normal-readiness-scripts.json",
+          "sha256": "da3454f8845f7041de460bca63356e8fafa366adfae483dcbce9b002089ec414",
+          "bytes": 956,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/frame/selected-original-entry.json",
+          "sha256": "32c143a9479d832fdf6af45d61523a01d62e4508e5eae6a8abb0c8e728e20ebb",
+          "bytes": 2078,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/bootdata/current-original-scene.json",
+          "sha256": "9c64d11a73b78ade7cfbc2cced9031250134e99f7b9b8224264b1abbcbf2e585",
+          "bytes": 513,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/bootdata/docs-button-sample.js",
+          "sha256": "6b8a377fc5777234c16853b5ca9a557384221c324ab3fb7ff7179f45551e968a",
+          "bytes": 4785428,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/bootdata/docs_button_sample_test.html",
+          "sha256": "4a0190bd3574f5705db2ca27d7f77ea219ecddec103efca30859d4062a68ac5c",
+          "bytes": 20402601,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/bootdata/index.html",
+          "sha256": "03914c0693d15f75c978734229efcb25c50666eecc4c80402a8d1c6e87cbf7dc",
+          "bytes": 20402545,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/bootdata/normal-asset-generation.json",
+          "sha256": "358d950ec82741f3c6ae09cf108f018d80e6173c31a522df76a2cd1e77c6e48f",
+          "bytes": 23325,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/bootdata/normal-readiness-scripts.json",
+          "sha256": "da3454f8845f7041de460bca63356e8fafa366adfae483dcbce9b002089ec414",
+          "bytes": 956,
+          "mode": "0o644"
+        },
+        {
+          "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/normal-assets/bootdata/selected-original-entry.json",
+          "sha256": "32c143a9479d832fdf6af45d61523a01d62e4508e5eae6a8abb0c8e728e20ebb",
+          "bytes": 2078,
+          "mode": "0o644"
+        }
+      ]
+    },
+    "freshDomainAndBooks": {
+      "status": "ACTUAL_EOF0_INDEPENDENT_STRUCTURAL_PASS",
+      "receipt": {
+        "evidenceRelativePath": "fresh-domain-books-FIRST-B/handoff.ACTUAL-fresh-ALL-Button-books-FIRST-independent-PASS.json",
+        "sha256": "1ee185997c8d50ef416bb5fb4a8815852db9f7423fd12fc8b3530e90ab2a9a2c",
+        "bytes": 20932
+      },
+      "officialElapsedSeconds": 51.389274458,
+      "counts": {
+        "wholeALL": 20370,
+        "wholeButton": 280,
+        "uniqueComponentsInALL": 164,
+        "ButtonSceneVariants": 28,
+        "allRequestedFieldsPerProbe": 17,
+        "ButtonRootProbes": 280,
+        "all17Requests": 280,
+        "allFrameCases": 280,
+        "propsFrameDeclarations": 10,
+        "unsupportedDeclarations": 270,
+        "styles": [
+          "claymorphism",
+          "defaultStyle",
+          "liquidGlass",
+          "neoBrutalism",
+          "neumorphism"
+        ],
+        "themes": [
+          "dark",
+          "light"
+        ],
+        "ButtonByStyle": {
+          "defaultStyle": 56,
+          "liquidGlass": 56,
+          "neoBrutalism": 56,
+          "claymorphism": 56,
+          "neumorphism": 56
+        },
+        "ButtonByTheme": {
+          "light": 140,
+          "dark": 140
+        }
+      },
+      "manifestRef": {
+        "evidenceRelativePath": "fresh-domain-books-FIRST-B/outputs/manifest-button-all-styles.current.json",
+        "sha256": "e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+        "bytes": 620938,
+        "mode": "0o644"
+      },
+      "requestBookRef": {
+        "evidenceRelativePath": "fresh-domain-books-FIRST-B/outputs/request-book-button.current.json",
+        "sha256": "641ef763e18d6dd8b1c5524a5102c1127a2c9bf5143a8b8b38c2f4585cf7f8e1",
+        "bytes": 1101613,
+        "mode": "0o644"
+      },
+      "frameBookRef": {
+        "evidenceRelativePath": "fresh-domain-books-FIRST-B/outputs/frame-book-button.current.json",
+        "sha256": "0b322bdc1f1f8fecefc08eaf88ef8f098fa961d2929a574d3cfe7743059398aa",
+        "bytes": 2276291,
+        "mode": "0o644"
+      },
+      "ALLManifestRef": {
+        "evidenceRelativePath": "fresh-domain-books-FIRST-B/outputs/manifest-ALL.current.json",
+        "sha256": "9e4b6cc467d65b17dbff373269d9a324d0ad22fbae410d099ae9d9225f1e0d7c",
+        "bytes": 45644300,
+        "mode": "0o644"
+      },
+      "fiveStagesPassed": true,
+      "sourceAndFixedSTARTEqualsEOF": true,
+      "freshOriginalALLAndOrderedButtonDerivation": true,
+      "historicalALLAndButtonBytesEqualDoesNotMeanFileReuse": true,
+      "currentRequestAndFrameBooksNew": true,
+      "all17FullDescriptorsAndOrderPreserved": true,
+      "classificationOnlyNotCapturedFrames": true,
+      "sourceAuthenticated": false,
+      "pairEligible": false
+    },
+    "EgoControls": {
+      "status": "ACTUAL_HELPER_FIXTURE_PASS",
+      "plannedCatalog": 24,
+      "actualPassed": 24,
+      "actualFailed": 0,
+      "actualUnattempted": 0,
+      "receipt": {
+        "evidenceRelativePath": "Root-Ego-helper24-FIRST/handoff.ACTUAL-Ego-helper24-PASS-and-owned-cleanup.json",
+        "sha256": "3fa8f004fe6181d6c6a3e307604776c71cb1d34d39cb56b63e37ea155e0df865",
+        "bytes": 3638
+      },
+      "independentFileReadbackReceipt": {
+        "evidenceRelativePath": "Root-Ego-helper24-FIRST/independent-readback-C/handoff.ACTUAL-helper24-file-readback-PASS-C.json",
+        "sha256": "6bb4e05a61d28a02ac14cb81658c7b7862afe0b7d30be73f2458bbcab77c5ded",
+        "bytes": 1036
+      },
+      "catalog": {
+        "newBootdata": 9,
+        "existingFrame": 15,
+        "positiveControls": 4,
+        "bootdataPreRuntimeNegatives": 7,
+        "cachedAndFreshFrameNegatives": 11,
+        "runtimeMetadataOrEnvironmentNegatives": 2
+      },
+      "orderedControlIds": [
+        "bootdata-positive",
+        "bootdata-missing",
+        "bootdata-duplicate",
+        "bootdata-body",
+        "bootdata-attributes",
+        "bootdata-type",
+        "bootdata-dual",
+        "bootdata-unknown",
+        "bootdata-no-ref-inline-positive",
+        "frame-normal-button",
+        "frame-tall-text-area",
+        "frame-width",
+        "frame-minimum-height",
+        "frame-alignment",
+        "frame-padding",
+        "frame-border",
+        "frame-overflow-clip",
+        "frame-same-valued-return",
+        "frame-same-valued-frame",
+        "frame-cloned-frame",
+        "frame-reparent-seat",
+        "frame-duplicate-mount",
+        "frame-root-theme",
+        "frame-foreign-runtime-row"
+      ],
+      "actualFreshDocuments": 24,
+      "viewportEach": {
+        "width": 800,
+        "height": 1200,
+        "dpr": 1
+      },
+      "normalSelectionFactoryCallsEach": 1,
+      "officialElapsedSeconds": 12.590542042,
+      "recordedRequiredPins": 6248,
+      "recordedSTARTAndEOFEntriesIncludingApprovedConfig": 6249,
+      "recordedBookendsEqual": true,
+      "all17ComponentFieldsUnproved": true,
+      "packageBrowserSuiteExecuted": false,
+      "actualNormalMainExecutedByControls": false,
+      "actualFullProductionBookUsed": false,
+      "framePNGsWritten": false,
+      "scope": "Actual compiled helper fixtures and runtimeCaptureApp function with synthetic book metadata; not normal O1 main/full real-book producer or worker/PNG/canonical evidence.",
+      "ownedCleanup": {
+        "helperAndServerOfficialExitCode": 0,
+        "helperAndServerOfficialPIDPGGone": true,
+        "jobDirectoriesEmpty": true,
+        "helperAndServerReclaimLiteral": "reclaimed=12KB procs_stopped=0 verify=ok",
+        "officialTERMRequested": false,
+        "forcedKill": false,
+        "automaticRetry": false,
+        "ownedServerExactChildSIGTERMRequestedAfterPass": true,
+        "otherProcessSignaled": false,
+        "observableViewportRestored": {
+          "width": 960,
+          "height": 891,
+          "dpr": 2
+        },
+        "hiddenOverrideIdentityProved": false,
+        "protectedUserSpaceTouched": false
+      },
+      "operatorPreflightFailure": {
+        "status": "REJECTED_BEFORE_GO_CONFIG_START_AND_EGO",
+        "cause": "Incorrect assumption that the setsid server child shares the official parent process group.",
+        "correctedEvidence": "Actual child PPID, own SID/PGID, exact program and listen port verified before activation.",
+        "sourceOrTestCriteriaChanged": false
+      }
+    },
+    "production": {
+      "status": "ACTUAL_CLI0_AND_INDEPENDENT_LEDGER_ARTIFACT_PASS",
+      "receipt": {
+        "evidenceRelativePath": "Web-frame-independent-FIRST-B/handoff.ACTUAL-independent-Web-frame-FIRST-PASS.json",
+        "sha256": "3ffc9edb5f2f2a7207b73692b7bce2977927014f493b65e29387c3ba3ff3477e",
+        "bytes": 25299
+      },
+      "independentSummary": {
+        "evidenceRelativePath": "Web-frame-independent-FIRST-B/summary.json",
+        "sha256": "e1fe8015eca5fc67d75c70c981e1c9964cc8221b24297a10ae35c7671d827e43",
+        "bytes": 128602
+      },
+      "independentArtifactIndex": {
+        "evidenceRelativePath": "Web-frame-independent-FIRST-B/artifact-index.json",
+        "sha256": "3818d95b317a5d7213daa605aab6c93374537138c3b652507ac0621841b54617",
+        "bytes": 64534
+      },
+      "sourceHead": "4441f16786de4074b4334ee47b33db62656b39c8",
+      "sourceTree": "e924dfed9f166b9d9cd136c74ac9892b593dd20d",
+      "originalCLIExit": 0,
+      "officialExit": 0,
+      "officialElapsedSeconds": 71.6629305,
+      "independentReaderExit": 0,
+      "independentReaderElapsedSeconds": 3.1225245420000003,
+      "actualRows": 280,
+      "originalFieldsPerRow": 17,
+      "componentFieldStatuses": {
+        "unproved": 4760
+      },
+      "frameReads": 10,
+      "writtenPNGs": 10,
+      "unsupportedRows": 270,
+      "PNGNotAttempted": 270,
+      "notCompletedRows": 0,
+      "unattemptedRows": 0,
+      "PNGFailed": 0,
+      "styles": [
+        "claymorphism",
+        "defaultStyle",
+        "liquidGlass",
+        "neoBrutalism",
+        "neumorphism"
+      ],
+      "themes": [
+        "dark",
+        "light"
+      ],
+      "normalSelectionFactoryCallsEach": 1,
+      "actualFramePNGDimensions": {
+        "width": 800,
+        "height": 200
+      },
+      "actualRuntimeTargetExecutionRecorded": true,
+      "wholeRealBookInHEADVerified": true,
+      "wholeFrameBookByteLength": 2276291,
+      "sourceInputCounts": {
+        "typedProducerInputs": 6922,
+        "producerSymlinks": 3,
+        "producerRuntimeInventories": 5
+      },
+      "pristineProducerFilesSTARTEqualsEOF": true,
+      "pristineProducerFileCount": 159,
+      "checks": {
+        "fullOrderAndDescriptorsAndAll17Preserved": true,
+        "actualReadDurableBeforePNGAndRetainedRawPacketLinks": true,
+        "currentnessChecksAroundScreenshot": true,
+        "PNGByteSHAIHDRAllChunkCRCZlibAndScanlineLength": true,
+        "wholeRawHEADBookAndLiteralFragment": true,
+        "actualInlinePayloadsEqualAcross10": true,
+        "sourceTypedSymlinksDirectoryAndCommandBookends": true,
+        "allTenWorkersAndProducerAndReaderCleanup": true
+      },
+      "actualConsumedInlinePayloads": [
+        {
+          "sha256": "3b93ccff20e140a37288ed2d88f3efcfc3885022f86e35c7ec7552a545ae0b54",
+          "bytes": 13237362
+        }
+      ],
+      "standaloneM4Substituted": false,
+      "compilerOutputOrMapRelationRetained": false,
+      "mapSemanticAuthentication": "unproved",
+      "selectedComponentFieldValuesObserved": 0,
+      "numericParityCompared": false,
+      "operatorVisualScope": "Root reports viewing only the light/defaultStyle PNG; no whole-corpus visual parity claim.",
+      "sourceAuthenticated": false,
+      "pairEligible": false,
+      "sharedFrameProved": false,
+      "wholePaintExtentProved": false,
+      "cropCorrespondenceProved": false,
+      "frameId": null,
+      "sourceProofId": null
+    }
+  },
+  "gates": {
+    "all17ComponentChannelsUnproved": true,
+    "sourceAuthenticated": false,
+    "sharedFrameProved": false,
+    "pairEligible": false,
+    "numericParityProved": false,
+    "wholePaintExtentProved": false,
+    "cropCorrespondenceProved": false,
+    "legacyV1OrCanonicalCriteriaRelaxed": false,
+    "productAPITokensOrRuntimeDependenciesChanged": false
+  },
+  "executionConditions": {
+    "admissionBytes": 8589934592,
+    "runtimeFloorBytes": 4294967296,
+    "jobSeconds": 300,
+    "waitSeconds": 360,
+    "cleanupSeconds": 60,
+    "maximumHeavyJobs": 2,
+    "officialAndNewWorkerTERMOnly": true,
+    "universalZeroSIGKILLClaim": false,
+    "legacyRegressionException": "Explicitly authorized unchanged legacy tests exercise a deliberately created synthetic child and existing escalation/SIGKILL; not a real browser frame worker.",
+    "exactStartFreeBytesClaim": null,
+    "perJobOverrides": {
+      "helper24": {
+        "jobSeconds": 360,
+        "waitSeconds": 420,
+        "cleanupSeconds": 60
+      },
+      "ownedFixtureServer": {
+        "jobSeconds": 600,
+        "waitSeconds": 660,
+        "cleanupSeconds": 60
+      },
+      "actualWebProducer": {
+        "jobSeconds": 300,
+        "waitSeconds": 360,
+        "cleanupSeconds": 60,
+        "admissionBytes": 8589934592,
+        "runtimeFloorBytes": 4294967296
+      },
+      "actualWebIndependentReader": {
+        "jobSeconds": 180,
+        "waitSeconds": 240,
+        "cleanupSeconds": 60,
+        "admissionBytes": 8589934592,
+        "runtimeFloorBytes": 4294967296
+      },
+      "existingOutputRejection": {
+        "jobSeconds": 180,
+        "waitSeconds": 240,
+        "cleanupSeconds": 60,
+        "admissionBytes": 8589934592,
+        "runtimeFloorBytes": 4294967296
+      },
+      "normalFixtureAssets": {
+        "jobSeconds": 180,
+        "waitSeconds": 240,
+        "cleanupSeconds": 60,
+        "admissionBytes": 8589934592,
+        "runtimeFloorBytes": 4294967296
+      },
+      "freshDomainAndBooks": {
+        "jobSeconds": 300,
+        "waitSeconds": 360,
+        "cleanupSeconds": 60,
+        "admissionBytes": 8589934592,
+        "runtimeFloorBytes": 4294967296
+      }
+    },
+    "defaultBoundsMeaning": "Quality job defaults; perJobOverrides record the distinct actual assets/domain/helper/server/producer/reader/rejection bounds."
+  },
+  "evidenceReferences": {
+    "firstStatic9": {
+      "evidenceRelativePath": "Bootdata-quality-FIRST-C/handoff.ACTUAL-FIRST-static9-FAILED.json",
+      "sha256": "17e151253a5426f9a76fc9a4631d8c53bf07f7e89ed8517d0b4a9ff7aa02bb51",
+      "bytes": 2765
+    },
+    "manual2Static19": {
+      "evidenceRelativePath": "Composed-Web-quality-MANUAL2-C/handoff.ACTUAL-MANUAL2-static19infos-FAILED.json",
+      "sha256": "a3c4de1d44a64d8f4edde4c0c43858f916e4ae96b0582b717a94d48487082c4d",
+      "bytes": 2834
+    },
+    "manual3VM105NodeAndInteropFailure": {
+      "evidenceRelativePath": "Composed-Web-quality-MANUAL3-C/handoff.ACTUAL-MANUAL3-VM105-NodePASS-interopCompileFAILED.json",
+      "sha256": "885c3fc0ffd8e60361776bb5f02c7f9fa24a64f01222935b6de2c035a0155acf",
+      "bytes": 3266
+    },
+    "proper19Corrections": {
+      "evidenceRelativePath": "source-fix-MANUAL2-19-Root/handoff.SOURCEONLY-proper-19-corrections.json",
+      "sha256": "1a2d2b8f4d3aaa1d855d0f7914386c9636ff5c872b560aab0bdcb21a35e0c729",
+      "bytes": 1179
+    },
+    "oneInteropCorrection": {
+      "evidenceRelativePath": "source-fix-MANUAL3-interop-Root/handoff.SOURCEONLY-one-interop-correction.json",
+      "sha256": "3414b4304d0d5ff064e4b62e462ec29c9b885646e6e06b0ba070e4050e6fc490",
+      "bytes": 792
+    },
+    "manual4OneStaticThreeCompiles": {
+      "evidenceRelativePath": "Composed-Web-compile-MANUAL4-C/handoff.ACTUAL-MANUAL4-one-static-3JS-PASS.json",
+      "sha256": "a37a60fae2d84e0755cbcf34006b008341f79d948ae8c0258cf14bcf13b55758",
+      "bytes": 5298
+    },
+    "manual4OfficialEOF": {
+      "evidenceRelativePath": "Composed-Web-compile-MANUAL4-C/EOF.official.json",
+      "sha256": "96a6d670cf55cabc6e22b805bfb02d8027965805fb26c04f4ce3bebfc8ddede7",
+      "bytes": 312
+    },
+    "manual4RunnerEOF": {
+      "evidenceRelativePath": "Composed-Web-compile-MANUAL4-C/EOF.runner.json",
+      "sha256": "970c39c6ef51627cca3999b111d379e41682b51e5d106fb3eed7625016a3bcaf",
+      "bytes": 1659297
+    },
+    "manual4Postformat": {
+      "evidenceRelativePath": "Composed-Web-compile-MANUAL4-C/source.POST-FORMAT.json",
+      "sha256": "fa332ccb4e00884ad0a2b4d1e03dcb5095e49879ccf6fcdfb0ee8808291222ee",
+      "bytes": 296
+    },
+    "normalFixtureAssets": {
+      "evidenceRelativePath": "normal-fixture-assets-FIRST-Root/handoff.ACTUAL-normal-two-fixture-assets-PASS.json",
+      "sha256": "57576be67786d9b4d8226e78343e471b3de5bc456ce2a63411ec6bb8e598793d",
+      "bytes": 6625
+    },
+    "freshDomainBooksIndependent": {
+      "evidenceRelativePath": "fresh-domain-books-FIRST-B/handoff.ACTUAL-fresh-ALL-Button-books-FIRST-independent-PASS.json",
+      "sha256": "1ee185997c8d50ef416bb5fb4a8815852db9f7423fd12fc8b3530e90ab2a9a2c",
+      "bytes": 20932
+    },
+    "helper24ExecutionAndCleanup": {
+      "evidenceRelativePath": "Root-Ego-helper24-FIRST/handoff.ACTUAL-Ego-helper24-PASS-and-owned-cleanup.json",
+      "sha256": "3fa8f004fe6181d6c6a3e307604776c71cb1d34d39cb56b63e37ea155e0df865",
+      "bytes": 3638
+    },
+    "helper24IndependentFileReadback": {
+      "evidenceRelativePath": "Root-Ego-helper24-FIRST/independent-readback-C/handoff.ACTUAL-helper24-file-readback-PASS-C.json",
+      "sha256": "6bb4e05a61d28a02ac14cb81658c7b7862afe0b7d30be73f2458bbcab77c5ded",
+      "bytes": 1036
+    },
+    "helper24RawProgress": {
+      "evidenceRelativePath": "Root-Ego-helper24-FIRST/results/progress.ACTUAL.json",
+      "sha256": "d8d052962be2815ecea726436f38d780869f5d4acec4676c3d26aad739125c69",
+      "bytes": 280626
+    },
+    "helper24OfficialEOF": {
+      "evidenceRelativePath": "Root-Ego-helper24-FIRST/EOF.official.json",
+      "sha256": "c1c6d5bcf65b813d29f55373de4f90faaa872f14025bdc76686aa27b1c61eefe",
+      "bytes": 312
+    },
+    "helper24OperatorPreflightFailure": {
+      "evidenceRelativePath": "Root-Ego-helper24-FIRST/operator-preflight-FIRST-process-group-assumption-FAILED.json",
+      "sha256": "103bb062d19365ef53daa547f36f554349e50e7da0772ed1fcd9f653c7e35217",
+      "bytes": 658
+    },
+    "helper24OwnedServerStop": {
+      "evidenceRelativePath": "Root-Ego-fixture24-server-FIRST/server-stop-request.ACTUAL.json",
+      "sha256": "65fd39dd6e7cdeca61b9ce707febe33b74324d1033dcd491802ccdb65ff0ddbf",
+      "bytes": 620
+    },
+    "actualWebFrameProductionIndependent": {
+      "evidenceRelativePath": "Web-frame-independent-FIRST-B/handoff.ACTUAL-independent-Web-frame-FIRST-PASS.json",
+      "sha256": "3ffc9edb5f2f2a7207b73692b7bce2977927014f493b65e29387c3ba3ff3477e",
+      "bytes": 25299
+    },
+    "actualWebFrameProductionIndependentSummary": {
+      "evidenceRelativePath": "Web-frame-independent-FIRST-B/summary.json",
+      "sha256": "e1fe8015eca5fc67d75c70c981e1c9964cc8221b24297a10ae35c7671d827e43",
+      "bytes": 128602
+    },
+    "actualWebFrameProductionOutputIndex": {
+      "evidenceRelativePath": "Web-frame-independent-FIRST-B/artifact-index.json",
+      "sha256": "3818d95b317a5d7213daa605aab6c93374537138c3b652507ac0621841b54617",
+      "bytes": 64534
+    },
+    "actualWebFrameProductionOfficialEOF": {
+      "evidenceRelativePath": "Web-frame-capture-FIRST/EOF.official.json",
+      "sha256": "cf4ee546e6b72e288528198b5e32899e8af191fcfec297b6847d31d9187a801f",
+      "bytes": 310
+    },
+    "actualWebFrameReaderOfficialEOF": {
+      "evidenceRelativePath": "Web-frame-independent-FIRST-B/EOF.official.json",
+      "sha256": "9500b59bbbaa272ca86e8f4f78d273c19c6126b86fd07729329a7a520cf71400",
+      "bytes": 318
+    },
+    "existingOutputRejectionAndPreservation": {
+      "evidenceRelativePath": "Web-existing-output-control-FIRST/handoff.ACTUAL-existing-output-REJECTED-prior21files-UNCHANGED.json",
+      "sha256": "96312cdadf58a19b1b28d18cec2f663a52f773cd6976179a7d771de6c69872b2",
+      "bytes": 2783
+    },
+    "browserFinishKeepNone": {
+      "evidenceRelativePath": "browser29-finished.ACTUAL.json",
+      "sha256": "db64cfb74a65373fde7c60d9b4c69c5b278aeab37a86e999b0b9b664d961413f",
+      "bytes": 477
+    },
+    "existingOutputOfficialEOF": {
+      "evidenceRelativePath": "Web-existing-output-control-FIRST/EOF.official.json",
+      "sha256": "ea3be1493f2484640a0a76ed6d6abcb456056d87102fa7c7b8a6229a3cb69d6e",
+      "bytes": 311
+    },
+    "existingOutputFramesSTART": {
+      "evidenceRelativePath": "Web-existing-output-control-FIRST/protected-frames.START.json",
+      "sha256": "79686a3f6a798bb225b3985f190df7a3bc9388c6b07a924b064c6392e2f4124b",
+      "bytes": 6915
+    },
+    "existingOutputFramesEOF": {
+      "evidenceRelativePath": "Web-existing-output-control-FIRST/protected-frames.EOF.json",
+      "sha256": "79686a3f6a798bb225b3985f190df7a3bc9388c6b07a924b064c6392e2f4124b",
+      "bytes": 6915
+    }
+  },
+  "portableEvidenceConvention": "Evidence paths are relative to the retained E7 evidence directory. Full hashes identify local sealed receipts; these references are not source authentication or public artifact hosting.",
+  "documentationOnlyByC": true,
+  "updatedByArtifactReadbackUTC": "2026-12-04T18:51:36.206368+00:00",
+  "pendingFinalization": {},
+  "actualWebProductionCommand": {
+    "workingDirectory": "repository root",
+    "argv": [
+      "$DART",
+      "--packages=$SOURCE_ROOT/.dart_tool/package_config.json",
+      "tool/parity/capture_docs_measurement_frame.dart",
+      "--manifest=$EVIDENCE/fresh-domain-books-FIRST-B/outputs/manifest-button-all-styles.current.json",
+      "--manifest-sha256=e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+      "--frame-book=$EVIDENCE/fresh-domain-books-FIRST-B/outputs/frame-book-button.current.json",
+      "--frame-book-sha256=0b322bdc1f1f8fecefc08eaf88ef8f098fa961d2929a574d3cfe7743059398aa",
+      "--source-head=4441f16786de4074b4334ee47b33db62656b39c8",
+      "--source-tree=e924dfed9f166b9d9cd136c74ac9892b593dd20d",
+      "--out=$EVIDENCE/Web-frame-capture-FIRST/frames",
+      "--work=$EVIDENCE/Web-frame-capture-FIRST/work",
+      "--space=29",
+      "--page=p1"
+    ],
+    "runner": "Dart CLI, not Flutter test",
+    "capturedSourceEpoch": "4441f16786de4074b4334ee47b33db62656b39c8",
+    "requiresFreshOwnedOutputsAndExplicitRootGO": true,
+    "browserSpaceAndPageAreRecordedOwnedExecutionInputs": true
+  },
+  "intendedProgressRepositoryPath": "docs/verification/docs-paired-surface-128/web-measurement-frame-capture-progress.md",
+  "finalControls": {
+    "existingOutputRejectionControl": {
+      "status": "ACTUAL_EXPECTED_REJECTION_AND_PRIOR_OUTPUT_PRESERVATION_PASS",
+      "receipt": {
+        "evidenceRelativePath": "Web-existing-output-control-FIRST/handoff.ACTUAL-existing-output-REJECTED-prior21files-UNCHANGED.json",
+        "sha256": "96312cdadf58a19b1b28d18cec2f663a52f773cd6976179a7d771de6c69872b2",
+        "bytes": 2783
+      },
+      "sourceHead": "4441f16786de4074b4334ee47b33db62656b39c8",
+      "sourceTree": "e924dfed9f166b9d9cd136c74ac9892b593dd20d",
+      "rawCLIExit": 2,
+      "officialExit": 2,
+      "officialElapsedSeconds": 9.330394042,
+      "exactError": "Docs surface output must be a new path.",
+      "stdoutBytes": 0,
+      "protectedFiles": 21,
+      "priorFilesPathsBytesModesMtimesAndRootMtimeUnchanged": true,
+      "newWorkRemainedAbsent": true,
+      "typedInputs": 6951,
+      "symlinks": 3,
+      "runtimeInventories": 5,
+      "sourceAndInputSTARTEqualsEOF": true,
+      "ownedPIDPGGoneAndJobsEmpty": true,
+      "cleanupLiteral": "reclaimed=12KB procs_stopped=0 verify=ok",
+      "TERMRequested": false,
+      "forcedKill": false,
+      "automaticRetry": false,
+      "positiveCaptureRetry": false,
+      "scope": "Expected rejection in Plan.open before new work/backend/runtime compilation/browser by source order; no independent OS call trace."
+    },
+    "RootOwnedBrowserFinalCleanup": {
+      "status": "ACTUAL_FINISH_AWAITED_KEEP_NONE_RECORDED",
+      "receipt": {
+        "evidenceRelativePath": "browser29-finished.ACTUAL.json",
+        "sha256": "db64cfb74a65373fde7c60d9b4c69c5b278aeab37a86e999b0b9b664d961413f",
+        "bytes": 477
+      },
+      "receiptUTC": "2026-12-04T18:47:47.422Z",
+      "onlyOwnedTabBeforeFinish": true,
+      "finishAwaited": true,
+      "keptPages": [],
+      "observableMetricsBeforeFinish": {
+        "width": 960,
+        "height": 891,
+        "dpr": 2
+      },
+      "hiddenOverrideIdentityProved": false,
+      "protectedUserSpaceTouched": false,
+      "allTenWorkerCleanupAlreadyVerified": true,
+      "finalSpaceRosterRequeried": false,
+      "scope": "Root retained the completed finish call with keep []; this receipt does not independently re-query final space existence or hidden override identity."
+    }
+  },
+  "publicationStatus": {
+    "actualNewPR": null,
+    "actualNewPRHead": null,
+    "actualNewCIOutcome": null,
+    "RootReviewCopyCommitAndNormalPRStillSeparate": true,
+    "parentIssue128": "OPEN",
+    "parentIssue8": "OPEN",
+    "fullParityComplete": false
+  },
+  "verificationLimits": [
+    "All 4760 selected-component fields remain unproved; 270 unsupported original rows were not made supported.",
+    "Actual frame collection and artifact integrity do not establish source authentication, shared-frame, pair eligibility, crop correspondence, whole exterior paint, or numerical/whole-corpus visual parity.",
+    "Actual inline executable bytes are retained; original temporary compiler JS/maps were not retained, and no M4 standalone substitution or compiler/source semantic authentication is claimed.",
+    "Root browser finish with keep [] is recorded; hidden override identity and a separately re-queried final space roster are not proved."
+  ]
+}
