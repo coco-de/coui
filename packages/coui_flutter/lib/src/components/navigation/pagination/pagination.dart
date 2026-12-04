@@ -369,8 +369,6 @@ class _PaginationState extends State<Pagination> {
 
     if (widget.windowed && widget.totalPages > 0) {
       final page = widget.page.clamp(1, widget.totalPages);
-      final count = widget.maxPages.clamp(1, widget.totalPages);
-      final start = (page - count ~/ 2).clamp(1, widget.totalPages - count + 1);
       final keys = widget.controlKeys;
       Widget control(
         int target,
@@ -415,7 +413,11 @@ class _PaginationState extends State<Pagination> {
                 localizations.buttonPrevious,
                 keys?.previous,
               ),
-              for (var n = start; n < start + count; n++)
+              for (final n in CorePaginationLayout.windowedPages(
+                page: page,
+                totalPages: widget.totalPages,
+                maxPages: widget.maxPages,
+              ))
                 KeyedSubtree(
                   key: n == page ? keys?.current : null,
                   child: _buildEntry(

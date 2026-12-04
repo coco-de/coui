@@ -15,6 +15,15 @@ import 'package:coui_web/src/util/element_scope.dart';
 import 'package:jaspr/dom.dart' hide Gap, Position, css, events;
 import 'package:jaspr/jaspr.dart' hide Text;
 
+/// Optional keys for navigation and the currently selected page.
+typedef PaginationControlKeys = ({
+  Key first,
+  Key previous,
+  Key current,
+  Key next,
+  Key last,
+});
+
 /// A unified cross-platform pagination control for CoUI Web.
 ///
 /// `Pagination` renders a row of square page-number buttons flanked
@@ -62,6 +71,8 @@ class Pagination extends UiComponent implements CorePaginationContract {
     this.hidePreviousOnFirstPage = false,
     this.hideNextOnLastPage = false,
     this.showLabel = false,
+    this.windowed = false,
+    this.controlKeys,
     this.variant = CorePaginationVariant.defaultVariant,
     this.role = .defaultRole,
     this.paginationStyle,
@@ -104,6 +115,12 @@ class Pagination extends UiComponent implements CorePaginationContract {
   /// Whether the previous / next buttons show a text label next to the
   /// chevron.
   final bool showLabel;
+
+  /// Use a consecutive window with persistent first and last buttons.
+  final bool windowed;
+
+  /// Keys on the navigation targets and selected page in windowed mode.
+  final PaginationControlKeys? controlKeys;
 
   /// The visual variant of the pagination control.
   final CorePaginationVariant variant;
@@ -169,29 +186,86 @@ class Pagination extends UiComponent implements CorePaginationContract {
         _buildEntry(context, resolved, handler, entry, effectiveEnabled),
     ];
 
-    final ladder = CorePaginationLayout.ladder(
-      page: page,
-      totalPages: totalPages,
-      maxPages: maxPages,
-      showSkipToFirstPage: showSkipToFirstPage,
-      showSkipToLastPage: showSkipToLastPage,
-      hidePreviousOnFirstPage: hidePreviousOnFirstPage,
-      hideNextOnLastPage: hideNextOnLastPage,
-      showLabel: showLabel,
-    );
-
-    if (ladder.length == 1) {
-      children.addAll(rowAt(ladder.single));
-    } else {
-      // Mirrors the Flutter row: every step of the ladder is built, and
-      // the first one as narrow as the width the row is given is shown.
-      children.add(
-        _PaginationFit(
-          steps: [for (final step in ladder) rowAt(step)],
-          probes: [for (final step in ladder) rowAt(step)],
-          resolved: resolved,
+    if (windowed && totalPages > 0) {
+      final current = page.clamp(1, totalPages);
+      final labels = CouiLocalizations.of(context);
+      Component control(int target, IconName icon, String label, Key? key) =>
+          _buildButton(
+            key: key,
+            resolved: resolved,
+            active: false,
+            enabled: target != current,
+            paginationEnabled: effectiveEnabled,
+            handler: handler,
+            targetPage: target,
+            ariaLabel: label,
+            children: [Icon(icon, iconStyle: resolved.iconStyle)],
+          );
+      children.addAll([
+        control(
+          1,
+          LucideIcons.chevronsLeft,
+          labels.paginationJumpToPage(1),
+          controlKeys?.first,
         ),
+        control(
+          (current - 1).clamp(1, totalPages),
+          LucideIcons.chevronLeft,
+          labels.buttonPrevious,
+          controlKeys?.previous,
+        ),
+        for (final number in CorePaginationLayout.windowedPages(
+          page: current,
+          totalPages: totalPages,
+          maxPages: maxPages,
+        ))
+          _buildPageButton(
+            key: number == current ? controlKeys?.current : null,
+            resolved: resolved,
+            label: number.toString(),
+            pageNumber: number,
+            handler: handler,
+            paginationEnabled: effectiveEnabled,
+            active: number == current,
+          ),
+        control(
+          (current + 1).clamp(1, totalPages),
+          LucideIcons.chevronRight,
+          labels.buttonNext,
+          controlKeys?.next,
+        ),
+        control(
+          totalPages,
+          LucideIcons.chevronsRight,
+          labels.paginationJumpToPage(totalPages),
+          controlKeys?.last,
+        ),
+      ]);
+    } else {
+      final ladder = CorePaginationLayout.ladder(
+        page: page,
+        totalPages: totalPages,
+        maxPages: maxPages,
+        showSkipToFirstPage: showSkipToFirstPage,
+        showSkipToLastPage: showSkipToLastPage,
+        hidePreviousOnFirstPage: hidePreviousOnFirstPage,
+        hideNextOnLastPage: hideNextOnLastPage,
+        showLabel: showLabel,
       );
+
+      if (ladder.length == 1) {
+        children.addAll(rowAt(ladder.single));
+      } else {
+        // Mirrors the Flutter row: every step of the ladder is built, and
+        // the first one as narrow as the width the row is given is shown.
+        children.add(
+          _PaginationFit(
+            steps: [for (final step in ladder) rowAt(step)],
+            probes: [for (final step in ladder) rowAt(step)],
+            resolved: resolved,
+          ),
+        );
+      }
     }
 
     return Component.element(
@@ -199,6 +273,7 @@ class Pagination extends UiComponent implements CorePaginationContract {
       id: id,
       classes: [
         resolved.root.className,
+        if (windowed && totalPages > 0) 'overflow-x-auto',
         ?classes,
       ].join(' ').trim(),
       styles: Styles.combine([
@@ -229,6 +304,8 @@ class Pagination extends UiComponent implements CorePaginationContract {
     bool? hidePreviousOnFirstPage,
     bool? hideNextOnLastPage,
     bool? showLabel,
+    bool? windowed,
+    PaginationControlKeys? controlKeys,
     CorePaginationVariant? variant,
     CoreSurfaceRole? role,
     CorePaginationStyle? paginationStyle,
@@ -251,6 +328,8 @@ class Pagination extends UiComponent implements CorePaginationContract {
           hidePreviousOnFirstPage ?? this.hidePreviousOnFirstPage,
       hideNextOnLastPage: hideNextOnLastPage ?? this.hideNextOnLastPage,
       showLabel: showLabel ?? this.showLabel,
+      windowed: windowed ?? this.windowed,
+      controlKeys: controlKeys ?? this.controlKeys,
       variant: variant ?? this.variant,
       role: role ?? this.role,
       paginationStyle: paginationStyle ?? this.paginationStyle,
@@ -271,6 +350,7 @@ class Pagination extends UiComponent implements CorePaginationContract {
     required int targetPage,
     required String ariaLabel,
     required List<Component> children,
+    Key? key,
     bool labelled = false,
   }) {
     final isInteractive = paginationEnabled && enabled && handler != null;
@@ -287,6 +367,7 @@ class Pagination extends UiComponent implements CorePaginationContract {
           ? resolved.labelButtonDisabled
           : resolved.buttonDisabled;
       return Component.element(
+        key: key,
         tag: 'div',
         classes: disabledChrome.className,
         styles: disabledChrome.inlineStyles,
@@ -317,6 +398,7 @@ class Pagination extends UiComponent implements CorePaginationContract {
     // click / keydown handlers); the inner div carries only the square
     // box / colour chrome.
     return Clickable(
+      key: key,
       onPressed: isInteractive ? () => handler(targetPage) : null,
       attributes: {
         'aria-label': ariaLabel,
@@ -371,15 +453,17 @@ class Pagination extends UiComponent implements CorePaginationContract {
     required int pageNumber,
     required CoreValueChanged<int>? handler,
     required bool paginationEnabled,
+    Key? key,
+    bool? active,
   }) {
-    final active = pageNumber == page;
     // The active page stays interactive (mirrors Flutter — tapping the
     // current page re-fires the handler with the same index) so the
     // composed Clickable keeps it undimmed and focusable; `aria-current`
     // above marks it for assistive tech.
     return _buildButton(
       resolved: resolved,
-      active: active,
+      key: key,
+      active: active ?? (pageNumber == page),
       enabled: true,
       paginationEnabled: paginationEnabled,
       handler: handler,
