@@ -1,7 +1,7 @@
 {
   "issue": 128,
-  "recordedUTC": "2026-12-04T05:15:17.910859+00:00",
-  "checkpoint": "qualified local source and actual Ego controls; 280-row context producer pending",
+  "recordedUTC": "2026-12-04T05:36:10.877316+00:00",
+  "checkpoint": "qualified local source, actual Ego controls, Native280 complete and failed-Web280 ledger integrity; no full Web capture or parity pass",
   "scope": "Additive actual Button read/context diagnostics; full original requested roster/all17 retained; no authentication or numeric verdict.",
   "sourceBaseHead": "e3ea971158c3cbc748dce8fc2d9687a4bdc99061",
   "sourceBaseTree": "5b90e434c2c12d7e5ff44f729603953832a47a3f",
@@ -278,11 +278,119 @@
     "pairEligible": false
   },
   "contextProducerCohort": {
-    "status": "pending",
-    "rows": null,
-    "actualReads": null,
-    "receipt": null,
-    "plannedRows": 280
+    "status": "Native-complete; Web-producer-failed; independent-reference-ledgers-validated",
+    "sourceHead": "499ab05980e94f6b195289a09a3ca7771a79f8c1",
+    "sourceTree": "e66529aaafb6e9b36445effb0264d985e082cd1a",
+    "sourceCleanAtProducerSTART": true,
+    "rows": 280,
+    "fieldsPerRow": 17,
+    "allOriginalDescriptorsAndOrderRetained": true,
+    "styles": 5,
+    "themes": 2,
+    "manifest": {
+      "artifactName": "Root-domain-FIRST/manifest-button-all-styles.json",
+      "byteSHA256": "e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+      "bytes": 620938
+    },
+    "newRequestBook": {
+      "artifactName": "Root-domain-FIRST/request-book-button-all-styles.json",
+      "byteSHA256": "c18fe8cea070179ca79e3fdcd204842e4447af7b205695dba2d852f9e3d25759",
+      "bytes": 1101332
+    },
+    "preexecutionInputBinding": {
+      "bothNewInputsInOriginalSTARTPinsAndActualCommands": true,
+      "NativePinCount": 110,
+      "WebPinCount": 112,
+      "guard": "SHA256; no retrospective mode-bookend claim",
+      "laterReadOnlyAudit": {
+        "artifactName": "B-producer-preexecution-record-audit-499ab/audit.LATER-READONLY-retained-preexecution-records.json",
+        "byteSHA256": "3cbb2cb7db95f399d7ba2a8eb46436d183328b6f9609f061e583eedad5b9df38",
+        "bytes": 4119
+      },
+      "laterAuditIsNewOrBackdatedPreflight": false
+    },
+    "Native": {
+      "producerExitCode": 0,
+      "independentExitCode": 0,
+      "canonicalJSON": 280,
+      "canonicalPNGWithCRCChecks": 280,
+      "actualReadEvents": 10,
+      "sourceReadStatusCounts": {
+        "sampled": 10,
+        "unsupported": 270
+      },
+      "contextAvailabilityCounts": {
+        "available": 10,
+        "unavailable": 270
+      },
+      "fieldStatusCounts": {
+        "observed": 128,
+        "unproved": 4632
+      },
+      "scalarReadReferences": 128,
+      "producerAndReaderInputBookendsStable": true,
+      "receipt": {
+        "artifactName": "Native-producer-FIRST-independent-C/handoff.ACTUAL-Native280-originalDTO-CRC-context-integrity.json",
+        "byteSHA256": "d736303a61de1a9d4f849cc00639c22a9c3a90cf07ca8874d12d125059ead736",
+        "bytes": 9148
+      }
+    },
+    "Web": {
+      "producerExitCode": 2,
+      "producerCapturePassed": false,
+      "failedLedgerReadbackExitCode": 0,
+      "readbackScope": "Full280/all17 typed request/v1/context reference ledger; not whole-canonical CRC or full capture success",
+      "canonicalProgress": {
+        "attempted": 2,
+        "succeeded": 1,
+        "failed": 1,
+        "unattempted": 278
+      },
+      "failureKey": "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-liquidGlass",
+      "failureCode": "DOCS_CAPTURE_SURFACE_DOM_DECLARATION_CHANGED",
+      "sourceReadStatusCounts": {
+        "sampled": 1,
+        "notCompleted": 1,
+        "unattempted": 278
+      },
+      "contextAvailabilityCounts": {
+        "available": 1,
+        "unavailable": 279
+      },
+      "fieldStatusCounts": {
+        "observed": 14,
+        "unproved": 4746
+      },
+      "scalarReadReferences": 14,
+      "contextArtifactFailures": {},
+      "failureAndArtifactOutcomeMapsRetainedInReceipt": true,
+      "producerAndReaderInputBookendsStable": true,
+      "receipt": {
+        "artifactName": "Web-FIRST-failed-progress-readback-C/handoff.FAILED-WebFIRST280-full-ledger-reference-readback.json",
+        "byteSHA256": "5a2cf4b6740958472f09bc599f6322849239f25507c5bb89f02941333206b020",
+        "bytes": 11529
+      }
+    },
+    "copiedMetadataForgeryControls": {
+      "rejectedPerReader": 7,
+      "coverage": [
+        "row-sourceAuthenticated-true",
+        "field-sourceAuthenticated-true",
+        "book-sourceAuthenticated-true",
+        "row-pairEligible-true",
+        "field-pairEligible-true",
+        "book-pairEligible-true",
+        "wrong-scalar-pointer"
+      ],
+      "actualAuthenticationCredit": false
+    },
+    "allOfficialProducerAndReaderCleanupVerified": true,
+    "TERMRequested": false,
+    "forcedKill": false,
+    "automaticRetry": false,
+    "sourceAuthenticated": false,
+    "pairEligible": false,
+    "numericOrCropPassClaim": false
   },
   "remainingProofs": {
     "sourceAuthenticated": false,
@@ -296,5 +404,66 @@
     "numericParity": false
   },
   "componentPublicAPITokensDependenciesOrProductRenderingChanged": false,
-  "previousFailureArtifactsPreserved": true
+  "previousFailureArtifactsPreserved": true,
+  "WebStrictOwnerLimitation": {
+    "actualSourceHead": "499ab05980e94f6b195289a09a3ca7771a79f8c1",
+    "failureKey": "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-liquidGlass",
+    "failureCode": "DOCS_CAPTURE_SURFACE_DOM_DECLARATION_CHANGED",
+    "DOMDelta": {
+      "initialInlineProperties": 10,
+      "currentInlineProperties": 12,
+      "allInitialInlinePropertiesUnchanged": true,
+      "addedInlineProperties": [
+        "--coui-surface-rim-sweep",
+        "backdrop-filter"
+      ],
+      "addedID": "coui-refracted-8",
+      "classAndTypeUnchanged": true,
+      "readback": {
+        "artifactName": "liquidGlass-failure-sourceonly-A/initial-versus-current-DOM.ACTUAL-readback.json",
+        "byteSHA256": "ef73b4393e33b2b4a12056fb5ea096480e24ad253eecd17978df0910919380e3",
+        "bytes": 8711
+      },
+      "DOMDiagnosticAuthenticatesImperativeWriter": false
+    },
+    "normalSourceSeam": [
+      "packages/coui_web/lib/src/base/surface_refraction_host_web.dart",
+      "packages/coui_web/lib/src/components/infra/outlined_container/refraction_map_web.dart"
+    ],
+    "publicImperativeAttachmentReceiptAvailable": false,
+    "ordinaryControl": {
+      "entrypoint": "tool/parity/capture_egolite.dart",
+      "contextRequested": false,
+      "v1SurfaceRequested": true,
+      "sameCleanSourceAndManifestAndNewBook": true,
+      "exitCode": 2,
+      "attempted": 2,
+      "succeeded": 1,
+      "failed": 1,
+      "unattempted": 278,
+      "sameFailureKeyAndCode": true,
+      "completedPNGByteIdentical": true,
+      "fullNonemptyByRoleEqual": true,
+      "guardSourceUnchangedFromParent": true,
+      "parentBuildExecuted": false,
+      "universalDefaultEquivalenceClaim": false,
+      "receipt": {
+        "artifactName": "Root-Web-ordinary-control-FIRST/handoff.ACTUAL-ordinary-vs-context-same-source-control.json",
+        "byteSHA256": "3de4cf6f33d19d963aed52eb8a3c3100e26f2925f2bde2be4b5b78f66a7ce37c",
+        "bytes": 3801
+      },
+      "nonemptyByRoleReceipt": {
+        "artifactName": "Root-Web-ordinary-control-FIRST/positive-nonempty-byRole-readback.ACTUAL.json",
+        "byteSHA256": "5e9271a932066bc3bacc15ccdc65aac8f21ff3ff0ee1aa9d17db5fa384fb91b7",
+        "bytes": 990
+      }
+    },
+    "completeAttributeGuardRetained": true,
+    "idOrStyleExemptionsAdded": false,
+    "postDecorationSnapshotAcceptedAsProof": false,
+    "materialEffectDisabled": false,
+    "recipeRelabelledUnsupported": false,
+    "productOrPublicAPIFixIncluded": false,
+    "fullWebCapturePass": false
+  }
 }

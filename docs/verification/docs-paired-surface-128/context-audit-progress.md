@@ -3,9 +3,9 @@
 This additive companion records actual context around the existing normal Button
 scalar sample. It does not replace canonical captures, the v1 observation or
 pair gate, or establish source authentication. This checkpoint records qualified
-local source, tests and actual Ego controls. **The planned 280-row context
-producer cohort is pending.** Earlier typed-role producers are not context-capture
-proof.
+local source, tests, actual Ego controls and a 280-row producer cohort. Native
+completed; Web stopped on a retained strict-owner guard failure. Independent
+ledger integrity is recorded separately from capture success and numeric parity.
 
 ## What is recorded
 
@@ -73,9 +73,10 @@ clean source tree.
   unchanged physical-view DPR; it is not isolated proof of a new context guard.
 
 Earlier failures remain preserved. Web FIRST stopped on 15 diagnostics (13 infos
-and two warnings); MANUAL2 stopped on three infos, before VM or compilation. Native FIRST had seven static infos and one
-fixture lifecycle error (23 tests passed); MANUAL2 passed its nine context tests
-while four static infos kept that invocation nonzero. The corrected fixture uses
+and two warnings); MANUAL2 stopped on three infos, before VM or compilation.
+Native FIRST had seven static infos and one fixture lifecycle error (23 tests
+passed); MANUAL2 passed its nine context tests while four static infos kept that
+invocation nonzero. The corrected fixture uses
 the normal public parent update path. Final analysis does not erase those exits.
 Portable receipt and source-epoch hashes are in
 [context-audit-verification.json](context-audit-verification.json).
@@ -105,6 +106,63 @@ observer generation and raster-frame relation were unavailable in this standalon
 fixture; no counter or clock was promoted to frame proof. These executions use
 base `e3ea971…` plus recorded MANUAL3 working-source hashes, not a relabelled clean
 committed build. They are browser controls, not a producer-cohort or parity result.
+
+## Actual 280-row producer cohort
+
+Both producers ran on clean commit `499ab05980e94f6b195289a09a3ca7771a79f8c1`,
+tree `e66529aaafb6e9b36445effb0264d985e082cd1a`. They consumed the newly exported
+280-row Button manifest (`e78d1711…`) and new request book (`c18fe8ce…`),
+covering the original ordered rows across five styles and both themes. Both new
+inputs were pinned in each original pre-execution source book and actual command.
+The later read-only audit checks those retained records; it is not a backdated
+preflight. Every row retains all 17 field references.
+
+| Result | Native | Web context-enabled |
+| --- | --- | --- |
+| Producer exit | 0 | 2 |
+| Canonical rows completed | 280 | 1 |
+| Failed / unattempted | 0 / 0 | 1 / 278 |
+| Source reads | 10 sampled, 270 unsupported | 1 sampled, 1 notCompleted, 278 unattempted |
+| Context | 10 available, 270 unavailable | 1 available, 279 unavailable |
+| Field observations / unproved | 128 / 4,632 | 14 / 4,746 |
+
+Native independent readback passed the original DTO validation, 280 PNG CRC
+checks and full context ledger references. Web independent readback passed only
+the failed producer's full 280-row/all-17 reference ledger; its producer remains
+failed, and no whole Web PNG/DTO capture pass is claimed. Each reader rejected
+seven copied forged metadata/pointer cases. Those controls test data integrity,
+not source authentication. Producer and reader bookends were stable and official
+cleanup completed without TERM, KILL or automatic retry.
+
+### Retained Web material limitation and ordinary control
+
+Web attempted two rows and stopped at
+`button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-liquidGlass` with
+`DOCS_CAPTURE_SURFACE_DOM_DECLARATION_CHANGED`. The supported recipe was not
+relabelled unsupported. The same clean-source ordinary `capture_egolite.dart`
+control, with context off and the same manifest/request book, exited 2 on the
+same second row and code. Both runs completed one row and left 278 unattempted.
+Their completed PNGs are byte-identical and their full, nonempty `byRole` objects
+are equal. The guard source is unchanged from parent `e3ea971…`; no parent build
+was executed. This control establishes the same failure with context off in this
+source epoch, not universal default-path equivalence.
+
+Retained initial HTML and a later read-only diagnostic of the same failed page
+show all ten authored inline properties unchanged, two added properties
+(`--coui-surface-rim-sweep` and `backdrop-filter`), and an added generated
+`coui-refracted-8` id. Class and type are unchanged; the style has twelve properties.
+The exact readback digest is `ef73b439…`. Normal production
+`SurfaceRefractionHost`/`SurfaceRefractionRuntime` source explains these late DOM
+operations outside Jaspr's declarative update. These DOM observations do not
+authenticate the imperative writer. The inspected public lifecycle APIs provide
+no attachment/mutation receipt that supplies that missing proof.
+
+The complete attribute guard remains intact: no id/style exemption, arbitrary
+post-decoration acceptance, material-effect disabling, product/API patch or
+failure suppression is included. The context companion reports actual reads and
+missing proof while this known strict-owner limitation remains explicit. There is
+no full all-style Web success, source-authentication, eligibility or numeric
+parity result.
 
 ## Remaining proof
 
