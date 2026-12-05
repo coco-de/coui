@@ -1,6 +1,6 @@
 import 'package:coui_web/coui_web.dart';
 
-/// The smallest complete drag interaction: one item, one zone.
+// The smallest complete drag interaction: one item, one zone.
 class DragDefaultExample extends StatefulComponent {
   const DragDefaultExample({super.key});
 

@@ -2,7 +2,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 
 /// Triangle-shaped [Mask].
 class MaskTriangleExample extends StatelessWidget {
-  /// Creates a [MaskTriangleExample].
   const MaskTriangleExample({super.key});
 
   @override

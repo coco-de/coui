@@ -2,7 +2,6 @@ import 'package:coui_web/coui_web.dart';
 
 /// Hexagon-masked colored box.
 class MaskHexagonExample extends StatelessComponent {
-  /// Creates a [MaskHexagonExample].
   const MaskHexagonExample({super.key});
 
   @override

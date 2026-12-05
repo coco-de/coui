@@ -23,6 +23,9 @@ class TextColorsStatusExample extends StatelessComponent {
           'p-${CoreSpace.scale.space16}',
       [
         Text('상태 색 — 채움마다 짝이 되는 전경색').titleSmall.semiBold.onSurfaceVariant,
+        // A fill and its foreground are a pair — the fill is drawn as a
+        // fill, with the paired foreground on top. Drawn as text on the
+        // page instead, six of these eight fall under 4.5:1.
         _pair('오류', cs.error, cs.onError, cs.errorContainer, cs.onErrorContainer),
         _pair('성공', cs.success, cs.onSuccess, cs.successContainer, cs.onSuccessContainer),
         _pair('경고', cs.warning, cs.onWarning, cs.warningContainer, cs.onWarningContainer),

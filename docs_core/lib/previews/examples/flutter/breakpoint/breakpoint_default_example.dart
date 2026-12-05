@@ -10,7 +10,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// wiring (contrast with the Web example, which is one-shot by design
 /// and needs its own resize listener).
 class BreakpointDefaultExample extends StatelessWidget {
-  /// Creates a [BreakpointDefaultExample].
   const BreakpointDefaultExample({super.key});
 
   @override

@@ -2,7 +2,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 
 /// Default [MediaQueryVisibility] — hides child below md (768px).
 class MediaQueryDefaultExample extends StatelessWidget {
-  /// Creates a [MediaQueryDefaultExample].
   const MediaQueryDefaultExample({super.key});
 
   @override

@@ -2,7 +2,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 
 /// Heart-shaped [Mask].
 class MaskHeartExample extends StatelessWidget {
-  /// Creates a [MaskHeartExample].
   const MaskHeartExample({super.key});
 
   @override

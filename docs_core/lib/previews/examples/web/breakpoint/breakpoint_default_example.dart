@@ -9,7 +9,6 @@ import 'package:coui_web/coui_web.dart';
 /// pattern a real consumer builds when it wants live reactivity on Web.
 /// Resize the browser window and the readout below updates.
 class BreakpointDefaultExample extends StatefulComponent {
-  /// Creates a [BreakpointDefaultExample].
   const BreakpointDefaultExample({super.key});
 
   @override

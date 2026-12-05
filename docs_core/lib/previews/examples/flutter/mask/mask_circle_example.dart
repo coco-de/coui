@@ -2,7 +2,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 
 /// Circle-masked colored box.
 class MaskCircleExample extends StatelessWidget {
-  /// Creates a [MaskCircleExample].
   const MaskCircleExample({super.key});
 
   @override

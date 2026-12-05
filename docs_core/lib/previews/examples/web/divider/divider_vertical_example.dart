@@ -2,7 +2,6 @@ import 'package:coui_web/coui_web.dart';
 
 /// Vertical [Divider] showcased inside a fixed-height wrapper.
 class DividerVerticalExample extends StatelessComponent {
-  /// Creates a [DividerVerticalExample].
   const DividerVerticalExample({super.key});
 
   @override

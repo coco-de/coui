@@ -2,7 +2,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 
 /// Hexagon-masked colored box.
 class MaskHexagonExample extends StatelessWidget {
-  /// Creates a [MaskHexagonExample].
   const MaskHexagonExample({super.key});
 
   @override

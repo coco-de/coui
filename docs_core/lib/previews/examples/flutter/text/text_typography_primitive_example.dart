@@ -6,13 +6,6 @@ class TextTypographyPrimitiveExample extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dts = DefaultTextStyle.of(context).style;
-    // ignore: avoid_print
-    print(
-      '[primitive-base] fontSize=${dts.fontSize} '
-      'height=${dts.height} fontFamily=${dts.fontFamily} '
-      'mqSize=${MediaQuery.of(context).size}',
-    );
     return Padding(
       padding: const CoreEdgeInsets.all(CoreSpace.space16).toValue(geometry: Theme.of(context).geometry),
       child: Column(

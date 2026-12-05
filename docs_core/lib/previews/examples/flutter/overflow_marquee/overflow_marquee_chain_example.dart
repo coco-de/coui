@@ -4,7 +4,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// component's [CoreOverflowMarqueeStyle] slot without constructing the
 /// widget from scratch.
 class OverflowMarqueeChainExample extends StatelessWidget {
-  /// Creates an [OverflowMarqueeChainExample].
   const OverflowMarqueeChainExample({super.key});
 
   @override

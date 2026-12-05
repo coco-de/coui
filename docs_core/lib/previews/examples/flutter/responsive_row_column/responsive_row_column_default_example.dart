@@ -4,7 +4,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// `Row` at or above the `tablet` breakpoint tier, and stack as a
 /// `Column` below it. Resize the browser window to see the switch.
 class ResponsiveRowColumnDefaultExample extends StatelessWidget {
-  /// Creates a [ResponsiveRowColumnDefaultExample].
   const ResponsiveRowColumnDefaultExample({super.key});
 
   @override
