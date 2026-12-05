@@ -1,8 +1,21 @@
-/// Returns a Web code snippet string for the Label component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `label`, by variant.
 String labelCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _labelChainExample,
+    'required' => _labelRequiredExample,
+    'with-icon' => _labelWithIconExample,
+    'disabled' => _labelDisabledExample,
+    _ => _labelDefaultExample,
+  };
+}
+
+// label/label_chain_example.dart
+const _labelChainExample = '''
 class LabelChainExample extends StatelessComponent {
   const LabelChainExample({super.key});
 
@@ -20,10 +33,10 @@ class LabelChainExample extends StatelessComponent {
       ),
     );
   }
-}
-''',
-    'required' =>
-      '''
+}''';
+
+// label/label_required_example.dart
+const _labelRequiredExample = '''
 class LabelRequiredExample extends StatelessComponent {
   const LabelRequiredExample({super.key});
 
@@ -31,9 +44,10 @@ class LabelRequiredExample extends StatelessComponent {
   Component build(BuildContext context) {
     return const Label(text: '이메일', isRequired: true);
   }
-}''',
-    'with-icon' =>
-      '''
+}''';
+
+// label/label_with_icon_example.dart
+const _labelWithIconExample = '''
 class LabelWithIconExample extends StatelessComponent {
   const LabelWithIconExample({super.key});
 
@@ -44,9 +58,10 @@ class LabelWithIconExample extends StatelessComponent {
       icon: Icon(LucideIcons.mail),
     );
   }
-}''',
-    'disabled' =>
-      '''
+}''';
+
+// label/label_disabled_example.dart
+const _labelDisabledExample = '''
 class LabelDisabledExample extends StatelessComponent {
   const LabelDisabledExample({super.key});
 
@@ -54,9 +69,10 @@ class LabelDisabledExample extends StatelessComponent {
   Component build(BuildContext context) {
     return const Label(text: '이메일', disabled: true);
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// label/label_default_example.dart
+const _labelDefaultExample = '''
 class LabelDefaultExample extends StatelessComponent {
   const LabelDefaultExample({super.key});
 
@@ -64,6 +80,4 @@ class LabelDefaultExample extends StatelessComponent {
   Component build(BuildContext context) {
     return const Label(text: '이메일');
   }
-}''',
-  };
-}
+}''';

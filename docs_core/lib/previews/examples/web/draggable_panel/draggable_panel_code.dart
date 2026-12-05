@@ -1,14 +1,19 @@
-/// Source snippet for the Web `DraggablePanel` default preview.
-///
-/// Must mirror `draggable_panel_default_example.dart` verbatim (minus
-/// imports) so the docs site's "View code" tab stays in sync.
-String draggablePanelCode(String? variant) => switch (variant) {
-  'chain' => _chainCode,
-  'outside' => _outsideCode,
-  _ => _defaultCode,
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-const String _chainCode = '''
+/// The code shown beside the Web previews of `draggable-panel`, by variant.
+String draggablePanelCode(String? variant) {
+  return switch (variant) {
+    'chain' => _draggablePanelChainExample,
+    'outside' => _draggablePanelOutsideExample,
+    _ => _draggablePanelDefaultExample,
+  };
+}
+
+// draggable_panel/draggable_panel_chain_example.dart
+const _draggablePanelChainExample = r'''
 class DraggablePanelChainExample extends StatefulComponent {
   const DraggablePanelChainExample({super.key});
 
@@ -37,7 +42,7 @@ class _DraggablePanelChainExampleState extends State<DraggablePanelChainExample>
               const Text('지우개').bodyMedium,
               const Text('색상').bodyMedium,
             ],
-            classes: 'flex flex-col gap-\${CoreSpace.scale.space8}',
+            classes: 'flex flex-col gap-${CoreSpace.scale.space8}',
           ),
           child: div(
             [const Text('캔버스').bodyMedium],
@@ -63,14 +68,14 @@ class _DraggablePanelChainExampleState extends State<DraggablePanelChainExample>
         ),
       ],
       styles: Styles(
-        raw: const {'width': '\${360 / 16}rem', 'height': '\${360 / 16}rem'},
+        raw: const {'width': '${360 / 16}rem', 'height': '${360 / 16}rem'},
       ),
     );
   }
-}
-''';
+}''';
 
-const String _outsideCode = '''
+// draggable_panel/draggable_panel_outside_example.dart
+const _draggablePanelOutsideExample = r'''
 class DraggablePanelOutsideExample extends StatelessComponent {
   const DraggablePanelOutsideExample({super.key});
 
@@ -86,7 +91,7 @@ class DraggablePanelOutsideExample extends StatelessComponent {
               const Text('지우개').bodyMedium,
               const Text('색상').bodyMedium,
             ],
-            classes: 'flex flex-col gap-\${CoreSpace.scale.space8}',
+            classes: 'flex flex-col gap-${CoreSpace.scale.space8}',
           ),
           child: div(
             [const Text('캔버스').bodyMedium],
@@ -95,26 +100,23 @@ class DraggablePanelOutsideExample extends StatelessComponent {
         ),
       ],
       styles: Styles(
-        raw: const {'width': '\${360 / 16}rem', 'height': '\${360 / 16}rem'},
+        raw: const {'width': '${360 / 16}rem', 'height': '${360 / 16}rem'},
       ),
     );
   }
-}
-''';
+}''';
 
-const String _defaultCode = '''
+// draggable_panel/draggable_panel_default_example.dart
+const _draggablePanelDefaultExample = r'''
 class DraggablePanelDefaultExample extends StatefulComponent {
   const DraggablePanelDefaultExample({super.key});
 
   @override
-  State<DraggablePanelDefaultExample> createState() =>
-      _DraggablePanelDefaultExampleState();
+  State<DraggablePanelDefaultExample> createState() => _DraggablePanelDefaultExampleState();
 }
 
-class _DraggablePanelDefaultExampleState
-    extends State<DraggablePanelDefaultExample> {
-  final CoreDraggablePanelController _controller =
-      CoreDraggablePanelController(initiallyOpen: true);
+class _DraggablePanelDefaultExampleState extends State<DraggablePanelDefaultExample> {
+  final CoreDraggablePanelController _controller = CoreDraggablePanelController(initiallyOpen: true);
 
   @override
   void dispose() {
@@ -134,19 +136,17 @@ class _DraggablePanelDefaultExampleState
               const Text('지우개').bodyMedium,
               const Text('색상').bodyMedium,
             ],
-            classes: 'flex flex-col gap-\${CoreSpace.scale.space8}',
+            classes: 'flex flex-col gap-${CoreSpace.scale.space8}',
           ),
           child: div(
             [const Text('캔버스').bodyMedium],
-            classes:
-                'flex items-center justify-center w-full h-full bg-surface-container-low',
+            classes: 'flex items-center justify-center w-full h-full bg-surface-container-low',
           ),
         ),
       ],
       styles: Styles(
-        raw: const {'width': '\${360 / 16}rem', 'height': '\${360 / 16}rem'},
+        raw: const {'width': '${360 / 16}rem', 'height': '${360 / 16}rem'},
       ),
     );
   }
-}
-''';
+}''';

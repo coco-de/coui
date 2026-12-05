@@ -1,7 +1,19 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `tab-pane`, by variant.
 String tabPaneCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _tabPaneChainExample,
+    'editor-strip' => _tabPaneEditorStripExample,
+    _ => _tabPaneExample,
+  };
+}
+
+// tab_pane/tab_pane_chain_example.dart
+const _tabPaneChainExample = '''
 class TabPaneChainExample extends StatefulWidget {
   const TabPaneChainExample({super.key});
 
@@ -74,49 +86,10 @@ class _TabPaneChainExampleState extends State<TabPaneChainExample> {
       ],
     );
   }
-}''',
-    'editor-strip' => _tabPaneEditorStripCode,
-    _ => _tabPaneCode,
-  };
-}
-
-const _tabPaneCode = '''
-class TabPaneExample extends StatefulWidget {
-  const TabPaneExample({super.key});
-
-  @override
-  State<TabPaneExample> createState() => _TabPaneExampleState();
-}
-
-class _TabPaneExampleState extends State<TabPaneExample> {
-  int _index = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return TabPane(
-      tabs: [
-        CoreTabItem(
-          label: '계정',
-          content: Padding(
-            padding: const CoreEdgeInsets.all(CoreSpace.space20).toValue(geometry: Theme.of(context).geometry),
-            child: Text('계정 설정을 관리해요.').bodyMedium.onSurfaceVariant,
-          ),
-        ),
-        CoreTabItem(
-          label: '비밀번호',
-          content: Padding(
-            padding: const CoreEdgeInsets.all(CoreSpace.space20).toValue(geometry: Theme.of(context).geometry),
-            child: Text('여기에서 비밀번호를 바꿔요.').bodyMedium.onSurfaceVariant,
-          ),
-        ),
-      ],
-      selectedIndex: _index,
-      onChanged: (i) => setState(() => _index = i),
-    );
-  }
 }''';
 
-const _tabPaneEditorStripCode = '''
+// tab_pane/tab_pane_editor_strip_example.dart
+const _tabPaneEditorStripExample = '''
 class TabPaneEditorStripExample extends StatefulWidget {
   const TabPaneEditorStripExample({super.key});
 
@@ -147,6 +120,43 @@ class _TabPaneEditorStripExampleState extends State<TabPaneEditorStripExample> {
             leading: Icon(LucideIcons.fileCode),
             onClose: () => _handleClose(i),
           ),
+      ],
+      selectedIndex: _index,
+      onChanged: (i) => setState(() => _index = i),
+    );
+  }
+}''';
+
+// tab_pane/tab_pane_example.dart
+const _tabPaneExample = '''
+class TabPaneExample extends StatefulWidget {
+  const TabPaneExample({super.key});
+
+  @override
+  State<TabPaneExample> createState() => _TabPaneExampleState();
+}
+
+class _TabPaneExampleState extends State<TabPaneExample> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return TabPane(
+      tabs: [
+        CoreTabItem(
+          label: '계정',
+          content: Padding(
+            padding: const CoreEdgeInsets.all(CoreSpace.space20).toValue(geometry: Theme.of(context).geometry),
+            child: Text('계정 설정을 관리해요.').bodyMedium.onSurfaceVariant,
+          ),
+        ),
+        CoreTabItem(
+          label: '비밀번호',
+          content: Padding(
+            padding: const CoreEdgeInsets.all(CoreSpace.space20).toValue(geometry: Theme.of(context).geometry),
+            child: Text('여기에서 비밀번호를 바꿔요.').bodyMedium.onSurfaceVariant,
+          ),
+        ),
       ],
       selectedIndex: _index,
       onChanged: (i) => setState(() => _index = i),

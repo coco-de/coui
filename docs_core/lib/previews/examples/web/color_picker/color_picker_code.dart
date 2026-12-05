@@ -1,8 +1,19 @@
-/// Returns a Web code snippet string for the ColorPicker component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `color-picker`, by variant.
 String colorPickerCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      r'''
+    'chain' => _colorPickerChainExample,
+    'inline' => _colorPickerInlineExample,
+    _ => _colorPickerDefaultExample,
+  };
+}
+
+// color_picker/color_picker_chain_example.dart
+const _colorPickerChainExample = '''
 class ColorPickerChainExample extends StatefulComponent {
   const ColorPickerChainExample({super.key});
 
@@ -32,15 +43,15 @@ class _ColorPickerChainExampleState extends State<ColorPickerChainExample> {
       ),
     );
   }
-}''',
-    'inline' =>
-      r'''
+}''';
+
+// color_picker/color_picker_inline_example.dart
+const _colorPickerInlineExample = '''
 class ColorPickerInlineExample extends StatefulComponent {
   const ColorPickerInlineExample({super.key});
 
   @override
-  State<ColorPickerInlineExample> createState() =>
-      _ColorPickerInlineExampleState();
+  State<ColorPickerInlineExample> createState() => _ColorPickerInlineExampleState();
 }
 
 class _ColorPickerInlineExampleState extends State<ColorPickerInlineExample> {
@@ -56,19 +67,18 @@ class _ColorPickerInlineExampleState extends State<ColorPickerInlineExample> {
       },
     );
   }
-}''',
-    _ =>
-      r'''
+}''';
+
+// color_picker/color_picker_default_example.dart
+const _colorPickerDefaultExample = '''
 class ColorPickerDefaultExample extends StatefulComponent {
   const ColorPickerDefaultExample({super.key});
 
   @override
-  State<ColorPickerDefaultExample> createState() =>
-      _ColorPickerDefaultExampleState();
+  State<ColorPickerDefaultExample> createState() => _ColorPickerDefaultExampleState();
 }
 
-class _ColorPickerDefaultExampleState
-    extends State<ColorPickerDefaultExample> {
+class _ColorPickerDefaultExampleState extends State<ColorPickerDefaultExample> {
   String _color = '#3B82F6';
 
   @override
@@ -81,6 +91,4 @@ class _ColorPickerDefaultExampleState
       },
     );
   }
-}''',
-  };
-}
+}''';

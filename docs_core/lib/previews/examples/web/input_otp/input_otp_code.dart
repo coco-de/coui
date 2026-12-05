@@ -1,22 +1,20 @@
-/// Returns a Web code snippet string for the InputOtp component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `input-otp`, by variant.
 String inputOtpCode(String? variant) {
   return switch (variant) {
-    'editable' =>
-      '''
-class InputOtpEditableExample extends StatelessComponent {
-  const InputOtpEditableExample({super.key});
+    'chain' => _inputOtpChainExample,
+    'editable' => _inputOtpEditableExample,
+    'lg' => _inputOtpLgExample,
+    _ => _inputOtpDefaultExample,
+  };
+}
 
-  @override
-  Component build(BuildContext context) {
-    return const InputOtp(
-      length: 6,
-      initialValue: '123',
-      allowCellEditing: true,
-    );
-  }
-}''',
-    'chain' =>
-      '''
+// input_otp/input_otp_chain_example.dart
+const _inputOtpChainExample = '''
 class InputOtpChainExample extends StatelessComponent {
   const InputOtpChainExample({super.key});
 
@@ -40,9 +38,25 @@ class InputOtpChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'lg' =>
-      '''
+}''';
+
+// input_otp/input_otp_editable_example.dart
+const _inputOtpEditableExample = '''
+class InputOtpEditableExample extends StatelessComponent {
+  const InputOtpEditableExample({super.key});
+
+  @override
+  Component build(BuildContext context) {
+    return const InputOtp(
+      length: 6,
+      initialValue: '123',
+      allowCellEditing: true,
+    );
+  }
+}''';
+
+// input_otp/input_otp_lg_example.dart
+const _inputOtpLgExample = '''
 class InputOtpLgExample extends StatelessComponent {
   const InputOtpLgExample({super.key});
 
@@ -50,9 +64,10 @@ class InputOtpLgExample extends StatelessComponent {
   Component build(BuildContext context) {
     return InputOtp(length: 6, size: CoreInputOtpSize.lg);
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// input_otp/input_otp_default_example.dart
+const _inputOtpDefaultExample = '''
 class InputOtpDefaultExample extends StatelessComponent {
   const InputOtpDefaultExample({super.key});
 
@@ -60,6 +75,4 @@ class InputOtpDefaultExample extends StatelessComponent {
   Component build(BuildContext context) {
     return InputOtp(length: 6);
   }
-}''',
-  };
-}
+}''';

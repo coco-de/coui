@@ -1,8 +1,20 @@
-/// Returns a Flutter code snippet string for the CategoryBreakdown component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `category-breakdown`, by variant.
 String categoryBreakdownCode(String? variant) {
   return switch (variant) {
-    'donut' =>
-      '''class CategoryBreakdownDonutExample extends StatelessWidget {
+    'donut' => _categoryBreakdownDonutExample,
+    'chain' => _categoryBreakdownChainExample,
+    _ => _categoryBreakdownDefaultExample,
+  };
+}
+
+// category_breakdown/category_breakdown_donut_example.dart
+const _categoryBreakdownDonutExample = '''
+class CategoryBreakdownDonutExample extends StatelessWidget {
   const CategoryBreakdownDonutExample({super.key});
 
   @override
@@ -19,9 +31,11 @@ String categoryBreakdownCode(String? variant) {
       ],
     );
   }
-}''',
-    'chain' =>
-      '''class CategoryBreakdownChainExample extends StatelessWidget {
+}''';
+
+// category_breakdown/category_breakdown_chain_example.dart
+const _categoryBreakdownChainExample = '''
+class CategoryBreakdownChainExample extends StatelessWidget {
   const CategoryBreakdownChainExample({super.key});
 
   @override
@@ -41,9 +55,11 @@ String categoryBreakdownCode(String? variant) {
       ),
     );
   }
-}''',
-    _ =>
-      '''class CategoryBreakdownDefaultExample extends StatelessWidget {
+}''';
+
+// category_breakdown/category_breakdown_default_example.dart
+const _categoryBreakdownDefaultExample = '''
+class CategoryBreakdownDefaultExample extends StatelessWidget {
   const CategoryBreakdownDefaultExample({super.key});
 
   @override
@@ -58,6 +74,4 @@ String categoryBreakdownCode(String? variant) {
       ],
     );
   }
-}''',
-  };
-}
+}''';

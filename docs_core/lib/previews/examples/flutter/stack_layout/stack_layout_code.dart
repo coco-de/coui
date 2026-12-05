@@ -1,8 +1,13 @@
-/// Source snippet for the Flutter `StackLayout` default preview.
-///
-/// Must mirror `stack_layout_default_example.dart` verbatim (minus imports)
-/// so the docs site's "View code" tab stays in sync.
-String stackLayoutCode(String? variant) => '''
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `stack-layout`, by variant.
+String stackLayoutCode(String? variant) => _stackLayoutDefaultExample;
+
+// stack_layout/stack_layout_default_example.dart
+const _stackLayoutDefaultExample = '''
 class StackLayoutDefaultExample extends StatelessWidget {
   const StackLayoutDefaultExample({super.key});
 
@@ -12,8 +17,7 @@ class StackLayoutDefaultExample extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final totalHeight =
-        CoreSpace.space80 + (_kLabels.length - 1) * _kPerLayerOffset;
+    final totalHeight = CoreSpace.space80 + (_kLabels.length - 1) * _kPerLayerOffset;
     return SizedBox(
       width: CoreSpace.space160,
       height: totalHeight,
@@ -33,9 +37,11 @@ class StackLayoutDefaultExample extends StatelessWidget {
                 ),
                 child: Text(
                   _kLabels[i],
-                  style: theme.typography.bodyMedium.toValue(theme: theme).copyWith(
-                    color: theme.colorScheme.onSurface.toValue(),
-                  ),
+                  style: theme.typography.bodyMedium
+                      .toValue(theme: theme)
+                      .copyWith(
+                        color: theme.colorScheme.onSurface.toValue(),
+                      ),
                 ),
               ),
             ),
@@ -43,5 +49,4 @@ class StackLayoutDefaultExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';

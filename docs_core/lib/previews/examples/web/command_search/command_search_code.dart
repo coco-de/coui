@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the CommandSearch component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `command-search`, by variant.
 String commandSearchCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _commandSearchChainExample,
+    _ => _commandSearchDefaultExample,
+  };
+}
+
+// command_search/command_search_chain_example.dart
+const _commandSearchChainExample = r'''
 class CommandSearchChainExample extends StatelessComponent {
   const CommandSearchChainExample({super.key});
 
@@ -23,12 +33,13 @@ class CommandSearchChainExample extends StatelessComponent {
           ),
         ),
       ],
-      classes: 'w-\${CoreLayout.scale.layout320}',
+      classes: 'w-${CoreLayout.scale.layout320}',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// command_search/command_search_default_example.dart
+const _commandSearchDefaultExample = r'''
 class CommandSearchDefaultExample extends StatelessComponent {
   const CommandSearchDefaultExample({super.key});
 
@@ -43,9 +54,7 @@ class CommandSearchDefaultExample extends StatelessComponent {
           onPressed: () {},
         ),
       ],
-      classes: 'w-\${CoreLayout.scale.layout320}',
+      classes: 'w-${CoreLayout.scale.layout320}',
     );
   }
-}''',
-  };
-}
+}''';

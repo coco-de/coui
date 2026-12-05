@@ -1,9 +1,18 @@
-/// Returns a Flutter code snippet string for the NavigationMenu
-/// component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `navigation-menu`, by variant.
 String navigationMenuCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _navigationMenuChainExample,
+    _ => _navigationMenuDefaultExample,
+  };
+}
+
+// navigation_menu/navigation_menu_chain_example.dart
+const _navigationMenuChainExample = '''
 class NavigationMenuChainExample extends StatelessWidget {
   const NavigationMenuChainExample({super.key});
 
@@ -54,9 +63,10 @@ class NavigationMenuChainExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// navigation_menu/navigation_menu_default_example.dart
+const _navigationMenuDefaultExample = '''
 class NavigationMenuDefaultExample extends StatelessWidget {
   const NavigationMenuDefaultExample({super.key});
 
@@ -88,8 +98,7 @@ class NavigationMenuDefaultExample extends StatelessWidget {
               Text('스타트업용').titleSmall.medium,
               Text('처음부터 출시까지 함께해요').bodySmall.onSurfaceVariant,
               Text('기업용').titleSmall.medium,
-              Text('보안과 규정 준수를 기본으로 갖췄어요').bodySmall
-                  .onSurfaceVariant,
+              Text('보안과 규정 준수를 기본으로 갖췄어요').bodySmall.onSurfaceVariant,
             ],
           ),
         ),
@@ -98,6 +107,4 @@ class NavigationMenuDefaultExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  };
-}
+}''';

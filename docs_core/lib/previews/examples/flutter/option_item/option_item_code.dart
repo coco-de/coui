@@ -1,27 +1,20 @@
-/// Returns a Flutter code snippet string for the OptionItem component.
-String optionItemCode(String? variant) => switch (variant) {
-  'chain' => _chainCode,
-  'multiple' => _multipleCode,
-  'disabled' => _disabledCode,
-  _ => _defaultCode,
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-const String _defaultCode = r'''
-class OptionItemDefaultExample extends StatelessWidget {
-  const OptionItemDefaultExample({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return OptionItem(
-      label: const Text('최신순'),
-      selected: true,
-      onPressed: () {},
-    );
-  }
+/// The code shown beside the Flutter previews of `option-item`, by variant.
+String optionItemCode(String? variant) {
+  return switch (variant) {
+    'multiple' => _optionItemMultipleExample,
+    'disabled' => _optionItemDisabledExample,
+    'chain' => _optionItemChainExample,
+    _ => _optionItemDefaultExample,
+  };
 }
-''';
 
-const String _multipleCode = r'''
+// option_item/option_item_multiple_example.dart
+const _optionItemMultipleExample = '''
 class OptionItemMultipleExample extends StatelessWidget {
   const OptionItemMultipleExample({super.key});
 
@@ -35,10 +28,10 @@ class OptionItemMultipleExample extends StatelessWidget {
       onPressed: () {},
     );
   }
-}
-''';
+}''';
 
-const String _disabledCode = r'''
+// option_item/option_item_disabled_example.dart
+const _optionItemDisabledExample = '''
 class OptionItemDisabledExample extends StatelessWidget {
   const OptionItemDisabledExample({super.key});
 
@@ -50,10 +43,10 @@ class OptionItemDisabledExample extends StatelessWidget {
       enabled: false,
     );
   }
-}
-''';
+}''';
 
-const String _chainCode = r'''
+// option_item/option_item_chain_example.dart
+const _optionItemChainExample = '''
 class OptionItemChainExample extends StatelessWidget {
   const OptionItemChainExample({super.key});
 
@@ -71,6 +64,21 @@ class OptionItemChainExample extends StatelessWidget {
           vertical: CoreSpace.space12,
         ),
       ),
+    );
+  }
+}''';
+
+// option_item/option_item_default_example.dart
+const _optionItemDefaultExample = '''
+class OptionItemDefaultExample extends StatelessWidget {
+  const OptionItemDefaultExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return OptionItem(
+      label: const Text('최신순'),
+      selected: true,
+      onPressed: () {},
     );
   }
 }''';

@@ -1,8 +1,22 @@
-/// Returns a Web code snippet string for the ValidationBadge component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `validation-badge`, by variant.
 String validationBadgeCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''class ValidationBadgeChainExample extends StatelessComponent {
+    'chain' => _validationBadgeChainExample,
+    'pending' => _validationBadgePendingExample,
+    'invalid' => _validationBadgeInvalidExample,
+    'medium' => _validationBadgeMediumExample,
+    _ => _validationBadgeDefaultExample,
+  };
+}
+
+// validation_badge/validation_badge_chain_example.dart
+const _validationBadgeChainExample = '''
+class ValidationBadgeChainExample extends StatelessComponent {
   const ValidationBadgeChainExample({super.key});
 
   @override
@@ -30,9 +44,10 @@ String validationBadgeCode(String? variant) {
       ),
     );
   }
-}''',
-    'pending' =>
-      '''
+}''';
+
+// validation_badge/validation_badge_pending_example.dart
+const _validationBadgePendingExample = '''
 class ValidationBadgePendingExample extends StatelessComponent {
   const ValidationBadgePendingExample({super.key});
 
@@ -43,9 +58,10 @@ class ValidationBadgePendingExample extends StatelessComponent {
       state: CoreValidationState.pending,
     );
   }
-}''',
-    'invalid' =>
-      '''
+}''';
+
+// validation_badge/validation_badge_invalid_example.dart
+const _validationBadgeInvalidExample = '''
 class ValidationBadgeInvalidExample extends StatelessComponent {
   const ValidationBadgeInvalidExample({super.key});
 
@@ -56,9 +72,10 @@ class ValidationBadgeInvalidExample extends StatelessComponent {
       state: CoreValidationState.invalid,
     );
   }
-}''',
-    'medium' =>
-      '''
+}''';
+
+// validation_badge/validation_badge_medium_example.dart
+const _validationBadgeMediumExample = '''
 class ValidationBadgeMediumExample extends StatelessComponent {
   const ValidationBadgeMediumExample({super.key});
 
@@ -70,9 +87,10 @@ class ValidationBadgeMediumExample extends StatelessComponent {
       size: CoreValidationBadgeSize.medium,
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// validation_badge/validation_badge_default_example.dart
+const _validationBadgeDefaultExample = '''
 class ValidationBadgeDefaultExample extends StatelessComponent {
   const ValidationBadgeDefaultExample({super.key});
 
@@ -83,6 +101,4 @@ class ValidationBadgeDefaultExample extends StatelessComponent {
       state: CoreValidationState.valid,
     );
   }
-}''',
-  };
-}
+}''';

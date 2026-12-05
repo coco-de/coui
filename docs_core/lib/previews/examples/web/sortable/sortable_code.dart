@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the Sortable component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `sortable`, by variant.
 String sortableCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _sortableChainExample,
+    _ => _sortableDefaultExample,
+  };
+}
+
+// sortable/sortable_chain_example.dart
+const _sortableChainExample = r'''
 class SortableChainExample extends StatefulComponent {
   const SortableChainExample({super.key});
 
@@ -32,7 +42,7 @@ class _SortableChainExampleState extends State<SortableChainExample> {
           dragHandle,
           span([Text(_items[index])]),
         ],
-        classes: 'flex items-center flex-1 gap-\${CoreSpace.scale.space8}',
+        classes: 'flex items-center flex-1 gap-${CoreSpace.scale.space8}',
       ),
     ).withStyle(
       const CoreSortableStyle(
@@ -46,9 +56,10 @@ class _SortableChainExampleState extends State<SortableChainExample> {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// sortable/sortable_default_example.dart
+const _sortableDefaultExample = r'''
 class SortableDefaultExample extends StatefulComponent {
   const SortableDefaultExample({super.key});
 
@@ -78,10 +89,8 @@ class _SortableDefaultExampleState extends State<SortableDefaultExample> {
           dragHandle,
           span([Text(_items[index])]),
         ],
-        classes: 'flex items-center flex-1 gap-\${CoreSpace.scale.space10}',
+        classes: 'flex items-center flex-1 gap-${CoreSpace.scale.space10}',
       ),
     );
   }
-}''',
-  };
-}
+}''';

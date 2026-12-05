@@ -1,18 +1,23 @@
-/// Code snippets for Link examples (Flutter).
-library;
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-/// Code snippet for Link — variant-aware entry point.
-String linkCode(String? variant) => switch (variant) {
-  'chain' => linkChainCode(),
-  'external' => linkExternalCode(),
-  'icons' => linkIconsCode(),
-  'muted' => linkMutedCode(),
-  'underline' => linkUnderlineCode(),
-  _ => linkDefaultCode(),
-};
+/// The code shown beside the Flutter previews of `link`, by variant.
+String linkCode(String? variant) {
+  return switch (variant) {
+    'chain' => _linkChainExample,
+    'external' => _linkExternalExample,
+    'icons' => _linkIconsExample,
+    'muted' => _linkMutedExample,
+    'underline' => _linkUnderlineExample,
+    _ => _linkDefaultExample,
+  };
+}
 
-/// Code snippet for the `withStyle` chain Link example.
-String linkChainCode() => '''class LinkChainExample extends StatelessWidget {
+// link/link_chain_example.dart
+const _linkChainExample = '''
+class LinkChainExample extends StatelessWidget {
   const LinkChainExample({super.key});
 
   @override
@@ -29,21 +34,9 @@ String linkChainCode() => '''class LinkChainExample extends StatelessWidget {
   }
 }''';
 
-/// Code snippet for the default Link example.
-String linkDefaultCode() => '''class LinkDefaultExample extends StatelessWidget {
-  const LinkDefaultExample({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Link(
-      href: '#',
-      child: Text('자세히 보기'),
-    );
-  }
-}''';
-
-/// Code snippet for the external Link example.
-String linkExternalCode() => '''class LinkExternalExample extends StatelessWidget {
+// link/link_external_example.dart
+const _linkExternalExample = '''
+class LinkExternalExample extends StatelessWidget {
   const LinkExternalExample({super.key});
 
   @override
@@ -56,22 +49,25 @@ String linkExternalCode() => '''class LinkExternalExample extends StatelessWidge
   }
 }''';
 
-/// Code snippet for the always-underlined Link example.
-String linkUnderlineCode() => '''class LinkUnderlineExample extends StatelessWidget {
-  const LinkUnderlineExample({super.key});
+// link/link_icons_example.dart
+const _linkIconsExample = '''
+class LinkIconsExample extends StatelessWidget {
+  const LinkIconsExample({super.key});
 
   @override
   Widget build(BuildContext context) {
     return const Link(
-      href: '#',
-      underline: true,
-      child: Text('항상 밑줄 표시'),
+      href: 'https://github.com/coco-de/coui',
+      external: true,
+      trailing: Icon(LucideIcons.externalLink),
+      child: Text('GitHub에서 보기'),
     );
   }
 }''';
 
-/// Code snippet for the muted Link example.
-String linkMutedCode() => '''class LinkMutedExample extends StatelessWidget {
+// link/link_muted_example.dart
+const _linkMutedExample = '''
+class LinkMutedExample extends StatelessWidget {
   const LinkMutedExample({super.key});
 
   @override
@@ -84,17 +80,31 @@ String linkMutedCode() => '''class LinkMutedExample extends StatelessWidget {
   }
 }''';
 
-/// Returns the Flutter code snippet for the icons variant.
-String linkIconsCode() => '''class LinkIconsExample extends StatelessWidget {
-  const LinkIconsExample({super.key});
+// link/link_underline_example.dart
+const _linkUnderlineExample = '''
+class LinkUnderlineExample extends StatelessWidget {
+  const LinkUnderlineExample({super.key});
 
   @override
   Widget build(BuildContext context) {
     return const Link(
-      href: 'https://github.com/coco-de/coui',
-      external: true,
-      trailing: Icon(LucideIcons.externalLink),
-      child: Text('GitHub에서 보기'),
+      href: '#',
+      underline: true,
+      child: Text('항상 밑줄 표시'),
+    );
+  }
+}''';
+
+// link/link_default_example.dart
+const _linkDefaultExample = '''
+class LinkDefaultExample extends StatelessWidget {
+  const LinkDefaultExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Link(
+      href: '#',
+      child: Text('자세히 보기'),
     );
   }
 }''';

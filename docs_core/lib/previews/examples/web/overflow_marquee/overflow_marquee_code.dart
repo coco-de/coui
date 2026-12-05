@@ -1,18 +1,25 @@
-/// Code snippet for [OverflowMarquee] Web examples.
-String overflowMarqueeCode(String? variant) => switch (variant) {
-  'chain' => _chainCode,
-  _ => _defaultCode,
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-const _chainCode = '''
+/// The code shown beside the Web previews of `overflow-marquee`, by variant.
+String overflowMarqueeCode(String? variant) {
+  return switch (variant) {
+    'chain' => _overflowMarqueeChainExample,
+    _ => _overflowMarqueeDefaultExample,
+  };
+}
+
+// overflow_marquee/overflow_marquee_chain_example.dart
+const _overflowMarqueeChainExample = r'''
 class OverflowMarqueeChainExample extends StatelessComponent {
-  /// Creates an [OverflowMarqueeChainExample].
   const OverflowMarqueeChainExample({super.key});
 
   @override
   Component build(BuildContext context) {
     return div(
-      styles: Styles(raw: {'width': '\${CoreSpace.space240}px'}),
+      styles: Styles(raw: {'width': '${CoreSpace.space240}px'}),
       [
         OverflowMarquee(
           pauseOnHover: true,
@@ -31,7 +38,8 @@ class OverflowMarqueeChainExample extends StatelessComponent {
   }
 }''';
 
-const _defaultCode = '''
+// overflow_marquee/overflow_marquee_default_example.dart
+const _overflowMarqueeDefaultExample = r'''
 class OverflowMarqueeDefaultExample extends StatelessComponent {
   const OverflowMarqueeDefaultExample({super.key});
 
@@ -39,12 +47,12 @@ class OverflowMarqueeDefaultExample extends StatelessComponent {
   Component build(BuildContext context) {
     final cs = context.theme.colorScheme;
     return div(
-      styles: Styles(raw: {'width': '\${CoreSpace.space240}px'}),
+      styles: Styles(raw: {'width': '${CoreSpace.space240}px'}),
       [
         OverflowMarquee(
           pauseOnHover: true,
           child: div(
-            classes: 'text-\${CoreTextStyles.bodyMedium.name} text-\${cs.onSurface}',
+            classes: 'text-${CoreTextStyles.bodyMedium.name} text-${cs.onSurface}',
             [
               Text(
                 '상자 폭을 넘는 긴 제목은 옆으로 흘러가며 끝까지 보여요.',
@@ -55,5 +63,4 @@ class OverflowMarqueeDefaultExample extends StatelessComponent {
       ],
     );
   }
-}
-''';
+}''';

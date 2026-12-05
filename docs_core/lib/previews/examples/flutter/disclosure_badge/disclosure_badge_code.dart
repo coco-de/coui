@@ -1,8 +1,21 @@
-/// Returns a Flutter code snippet string for the DisclosureBadge component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `disclosure-badge`, by variant.
 String disclosureBadgeCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''class DisclosureBadgeChainExample extends StatelessWidget {
+    'chain' => _disclosureBadgeChainExample,
+    'commitment' => _disclosureBadgeCommitmentExample,
+    'private' => _disclosureBadgePrivateExample,
+    _ => _disclosureBadgeDefaultExample,
+  };
+}
+
+// disclosure_badge/disclosure_badge_chain_example.dart
+const _disclosureBadgeChainExample = '''
+class DisclosureBadgeChainExample extends StatelessWidget {
   const DisclosureBadgeChainExample({super.key});
 
   @override
@@ -26,9 +39,10 @@ String disclosureBadgeCode(String? variant) {
       ),
     );
   }
-}''',
-    'commitment' =>
-      '''
+}''';
+
+// disclosure_badge/disclosure_badge_commitment_example.dart
+const _disclosureBadgeCommitmentExample = '''
 class DisclosureBadgeCommitmentExample extends StatelessWidget {
   const DisclosureBadgeCommitmentExample({super.key});
 
@@ -39,9 +53,10 @@ class DisclosureBadgeCommitmentExample extends StatelessWidget {
       label: '계약 시 제공',
     );
   }
-}''',
-    'private' =>
-      '''
+}''';
+
+// disclosure_badge/disclosure_badge_private_example.dart
+const _disclosureBadgePrivateExample = '''
 class DisclosureBadgePrivateExample extends StatelessWidget {
   const DisclosureBadgePrivateExample({super.key});
 
@@ -52,9 +67,10 @@ class DisclosureBadgePrivateExample extends StatelessWidget {
       label: '비공개 · NDA',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// disclosure_badge/disclosure_badge_default_example.dart
+const _disclosureBadgeDefaultExample = '''
 class DisclosureBadgeDefaultExample extends StatelessWidget {
   const DisclosureBadgeDefaultExample({super.key});
 
@@ -65,6 +81,4 @@ class DisclosureBadgeDefaultExample extends StatelessWidget {
       label: '근거 공개',
     );
   }
-}''',
-  };
-}
+}''';

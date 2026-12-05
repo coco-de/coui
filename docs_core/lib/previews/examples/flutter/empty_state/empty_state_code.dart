@@ -1,8 +1,22 @@
-/// Returns a Flutter code snippet string for the EmptyState component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `empty-state`, by variant.
 String emptyStateCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _emptyStateChainExample,
+    'normal' => _emptyStateNormalExample,
+    'failure' => _emptyStateFailureExample,
+    'large' => _emptyStateLargeExample,
+    'success' => _emptyStateSuccessExample,
+    _ => _emptyStateDefaultExample,
+  };
+}
+
+// empty_state/empty_state_chain_example.dart
+const _emptyStateChainExample = '''
 class EmptyStateChainExample extends StatefulWidget {
   const EmptyStateChainExample({super.key});
 
@@ -26,15 +40,15 @@ class _EmptyStateChainExampleState extends State<EmptyStateChainExample> {
       ),
     );
   }
-}''',
-    'normal' =>
-      '''
+}''';
+
+// empty_state/empty_state_normal_example.dart
+const _emptyStateNormalExample = '''
 class EmptyStateNormalExample extends StatefulWidget {
   const EmptyStateNormalExample({super.key});
 
   @override
-  State<EmptyStateNormalExample> createState() =>
-      _EmptyStateNormalExampleState();
+  State<EmptyStateNormalExample> createState() => _EmptyStateNormalExampleState();
 }
 
 class _EmptyStateNormalExampleState extends State<EmptyStateNormalExample> {
@@ -46,49 +60,10 @@ class _EmptyStateNormalExampleState extends State<EmptyStateNormalExample> {
       description: Text('검색어나 필터를 바꿔 보세요.'),
     );
   }
-}''',
-    'large' =>
-      '''
-class EmptyStateLargeExample extends StatefulWidget {
-  const EmptyStateLargeExample({super.key});
+}''';
 
-  @override
-  State<EmptyStateLargeExample> createState() => _EmptyStateLargeExampleState();
-}
-
-class _EmptyStateLargeExampleState extends State<EmptyStateLargeExample> {
-  @override
-  Widget build(BuildContext context) {
-    return const EmptyState(
-      variant: CoreEmptyStateVariant.large,
-      icon: Icon(LucideIcons.inbox),
-      title: Text('아직 항목이 없어요'),
-      description: Text('첫 항목을 추가해 시작해 보세요.'),
-    );
-  }
-}''',
-    'success' =>
-      '''
-class EmptyStateSuccessExample extends StatefulWidget {
-  const EmptyStateSuccessExample({super.key});
-
-  @override
-  State<EmptyStateSuccessExample> createState() => _EmptyStateSuccessExampleState();
-}
-
-class _EmptyStateSuccessExampleState extends State<EmptyStateSuccessExample> {
-  @override
-  Widget build(BuildContext context) {
-    return const EmptyState(
-      tone: CoreEmptyStateTone.success,
-      icon: Icon(LucideIcons.circleCheck),
-      title: Text('모두 끝났어요'),
-      description: Text('모든 항목을 처리했어요.'),
-    );
-  }
-}''',
-    'failure' =>
-      '''
+// empty_state/empty_state_failure_example.dart
+const _emptyStateFailureExample = '''
 class EmptyStateFailureExample extends StatefulWidget {
   const EmptyStateFailureExample({super.key});
 
@@ -111,15 +86,57 @@ class _EmptyStateFailureExampleState extends State<EmptyStateFailureExample> {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// empty_state/empty_state_large_example.dart
+const _emptyStateLargeExample = '''
+class EmptyStateLargeExample extends StatefulWidget {
+  const EmptyStateLargeExample({super.key});
+
+  @override
+  State<EmptyStateLargeExample> createState() => _EmptyStateLargeExampleState();
+}
+
+class _EmptyStateLargeExampleState extends State<EmptyStateLargeExample> {
+  @override
+  Widget build(BuildContext context) {
+    return const EmptyState(
+      variant: CoreEmptyStateVariant.large,
+      icon: Icon(LucideIcons.inbox),
+      title: Text('아직 항목이 없어요'),
+      description: Text('첫 항목을 추가해 시작해 보세요.'),
+    );
+  }
+}''';
+
+// empty_state/empty_state_success_example.dart
+const _emptyStateSuccessExample = '''
+class EmptyStateSuccessExample extends StatefulWidget {
+  const EmptyStateSuccessExample({super.key});
+
+  @override
+  State<EmptyStateSuccessExample> createState() => _EmptyStateSuccessExampleState();
+}
+
+class _EmptyStateSuccessExampleState extends State<EmptyStateSuccessExample> {
+  @override
+  Widget build(BuildContext context) {
+    return const EmptyState(
+      tone: CoreEmptyStateTone.success,
+      icon: Icon(LucideIcons.circleCheck),
+      title: Text('모두 끝났어요'),
+      description: Text('모든 항목을 처리했어요.'),
+    );
+  }
+}''';
+
+// empty_state/empty_state_default_example.dart
+const _emptyStateDefaultExample = '''
 class EmptyStateDefaultExample extends StatefulWidget {
   const EmptyStateDefaultExample({super.key});
 
   @override
-  State<EmptyStateDefaultExample> createState() =>
-      _EmptyStateDefaultExampleState();
+  State<EmptyStateDefaultExample> createState() => _EmptyStateDefaultExampleState();
 }
 
 class _EmptyStateDefaultExampleState extends State<EmptyStateDefaultExample> {
@@ -130,6 +147,4 @@ class _EmptyStateDefaultExampleState extends State<EmptyStateDefaultExample> {
       description: Text('검색어나 필터를 바꿔 보세요.'),
     );
   }
-}''',
-  };
-}
+}''';

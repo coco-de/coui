@@ -1,12 +1,19 @@
-/// Code snippet for Diff — variant-aware entry point.
-String diffCode(String? variant) => switch (variant) {
-  'chain' => diffChainCode(),
-  'text' => diffTextCode(),
-  _ => diffDefaultCode(),
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-String diffChainCode() {
-  return r'''
+/// The code shown beside the Web previews of `diff`, by variant.
+String diffCode(String? variant) {
+  return switch (variant) {
+    'chain' => _diffChainExample,
+    'text' => _diffTextExample,
+    _ => _diffDefaultExample,
+  };
+}
+
+// diff/diff_chain_example.dart
+const _diffChainExample = r'''
 class DiffChainExample extends StatelessComponent {
   const DiffChainExample({super.key});
 
@@ -70,12 +77,36 @@ class _Landscape extends StatelessComponent {
       ),
     );
   }
-}
-''';
-}
+}''';
 
-String diffDefaultCode() {
-  return r'''
+// diff/diff_text_example.dart
+const _diffTextExample = r'''
+class DiffTextExample extends StatelessComponent {
+  const DiffTextExample({super.key});
+
+  @override
+  Component build(BuildContext context) {
+    final cs = context.colorScheme;
+    return Diff(
+      ariaLabel: '채운 배경과 표면 배경 글자 비교',
+      before: Component.element(
+        tag: 'div',
+        classes: 'w-full h-full grid place-content-center bg-${cs.primary}',
+        children: [Text('CoUI').displayLarge.onPrimary],
+      ),
+      after: Component.element(
+        tag: 'div',
+        classes:
+            'w-full h-full grid place-content-center '
+            'bg-${cs.surfaceContainer}',
+        children: [Text('CoUI').displayLarge.onSurface],
+      ),
+    );
+  }
+}''';
+
+// diff/diff_default_example.dart
+const _diffDefaultExample = r'''
 class DiffDefaultExample extends StatelessComponent {
   const DiffDefaultExample({super.key});
 
@@ -131,34 +162,4 @@ class _Landscape extends StatelessComponent {
       ),
     );
   }
-}
-''';
-}
-
-String diffTextCode() {
-  return r'''
-class DiffTextExample extends StatelessComponent {
-  const DiffTextExample({super.key});
-
-  @override
-  Component build(BuildContext context) {
-    final cs = context.colorScheme;
-    return Diff(
-      ariaLabel: '채운 배경과 표면 배경 글자 비교',
-      before: Component.element(
-        tag: 'div',
-        classes: 'w-full h-full grid place-content-center bg-${cs.primary}',
-        children: [Text('CoUI').displayLarge.onPrimary],
-      ),
-      after: Component.element(
-        tag: 'div',
-        classes:
-            'w-full h-full grid place-content-center '
-            'bg-${cs.surfaceContainer}',
-        children: [Text('CoUI').displayLarge.onSurface],
-      ),
-    );
-  }
-}
-''';
-}
+}''';

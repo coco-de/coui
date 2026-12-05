@@ -1,8 +1,19 @@
-/// Returns a Flutter code snippet string for the Indicator component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `indicator`, by variant.
 String indicatorCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _indicatorChainExample,
+    'bottom-start' => _indicatorBottomStartExample,
+    _ => _indicatorDefaultExample,
+  };
+}
+
+// indicator/indicator_chain_example.dart
+const _indicatorChainExample = '''
 class IndicatorChainExample extends StatelessWidget {
   const IndicatorChainExample({super.key});
 
@@ -18,10 +29,10 @@ class IndicatorChainExample extends StatelessWidget {
       const CoreIndicatorStyle(offset: CoreSpace.space8),
     );
   }
-}
-''',
-    'bottom-start' =>
-      '''
+}''';
+
+// indicator/indicator_bottom_start_example.dart
+const _indicatorBottomStartExample = '''
 class IndicatorBottomStartExample extends StatelessWidget {
   const IndicatorBottomStartExample({super.key});
 
@@ -37,9 +48,10 @@ class IndicatorBottomStartExample extends StatelessWidget {
       child: Avatar(initials: 'C'),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// indicator/indicator_default_example.dart
+const _indicatorDefaultExample = '''
 class IndicatorDefaultExample extends StatelessWidget {
   const IndicatorDefaultExample({super.key});
 
@@ -53,6 +65,4 @@ class IndicatorDefaultExample extends StatelessWidget {
       child: Avatar(initials: 'C'),
     );
   }
-}''',
-  };
-}
+}''';

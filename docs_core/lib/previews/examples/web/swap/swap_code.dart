@@ -1,8 +1,20 @@
-/// Returns a Web code snippet string for the Swap component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `swap`, by variant.
 String swapCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _swapChainExample,
+    'rotate' => _swapRotateExample,
+    'flip' => _swapFlipExample,
+    _ => _swapDefaultExample,
+  };
+}
+
+// swap/swap_chain_example.dart
+const _swapChainExample = '''
 class SwapChainExample extends StatefulComponent {
   const SwapChainExample({super.key});
 
@@ -33,9 +45,10 @@ class _SwapChainExampleState extends State<SwapChainExample> {
       ),
     );
   }
-}''',
-    'rotate' =>
-      '''
+}''';
+
+// swap/swap_rotate_example.dart
+const _swapRotateExample = '''
 class SwapRotateExample extends StatefulComponent {
   const SwapRotateExample({super.key});
 
@@ -56,9 +69,10 @@ class _SwapRotateExampleState extends State<SwapRotateExample> {
       onToggle: (v) => setState(() => _checked = v),
     );
   }
-}''',
-    'flip' =>
-      '''
+}''';
+
+// swap/swap_flip_example.dart
+const _swapFlipExample = '''
 class SwapFlipExample extends StatefulComponent {
   const SwapFlipExample({super.key});
 
@@ -79,9 +93,10 @@ class _SwapFlipExampleState extends State<SwapFlipExample> {
       onToggle: (v) => setState(() => _checked = v),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// swap/swap_default_example.dart
+const _swapDefaultExample = '''
 class SwapDefaultExample extends StatefulComponent {
   const SwapDefaultExample({super.key});
 
@@ -101,6 +116,4 @@ class _SwapDefaultExampleState extends State<SwapDefaultExample> {
       onToggle: (v) => setState(() => _checked = v),
     );
   }
-}''',
-  };
-}
+}''';

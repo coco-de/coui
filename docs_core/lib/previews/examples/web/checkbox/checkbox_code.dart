@@ -1,8 +1,21 @@
-/// Returns a Web code snippet string for the Checkbox component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `checkbox`, by variant.
 String checkboxCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _checkboxChainExample,
+    'checked' => _checkboxCheckedExample,
+    'indeterminate' => _checkboxIndeterminateExample,
+    'disabled' => _checkboxDisabledExample,
+    _ => _checkboxDefaultExample,
+  };
+}
+
+// checkbox/checkbox_chain_example.dart
+const _checkboxChainExample = '''
 class CheckboxChainExample extends StatefulComponent {
   const CheckboxChainExample({super.key});
 
@@ -29,9 +42,10 @@ class _CheckboxChainExampleState extends State<CheckboxChainExample> {
       ),
     );
   }
-}''',
-    'checked' =>
-      '''
+}''';
+
+// checkbox/checkbox_checked_example.dart
+const _checkboxCheckedExample = '''
 class CheckboxCheckedExample extends StatefulComponent {
   const CheckboxCheckedExample({super.key});
 
@@ -50,9 +64,10 @@ class _CheckboxCheckedExampleState extends State<CheckboxCheckedExample> {
       onChanged: (value) => setState(() => _checked = value),
     );
   }
-}''',
-    'indeterminate' =>
-      '''
+}''';
+
+// checkbox/checkbox_indeterminate_example.dart
+const _checkboxIndeterminateExample = '''
 class CheckboxIndeterminateExample extends StatefulComponent {
   const CheckboxIndeterminateExample({super.key});
 
@@ -72,9 +87,10 @@ class _CheckboxIndeterminateExampleState extends State<CheckboxIndeterminateExam
       onChanged: (value) => setState(() => _checked = value),
     );
   }
-}''',
-    'disabled' =>
-      '''
+}''';
+
+// checkbox/checkbox_disabled_example.dart
+const _checkboxDisabledExample = '''
 class CheckboxDisabledExample extends StatefulComponent {
   const CheckboxDisabledExample({super.key});
 
@@ -94,9 +110,10 @@ class _CheckboxDisabledExampleState extends State<CheckboxDisabledExample> {
       onChanged: (value) => setState(() => _checked = value),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// checkbox/checkbox_default_example.dart
+const _checkboxDefaultExample = '''
 class CheckboxDefaultExample extends StatefulComponent {
   const CheckboxDefaultExample({super.key});
 
@@ -115,6 +132,4 @@ class _CheckboxDefaultExampleState extends State<CheckboxDefaultExample> {
       onChanged: (value) => setState(() => _checked = value),
     );
   }
-}''',
-  };
-}
+}''';

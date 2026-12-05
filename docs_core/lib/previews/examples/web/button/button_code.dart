@@ -1,8 +1,27 @@
-/// Returns a Web code snippet string for the Button component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `button`, by variant.
 String buttonCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _buttonChainExample,
+    'primary' => _buttonPrimaryExample,
+    'secondary' => _buttonSecondaryExample,
+    'tonal' => _buttonTonalExample,
+    'outline' => _buttonOutlineExample,
+    'ghost' => _buttonGhostExample,
+    'destructive' => _buttonDestructiveExample,
+    'plain' => _buttonPlainExample,
+    'card' => _buttonCardExample,
+    'cast-motion' => _buttonCastMotionExample,
+    _ => _buttonPrimaryExample,
+  };
+}
+
+// button/button_chain_example.dart
+const _buttonChainExample = '''
 class ButtonChainExample extends StatelessComponent {
   const ButtonChainExample({super.key});
 
@@ -36,66 +55,30 @@ class ButtonChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'destructive' =>
-      '''
-class ButtonDestructiveExample extends StatefulComponent {
-  const ButtonDestructiveExample({super.key});
+}''';
+
+// button/button_primary_example.dart
+const _buttonPrimaryExample = '''
+class ButtonPrimaryExample extends StatefulComponent {
+  const ButtonPrimaryExample({super.key});
 
   @override
-  State<ButtonDestructiveExample> createState() => _ButtonDestructiveExampleState();
+  State<ButtonPrimaryExample> createState() => _ButtonPrimaryExampleState();
 }
 
-class _ButtonDestructiveExampleState extends State<ButtonDestructiveExample> {
+class _ButtonPrimaryExampleState extends State<ButtonPrimaryExample> {
   @override
   Component build(BuildContext context) {
     return Button(
-      variant: CoreButtonVariant.destructive,
+      variant: CoreButtonVariant.primary,
       onPressed: () {},
-      child: Text('삭제').lineLimit(1).ellipsis,
+      child: Text('기본').lineLimit(1).ellipsis,
     );
   }
-}''',
-    'ghost' =>
-      '''
-class ButtonGhostExample extends StatefulComponent {
-  const ButtonGhostExample({super.key});
+}''';
 
-  @override
-  State<ButtonGhostExample> createState() => _ButtonGhostExampleState();
-}
-
-class _ButtonGhostExampleState extends State<ButtonGhostExample> {
-  @override
-  Component build(BuildContext context) {
-    return Button(
-      variant: CoreButtonVariant.ghost,
-      onPressed: () {},
-      child: Text('고스트').lineLimit(1).ellipsis,
-    );
-  }
-}''',
-    'outline' =>
-      '''
-class ButtonOutlineExample extends StatefulComponent {
-  const ButtonOutlineExample({super.key});
-
-  @override
-  State<ButtonOutlineExample> createState() => _ButtonOutlineExampleState();
-}
-
-class _ButtonOutlineExampleState extends State<ButtonOutlineExample> {
-  @override
-  Component build(BuildContext context) {
-    return Button(
-      variant: CoreButtonVariant.outline,
-      onPressed: () {},
-      child: Text('외곽선').lineLimit(1).ellipsis,
-    );
-  }
-}''',
-    'secondary' =>
-      '''
+// button/button_secondary_example.dart
+const _buttonSecondaryExample = '''
 class ButtonSecondaryExample extends StatefulComponent {
   const ButtonSecondaryExample({super.key});
 
@@ -112,9 +95,10 @@ class _ButtonSecondaryExampleState extends State<ButtonSecondaryExample> {
       child: Text('보조').lineLimit(1).ellipsis,
     );
   }
-}''',
-    'tonal' =>
-      '''
+}''';
+
+// button/button_tonal_example.dart
+const _buttonTonalExample = '''
 class ButtonTonalExample extends StatefulComponent {
   const ButtonTonalExample({super.key});
 
@@ -131,9 +115,70 @@ class _ButtonTonalExampleState extends State<ButtonTonalExample> {
       child: Text('톤').lineLimit(1).ellipsis,
     );
   }
-}''',
-    'plain' =>
-      '''
+}''';
+
+// button/button_outline_example.dart
+const _buttonOutlineExample = '''
+class ButtonOutlineExample extends StatefulComponent {
+  const ButtonOutlineExample({super.key});
+
+  @override
+  State<ButtonOutlineExample> createState() => _ButtonOutlineExampleState();
+}
+
+class _ButtonOutlineExampleState extends State<ButtonOutlineExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.outline,
+      onPressed: () {},
+      child: Text('외곽선').lineLimit(1).ellipsis,
+    );
+  }
+}''';
+
+// button/button_ghost_example.dart
+const _buttonGhostExample = '''
+class ButtonGhostExample extends StatefulComponent {
+  const ButtonGhostExample({super.key});
+
+  @override
+  State<ButtonGhostExample> createState() => _ButtonGhostExampleState();
+}
+
+class _ButtonGhostExampleState extends State<ButtonGhostExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.ghost,
+      onPressed: () {},
+      child: Text('고스트').lineLimit(1).ellipsis,
+    );
+  }
+}''';
+
+// button/button_destructive_example.dart
+const _buttonDestructiveExample = '''
+class ButtonDestructiveExample extends StatefulComponent {
+  const ButtonDestructiveExample({super.key});
+
+  @override
+  State<ButtonDestructiveExample> createState() => _ButtonDestructiveExampleState();
+}
+
+class _ButtonDestructiveExampleState extends State<ButtonDestructiveExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.destructive,
+      onPressed: () {},
+      child: Text('삭제').lineLimit(1).ellipsis,
+    );
+  }
+}''';
+
+// button/button_plain_example.dart
+const _buttonPlainExample = '''
 class ButtonPlainExample extends StatefulComponent {
   const ButtonPlainExample({super.key});
 
@@ -150,9 +195,10 @@ class _ButtonPlainExampleState extends State<ButtonPlainExample> {
       child: Text('플레인').lineLimit(1).ellipsis,
     );
   }
-}''',
-    'card' =>
-      '''
+}''';
+
+// button/button_card_example.dart
+const _buttonCardExample = '''
 class ButtonCardExample extends StatefulComponent {
   const ButtonCardExample({super.key});
 
@@ -173,15 +219,15 @@ class _ButtonCardExampleState extends State<ButtonCardExample> {
       ),
     );
   }
-}''',
-    'cast-motion' =>
-      '''
+}''';
+
+// button/button_cast_motion_example.dart
+const _buttonCastMotionExample = '''
 class ButtonCastMotionExample extends StatefulComponent {
   const ButtonCastMotionExample({super.key});
 
   @override
-  State<ButtonCastMotionExample> createState() =>
-      _ButtonCastMotionExampleState();
+  State<ButtonCastMotionExample> createState() => _ButtonCastMotionExampleState();
 }
 
 class _ButtonCastMotionExampleState extends State<ButtonCastMotionExample> {
@@ -217,25 +263,4 @@ class _ButtonCastMotionExampleState extends State<ButtonCastMotionExample> {
       classes: 'flex flex-row items-center',
     );
   }
-}''',
-    _ =>
-      '''
-class ButtonPrimaryExample extends StatefulComponent {
-  const ButtonPrimaryExample({super.key});
-
-  @override
-  State<ButtonPrimaryExample> createState() => _ButtonPrimaryExampleState();
-}
-
-class _ButtonPrimaryExampleState extends State<ButtonPrimaryExample> {
-  @override
-  Component build(BuildContext context) {
-    return Button(
-      variant: CoreButtonVariant.primary,
-      onPressed: () {},
-      child: Text('기본').lineLimit(1).ellipsis,
-    );
-  }
-}''',
-  };
-}
+}''';

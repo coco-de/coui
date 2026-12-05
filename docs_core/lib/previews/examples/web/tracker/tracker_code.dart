@@ -1,8 +1,19 @@
-/// Returns a Web code snippet string for the Tracker component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `tracker`, by variant.
 String trackerCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''class TrackerChainExample extends StatefulComponent {
+    'chain' => _trackerChainExample,
+    _ => _trackerDefaultExample,
+  };
+}
+
+// tracker/tracker_chain_example.dart
+const _trackerChainExample = '''
+class TrackerChainExample extends StatefulComponent {
   const TrackerChainExample({super.key});
 
   @override
@@ -37,9 +48,10 @@ class _TrackerChainExampleState extends State<TrackerChainExample> {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// tracker/tracker_default_example.dart
+const _trackerDefaultExample = '''
 class TrackerDefaultExample extends StatefulComponent {
   const TrackerDefaultExample({super.key});
 
@@ -52,12 +64,21 @@ class _TrackerDefaultExampleState extends State<TrackerDefaultExample> {
   Component build(BuildContext context) {
     return Tracker(
       segments: [
-        CoreTrackerSegment(status: CoreTrackerStatus.fine, tooltip: '정상'),
-        CoreTrackerSegment(status: CoreTrackerStatus.warning, tooltip: '느림'),
-        CoreTrackerSegment(status: CoreTrackerStatus.critical, tooltip: '중단'),
+        CoreTrackerSegment(status: CoreTrackerStatus.fine),
+        CoreTrackerSegment(status: CoreTrackerStatus.fine),
+        CoreTrackerSegment(status: CoreTrackerStatus.fine),
+        CoreTrackerSegment(status: CoreTrackerStatus.warning),
+        CoreTrackerSegment(status: CoreTrackerStatus.fine),
+        CoreTrackerSegment(status: CoreTrackerStatus.critical),
+        CoreTrackerSegment(status: CoreTrackerStatus.fine),
+        CoreTrackerSegment(status: CoreTrackerStatus.fine),
+        CoreTrackerSegment(status: CoreTrackerStatus.unknown),
+        CoreTrackerSegment(status: CoreTrackerStatus.fine),
+        CoreTrackerSegment(status: CoreTrackerStatus.fine),
+        CoreTrackerSegment(status: CoreTrackerStatus.warning),
+        CoreTrackerSegment(status: CoreTrackerStatus.fine),
+        CoreTrackerSegment(status: CoreTrackerStatus.fine),
       ],
     );
   }
-}''',
-  };
-}
+}''';

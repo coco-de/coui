@@ -1,8 +1,19 @@
-/// Returns a Flutter code snippet string for the Dialog component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `dialog`, by variant.
 String dialogCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _dialogChainExample,
+    'stretch' => _dialogStretchExample,
+    _ => _dialogDefaultExample,
+  };
+}
+
+// dialog/dialog_chain_example.dart
+const _dialogChainExample = '''
 class DialogChainExample extends StatefulWidget {
   const DialogChainExample({super.key});
 
@@ -54,9 +65,10 @@ class _DialogChainExampleState extends State<DialogChainExample> {
       ],
     );
   }
-}''',
-    'stretch' =>
-      '''
+}''';
+
+// dialog/dialog_stretch_example.dart
+const _dialogStretchExample = '''
 class DialogStretchExample extends StatefulWidget {
   const DialogStretchExample({super.key});
 
@@ -104,9 +116,10 @@ class _DialogStretchExampleState extends State<DialogStretchExample> {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// dialog/dialog_default_example.dart
+const _dialogDefaultExample = '''
 class DialogDefaultExample extends StatefulWidget {
   const DialogDefaultExample({super.key});
 
@@ -148,6 +161,4 @@ class _DialogDefaultExampleState extends State<DialogDefaultExample> {
       ],
     );
   }
-}''',
-  };
-}
+}''';

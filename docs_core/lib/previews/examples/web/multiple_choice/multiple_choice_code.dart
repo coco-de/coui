@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the MultipleChoice component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `multiple-choice`, by variant.
 String multipleChoiceCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _multipleChoiceChainExample,
+    _ => _multipleChoiceDefaultExample,
+  };
+}
+
+// multiple_choice/multiple_choice_chain_example.dart
+const _multipleChoiceChainExample = '''
 class MultipleChoiceChainExample extends StatefulComponent {
   const MultipleChoiceChainExample({super.key});
 
@@ -36,19 +46,18 @@ class _MultipleChoiceChainExampleState extends State<MultipleChoiceChainExample>
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// multiple_choice/multiple_choice_default_example.dart
+const _multipleChoiceDefaultExample = '''
 class MultipleChoiceDefaultExample extends StatefulComponent {
   const MultipleChoiceDefaultExample({super.key});
 
   @override
-  State<MultipleChoiceDefaultExample> createState() =>
-      _MultipleChoiceDefaultExampleState();
+  State<MultipleChoiceDefaultExample> createState() => _MultipleChoiceDefaultExampleState();
 }
 
-class _MultipleChoiceDefaultExampleState
-    extends State<MultipleChoiceDefaultExample> {
+class _MultipleChoiceDefaultExampleState extends State<MultipleChoiceDefaultExample> {
   String? _value = 'md';
 
   @override
@@ -63,6 +72,4 @@ class _MultipleChoiceDefaultExampleState
       onChanged: (v) => setState(() => _value = v),
     );
   }
-}''',
-  };
-}
+}''';

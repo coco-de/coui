@@ -1,7 +1,18 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `scrollbar`, by variant.
 String scrollbarCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _scrollbarChainExample,
+    _ => _scrollbarDefaultExample,
+  };
+}
+
+// scrollbar/scrollbar_chain_example.dart
+const _scrollbarChainExample = r'''
 class ScrollbarChainExample extends StatefulWidget {
   const ScrollbarChainExample({super.key});
 
@@ -32,7 +43,7 @@ class _ScrollbarChainExampleState extends State<ScrollbarChainExample> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: Theme.of(context).geometry.space(CoreSpace.space8),
                 children: [
-                  for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 \$i').bodyMedium,
+                  for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 $i').bodyMedium,
                 ],
               ),
             ),
@@ -46,15 +57,15 @@ class _ScrollbarChainExampleState extends State<ScrollbarChainExample> {
           ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// scrollbar/scrollbar_default_example.dart
+const _scrollbarDefaultExample = r'''
 class ScrollbarDefaultExample extends StatefulWidget {
   const ScrollbarDefaultExample({super.key});
 
   @override
-  State<ScrollbarDefaultExample> createState() =>
-      _ScrollbarDefaultExampleState();
+  State<ScrollbarDefaultExample> createState() => _ScrollbarDefaultExampleState();
 }
 
 class _ScrollbarDefaultExampleState extends State<ScrollbarDefaultExample> {
@@ -79,13 +90,11 @@ class _ScrollbarDefaultExampleState extends State<ScrollbarDefaultExample> {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: Theme.of(context).geometry.space(CoreSpace.space8),
             children: [
-              for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 \$i').bodyMedium,
+              for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 $i').bodyMedium,
             ],
           ),
         ),
       ),
     );
   }
-}''',
-  };
-}
+}''';

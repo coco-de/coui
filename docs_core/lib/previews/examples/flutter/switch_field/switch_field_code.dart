@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the SwitchField component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `switch-field`, by variant.
 String switchFieldCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _switchFieldChainExample,
+    _ => _switchFieldDefaultExample,
+  };
+}
+
+// switch_field/switch_field_chain_example.dart
+const _switchFieldChainExample = '''
 class SwitchFieldChainExample extends StatefulWidget {
   const SwitchFieldChainExample({super.key});
 
@@ -32,19 +42,18 @@ class _SwitchFieldChainExampleState extends State<SwitchFieldChainExample> {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// switch_field/switch_field_default_example.dart
+const _switchFieldDefaultExample = '''
 class SwitchFieldDefaultExample extends StatefulWidget {
   const SwitchFieldDefaultExample({super.key});
 
   @override
-  State<SwitchFieldDefaultExample> createState() =>
-      _SwitchFieldDefaultExampleState();
+  State<SwitchFieldDefaultExample> createState() => _SwitchFieldDefaultExampleState();
 }
 
-class _SwitchFieldDefaultExampleState
-    extends State<SwitchFieldDefaultExample> {
+class _SwitchFieldDefaultExampleState extends State<SwitchFieldDefaultExample> {
   bool _value = false;
 
   @override
@@ -56,6 +65,4 @@ class _SwitchFieldDefaultExampleState
       onChanged: (v) => setState(() => _value = v),
     );
   }
-}''',
-  };
-}
+}''';

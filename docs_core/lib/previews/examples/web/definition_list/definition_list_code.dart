@@ -1,8 +1,21 @@
-/// Returns a Web code snippet string for the DefinitionList component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `definition-list`, by variant.
 String definitionListCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''class DefinitionListChainExample extends StatelessComponent {
+    'chain' => _definitionListChainExample,
+    'columns' => _definitionListColumnsExample,
+    'inline' => _definitionListInlineExample,
+    _ => _definitionListDefaultExample,
+  };
+}
+
+// definition_list/definition_list_chain_example.dart
+const _definitionListChainExample = '''
+class DefinitionListChainExample extends StatelessComponent {
   const DefinitionListChainExample({super.key});
 
   @override
@@ -30,9 +43,10 @@ String definitionListCode(String? variant) {
       ),
     );
   }
-}''',
-    'columns' =>
-      '''
+}''';
+
+// definition_list/definition_list_columns_example.dart
+const _definitionListColumnsExample = '''
 class DefinitionListColumnsExample extends StatelessComponent {
   const DefinitionListColumnsExample({super.key});
 
@@ -48,9 +62,10 @@ class DefinitionListColumnsExample extends StatelessComponent {
       numeric: true,
     );
   }
-}''',
-    'inline' =>
-      '''
+}''';
+
+// definition_list/definition_list_inline_example.dart
+const _definitionListInlineExample = '''
 class DefinitionListInlineExample extends StatelessComponent {
   const DefinitionListInlineExample({super.key});
 
@@ -65,9 +80,10 @@ class DefinitionListInlineExample extends StatelessComponent {
       layout: CoreDefinitionLayout.inline,
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// definition_list/definition_list_default_example.dart
+const _definitionListDefaultExample = '''
 class DefinitionListDefaultExample extends StatelessComponent {
   const DefinitionListDefaultExample({super.key});
 
@@ -81,6 +97,4 @@ class DefinitionListDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

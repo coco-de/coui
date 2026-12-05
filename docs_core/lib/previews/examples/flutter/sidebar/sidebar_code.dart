@@ -1,42 +1,20 @@
-/// Returns a Flutter code snippet string for the Sidebar component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `sidebar`, by variant.
 String sidebarCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
-class SidebarChainExample extends StatelessWidget {
-  const SidebarChainExample({super.key});
+    'two-pane' => _sidebarTwoPaneExample,
+    'chain' => _sidebarChainExample,
+    'collapsed' => _sidebarCollapsedExample,
+    _ => _sidebarDefaultExample,
+  };
+}
 
-  @override
-  Widget build(BuildContext context) {
-    // withStyle full-control — a narrower panel on the page's own face.
-    return SizedBox(
-      height: CoreLayout.layout400,
-      child:
-          Sidebar(
-            children: [
-              SidebarItem(
-                leading: const Icon(LucideIcons.house),
-                label: const Text('홈'),
-                selected: true,
-                onPressed: () {},
-              ),
-              SidebarItem(
-                leading: const Icon(LucideIcons.inbox),
-                label: const Text('받은 편지함'),
-                onPressed: () {},
-              ),
-            ],
-          ).withStyle(
-            const CoreSidebarStyle(
-              panelWidth: CoreLayout.layout240,
-              backgroundColor: CoreColor.token(CoreColors.surface),
-            ),
-          ),
-    );
-  }
-}''',
-    'two-pane' =>
-      '''
+// sidebar/sidebar_two_pane_example.dart
+const _sidebarTwoPaneExample = '''
 class SidebarTwoPaneExample extends StatelessWidget {
   const SidebarTwoPaneExample({super.key});
 
@@ -97,9 +75,45 @@ class SidebarTwoPaneExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    'collapsed' =>
-      '''
+}''';
+
+// sidebar/sidebar_chain_example.dart
+const _sidebarChainExample = '''
+class SidebarChainExample extends StatelessWidget {
+  const SidebarChainExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // withStyle full-control — a narrower panel on the page's own face.
+    return SizedBox(
+      height: CoreLayout.layout400,
+      child:
+          Sidebar(
+            children: [
+              SidebarItem(
+                leading: const Icon(LucideIcons.house),
+                label: const Text('홈'),
+                selected: true,
+                onPressed: () {},
+              ),
+              SidebarItem(
+                leading: const Icon(LucideIcons.inbox),
+                label: const Text('받은 편지함'),
+                onPressed: () {},
+              ),
+            ],
+          ).withStyle(
+            const CoreSidebarStyle(
+              panelWidth: CoreLayout.layout240,
+              backgroundColor: CoreColor.token(CoreColors.surface),
+            ),
+          ),
+    );
+  }
+}''';
+
+// sidebar/sidebar_collapsed_example.dart
+const _sidebarCollapsedExample = '''
 class SidebarCollapsedExample extends StatelessWidget {
   const SidebarCollapsedExample({super.key});
 
@@ -138,9 +152,10 @@ class SidebarCollapsedExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// sidebar/sidebar_default_example.dart
+const _sidebarDefaultExample = '''
 class SidebarDefaultExample extends StatelessWidget {
   const SidebarDefaultExample({super.key});
 
@@ -213,6 +228,4 @@ class SidebarDefaultExample extends StatelessWidget {
       ),
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,6 +1,13 @@
-/// Returns a Web code snippet string for the Hidden component.
-String hiddenCode(String? variant) {
-  return '''
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `hidden`, by variant.
+String hiddenCode(String? variant) => _hiddenDefaultExample;
+
+// hidden/hidden_default_example.dart
+const _hiddenDefaultExample = r'''
 class HiddenDefaultExample extends StatefulComponent {
   const HiddenDefaultExample({super.key});
 
@@ -28,11 +35,10 @@ class _HiddenDefaultExampleState extends State<HiddenDefaultExample> {
             [
               div(
                 [Text('켜고 끌 수 있는 내용')],
-                classes: 'text-\${CoreTextStyles.bodyMedium.name} text-\${cs.onSurface}',
+                classes: 'text-${CoreTextStyles.bodyMedium.name} text-${cs.onSurface}',
               ),
             ],
-            classes:
-                'bg-\${cs.surfaceContainer} rounded-\${CoreRadius.scale.radius16} p-\${CoreSpace.scale.space16}',
+            classes: 'bg-${cs.surfaceContainer} rounded-${CoreRadius.scale.radius16} p-${CoreSpace.scale.space16}',
           ),
         ),
       ],
@@ -40,4 +46,3 @@ class _HiddenDefaultExampleState extends State<HiddenDefaultExample> {
     );
   }
 }''';
-}

@@ -1,14 +1,20 @@
-/// Code snippet for [Divider] Flutter examples.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `divider`, by variant.
 String dividerCode(String? variant) {
   return switch (variant) {
-    'chain' => _chainCode,
-    'vertical' => _verticalCode,
-    'with-child' => _withChildCode,
-    _ => _defaultCode,
+    'chain' => _dividerChainExample,
+    'vertical' => _dividerVerticalExample,
+    'with-child' => _dividerWithChildExample,
+    _ => _dividerDefaultExample,
   };
 }
 
-const _chainCode = '''
+// divider/divider_chain_example.dart
+const _dividerChainExample = '''
 class DividerChainExample extends StatelessWidget {
   const DividerChainExample({super.key});
 
@@ -23,21 +29,10 @@ class DividerChainExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';
 
-const _defaultCode = '''
-class DividerDefaultExample extends StatelessWidget {
-  const DividerDefaultExample({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Divider();
-  }
-}
-''';
-
-const _verticalCode = '''
+// divider/divider_vertical_example.dart
+const _dividerVerticalExample = '''
 class DividerVerticalExample extends StatelessWidget {
   const DividerVerticalExample({super.key});
 
@@ -48,10 +43,10 @@ class DividerVerticalExample extends StatelessWidget {
       child: const Divider(orientation: .vertical),
     );
   }
-}
-''';
+}''';
 
-const _withChildCode = '''
+// divider/divider_with_child_example.dart
+const _dividerWithChildExample = '''
 class DividerWithChildExample extends StatelessWidget {
   const DividerWithChildExample({super.key});
 
@@ -66,5 +61,15 @@ class DividerWithChildExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';
+
+// divider/divider_default_example.dart
+const _dividerDefaultExample = '''
+class DividerDefaultExample extends StatelessWidget {
+  const DividerDefaultExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Divider();
+  }
+}''';
