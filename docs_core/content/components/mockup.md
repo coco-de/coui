@@ -874,11 +874,11 @@ power 가 아래다 — 옛 코드가 그리던(좌우 변에 그대로 두는) 
 `MockupPhone` 은 `MockupDevice` 로 이름이 바뀌었다. `device` 의 기본값이 `phone` 이라 새 이름으로 바꾸기만 하면 그대로 폰을 그린다. 옛 이름(`MockupPhone` 타입 별칭, 파라미터 `mockupPhoneStyle`)은 어느 플랫폼에도 없다 — 아래처럼 고쳐야 컴파일된다.
 
 ```dart
-// before
-MockupPhone(
-  mockupPhoneStyle: CoreMockupDeviceStyle(borderColor: CoreColor.token(CoreColors.outline)),
-  child: screenshot,
-)
+// before — 옛 이름은 이제 없어 주석으로 둔다
+// MockupPhone(
+//   mockupPhoneStyle: CoreMockupDeviceStyle(borderColor: CoreColor.token(CoreColors.outline)),
+//   child: screenshot,
+// )
 
 // after
 MockupDevice(
