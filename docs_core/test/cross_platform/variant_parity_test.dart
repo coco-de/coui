@@ -124,10 +124,11 @@ Map<String, Set<String>> parseHandledVariants(String path) {
 
 /// Parses handled variants for the Web code-snippet builders.
 ///
-/// The builders live in per-component example files
-/// (`lib/previews/examples/web/**/*_code.dart`), not the registry map, so each
-/// file is scanned individually — this bounds the brace-counter over-run (a
-/// snippet string can hold unbalanced braces) to a single component.
+/// The builders live in generated per-directory files
+/// (`lib/previews/examples/web/**/*_code.dart`), not the registry map. A
+/// generated builder holds variant labels and constant names only — the
+/// sample text sits in constants after the builders — so brace matching ends
+/// at the builder's own closing brace even where one file holds several.
 Map<String, Set<String>> parseCodeHandledVariants(String codeRegistryPath) {
   final keyToFunc = _parseRegistryKeyToFunc(
     File(codeRegistryPath).readAsStringSync(),
@@ -180,31 +181,6 @@ const kDefaultRenderedVariants = <String, Set<String>>{
   'calendar': {'single'},
 };
 
-/// Known variant differences between web and code snippet registries.
-///
-/// Where the web preview enumerates a variant explicitly that the code snippet
-/// renders through its `_ =>` default case (or which the snippet expresses via
-/// dynamic interpolation the parser can't enumerate). E.g. `button` lists every
-/// variant as an explicit web preview case but renders `primary` via the code
-/// snippet's `_ =>` default.
-const kKnownWebVsCodeDiffs = <String, Set<String>>{
-  'button': {'primary'},
-  'checkbox': {'disabled'},
-  'toggle': {'disabled'},
-  'slider': {'range', 'disabled'},
-  'card': {'hoverable'},
-  'progress': {'empty', 'full'},
-  'validation-badge': {'invalid', 'pending'},
-  'link': {'external', 'no-underline'},
-  'status': {'success', 'warning', 'error'},
-  'banner': {'warning', 'error', 'success'},
-  'swap': {'rotate', 'flip'},
-};
-
-const kKnownCodeVsWebDiffs = <String, Set<String>>{
-  'status': {'primary'},
-};
-
 void main() {
   late Map<String, List<String?>> markdownVariants;
   late Map<String, Set<String>> webVariants;
@@ -247,15 +223,21 @@ void main() {
       );
     });
 
-    test('web and code have no unexpected variant differences', () {
+    // The code builders are generated from the preview registry
+    // (`tool/gen_code_samples.dart`), so the two sets are equal and there is
+    // no list of known differences here. This reads both sides with its own
+    // reader, not the generator's: a generator fault that drops or invents a
+    // variant shows as a mismatch. Samples that cannot be cut from an example
+    // are listed in `kSampleExceptions` and still carry their variant label.
+    test('web and code have no variant differences', () {
       final allComponents = {...webVariants.keys, ...codeVariants.keys};
       final mismatches = <String>[];
 
       for (final component in allComponents) {
         final web = webVariants[component] ?? {};
         final code = codeVariants[component] ?? {};
-        final webOnly = web.difference(code).difference(kKnownWebVsCodeDiffs[component] ?? {});
-        final codeOnly = code.difference(web).difference(kKnownCodeVsWebDiffs[component] ?? {});
+        final webOnly = web.difference(code);
+        final codeOnly = code.difference(web);
 
         if (webOnly.isNotEmpty || codeOnly.isNotEmpty) {
           mismatches.add(
@@ -267,7 +249,10 @@ void main() {
       expect(
         mismatches,
         isEmpty,
-        reason: 'Unexpected variant mismatches:\n${mismatches.join('\n')}',
+        reason:
+            'Variant mismatches — regenerate the code samples '
+            '(cd docs_core && dart run tool/gen_code_samples.dart):\n'
+            '${mismatches.join('\n')}',
       );
     });
   });
@@ -334,15 +319,9 @@ void main() {
 
     test('every documented variant is handled in code registry', () {
       final unhandled = <String>[];
-      // Code snippets using `$v` interpolation support all variants dynamically.
-      final knownDynamic = {
-        ...kKnownWebVsCodeDiffs.keys,
-        ...kKnownCodeVsWebDiffs.keys,
-      };
 
       for (final entry in markdownVariants.entries) {
         final component = entry.key;
-        if (knownDynamic.contains(component)) continue;
 
         final documented = entry.value.whereType<String>().toSet();
         if (documented.isEmpty) continue;
