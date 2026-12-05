@@ -91,6 +91,7 @@ Badge(
 기존 outlined 예제는 이미 기본값을 쓰므로 값을 강제로 넣을 필요가 없습니다.
 실제 예제 코드를 바꿨다면 프리뷰 옆에 보이는 [코드 샘플](code-samples.md)을
 다시 생성합니다. 같은 디렉터리의 `_code.dart`는 손으로 고치지 않습니다.
+예제는 [에이전트 스킬](agent-skills.md)에도 실리므로 스킬도 다시 생성합니다.
 기본값을 숫자로 설명한 문장이 있으면 새 의미와 맞춥니다.
 
 ## 5. Figma까지 전달
@@ -140,6 +141,8 @@ Generate Components**를 실행합니다. outlined의 두께, 변수 연결, 인
 5. 사용자 문서 대상이면 `docs_core/content/components/`와 양쪽 example/code를
    작성합니다. 네 preview/code registry, 네 example/code barrel, `component_catalog.dart`,
    preview constraints를 연결합니다. 넓은 컴포넌트는 preview layout도 확인합니다.
+   카탈로그에 올린 컴포넌트는 [에이전트 스킬](agent-skills.md)에 실리므로, 연결을
+   마친 뒤 스킬을 다시 생성합니다.
 6. Widgetbook은 `app/coui_widgetbook/lib/component/`의 현재 이웃 구성과
    `components.g.dart` 연결 방식을 확인합니다. 저장소별 구성 방식이 다르므로
    다른 앱의 annotation 예제를 무조건 복사하지 않습니다.

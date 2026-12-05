@@ -1,6 +1,6 @@
 # 코드 샘플
 
-[가이드 목차](README.md) · 관련: [첫 변경: Badge](first-change.md) · [검증과 문제 해결](verification.md)
+[가이드 목차](README.md) · 관련: [첫 변경: Badge](first-change.md) · [에이전트 스킬](agent-skills.md) · [검증과 문제 해결](verification.md)
 
 **프리뷰 옆에 보이는 코드는 그 프리뷰가 실행하는 예제 파일에서 잘라 낸
 글입니다.** 손으로 옮겨 적지 않으므로 화면과 코드가 어긋나지 않습니다. 샘플을
@@ -76,6 +76,17 @@ git diff --stat -- lib/previews/examples
 파일을 바꾸지 않고 확인만 하려면 `dart run tool/gen_code_samples.dart --check`를
 실행합니다. 예제와 다른 파일을 나열하고 종료 코드 1로 끝납니다.
 
+예제의 코드는 [에이전트 스킬](agent-skills.md)에도 실립니다. 같은 자리에서
+스킬도 다시 생성하고, 바뀐 스킬 파일을 같은 커밋에 넣습니다.
+
+```bash
+dart run tool/gen_agent_skills.dart
+git diff --stat -- ../packages/coui/skills
+```
+
+예상 결과: `✅ 스킬 파일 …개 중 …개를 다시 썼다.`가 출력되고, 고친 예제가 실린
+컴포넌트의 레퍼런스만 바뀝니다.
+
 체인 예제(`*_chain_example.dart`)를 고쳤다면 코드 샘플을 먼저 다시 생성한 뒤
 **루트**에서 체인 산출물도 다시 생성합니다. 컴포넌트 문서의 체인 코드 블록은
 체인 샘플에서, 순열 프리뷰는 같은 예제에서 나옵니다.
@@ -105,6 +116,9 @@ git diff --stat -- docs_core/content/components docs_core/lib/previews
 
 그런 다음 다시 생성하면 `xxx_code.dart`가 만들어집니다. 생성기는 파일을 구문으로만
 읽으므로 4와 5가 아직 없는 함수와 파일을 가리켜도 됩니다.
+
+변형이나 컴포넌트를 더했으면 [에이전트 스킬](agent-skills.md#원본을-고친-뒤)도
+다시 생성합니다. 새 변형은 그 컴포넌트의 레퍼런스에 예제로 실립니다.
 
 프리뷰 함수는 생성기가 읽을 수 있는 모양이어야 합니다.
 
