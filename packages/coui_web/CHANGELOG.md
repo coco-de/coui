@@ -31,6 +31,13 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Preserve TextField placeholder typography independently of its value, including body hints over code values (#6275).
 - Keep Toast content beside its icon, let Accordion follow parent width constraints, and restore the icon-only navigation rail's Core minimum width (#6274, #6276, #6277).
 
+## [0.197.0](https://github.com/coco-de/coui/compare/coui_web-v0.196.0...coui_web-v0.197.0) (2026-12-05)
+
+
+### 기능
+
+* **table:** ✨ 데이터 테이블과 페이지 탐색을 지원한다 ([7ace19a](https://github.com/coco-de/coui/commit/7ace19a32b61a0edfd132dbe62975068acd6d964))
+
 ## [0.196.0](https://github.com/coco-de/coui/compare/coui_web-v0.195.0...coui_web-v0.196.0) (2026-12-04)
 
 

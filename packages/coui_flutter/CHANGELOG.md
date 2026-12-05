@@ -1,5 +1,12 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.201.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.200.0...coui_flutter-v0.201.0) (2026-12-05)
+
+
+### 기능
+
+* **table:** ✨ 데이터 테이블과 페이지 탐색을 지원한다 ([7ace19a](https://github.com/coco-de/coui/commit/7ace19a32b61a0edfd132dbe62975068acd6d964))
+
 ## [0.200.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.199.0...coui_flutter-v0.200.0) (2026-12-04)
 
 
