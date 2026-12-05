@@ -491,6 +491,64 @@ String betaCode(String? variant) => _betaDefaultExample;
       );
     });
 
+    // 샘플은 지시문을 뺀 글이다. 그 글이 무엇을 import 해야 컴파일되는지는
+    // 예제 파일에만 있고, 에이전트 스킬이 그것을 읽어 예제 위에 되돌려 놓는다.
+    test('샘플마다 예제 파일의 import 를 쓰인 순서대로 남긴다', () {
+      final root = tree({
+        'lib/previews/examples/p/alpha/alpha_chain_example.dart': '''
+// 머리 주석.
+import 'dart:typed_data';
+
+import 'package:kit/kit.dart';
+import "package:other/dom.dart" as dom show Gap;
+
+class AlphaChainExample {
+  const AlphaChainExample();
+}
+''',
+      });
+      final alpha = planCodeSamples(
+        platform,
+        root: root,
+        exceptions: const [],
+      ).singleWhere((plan) => plan.component == 'alpha');
+
+      expect(
+        [
+          for (final arm in alpha.arms) [for (final import in arm.imports) import.uri],
+        ],
+        [
+          ['dart:typed_data', 'package:kit/kit.dart', 'package:other/dom.dart'],
+          <String>[],
+          ['package:kit/kit.dart'],
+        ],
+      );
+      expect(
+        [for (final import in alpha.arms.first.imports) import.directive],
+        [
+          "import 'dart:typed_data';",
+          "import 'package:kit/kit.dart';",
+          'import "package:other/dom.dart" as dom show Gap;',
+        ],
+      );
+
+      const computed = SampleException.computed(
+        component: 'alpha',
+        variant: 'chain',
+        expression: 'compute()',
+        import: 'compute.dart',
+        reason: '계산되는 샘플',
+      );
+      final arm = planCodeSamples(
+        platform,
+        root: root,
+        exceptions: const [computed],
+      ).singleWhere((plan) => plan.component == 'alpha').arms.first;
+
+      expect(arm.text, isNull);
+      expect(arm.imports, isEmpty);
+    });
+
     test('프리뷰에 변형을 더하면 샘플이 생긴다', () {
       final files = render({
         'lib/previews/p_registry.dart': base['lib/previews/p_registry.dart']!.replaceFirst(

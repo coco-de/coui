@@ -3,7 +3,7 @@ title: ValidatorHint
 description: 폼 입력 아래에 놓는 검증 메시지 한 줄입니다. 심각도에 맞는 색과 아이콘으로 오류 · 경고 · 정보 · 성공 · 중립 문구를 보여 줄 때 씁니다.
 category: form
 platforms: [flutter, web]
-related: [validated, form-control, form]
+related: [validated, form-field, form]
 tags: [form, validation, message, hint]
 template: v2
 source: form/validator_hint

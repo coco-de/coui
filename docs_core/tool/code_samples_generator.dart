@@ -180,6 +180,7 @@ final class SampleArm {
     required this.value,
     this.source,
     this.text,
+    this.imports = const [],
   });
 
   /// 이 팔이 받는 변형 이름 — `null` 은 그 밖의 모든 값이다.
@@ -194,6 +195,22 @@ final class SampleArm {
 
   /// 보여 줄 글. 계산되는 샘플이면 `null`.
   final String? text;
+
+  /// 예제 파일의 `import` 지시문 — 파일에 쓰인 순서대로. [text] 는 지시문을
+  /// 뺀 글이라, 그 글이 무엇을 import 해야 컴파일되는지는 여기에만 남는다.
+  /// 계산되는 샘플이면 비어 있다.
+  final List<SampleImport> imports;
+}
+
+/// 예제 파일의 `import` 지시문 하나.
+final class SampleImport {
+  const SampleImport({required this.uri, required this.directive});
+
+  /// 가리키는 곳 — `package:coui_flutter/coui_flutter.dart`.
+  final String uri;
+
+  /// 파일에 쓰인 그대로 — `import '…' as prefix show Name;`.
+  final String directive;
 }
 
 /// 한 컴포넌트의 코드 함수가 돌려줄 것.
@@ -427,6 +444,15 @@ String _cut(String source, CompilationUnit unit, String path) {
   return _trimBlankLines(source.substring(from, start) + source.substring(end));
 }
 
+/// 예제 파일의 `import` 지시문 — 쓰인 순서대로.
+List<SampleImport> _importsOf(String source, CompilationUnit unit, String path) => [
+  for (final directive in unit.directives.whereType<ImportDirective>())
+    SampleImport(
+      uri: directive.uri.stringValue ?? _fail(path, directive, unit, 'import 의 주소를 읽을 수 없다'),
+      directive: source.substring(directive.importKeyword.offset, directive.end),
+    ),
+];
+
 String _trimBlankLines(String text) => text.replaceFirst(RegExp(r'^(?:[ \t]*\n)+'), '').trimRight();
 
 /// 예제 디렉터리 [directory] 의 공개 클래스 이름 → 그 클래스를 선언한 파일.
@@ -558,6 +584,7 @@ List<ComponentSamples> planCodeSamples(
             value: '_${_lowerFirst(arm.example)}',
             source: example.path,
             text: _cut(example.source, example.unit, '${examples.path}/${example.path}'),
+            imports: _importsOf(example.source, example.unit, '${examples.path}/${example.path}'),
           ),
         );
       }

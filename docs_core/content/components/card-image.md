@@ -1,6 +1,7 @@
 ---
 title: CardImage
 description: 이미지 하나와 제목 · 부제 · 앞뒤 슬롯을 한 상자에 담는 카드입니다. onPressed 를 주면 카드 전체가 버튼 하나가 됩니다.
+platforms: [flutter, web]
 template: v2
 source: layout/card_image
 ---

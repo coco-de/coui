@@ -3,7 +3,7 @@ title: Validated
 description: 폼 필드를 감싸 검증 결과를 필드에 전달하고, 아래에 검증 메시지를 보이는 래퍼입니다. 입력값이 맞는지 틀렸는지를 필드와 문장으로 함께 알릴 때 씁니다.
 category: form
 platforms: [flutter, web]
-related: [form-control, validator-hint, form]
+related: [form-field, validator-hint, form]
 tags: [form, validation]
 template: v2
 source: form/validated
