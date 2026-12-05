@@ -180,6 +180,10 @@ void main() {
         final index = indexOf(skill);
 
         expect(index, contains('\n# ${skill.title}\n'), reason: skill.id);
+        // `llms.txt` 와 같은 문장이다 — 킷이 무엇이고 스타일을 어떻게 주는지.
+        expect(index, contains('\n> $kCouiSummary\n'), reason: skill.id);
+        expect(index, contains('\n- $kCouiStyleRule\n'), reason: skill.id);
+        expect(index, contains('\n- $kCouiPagesLanguageNote\n'), reason: skill.id);
         expect(index, contains('`${skill.package}`'), reason: skill.id);
         expect(index, contains('`${skill.barrel}`'), reason: skill.id);
         for (final other in AgentSkill.values) {
@@ -213,18 +217,51 @@ void main() {
 
     test('레퍼런스는 카탈로그의 이름 · 영문 요약과 패키지 · 문서 주소를 싣는다', () {
       for (final skill in AgentSkill.values) {
-        for (final entry in kDocsComponentEntries) {
-          final reference = files['${skill.id}/references/${entry.slug}.md'];
-          if (reference == null) continue;
+        for (final group in kDocsComponentGroups) {
+          for (final entry in group.items) {
+            final reference = files['${skill.id}/references/${entry.slug}.md'];
+            if (reference == null) continue;
 
-          expect(reference, startsWith('# ${entry.name}\n\n${entry.llmsSummary}\n\n'), reason: entry.slug);
-          expect(reference, contains('\n- Package: `${skill.package}`\n'), reason: entry.slug);
-          expect(
-            reference,
-            contains('\n- Documentation: $kDocsSiteOrigin/components/${entry.slug}\n'),
-            reason: entry.slug,
-          );
+            expect(reference, startsWith('# ${entry.name}\n\n${entry.llmsSummary}\n\n'), reason: entry.slug);
+            expect(reference, contains('\n- Package: `${skill.package}`\n'), reason: entry.slug);
+            expect(reference, contains('\n- Group: ${group.title}\n'), reason: entry.slug);
+            expect(
+              reference,
+              contains('\n- Documentation: $kDocsSiteOrigin/components/${entry.slug}\n'),
+              reason: entry.slug,
+            );
+          }
         }
+      }
+    });
+
+    test('색인은 카탈로그의 그룹마다 그 컴포넌트를 카탈로그 순서대로 싣는다', () {
+      final link = RegExp(r'^- \[[^\]]+\]\(references/([^)]+)\.md\)');
+      for (final skill in AgentSkill.values) {
+        final sections = indexOf(skill).split('\n## Components\n').last.split('\n### ').skip(1);
+        bool carried(DocsComponentEntry entry) => files.containsKey('${skill.id}/references/${entry.slug}.md');
+
+        // 그룹마다 제목 다음에 그 컴포넌트의 slug.
+        expect(
+          [
+            for (final section in sections)
+              [
+                section.split('\n').first,
+                for (final line in section.split('\n'))
+                  if (link.firstMatch(line) case final match?) match[1]!,
+              ],
+          ],
+          [
+            for (final group in kDocsComponentGroups)
+              if (group.items.any(carried))
+                [
+                  group.title,
+                  for (final entry in group.items)
+                    if (carried(entry)) entry.slug,
+                ],
+          ],
+          reason: skill.id,
+        );
       }
     });
 
@@ -340,6 +377,7 @@ void main() {
           reason: skill.id,
         );
         expect(setup, contains('${skill.package}\n'), reason: '${skill.id}: 설치 명령');
+        expect(setup, contains('($kDocsSiteOrigin${kDocsQuickStartPage.path})'), reason: skill.id);
         for (final other in AgentSkill.values) {
           if (other != skill) expect(setup, isNot(contains(other.package)), reason: skill.id);
         }
@@ -384,7 +422,7 @@ void main() {
     expect(text, contains(kAgentSkillsOutputPath.substring('../'.length)));
   });
 
-  group('명령줄', () {
+  group('임시 루트에서 읽고 쓴다', () {
     // 저장소의 파일을 건드리지 않게, 생성기가 읽는 입력을 임시 루트로 옮겨 놓고
     // 스킬도 그 안에 쓴다.
     late final Directory root;
@@ -408,6 +446,30 @@ void main() {
     setUp(() {
       final skills = Directory(output);
       if (skills.existsSync()) skills.deleteSync(recursive: true);
+    });
+
+    test('레지스트리의 한 팔이 받는 이름을 모두 읽는다', () {
+      // `'chain' || 'linked' => …` 같은 팔이다. 지금 레지스트리에는 없어, 옮겨 온
+      // 레지스트리를 고쳐서 읽는다.
+      final registry = File('${root.path}/lib/previews/flutter_registry.dart');
+      final original = registry.readAsStringSync();
+      addTearDown(() => registry.writeAsStringSync(original));
+      const arm = "'chain' => const BadgeChainExample(),";
+      expect(arm.allMatches(original).length, 1);
+      registry.writeAsStringSync(original.replaceFirst(arm, "'chain' || 'linked' => const BadgeChainExample(),"));
+
+      final read = readAgentSkillSources(root: root.path);
+      final reference = renderAgentSkills(read)['coui-flutter/references/badge.md']!;
+
+      expect(
+        [for (final example in read.examples[AgentSkill.flutter]!['badge']!) example.variants],
+        [
+          for (final example in sources.examples[AgentSkill.flutter]!['badge']!)
+            example.variants.contains('chain') ? ['chain', 'linked'] : example.variants,
+        ],
+      );
+      expect([for (final example in _examplesIn(reference)) example.heading], contains('`chain`, `linked`'));
+      expect(reference.replaceFirst('### `chain`, `linked`', '### `chain`'), referenceOf(AgentSkill.flutter, 'badge'));
     });
 
     test('모르는 인자와 다른 디렉터리는 64 로 끝난다', () {
