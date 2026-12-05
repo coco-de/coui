@@ -5,7 +5,9 @@
 /// A fenced `dart` block in a page under `docs_core/content/`, or in the
 /// README of the repository or of a published package, is prose. Nothing
 /// compiles it, so it can keep naming a class after the class was renamed or
-/// removed. This tool reads every such fence and reports each capitalised
+/// removed. The pages also write code with the `<Code language="dart">`
+/// component of the documentation site, and such a block is read like a
+/// fence. This tool reads every such fence and reports each capitalised
 /// name that is none of:
 ///
 ///  * a name the kit exports, according to the public API snapshots under
@@ -144,7 +146,22 @@ const String kFenceAdvice =
 // Fences
 // ---------------------------------------------------------------------------
 
-/// A `dart` fence of a documentation file.
+/// How a file writes a block of Dart code.
+enum FenceForm {
+  /// A Markdown fence that opens with ```` ```dart ````.
+  fence('dart fence'),
+
+  /// A `<Code language="dart">` block of the documentation site.
+  codeTag('<Code> block');
+
+  const FenceForm(this.label);
+
+  /// How messages name a block of this form.
+  final String label;
+}
+
+/// A `dart` fence of a documentation file. A `<Code language="dart">` block
+/// is one too: [form] says which of the two the file wrote.
 final class DartFence {
   /// Creates a fence.
   const DartFence({
@@ -152,32 +169,83 @@ final class DartFence {
     required this.line,
     required this.side,
     required this.code,
+    this.form = FenceForm.fence,
   });
 
   /// The file, relative to the repository root.
   final String path;
 
-  /// The line of the opening fence, counted from 1. The first line of
+  /// The line of the opening fence or tag, counted from 1. The first line of
   /// [code] is the next one.
   final int line;
 
   /// The side this fence is written for.
   final FenceSide side;
 
-  /// The lines between the opening and the closing fence.
+  /// The lines between the opening and the closing fence or tag.
   final String code;
+
+  /// Whether the file wrote a Markdown fence or a `<Code>` block.
+  final FenceForm form;
 }
 
 final RegExp _fenceOpen = RegExp(r'^[ \t]*(`{3,}|~{3,})[ \t]*([^`]*)$');
 final RegExp _tabTag = RegExp(r'<TabItem\b[^>]*>|</TabItem>|</Tabs>');
 final RegExp _tabValue = RegExp(r'\bvalue="([^"]*)"');
 
-/// The `dart` fences of the Markdown text [markdown].
+// The documentation site reads a `<Code>` block with these two lines
+// (`docs_core/lib/markdown/code_tag_block_syntax.dart`): the opening tag
+// alone on its line, indented by at most three spaces, and the closing tag
+// alone on a later line. The lines between are code as written, blank lines
+// and `<` included.
+final RegExp _codeOpen = RegExp(r'^ {0,3}<Code(?:\s[^>]*)?>\s*$');
+final RegExp _codeClose = RegExp(r'^\s*</Code>\s*$');
+final RegExp _codeTagStart = RegExp(r'<Code\s');
+final RegExp _dartLanguage = RegExp(
+  r"""\blanguage\s*=\s*["']?dart(?![\w-])""",
+  caseSensitive: false,
+);
+final RegExp _attribute = RegExp(
+  r"""([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>]+)))?""",
+);
+
+/// The value of the `language` attribute of the opening line [line] of a
+/// `<Code>` block, or null. The attributes are read in order, so the text of
+/// a quoted `title` is never taken for an attribute.
+String? _languageOf(String line) {
+  final tag = line.trim();
+  final attributes = tag.substring('<Code'.length, tag.length - 1);
+  for (final match in _attribute.allMatches(attributes)) {
+    if (match[1]!.toLowerCase() == 'language') {
+      return (match[2] ?? match[3] ?? match[4] ?? '').trim();
+    }
+  }
+
+  return null;
+}
+
+final RegExp _codeSpan = RegExp(r'(`+).*?\1');
+
+/// Whether [line] holds a `<Code>` tag that states `dart` as its language.
+/// The match is loose on purpose. Such a line that opens no block stops the
+/// check, so a tag the scan cannot read is never passed by. A tag inside a
+/// code span is the text of that span, and is left alone.
+bool _statesDartTag(String line) {
+  final text = line.replaceAll(_codeSpan, '');
+  final start = text.indexOf(_codeTagStart);
+
+  return start >= 0 && _dartLanguage.hasMatch(text.substring(start));
+}
+
+/// The `dart` fences of the Markdown text [markdown], and its
+/// `<Code language="dart">` blocks.
 ///
 /// A fence inside `<TabItem value="flutter">` or `<TabItem value="web">` is
 /// of that side. Any other fence is of [side], the side of the whole file.
 /// A fence that never closes fails: the rest of the file would be read as
-/// its code.
+/// its code. So does a `<Code>` block that never closes, and a
+/// `<Code language="dart">` tag that is not the opening line of a block:
+/// its code would not be read at all.
 List<DartFence> dartFencesOf(
   String markdown, {
   required String path,
@@ -189,7 +257,39 @@ List<DartFence> dartFencesOf(
   var index = 0;
   while (index < lines.length) {
     final open = _fenceOpen.firstMatch(lines[index]);
+    if (open == null && _codeOpen.hasMatch(lines[index])) {
+      var end = index + 1;
+      while (end < lines.length && !_codeClose.hasMatch(lines[end])) {
+        end++;
+      }
+      if (end == lines.length) {
+        throw FormatException(
+          '$path:${index + 1}: this <Code> block never closes. Close it with '
+          'a </Code> line of its own.',
+        );
+      }
+      if (_languageOf(lines[index])?.toLowerCase() == 'dart') {
+        fences.add(
+          DartFence(
+            path: path,
+            line: index + 1,
+            side: tab ?? side,
+            code: lines.sublist(index + 1, end).join('\n'),
+            form: FenceForm.codeTag,
+          ),
+        );
+      }
+      index = end + 1;
+      continue;
+    }
     if (open == null) {
+      if (_statesDartTag(lines[index])) {
+        throw FormatException(
+          '$path:${index + 1}: this <Code language="dart"> tag does not '
+          'open a block, so its code would not be read. Put the tag on a '
+          'line of its own, indented by at most three spaces.',
+        );
+      }
       for (final tag in _tabTag.allMatches(lines[index])) {
         tab = switch (_tabValue.firstMatch(tag[0]!)?[1]) {
           'flutter' => FenceSide.flutter,
@@ -215,7 +315,7 @@ List<DartFence> dartFencesOf(
       );
     }
     final language = open[2]!.trim().split(RegExp(r'\s+')).first;
-    if (language == 'dart') {
+    if (language.toLowerCase() == 'dart') {
       fences.add(
         DartFence(
           path: path,
@@ -772,15 +872,20 @@ final class FenceReport {
   const FenceReport({
     required this.sources,
     required this.fences,
+    required this.codeTags,
     required this.names,
     required this.problems,
   });
 
-  /// The files that hold at least one `dart` fence, relative to the root.
+  /// The files that hold at least one `dart` fence or `<Code>` block,
+  /// relative to the root.
   final List<String> sources;
 
-  /// How many `dart` fences were read.
+  /// How many `dart` fences of Markdown were read.
   final int fences;
+
+  /// How many `<Code language="dart">` blocks were read.
+  final int codeTags;
 
   /// How many capitalised names were checked.
   final int names;
@@ -792,12 +897,13 @@ final class FenceReport {
 
   /// The counts, as one phrase.
   String get summary =>
-      '$fences dart fences in ${sources.length} files, $names names checked';
+      '$fences dart fences and $codeTags <Code> blocks in ${sources.length} '
+      'files, $names names checked';
 }
 
-/// Checks the `dart` fences of the pages under [kContentDirectory], of the
-/// README files at the top of the repository, and of the README of each of
-/// [kPublishedPackageDirectories], under [root].
+/// Checks the `dart` fences and `<Code>` blocks of the pages under
+/// [kContentDirectory], of the README files at the top of the repository,
+/// and of the README of each of [kPublishedPackageDirectories], under [root].
 FenceReport checkDocFences({String root = '.'}) {
   final kit = KitNames.read(root: root);
   final allowedFile = File(_join(root, kAllowedNamesPath));
@@ -834,7 +940,8 @@ FenceReport checkDocFences({String root = '.'}) {
     for (final unclosed in names.unclosed) {
       problems.add(
         '${fence.path}:${unclosed.line}: ${unclosed.what} never closes, so '
-        'the rest of the dart fence at line ${fence.line} was not read.',
+        'the rest of the ${fence.form.label} at line ${fence.line} was not '
+        'read.',
       );
     }
     final own = kit.of(fence.side);
@@ -871,9 +978,14 @@ FenceReport checkDocFences({String root = '.'}) {
     }
   }
 
+  final codeTags = fences
+      .where((fence) => fence.form == FenceForm.codeTag)
+      .length;
+
   return FenceReport(
     sources: {for (final fence in fences) fence.path}.toList(),
-    fences: fences.length,
+    fences: fences.length - codeTags,
+    codeTags: codeTags,
     names: checked,
     problems: problems,
   );
@@ -892,7 +1004,7 @@ String _describe(NameUse use, DartFence fence, KitNames kit) {
   final hint = nearest.isEmpty ? '' : ' Nearest names: ${nearest.join(', ')}.';
 
   return '${fence.path}:${use.line}: the kit exports no ${use.name}$where '
-      '(dart fence at line ${fence.line}$tab).$elsewhere$hint';
+      '(${fence.form.label} at line ${fence.line}$tab).$elsewhere$hint';
 }
 
 /// The [count] capitalised names of [candidates] closest to [name], by the

@@ -1,9 +1,9 @@
 # Names a `dart` fence in the documentation may use that the kit does not
 # export.
 #
-# Read by tool/doc_fences.dart, which checks every `dart` fence under
-# docs_core/content/ and in the READMEs of the published packages. See
-# docs/contributing/doc-fences.md.
+# Read by tool/doc_fences.dart, which checks every `dart` fence and every
+# `<Code language="dart">` block under docs_core/content/ and in the READMEs.
+# See docs/contributing/doc-fences.md.
 #
 # A group starts with `== <title> (<side>)`. The side is the fences the group
 # applies to: `flutter` and `web` are the fences inside that tab together with
@@ -18,6 +18,7 @@
 # Types of the Dart core libraries.
 DateTime
 Duration
+Exception
 Function
 Future
 List
@@ -33,6 +34,7 @@ Timer
 Align
 Alignment
 AlignmentDirectional
+AnimatedSwitcher
 AutofillHints
 Axis
 Border
@@ -44,9 +46,11 @@ BuildContext
 Builder
 Center
 ClipOval
+ClipRect
 Color
 ColoredBox
 Column
+ConnectionState
 ConstrainedBox
 Container
 CrossAxisAlignment
@@ -58,18 +62,23 @@ ExcludeSemantics
 Expanded
 Focus
 FocusableActionDetector
+FontWeight
+FutureBuilder
+GestureDetector
 GestureRecognizer
 GlobalKey
 IconTheme
 IconThemeData
 Image
 IntrinsicHeight
+Key
 LayoutBuilder
 ListView
 LogicalKeyboardKey
 MainAxisAlignment
 MainAxisSize
 MediaQuery
+MergeSemantics
 Offset
 Opacity
 Padding
@@ -111,6 +120,7 @@ Display
 FlexDirection
 GlobalKey
 GlobalStateKey
+RawText
 State
 StatefulComponent
 StatelessComponent
@@ -137,10 +147,15 @@ Clock
 == The reader's own code (either)
 # Stand for widgets, screens and types of the reader's app. No fence
 # declares them.
+ActionWidget
+AdvancedSettingsPanel
 App
 AppContent
 AppLogo
 AppShell
+Body
+BodyWidget
+CardList
 ColorPaletteEditor
 ContentPanel
 CoverImage
@@ -150,10 +165,14 @@ EditorPane
 EditorPanel
 ExplorerPane
 FilterPanel
+FullPageLoadingOverlay
+Header
 HomePage
 HomeScreen
 InboxScreen
 InspectorPane
+ItemTile
+MainContent
 MainContentPanel
 MobileAppPreview
 NotificationSettingsForm
@@ -161,18 +180,22 @@ OrderHeader
 OrderList
 OrderRows
 PageContent
+PaymentForm
 PersonalInfoForm
 PhoneLandscapePreview
 ProfileSettingsForm
 SearchScreen
 SecuritySettingsForm
 SettingsScreen
+SheetHeader
+SheetView
 SidebarPanel
 SignInScreen
 Sort
 TabletAppPreview
 TerminalPane
 TerminalPanel
+TitleWidget
 UserListTile
 
 == Page template (either)

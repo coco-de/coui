@@ -1,9 +1,11 @@
 // A `dart` fence in the documentation names kit classes in prose that nothing
-// compiles. The last group checks the fences of this repository; the groups
-// before it pin what that check rests on: which text is a fence and for which
-// side of the kit, which words of a fence are names, what each side offers,
-// and how the allowed names are read. A name the scan passes by is a name
-// that is never checked, and nothing else would notice.
+// compiles. So does a `<Code language="dart">` block, which is how the pages
+// of the documentation site write most of their code. The last group checks
+// the fences and blocks of this repository; the groups before it pin what
+// that check rests on: which text is a fence or a block and for which side of
+// the kit, which words of it are names, what each side offers, and how the
+// allowed names are read. A name the scan passes by is a name that is never
+// checked, and nothing else would notice.
 //
 // Runs from the repo root (`melos run test:tool`), like the tool itself.
 @TestOn('vm')
@@ -34,6 +36,12 @@ List<String> _heads(FenceReport report) => [
 List<String> _fences(String markdown, {FenceSide side = FenceSide.either}) => [
   for (final fence in dartFencesOf(markdown, path: 'page.md', side: side))
     '${fence.side.name} ${fence.line} ${fence.code}',
+];
+
+/// The fences and `<Code>` blocks of [markdown], as `form side line code`.
+List<String> _blocks(String markdown) => [
+  for (final fence in dartFencesOf(markdown, path: 'page.md'))
+    '${fence.form.name} ${fence.side.name} ${fence.line} ${fence.code}',
 ];
 
 const String _kAllowed = '''
@@ -342,6 +350,229 @@ OutsideAgain();
             'page.md:3: this code fence never closes.',
           ),
         ),
+      );
+    });
+  });
+
+  // The pages write most of their code with the `<Code>` component of the
+  // documentation site. The site reads such a block by two lines, the opening
+  // tag and the closing tag, each alone on its line.
+  group('dartFencesOf also reads the <Code> blocks of a page', () {
+    test('with the line of the opening tag and the code between', () {
+      const markdown = '''
+# Title
+
+<Code language="dart" title="main.dart">
+final items = List<Entry>.of(source);
+
+Button();
+</Code>
+
+Text.
+
+   <Code title="t" language="dart">
+Sheet();
+   </Code>
+''';
+
+      expect(_blocks(markdown), [
+        'codeTag either 3 final items = List<Entry>.of(source);\n\nButton();',
+        'codeTag either 11 Sheet();',
+      ]);
+    });
+
+    test('and leaves out a block of another language, or of none', () {
+      const markdown = '''
+<Code language="text">
+NotDart()
+</Code>
+
+<Code>
+NoLanguage()
+</Code>
+
+<Code language="dartx">
+NotQuiteDart()
+</Code>
+
+<Code title="dart">
+OnlyATitle()
+</Code>
+
+<Code title='language="dart"' language="text">
+TheTitleIsNotTheLanguage()
+</Code>
+''';
+
+      expect(_blocks(markdown), isEmpty);
+    });
+
+    test('however the language is written', () {
+      const markdown = '''
+<Code language='dart'>
+One();
+</Code>
+
+<Code language=dart>
+Two();
+</Code>
+
+<Code title="x" Language = "Dart" >
+Three();
+</Code>
+
+<Code title='language="text"' language="dart">
+Four();
+</Code>
+''';
+
+      expect(_blocks(markdown), [
+        'codeTag either 1 One();',
+        'codeTag either 5 Two();',
+        'codeTag either 9 Three();',
+        'codeTag either 13 Four();',
+      ]);
+    });
+
+    test('a block inside a tab is written for the side of that tab', () {
+      const markdown = '''
+<Tabs>
+  <TabItem label="Flutter" value="flutter">
+
+<Code language="dart">
+InFlutter();
+</Code>
+
+  </TabItem>
+  <TabItem label="Web" value="web">
+
+<Code language="dart">
+InWeb();
+<TabItem label="Flutter" value="flutter">
+</Code>
+
+```dart
+StillInWeb();
+```
+
+  </TabItem>
+</Tabs>
+
+<Code language="dart">
+After();
+</Code>
+''';
+
+      expect(_blocks(markdown), [
+        'codeTag flutter 4 InFlutter();',
+        'codeTag web 11 InWeb();\n<TabItem label="Flutter" value="flutter">',
+        'fence web 16 StillInWeb();',
+        'codeTag either 23 After();',
+      ]);
+    });
+
+    test('a block and a fence do not open inside each other', () {
+      const markdown = '''
+```text
+<Code language="dart">
+NotCode();
+</Code>
+```
+
+<Code language="dart">
+```dart
+Code();
+```
+</Code>
+''';
+
+      expect(_blocks(markdown), ['codeTag either 7 ```dart\nCode();\n```']);
+    });
+
+    test('and fails on a block that never closes', () {
+      const message =
+          'page.md:3: this <Code> block never closes. Close it with a '
+          '</Code> line of its own.';
+
+      for (final markdown in const [
+        'Text.\n\n<Code language="dart">\nOpen();\n',
+        'Text.\n\n<Code language="dart">\nOpen();</Code>\n',
+        'Text.\n\n<Code language="text">\nOpen\n',
+      ]) {
+        expect(
+          () => dartFencesOf(markdown, path: 'page.md'),
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              message,
+            ),
+          ),
+          reason: markdown,
+        );
+      }
+    });
+
+    // The site reads none of these as a block of code, and this scan cannot
+    // tell where their code ends. Passing them by would leave the code
+    // unchecked.
+    test('and on a dart tag that opens no block', () {
+      const message =
+          'page.md:2: this <Code language="dart"> tag does not open a block, '
+          'so its code would not be read. Put the tag on a line of its own, '
+          'indented by at most three spaces.';
+
+      for (final line in const [
+        '<Code language="dart">Inline();</Code>',
+        '    <Code language="dart">',
+        'Text <Code language="dart">',
+        '<Code title="a > b" language=\'dart\'>',
+        '<Code LANGUAGE="Dart"> text',
+      ]) {
+        expect(
+          () => dartFencesOf('Text.\n$line\nCode();\n</Code>\n', path: 'p.md'),
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              message.replaceFirst('page.md', 'p.md'),
+            ),
+          ),
+          reason: line,
+        );
+      }
+    });
+
+    test('a tag of another language that opens no block is left alone', () {
+      const markdown = '''
+Run <Code language="bash">dart test</Code> first, then `<Code>`.
+
+<code language="dart">html</code>
+
+```dart
+Button();
+```
+''';
+
+      expect(_blocks(markdown), ['fence either 5 Button();']);
+    });
+
+    test('and so is a dart tag that is the text of a code span', () {
+      const markdown = '''
+Write `<Code language="dart">` on a line of its own, or ``<Code language="dart">``.
+
+<Code language="dart">
+Button();
+</Code>
+''';
+
+      expect(_blocks(markdown), ['codeTag either 3 Button();']);
+      expect(
+        () => dartFencesOf(
+          'A span `ends` here <Code language="dart"> and `starts` again.\n',
+          path: 'page.md',
+        ),
+        throwsFormatException,
       );
     });
   });
@@ -845,8 +1076,12 @@ BuildContext
       expect(report.problems, isEmpty);
       expect(report.sources, ['$kContentDirectory/base.md']);
       expect(report.fences, 2);
+      expect(report.codeTags, 0);
       expect(report.names, 8);
-      expect(report.summary, '2 dart fences in 1 files, 8 names checked');
+      expect(
+        report.summary,
+        '2 dart fences and 0 <Code> blocks in 1 files, 8 names checked',
+      );
     });
 
     test('reports a name with its line, its fence and the nearest names', () {
@@ -867,6 +1102,44 @@ final b = Buton();
           '(dart fence at line 5). Nearest names: Button, Dialog, Sheet.';
 
       expect(fixture.check().problems, [message]);
+    });
+
+    test('reads a <Code> block like a fence, and names it as one', () {
+      final fixture = _Fixture()
+        ..page('tagged', '''
+<TabItem label="Web" value="web">
+
+<Code language="dart" title="app.dart">
+final a = Dialog();
+
+final b = Sheet();
+</Code>
+
+</TabItem>
+
+<Code language="dart">
+Button();
+/* never closed
+Unknown();
+</Code>
+''');
+
+      const inWebTab =
+          '$kContentDirectory/tagged.md:6: the kit exports no Sheet on the '
+          'Web side (<Code> block at line 3, written for Web). '
+          'The Flutter side has it. Nearest names: Button, Dialog, CoreColor.';
+      const unclosed =
+          '$kContentDirectory/tagged.md:13: a block comment never closes, so '
+          'the rest of the <Code> block at line 11 was not read.';
+      final report = fixture.check();
+
+      expect(report.problems, [inWebTab, unclosed]);
+      expect(report.fences, 2);
+      expect(report.codeTags, 2);
+      expect(
+        report.summary,
+        '2 dart fences and 2 <Code> blocks in 2 files, 11 names checked',
+      );
     });
 
     test('inside a tab, checks against the side of the tab', () {
@@ -1167,6 +1440,7 @@ Dialog();
       final report = fixture.check();
 
       expect(report.fences, 0);
+      expect(report.codeTags, 0);
       expect(report.problems, hasLength(3));
       expect(report.problems, everyElement(contains('no fence needs')));
     });
@@ -1179,7 +1453,8 @@ Dialog();
       expect(result.code, 0);
       expect(
         result.out,
-        '✅ doc fences: 2 dart fences in 1 files, 8 names checked.\n',
+        '✅ doc fences: 2 dart fences and 0 <Code> blocks in 1 files, '
+        '8 names checked.\n',
       );
       expect(result.err, isEmpty);
     });
@@ -1256,10 +1531,11 @@ Dialog();
       expect(KitNames.read().snapshots.toList()..sort(), committed);
     });
 
-    test('names in its dart fences only what the kit exports', () {
+    test('names in its fences and <Code> blocks only what the kit has', () {
       final report = checkDocFences();
 
       expect(report.fences, greaterThan(0));
+      expect(report.codeTags, greaterThan(0));
       if (report.problems.isNotEmpty) {
         fail(
           '${report.problems.join('\n')}\n\n'

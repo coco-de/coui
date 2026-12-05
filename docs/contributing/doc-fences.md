@@ -5,18 +5,33 @@
 **문서 본문의 `dart` 펜스는 컴파일되지 않습니다.** 그래서 클래스 이름이 바뀌거나
 사라져도 펜스는 옛 이름을 계속 보여 줄 수 있습니다. 테스트가 모든 펜스를 읽고,
 펜스에 나오는 이름이 실제로 있는지 [공개 API 스냅샷](public-api.md)과
-대조합니다.
+대조합니다. 문서 사이트의 `<Code language="dart">` 블록도 같은 코드 블록이라
+함께 읽습니다. 이 문서에서 "펜스"는 둘 다를 가리킵니다.
 
 프리뷰 옆의 코드는 예제에서 생성하므로 이 검사와 별개입니다. 그쪽은
 [코드 샘플](code-samples.md)을 봅니다.
 
 ## 무엇을 확인하나요
 
-다음 파일에서 언어가 `dart`인 펜스를 모두 읽습니다.
+다음 파일에서 언어가 `dart`인 펜스와 `<Code language="dart">` 블록을 모두
+읽습니다.
 
 - `docs_core/content/` 아래의 모든 `.md`
 - 저장소 루트의 `README.md`와 `README.ko-kr.md` 같은 번역본
 - 게시하는 패키지(`coui_core`, `coui_flutter`, `coui_web`)의 `README.md`
+
+`<Code>` 블록은 문서 사이트가 읽는 모양 그대로 읽습니다. 여는 태그와 닫는
+태그가 각각 한 줄을 혼자 차지해야 합니다.
+
+```text
+<Code language="dart" title="main.dart">
+Button(onPressed: save, child: Text('저장'))
+</Code>
+```
+
+여는 태그의 들여쓰기는 공백 세 칸까지입니다. 닫는 `</Code>` 줄이 없거나,
+`<Code language="dart">` 태그가 다른 글과 같은 줄에 있으면 그 코드를 읽을 수
+없으므로 검사가 멈춥니다. 사이트도 그런 블록을 코드 상자로 그리지 못합니다.
 
 펜스 안에서 **대문자로 시작하는 이름**을 봅니다. 타입, 생성자 호출,
 `Type.member`의 앞부분, 타입 인자가 해당합니다. 이름마다 다음 셋 중 한 곳에
@@ -50,7 +65,8 @@ dart run tool/doc_fences.dart
 ```
 
 예상 결과: 문제가 없으면
-`✅ doc fences: … dart fences in … files, … names checked.`가 출력됩니다.
+`✅ doc fences: … dart fences and … <Code> blocks in … files, … names checked.`가
+출력됩니다.
 문제가 있으면 한 줄에 하나씩 출력하고 종료 코드 1로 끝납니다. 테스트로 돌리려면
 `dart test tool/test/doc_fences_test.dart`를 실행합니다. 같은 검사입니다.
 
@@ -59,16 +75,17 @@ docs_core/content/components/mockup.md:878: the kit exports no MockupPhone (dart
 ```
 
 앞의 `파일:줄`은 그 이름이 있는 줄이고, 괄호 안은 펜스가 시작하는 줄입니다.
+`<Code>` 블록이면 괄호 안이 `<Code> block at line …`으로 나옵니다.
 `Nearest names`는 스냅샷에서 철자가 가장 가까운 이름 셋입니다.
 
 | 메시지 | 뜻 | 할 일 |
 |---|---|---|
 | `the kit exports no Name` | 킷에도 허용 이름 목록에도 없는 이름입니다 | [이름이 보고되면](#이름이-보고되면)을 따릅니다 |
 | `… no Name on the Web side … The Flutter side has it.` | 탭의 플랫폼에는 없고 다른 플랫폼에만 있는 이름입니다 | 그 탭의 플랫폼이 내보내는 이름으로 고칩니다 |
-| `… never closes, so the rest of the dart fence … was not read.` | 블록 주석, 여러 줄 문자열, `${` 가운데 하나가 닫히지 않았습니다. 그 뒤의 이름은 읽지 못했습니다 | 펜스의 코드를 고칩니다 |
+| `… never closes, so the rest of the dart fence … was not read.` | 블록 주석, 여러 줄 문자열, `${` 가운데 하나가 닫히지 않았습니다. 그 뒤의 이름은 읽지 못했습니다. `<Code>` 블록이면 `dart fence` 자리에 `<Code> block`이 나옵니다 | 펜스의 코드를 고칩니다 |
 | `allowed_names.txt:<줄>: the kit exports Name …` | 허용 이름 목록에 킷 이름이 있습니다 | 그 줄을 지웁니다 |
 | `allowed_names.txt:<줄>: no fence needs Name …` | 그 이름이 필요한 펜스가 없습니다 | 그 줄을 지웁니다 |
-| `❌ <경로>:<줄>: …`이 한 줄만 나오고 종료 코드가 2입니다 | 입력을 읽을 수 없습니다. 닫히지 않은 펜스, 형식이 틀린 허용 이름 목록, 없는 스냅샷이 해당합니다 | 메시지가 가리키는 줄을 고칩니다 |
+| `❌ <경로>:<줄>: …`이 한 줄만 나오고 종료 코드가 2입니다 | 입력을 읽을 수 없습니다. 닫히지 않은 펜스나 `<Code>` 블록, 블록을 열지 못하는 `<Code language="dart">` 태그, 형식이 틀린 허용 이름 목록, 없는 스냅샷이 해당합니다 | 메시지가 가리키는 줄을 고칩니다 |
 
 ### 이름이 보고되면
 
