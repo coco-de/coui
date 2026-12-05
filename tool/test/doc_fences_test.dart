@@ -78,7 +78,8 @@ Component build(String label) => Button(color: CoreColor.red);
 ''';
 
 /// A throwaway repository laid out like this one: snapshots of a small kit,
-/// the allowed names, and one page that needs every allowed name.
+/// the allowed names, one page that needs every allowed name, and a skills
+/// directory with no skill in it.
 final class _Fixture {
   _Fixture() : root = Directory.systemTemp.createTempSync('doc_fences_test_') {
     addTearDown(() => root.deleteSync(recursive: true));
@@ -100,6 +101,7 @@ final class _Fixture {
     }
     write(kAllowedNamesPath, _kAllowed);
     page('base', _kBasePage);
+    Directory('${root.path}/$kSkillsDirectory').createSync(recursive: true);
   }
 
   final Directory root;
@@ -118,6 +120,10 @@ final class _Fixture {
 
   /// A page that is one fence outside the tabs.
   void fence(String name, String code) => page(name, '```dart\n$code\n```\n');
+
+  /// A file of an agent skill, at [path] below the skills directory.
+  void skill(String path, String markdown) =>
+      write('$kSkillsDirectory/$path', markdown);
 
   FenceReport check() => checkDocFences(root: root.path);
 
@@ -1282,6 +1288,60 @@ class Required extends CoreColor {}
       ]);
     });
 
+    // A skill is written for one platform, and says so with its name. Its
+    // reference files are read too, and a file that is not Markdown is not.
+    test(
+      'reads an agent skill for the side of the package it is named for',
+      () {
+        final fixture = _Fixture()
+          ..skill(
+            'coui-flutter/SKILL.md',
+            '```dart\nWidget a = Sheet();\nfinal b = Dialog();\n```\n',
+          )
+          ..skill(
+            'coui-web/references/dialog.md',
+            '```dart\nComponent a = Dialog();\nfinal b = Sheet();\n```\n',
+          )
+          ..skill(
+            'coui-core/SKILL.md',
+            '```dart\nCoreColor a;\nfinal b = Sheet(child: Dialog());\n```\n',
+          )
+          ..skill('coui-web/notes.txt', '```dart\nNotMarkdown();\n```\n');
+        final report = fixture.check();
+
+        const flutter = '$kSkillsDirectory/coui-flutter/SKILL.md';
+        const web = '$kSkillsDirectory/coui-web/references/dialog.md';
+        const inFlutterSkill =
+            '$flutter:3: the kit exports no Dialog on the Flutter side (dart '
+            'fence at line 1, written for Flutter). The Web side has it. '
+            'Nearest names: Button, XFile, Sheet.';
+        const inWebSkill =
+            '$web:3: the kit exports no Sheet on the Web side (dart fence at '
+            'line 1, written for Web). The Flutter side has it. '
+            'Nearest names: Button, Dialog, CoreColor.';
+
+        expect(report.sources, [
+          '$kContentDirectory/base.md',
+          '$kSkillsDirectory/coui-core/SKILL.md',
+          flutter,
+          web,
+        ]);
+        expect(report.problems, [inFlutterSkill, inWebSkill]);
+      },
+    );
+
+    test('sideOfSkill takes the side from the name of the skill', () {
+      FenceSide side(String path) => sideOfSkill('$kSkillsDirectory/$path');
+
+      expect(side('coui-flutter/SKILL.md'), FenceSide.flutter);
+      expect(side('coui-flutter/references/button.md'), FenceSide.flutter);
+      expect(side('coui-web/SKILL.md'), FenceSide.web);
+      expect(side('coui-core/SKILL.md'), FenceSide.either);
+      expect(side('coui-flutter-extras/SKILL.md'), FenceSide.either);
+      expect(side('coui_flutter/SKILL.md'), FenceSide.flutter);
+      expect(side('README.md'), FenceSide.either);
+    });
+
     test('reports an allowed name that the kit exports', () {
       final fixture = _Fixture()
         ..write(kAllowedNamesPath, '''
@@ -1409,6 +1469,8 @@ Dialog();
       Directory(
         '${noContent.root.path}/$kContentDirectory',
       ).deleteSync(recursive: true);
+      final noSkills = _Fixture();
+      Directory('${noSkills.root.path}/$kSkillsDirectory').deleteSync();
 
       expect(
         noAllowed.check,
@@ -1427,6 +1489,16 @@ Dialog();
             (error) => error.message,
             'message',
             '$kContentDirectory: no such directory.',
+          ),
+        ),
+      );
+      expect(
+        noSkills.check,
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            '$kSkillsDirectory: no such directory.',
           ),
         ),
       );
@@ -1531,15 +1603,45 @@ Dialog();
       expect(KitNames.read().snapshots.toList()..sort(), committed);
     });
 
-    test('names in its fences and <Code> blocks only what the kit has', () {
-      final report = checkDocFences();
+    late final report = checkDocFences();
 
+    test('names in its fences and <Code> blocks only what the kit has', () {
       expect(report.fences, greaterThan(0));
       expect(report.codeTags, greaterThan(0));
       if (report.problems.isNotEmpty) {
         fail(
           '${report.problems.join('\n')}\n\n'
           '$kFenceAdvice\nRun `$kFenceCheckCommand` to see this list.',
+        );
+      }
+    });
+
+    // The pages, the READMEs and the skills are read by separate lines of the
+    // check. One of them that stopped being read would leave the test above
+    // green, so each has to show up among the files with a fence.
+    test('covers the pages, the READMEs and the skills of both sides', () {
+      final skills = [
+        for (final path in report.sources)
+          if (path.startsWith('$kSkillsDirectory/')) path,
+      ];
+
+      expect(
+        report.sources.where((path) => path.startsWith('$kContentDirectory/')),
+        isNotEmpty,
+      );
+      expect(report.sources, contains('README.md'));
+      expect(
+        report.sources,
+        containsAll([
+          for (final directory in kPublishedPackageDirectories)
+            '$directory/README.md',
+        ]),
+      );
+      for (final side in const [FenceSide.flutter, FenceSide.web]) {
+        expect(
+          skills.where((path) => sideOfSkill(path) == side),
+          isNotEmpty,
+          reason: 'a skill written for ${side.label}',
         );
       }
     });

@@ -2,13 +2,13 @@
 
 /// Kit names in the documentation's Dart code fences.
 ///
-/// A fenced `dart` block in a page under `docs_core/content/`, or in the
-/// README of the repository or of a published package, is prose. Nothing
-/// compiles it, so it can keep naming a class after the class was renamed or
-/// removed. The pages also write code with the `<Code language="dart">`
-/// component of the documentation site, and such a block is read like a
-/// fence. This tool reads every such fence and reports each capitalised
-/// name that is none of:
+/// A fenced `dart` block in a page under `docs_core/content/`, in the README
+/// of the repository or of a published package, or in an agent skill under
+/// `packages/coui/skills/`, is prose. Nothing compiles it, so it can keep
+/// naming a class after the class was renamed or removed. The pages also
+/// write code with the `<Code language="dart">` component of the
+/// documentation site, and such a block is read like a fence. This tool
+/// reads every such fence and reports each capitalised name that is none of:
 ///
 ///  * a name the kit exports, according to the public API snapshots under
 ///    `tool/test/public_api/`;
@@ -19,7 +19,9 @@
 ///
 /// A fence inside `<TabItem value="flutter">` or `<TabItem value="web">` is
 /// written for one side of the kit and is checked against what that side
-/// offers. A fence outside the tabs passes when either side has the name.
+/// offers. So is every fence of the README of a platform package, and of the
+/// skill named after one. A fence outside the tabs of any other file passes
+/// when either side has the name.
 ///
 /// What is checked is that a name exists. Members, parameters and argument
 /// types are not, so a fence that passes can still fail to compile.
@@ -44,6 +46,11 @@ import 'public_api.dart';
 /// The documentation pages, relative to the repository root. Every `.md`
 /// file below this directory is read.
 const String kContentDirectory = 'docs_core/content';
+
+/// The agent skills, relative to the repository root. Every `.md` file below
+/// this directory is read. A skill is a directory, and the skill named after
+/// a platform package, with `-` for `_`, is written for that side.
+const String kSkillsDirectory = 'packages/coui/skills';
 
 /// The names a fence may use that the kit does not export, relative to the
 /// repository root.
@@ -903,7 +910,8 @@ final class FenceReport {
 
 /// Checks the `dart` fences and `<Code>` blocks of the pages under
 /// [kContentDirectory], of the README files at the top of the repository,
-/// and of the README of each of [kPublishedPackageDirectories], under [root].
+/// of the README of each of [kPublishedPackageDirectories], and of the agent
+/// skills under [kSkillsDirectory], under [root].
 FenceReport checkDocFences({String root = '.'}) {
   final kit = KitNames.read(root: root);
   final allowedFile = File(_join(root, kAllowedNamesPath));
@@ -925,6 +933,12 @@ FenceReport checkDocFences({String root = '.'}) {
           path: '$directory/README.md',
           side: _sideOfPackage(root, directory),
         ),
+    for (final path in _pagesUnder(root, kSkillsDirectory))
+      ...dartFencesOf(
+        File(_join(root, path)).readAsStringSync(),
+        path: path,
+        side: sideOfSkill(path),
+      ),
   ];
 
   final scans = {for (final fence in fences) fence: namesOf(fence)};
@@ -1093,6 +1107,21 @@ FenceSide _sideOfPackage(String root, String directory) {
   final sides = [
     for (final MapEntry(key: side, value: uris) in kSideLibraries.entries)
       if (uris.any((uri) => uri.startsWith('package:$name/'))) side,
+  ];
+
+  return sides.length == 1 ? sides.single : FenceSide.either;
+}
+
+/// The side the skill file at [path] is written for. A skill is a directory
+/// under [kSkillsDirectory]; the skill named after the package of one side,
+/// with `-` for `_`, is written for that side: `coui-flutter` for
+/// `coui_flutter`. A skill of any other name states no side.
+FenceSide sideOfSkill(String path) {
+  final skill = path.substring(kSkillsDirectory.length + 1).split('/').first;
+  final package = skill.replaceAll('-', '_');
+  final sides = [
+    for (final MapEntry(key: side, value: uris) in kSideLibraries.entries)
+      if (uris.any((uri) => uri.startsWith('package:$package/'))) side,
   ];
 
   return sides.length == 1 ? sides.single : FenceSide.either;

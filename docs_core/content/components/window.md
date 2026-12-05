@@ -1,6 +1,7 @@
 ---
 title: Window
 description: 드래그 · 리사이즈 · 스냅을 지원하는 다중 창 매니저
+platforms: [flutter, web]
 template: v2
 source: layout/window
 ---

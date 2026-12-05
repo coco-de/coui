@@ -1,6 +1,6 @@
 # 문서의 코드 펜스
 
-[가이드 목차](README.md) · 관련: [공개 API 스냅샷](public-api.md) · [코드 샘플](code-samples.md) · [검증과 문제 해결](verification.md)
+[가이드 목차](README.md) · 관련: [공개 API 스냅샷](public-api.md) · [코드 샘플](code-samples.md) · [에이전트 스킬](agent-skills.md) · [검증과 문제 해결](verification.md)
 
 **문서 본문의 `dart` 펜스는 컴파일되지 않습니다.** 그래서 클래스 이름이 바뀌거나
 사라져도 펜스는 옛 이름을 계속 보여 줄 수 있습니다. 테스트가 모든 펜스를 읽고,
@@ -19,6 +19,7 @@
 - `docs_core/content/` 아래의 모든 `.md`
 - 저장소 루트의 `README.md`와 `README.ko-kr.md` 같은 번역본
 - 게시하는 패키지(`coui_core`, `coui_flutter`, `coui_web`)의 `README.md`
+- `packages/coui/skills/` 아래의 모든 `.md`. [에이전트 스킬](agent-skills.md)입니다
 
 `<Code>` 블록은 문서 사이트가 읽는 모양 그대로 읽습니다. 여는 태그와 닫는
 태그가 각각 한 줄을 혼자 차지해야 합니다.
@@ -43,15 +44,16 @@ Button(onPressed: save, child: Text('저장'))
 | [허용 이름 목록](#허용-이름-목록) | `Widget`, `String`, `HomeScreen` |
 | 같은 파일의 펜스가 선언한 이름 | 페이지의 다른 펜스에 있는 `class RequiredFrom …` |
 
-플랫폼 탭 안의 펜스는 그 플랫폼이 내보내는 이름과 대조합니다.
+한 플랫폼을 위해 쓴 펜스는 그 플랫폼이 내보내는 이름과 대조합니다.
 
 | 펜스의 자리 | 대조하는 이름 |
 |---|---|
-| `<TabItem … value="flutter">` 안, `coui_flutter`의 README | `coui_flutter`와, 그것이 통째로 다시 내보내는 `coui_core` |
-| `<TabItem … value="web">` 안, `coui_web`의 README | `coui_web`과 `coui_core` |
-| 탭 밖, 루트와 `coui_core`의 README | 두 쪽 가운데 어느 한쪽에 있으면 통과합니다 |
+| `<TabItem … value="flutter">` 안, `coui_flutter`의 README, `coui-flutter` 스킬 | `coui_flutter`와, 그것이 통째로 다시 내보내는 `coui_core` |
+| `<TabItem … value="web">` 안, `coui_web`의 README, `coui-web` 스킬 | `coui_web`과 `coui_core` |
+| 그 밖의 자리. 탭 밖, 루트와 `coui_core`의 README가 해당합니다 | 두 쪽 가운데 어느 한쪽에 있으면 통과합니다 |
 
-그래서 Web 탭의 펜스에 Flutter에만 있는 이름을 쓰면 실패합니다.
+그래서 Web 탭의 펜스에 Flutter에만 있는 이름을 쓰면 실패합니다. 스킬은
+디렉터리 이름으로 플랫폼을 정합니다. 패키지 이름의 `_`를 `-`로 바꾼 이름입니다.
 
 **확인하는 것은 이름이 있는지뿐입니다.** 멤버, 파라미터 이름, 인자 타입은
 보지 않습니다. 검사를 통과한 펜스가 컴파일된다는 뜻은 아닙니다.
@@ -89,7 +91,11 @@ docs_core/content/components/mockup.md:878: the kit exports no MockupPhone (dart
 
 ### 이름이 보고되면
 
-이름이 어디에서 오는지에 따라 할 일이 다릅니다.
+보고된 파일이 `packages/coui/skills/` 아래에 있으면 그 파일은 고치지 않습니다.
+생성한 파일이므로 [에이전트 스킬](agent-skills.md#펜스-검사가-스킬의-이름을-보고하면)을
+따릅니다.
+
+그 밖의 파일은 이름이 어디에서 오는지에 따라 할 일이 다릅니다.
 
 1. **킷의 이름이 바뀌었거나 사라졌습니다.** 펜스를 지금의 API로 고칩니다. 허용
    이름 목록에는 넣지 않습니다.
@@ -129,8 +135,8 @@ Alignment
 
   | `<쪽>` | 적용하는 펜스 |
   |---|---|
-  | `flutter` | Flutter 탭 안의 펜스와 탭 밖의 펜스 |
-  | `web` | Web 탭 안의 펜스와 탭 밖의 펜스 |
+  | `flutter` | Flutter를 위해 쓴 펜스와 플랫폼을 정하지 않은 펜스 |
+  | `web` | Web을 위해 쓴 펜스와 플랫폼을 정하지 않은 펜스 |
   | `either` | 모든 펜스 |
 
 - 헤더 아래의 주석은 그 이름들을 허용하는 이유입니다. 이유가 없는 그룹은
@@ -153,8 +159,8 @@ Alignment
   뒤에 오는 이름입니다.
 - 한 글자 이름(`T`, `W`)은 타입 파라미터로 봅니다.
 - 소문자로 시작하는 이름은 보지 않습니다. 함수와 상수가 여기에 해당합니다.
-- 탭 밖의 펜스는 어느 플랫폼의 코드인지 알 수 없습니다. 한쪽에만 있는 이름도
-  통과합니다.
+- 플랫폼을 정하지 않은 펜스는 어느 플랫폼의 코드인지 알 수 없습니다. 한쪽에만
+  있는 이름도 통과합니다.
 - `coui_flutter`가 `package:flutter/widgets.dart`를 다시 내보내는 것처럼 다른
   패키지를 통째로 다시 내보내는 경우, 스냅샷에는 그 사실만 있고 이름은 없습니다.
   그런 이름은 허용 이름 목록에 적습니다.
