@@ -9,6 +9,8 @@ import 'package:docs_core/shared/chain_axis_table.dart';
 import 'package:docs_core/shared/chain_permutations.dart';
 import 'package:test/test.dart';
 
+import '../../tool/code_samples_generator.dart';
+
 /// T1 저작 규약(AC-2)과 코드 동기(AC-3)를 실측표 기반으로 게이트한다.
 ///
 /// 규약의 요체는 "치환 앵커의 유일성" — 축당 getter 리터럴이 base 전체에서
@@ -175,7 +177,13 @@ void main() {
     }
   });
 
-  group('AC-3 — _code.dart chain 스니펫 ≡ 예제 클래스 전문', () {
+  // 샘플이 예제와 같은 글인지는 `code_samples_sync_test.dart` 가 모든 변형에
+  // 대해 게이트한다. 여기 남는 것은 chain 예제의 **자리** 다 — 순열 렌더러는
+  // `<dir>/<dir>_chain_example.dart` 를 읽고 md 주입은 코드 레지스트리의
+  // `chain` 샘플을 쓰므로, 프리뷰의 `chain` 변형이 다른 파일의 클래스를
+  // 가리키면 둘이 갈라진다. 자르는 규칙은 생성기의 것을 그대로 쓴다 — 같은
+  // 규칙을 두 곳에 적지 않는다.
+  group('AC-3 — _code.dart chain 스니펫 ≡ chain 예제 파일', () {
     for (final entry in kChainAxisTable.where(
       (e) => _enforcedTiers.contains(e.tier) && e.hasDocsExampleDir,
     )) {
@@ -193,18 +201,12 @@ void main() {
             isTrue,
             reason: '${entry.component}: $platform chain 예제 파일 부재',
           );
-          final source = file.readAsStringSync();
-          final classStart = source.indexOf(RegExp(r'^class ', multiLine: true));
-          expect(classStart, greaterThanOrEqualTo(0));
-          final classText = source.substring(classStart).trimRight();
-
-          final snippet = registry[entry.component]!('chain').trimRight();
           expect(
-            snippet,
-            classText,
+            registry[entry.component]!('chain'),
+            cutSample(readSampleFile(file), path: file.path),
             reason:
-                '${entry.component}: $platform _code.dart chain 스니펫이 '
-                '예제 클래스 전문과 다르다 — 복사용 코드와 렌더가 어긋난다',
+                '${entry.component}: $platform chain 스니펫이 ${file.path} 의 글이 '
+                '아니다 — 프리뷰의 chain 변형이 다른 예제를 가리킨다',
           );
         }
       });

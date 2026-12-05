@@ -1,8 +1,8 @@
 import 'package:coui_flutter/coui_flutter.dart';
 
-/// 버튼 세 개가 접힘 각도를 닫힘 · 반접힘 · 펼침으로 바꾸고, 기기가 그
-/// 각도로 접힌다. 화면의 내용은 실제 폴더블 기기에서와 같은 호출
-/// (`FoldScope.of`)로 접힘을 읽는다.
+// 버튼 세 개가 접힘 각도를 닫힘 · 반접힘 · 펼침으로 바꾸고, 기기가 그
+// 각도로 접힌다. 화면의 내용은 실제 폴더블 기기에서와 같은 호출
+// (`FoldScope.of`)로 접힘을 읽는다.
 class MockupFoldableDefaultExample extends StatefulWidget {
   const MockupFoldableDefaultExample({super.key});
 

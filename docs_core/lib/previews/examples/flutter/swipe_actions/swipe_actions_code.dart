@@ -1,8 +1,19 @@
-/// Returns a Flutter code snippet string for the SwipeActions component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `swipe-actions`, by variant.
 String swipeActionsCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _swipeActionsChainExample,
+    'scope' => _swipeActionsScopeExample,
+    _ => _swipeActionsDefaultExample,
+  };
+}
+
+// swipe_actions/swipe_actions_chain_example.dart
+const _swipeActionsChainExample = '''
 class SwipeActionsChainExample extends StatelessWidget {
   const SwipeActionsChainExample({super.key});
 
@@ -34,9 +45,10 @@ class SwipeActionsChainExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    'scope' =>
-      '''
+}''';
+
+// swipe_actions/swipe_actions_scope_example.dart
+const _swipeActionsScopeExample = r'''
 class SwipeActionsScopeExample extends StatelessWidget {
   const SwipeActionsScopeExample({super.key});
 
@@ -48,20 +60,20 @@ class SwipeActionsScopeExample extends StatelessWidget {
           CoreSwipeAction(
             label: '고정',
             icon: const Icon(LucideIcons.pin),
-            onPressed: () => debugPrint('Pinned \$title'),
+            onPressed: () => debugPrint('Pinned $title'),
           ),
         ],
         trailingActions: [
           CoreSwipeAction(
             label: '보관',
             icon: const Icon(LucideIcons.archive),
-            onPressed: () => debugPrint('Archived \$title'),
+            onPressed: () => debugPrint('Archived $title'),
           ),
           CoreSwipeAction(
             label: '삭제',
             icon: const Icon(LucideIcons.trash2),
             variant: CoreSwipeActionVariant.destructive,
-            onPressed: () => debugPrint('Deleted \$title'),
+            onPressed: () => debugPrint('Deleted $title'),
           ),
         ],
         child: Basic(
@@ -84,9 +96,10 @@ class SwipeActionsScopeExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// swipe_actions/swipe_actions_default_example.dart
+const _swipeActionsDefaultExample = '''
 class SwipeActionsDefaultExample extends StatelessWidget {
   const SwipeActionsDefaultExample({super.key});
 
@@ -113,6 +126,4 @@ class SwipeActionsDefaultExample extends StatelessWidget {
       ),
     );
   }
-}''',
-  };
-}
+}''';

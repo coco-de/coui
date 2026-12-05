@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the ItemPicker component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `item-picker`, by variant.
 String itemPickerCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _itemPickerChainExample,
+    _ => _itemPickerDefaultExample,
+  };
+}
+
+// item_picker/item_picker_chain_example.dart
+const _itemPickerChainExample = '''
 class ItemPickerChainExample extends StatefulWidget {
   const ItemPickerChainExample({super.key});
 
@@ -44,15 +54,15 @@ class _ItemPickerChainExampleState extends State<ItemPickerChainExample> {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// item_picker/item_picker_default_example.dart
+const _itemPickerDefaultExample = '''
 class ItemPickerDefaultExample extends StatefulWidget {
   const ItemPickerDefaultExample({super.key});
 
   @override
-  State<ItemPickerDefaultExample> createState() =>
-      _ItemPickerDefaultExampleState();
+  State<ItemPickerDefaultExample> createState() => _ItemPickerDefaultExampleState();
 }
 
 class _ItemPickerDefaultExampleState extends State<ItemPickerDefaultExample> {
@@ -67,6 +77,4 @@ class _ItemPickerDefaultExampleState extends State<ItemPickerDefaultExample> {
       onChanged: (value) => setState(() => _selected = value),
     );
   }
-}''',
-  };
-}
+}''';

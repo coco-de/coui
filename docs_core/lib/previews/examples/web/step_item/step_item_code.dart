@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the StepItem component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `step-item`, by variant.
 String stepItemCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _stepItemChainExample,
+    _ => _stepItemDefaultExample,
+  };
+}
+
+// step_item/step_item_chain_example.dart
+const _stepItemChainExample = r'''
 class StepItemChainExample extends StatelessComponent {
   const StepItemChainExample({super.key});
 
@@ -24,12 +34,13 @@ class StepItemChainExample extends StatelessComponent {
           ),
         ),
       ],
-      classes: 'w-\${CoreLayout.scale.layout280}',
+      classes: 'w-${CoreLayout.scale.layout280}',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// step_item/step_item_default_example.dart
+const _stepItemDefaultExample = r'''
 class StepItemDefaultExample extends StatelessComponent {
   const StepItemDefaultExample({super.key});
 
@@ -56,9 +67,7 @@ class StepItemDefaultExample extends StatelessComponent {
           trailing: 'exit 1',
         ),
       ],
-      classes: 'w-\${CoreLayout.scale.layout280}',
+      classes: 'w-${CoreLayout.scale.layout280}',
     );
   }
-}''',
-  };
-}
+}''';

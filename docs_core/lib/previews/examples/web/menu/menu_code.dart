@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the Menu component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `menu`, by variant.
 String menuCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _menuChainExample,
+    _ => _menuDefaultExample,
+  };
+}
+
+// menu/menu_chain_example.dart
+const _menuChainExample = '''
 class MenuChainExample extends StatelessComponent {
   const MenuChainExample({super.key});
 
@@ -37,9 +47,10 @@ class MenuChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// menu/menu_default_example.dart
+const _menuDefaultExample = '''
 class MenuDefaultExample extends StatelessComponent {
   const MenuDefaultExample({super.key});
 
@@ -57,6 +68,4 @@ class MenuDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

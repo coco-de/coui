@@ -1,8 +1,21 @@
-/// Returns a Flutter code snippet string for the Frame component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `frame`, by variant.
 String frameCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _frameChainExample,
+    'column' => _frameColumnExample,
+    'dashed' => _frameDashedExample,
+    'elevated' => _frameElevatedExample,
+    _ => _frameDefaultExample,
+  };
+}
+
+// frame/frame_chain_example.dart
+const _frameChainExample = '''
 class FrameChainExample extends StatelessWidget {
   const FrameChainExample({super.key});
 
@@ -51,9 +64,10 @@ class FrameChainExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'column' =>
-      '''
+}''';
+
+// frame/frame_column_example.dart
+const _frameColumnExample = '''
 class FrameColumnExample extends StatelessWidget {
   const FrameColumnExample({super.key});
 
@@ -73,9 +87,10 @@ class FrameColumnExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'dashed' =>
-      '''
+}''';
+
+// frame/frame_dashed_example.dart
+const _frameDashedExample = '''
 class FrameDashedExample extends StatelessWidget {
   const FrameDashedExample({super.key});
 
@@ -94,9 +109,10 @@ class FrameDashedExample extends StatelessWidget {
       child: const Text('점선 테두리 프레임'),
     );
   }
-}''',
-    'elevated' =>
-      '''
+}''';
+
+// frame/frame_elevated_example.dart
+const _frameElevatedExample = '''
 class FrameElevatedExample extends StatelessWidget {
   const FrameElevatedExample({super.key});
 
@@ -116,9 +132,10 @@ class FrameElevatedExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// frame/frame_default_example.dart
+const _frameDefaultExample = '''
 class FrameDefaultExample extends StatelessWidget {
   const FrameDefaultExample({super.key});
 
@@ -140,6 +157,4 @@ class FrameDefaultExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  };
-}
+}''';

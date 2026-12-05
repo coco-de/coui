@@ -2,7 +2,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 
 /// Split hero: copy leading, media trailing on a wide viewport.
 class HeroSectionSplitExample extends StatelessWidget {
-  /// Creates the split hero example.
   const HeroSectionSplitExample({super.key});
 
   @override

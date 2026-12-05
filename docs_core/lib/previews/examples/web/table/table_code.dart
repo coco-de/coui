@@ -1,8 +1,20 @@
-/// Returns a Web code snippet string for the Table component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `table`, by variant.
 String tableCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _tableChainExample,
+    'resizable' => _tableResizableExample,
+    'scrollable' => _tableScrollableExample,
+    _ => _tableDefaultExample,
+  };
+}
+
+// table/table_chain_example.dart
+const _tableChainExample = '''
 class TableChainExample extends StatelessComponent {
   const TableChainExample({super.key});
 
@@ -93,9 +105,10 @@ class TableChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'resizable' =>
-      '''
+}''';
+
+// table/table_resizable_example.dart
+const _tableResizableExample = '''
 class TableResizableExample extends StatefulComponent {
   const TableResizableExample({super.key});
 
@@ -118,15 +131,54 @@ class _TableResizableExampleState extends State<TableResizableExample> {
   }
 
   @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Component build(BuildContext context) {
     return ResizableTable(
       controller: _controller,
-      rows: [/* ... */],
+      rows: [
+        CoreTableRowData<Component>.header(
+          cells: [
+            CoreTableCellData<Component>(child: Text('이름')),
+            CoreTableCellData<Component>(child: Text('상태')),
+            CoreTableCellData<Component>(child: Text('역할')),
+          ],
+        ),
+        CoreTableRowData<Component>(
+          cells: [
+            CoreTableCellData<Component>(child: Text('김코드')),
+            CoreTableCellData<Component>(
+              child: Badge(
+                tone: CoreBadgeTone.primary,
+                child: Text('활성'),
+              ),
+            ),
+            CoreTableCellData<Component>(child: Text('관리자')),
+          ],
+        ),
+        CoreTableRowData<Component>(
+          cells: [
+            CoreTableCellData<Component>(child: Text('이코드')),
+            CoreTableCellData<Component>(
+              child: Badge(
+                tone: CoreBadgeTone.neutral,
+                child: Text('비활성'),
+              ),
+            ),
+            CoreTableCellData<Component>(child: Text('사용자')),
+          ],
+        ),
+      ],
     );
   }
-}''',
-    'scrollable' =>
-      '''
+}''';
+
+// table/table_scrollable_example.dart
+const _tableScrollableExample = r'''
 class TableScrollableExample extends StatelessComponent {
   const TableScrollableExample({super.key});
 
@@ -150,17 +202,45 @@ class TableScrollableExample extends StatelessComponent {
                 frozenRows: [CoreTableRef(0)],
                 frozenColumns: [CoreTableRef(0)],
               ),
-              rows: [/* ... */],
+              rows: [
+                CoreTableRowData<Component>.header(
+                  cells: List.generate(
+                    6,
+                    (index) => CoreTableCellData<Component>(
+                      child: Text('${index + 1}열'),
+                    ),
+                  ),
+                ),
+                for (var r = 1; r <= 12; r++)
+                  CoreTableRowData<Component>(
+                    cells: List.generate(
+                      6,
+                      (c) => CoreTableCellData<Component>(
+                        child: Text('$r행 · ${c + 1}열'),
+                      ),
+                    ),
+                  ),
+              ],
             );
           },
         ),
       ],
-      styles: Styles(raw: const {'height': '320px'}),
+      styles: Styles(
+        raw: const {
+          'height': '320px',
+          'width': '100%',
+          // Prevent the flex parent from shrinking this container below the
+          // grid's natural width — otherwise the ScrollableClient can't
+          // detect horizontal overflow.
+          'min-width': '0',
+        },
+      ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// table/table_default_example.dart
+const _tableDefaultExample = '''
 class TableDefaultExample extends StatelessComponent {
   const TableDefaultExample({super.key});
 
@@ -202,6 +282,4 @@ class TableDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,8 +1,25 @@
-/// Returns a Web code snippet string for the Chip component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `chip`, by variant.
 String chipCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _chipChainExample,
+    'selected' => _chipSelectedExample,
+    'variant' => _chipVariantExample,
+    'shape' => _chipShapeExample,
+    'disabled' => _chipDisabledExample,
+    'removable' => _chipRemovableExample,
+    'cast-motion' => _chipCastMotionExample,
+    'prefix' => _chipPrefixExample,
+    _ => _chipDefaultExample,
+  };
+}
+
+// chip/chip_chain_example.dart
+const _chipChainExample = '''
 class ChipChainExample extends StatefulComponent {
   const ChipChainExample({super.key});
 
@@ -45,9 +62,10 @@ class _ChipChainExampleState extends State<ChipChainExample> {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'selected' =>
-      '''
+}''';
+
+// chip/chip_selected_example.dart
+const _chipSelectedExample = r'''
 class ChipSelectedExample extends StatefulComponent {
   const ChipSelectedExample({super.key});
 
@@ -81,7 +99,7 @@ class _ChipSelectedExampleState extends State<ChipSelectedExample> {
                 onTap: () => _toggle(_plain, label),
               ),
           ],
-          classes: 'flex flex-row items-center gap-\${CoreSpace.scale.space8}',
+          classes: 'flex flex-row items-center gap-${CoreSpace.scale.space8}',
         ),
         const Gap.space12(),
         // primary 로 같은 모양 — 꺼진 칩은 무채이고, 켜질 때만 색을 쓴다.
@@ -95,15 +113,16 @@ class _ChipSelectedExampleState extends State<ChipSelectedExample> {
                 onTap: () => _toggle(_primary, label),
               ),
           ],
-          classes: 'flex flex-row items-center gap-\${CoreSpace.scale.space8}',
+          classes: 'flex flex-row items-center gap-${CoreSpace.scale.space8}',
         ),
       ],
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'variant' =>
-      '''
+}''';
+
+// chip/chip_variant_example.dart
+const _chipVariantExample = r'''
 class ChipVariantExample extends StatefulComponent {
   const ChipVariantExample({super.key});
 
@@ -135,7 +154,7 @@ class _ChipVariantExampleState extends State<ChipVariantExample> {
             onTap: () => _toggle(picked, label),
           ),
       ],
-      classes: 'flex flex-row items-center gap-\${CoreSpace.scale.space8}',
+      classes: 'flex flex-row items-center gap-${CoreSpace.scale.space8}',
     );
   }
 
@@ -164,9 +183,10 @@ class _ChipVariantExampleState extends State<ChipVariantExample> {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'shape' =>
-      '''
+}''';
+
+// chip/chip_shape_example.dart
+const _chipShapeExample = r'''
 class ChipShapeExample extends StatefulComponent {
   const ChipShapeExample({super.key});
 
@@ -192,12 +212,13 @@ class _ChipShapeExampleState extends State<ChipShapeExample> {
             onTap: () => setState(() => _picked = label),
           ),
       ],
-      classes: 'flex flex-row items-center gap-\${CoreSpace.scale.space8}',
+      classes: 'flex flex-row items-center gap-${CoreSpace.scale.space8}',
     );
   }
-}''',
-    'disabled' =>
-      '''
+}''';
+
+// chip/chip_disabled_example.dart
+const _chipDisabledExample = '''
 class ChipDisabledExample extends StatefulComponent {
   const ChipDisabledExample({super.key});
 
@@ -216,9 +237,33 @@ class _ChipDisabledExampleState extends State<ChipDisabledExample> {
       },
     );
   }
-}''',
-    'cast-motion' =>
-      '''
+}''';
+
+// chip/chip_removable_example.dart
+const _chipRemovableExample = '''
+class ChipRemovableExample extends StatefulComponent {
+  const ChipRemovableExample({super.key});
+
+  @override
+  State<ChipRemovableExample> createState() => _ChipRemovableExampleState();
+}
+
+class _ChipRemovableExampleState extends State<ChipRemovableExample> {
+  bool _visible = true;
+
+  @override
+  Component build(BuildContext context) {
+    if (!_visible) return Text('');
+    return Chip(
+      label: '삭제 가능',
+      onRemove: () => setState(() => _visible = false),
+      onTap: () {},
+    );
+  }
+}''';
+
+// chip/chip_cast_motion_example.dart
+const _chipCastMotionExample = '''
 class ChipCastMotionExample extends StatefulComponent {
   const ChipCastMotionExample({super.key});
 
@@ -254,31 +299,10 @@ class _ChipCastMotionExampleState extends State<ChipCastMotionExample> {
       classes: 'flex flex-row items-center',
     );
   }
-}''',
-    'removable' =>
-      '''
-class ChipRemovableExample extends StatefulComponent {
-  const ChipRemovableExample({super.key});
+}''';
 
-  @override
-  State<ChipRemovableExample> createState() => _ChipRemovableExampleState();
-}
-
-class _ChipRemovableExampleState extends State<ChipRemovableExample> {
-  bool _visible = true;
-
-  @override
-  Component build(BuildContext context) {
-    if (!_visible) return Text('');
-    return Chip(
-      label: '삭제 가능',
-      onRemove: () => setState(() => _visible = false),
-      onTap: () {},
-    );
-  }
-}''',
-    'prefix' =>
-      '''
+// chip/chip_prefix_example.dart
+const _chipPrefixExample = r'''
 class ChipPrefixExample extends StatefulComponent {
   const ChipPrefixExample({super.key});
 
@@ -315,12 +339,13 @@ class _ChipPrefixExampleState extends State<ChipPrefixExample> {
             onTap: () => _toggle(filter.key),
           ),
       ],
-      classes: 'flex flex-row items-center gap-\${CoreSpace.scale.space8}',
+      classes: 'flex flex-row items-center gap-${CoreSpace.scale.space8}',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// chip/chip_default_example.dart
+const _chipDefaultExample = '''
 class ChipDefaultExample extends StatefulComponent {
   const ChipDefaultExample({super.key});
 
@@ -339,6 +364,4 @@ class _ChipDefaultExampleState extends State<ChipDefaultExample> {
       onTap: () => setState(() => _selected = !_selected),
     );
   }
-}''',
-  };
-}
+}''';

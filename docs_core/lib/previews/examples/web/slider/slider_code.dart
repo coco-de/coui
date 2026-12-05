@@ -1,8 +1,19 @@
-/// Returns a Web code snippet string for the Slider component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `slider`, by variant.
 String sliderCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _sliderChainExample,
+    'disabled' => _sliderDisabledExample,
+    _ => _sliderDefaultExample,
+  };
+}
+
+// slider/slider_chain_example.dart
+const _sliderChainExample = '''
 class SliderChainExample extends StatefulComponent {
   const SliderChainExample({super.key});
 
@@ -30,10 +41,10 @@ class _SliderChainExampleState extends State<SliderChainExample> {
         )
         .radius16;
   }
-}
-''',
-    'disabled' =>
-      '''
+}''';
+
+// slider/slider_disabled_example.dart
+const _sliderDisabledExample = '''
 class SliderDisabledExample extends StatefulComponent {
   const SliderDisabledExample({super.key});
 
@@ -58,9 +69,10 @@ class _SliderDisabledExampleState extends State<SliderDisabledExample> {
       },
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// slider/slider_default_example.dart
+const _sliderDefaultExample = '''
 class SliderDefaultExample extends StatefulComponent {
   const SliderDefaultExample({super.key});
 
@@ -80,6 +92,4 @@ class _SliderDefaultExampleState extends State<SliderDefaultExample> {
       onChanged: (v) => setState(() => _value = v),
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,9 +1,9 @@
 import 'package:coui_web/coui_web.dart';
 
-/// A dragged card lifted out of its clipping parent by `DragOverlay`.
-///
-/// The list clips its children, so the card alone would be cut off at the
-/// boundary. The overlay draws the copy above everything instead.
+// A dragged card lifted out of its clipping parent by `DragOverlay`.
+//
+// The list clips its children, so the card alone would be cut off at the
+// boundary. The overlay draws the copy above everything instead.
 class DragOverlayExample extends StatelessComponent {
   const DragOverlayExample({super.key});
 

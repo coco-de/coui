@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the Listing component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `listing`, by variant.
 String listingCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _listingChainExample,
+    _ => _listingDefaultExample,
+  };
+}
+
+// listing/listing_chain_example.dart
+const _listingChainExample = r'''
 class ListingChainExample extends StatelessComponent {
   const ListingChainExample({super.key});
 
@@ -11,7 +21,7 @@ class ListingChainExample extends StatelessComponent {
     final cs = context.theme.colorScheme;
     Component label(String value) => div(
       [Text(value)],
-      classes: 'text-\${CoreTextStyles.bodyMedium.name} text-\${cs.onSurface}',
+      classes: 'text-${CoreTextStyles.bodyMedium.name} text-${cs.onSurface}',
     );
 
     return Listing(
@@ -50,9 +60,10 @@ class ListingChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// listing/listing_default_example.dart
+const _listingDefaultExample = r'''
 class ListingDefaultExample extends StatelessComponent {
   const ListingDefaultExample({super.key});
 
@@ -61,7 +72,7 @@ class ListingDefaultExample extends StatelessComponent {
     final cs = context.theme.colorScheme;
     Component label(String value) => div(
       [Text(value)],
-      classes: 'text-\${CoreTextStyles.bodyMedium.name} text-\${cs.onSurface}',
+      classes: 'text-${CoreTextStyles.bodyMedium.name} text-${cs.onSurface}',
     );
 
     return Listing(
@@ -91,6 +102,4 @@ class ListingDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

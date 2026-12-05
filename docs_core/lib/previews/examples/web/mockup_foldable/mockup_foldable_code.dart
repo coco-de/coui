@@ -1,8 +1,21 @@
-/// Returns a Web code snippet string for the MockupFoldable component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `mockup-foldable`, by variant.
 String mockupFoldableCode(String? variant) {
   return switch (variant) {
-    'half-open' =>
-      '''
+    'half-open' => _mockupFoldableHalfOpenExample,
+    'closed' => _mockupFoldableClosedExample,
+    'angle' => _mockupFoldableAngleExample,
+    'chain' => _mockupFoldableChainExample,
+    _ => _mockupFoldableDefaultExample,
+  };
+}
+
+// mockup_foldable/mockup_foldable_half_open_example.dart
+const _mockupFoldableHalfOpenExample = '''
 class MockupFoldableHalfOpenExample extends StatelessComponent {
   const MockupFoldableHalfOpenExample({super.key});
 
@@ -16,9 +29,10 @@ class MockupFoldableHalfOpenExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    'closed' =>
-      '''
+}''';
+
+// mockup_foldable/mockup_foldable_closed_example.dart
+const _mockupFoldableClosedExample = '''
 class MockupFoldableClosedExample extends StatelessComponent {
   const MockupFoldableClosedExample({super.key});
 
@@ -32,11 +46,12 @@ class MockupFoldableClosedExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    'angle' =>
-      '''
-/// 슬라이더가 접힘 각도를 직접 끈다. 움직이는 길이를 0 으로 두어 기기가
-/// 손가락을 기다리지 않고 따라간다.
+}''';
+
+// mockup_foldable/mockup_foldable_angle_example.dart
+const _mockupFoldableAngleExample = r'''
+// 슬라이더가 접힘 각도를 직접 끈다. 움직이는 길이를 0 으로 두어 기기가
+// 손가락을 기다리지 않고 따라간다.
 class MockupFoldableAngleExample extends StatefulComponent {
   const MockupFoldableAngleExample({super.key});
 
@@ -50,7 +65,7 @@ class _MockupFoldableAngleExampleState extends State<MockupFoldableAngleExample>
   @override
   Component build(BuildContext context) {
     return div(
-      classes: 'inline-flex flex-col gap-\${CoreSpace.scale.space16}',
+      classes: 'inline-flex flex-col gap-${CoreSpace.scale.space16}',
       [
         MockupFoldable(
           foldAngle: _angle,
@@ -71,9 +86,10 @@ class _MockupFoldableAngleExampleState extends State<MockupFoldableAngleExample>
       ],
     );
   }
-}''',
-    'chain' =>
-      '''
+}''';
+
+// mockup_foldable/mockup_foldable_chain_example.dart
+const _mockupFoldableChainExample = '''
 class MockupFoldableChainExample extends StatelessComponent {
   const MockupFoldableChainExample({super.key});
 
@@ -94,12 +110,13 @@ class MockupFoldableChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      '''
-/// 버튼 세 개가 접힘 각도를 닫힘 · 반접힘 · 펼침으로 바꾸고, 기기가 그
-/// 각도로 접힌다. 화면의 내용은 실제 폴더블 기기에서와 같은 호출
-/// (`FoldScope.of`)로 접힘을 읽는다.
+}''';
+
+// mockup_foldable/mockup_foldable_default_example.dart
+const _mockupFoldableDefaultExample = r'''
+// 버튼 세 개가 접힘 각도를 닫힘 · 반접힘 · 펼침으로 바꾸고, 기기가 그
+// 각도로 접힌다. 화면의 내용은 실제 폴더블 기기에서와 같은 호출
+// (`FoldScope.of`)로 접힘을 읽는다.
 class MockupFoldableDefaultExample extends StatefulComponent {
   const MockupFoldableDefaultExample({super.key});
 
@@ -122,11 +139,11 @@ class _MockupFoldableDefaultExampleState extends State<MockupFoldableDefaultExam
   @override
   Component build(BuildContext context) {
     return div(
-      classes: 'flex flex-col items-center gap-\${CoreSpace.scale.space16}',
+      classes: 'flex flex-col items-center gap-${CoreSpace.scale.space16}',
       [
         MockupFoldable(foldAngle: _angle, child: const _FoldReadout()),
         div(
-          classes: 'flex gap-\${CoreSpace.scale.space8}',
+          classes: 'flex gap-${CoreSpace.scale.space8}',
           [
             _postureButton(CoreMockupFold.closed, '닫힘'),
             _postureButton(CoreMockupFold.halfOpen, '반접힘'),
@@ -146,7 +163,7 @@ class _FoldReadout extends StatelessComponent {
   Component build(BuildContext context) {
     final fold = FoldScope.of(context);
     final label = switch (fold.posture) {
-      CoreFoldPosture.book => '반접힘 · 화면 \${fold.segments.length}칸',
+      CoreFoldPosture.book => '반접힘 · 화면 ${fold.segments.length}칸',
       CoreFoldPosture.flat => '펼침',
       _ => '커버 화면',
     };
@@ -156,6 +173,4 @@ class _FoldReadout extends StatelessComponent {
       [Text(label).bodyMedium.onSurface],
     );
   }
-}''',
-  };
-}
+}''';

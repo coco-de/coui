@@ -1,7 +1,18 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `outlined-container`, by variant.
 String outlinedContainerCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _outlinedContainerChainExample,
+    _ => _outlinedContainerDefaultExample,
+  };
+}
+
+// outlined_container/outlined_container_chain_example.dart
+const _outlinedContainerChainExample = '''
 class OutlinedContainerChainExample extends StatelessComponent {
   const OutlinedContainerChainExample({super.key});
 
@@ -34,9 +45,10 @@ class OutlinedContainerChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// outlined_container/outlined_container_default_example.dart
+const _outlinedContainerDefaultExample = '''
 class OutlinedContainerDefaultExample extends StatelessComponent {
   const OutlinedContainerDefaultExample({super.key});
 
@@ -49,6 +61,4 @@ class OutlinedContainerDefaultExample extends StatelessComponent {
       child: Text('테두리 컨테이너').bodyMedium,
     );
   }
-}''',
-  };
-}
+}''';

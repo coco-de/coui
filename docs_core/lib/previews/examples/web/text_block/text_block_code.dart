@@ -1,7 +1,18 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `text-block`, by variant.
 String textBlockCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      r'''
+    'chain' => _textBlockChainExample,
+    _ => _textBlockDefaultExample,
+  };
+}
+
+// text_block/text_block_chain_example.dart
+const _textBlockChainExample = r'''
 class TextBlockChainExample extends StatelessComponent {
   const TextBlockChainExample({super.key});
 
@@ -34,9 +45,10 @@ class TextBlockChainExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    _ =>
-      r'''
+}''';
+
+// text_block/text_block_default_example.dart
+const _textBlockDefaultExample = r'''
 class TextBlockDefaultExample extends StatelessComponent {
   const TextBlockDefaultExample({super.key});
 
@@ -57,6 +69,4 @@ class TextBlockDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

@@ -74,6 +74,42 @@ extension FooStyleChain on Foo {
       expect(surface.otherGetters, ['compact→variant']);
     });
   });
+
+  group('injectChainSnippetBlock — a block is found by its marker prefix', () {
+    // The opening marker carries an instruction for whoever edits the page,
+    // and that instruction changes when the workflow does. Looking for the
+    // whole marker would find no block the day its wording changed, and the
+    // injection would skip every page without a word.
+    final block = gen.renderChainSnippetBlock(
+      flutterCode: 'class F {}',
+      webCode: 'class W {}',
+    );
+
+    String page(String body) => '# Badge\n\nintro\n\n$body\n\noutro\n';
+
+    test('a block written with an older instruction is replaced', () {
+      const older =
+          '<!-- CHAIN_SNIPPET:BEGIN — an instruction no longer written. -->\n'
+          'old sample\n'
+          '<!-- CHAIN_SNIPPET:END -->';
+
+      expect(gen.injectChainSnippetBlock(page(older), block), page(block));
+    });
+
+    test('injecting into its own output changes nothing', () {
+      expect(gen.injectChainSnippetBlock(page(block), block), page(block));
+    });
+
+    test('a block that lost its closing marker is left alone', () {
+      const broken = '<!-- CHAIN_SNIPPET:BEGIN — x. -->\nold sample';
+
+      expect(gen.injectChainSnippetBlock(page(broken), block), isNull);
+    });
+
+    test('the marker it writes starts with the prefix it looks for', () {
+      expect(gen.kChainSnippetBegin, startsWith(gen.kChainSnippetBeginPrefix));
+    });
+  });
 }
 
 /// Hands out the real [File] for every path, wrapped so the paths written or

@@ -1,8 +1,19 @@
-/// Returns a Flutter code snippet string for the RadioGroup component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `radio-group`, by variant.
 String radioGroupCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _radioGroupChainExample,
+    'card' => _radioGroupCardExample,
+    _ => _radioGroupDefaultExample,
+  };
+}
+
+// radio_group/radio_group_chain_example.dart
+const _radioGroupChainExample = '''
 class RadioGroupChainExample extends StatefulWidget {
   const RadioGroupChainExample({super.key});
 
@@ -34,9 +45,10 @@ class _RadioGroupChainExampleState extends State<RadioGroupChainExample> {
       ),
     );
   }
-}''',
-    'card' =>
-      '''
+}''';
+
+// radio_group/radio_group_card_example.dart
+const _radioGroupCardExample = '''
 class RadioGroupCardExample extends StatefulWidget {
   const RadioGroupCardExample({super.key});
 
@@ -75,15 +87,15 @@ class _RadioGroupCardExampleState extends State<RadioGroupCardExample> {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// radio_group/radio_group_default_example.dart
+const _radioGroupDefaultExample = '''
 class RadioGroupDefaultExample extends StatefulWidget {
   const RadioGroupDefaultExample({super.key});
 
   @override
-  State<RadioGroupDefaultExample> createState() =>
-      _RadioGroupDefaultExampleState();
+  State<RadioGroupDefaultExample> createState() => _RadioGroupDefaultExampleState();
 }
 
 class _RadioGroupDefaultExampleState extends State<RadioGroupDefaultExample> {
@@ -101,6 +113,4 @@ class _RadioGroupDefaultExampleState extends State<RadioGroupDefaultExample> {
       ],
     );
   }
-}''',
-  };
-}
+}''';

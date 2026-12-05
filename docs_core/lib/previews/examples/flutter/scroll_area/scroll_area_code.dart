@@ -1,7 +1,18 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `scroll-area`, by variant.
 String scrollAreaCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _scrollAreaChainExample,
+    _ => _scrollAreaDefaultExample,
+  };
+}
+
+// scroll_area/scroll_area_chain_example.dart
+const _scrollAreaChainExample = r'''
 class ScrollAreaChainExample extends StatelessWidget {
   const ScrollAreaChainExample({super.key});
 
@@ -15,7 +26,7 @@ class ScrollAreaChainExample extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: Theme.of(context).geometry.space(CoreSpace.space8),
               children: [
-                for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 \$i').bodyMedium,
+                for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 $i').bodyMedium,
               ],
             ),
           ).withStyle(
@@ -31,9 +42,10 @@ class ScrollAreaChainExample extends StatelessWidget {
           ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// scroll_area/scroll_area_default_example.dart
+const _scrollAreaDefaultExample = r'''
 class ScrollAreaDefaultExample extends StatelessWidget {
   const ScrollAreaDefaultExample({super.key});
 
@@ -47,12 +59,10 @@ class ScrollAreaDefaultExample extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: Theme.of(context).geometry.space(CoreSpace.space8),
           children: [
-            for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 \$i').bodyMedium,
+            for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 $i').bodyMedium,
           ],
         ),
       ),
     );
   }
-}''',
-  };
-}
+}''';

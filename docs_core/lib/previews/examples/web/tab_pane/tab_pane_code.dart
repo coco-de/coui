@@ -1,7 +1,19 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `tab-pane`, by variant.
 String tabPaneCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _tabPaneChainExample,
+    'editor-strip' => _tabPaneEditorStripExample,
+    _ => _tabPaneExample,
+  };
+}
+
+// tab_pane/tab_pane_chain_example.dart
+const _tabPaneChainExample = r'''
 class TabPaneChainExample extends StatefulComponent {
   const TabPaneChainExample({super.key});
 
@@ -23,14 +35,14 @@ class _TabPaneChainExampleState extends State<TabPaneChainExample> {
               label: '계정',
               content: div(
                 [Text('계정 설정을 관리해요.').bodyMedium.onSurfaceVariant],
-                classes: 'p-\${CoreSpace.scale.space20}',
+                classes: 'p-${CoreSpace.scale.space20}',
               ),
             ),
             CoreTabItem(
               label: '비밀번호',
               content: div(
                 [Text('여기에서 비밀번호를 바꿔요.').bodyMedium.onSurfaceVariant],
-                classes: 'p-\${CoreSpace.scale.space20}',
+                classes: 'p-${CoreSpace.scale.space20}',
               ),
             ),
           ],
@@ -45,14 +57,14 @@ class _TabPaneChainExampleState extends State<TabPaneChainExample> {
               label: '계정',
               content: div(
                 [Text('계정 설정을 관리해요.').bodyMedium.onSurfaceVariant],
-                classes: 'p-\${CoreSpace.scale.space20}',
+                classes: 'p-${CoreSpace.scale.space20}',
               ),
             ),
             CoreTabItem(
               label: '비밀번호',
               content: div(
                 [Text('여기에서 비밀번호를 바꿔요.').bodyMedium.onSurfaceVariant],
-                classes: 'p-\${CoreSpace.scale.space20}',
+                classes: 'p-${CoreSpace.scale.space20}',
               ),
             ),
           ],
@@ -69,49 +81,10 @@ class _TabPaneChainExampleState extends State<TabPaneChainExample> {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'editor-strip' => _tabPaneEditorStripCode,
-    _ => _tabPaneCode,
-  };
-}
-
-const _tabPaneCode = '''
-class TabPaneExample extends StatefulComponent {
-  const TabPaneExample({super.key});
-
-  @override
-  State<TabPaneExample> createState() => _TabPaneExampleState();
-}
-
-class _TabPaneExampleState extends State<TabPaneExample> {
-  int _index = 0;
-
-  @override
-  Component build(BuildContext context) {
-    return TabPane(
-      tabs: [
-        CoreTabItem(
-          label: '계정',
-          content: div(
-            [Text('계정 설정을 관리해요.').bodyMedium.onSurfaceVariant],
-            classes: 'p-\${CoreSpace.scale.space20}',
-          ),
-        ),
-        CoreTabItem(
-          label: '비밀번호',
-          content: div(
-            [Text('여기에서 비밀번호를 바꿔요.').bodyMedium.onSurfaceVariant],
-            classes: 'p-\${CoreSpace.scale.space20}',
-          ),
-        ),
-      ],
-      selectedIndex: _index,
-      onChanged: (index) => setState(() => _index = index),
-    );
-  }
 }''';
 
-const _tabPaneEditorStripCode = '''
+// tab_pane/tab_pane_editor_strip_example.dart
+const _tabPaneEditorStripExample = '''
 class TabPaneEditorStripExample extends StatefulComponent {
   const TabPaneEditorStripExample({super.key});
 
@@ -142,6 +115,43 @@ class _TabPaneEditorStripExampleState extends State<TabPaneEditorStripExample> {
             leading: Icon(LucideIcons.fileCode),
             onClose: () => _handleClose(i),
           ),
+      ],
+      selectedIndex: _index,
+      onChanged: (index) => setState(() => _index = index),
+    );
+  }
+}''';
+
+// tab_pane/tab_pane_example.dart
+const _tabPaneExample = r'''
+class TabPaneExample extends StatefulComponent {
+  const TabPaneExample({super.key});
+
+  @override
+  State<TabPaneExample> createState() => _TabPaneExampleState();
+}
+
+class _TabPaneExampleState extends State<TabPaneExample> {
+  int _index = 0;
+
+  @override
+  Component build(BuildContext context) {
+    return TabPane(
+      tabs: [
+        CoreTabItem(
+          label: '계정',
+          content: div(
+            [Text('계정 설정을 관리해요.').bodyMedium.onSurfaceVariant],
+            classes: 'p-${CoreSpace.scale.space20}',
+          ),
+        ),
+        CoreTabItem(
+          label: '비밀번호',
+          content: div(
+            [Text('여기에서 비밀번호를 바꿔요.').bodyMedium.onSurfaceVariant],
+            classes: 'p-${CoreSpace.scale.space20}',
+          ),
+        ),
       ],
       selectedIndex: _index,
       onChanged: (index) => setState(() => _index = index),

@@ -5,7 +5,6 @@ import 'package:coui_web/coui_web.dart';
 /// the `tablet` tier and only lay out as a `Row` at the `desktop`
 /// tier and above.
 class ResponsiveRowColumnDesktopExample extends StatelessComponent {
-  /// Creates a [ResponsiveRowColumnDesktopExample].
   const ResponsiveRowColumnDesktopExample({super.key});
 
   @override

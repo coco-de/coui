@@ -1,8 +1,13 @@
-/// Returns a Flutter code snippet string for the LoadingRegion component.
-String loadingRegionCode(String? variant) {
-  return switch (variant) {
-    _ =>
-      '''
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `loading-region`, by variant.
+String loadingRegionCode(String? variant) => _loadingRegionDefaultExample;
+
+// loading_region/loading_region_default_example.dart
+const _loadingRegionDefaultExample = '''
 class LoadingRegionDefaultExample extends StatefulWidget {
   const LoadingRegionDefaultExample({super.key});
 
@@ -27,6 +32,4 @@ class _LoadingRegionDefaultExampleState extends State<LoadingRegionDefaultExampl
       ),
     );
   }
-}''',
-  };
-}
+}''';

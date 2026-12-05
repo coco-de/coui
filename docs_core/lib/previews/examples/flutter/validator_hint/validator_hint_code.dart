@@ -1,7 +1,19 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `validator-hint`, by variant.
 String validatorHintCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''class ValidatorHintChainExample extends StatelessWidget {
+    'chain' => _validatorHintChainExample,
+    _ => _validatorHintDefaultExample,
+  };
+}
+
+// validator_hint/validator_hint_chain_example.dart
+const _validatorHintChainExample = '''
+class ValidatorHintChainExample extends StatelessWidget {
   const ValidatorHintChainExample({super.key});
 
   @override
@@ -18,9 +30,10 @@ String validatorHintCode(String? variant) {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// validator_hint/validator_hint_default_example.dart
+const _validatorHintDefaultExample = '''
 class ValidatorHintDefaultExample extends StatelessWidget {
   const ValidatorHintDefaultExample({super.key});
 
@@ -31,6 +44,4 @@ class ValidatorHintDefaultExample extends StatelessWidget {
       type: CoreValidatorHintType.error,
     );
   }
-}''',
-  };
-}
+}''';

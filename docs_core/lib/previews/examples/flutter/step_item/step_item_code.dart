@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the StepItem component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `step-item`, by variant.
 String stepItemCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _stepItemChainExample,
+    _ => _stepItemDefaultExample,
+  };
+}
+
+// step_item/step_item_chain_example.dart
+const _stepItemChainExample = '''
 class StepItemChainExample extends StatelessWidget {
   const StepItemChainExample({super.key});
 
@@ -26,9 +36,10 @@ class StepItemChainExample extends StatelessWidget {
           ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// step_item/step_item_default_example.dart
+const _stepItemDefaultExample = '''
 class StepItemDefaultExample extends StatelessWidget {
   const StepItemDefaultExample({super.key});
 
@@ -62,6 +73,4 @@ class StepItemDefaultExample extends StatelessWidget {
       ),
     );
   }
-}''',
-  };
-}
+}''';

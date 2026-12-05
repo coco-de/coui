@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the PanelHeader component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `panel-header`, by variant.
 String panelHeaderCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _panelHeaderChainExample,
+    _ => _panelHeaderDefaultExample,
+  };
+}
+
+// panel_header/panel_header_chain_example.dart
+const _panelHeaderChainExample = '''
 class PanelHeaderChainExample extends StatelessWidget {
   const PanelHeaderChainExample({super.key});
 
@@ -27,9 +37,10 @@ class PanelHeaderChainExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// panel_header/panel_header_default_example.dart
+const _panelHeaderDefaultExample = '''
 class PanelHeaderDefaultExample extends StatelessWidget {
   const PanelHeaderDefaultExample({super.key});
 
@@ -49,6 +60,4 @@ class PanelHeaderDefaultExample extends StatelessWidget {
       ),
     );
   }
-}''',
-  };
-}
+}''';

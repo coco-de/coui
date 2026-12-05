@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the PageHeader component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `page-header`, by variant.
 String pageHeaderCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _pageHeaderChainExample,
+    _ => _pageHeaderDefaultExample,
+  };
+}
+
+// page_header/page_header_chain_example.dart
+const _pageHeaderChainExample = '''
 class PageHeaderChainExample extends StatelessComponent {
   const PageHeaderChainExample({super.key});
 
@@ -19,9 +29,10 @@ class PageHeaderChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// page_header/page_header_default_example.dart
+const _pageHeaderDefaultExample = '''
 class PageHeaderDefaultExample extends StatelessComponent {
   const PageHeaderDefaultExample({super.key});
 
@@ -41,6 +52,4 @@ class PageHeaderDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

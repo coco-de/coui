@@ -1,12 +1,18 @@
-/// Returns a Web code snippet string for the Switcher component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `switcher`, by variant.
 String switcherCode(String? variant) {
   return switch (variant) {
-    'chain' => _chainCode,
-    _ => _defaultCode,
+    'chain' => _switcherChainExample,
+    _ => _switcherDefaultExample,
   };
 }
 
-const _chainCode = '''
+// switcher/switcher_chain_example.dart
+const _switcherChainExample = r'''
 class SwitcherChainExample extends StatefulComponent {
   const SwitcherChainExample({super.key});
 
@@ -56,7 +62,7 @@ class _SwitcherChainExampleState extends State<SwitcherChainExample> {
                 child: Text(_labels[idx]),
               ),
           ],
-          classes: 'flex flex-row flex-wrap justify-center gap-\${CoreSpace.scale.space8}',
+          classes: 'flex flex-row flex-wrap justify-center gap-${CoreSpace.scale.space8}',
         ),
       ],
       classes: 'inline-flex flex-col items-center',
@@ -64,13 +70,13 @@ class _SwitcherChainExampleState extends State<SwitcherChainExample> {
   }
 }''';
 
-const _defaultCode = '''
+// switcher/switcher_default_example.dart
+const _switcherDefaultExample = r'''
 class SwitcherDefaultExample extends StatefulComponent {
   const SwitcherDefaultExample({super.key});
 
   @override
-  State<SwitcherDefaultExample> createState() =>
-      _SwitcherDefaultExampleState();
+  State<SwitcherDefaultExample> createState() => _SwitcherDefaultExampleState();
 }
 
 class _SwitcherDefaultExampleState extends State<SwitcherDefaultExample> {
@@ -105,14 +111,12 @@ class _SwitcherDefaultExampleState extends State<SwitcherDefaultExample> {
           [
             for (var idx = 0; idx < _labels.length; idx++)
               Button(
-                variant: idx == _index
-                    ? CoreButtonVariant.primary
-                    : CoreButtonVariant.outline,
+                variant: idx == _index ? CoreButtonVariant.primary : CoreButtonVariant.outline,
                 onPressed: () => setState(() => _index = idx),
                 child: Text(_labels[idx]),
               ),
           ],
-          classes: 'flex flex-row flex-wrap justify-center gap-\${CoreSpace.scale.space8}',
+          classes: 'flex flex-row flex-wrap justify-center gap-${CoreSpace.scale.space8}',
         ),
       ],
       classes: 'inline-flex flex-col items-center',

@@ -1,8 +1,20 @@
-/// Returns a Web code snippet string for the Icon component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `icon`, by variant.
 String iconCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _iconChainExample,
+    'search' => _iconSearchExample,
+    'favorite' => _iconFavoriteExample,
+    _ => _iconDefaultExample,
+  };
+}
+
+// icon/icon_chain_example.dart
+const _iconChainExample = '''
 class IconChainExample extends StatelessComponent {
   const IconChainExample({super.key});
 
@@ -18,10 +30,10 @@ class IconChainExample extends StatelessComponent {
       ),
     );
   }
-}
-''',
-    'search' =>
-      '''
+}''';
+
+// icon/icon_search_example.dart
+const _iconSearchExample = '''
 class IconSearchExample extends StatelessComponent {
   const IconSearchExample({super.key});
 
@@ -29,9 +41,10 @@ class IconSearchExample extends StatelessComponent {
   Component build(BuildContext context) {
     return const Icon(LucideIcons.search, iconStyle: CoreIconStyle(size: 28));
   }
-}''',
-    'favorite' =>
-      '''
+}''';
+
+// icon/icon_favorite_example.dart
+const _iconFavoriteExample = '''
 class IconFavoriteExample extends StatelessComponent {
   const IconFavoriteExample({super.key});
 
@@ -39,12 +52,16 @@ class IconFavoriteExample extends StatelessComponent {
   Component build(BuildContext context) {
     return Icon(
       LucideIcons.heart,
-      iconStyle: CoreIconStyle(size: 28, color: context.colorScheme.tertiary),
+      iconStyle: const CoreIconStyle(
+        size: 28,
+        color: CoreColor.token(CoreColors.tertiary),
+      ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// icon/icon_default_example.dart
+const _iconDefaultExample = '''
 class IconDefaultExample extends StatelessComponent {
   const IconDefaultExample({super.key});
 
@@ -52,6 +69,4 @@ class IconDefaultExample extends StatelessComponent {
   Component build(BuildContext context) {
     return const Icon(LucideIcons.house, iconStyle: CoreIconStyle(size: 28));
   }
-}''',
-  };
-}
+}''';

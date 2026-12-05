@@ -1,7 +1,18 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `scroll-area`, by variant.
 String scrollAreaCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _scrollAreaChainExample,
+    _ => _scrollAreaDefaultExample,
+  };
+}
+
+// scroll_area/scroll_area_chain_example.dart
+const _scrollAreaChainExample = r'''
 class ScrollAreaChainExample extends StatelessComponent {
   const ScrollAreaChainExample({super.key});
 
@@ -12,9 +23,9 @@ class ScrollAreaChainExample extends StatelessComponent {
       [
         ScrollArea(
           child: div(
-            classes: 'flex flex-col gap-\${CoreSpace.scale.space8}',
+            classes: 'flex flex-col gap-${CoreSpace.scale.space8}',
             [
-              for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 \$i').bodyMedium,
+              for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 $i').bodyMedium,
             ],
           ),
         ).withStyle(
@@ -31,9 +42,10 @@ class ScrollAreaChainExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// scroll_area/scroll_area_default_example.dart
+const _scrollAreaDefaultExample = r'''
 class ScrollAreaDefaultExample extends StatelessComponent {
   const ScrollAreaDefaultExample({super.key});
 
@@ -45,15 +57,13 @@ class ScrollAreaDefaultExample extends StatelessComponent {
         ScrollArea(
           scrollAreaStyle: const CoreScrollAreaStyle(maxHeight: 180),
           child: div(
-            classes: 'flex flex-col gap-\${CoreSpace.scale.space8}',
+            classes: 'flex flex-col gap-${CoreSpace.scale.space8}',
             [
-              for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 \$i').bodyMedium,
+              for (var i = 1; i <= 20; i += 1) Text('스크롤 항목 $i').bodyMedium,
             ],
           ),
         ),
       ],
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,8 +1,20 @@
-/// Returns a Flutter code snippet string for the Hover component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `hover`, by variant.
 String hoverCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _hoverChainExample,
+    'fade' => _hoverFadeExample,
+    'shadow' => _hoverShadowExample,
+    _ => _hoverDefaultExample,
+  };
+}
+
+// hover/hover_chain_example.dart
+const _hoverChainExample = '''
 class HoverChainExample extends StatelessWidget {
   const HoverChainExample({super.key});
 
@@ -21,10 +33,10 @@ class HoverChainExample extends StatelessWidget {
       ),
     );
   }
-}
-''',
-    'fade' =>
-      '''
+}''';
+
+// hover/hover_fade_example.dart
+const _hoverFadeExample = '''
 class HoverFadeExample extends StatelessWidget {
   const HoverFadeExample({super.key});
 
@@ -35,9 +47,10 @@ class HoverFadeExample extends StatelessWidget {
       child: Card(child: const Text('올려 보세요')),
     );
   }
-}''',
-    'shadow' =>
-      '''
+}''';
+
+// hover/hover_shadow_example.dart
+const _hoverShadowExample = '''
 class HoverShadowExample extends StatelessWidget {
   const HoverShadowExample({super.key});
 
@@ -51,9 +64,10 @@ class HoverShadowExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// hover/hover_default_example.dart
+const _hoverDefaultExample = '''
 class HoverDefaultExample extends StatelessWidget {
   const HoverDefaultExample({super.key});
 
@@ -64,6 +78,4 @@ class HoverDefaultExample extends StatelessWidget {
       child: Card(child: const Text('올려 보세요')),
     );
   }
-}''',
-  };
-}
+}''';

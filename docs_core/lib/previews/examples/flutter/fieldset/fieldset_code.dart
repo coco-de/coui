@@ -1,15 +1,27 @@
-/// Returns a Flutter code snippet string for the Fieldset component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `fieldset`, by variant.
 String fieldsetCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _fieldsetChainExample,
+    'outlined' => _fieldsetOutlinedExample,
+    'plain' => _fieldsetPlainExample,
+    _ => _fieldsetDefaultExample,
+  };
+}
+
+// fieldset/fieldset_chain_example.dart
+const _fieldsetChainExample = r'''
 class FieldsetChainExample extends StatelessWidget {
   const FieldsetChainExample({super.key});
 
   @override
   Widget build(BuildContext context) {
     // Fixed-width wrappers so the preview matches Web's
-    // `w-\${CoreSpace.scale.space256}` wrapper — the docs preview
+    // `w-${CoreSpace.scale.space256}` wrapper — the docs preview
     // pane is already centred, we just need a known cross-axis
     // size to keep both platforms visually identical.
     return Column(
@@ -65,9 +77,10 @@ class FieldsetChainExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'outlined' =>
-      '''
+}''';
+
+// fieldset/fieldset_outlined_example.dart
+const _fieldsetOutlinedExample = '''
 class FieldsetOutlinedExample extends StatelessWidget {
   const FieldsetOutlinedExample({super.key});
 
@@ -92,9 +105,10 @@ class FieldsetOutlinedExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    'plain' =>
-      '''
+}''';
+
+// fieldset/fieldset_plain_example.dart
+const _fieldsetPlainExample = '''
 class FieldsetPlainExample extends StatelessWidget {
   const FieldsetPlainExample({super.key});
 
@@ -119,9 +133,10 @@ class FieldsetPlainExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// fieldset/fieldset_default_example.dart
+const _fieldsetDefaultExample = '''
 class FieldsetDefaultExample extends StatelessWidget {
   const FieldsetDefaultExample({super.key});
 
@@ -145,6 +160,4 @@ class FieldsetDefaultExample extends StatelessWidget {
       ),
     );
   }
-}''',
-  };
-}
+}''';

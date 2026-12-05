@@ -1,10 +1,18 @@
-/// Source snippet for the Web `WindowPanel` previews.
-///
-/// Must mirror the corresponding `window_panel_*_example.dart` verbatim
-/// (minus imports) so the docs site's "View code" tab stays in sync.
-String windowPanelCode(String? variant) => switch (variant) {
-  'chain' =>
-    '''
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `window-panel`, by variant.
+String windowPanelCode(String? variant) {
+  return switch (variant) {
+    'chain' => _windowPanelChainExample,
+    _ => _windowPanelDefaultExample,
+  };
+}
+
+// window_panel/window_panel_chain_example.dart
+const _windowPanelChainExample = r'''
 class WindowPanelChainExample extends StatefulComponent {
   const WindowPanelChainExample({super.key});
 
@@ -42,24 +50,22 @@ class _WindowPanelChainExampleState extends State<WindowPanelChainExample> {
         // `max-width: 100%` clamps the fixed demo width inside narrow
         // preview panes — mirrors how the Flutter twin's `SizedBox`
         // width is clamped by its parent constraints.
-        raw: const {'width': '\${320 / 16}rem', 'max-width': '100%'},
+        raw: const {'width': '${320 / 16}rem', 'max-width': '100%'},
       ),
     );
   }
-}
-''',
-  _ =>
-    '''
+}''';
+
+// window_panel/window_panel_default_example.dart
+const _windowPanelDefaultExample = r'''
 class WindowPanelDefaultExample extends StatefulComponent {
   const WindowPanelDefaultExample({super.key});
 
   @override
-  State<WindowPanelDefaultExample> createState() =>
-      _WindowPanelDefaultExampleState();
+  State<WindowPanelDefaultExample> createState() => _WindowPanelDefaultExampleState();
 }
 
-class _WindowPanelDefaultExampleState
-    extends State<WindowPanelDefaultExample> {
+class _WindowPanelDefaultExampleState extends State<WindowPanelDefaultExample> {
   bool _minimized = false;
 
   @override
@@ -81,10 +87,8 @@ class _WindowPanelDefaultExampleState
         // `max-width: 100%` clamps the fixed demo width inside narrow
         // preview panes — mirrors how the Flutter twin's `SizedBox`
         // width is clamped by its parent constraints.
-        raw: const {'width': '\${320 / 16}rem', 'max-width': '100%'},
+        raw: const {'width': '${320 / 16}rem', 'max-width': '100%'},
       ),
     );
   }
-}
-''',
-};
+}''';

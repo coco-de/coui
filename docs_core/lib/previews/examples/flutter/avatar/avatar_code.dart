@@ -1,8 +1,22 @@
-/// Returns a Flutter code snippet string for the Avatar component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `avatar`, by variant.
 String avatarCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _avatarChainExample,
+    'diameter' => _avatarDiameterExample,
+    'initials' => _avatarInitialsExample,
+    'placeholder' => _avatarPlaceholderExample,
+    'rounded' => _avatarRoundedExample,
+    _ => _avatarDefaultExample,
+  };
+}
+
+// avatar/avatar_chain_example.dart
+const _avatarChainExample = '''
 class AvatarChainExample extends StatelessWidget {
   const AvatarChainExample({super.key});
 
@@ -27,9 +41,10 @@ class AvatarChainExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'diameter' =>
-      '''
+}''';
+
+// avatar/avatar_diameter_example.dart
+const _avatarDiameterExample = '''
 class AvatarDiameterExample extends StatelessWidget {
   const AvatarDiameterExample({super.key});
 
@@ -54,9 +69,10 @@ class AvatarDiameterExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'initials' =>
-      '''
+}''';
+
+// avatar/avatar_initials_example.dart
+const _avatarInitialsExample = '''
 class AvatarInitialsExample extends StatefulWidget {
   const AvatarInitialsExample({super.key});
 
@@ -71,9 +87,26 @@ class _AvatarInitialsExampleState extends State<AvatarInitialsExample> {
       initials: 'A',
     );
   }
-}''',
-    'rounded' =>
-      '''
+}''';
+
+// avatar/avatar_placeholder_example.dart
+const _avatarPlaceholderExample = '''
+class AvatarPlaceholderExample extends StatefulWidget {
+  const AvatarPlaceholderExample({super.key});
+
+  @override
+  State<AvatarPlaceholderExample> createState() => _AvatarPlaceholderExampleState();
+}
+
+class _AvatarPlaceholderExampleState extends State<AvatarPlaceholderExample> {
+  @override
+  Widget build(BuildContext context) {
+    return const Avatar();
+  }
+}''';
+
+// avatar/avatar_rounded_example.dart
+const _avatarRoundedExample = '''
 class AvatarRoundedExample extends StatelessWidget {
   const AvatarRoundedExample({super.key});
 
@@ -84,25 +117,10 @@ class AvatarRoundedExample extends StatelessWidget {
       shape: CoreAvatarShape.rounded,
     );
   }
-}''',
-    'placeholder' =>
-      '''
-class AvatarPlaceholderExample extends StatefulWidget {
-  const AvatarPlaceholderExample({super.key});
+}''';
 
-  @override
-  State<AvatarPlaceholderExample> createState() =>
-      _AvatarPlaceholderExampleState();
-}
-
-class _AvatarPlaceholderExampleState extends State<AvatarPlaceholderExample> {
-  @override
-  Widget build(BuildContext context) {
-    return const Avatar();
-  }
-}''',
-    _ =>
-      '''
+// avatar/avatar_default_example.dart
+const _avatarDefaultExample = '''
 class AvatarDefaultExample extends StatefulWidget {
   const AvatarDefaultExample({super.key});
 
@@ -117,6 +135,4 @@ class _AvatarDefaultExampleState extends State<AvatarDefaultExample> {
       initials: 'A',
     );
   }
-}''',
-  };
-}
+}''';

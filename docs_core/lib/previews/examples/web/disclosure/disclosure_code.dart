@@ -1,8 +1,19 @@
-/// Returns a Web code snippet string for the Disclosure component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `disclosure`, by variant.
 String disclosureCode(String? variant) {
   return switch (variant) {
-    'group' =>
-      '''
+    'group' => _disclosureGroupExample,
+    'chain' => _disclosureChainExample,
+    _ => _disclosureDefaultExample,
+  };
+}
+
+// disclosure/disclosure_group_example.dart
+const _disclosureGroupExample = '''
 class DisclosureGroupExample extends StatelessComponent {
   const DisclosureGroupExample({super.key});
 
@@ -28,9 +39,10 @@ class DisclosureGroupExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    'chain' =>
-      '''
+}''';
+
+// disclosure/disclosure_chain_example.dart
+const _disclosureChainExample = '''
 class DisclosureChainExample extends StatelessComponent {
   const DisclosureChainExample({super.key});
 
@@ -57,9 +69,10 @@ class DisclosureChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// disclosure/disclosure_default_example.dart
+const _disclosureDefaultExample = '''
 class DisclosureDefaultExample extends StatelessComponent {
   const DisclosureDefaultExample({super.key});
 
@@ -73,6 +86,4 @@ class DisclosureDefaultExample extends StatelessComponent {
       ),
     );
   }
-}''',
-  };
-}
+}''';

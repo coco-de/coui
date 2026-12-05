@@ -1,12 +1,19 @@
-/// Code snippet for [OverflowMarquee] Flutter examples.
-String overflowMarqueeCode(String? variant) => switch (variant) {
-  'chain' => _chainCode,
-  _ => _defaultCode,
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-const _chainCode = '''
+/// The code shown beside the Flutter previews of `overflow-marquee`, by variant.
+String overflowMarqueeCode(String? variant) {
+  return switch (variant) {
+    'chain' => _overflowMarqueeChainExample,
+    _ => _overflowMarqueeDefaultExample,
+  };
+}
+
+// overflow_marquee/overflow_marquee_chain_example.dart
+const _overflowMarqueeChainExample = '''
 class OverflowMarqueeChainExample extends StatelessWidget {
-  /// Creates an [OverflowMarqueeChainExample].
   const OverflowMarqueeChainExample({super.key});
 
   @override
@@ -30,7 +37,8 @@ class OverflowMarqueeChainExample extends StatelessWidget {
   }
 }''';
 
-const _defaultCode = '''
+// overflow_marquee/overflow_marquee_default_example.dart
+const _overflowMarqueeDefaultExample = '''
 class OverflowMarqueeDefaultExample extends StatelessWidget {
   const OverflowMarqueeDefaultExample({super.key});
 
@@ -52,5 +60,4 @@ class OverflowMarqueeDefaultExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';

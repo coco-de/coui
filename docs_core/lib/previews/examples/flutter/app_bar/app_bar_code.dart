@@ -1,18 +1,74 @@
-/// Returns a Flutter code snippet string for the AppBar component.
-String appBarCode(String? variant) => switch (variant) {
-  'foldable' => _foldableCode,
-  'glass' => _foldableCode,
-  'centered' => _centeredCode,
-  'chain' => _chainCode,
-  'compact' => _compactCode,
-  'dense' => _denseCode,
-  'medium' => _mediumCode,
-  'prominent' => _prominentCode,
-  'text' => _textCode,
-  _ => _defaultCode,
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-const String _centeredCode = r'''
+/// The code shown beside the Flutter previews of `app-bar`, by variant.
+String appBarCode(String? variant) {
+  return switch (variant) {
+    'foldable' => _appBarFoldableExample,
+    'glass' => _appBarFoldableExample,
+    'centered' => _appBarCenteredExample,
+    'chain' => _appBarChainExample,
+    'compact' => _appBarCompactExample,
+    'dense' => _appBarDenseExample,
+    'medium' => _appBarMediumExample,
+    'prominent' => _appBarProminentExample,
+    'text' => _appBarTextExample,
+    _ => _appBarDefaultExample,
+  };
+}
+
+// app_bar/app_bar_foldable_example.dart
+const _appBarFoldableExample = '''
+class AppBarFoldableExample extends StatelessWidget {
+  const AppBarFoldableExample({this.controlRail = true, super.key});
+  final bool controlRail;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 384,
+    child: Scaffold(
+      adaptiveAppBarActions: true,
+      // A device preview supplies physical safe-area geometry. Apps omit it.
+      appBarControlInsets: controlRail ? const CoreEdgeInsets.only(right: 84, bottom: 34) : CoreEdgeInsets.zero,
+      scaffoldStyle: const CoreScaffoldStyle(headerBorderWidth: 0),
+      headers: [
+        AppBar(
+          centerTitle: true,
+          showDivider: false,
+          appBarStyle: const CoreAppBarStyle(surfaceStyle: .liquidGlass),
+          title: const Text('보관함'),
+          leading: [
+            Semantics(
+              label: '이전',
+              child: Button(
+                variant: .ghost,
+                shape: .square,
+                onPressed: () {},
+                child: const Icon(LucideIcons.chevronLeft),
+              ),
+            ),
+          ],
+          trailing: [
+            Semantics(
+              label: '공유',
+              child: Button(variant: .ghost, shape: .square, onPressed: () {}, child: const Icon(LucideIcons.share)),
+            ),
+            BarAction(
+              axisBehavior: .horizontalOnly,
+              child: Button(variant: .ghost, onPressed: () {}, child: const Text('편집')),
+            ),
+          ],
+        ),
+      ],
+      child: const Center(child: Text('본문 · 아이콘은 우측 레일')),
+    ),
+  );
+}''';
+
+// app_bar/app_bar_centered_example.dart
+const _appBarCenteredExample = '''
 class AppBarCenteredExample extends StatelessWidget {
   const AppBarCenteredExample({super.key});
 
@@ -44,10 +100,10 @@ class AppBarCenteredExample extends StatelessWidget {
       ],
     );
   }
-}
-''';
+}''';
 
-const String _chainCode = r'''
+// app_bar/app_bar_chain_example.dart
+const _appBarChainExample = '''
 class AppBarChainExample extends StatelessWidget {
   const AppBarChainExample({super.key});
 
@@ -78,10 +134,10 @@ class AppBarChainExample extends StatelessWidget {
         )
         .surfaceContainer;
   }
-}
-''';
+}''';
 
-const String _compactCode = r'''
+// app_bar/app_bar_compact_example.dart
+const _appBarCompactExample = '''
 class AppBarCompactExample extends StatelessWidget {
   const AppBarCompactExample({super.key});
 
@@ -106,10 +162,10 @@ class AppBarCompactExample extends StatelessWidget {
       ],
     );
   }
-}
-''';
+}''';
 
-const String _denseCode = r'''
+// app_bar/app_bar_dense_example.dart
+const _appBarDenseExample = '''
 class AppBarDenseExample extends StatelessWidget {
   const AppBarDenseExample({super.key});
 
@@ -142,10 +198,10 @@ class AppBarDenseExample extends StatelessWidget {
       ],
     );
   }
-}
-''';
+}''';
 
-const String _mediumCode = r'''
+// app_bar/app_bar_medium_example.dart
+const _appBarMediumExample = '''
 class AppBarMediumExample extends StatelessWidget {
   const AppBarMediumExample({super.key});
 
@@ -170,10 +226,10 @@ class AppBarMediumExample extends StatelessWidget {
       ],
     );
   }
-}
-''';
+}''';
 
-const String _prominentCode = r'''
+// app_bar/app_bar_prominent_example.dart
+const _appBarProminentExample = '''
 class AppBarProminentExample extends StatelessWidget {
   const AppBarProminentExample({super.key});
 
@@ -194,10 +250,10 @@ class AppBarProminentExample extends StatelessWidget {
       ],
     );
   }
-}
-''';
+}''';
 
-const String _textCode = r'''
+// app_bar/app_bar_text_example.dart
+const _appBarTextExample = '''
 class AppBarTextExample extends StatelessWidget {
   const AppBarTextExample({super.key});
 
@@ -223,10 +279,10 @@ class AppBarTextExample extends StatelessWidget {
       ],
     );
   }
-}
-''';
+}''';
 
-const String _defaultCode = r'''
+// app_bar/app_bar_default_example.dart
+const _appBarDefaultExample = '''
 class AppBarDefaultExample extends StatelessWidget {
   const AppBarDefaultExample({super.key});
 
@@ -250,33 +306,4 @@ class AppBarDefaultExample extends StatelessWidget {
       ],
     );
   }
-}
-''';
-
-const String _foldableCode = r'''
-/// Toggle the preview variant between a phone bar and a Duo control rail.
-class AppBarFoldableExample extends StatelessWidget {
-  const AppBarFoldableExample({this.controlRail = true, super.key});
-  final bool controlRail;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(height: 384, child:
-    Scaffold(
-      adaptiveAppBarActions: true,
-      // A device preview supplies physical safe-area geometry. Apps omit it.
-      appBarControlInsets: controlRail
-        ? const CoreEdgeInsets.only(right: 84, bottom: 34) : CoreEdgeInsets.zero,
-      scaffoldStyle: const CoreScaffoldStyle(headerBorderWidth: 0),
-      headers: [AppBar(
-        centerTitle: true, showDivider: false,
-        appBarStyle: const CoreAppBarStyle(surfaceStyle: .liquidGlass),
-        title: const Text('보관함'),
-        leading: [Semantics(label: '이전', child: Button(variant: .ghost, shape: .square, onPressed: () {}, child: const Icon(LucideIcons.chevronLeft)))],
-        trailing: [Semantics(label: '공유', child: Button(variant: .ghost, shape: .square, onPressed: () {}, child: const Icon(LucideIcons.share))), BarAction(axisBehavior: .horizontalOnly,
-          child: Button(variant: .ghost, onPressed: () {}, child: const Text('편집')))],
-      )],
-      child: const Center(child: Text('본문 · 아이콘은 우측 레일')),
-    ),
-  );
-}
-''';
+}''';

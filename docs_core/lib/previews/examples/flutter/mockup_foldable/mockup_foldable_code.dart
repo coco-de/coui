@@ -1,8 +1,21 @@
-/// Returns a Flutter code snippet string for the MockupFoldable component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `mockup-foldable`, by variant.
 String mockupFoldableCode(String? variant) {
   return switch (variant) {
-    'half-open' =>
-      '''
+    'half-open' => _mockupFoldableHalfOpenExample,
+    'closed' => _mockupFoldableClosedExample,
+    'angle' => _mockupFoldableAngleExample,
+    'chain' => _mockupFoldableChainExample,
+    _ => _mockupFoldableDefaultExample,
+  };
+}
+
+// mockup_foldable/mockup_foldable_half_open_example.dart
+const _mockupFoldableHalfOpenExample = '''
 class MockupFoldableHalfOpenExample extends StatelessWidget {
   const MockupFoldableHalfOpenExample({super.key});
 
@@ -13,9 +26,10 @@ class MockupFoldableHalfOpenExample extends StatelessWidget {
       child: Center(child: Text('앱 화면').bodyMedium.onSurface),
     );
   }
-}''',
-    'closed' =>
-      '''
+}''';
+
+// mockup_foldable/mockup_foldable_closed_example.dart
+const _mockupFoldableClosedExample = '''
 class MockupFoldableClosedExample extends StatelessWidget {
   const MockupFoldableClosedExample({super.key});
 
@@ -26,11 +40,12 @@ class MockupFoldableClosedExample extends StatelessWidget {
       child: Center(child: Text('앱 화면').bodyMedium.onSurface),
     );
   }
-}''',
-    'angle' =>
-      '''
-/// 슬라이더가 접힘 각도를 직접 끈다. 움직이는 길이를 0 으로 두어 기기가
-/// 손가락을 기다리지 않고 따라간다.
+}''';
+
+// mockup_foldable/mockup_foldable_angle_example.dart
+const _mockupFoldableAngleExample = '''
+// 슬라이더가 접힘 각도를 직접 끈다. 움직이는 길이를 0 으로 두어 기기가
+// 손가락을 기다리지 않고 따라간다.
 class MockupFoldableAngleExample extends StatefulWidget {
   const MockupFoldableAngleExample({super.key});
 
@@ -69,9 +84,10 @@ class _MockupFoldableAngleExampleState extends State<MockupFoldableAngleExample>
       ),
     );
   }
-}''',
-    'chain' =>
-      '''
+}''';
+
+// mockup_foldable/mockup_foldable_chain_example.dart
+const _mockupFoldableChainExample = '''
 class MockupFoldableChainExample extends StatelessWidget {
   const MockupFoldableChainExample({super.key});
 
@@ -89,12 +105,13 @@ class MockupFoldableChainExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
-/// 버튼 세 개가 접힘 각도를 닫힘 · 반접힘 · 펼침으로 바꾸고, 기기가 그
-/// 각도로 접힌다. 화면의 내용은 실제 폴더블 기기에서와 같은 호출
-/// (`FoldScope.of`)로 접힘을 읽는다.
+}''';
+
+// mockup_foldable/mockup_foldable_default_example.dart
+const _mockupFoldableDefaultExample = r'''
+// 버튼 세 개가 접힘 각도를 닫힘 · 반접힘 · 펼침으로 바꾸고, 기기가 그
+// 각도로 접힌다. 화면의 내용은 실제 폴더블 기기에서와 같은 호출
+// (`FoldScope.of`)로 접힘을 읽는다.
 class MockupFoldableDefaultExample extends StatefulWidget {
   const MockupFoldableDefaultExample({super.key});
 
@@ -145,13 +162,11 @@ class _FoldReadout extends StatelessWidget {
   Widget build(BuildContext context) {
     final fold = FoldScope.of(context);
     final label = switch (fold.posture) {
-      CoreFoldPosture.book => '반접힘 · 화면 \${fold.segments.length}칸',
+      CoreFoldPosture.book => '반접힘 · 화면 ${fold.segments.length}칸',
       CoreFoldPosture.flat => '펼침',
       _ => '커버 화면',
     };
 
     return Center(child: Text(label).bodyMedium.onSurface);
   }
-}''',
-  };
-}
+}''';

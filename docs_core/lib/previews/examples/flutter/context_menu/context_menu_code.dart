@@ -1,8 +1,19 @@
-/// Returns a Flutter code snippet string for the ContextMenu component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `context-menu`, by variant.
 String contextMenuCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _contextMenuChainExample,
+    'lift' => _contextMenuLiftExample,
+    _ => _contextMenuDefaultExample,
+  };
+}
+
+// context_menu/context_menu_chain_example.dart
+const _contextMenuChainExample = '''
 class ContextMenuChainExample extends StatelessWidget {
   const ContextMenuChainExample({super.key});
 
@@ -50,9 +61,10 @@ class ContextMenuChainExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    'lift' =>
-      '''
+}''';
+
+// context_menu/context_menu_lift_example.dart
+const _contextMenuLiftExample = '''
 class ContextMenuLiftExample extends StatelessWidget {
   const ContextMenuLiftExample({super.key});
 
@@ -86,9 +98,10 @@ class ContextMenuLiftExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// context_menu/context_menu_default_example.dart
+const _contextMenuDefaultExample = '''
 class ContextMenuDefaultExample extends StatelessWidget {
   const ContextMenuDefaultExample({super.key});
 
@@ -119,6 +132,4 @@ class ContextMenuDefaultExample extends StatelessWidget {
       ),
     );
   }
-}''',
-  };
-}
+}''';

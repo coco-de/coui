@@ -10,6 +10,8 @@ class TextColorsSurfaceExample extends StatelessComponent {
     return div(
       classes: 'flex flex-col gap-${CoreSpace.scale.space8} p-${CoreSpace.scale.space16}',
       [
+        // Surface tokens are background colors — visualised as filled
+        // swatches with an on-surface label.
         _swatch(context, 'Surface', cs.surface?.toString()),
         _swatch(
           context,

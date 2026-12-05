@@ -1,8 +1,47 @@
-/// Code snippet for NavigationBarItem (Web).
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `navigation-bar-item`, by variant.
 String navigationBarItemCode(String? variant) {
   return switch (variant) {
-    'drawer' =>
-      '''
+    'chain' => _navigationBarItemChainExample,
+    'drawer' => _navigationBarItemDrawerExample,
+    _ => _navigationBarItemDefaultExample,
+  };
+}
+
+// navigation_bar_item/navigation_bar_item_chain_example.dart
+const _navigationBarItemChainExample = r'''
+class NavigationBarItemChainExample extends StatelessComponent {
+  const NavigationBarItemChainExample({super.key});
+
+  @override
+  Component build(BuildContext context) {
+    return div(
+      [
+        NavigationBarItem(
+          icon: const Icon(LucideIcons.inbox),
+          label: '받은편지함',
+          selected: true,
+          onPressed: () {},
+        ).withStyle(
+          const CoreNavigationBarStyle(
+            selectedBackgroundColor: CoreColor.token(
+              CoreColors.primaryContainer,
+            ),
+            itemRadius: CoreBorderRadius.all(CoreRadiusRole.panel),
+          ),
+        ),
+      ],
+      classes: 'w-full max-w-${CoreLayout.scale.layout240}',
+    );
+  }
+}''';
+
+// navigation_bar_item/navigation_bar_item_drawer_example.dart
+const _navigationBarItemDrawerExample = r'''
 class NavigationBarItemDrawerExample extends StatefulComponent {
   const NavigationBarItemDrawerExample({super.key});
 
@@ -53,7 +92,7 @@ class _NavigationBarItemDrawerExampleState extends State<NavigationBarItemDrawer
                 onPressed: () => go(2),
               ),
             ],
-            classes: 'flex flex-col gap-\${CoreSpace.scale.space2}',
+            classes: 'flex flex-col gap-${CoreSpace.scale.space2}',
           ),
         );
       },
@@ -69,36 +108,10 @@ class _NavigationBarItemDrawerExampleState extends State<NavigationBarItemDrawer
       child: const Text('사이드바 열기'),
     );
   }
-}''',
-    'chain' =>
-      '''
-class NavigationBarItemChainExample extends StatelessComponent {
-  const NavigationBarItemChainExample({super.key});
+}''';
 
-  @override
-  Component build(BuildContext context) {
-    return div(
-      [
-        NavigationBarItem(
-          icon: const Icon(LucideIcons.inbox),
-          label: '받은편지함',
-          selected: true,
-          onPressed: () {},
-        ).withStyle(
-          const CoreNavigationBarStyle(
-            selectedBackgroundColor: CoreColor.token(
-              CoreColors.primaryContainer,
-            ),
-            itemRadius: CoreBorderRadius.all(CoreRadiusRole.panel),
-          ),
-        ),
-      ],
-      classes: 'w-full max-w-\${CoreLayout.scale.layout240}',
-    );
-  }
-}''',
-    _ =>
-      '''
+// navigation_bar_item/navigation_bar_item_default_example.dart
+const _navigationBarItemDefaultExample = r'''
 class NavigationBarItemDefaultExample extends StatefulComponent {
   const NavigationBarItemDefaultExample({super.key});
 
@@ -145,10 +158,8 @@ class _NavigationBarItemDefaultExampleState extends State<NavigationBarItemDefau
         ),
       ],
       classes:
-          'flex flex-col w-full max-w-\${CoreLayout.scale.layout240} '
-          'gap-\${CoreSpace.scale.space2}',
+          'flex flex-col w-full max-w-${CoreLayout.scale.layout240} '
+          'gap-${CoreSpace.scale.space2}',
     );
   }
-}''',
-  };
-}
+}''';

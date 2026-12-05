@@ -1,12 +1,19 @@
-/// Code snippet for ChipGroup — variant-aware entry point.
-String chipGroupCode(String? variant) => switch (variant) {
-  'chain' => chipGroupChainCode(),
-  'scroll' => chipGroupScrollCode(),
-  _ => chipGroupDefaultCode(),
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-String chipGroupChainCode() {
-  return '''
+/// The code shown beside the Web previews of `chip-group`, by variant.
+String chipGroupCode(String? variant) {
+  return switch (variant) {
+    'chain' => _chipGroupChainExample,
+    'scroll' => _chipGroupScrollExample,
+    _ => _chipGroupDefaultExample,
+  };
+}
+
+// chip_group/chip_group_chain_example.dart
+const _chipGroupChainExample = '''
 class ChipGroupChainExample extends StatefulComponent {
   const ChipGroupChainExample({super.key});
 
@@ -44,51 +51,14 @@ class _ChipGroupChainExampleState extends State<ChipGroupChainExample> {
     );
   }
 }''';
-}
 
-String chipGroupDefaultCode() {
-  return '''
-class ChipGroupDefaultExample extends StatefulComponent {
-  const ChipGroupDefaultExample({super.key});
-
-  @override
-  State<ChipGroupDefaultExample> createState() =>
-      _ChipGroupDefaultExampleState();
-}
-
-class _ChipGroupDefaultExampleState extends State<ChipGroupDefaultExample> {
-  Set<String> _selected = const {'Flutter'};
-
-  @override
-  Component build(BuildContext context) {
-    return ChipGroup<String>(
-      items: const ['Flutter', 'React', 'Swift', 'Kotlin'],
-      initialValue: _selected,
-      selectionMode: CoreChipGroupSelectionMode.multi,
-      onChanged: (next) => setState(() => _selected = next),
-      chipBuilder:
-          (item, {required selected, required enabled, required onTap}) =>
-              Chip(
-                label: item,
-                selected: selected,
-                enabled: enabled,
-                chipColor: CoreChipColor.primary,
-                onTap: onTap,
-              ),
-    );
-  }
-}
-''';
-}
-
-String chipGroupScrollCode() {
-  return '''
+// chip_group/chip_group_scroll_example.dart
+const _chipGroupScrollExample = '''
 class ChipGroupScrollExample extends StatefulComponent {
   const ChipGroupScrollExample({super.key});
 
   @override
-  State<ChipGroupScrollExample> createState() =>
-      _ChipGroupScrollExampleState();
+  State<ChipGroupScrollExample> createState() => _ChipGroupScrollExampleState();
 }
 
 class _ChipGroupScrollExampleState extends State<ChipGroupScrollExample> {
@@ -111,17 +81,43 @@ class _ChipGroupScrollExampleState extends State<ChipGroupScrollExample> {
       selectionMode: CoreChipGroupSelectionMode.single,
       initialValue: _selected,
       onChanged: (next) => setState(() => _selected = next),
-      chipBuilder:
-          (item, {required selected, required enabled, required onTap}) =>
-              Chip(
-                label: item,
-                selected: selected,
-                enabled: enabled,
-                chipColor: CoreChipColor.neutral,
-                onTap: onTap,
-              ),
+      chipBuilder: (item, {required selected, required enabled, required onTap}) => Chip(
+        label: item,
+        selected: selected,
+        enabled: enabled,
+        chipColor: CoreChipColor.neutral,
+        onTap: onTap,
+      ),
     );
   }
+}''';
+
+// chip_group/chip_group_default_example.dart
+const _chipGroupDefaultExample = '''
+class ChipGroupDefaultExample extends StatefulComponent {
+  const ChipGroupDefaultExample({super.key});
+
+  @override
+  State<ChipGroupDefaultExample> createState() => _ChipGroupDefaultExampleState();
 }
-''';
-}
+
+class _ChipGroupDefaultExampleState extends State<ChipGroupDefaultExample> {
+  Set<String> _selected = const {'Flutter'};
+
+  @override
+  Component build(BuildContext context) {
+    return ChipGroup<String>(
+      items: const ['Flutter', 'React', 'Swift', 'Kotlin'],
+      initialValue: _selected,
+      selectionMode: CoreChipGroupSelectionMode.multi,
+      onChanged: (next) => setState(() => _selected = next),
+      chipBuilder: (item, {required selected, required enabled, required onTap}) => Chip(
+        label: item,
+        selected: selected,
+        enabled: enabled,
+        chipColor: CoreChipColor.primary,
+        onTap: onTap,
+      ),
+    );
+  }
+}''';

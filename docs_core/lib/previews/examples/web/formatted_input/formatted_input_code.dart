@@ -1,8 +1,22 @@
-/// Returns a Web code snippet string for the FormattedInput component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `formatted-input`, by variant.
 String formattedInputCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _formattedInputChainExample,
+    'credit-card' => _formattedInputCreditCardExample,
+    'date' => _formattedInputDateExample,
+    'korean-phone' => _formattedInputKoreanPhoneExample,
+    'verify' => _formattedInputVerifyExample,
+    _ => _formattedInputDefaultExample,
+  };
+}
+
+// formatted_input/formatted_input_chain_example.dart
+const _formattedInputChainExample = r'''
 class FormattedInputChainExample extends StatelessComponent {
   const FormattedInputChainExample({super.key});
 
@@ -12,12 +26,12 @@ class FormattedInputChainExample extends StatelessComponent {
       [
         // 토큰-정확 getter combo — 이름이 곧 값 (getter 이름 = Core 토큰 상수 1:1).
         FormattedInput.phone(
-          onChanged: (value) => print('Phone: \$value'),
+          onChanged: (value) => print('Phone: $value'),
         ).radius16.primary,
         const Gap.space12(),
         // withStyle full-control — getter 가 없는 필드(borderColor·borderWidth)까지 한 번에.
         FormattedInput.phone(
-          onChanged: (value) => print('Phone: \$value'),
+          onChanged: (value) => print('Phone: $value'),
         ).withStyle(
           const CoreFormattedInputStyle(
             backgroundColor: CoreColor.token(CoreColors.surfaceContainer),
@@ -30,52 +44,56 @@ class FormattedInputChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'credit-card' =>
-      '''
+}''';
+
+// formatted_input/formatted_input_credit_card_example.dart
+const _formattedInputCreditCardExample = r'''
 class FormattedInputCreditCardExample extends StatelessComponent {
   const FormattedInputCreditCardExample({super.key});
 
   @override
   Component build(BuildContext context) {
     return FormattedInput.creditCard(
-      onChanged: (value) => print('Card: \$value'),
+      onChanged: (value) => print('Card: $value'),
     );
   }
-}''',
-    'date' =>
-      '''
+}''';
+
+// formatted_input/formatted_input_date_example.dart
+const _formattedInputDateExample = r'''
 class FormattedInputDateExample extends StatelessComponent {
   const FormattedInputDateExample({super.key});
 
   @override
   Component build(BuildContext context) {
     return FormattedInput.date(
-      onChanged: (value) => print('Date: \$value'),
+      onChanged: (value) => print('Date: $value'),
     );
   }
-}''',
-    'korean-phone' =>
-      '''
+}''';
+
+// formatted_input/formatted_input_korean_phone_example.dart
+const _formattedInputKoreanPhoneExample = r'''
 class FormattedInputKoreanPhoneExample extends StatelessComponent {
   const FormattedInputKoreanPhoneExample({super.key});
 
   @override
   Component build(BuildContext context) {
     return FormattedInput.koreanPhone(
-      onChanged: (value) => print('Phone: \$value'),
+      onChanged: (value) => print('Phone: $value'),
     );
   }
-}''',
-    'verify' =>
-      '''
+}''';
+
+// formatted_input/formatted_input_verify_example.dart
+const _formattedInputVerifyExample = r'''
 class FormattedInputVerifyExample extends StatelessComponent {
   const FormattedInputVerifyExample({super.key});
 
   @override
   Component build(BuildContext context) {
     return FormattedInput.koreanPhone(
-      onChanged: (value) => print('Phone: \$value'),
+      onChanged: (value) => print('Phone: $value'),
       trailing: Button(
         onPressed: () => print('Send verification code'),
         variant: .plain,
@@ -84,18 +102,17 @@ class FormattedInputVerifyExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// formatted_input/formatted_input_default_example.dart
+const _formattedInputDefaultExample = r'''
 class FormattedInputDefaultExample extends StatelessComponent {
   const FormattedInputDefaultExample({super.key});
 
   @override
   Component build(BuildContext context) {
     return FormattedInput.phone(
-      onChanged: (value) => print('Phone: \$value'),
+      onChanged: (value) => print('Phone: $value'),
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,8 +1,20 @@
-/// Returns a Web code snippet string for the Gap component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `gap`, by variant.
 String gapCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      r'''
+    'chain' => _gapChainExample,
+    'max' => _gapMaxExample,
+    'sliver' => _gapSliverExample,
+    _ => _gapDefaultExample,
+  };
+}
+
+// gap/gap_chain_example.dart
+const _gapChainExample = '''
 class GapChainExample extends StatelessComponent {
   const GapChainExample({super.key});
 
@@ -31,10 +43,10 @@ class GapChainExample extends StatelessComponent {
       classes: 'inline-flex flex-row items-center',
     );
   }
-}
-''',
-    'max' =>
-      r'''
+}''';
+
+// gap/gap_max_example.dart
+const _gapMaxExample = '''
 class GapMaxExample extends StatelessComponent {
   const GapMaxExample({super.key});
 
@@ -54,19 +66,20 @@ class GapMaxExample extends StatelessComponent {
           child: Text('B'),
         ),
       ],
-      classes: 'inline-flex flex-row items-center',
+      classes: 'flex flex-row items-center w-full',
     );
   }
-}''',
-    'sliver' =>
-      r'''
+}''';
+
+// gap/gap_sliver_example.dart
+const _gapSliverExample = r'''
 class GapSliverExample extends StatelessComponent {
   const GapSliverExample({super.key});
 
   @override
   Component build(BuildContext context) {
     final cs = context.colorScheme;
-    final textClass = 'text-\${CoreTextStyles.bodyMedium.name} text-\${cs.onSurface}';
+    final textClass = 'text-${CoreTextStyles.bodyMedium.name} text-${cs.onSurface}';
     return div(
       [
         div([Text('위 항목')], classes: textClass),
@@ -80,12 +93,13 @@ class GapSliverExample extends StatelessComponent {
       // shrinks to fit and the preview centres it while Flutter's list
       // sits at the left edge.
       classes: 'flex flex-col items-start w-full',
-      styles: Styles(raw: {'height': '\${160 / 16}rem'}),
+      styles: Styles(raw: {'height': '${160 / 16}rem'}),
     );
   }
-}''',
-    _ =>
-      r'''
+}''';
+
+// gap/gap_default_example.dart
+const _gapDefaultExample = '''
 class GapDefaultExample extends StatelessComponent {
   const GapDefaultExample({super.key});
 
@@ -108,6 +122,4 @@ class GapDefaultExample extends StatelessComponent {
       classes: 'inline-flex flex-row items-center',
     );
   }
-}''',
-  };
-}
+}''';

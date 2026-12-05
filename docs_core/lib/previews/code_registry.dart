@@ -12,6 +12,10 @@ typedef CodeSnippetBuilder = String Function(String? variant);
 /// in its component's `examples/web/<component>/<component>_code.dart`
 /// file and re-exported by the `code_examples.dart` barrel. The registry
 /// holds the mapping only — no per-component wrapper logic lives here.
+///
+/// Those files are generated: each sample is cut from the example its
+/// preview runs (`tool/gen_code_samples.dart`). Add a component here and to
+/// the barrel, then regenerate.
 final Map<String, CodeSnippetBuilder> kCodeSnippetRegistry = {
   'form-field': formFieldCode,
   'formatter': formatterCode,

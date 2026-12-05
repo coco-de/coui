@@ -1,7 +1,18 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `form-label`, by variant.
 String formLabelCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _formLabelChainExample,
+    _ => _formLabelDefaultExample,
+  };
+}
+
+// form_label/form_label_chain_example.dart
+const _formLabelChainExample = '''
 class FormLabelChainExample extends StatelessComponent {
   const FormLabelChainExample({super.key});
 
@@ -21,10 +32,10 @@ class FormLabelChainExample extends StatelessComponent {
       ),
     );
   }
-}
-''',
-    _ =>
-      '''
+}''';
+
+// form_label/form_label_default_example.dart
+const _formLabelDefaultExample = '''
 class FormLabelDefaultExample extends StatelessComponent {
   const FormLabelDefaultExample({super.key});
 
@@ -32,6 +43,4 @@ class FormLabelDefaultExample extends StatelessComponent {
   Component build(BuildContext context) {
     return FormLabel(label: Text('이메일'), isRequired: true);
   }
-}''',
-  };
-}
+}''';

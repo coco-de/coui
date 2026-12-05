@@ -1,6 +1,6 @@
 import 'package:coui_flutter/coui_flutter.dart';
 
-/// The smallest complete drag interaction: one item, one zone.
+// The smallest complete drag interaction: one item, one zone.
 class DragDefaultExample extends StatefulWidget {
   const DragDefaultExample({super.key});
 

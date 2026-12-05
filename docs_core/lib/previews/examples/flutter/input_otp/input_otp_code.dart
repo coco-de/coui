@@ -1,22 +1,20 @@
-/// Returns a Flutter code snippet string for the InputOtp component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `input-otp`, by variant.
 String inputOtpCode(String? variant) {
   return switch (variant) {
-    'editable' =>
-      '''
-class InputOtpEditableExample extends StatelessWidget {
-  const InputOtpEditableExample({super.key});
+    'chain' => _inputOtpChainExample,
+    'editable' => _inputOtpEditableExample,
+    'lg' => _inputOtpLgExample,
+    _ => _inputOtpDefaultExample,
+  };
+}
 
-  @override
-  Widget build(BuildContext context) {
-    return const InputOtp(
-      length: 6,
-      initialValue: [49, 50, 51],
-      allowCellEditing: true,
-    );
-  }
-}''',
-    'chain' =>
-      '''
+// input_otp/input_otp_chain_example.dart
+const _inputOtpChainExample = '''
 class InputOtpChainExample extends StatelessWidget {
   const InputOtpChainExample({super.key});
 
@@ -41,9 +39,25 @@ class InputOtpChainExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'lg' =>
-      '''
+}''';
+
+// input_otp/input_otp_editable_example.dart
+const _inputOtpEditableExample = '''
+class InputOtpEditableExample extends StatelessWidget {
+  const InputOtpEditableExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const InputOtp(
+      length: 6,
+      initialValue: [49, 50, 51],
+      allowCellEditing: true,
+    );
+  }
+}''';
+
+// input_otp/input_otp_lg_example.dart
+const _inputOtpLgExample = '''
 class InputOtpLgExample extends StatelessWidget {
   const InputOtpLgExample({super.key});
 
@@ -55,9 +69,10 @@ class InputOtpLgExample extends StatelessWidget {
       onCompleted: (_) {},
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// input_otp/input_otp_default_example.dart
+const _inputOtpDefaultExample = '''
 class InputOtpDefaultExample extends StatelessWidget {
   const InputOtpDefaultExample({super.key});
 
@@ -68,6 +83,4 @@ class InputOtpDefaultExample extends StatelessWidget {
       onCompleted: (_) {},
     );
   }
-}''',
-  };
-}
+}''';
