@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.3.0](https://github.com/coco-de/coui/compare/coui-v0.2.1...coui-v0.3.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* **skills:** the 26 hand-written skills (coui-button, coui-theme and the rest) are removed. The generated skills coui-flutter and coui-web replace them.
+
+### 기능
+
+* **skills:** generate agent skills from the documentation catalog ([#161](https://github.com/coco-de/coui/issues/161)) ([b91822b](https://github.com/coco-de/coui/commit/b91822bc64b59a469295c7e7c6bcbe57219af57a))
+
 ## [0.2.1](https://github.com/coco-de/coui/compare/coui-v0.2.0...coui-v0.2.1) (2026-11-30)
 
 

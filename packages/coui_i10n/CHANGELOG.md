@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.12.0](https://github.com/coco-de/coui/compare/coui_i10n-v0.11.1...coui_i10n-v0.12.0) (2026-12-05)
+
+
+### 기능
+
+* **table:** ✨ 데이터 테이블과 페이지 탐색을 지원한다 ([7ace19a](https://github.com/coco-de/coui/commit/7ace19a32b61a0edfd132dbe62975068acd6d964))
+* **table:** ✨ 데이터 행 지연 렌더링과 열 조작을 지원한다 ([018196a](https://github.com/coco-de/coui/commit/018196aaf98507478f9bbbe83154eab58dac1fbb))
+
 ## [0.11.1](https://github.com/coco-de/coui/compare/coui_i10n-v0.11.0...coui_i10n-v0.11.1) (2026-11-30)
 
 
