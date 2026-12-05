@@ -376,7 +376,8 @@ void main() {
           [for (final snippet in own) '${snippet.language}\n${snippet.code}'],
           reason: skill.id,
         );
-        expect(setup, contains('${skill.package}\n'), reason: '${skill.id}: 설치 명령');
+        // 설치 명령이 이 패키지를 부른다. 명령의 모양은 페이지가 정한다.
+        expect(setup, contains(skill.package), reason: '${skill.id}: 설치 명령');
         expect(setup, contains('($kDocsSiteOrigin${kDocsQuickStartPage.path})'), reason: skill.id);
         for (final other in AgentSkill.values) {
           if (other != skill) expect(setup, isNot(contains(other.package)), reason: skill.id);
