@@ -16,10 +16,11 @@
 // differ, the test records what Flutter does today and names the issue that
 // tracks the difference; the expectation changes together with the fix.
 //
-// - Tabs — Flutter stops on every tab, Web on the selected tab only. Web
-//   moves between tabs with Left and Right, wrapping, and goes to the first
-//   and the last tab with Home and End; Flutter has no key of its own.
-//   coco-de/coui#164
+// - Tabs — the same on both: the selected tab is the one tab stop, Left
+//   and Right move focus between the tabs without selecting and wrap, and
+//   Home and End go to the first and the last tab. Two things are Flutter's
+//   own: a disabled tab is stepped over, where Web lets the arrows reach it,
+//   and Left and Right follow the reading direction.
 // - ToggleGroup — Flutter stops on every item, Web on the chosen item only.
 //   Web moves and chooses with all four arrows, wrapping, and chooses the
 //   first and the last item with Home and End; Flutter has no key of its
@@ -135,6 +136,44 @@ String _focused() {
   return label ?? _kNothing;
 }
 
+/// Like [_focused], and `close <label>` when focus is on the close × of the
+/// tab with that label. The × has no text of its own, so its tab is read
+/// from the nearest row around it that holds one.
+String _focusedTabPart() {
+  final label = _focused();
+  final context = FocusManager.instance.primaryFocus?.context;
+  if (label != _kNothing || context == null) return label;
+  String? tab;
+  context.visitAncestorElements((ancestor) {
+    if (ancestor.widget is! Row) return true;
+    void visit(Element element) {
+      if (tab != null) return;
+      final widget = element.widget;
+      if (widget is Text) {
+        tab = widget.data;
+      } else {
+        element.visitChildren(visit);
+      }
+    }
+
+    ancestor.visitChildren(visit);
+
+    return tab == null;
+  });
+
+  return tab == null ? _kNothing : 'close $tab';
+}
+
+/// Presses [key] with Shift held, and returns whether anything handled it.
+Future<bool> _pressShifted(WidgetTester tester, LogicalKeyboardKey key) async {
+  final _ = await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+  final handled = await _press(tester, key);
+  final _ = await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+  await tester.pump();
+
+  return handled;
+}
+
 Future<void> _pump(
   WidgetTester tester,
   _GroupBuilder build,
@@ -191,9 +230,21 @@ Future<List<String>> _tabStops(
   fail('Tab did not leave the group after $_kMaxTabPresses presses: $stops');
 }
 
+/// Gives focus to the item labelled [label] without a key press, the way a
+/// group that is one tab stop lets an item be reached other than by Tab.
+Future<void> _focusItem(WidgetTester tester, String label) async {
+  Focus.of(tester.element(find.text(label))).requestFocus();
+  await tester.pump();
+  await tester.pump(_kSettle);
+}
+
 /// Presses each of [keys] with the item labelled [from] holding focus, each
 /// time in a freshly built group, and returns the outcome under the key's
 /// name. Focus is brought to the item with Tab, and with [then] after it.
+///
+/// A group that is one tab stop sets [oneTabStop]: Tab brings focus into
+/// the group, and the item then takes focus directly, so that reaching it
+/// does not rest on the keys under test.
 ///
 /// With [reportHandled] the outcome also says when something handled the
 /// key. A key can be consumed without moving focus or reporting anything,
@@ -205,15 +256,23 @@ Future<Map<String, String>> _pressFrom(
   Map<String, LogicalKeyboardKey> keys, {
   bool frameworkArrows = true,
   bool reportHandled = false,
+  bool oneTabStop = false,
   LogicalKeyboardKey? then,
 }) async {
   final outcomes = <String, String>{};
   for (final MapEntry(key: name, value: key) in keys.entries) {
     final log = <String>[];
     await _pump(tester, build, log, frameworkArrows: frameworkArrows);
-    for (var presses = 0; presses < _kMaxTabPresses; presses += 1) {
-      if (_focused() == from || _focused() == _kAfter) break;
+    if (oneTabStop) {
       final _ = await _press(tester, LogicalKeyboardKey.tab);
+      final _ = await _press(tester, LogicalKeyboardKey.tab);
+      expect(_focused(), isNot(anyOf(_kBefore, _kAfter, _kNothing)));
+      await _focusItem(tester, from);
+    } else {
+      for (var presses = 0; presses < _kMaxTabPresses; presses += 1) {
+        if (_focused() == from || _focused() == _kAfter) break;
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+      }
     }
     if (then != null) {
       final _ = await _press(tester, then);
@@ -233,20 +292,43 @@ Map<String, String> _unmoved(String from, Map<String, Object> keys) => {
   for (final name in keys.keys) name: from,
 };
 
-Widget _tabs(List<String> log) {
-  var selected = 0;
+Widget _tabs(List<String> log) => _tabsWith()(log);
 
-  return StatefulBuilder(
-    builder: (context, setState) => Tabs(
-      tabs: [for (final label in _kLabels) CoreTabItem<Widget>(label: label)],
-      selectedIndex: selected,
-      onChanged: (index) {
-        log.add('selected ${_kLabels[index]}');
-        setState(() => selected = index);
-      },
+/// Tabs with the tab labelled [selected] selected, the tabs labelled in
+/// [disabled] disabled, and text running in [direction]. With [closable]
+/// every tab has a close ×, and with [inert] the tabs have no `onChanged`.
+_GroupBuilder _tabsWith({
+  String selected = 'One',
+  Set<String> disabled = const {},
+  TextDirection direction = TextDirection.ltr,
+  bool closable = false,
+  bool inert = false,
+}) => (log) {
+  var index = _kLabels.indexOf(selected);
+
+  return Directionality(
+    textDirection: direction,
+    child: StatefulBuilder(
+      builder: (context, setState) => Tabs(
+        tabs: [
+          for (final label in _kLabels)
+            CoreTabItem<Widget>(
+              label: label,
+              enabled: !disabled.contains(label),
+              onClose: closable ? () => log.add('closed $label') : null,
+            ),
+        ],
+        selectedIndex: index,
+        onChanged: inert
+            ? null
+            : (next) {
+                log.add('selected ${_kLabels[next]}');
+                setState(() => index = next);
+              },
+      ),
     ),
   );
-}
+};
 
 Widget _toggleGroup(List<String> log) {
   var chosen = _kLabels.first;
@@ -365,60 +447,375 @@ void main() {
   // Web: the tablist is one tab stop, the selected tab. Left and Right move
   // focus between tabs without selecting and wrap at the ends; Home and End
   // go to the first and the last tab; Up and Down are left to the page.
-  // Differences are tracked in coco-de/coui#164.
   group('Tabs', () {
-    testWidgets('Tab stops on every tab', variant: desktop, (tester) async {
-      expect(await _tabStops(tester, _tabs), _kLabels);
-    });
-
     testWidgets(
-      'the framework moves focus along the row without selecting, and stops '
-      'at both ends',
+      'Tab stops on the selected tab only, as on Web',
       variant: desktop,
-      (tester) async {
-        expect(await _pressFrom(tester, _tabs, 'One', _kArrows), {
-          'Right': 'Two',
-          'Left': 'One',
-          'Down': _kAfter,
-          'Up': _kBefore,
-        });
-        expect(await _pressFrom(tester, _tabs, 'Two', _kArrows), {
-          'Right': 'Three',
-          'Left': 'One',
-          'Down': _kAfter,
-          'Up': _kBefore,
-        });
-        expect(await _pressFrom(tester, _tabs, 'Three', _kArrows), {
-          'Right': 'Three',
-          'Left': 'Two',
-          'Down': _kAfter,
-          'Up': _kBefore,
-        });
+      (
+        tester,
+      ) async {
+        expect(await _tabStops(tester, _tabs), ['One']);
+        expect(await _tabStops(tester, _tabsWith(selected: 'Two')), ['Two']);
+        expect(await _tabStops(tester, _tabsWith(selected: 'Three')), [
+          'Three',
+        ]);
       },
     );
 
-    testWidgets('has no arrow keys of its own', variant: desktop, (
+    for (final frameworkArrows in [true, false]) {
+      final app = frameworkArrows
+          ? "with the framework's arrow shortcuts"
+          : 'without them';
+
+      testWidgets(
+        'Left and Right move focus without selecting and wrap, as on Web, '
+        '$app',
+        variant: desktop,
+        (tester) async {
+          Future<Map<String, String>> from(String label) => _pressFrom(
+            tester,
+            _tabs,
+            label,
+            {'Right': _kArrows['Right']!, 'Left': _kArrows['Left']!},
+            frameworkArrows: frameworkArrows,
+            reportHandled: true,
+            oneTabStop: true,
+          );
+
+          expect(await from('One'), {
+            'Right': 'Two; $_kHandled',
+            'Left': 'Three; $_kHandled',
+          });
+          expect(await from('Two'), {
+            'Right': 'Three; $_kHandled',
+            'Left': 'One; $_kHandled',
+          });
+          expect(await from('Three'), {
+            'Right': 'One; $_kHandled',
+            'Left': 'Two; $_kHandled',
+          });
+        },
+      );
+
+      testWidgets(
+        'Home and End go to the first and the last tab, as on Web, $app',
+        variant: desktop,
+        (tester) async {
+          Future<Map<String, String>> from(String label) => _pressFrom(
+            tester,
+            _tabs,
+            label,
+            _kHomeEnd,
+            frameworkArrows: frameworkArrows,
+            reportHandled: true,
+            oneTabStop: true,
+          );
+
+          expect(await from('Two'), {
+            'Home': 'One; $_kHandled',
+            'End': 'Three; $_kHandled',
+          });
+          // At an end the key is still the tab list's, and focus stays.
+          expect(await from('One'), {
+            'Home': 'One; $_kHandled',
+            'End': 'Three; $_kHandled',
+          });
+        },
+      );
+    }
+
+    testWidgets(
+      'Up and Down are not its keys, as on Web: the framework leaves the '
+      'tab list with them, and without its shortcuts they do nothing',
+      variant: desktop,
+      (tester) async {
+        final upDown = {'Down': _kArrows['Down']!, 'Up': _kArrows['Up']!};
+
+        expect(
+          await _pressFrom(tester, _tabs, 'Two', upDown, oneTabStop: true),
+          {'Down': _kAfter, 'Up': _kBefore},
+        );
+        expect(
+          await _pressFrom(
+            tester,
+            _tabs,
+            'Two',
+            upDown,
+            frameworkArrows: false,
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          _unmoved('Two', upDown),
+        );
+      },
+    );
+
+    testWidgets(
+      'Enter and Space select the tab that holds focus',
+      variant: desktop,
+      (
+        tester,
+      ) async {
+        expect(
+          await _pressFrom(
+            tester,
+            _tabs,
+            'Two',
+            {
+              'Enter': LogicalKeyboardKey.enter,
+              'Space': LogicalKeyboardKey.space,
+            },
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          {
+            'Enter': 'Two; selected Two; $_kHandled',
+            'Space': 'Two; selected Two; $_kHandled',
+          },
+        );
+      },
+    );
+
+    // The tab that holds focus is the only stop while it does. With the
+    // selected tab as a second stop, Tab from a tab before it would land on
+    // it and stay in the tab list.
+    testWidgets(
+      'Tab and Shift+Tab leave the tab list from a tab that is not selected',
+      variant: desktop,
+      (tester) async {
+        for (final selected in _kLabels) {
+          final log = <String>[];
+          await _pump(tester, _tabsWith(selected: selected), log);
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          expect(_focused(), selected);
+
+          final other = selected == 'Two' ? 'One' : 'Two';
+          await _focusItem(tester, other);
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          expect(_outcome(log), _kAfter, reason: 'Tab, $selected selected');
+
+          await _focusItem(tester, other);
+          final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+          expect(
+            _outcome(log),
+            _kBefore,
+            reason: 'Shift+Tab, $selected selected',
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'Shift+Tab from the control after it lands on the selected tab',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        await _pump(tester, _tabsWith(selected: 'Two'), log);
+        for (var presses = 0; presses < 3; presses += 1) {
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+        }
+        expect(_focused(), _kAfter);
+
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'Two');
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), _kBefore);
+      },
+    );
+
+    testWidgets('the stop follows the selection', variant: desktop, (
       tester,
     ) async {
+      final log = <String>[];
+      await _pump(tester, _tabs, log);
+      final _ = await _press(tester, LogicalKeyboardKey.tab);
+      final _ = await _press(tester, LogicalKeyboardKey.tab);
+      final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+      final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+      final _ = await _press(tester, LogicalKeyboardKey.enter);
+      expect(_outcome(log), 'Three; selected Three');
+
+      // Focus moves on without selecting, and leaves the tab list.
+      final _ = await _press(tester, LogicalKeyboardKey.arrowLeft);
+      final _ = await _press(tester, LogicalKeyboardKey.tab);
+      expect(_focused(), _kAfter);
+
+      final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+      expect(_focused(), 'Three');
+    });
+
+    testWidgets('tabs that cannot be selected are no stop', variant: desktop, (
+      tester,
+    ) async {
+      expect(await _tabStops(tester, _tabsWith(inert: true)), isEmpty);
       expect(
-        await _pressFrom(
-          tester,
-          _tabs,
-          'Two',
-          _kArrows,
-          frameworkArrows: false,
-          reportHandled: true,
-        ),
-        _unmoved('Two', _kArrows),
+        await _tabStops(tester, _tabsWith(disabled: _kLabels.toSet())),
+        isEmpty,
       );
     });
 
-    testWidgets('Home and End do nothing', variant: desktop, (tester) async {
-      expect(
-        await _pressFrom(tester, _tabs, 'Two', _kHomeEnd, reportHandled: true),
-        _unmoved('Two', _kHomeEnd),
+    // As on Web, where the × is a button beside the tab and outside the
+    // roving items. What an arrow does on a × differs: Web moves focus to
+    // the tab next to the selected one, and here the tab list leaves the
+    // key alone.
+    testWidgets(
+      'a close × is a stop of its own, and the keys of the tab list do '
+      'nothing on it',
+      variant: desktop,
+      (tester) async {
+        final closable = _tabsWith(selected: 'Two', closable: true);
+        final log = <String>[];
+        await _pump(tester, closable, log, frameworkArrows: false);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_focused(), _kBefore);
+        final stops = <String>[];
+        for (var presses = 0; presses < _kMaxTabPresses; presses += 1) {
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          if (_focused() == _kAfter) break;
+          stops.add(_focusedTabPart());
+        }
+        expect(stops, ['close One', 'Two', 'close Two', 'close Three']);
+        expect(log, isEmpty);
+
+        for (final MapEntry(key: name, value: key) in {
+          ..._kArrows,
+          ..._kHomeEnd,
+        }.entries) {
+          await _pump(tester, closable, log, frameworkArrows: false);
+          for (var presses = 0; presses < 4; presses += 1) {
+            final _ = await _press(tester, LogicalKeyboardKey.tab);
+          }
+          expect(_focusedTabPart(), 'close Two');
+
+          expect(await _press(tester, key), isFalse, reason: name);
+          expect(_focusedTabPart(), 'close Two', reason: name);
+          expect(log, isEmpty, reason: name);
+        }
+
+        // The arrows on a tab pass over the ×.
+        await _pump(tester, closable, log, frameworkArrows: false);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_focusedTabPart(), 'Two');
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_focusedTabPart(), 'Three');
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_focusedTabPart(), 'One');
+      },
+    );
+
+    // On Web the arrows reach a disabled tab, which stays inert. A disabled
+    // Flutter control takes no focus, so the arrows go on to the next tab.
+    // The framework's arrow shortcuts are taken out, so that a key reported
+    // as handled was handled by the tab list.
+    testWidgets('a disabled tab is stepped over', variant: desktop, (
+      tester,
+    ) async {
+      final arrows = {'Right': _kArrows['Right']!, 'Left': _kArrows['Left']!};
+      Future<Map<String, String>> from(
+        _GroupBuilder build,
+        String label,
+        Map<String, LogicalKeyboardKey> keys,
+      ) => _pressFrom(
+        tester,
+        build,
+        label,
+        keys,
+        frameworkArrows: false,
+        reportHandled: true,
+        oneTabStop: true,
       );
+
+      final middleDisabled = _tabsWith(disabled: {'Two'});
+      expect(await _tabStops(tester, middleDisabled), ['One']);
+      expect(await from(middleDisabled, 'One', arrows), {
+        'Right': 'Three; $_kHandled',
+        'Left': 'Three; $_kHandled',
+      });
+      expect(await from(middleDisabled, 'Three', arrows), {
+        'Right': 'One; $_kHandled',
+        'Left': 'One; $_kHandled',
+      });
+
+      // Home and End go to the first and the last tab that can take focus.
+      final firstDisabled = _tabsWith(selected: 'Two', disabled: {'One'});
+      expect(await from(firstDisabled, 'Three', _kHomeEnd), {
+        'Home': 'Two; $_kHandled',
+        'End': 'Three; $_kHandled',
+      });
+      expect(await from(firstDisabled, 'Three', arrows), {
+        'Right': 'Two; $_kHandled',
+        'Left': 'Two; $_kHandled',
+      });
+      final lastDisabled = _tabsWith(disabled: {'Three'});
+      expect(await from(lastDisabled, 'One', _kHomeEnd), {
+        'Home': 'One; $_kHandled',
+        'End': 'Two; $_kHandled',
+      });
+
+      // With one tab left to go to, every key stays on it and is handled.
+      final endsDisabled = _tabsWith(
+        selected: 'Two',
+        disabled: {'One', 'Three'},
+      );
+      expect(await from(endsDisabled, 'Two', {...arrows, ..._kHomeEnd}), {
+        for (final name in [...arrows.keys, ..._kHomeEnd.keys])
+          name: 'Two; $_kHandled',
+      });
+      // A selected tab that is disabled cannot be the stop: the first tab
+      // that can take focus is.
+      expect(await _tabStops(tester, _tabsWith(disabled: {'One'})), ['Two']);
     });
+
+    // The Web arrows take Right for the next tab in either direction.
+    testWidgets(
+      'Left and Right follow the reading direction',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _pressFrom(
+            tester,
+            _tabsWith(direction: TextDirection.rtl),
+            'One',
+            {'Right': _kArrows['Right']!, 'Left': _kArrows['Left']!},
+            frameworkArrows: false,
+            oneTabStop: true,
+          ),
+          {'Right': 'Three', 'Left': 'Two'},
+        );
+      },
+    );
+
+    testWidgets(
+      'an arrow in a chord is left to the application',
+      variant: desktop,
+      (
+        tester,
+      ) async {
+        final log = <String>[];
+        await _pump(tester, _tabs, log, frameworkArrows: false);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_focused(), 'One');
+
+        for (final modifier in [
+          LogicalKeyboardKey.shiftLeft,
+          LogicalKeyboardKey.altLeft,
+          LogicalKeyboardKey.controlLeft,
+          LogicalKeyboardKey.metaLeft,
+        ]) {
+          final _ = await tester.sendKeyDownEvent(modifier);
+          final handled = await _press(tester, LogicalKeyboardKey.arrowRight);
+          final _ = await tester.sendKeyUpEvent(modifier);
+          await tester.pump();
+
+          expect(handled, isFalse, reason: modifier.debugName);
+          expect(_outcome(log), 'One', reason: modifier.debugName);
+        }
+      },
+    );
   });
 
   // Web: the group is one tab stop, the chosen item. Every arrow moves focus
