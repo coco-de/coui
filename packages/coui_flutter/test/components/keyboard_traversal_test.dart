@@ -27,9 +27,11 @@
 //   Flutter's own: Left and Right follow the reading direction, with focus
 //   on the trailing widget the group handles no key, and a press on an item
 //   chooses it without giving it focus.
-// - Menu — Flutter stops on every row, Web on one row. Web moves between
-//   rows with Up and Down, wrapping, with Home and End, and with a typed
-//   letter; Flutter has no key of its own. coco-de/coui#166
+// - Menu — the same on both: the menu is one tab stop, Up and Down move
+//   between the rows and wrap (Left and Right in a horizontal menu), Home
+//   and End go to the first and the last row, and a typed letter goes to the
+//   next row whose label starts with it. A disabled row stays in the
+//   rotation. Flutter's own: Left and Right follow the reading direction.
 // - Menubar — Flutter stops on every trigger, Web on one trigger. Web moves
 //   between triggers with Left and Right, wrapping, and with Home and End,
 //   and opens a menu with Down and Up; Flutter has no key of its own.
@@ -374,7 +376,60 @@ _GroupBuilder _toggleGroupWith({
   );
 };
 
-Widget _menu(List<String> log) => Menu(
+Widget _menu(List<String> log) => _menuWith()(log);
+
+/// A menu of three action rows, with the rows labelled in [disabled]
+/// disabled. With [structure] a heading sits above the rows and a divider
+/// between the first and the second, and with [vertical] false the rows run
+/// in a line, in text that runs in [direction].
+_GroupBuilder _menuWith({
+  Set<String> disabled = const {},
+  bool structure = false,
+  bool vertical = true,
+  TextDirection direction = TextDirection.ltr,
+}) =>
+    (log) => Directionality(
+      textDirection: direction,
+      child: Menu(
+        vertical: vertical,
+        items: [
+          if (structure) const CoreMenuItem<Widget>.label('Heading'),
+          for (final label in _kLabels) ...[
+            CoreMenuItem<Widget>.action(
+              label,
+              disabled: disabled.contains(label),
+              onPressed: () => log.add('pressed $label'),
+            ),
+            if (structure && label == _kLabels.first)
+              const CoreMenuItem<Widget>.divider(),
+          ],
+        ],
+      ),
+    );
+
+/// A menu whose second row has a list of two rows under it.
+Widget _menuWithSubmenu(List<String> log) => Menu(
+  items: [
+    for (final label in _kLabels)
+      CoreMenuItem<Widget>.action(
+        label,
+        onPressed: () => log.add('pressed $label'),
+        submenu: label == 'Two'
+            ? [
+                for (final inner in ['Inner a', 'Inner b'])
+                  CoreMenuItem<Widget>.action(
+                    inner,
+                    onPressed: () => log.add('pressed $inner'),
+                  ),
+              ]
+            : null,
+      ),
+  ],
+);
+
+/// A button labelled `Open` that opens a panel of three action rows.
+Widget _dropdownMenu(List<String> log) => DropdownMenu(
+  trigger: Button(onPressed: () {}, child: const Text('Open')),
   items: [
     for (final label in _kLabels)
       CoreMenuItem<Widget>.action(
@@ -382,6 +437,19 @@ Widget _menu(List<String> log) => Menu(
         onPressed: () => log.add('pressed $label'),
       ),
   ],
+);
+
+/// A button labelled `Open` whose context menu is a panel of three action
+/// rows.
+Widget _contextMenu(List<String> log) => ContextMenu(
+  items: [
+    for (final label in _kLabels)
+      CoreMenuItem<Widget>.action(
+        label,
+        onPressed: () => log.add('pressed $label'),
+      ),
+  ],
+  child: Button(onPressed: () {}, child: const Text('Open')),
 );
 
 Widget _menubar(List<String> log) => Menubar(
@@ -1162,59 +1230,646 @@ void main() {
 
   // Web: the menu is one tab stop. Up and Down move between rows and wrap at
   // the ends; Home and End go to the first and the last row; a typed letter
-  // goes to the next row that starts with it. Differences are tracked in
-  // coco-de/coui#166.
+  // goes to the next row that starts with it.
   group('Menu', () {
-    testWidgets('Tab stops on every row', variant: desktop, (tester) async {
-      expect(await _tabStops(tester, _menu), _kLabels);
-    });
+    const upDown = {
+      'Down': LogicalKeyboardKey.arrowDown,
+      'Up': LogicalKeyboardKey.arrowUp,
+    };
+    const leftRight = {
+      'Right': LogicalKeyboardKey.arrowRight,
+      'Left': LogicalKeyboardKey.arrowLeft,
+    };
 
     testWidgets(
-      'the framework moves focus down the column and out of the menu at '
-      'both ends',
+      'Tab stops on one row: the first, then the row that last held focus, '
+      'as on Web',
       variant: desktop,
       (tester) async {
-        expect(await _pressFrom(tester, _menu, 'One', _kArrows), {
-          'Right': 'One',
-          'Left': 'One',
-          'Down': 'Two',
-          'Up': _kBefore,
+        expect(await _tabStops(tester, _menu), ['One']);
+
+        final log = <String>[];
+        await _pump(tester, _menu, log);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
+        expect(_outcome(log), 'Two');
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), _kAfter);
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'Two');
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), _kBefore);
+      },
+    );
+
+    for (final frameworkArrows in [true, false]) {
+      final app = frameworkArrows
+          ? "with the framework's arrow shortcuts"
+          : 'without them';
+
+      testWidgets(
+        'Up and Down move focus between the rows and wrap, as on Web, $app',
+        variant: desktop,
+        (tester) async {
+          Future<Map<String, String>> from(String label) => _pressFrom(
+            tester,
+            _menu,
+            label,
+            upDown,
+            frameworkArrows: frameworkArrows,
+            reportHandled: true,
+            oneTabStop: true,
+          );
+
+          expect(await from('One'), {
+            'Down': 'Two; $_kHandled',
+            'Up': 'Three; $_kHandled',
+          });
+          expect(await from('Two'), {
+            'Down': 'Three; $_kHandled',
+            'Up': 'One; $_kHandled',
+          });
+          expect(await from('Three'), {
+            'Down': 'One; $_kHandled',
+            'Up': 'Two; $_kHandled',
+          });
+        },
+      );
+
+      testWidgets(
+        'Home and End go to the first and the last row, as on Web, $app',
+        variant: desktop,
+        (tester) async {
+          expect(
+            await _pressFrom(
+              tester,
+              _menu,
+              'Two',
+              _kHomeEnd,
+              frameworkArrows: frameworkArrows,
+              reportHandled: true,
+              oneTabStop: true,
+            ),
+            {'Home': 'One; $_kHandled', 'End': 'Three; $_kHandled'},
+          );
+        },
+      );
+    }
+
+    testWidgets(
+      'Left and Right are not the keys of a vertical menu, as on Web',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _pressFrom(
+            tester,
+            _menu,
+            'Two',
+            leftRight,
+            frameworkArrows: false,
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          _unmoved('Two', leftRight),
+        );
+      },
+    );
+
+    testWidgets(
+      'a horizontal menu walks with Left and Right, as on Web, and follows '
+      'the reading direction',
+      variant: desktop,
+      (tester) async {
+        Future<Map<String, String>> from(
+          String label, {
+          TextDirection direction = TextDirection.ltr,
+        }) => _pressFrom(
+          tester,
+          _menuWith(vertical: false, direction: direction),
+          label,
+          _kArrows,
+          frameworkArrows: false,
+          reportHandled: true,
+          oneTabStop: true,
+        );
+
+        expect(await from('One'), {
+          'Right': 'Two; $_kHandled',
+          'Left': 'Three; $_kHandled',
+          'Down': 'One',
+          'Up': 'One',
         });
-        expect(await _pressFrom(tester, _menu, 'Three', _kArrows), {
-          'Right': 'Three',
-          'Left': 'Three',
-          'Down': _kAfter,
-          'Up': 'Two',
+        // The Web arrows take Right for the next row in either direction.
+        expect(await from('One', direction: TextDirection.rtl), {
+          'Right': 'Three; $_kHandled',
+          'Left': 'Two; $_kHandled',
+          'Down': 'One',
+          'Up': 'One',
         });
       },
     );
 
-    testWidgets('has no arrow keys of its own', variant: desktop, (
+    testWidgets(
+      'a typed letter goes to the next row whose label starts with it, as '
+      'on Web',
+      variant: desktop,
+      (tester) async {
+        Future<String> typed(String from, String letters) async {
+          final log = <String>[];
+          await _pump(tester, _menu, log);
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          await _focusItem(tester, from);
+          var handled = true;
+          for (final letter in letters.split('')) {
+            handled = await tester.sendKeyEvent(
+              LogicalKeyboardKey(letter.toLowerCase().codeUnitAt(0)),
+              character: letter,
+            );
+            await tester.pump();
+          }
+
+          return _outcome(log, handled: handled);
+        }
+
+        expect(await typed('One', 't'), 'Two; $_kHandled');
+        // The same letter again goes on to the next row with it, and
+        // round to the first.
+        expect(await typed('One', 'tt'), 'Three; $_kHandled');
+        expect(await typed('One', 'ttt'), 'Two; $_kHandled');
+        expect(await typed('Two', 't'), 'Three; $_kHandled');
+        // Letters that follow each other at once are one run.
+        expect(await typed('One', 'th'), 'Three; $_kHandled');
+        // The case of the letter does not matter.
+        expect(await typed('Three', 'O'), 'One; $_kHandled');
+        // A letter no row starts with is nobody's key.
+        expect(await typed('Two', 'x'), 'Two');
+      },
+    );
+
+    testWidgets('a pause starts a new run of letters', variant: desktop, (
       tester,
     ) async {
-      expect(
-        await _pressFrom(
+      final log = <String>[];
+      await _pump(tester, _menu, log);
+      final _ = await _press(tester, LogicalKeyboardKey.tab);
+      final _ = await _press(tester, LogicalKeyboardKey.tab);
+      expect(_focused(), 'One');
+
+      final _ = await tester.sendKeyEvent(
+        LogicalKeyboardKey.keyT,
+        character: 't',
+      );
+      await tester.pump(const Duration(seconds: 2));
+      expect(_focused(), 'Two');
+      // Within the run this would be "to", which no row starts with.
+      final _ = await tester.sendKeyEvent(
+        LogicalKeyboardKey.keyO,
+        character: 'o',
+      );
+      await tester.pump();
+      expect(_focused(), 'One');
+    });
+
+    testWidgets(
+      'Enter and Space activate the row that holds focus, and Space starts '
+      'no run of letters',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _pressFrom(
+            tester,
+            _menu,
+            'Two',
+            {
+              'Enter': LogicalKeyboardKey.enter,
+              'Space': LogicalKeyboardKey.space,
+            },
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          {
+            'Enter': 'Two; pressed Two; $_kHandled',
+            'Space': 'Two; pressed Two; $_kHandled',
+          },
+        );
+      },
+    );
+
+    testWidgets(
+      'a letter typed right after Space is searched alone',
+      variant: desktop,
+      (tester) async {
+        // A row takes Space itself, enabled or not, so the key is no
+        // letter of a run. That a space starts no run where an item leaves
+        // the key alone is pinned in `roving_focus_test.dart`.
+        for (final (build, pressed) in [
+          (_menu, 'Two; pressed One'),
+          (_menuWith(disabled: {'One'}), 'Two'),
+        ]) {
+          final log = <String>[];
+          await _pump(tester, build, log);
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          expect(_focused(), 'One');
+
+          // No pause between the two keys.
+          final _ = await tester.sendKeyEvent(
+            LogicalKeyboardKey.space,
+            character: ' ',
+          );
+          final _ = await tester.sendKeyEvent(
+            LogicalKeyboardKey.keyT,
+            character: 't',
+          );
+          await tester.pump();
+          await tester.pump(_kSettle);
+
+          expect(_outcome(log), pressed);
+        }
+      },
+    );
+
+    testWidgets(
+      'a disabled row keeps its place in the rotation and does nothing, as '
+      'on Web',
+      variant: desktop,
+      (tester) async {
+        final middleDisabled = _menuWith(disabled: {'Two'});
+        expect(
+          await _pressFrom(
+            tester,
+            middleDisabled,
+            'One',
+            upDown,
+            frameworkArrows: false,
+            oneTabStop: true,
+          ),
+          {'Down': 'Two', 'Up': 'Three'},
+        );
+        expect(
+          await _pressFrom(tester, middleDisabled, 'Two', {
+            'Enter': LogicalKeyboardKey.enter,
+            'Space': LogicalKeyboardKey.space,
+          }, oneTabStop: true),
+          {'Enter': 'Two', 'Space': 'Two'},
+        );
+        expect(await _tabStops(tester, _menuWith(disabled: {'One'})), ['One']);
+        // Home, End and a letter reach a disabled row as the arrows do.
+        final ends = _menuWith(disabled: {'One', 'Three'});
+        expect(
+          await _pressFrom(
+            tester,
+            ends,
+            'Two',
+            _kHomeEnd,
+            frameworkArrows: false,
+            oneTabStop: true,
+          ),
+          {'Home': 'One', 'End': 'Three'},
+        );
+        final log = <String>[];
+        await _pump(tester, ends, log);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        await _focusItem(tester, 'Two');
+        final _ = await tester.sendKeyEvent(
+          LogicalKeyboardKey.keyT,
+          character: 't',
+        );
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(_focused(), 'Three');
+      },
+    );
+
+    testWidgets(
+      'a heading and a divider are no rows: the keys pass over them, as on '
+      'Web',
+      variant: desktop,
+      (tester) async {
+        final withStructure = _menuWith(structure: true);
+        expect(await _tabStops(tester, withStructure), ['One']);
+        expect(
+          await _pressFrom(
+            tester,
+            withStructure,
+            'One',
+            {...upDown, ..._kHomeEnd},
+            frameworkArrows: false,
+            oneTabStop: true,
+          ),
+          {'Down': 'Two', 'Up': 'Three', 'Home': 'One', 'End': 'Three'},
+        );
+        expect(
+          await _pressFrom(
+            tester,
+            withStructure,
+            'Three',
+            {'H': LogicalKeyboardKey.keyH},
+            frameworkArrows: false,
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          _unmoved('Three', {'H': LogicalKeyboardKey.keyH}),
+        );
+        // A letter still finds the rows among them.
+        final log = <String>[];
+        await _pump(tester, withStructure, log);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await tester.sendKeyEvent(
+          LogicalKeyboardKey.keyT,
+          character: 't',
+        );
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(_focused(), 'Two');
+      },
+    );
+
+    testWidgets(
+      'a press on a row does not move the stop, as on Web',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        await _pump(tester, _menu, log);
+        await tester.tap(find.text('Two'));
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(_outcome(log), '$_kNothing; pressed Two');
+
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_focused(), 'One');
+      },
+    );
+
+    testWidgets(
+      'a list under a row is a stop of its own, and the keys of each list '
+      'stay in it, as on Web',
+      variant: desktop,
+      (tester) async {
+        expect(await _tabStops(tester, _menuWithSubmenu), ['One', 'Inner a']);
+
+        Future<Map<String, String>> from(
+          String label,
+          Map<String, LogicalKeyboardKey> keys,
+        ) => _pressFrom(
           tester,
-          _menu,
-          'Two',
-          _kArrows,
+          _menuWithSubmenu,
+          label,
+          keys,
           frameworkArrows: false,
           reportHandled: true,
-        ),
-        _unmoved('Two', _kArrows),
-      );
-    });
+          oneTabStop: true,
+        );
 
-    testWidgets('Home, End and a typed letter do nothing', variant: desktop, (
-      tester,
-    ) async {
-      const keys = {..._kHomeEnd, 'T': LogicalKeyboardKey.keyT};
+        // The outer list passes over the rows of the inner one.
+        expect(await from('Two', upDown), {
+          'Down': 'Three; $_kHandled',
+          'Up': 'One; $_kHandled',
+        });
+        expect(await from('Inner a', {...upDown, ..._kHomeEnd}), {
+          'Down': 'Inner b; $_kHandled',
+          'Up': 'Inner b; $_kHandled',
+          // The key is the list's even where it has nowhere to go.
+          'Home': 'Inner a; $_kHandled',
+          'End': 'Inner b; $_kHandled',
+        });
+        // A letter that names a row of the outer list only is not a key of
+        // the inner one, and the outer list leaves it alone.
+        const letterT = {'T': LogicalKeyboardKey.keyT};
+        expect(await from('Inner a', letterT), _unmoved('Inner a', letterT));
+      },
+    );
 
-      expect(
-        await _pressFrom(tester, _menu, 'Two', keys, reportHandled: true),
-        _unmoved('Two', keys),
+    for (final (host, build, open) in [
+      ('DropdownMenu', _dropdownMenu, LogicalKeyboardKey.enter),
+      ('ContextMenu', _contextMenu, LogicalKeyboardKey.contextMenu),
+    ]) {
+      testWidgets(
+        'the panel of a $host is one stop, and the keys walk its rows',
+        variant: desktop,
+        (tester) async {
+          final log = <String>[];
+          await _pump(tester, build, log, frameworkArrows: false);
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          expect(_focused(), 'Open');
+          final _ = await _press(tester, open);
+          // The panel takes focus as it opens, and no row does.
+          expect(_focused(), _kNothing);
+          expect(find.text('Two'), findsOneWidget);
+
+          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          expect(_focused(), 'One');
+          final walked = <String>[];
+          for (final key in [
+            LogicalKeyboardKey.arrowDown,
+            LogicalKeyboardKey.arrowDown,
+            LogicalKeyboardKey.arrowDown,
+            LogicalKeyboardKey.arrowUp,
+            LogicalKeyboardKey.home,
+            LogicalKeyboardKey.end,
+          ]) {
+            final _ = await _press(tester, key);
+            walked.add(_focused());
+          }
+          expect(walked, ['Two', 'Three', 'One', 'Three', 'One', 'Three']);
+          // Tab stays in the open panel, and the panel has one stop. The
+          // key is the panel's all the same: left unhandled, it would go on
+          // to the platform.
+          expect(await _press(tester, LogicalKeyboardKey.tab), isTrue);
+          expect(_focused(), 'Three');
+          expect(await _pressShifted(tester, LogicalKeyboardKey.tab), isTrue);
+          expect(_focused(), 'Three');
+
+          final _ = await _press(tester, LogicalKeyboardKey.enter);
+          expect(log, ['pressed Three']);
+          expect(find.text('Two'), findsNothing);
+        },
       );
-    });
+    }
+
+    testWidgets(
+      'a row that becomes a heading does not pass focus to the row after '
+      'it',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        var loading = false;
+        await _pump(
+          tester,
+          (log) => StatefulBuilder(
+            builder: (context, setState) => Menu(
+              items: [
+                CoreMenuItem<Widget>.action(
+                  'One',
+                  onPressed: () => log.add('pressed One'),
+                ),
+                if (loading)
+                  const CoreMenuItem<Widget>.label('Loading')
+                else
+                  CoreMenuItem<Widget>.action(
+                    'Two',
+                    onPressed: () {
+                      log.add('pressed Two');
+                      setState(() => loading = true);
+                    },
+                  ),
+                CoreMenuItem<Widget>.action(
+                  'Three',
+                  onPressed: () => log.add('pressed Three'),
+                ),
+              ],
+            ),
+          ),
+          log,
+        );
+        // Focus goes to the row directly, with no other row before it. When
+        // a focused widget goes away, the framework gives focus back to
+        // what held it before, which here is the control before the menu.
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        await _focusItem(tester, 'Two');
+        expect(_outcome(log), 'Two');
+
+        final _ = await _press(tester, LogicalKeyboardKey.enter);
+        expect(find.text('Loading'), findsOneWidget);
+        // The row is gone, and the row after it did not inherit the focus:
+        // a second Enter presses nothing.
+        expect(_focused(), _kBefore);
+        final _ = await _press(tester, LogicalKeyboardKey.enter);
+        expect(log, ['pressed Two']);
+      },
+    );
+
+    testWidgets(
+      'a heading that becomes a row leaves focus on the row it was on',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        late StateSetter rebuild;
+        var heading = true;
+        await _pump(
+          tester,
+          (log) => StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+
+              return Menu(
+                items: [
+                  if (heading)
+                    const CoreMenuItem<Widget>.label('Zero')
+                  else
+                    CoreMenuItem<Widget>.action('Zero', onPressed: () {}),
+                  for (final label in _kLabels)
+                    CoreMenuItem<Widget>.action(label, onPressed: () {}),
+                ],
+              );
+            },
+          ),
+          log,
+        );
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_focused(), 'One');
+
+        rebuild(() => heading = false);
+        await tester.pump();
+        await tester.pump(_kSettle);
+
+        expect(_focused(), 'One');
+        final _ = await _press(tester, LogicalKeyboardKey.arrowUp);
+        expect(_focused(), 'Zero');
+      },
+    );
+
+    testWidgets(
+      'a row placed in a slot of a menu row keeps a focus node of its own',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _tabStops(
+            tester,
+            (log) => Menu(
+              items: [
+                CoreMenuItem<Widget>.action(
+                  'One',
+                  onPressed: () {},
+                  trailing: SizedBox(
+                    width: 120,
+                    child: MenuItem(
+                      label: const Text('Inner'),
+                      onPressed: () {},
+                    ),
+                  ),
+                ),
+                CoreMenuItem<Widget>.action('Two', onPressed: () {}),
+              ],
+            ),
+          ),
+          ['One', 'Inner'],
+        );
+      },
+    );
+
+    testWidgets(
+      'a key in a chord is left to the application',
+      variant: desktop,
+      (
+        tester,
+      ) async {
+        final log = <String>[];
+        await _pump(tester, _menu, log, frameworkArrows: false);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_focused(), 'One');
+
+        for (final modifier in [
+          LogicalKeyboardKey.shiftLeft,
+          LogicalKeyboardKey.altLeft,
+          LogicalKeyboardKey.controlLeft,
+          LogicalKeyboardKey.metaLeft,
+        ]) {
+          final _ = await tester.sendKeyDownEvent(modifier);
+          final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
+          final _ = await tester.sendKeyUpEvent(modifier);
+          await tester.pump();
+
+          // Whether the key is handled is the application's affair: Ctrl
+          // or Meta with an arrow scrolls, and a menu has rows to scroll.
+          expect(_outcome(log), 'One', reason: modifier.debugName);
+        }
+        // A letter with Ctrl, Alt or Meta is a shortcut of the application.
+        for (final modifier in [
+          LogicalKeyboardKey.altLeft,
+          LogicalKeyboardKey.controlLeft,
+          LogicalKeyboardKey.metaLeft,
+        ]) {
+          final _ = await tester.sendKeyDownEvent(modifier);
+          final handled = await tester.sendKeyEvent(
+            LogicalKeyboardKey.keyT,
+            character: 't',
+          );
+          final _ = await tester.sendKeyUpEvent(modifier);
+          await tester.pump();
+
+          expect(handled, isFalse, reason: modifier.debugName);
+          expect(_outcome(log), 'One', reason: modifier.debugName);
+        }
+        // Shift only picks the case of a letter.
+        final _ = await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        final _ = await tester.sendKeyEvent(
+          LogicalKeyboardKey.keyT,
+          character: 'T',
+        );
+        final _ = await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pump();
+        expect(_outcome(log), 'Two');
+      },
+    );
   });
 
   // Web: the bar is one tab stop. Left and Right move between triggers and
@@ -1294,6 +1949,32 @@ void main() {
 
         expect(_outcome(log), 'One; opened One');
         expect(find.text('One first'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'the rows of an open menu walk with the keys of a menu',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        await _pump(tester, _menubar, log, frameworkArrows: false);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.enter);
+        await _focusItem(tester, 'One first');
+        expect(_focused(), 'One first');
+
+        final walked = <String>[];
+        for (final key in [
+          LogicalKeyboardKey.arrowDown,
+          LogicalKeyboardKey.arrowDown,
+          LogicalKeyboardKey.end,
+          LogicalKeyboardKey.home,
+        ]) {
+          final _ = await _press(tester, key);
+          walked.add(_focused());
+        }
+        expect(walked, ['One last', 'One first', 'One last', 'One first']);
       },
     );
 

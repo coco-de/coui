@@ -1,5 +1,13 @@
+import 'dart:async';
+
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/services.dart';
+
+/// How long a run of typed letters stays open. A pause longer than this
+/// starts a new search. The Web side uses the same interval.
+const Duration kRovingTypeaheadWindow = Duration(
+  milliseconds: CoreDuration.slow,
+);
 
 /// Builds the items of a [RovingFocusGroup]. Item `i` takes `nodes[i]` as
 /// its focus node.
@@ -7,7 +15,8 @@ typedef RovingFocusBuilder =
     Widget Function(BuildContext context, List<FocusNode> nodes);
 
 /// Makes a run of focusable items one tab stop and moves focus between them
-/// with the arrow keys, Home and End.
+/// with the arrow keys, Home and End, and with typed letters when it is
+/// given [labels].
 ///
 /// This is the roving focus of the WAI-ARIA composite patterns (tabs, menu,
 /// menubar, radio group), and what the Web side does in its
@@ -36,6 +45,7 @@ class RovingFocusGroup extends StatefulWidget {
     this.wrap = true,
     this.isEnabled,
     this.onMove,
+    this.labels,
   });
 
   /// How many items the group holds.
@@ -73,8 +83,43 @@ class RovingFocusGroup extends StatefulWidget {
   /// already holds focus, such as Home on the first item.
   final ValueChanged<int>? onMove;
 
+  /// The label of each item, for a group that moves focus to the item a
+  /// typed letter names, as a menu does. Null for a group without that.
+  ///
+  /// Letters typed within [kRovingTypeaheadWindow] of each other form one
+  /// run, and focus goes to the first item whose label starts with it. One
+  /// letter typed again goes on to the next item with that letter.
+  final List<String>? labels;
+
   @override
   State<RovingFocusGroup> createState() => _RovingFocusGroupState();
+}
+
+/// Hands a node of a [RovingFocusGroup] to the row built under it, for a
+/// row widget that takes no focus node as a parameter.
+///
+/// The row reads [maybeOf] and gives the node to its own focusable. Around
+/// its own content the row puts a scope without a node, so that the node
+/// stops at the row.
+class RovingFocusNodeScope extends InheritedWidget {
+  /// Hands [node] to the row in [child], or keeps the node of a scope
+  /// further up from [child] when [node] is null.
+  const RovingFocusNodeScope({
+    super.key,
+    required this.node,
+    required super.child,
+  });
+
+  /// The node the row takes, or null for none.
+  final FocusNode? node;
+
+  /// The node handed to the row at [context], or null outside a scope.
+  static FocusNode? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<RovingFocusNodeScope>()?.node;
+
+  @override
+  bool updateShouldNotify(RovingFocusNodeScope oldWidget) =>
+      !identical(node, oldWidget.node);
 }
 
 class _RovingFocusGroupState extends State<RovingFocusGroup> {
@@ -86,6 +131,12 @@ class _RovingFocusGroupState extends State<RovingFocusGroup> {
   /// The item that last held focus, by node, so that it survives a change
   /// of [RovingFocusGroup.count].
   FocusNode? _lastFocused;
+
+  /// The letters of the run that is open, in lower case.
+  String _typed = '';
+
+  /// Closes the run when no letter follows in time.
+  Timer? _typedTimer;
 
   @override
   void initState() {
@@ -101,6 +152,7 @@ class _RovingFocusGroupState extends State<RovingFocusGroup> {
 
   @override
   void dispose() {
+    _typedTimer?.cancel();
     for (final node in _nodes) {
       node
         ..removeListener(_handleFocusChange)
@@ -220,12 +272,54 @@ class _RovingFocusGroupState extends State<RovingFocusGroup> {
     return null;
   }
 
+  /// The item a typed [character] names, searching from [current], or null
+  /// when the character is not part of a search or nothing matches.
+  ///
+  /// A space that would start a run is no search: it is the key that
+  /// activates the item focus is on.
+  int? _typeaheadTarget(String character, int current) {
+    final labels = widget.labels;
+    if (labels == null || labels.length != _nodes.length) return null;
+    if (_typed.isEmpty && character == ' ') return null;
+    _typed += character.toLowerCase();
+    _typedTimer?.cancel();
+    _typedTimer = Timer(kRovingTypeaheadWindow, () => _typed = '');
+
+    // One letter typed again means the next item with that letter, and not
+    // an item that starts with the letter twice.
+    // Counted in characters as a reader sees them: an emoji is one, and
+    // more than one code unit.
+    final repeated = _typed.characters.toSet().length == 1;
+    final query = repeated ? _typed.characters.first : _typed;
+    final start = repeated ? current + 1 : current;
+    for (var offset = 0; offset < labels.length; offset++) {
+      final index = (start + offset) % labels.length;
+      if (_isEnabled(index) && labels[index].toLowerCase().startsWith(query)) {
+        return index;
+      }
+    }
+
+    return null;
+  }
+
+  /// The item the letter of [event] names, or null when the event carries
+  /// no single printable character or the group has no labels.
+  int? _typedTarget(KeyEvent event, int current) {
+    final character = event.character;
+    if (character == null || character.characters.length != 1) return null;
+    // A control character, such as the one Enter or Tab carries.
+    if (character.codeUnitAt(0) < 0x20 || character.codeUnitAt(0) == 0x7f) {
+      return null;
+    }
+
+    return _typeaheadTarget(character, current);
+  }
+
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
     if (event is KeyUpEvent) return KeyEventResult.ignored;
     final keyboard = HardwareKeyboard.instance;
     // A chord belongs to the application: Alt+Left is "back" in a browser.
-    if (keyboard.isShiftPressed ||
-        keyboard.isControlPressed ||
+    if (keyboard.isControlPressed ||
         keyboard.isAltPressed ||
         keyboard.isMetaPressed) {
       return KeyEventResult.ignored;
@@ -236,16 +330,20 @@ class _RovingFocusGroupState extends State<RovingFocusGroup> {
     if (current < 0) return KeyEventResult.ignored;
 
     final key = event.logicalKey;
-    final step = _stepOf(key);
+    // Shift is a chord for the keys that move, and only picks the case of
+    // a typed letter.
+    final shifted = keyboard.isShiftPressed;
+    final step = shifted ? null : _stepOf(key);
     final int? target;
     if (step != null) {
       target = _stepFrom(current, step);
-    } else if (key == LogicalKeyboardKey.home) {
+    } else if (!shifted && key == LogicalKeyboardKey.home) {
       target = _firstEnabled(0, 1);
-    } else if (key == LogicalKeyboardKey.end) {
+    } else if (!shifted && key == LogicalKeyboardKey.end) {
       target = _firstEnabled(_nodes.length - 1, -1);
     } else {
-      return KeyEventResult.ignored;
+      target = _typedTarget(event, current);
+      if (target == null) return KeyEventResult.ignored;
     }
     // The key is the group's even when it has nowhere to go. Passing it on
     // would let the application move focus out of the group with it.
