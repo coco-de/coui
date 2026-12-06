@@ -1445,7 +1445,14 @@ class Demo extends _Base { const Demo({super.disabled}); }
               (pattern.endsWith('/**') &&
                   path.startsWith(
                     pattern.substring(0, pattern.length - 2),
-                  )),
+                  )) ||
+              // `tool/*.dart`: the Dart files directly in one directory.
+              (pattern.endsWith('/*.dart') &&
+                  path.endsWith('.dart') &&
+                  path.startsWith(
+                    pattern.substring(0, pattern.length - 6),
+                  ) &&
+                  !path.substring(pattern.length - 6).contains('/')),
         );
 
         for (final path in [
