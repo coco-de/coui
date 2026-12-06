@@ -100,7 +100,7 @@ class PublicApiSnapshot {
   factory PublicApiSnapshot.parse(String text) {
     final names = <String>{};
     final reexports = <String, List<({String? combinator, String? name})>>{};
-    for (final raw in text.replaceAll('\r\n', '\n').split('\n')) {
+    for (final raw in text.split('\n')) {
       final line = raw.trim();
       if (line.isEmpty || line.startsWith('#')) continue;
       if (!line.startsWith('package:') && !line.startsWith('dart:')) {
