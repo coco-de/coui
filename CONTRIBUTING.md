@@ -92,7 +92,8 @@ explains what to generate next and how to launch each preview.
 5. Update affected examples and component docs, then regenerate the copyable
    code snippets — they are cut from the examples
    ([code samples](docs/contributing/code-samples.md)) — and the
-   [agent skills](docs/contributing/agent-skills.md), which carry the same examples.
+   [agent skills](docs/contributing/agent-skills.md) and the
+   [MCP data](docs/contributing/mcp-data.md), which carry the same examples.
    Add or update the Figma builder/export when its representation is affected.
 6. Run [checks for your change](docs/contributing/verification.md), inspect the
    diff, and open a PR with the evidence.

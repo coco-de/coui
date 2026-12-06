@@ -20,15 +20,15 @@ import 'dart:io';
 import 'package:docs_core/shared/agent_skills.dart';
 
 import 'code_samples_generator.dart';
+import 'generated_tree.dart';
+
+export 'generated_tree.dart' show kComponentPagesPath;
 
 /// 스킬을 다시 굽는 명령 — 실패 메시지가 이 문자열을 그대로 보여 준다.
 const String kAgentSkillsCommand = 'cd docs_core && dart run tool/gen_agent_skills.dart';
 
 /// 스킬 디렉터리 — docs_core 패키지 루트 기준. 테스트도 같은 상수를 읽는다.
 const String kAgentSkillsOutputPath = '../packages/coui/skills';
-
-/// 컴포넌트 페이지 디렉터리 — docs_core 패키지 루트 기준.
-const String kComponentPagesPath = 'content/components';
 
 /// 스킬이 읽는 글을 [root](docs_core 패키지 루트)에서 모은다.
 ///
@@ -81,64 +81,20 @@ String _stem(String path) {
 }
 
 /// 커밋된 스킬과 다시 구운 결과의 차이.
-final class AgentSkillsDrift {
-  const AgentSkillsDrift({
-    required this.generated,
-    required this.changed,
-    required this.missing,
-    required this.stale,
-  });
+typedef AgentSkillsDrift = GeneratedTreeDrift;
 
-  /// 다시 구운 파일 전부 — [kAgentSkillsOutputPath] 기준 경로마다 그 내용.
-  final Map<String, String> generated;
-
-  /// 디스크의 내용이 다시 구운 것과 다른 파일.
-  final List<String> changed;
-
-  /// 구워야 하는데 디스크에 없는 파일.
-  final List<String> missing;
-
-  /// 디스크에 있는데 굽는 것이 아닌 파일 — 손으로 쓴 스킬이 여기 해당한다.
-  final List<String> stale;
-
-  /// 어긋난 것이 없는지.
-  bool get isEmpty => changed.isEmpty && missing.isEmpty && stale.isEmpty;
-}
+/// 스킬을 굽는 명령 — 규칙은 [GeneratedTree] 가 갖는다.
+final GeneratedTree kAgentSkillsTree = GeneratedTree(
+  command: kAgentSkillsCommand,
+  outputPath: kAgentSkillsOutputPath,
+  noun: '스킬 파일',
+  sources: '카탈로그 · 페이지 · 예제와',
+  render: (root) => renderAgentSkills(readAgentSkillSources(root: root)),
+);
 
 /// 스킬을 다시 구워 [output] 디렉터리와 견준다. 아무것도 쓰지 않는다.
-///
-/// 이름이 `.` 으로 시작하는 파일과 디렉터리는 보지 않는다 — 탐색기가 남기는
-/// `.DS_Store` 같은 것이고, 저장소에 들어가지 않는다. 굽는 것이 아닌 파일은
-/// 열지 않고 경로만 본다.
-AgentSkillsDrift checkAgentSkills({String root = '.', String? output}) {
-  final generated = renderAgentSkills(readAgentSkillSources(root: root));
-  final directory = Directory(output ?? '$root/$kAgentSkillsOutputPath');
-  final onDisk = <String>{};
-  if (directory.existsSync()) {
-    final prefix = directory.path.length + 1;
-    for (final entity in directory.listSync(recursive: true, followLinks: false)) {
-      if (entity is! File) continue;
-      final path = entity.path.substring(prefix).replaceAll(r'\', '/');
-      if (path.split('/').any((segment) => segment.startsWith('.'))) continue;
-      onDisk.add(path);
-    }
-  }
-  return AgentSkillsDrift(
-    generated: generated,
-    changed: [
-      for (final MapEntry(key: path, value: content) in generated.entries)
-        if (onDisk.contains(path) && readSampleFile(File('${directory.path}/$path')) != content) path,
-    ]..sort(),
-    missing: [
-      for (final path in generated.keys)
-        if (!onDisk.contains(path)) path,
-    ]..sort(),
-    stale: [
-      for (final path in onDisk)
-        if (!generated.containsKey(path)) path,
-    ]..sort(),
-  );
-}
+AgentSkillsDrift checkAgentSkills({String root = '.', String? output}) =>
+    kAgentSkillsTree.check(root: root, output: output);
 
 void main(List<String> args) {
   exitCode = runAgentSkills(args, out: stdout, err: stderr);
@@ -154,49 +110,4 @@ int runAgentSkills(
   required StringSink err,
   String root = '.',
   String? output,
-}) {
-  final unknown = args.where((arg) => arg != '--check').toList();
-  if (unknown.isNotEmpty) {
-    err.writeln('알 수 없는 인자: ${unknown.join(' ')}\n사용법: $kAgentSkillsCommand [--check]');
-    return 64;
-  }
-  if (!Directory('$root/$kComponentPagesPath').existsSync()) {
-    err.writeln('docs_core 디렉터리에서 실행한다 — $kAgentSkillsCommand');
-    return 64;
-  }
-
-  final directory = output ?? '$root/$kAgentSkillsOutputPath';
-  final shown = output ?? kAgentSkillsOutputPath;
-  final AgentSkillsDrift drift;
-  try {
-    drift = checkAgentSkills(root: root, output: directory);
-  } on FormatException catch (error) {
-    err.writeln('❌ ${error.message}');
-    return 2;
-  }
-
-  // 굽는 것이 아닌 파일은 다시 구워도 남는다. 지우지 않고 알린다.
-  for (final path in drift.stale) {
-    err.writeln('❌ $shown/$path — 굽는 것이 아닌 파일이다. 지워라');
-  }
-  final pending = [...drift.missing, ...drift.changed]..sort();
-  if (args.contains('--check')) {
-    for (final path in pending) {
-      err.writeln('❌ $shown/$path — 카탈로그 · 페이지 · 예제와 다르다');
-    }
-    if (drift.isEmpty) {
-      out.writeln('✅ 스킬 파일 ${drift.generated.length}개가 카탈로그 · 페이지 · 예제와 같다.');
-      return 0;
-    }
-    if (pending.isNotEmpty) err.writeln('`$kAgentSkillsCommand` 로 다시 굽는다.');
-    return 1;
-  }
-
-  for (final path in pending) {
-    File('$directory/$path')
-      ..createSync(recursive: true)
-      ..writeAsStringSync(drift.generated[path]!);
-  }
-  out.writeln('✅ 스킬 파일 ${drift.generated.length}개 중 ${pending.length}개를 다시 썼다.');
-  return drift.stale.isEmpty ? 0 : 1;
-}
+}) => kAgentSkillsTree.run(args, out: out, err: err, root: root, output: output);

@@ -13,7 +13,8 @@ Dart 기반 MCP(Model Context Protocol) 서버로, CoUI Flutter 컴포넌트 문
 
 #### 🔍 Granular Component Resources
 - `coui://component/{name}/overview` - 컴포넌트 개요 (~50 lines, 96% 감소)
-- `coui://component/{name}/examples` - 사용 예제만
+- `coui://component/{name}/examples` - 문서 페이지의 예제 (지원하는 플랫폼마다)
+- `coui://component/{name}/examples/{target}` - 한 플랫폼(`flutter`, `jaspr`)의 예제만
 - `coui://component/{name}/api` - API 레퍼런스
 - `coui://component/{name}/accessibility` - 접근성 가이드
 
@@ -24,11 +25,10 @@ Dart 기반 MCP(Model Context Protocol) 서버로, CoUI Flutter 컴포넌트 문
 - `coui://tokens/sizes` - 컴포넌트 크기
 
 #### 📂 Category Resources
-- `coui://category/actions` - 액션 컴포넌트 (버튼, 모달 등)
-- `coui://category/inputs` - 입력 컴포넌트 (폼, 체크박스 등)
-- `coui://category/data-display` - 데이터 표시 (카드, 테이블 등)
-- `coui://category/navigation` - 내비게이션 (네비바, 탭 등)
-- `coui://category/feedback` - 피드백 (알림, 진행바 등)
+- `coui://category/{category}` - 컴포넌트 문서의 그룹 하나에 속한 컴포넌트:
+  `control`, `form`, `display`, `layout`, `navigation`, `menu`, `overlay`, `icon`,
+  `text`, `infra`
+- `coui://category/all` - 모든 그룹과 그 컴포넌트 이름
 
 📖 **상세 문서**: [BLUEPRINT_IMPLEMENTATION.md](./BLUEPRINT_IMPLEMENTATION.md)
 
@@ -37,7 +37,7 @@ Dart 기반 MCP(Model Context Protocol) 서버로, CoUI Flutter 컴포넌트 문
 ### 📚 Documentation (문서)
 - CoUI Flutter 컴포넌트 전체 문서 접근
 - 컴포넌트 검색 및 상세 정보 조회
-- 83개 컴포넌트 메타데이터
+- 문서의 컴포넌트 카탈로그에서 생성한 컴포넌트 메타데이터와 예제
 
 ### 🏗️ Code Generation (코드 생성)
 - 개별 컴포넌트 코드 생성
@@ -474,6 +474,7 @@ packages/coui_mcp/
 │       ├── server/
 │       │   └── coui_mcp_server.dart      # MCP 서버 (mcp_dart SDK)
 │       ├── resources/
+│       │   ├── component_names.dart      # 이름 조회와 검색
 │       │   ├── component_resources.dart  # 컴포넌트 리소스
 │       │   ├── token_resources.dart      # 토큰 리소스
 │       │   └── category_resources.dart   # 카테고리 리소스
@@ -484,10 +485,10 @@ packages/coui_mcp/
 │       └── models/
 │           ├── component_spec.dart       # 컴포넌트 스펙
 │           └── design_token.dart         # 디자인 토큰
-├── data/                                 # 번들된 데이터 (자동 생성)
-│   ├── components/
-│   │   ├── component_metadata.json       # 83개 컴포넌트 메타데이터
-│   │   └── examples/                     # 컴포넌트별 예제 코드
+├── data/                                 # 번들된 데이터
+│   ├── components/                       # 문서에서 생성 (손으로 고치지 않음)
+│   │   ├── component_metadata.json       # 컴포넌트 메타데이터
+│   │   └── examples/                     # 플랫폼별 예제: flutter/<name>.md, jaspr/<name>.md
 │   ├── docs/
 │   │   ├── llm_guide.md                  # LLM 가이드
 │   │   ├── quick_reference.md            # 빠른 참조
@@ -502,19 +503,21 @@ packages/coui_mcp/
 │       ├── lucide.json                   # Lucide 아이콘 (1,557개)
 │       ├── radix.json                    # Radix 아이콘 (333개)
 │       └── hero.json                     # Hero 아이콘 (324개)
-├── tool/
-│   └── generate_docs.dart                # 문서 생성 스크립트
 └── pubspec.yaml
 ```
 
 ### 데이터 재생성
 
-번들된 데이터를 재생성하려면:
+`data/components/`는 문서의 컴포넌트 카탈로그, 컴포넌트 페이지, 프리뷰 예제에서
+생성합니다. 손으로 고치지 않습니다. 저장소 루트에서 실행합니다.
 
 ```bash
-cd packages/coui_mcp
-dart run tool/generate_docs.dart
+cd docs_core
+dart run tool/gen_mcp_data.dart
 ```
+
+원본과 실패 메시지는 [MCP 데이터 가이드](../../docs/contributing/mcp-data.md)에
+있습니다. `data/docs/`, `data/tokens/`, `data/icons/`는 생성하지 않는 파일입니다.
 
 ## 🧪 테스트
 

@@ -1,6 +1,6 @@
 # 에이전트 스킬
 
-[가이드 목차](README.md) · 관련: [코드 샘플](code-samples.md) · [문서의 코드 펜스](doc-fences.md) · [검증과 문제 해결](verification.md)
+[가이드 목차](README.md) · 관련: [코드 샘플](code-samples.md) · [MCP 데이터](mcp-data.md) · [문서의 코드 펜스](doc-fences.md) · [검증과 문제 해결](verification.md)
 
 **`packages/coui/skills/`의 파일은 모두 생성한 파일입니다.** 코딩 에이전트가
 CoUI 코드를 쓰기 전에 읽는 글이고, 컴포넌트 카탈로그와 문서 페이지, 예제에서
@@ -79,6 +79,10 @@ git diff --stat -- ../packages/coui/skills
 
 예제를 고쳤다면 [코드 샘플](code-samples.md#예제를-고친-뒤)도 다시 생성합니다.
 스킬과 코드 샘플은 같은 예제에서 나옵니다.
+
+카탈로그, 컴포넌트 페이지의 frontmatter, 예제는 MCP 서버의
+[컴포넌트 데이터](mcp-data.md#원본을-고친-뒤)의 원본이기도 합니다. 같은 자리에서
+`dart run tool/gen_mcp_data.dart`도 실행합니다.
 
 파일을 바꾸지 않고 확인만 하려면 `dart run tool/gen_agent_skills.dart --check`를
 실행합니다. 원본과 다른 파일을 나열하고 종료 코드 1로 끝납니다.

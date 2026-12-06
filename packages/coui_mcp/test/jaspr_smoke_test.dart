@@ -171,11 +171,13 @@ void main() {
       expect(flutter['supported'], true);
     });
 
-    test('alert_dialog flutter className is AlertDialog (no spaces)', () {
-      final c = components.firstWhere((c) => c['name'] == 'alert_dialog');
+    test('date_picker flutter className is DatePicker (no spaces)', () {
+      // The data is generated from the documentation catalog, which has no
+      // `alert_dialog`. A name of two words shows the same thing.
+      final c = components.firstWhere((c) => c['name'] == 'date_picker');
       final platforms = c['platforms'] as Map<String, dynamic>;
       final flutter = platforms['flutter'] as Map<String, dynamic>;
-      expect(flutter['className'], 'AlertDialog');
+      expect(flutter['className'], 'DatePicker');
     });
 
     test('jaspr-supported component points at coui_web with Co-prefix', () {
@@ -190,16 +192,18 @@ void main() {
     test(
       'jaspr-unsupported components have null className + supported=false',
       () {
-        final unsupported = components.where((c) {
+        // Every component of the generated data may support Jaspr, so the
+        // list can be empty. What must hold is the pairing: a class name
+        // exactly where the platform is supported.
+        for (final c in components) {
           final platforms = c['platforms'] as Map<String, dynamic>;
           final jaspr = platforms['jaspr'] as Map<String, dynamic>;
-          return jaspr['supported'] == false;
-        }).toList();
-        expect(unsupported, isNotEmpty);
-        for (final c in unsupported) {
-          final platforms = c['platforms'] as Map<String, dynamic>;
-          final jaspr = platforms['jaspr'] as Map<String, dynamic>;
-          expect(jaspr['className'], isNull);
+          expect(jaspr['supported'], isA<bool>(), reason: '${c['name']}');
+          if (jaspr['supported'] == false) {
+            expect(jaspr['className'], isNull, reason: '${c['name']}');
+          } else {
+            expect(jaspr['className'], isA<String>(), reason: '${c['name']}');
+          }
         }
       },
     );

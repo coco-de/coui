@@ -1,5 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+
+import 'package:coui_mcp/src/resources/component_names.dart';
+import 'package:coui_mcp/src/tools/platform_target.dart';
 import 'package:path/path.dart' as path;
 
 /// Component resource handler for granular component documentation
@@ -19,7 +22,7 @@ class ComponentResources {
     // `coui://component/{name}/{section}` — the scheme's `//` puts an empty
     // segment before the path when split on '/', so pathSegments (which
     // treats "component" as the URI authority) is used instead of manual
-    // index arithmetic.
+    // index arithmetic. `examples` takes one more segment, the platform.
     final pathSegments = Uri.parse(uri).pathSegments;
 
     if (pathSegments.isEmpty) {
@@ -28,6 +31,10 @@ class ComponentResources {
 
     final componentName = pathSegments[0];
     final section = pathSegments.length > 1 ? pathSegments[1] : 'overview';
+    final rest = pathSegments.skip(2).where((segment) => segment.isNotEmpty);
+    if (rest.length > (section == 'examples' ? 1 : 0)) {
+      throw Exception('Invalid component URI format: $uri');
+    }
 
     // Load metadata if not already loaded
     _componentMetadata ??= await _loadComponentMetadata();
@@ -35,17 +42,17 @@ class ComponentResources {
     // Find the component
     final components = (_componentMetadata!['components'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
-    final component = components.firstWhere(
-      (comp) => comp['name'] == componentName,
-      orElse: () => throw Exception('Component not found: $componentName'),
-    );
+    final component = findComponent(components, componentName);
+    if (component == null) {
+      throw Exception('Component not found: $componentName');
+    }
 
     // Return the requested section
     switch (section) {
       case 'overview':
         return _getOverview(component, uri);
       case 'examples':
-        return _getExamples(component, uri);
+        return await _getExamples(component, uri, rest.firstOrNull);
       case 'api':
         return _getApi(component, uri);
       case 'accessibility':
@@ -67,7 +74,9 @@ class ComponentResources {
       'displayName': component['displayName'],
       'description': component['description'],
       if (component['category'] != null) 'category': component['category'],
-      'exampleCount': component['exampleCount'],
+      if (component['documentation'] != null)
+        'documentation': component['documentation'],
+      if (component['platforms'] != null) 'platforms': component['platforms'],
     };
 
     return {
@@ -81,41 +90,66 @@ class ComponentResources {
     };
   }
 
-  /// Get component examples section
+  /// Get component examples section.
+  ///
+  /// The examples of a platform are one bundled Markdown file,
+  /// `components/examples/<platform>/<name>.md`. Without a [target] the
+  /// result holds the file of every platform the component supports.
   Future<Map<String, dynamic>> _getExamples(
     Map<String, dynamic> component,
     String uri,
+    String? target,
   ) async {
-    final examples =
-        '''
-# ${component['displayName']} Examples
+    final name = component['name'] as String;
+    final platforms =
+        (component['platforms'] as Map<String, dynamic>?) ?? const {};
 
-${component['description']}
+    final List<String> wanted;
+    if (target == null) {
+      wanted = [
+        for (final entry in platforms.entries)
+          if (_isSupported(entry.value)) entry.key,
+      ];
+    } else {
+      final platform = PlatformTarget.tryParse(target)?.name;
+      if (platform == null || !platforms.containsKey(platform)) {
+        throw Exception(
+          'Unknown platform: $target. Known: ${platforms.keys.join(', ')}',
+        );
+      }
+      if (!_isSupported(platforms[platform])) {
+        throw Exception('Component $name is not available for $platform');
+      }
+      wanted = [platform];
+    }
+    if (wanted.isEmpty) {
+      throw Exception('Component $name has no examples');
+    }
 
-## Example Count
-This component has ${component['exampleCount']} examples available.
-
-## Usage
-```dart
-import 'package:coui_flutter/coui_flutter.dart';
-
-// Basic usage example for ${component['name']}
-// See coui_flutter_llm_guide.md for detailed examples
-```
-
-For complete examples, see the full component documentation.
-''';
+    final documents = <String>[];
+    for (final platform in wanted) {
+      final file = File(
+        path.join(dataPath, 'components', 'examples', platform, '$name.md'),
+      );
+      if (!file.existsSync()) {
+        throw Exception('Examples file not found: ${file.path}');
+      }
+      documents.add((await file.readAsString()).trimRight());
+    }
 
     return {
       'contents': [
         {
           'uri': uri,
           'mimeType': 'text/markdown',
-          'text': examples,
+          'text': '${documents.join('\n\n')}\n',
         },
       ],
     };
   }
+
+  static bool _isSupported(Object? platform) =>
+      platform is Map<String, dynamic> && platform['supported'] == true;
 
   /// Get component API reference
   Map<String, dynamic> _getApi(Map<String, dynamic> component, String uri) {

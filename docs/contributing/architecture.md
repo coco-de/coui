@@ -70,7 +70,7 @@ Flutter Web에서 사용할 수 있습니다. 문서 사이트의 나란한 프�
 | 토큰 스케일/시맨틱 의미 | `coui_core/lib/src/`의 해당 토큰 | 모든 사용처, Web CSS 변환/테마 설정, exporter, 소비자 |
 | Web CSS만 잘못 적용 | `coui_web`의 resolver/출력 | 실제 브라우저 computed style, Flutter 기준 결과 |
 | Figma만 크기/배치가 틀림 | `src/components/*.ts`와 `src/helpers.ts` | 인스턴스 FILL/HUG/FIXED, 자식 constraints, 실제 리사이즈 |
-| 문구·설명·예제 | `docs_core/content/`, `lib/previews/` | 사이트/네이티브 문서, [코드 샘플](code-samples.md) · [에이전트 스킬](agent-skills.md) 재생성 |
+| 문구·설명·예제 | `docs_core/content/`, `lib/previews/` | 사이트/네이티브 문서, [코드 샘플](code-samples.md) · [에이전트 스킬](agent-skills.md) · [MCP 데이터](mcp-data.md) 재생성 |
 
 기본값이 안 바뀌어 보이면 더 높은 우선순위의 Theme·인스턴스 override가
 있는지 먼저 확인합니다. 이미 처리되는 필드를 양쪽 파일에 다시 하드코딩하지

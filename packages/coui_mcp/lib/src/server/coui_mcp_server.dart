@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:coui_mcp/src/config/coui_mcp_config.dart';
 import 'package:coui_mcp/src/resources/category_resources.dart';
+import 'package:coui_mcp/src/resources/component_names.dart';
 import 'package:coui_mcp/src/resources/component_resources.dart';
 import 'package:coui_mcp/src/resources/token_resources.dart';
 import 'package:coui_mcp/src/tools/component_generator.dart';
@@ -334,7 +335,25 @@ class CouiMcpServer {
         'coui://component/{name}/examples',
         listCallback: null,
       ),
-      (description: 'Component usage examples only', mimeType: null),
+      (
+        description:
+            'The examples of the documentation, for every platform the '
+            'component supports',
+        mimeType: null,
+      ),
+      _handleComponentExamplesResource,
+    );
+
+    _server.registerResourceTemplate(
+      'Component Examples for One Platform',
+      ResourceTemplateRegistration(
+        'coui://component/{name}/examples/{target}',
+        listCallback: null,
+      ),
+      (
+        description: 'The same examples for flutter or jaspr only',
+        mimeType: null,
+      ),
       _handleComponentExamplesResource,
     );
 
@@ -412,7 +431,10 @@ class CouiMcpServer {
     _server.registerResource(
       'Component Metadata',
       'coui://docs/component-metadata',
-      (description: 'JSON metadata for 83 components', mimeType: null),
+      (
+        description: 'JSON metadata of every documented component',
+        mimeType: null,
+      ),
       _handleComponentMetadataResource,
     );
   }
@@ -426,14 +448,7 @@ class CouiMcpServer {
     final query = (args['query'] as String? ?? '').toLowerCase();
     final components = _componentMetadata ?? [];
 
-    final results = components
-        .where((comp) {
-          final name = (comp['name'] as String).toLowerCase();
-          final desc = (comp['description'] as String).toLowerCase();
-          return name.contains(query) || desc.contains(query);
-        })
-        .take(10)
-        .toList();
+    final results = searchComponents(components, query);
 
     return CallToolResult(
       content: [
@@ -452,17 +467,8 @@ class CouiMcpServer {
     Map<String, dynamic> args,
     RequestHandlerExtra extra,
   ) async {
-    final componentName = (args['component_name'] as String? ?? '')
-        .toLowerCase();
-    final components = _componentMetadata ?? [];
-
-    Map<String, dynamic>? component;
-    for (final comp in components) {
-      if ((comp['name'] as String).toLowerCase() == componentName) {
-        component = comp;
-        break;
-      }
-    }
+    final componentName = args['component_name'] as String? ?? '';
+    final component = findComponent(_componentMetadata ?? [], componentName);
 
     if (component == null) {
       return CallToolResult(
