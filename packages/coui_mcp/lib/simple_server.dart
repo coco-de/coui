@@ -483,9 +483,7 @@ class SimpleCouiServer {
     Map<String, dynamic> args,
   ) async {
     final query = (args['query'] as String).toLowerCase();
-    final components = _componentMetadata ?? [];
-
-    final results = searchComponents(components, query);
+    final results = searchComponents(await _components(), query);
 
     return {
       'content': [
@@ -505,7 +503,7 @@ class SimpleCouiServer {
     Map<String, dynamic> args,
   ) async {
     final componentName = args['component_name'] as String;
-    final component = findComponent(_componentMetadata ?? [], componentName);
+    final component = findComponent(await _components(), componentName);
 
     if (component == null) {
       return {
@@ -528,6 +526,15 @@ class SimpleCouiServer {
         },
       ],
     };
+  }
+
+  /// The bundled components. [start] reads them before the first request;
+  /// a caller of [handleRequest] that never started the server reads them
+  /// here, on the first tool call that needs them.
+  Future<List<Map<String, dynamic>>> _components() async {
+    if (_componentMetadata == null) await _loadComponentMetadata();
+
+    return _componentMetadata ?? [];
   }
 
   Future<void> _loadComponentMetadata() async {
