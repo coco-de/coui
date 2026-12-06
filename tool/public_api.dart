@@ -1002,17 +1002,24 @@ final class NameFilter {
 /// another package under a filter. [conditions] says under which export
 /// conditions it is exported when that is not always.
 final class _Export {
-  const _Export.name(String this.name, [this.conditions = const []])
-    : uri = null,
-      filter = const NameFilter.all();
+  const _Export.name(
+    String this.name,
+    this.kinds, [
+    this.conditions = const [],
+  ]) : uri = null,
+       filter = const NameFilter.all();
 
   const _Export.library(
     String this.uri,
     this.filter, [
     this.conditions = const [],
-  ]) : name = null;
+  ]) : name = null,
+       kinds = const {};
 
   final String? name;
+
+  /// What declares [name]. A getter and a setter share one name.
+  final Set<DeclarationKind> kinds;
   final String? uri;
   final NameFilter filter;
   final List<String> conditions;
@@ -1034,7 +1041,7 @@ final class _Export {
 
     return ownName == null
         ? _Export.library(uri!, filter, all)
-        : _Export.name(ownName, all);
+        : _Export.name(ownName, kinds, all);
   }
 
   /// The snapshot lines of this export. A filtered library takes one line
@@ -1067,6 +1074,7 @@ final class LibrarySurface {
     required this.snapshotPath,
     required this.names,
     required this.reexports,
+    required this.kinds,
   });
 
   /// The `package:` URI consumers import.
@@ -1085,6 +1093,12 @@ final class LibrarySurface {
   /// bare URI for a whole library, `<uri> show <name>` or
   /// `<uri> hide <name>` for a filtered one.
   final List<String> reexports;
+
+  /// What declares each name of [names], by the name alone, without the
+  /// export conditions [names] carries. The snapshots do not record this:
+  /// it is for tools that treat one kind differently, such as a named
+  /// extension, which is used through its members and not by its name.
+  final Map<String, Set<DeclarationKind>> kinds;
 
   /// Every snapshot entry.
   Set<String> get entries => {...names, ...reexports};
@@ -1125,8 +1139,11 @@ List<LibrarySurface> collectSurfaces({
       final exports = package.exportsOf(library, const []);
       final names = <String>{};
       final reexports = <String>{};
+      final kinds = <String, Set<DeclarationKind>>{};
       for (final export in exports) {
         (export.name == null ? reexports : names).addAll(export.lines);
+        final name = export.name;
+        if (name != null) (kinds[name] ??= {}).addAll(export.kinds);
       }
       final relative = library.substring(package.libPath.length + 1);
       final stem = relative.substring(0, relative.length - '.dart'.length);
@@ -1136,6 +1153,7 @@ List<LibrarySurface> collectSurfaces({
           snapshotPath: '$kSnapshotDirectory/${package.name}/$stem.txt',
           names: names.toList()..sort(),
           reexports: reexports.toList()..sort(),
+          kinds: kinds,
         ),
       );
     }
@@ -1213,10 +1231,15 @@ final class _Package {
     return _normalize('$directory/$uri');
   }
 
-  /// The public names [path] declares itself, parts included.
-  Set<String> _declared(String path) {
+  /// The public names [path] declares itself, parts included, each with
+  /// what declares it.
+  Map<String, Set<DeclarationKind>> _declared(String path) {
     final unit = _unit(path);
-    final names = {...unit.publicNames};
+    final names = <String, Set<DeclarationKind>>{};
+    for (final declaration in unit.declarations) {
+      if (declaration.name.startsWith('_')) continue;
+      (names[declaration.name] ??= {}).add(declaration.kind);
+    }
     for (final part in unit.parts) {
       final partPath =
           _resolve(part, path) ??
@@ -1226,7 +1249,10 @@ final class _Package {
       if (_unit(partPath).exports.isNotEmpty) {
         throw FormatException('$partPath: export directive in a part file');
       }
-      names.addAll(_declared(partPath));
+      final inPart = _declared(partPath);
+      for (final MapEntry(key: name, value: kinds) in inPart.entries) {
+        (names[name] ??= {}).addAll(kinds);
+      }
     }
 
     return names;
@@ -1244,7 +1270,8 @@ final class _Package {
     final chain = [...importing, path];
 
     final result = <_Export>[
-      for (final name in _declared(path)) _Export.name(name),
+      for (final MapEntry(key: name, value: kinds) in _declared(path).entries)
+        _Export.name(name, kinds),
     ];
     for (final directive in _unit(path).exports) {
       final filter = NameFilter.of(directive.combinators);

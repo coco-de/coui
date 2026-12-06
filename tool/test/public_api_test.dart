@@ -833,6 +833,48 @@ export 'src/a.dart';
         ),
       );
     });
+
+    test('and says what declares each name, parts and conditions included', () {
+      final fixture = _Fixture()
+        ..write('packages/demo/lib/demo.dart', '''
+export 'src/a.dart' show Shape, Doubling, Meters, level;
+export 'src/stub.dart' if (dart.library.io) 'src/io.dart';
+
+part 'piece.dart';
+''')
+        ..write('packages/demo/lib/piece.dart', '''
+part of 'demo.dart';
+
+typedef InPart = void Function();
+''')
+        ..write('packages/demo/lib/src/a.dart', '''
+class Shape {}
+class NotShown {}
+extension Doubling on int {}
+extension type Meters(int value) {}
+int get level => 0;
+set level(int value) {}
+''')
+        ..write('packages/demo/lib/src/stub.dart', 'void open() {}\n')
+        ..write('packages/demo/lib/src/io.dart', '''
+void open() {}
+const int kHandles = 3;
+''');
+
+      final surface = fixture.surface();
+
+      // A name under an export condition is keyed without the condition.
+      expect(surface.names, contains('kHandles [only if dart.library.io]'));
+      expect(surface.kinds, {
+        'Shape': {DeclarationKind.classDeclaration},
+        'Doubling': {DeclarationKind.extensionDeclaration},
+        'Meters': {DeclarationKind.extensionType},
+        'level': {DeclarationKind.getter, DeclarationKind.setter},
+        'InPart': {DeclarationKind.typeAlias},
+        'open': {DeclarationKind.function},
+        'kHandles': {DeclarationKind.variable},
+      });
+    });
   });
 
   group('snapshots', () {
