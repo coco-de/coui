@@ -122,6 +122,11 @@ class _MenuState extends State<Menu> {
       axis: widget.vertical ? Axis.vertical : Axis.horizontal,
       isEnabled: (index) => _isInteractive(widget.items[index]),
       labels: [for (final item in widget.items) item.label],
+      // A menubar sends focus to the first or the last row of the menu it
+      // opens. A list under a row is not what it means.
+      controller: _NestedMenuScope.of(context)
+          ? null
+          : RovingFocusControllerScope.maybeOf(context),
       builder: _buildMenu,
     );
   }

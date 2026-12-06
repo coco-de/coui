@@ -28,6 +28,8 @@ Widget _app({
   Set<String> disabled = const {},
   ValueChanged<int>? onMove,
   bool typeahead = false,
+  RovingFocusController? controller,
+  bool withGroup = true,
 }) {
   return WidgetsApp(
     color: const Color(0xFF000000),
@@ -35,28 +37,30 @@ Widget _app({
     builder: (context, _) => Column(
       children: [
         const Focus(child: Text('before')),
-        RovingFocusGroup(
-          count: labels.length,
-          tabStop: tabStop,
-          axis: axis,
-          bothAxes: bothAxes,
-          wrap: wrap,
-          isEnabled: (index) => !disabled.contains(labels[index]),
-          onMove: onMove,
-          labels: typeahead ? labels : null,
-          builder: (context, nodes) => Flex(
-            direction: axis,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final (index, label) in labels.indexed)
-                Focus(
-                  focusNode: nodes[index],
-                  canRequestFocus: !disabled.contains(label),
-                  child: Text(label),
-                ),
-            ],
+        if (withGroup)
+          RovingFocusGroup(
+            count: labels.length,
+            controller: controller,
+            tabStop: tabStop,
+            axis: axis,
+            bothAxes: bothAxes,
+            wrap: wrap,
+            isEnabled: (index) => !disabled.contains(labels[index]),
+            onMove: onMove,
+            labels: typeahead ? labels : null,
+            builder: (context, nodes) => Flex(
+              direction: axis,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (index, label) in labels.indexed)
+                  Focus(
+                    focusNode: nodes[index],
+                    canRequestFocus: !disabled.contains(label),
+                    child: Text(label),
+                  ),
+              ],
+            ),
           ),
-        ),
         const Focus(child: Text('after')),
       ],
     ),
@@ -672,5 +676,162 @@ void main() {
     await _focus(tester, 'before');
     expect(await _press(tester, LogicalKeyboardKey.arrowRight), isFalse);
     expect(_focused(), 'before');
+  });
+  group('a controller', () {
+    testWidgets('sends focus to the first and to the last item, and the stop '
+        'goes with it', (tester) async {
+      final controller = RovingFocusController();
+      await tester.pumpWidget(_app(controller: controller));
+      await _focus(tester, 'before');
+
+      controller.focusEnd(last: true);
+      await tester.pump();
+      expect(_focused(), 'Three');
+      expect(await _tabStops(tester), ['Three']);
+
+      controller.focusEnd(last: false);
+      await tester.pump();
+      expect(_focused(), 'One');
+      expect(await _tabStops(tester), ['One']);
+    });
+
+    testWidgets('steps over an item that is not enabled', (tester) async {
+      final controller = RovingFocusController();
+      await tester.pumpWidget(
+        _app(controller: controller, disabled: {'One', 'Three'}),
+      );
+
+      controller.focusEnd(last: true);
+      await tester.pump();
+      expect(_focused(), 'Two');
+      await _focus(tester, 'before');
+      controller.focusEnd(last: false);
+      await tester.pump();
+      expect(_focused(), 'Two');
+    });
+
+    testWidgets('keeps a request for the group that takes it', (tester) async {
+      final controller = RovingFocusController();
+      await tester.pumpWidget(_app(controller: controller, withGroup: false));
+      await _focus(tester, 'before');
+
+      controller.focusEnd(last: true);
+      await tester.pump();
+      expect(_focused(), 'before');
+
+      await tester.pumpWidget(_app(controller: controller));
+      await tester.pump();
+      expect(_focused(), 'Three');
+    });
+
+    testWidgets('answers a kept request once', (tester) async {
+      final controller = RovingFocusController();
+      await tester.pumpWidget(_app(controller: controller, withGroup: false));
+      controller.focusEnd(last: true);
+      await tester.pumpWidget(_app(controller: controller));
+      await tester.pump();
+      expect(_focused(), 'Three');
+
+      // The group goes and another one takes the controller. Nothing is
+      // asked of it.
+      await tester.pumpWidget(_app(controller: controller, withGroup: false));
+      await _focus(tester, 'before');
+      await tester.pumpWidget(_app(controller: controller));
+      await tester.pump();
+      expect(_focused(), 'before');
+    });
+
+    testWidgets('once its group is gone, keeps a request for the next one', (
+      tester,
+    ) async {
+      final controller = RovingFocusController();
+      await tester.pumpWidget(_app(controller: controller));
+      await tester.pumpWidget(_app(controller: controller, withGroup: false));
+      await _focus(tester, 'before');
+
+      controller.focusEnd(last: false);
+      await tester.pump();
+      expect(_focused(), 'before');
+
+      await tester.pumpWidget(_app(controller: controller));
+      await tester.pump();
+      expect(_focused(), 'One');
+    });
+
+    testWidgets('brings the item it sends focus to into view', (tester) async {
+      final controller = RovingFocusController();
+      final labels = [for (var index = 0; index < 40; index++) 'Row $index'];
+      Widget app({required bool withGroup}) => WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            height: 200,
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  const Focus(child: Text('before')),
+                  if (withGroup)
+                    RovingFocusGroup(
+                      count: labels.length,
+                      axis: Axis.vertical,
+                      controller: controller,
+                      builder: (context, nodes) => Column(
+                        children: [
+                          for (final (index, label) in labels.indexed)
+                            Focus(
+                              focusNode: nodes[index],
+                              child: SizedBox(height: 40, child: Text(label)),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      bool visible(String label) {
+        final rect = tester.getRect(find.text(label));
+
+        return rect.top >= 0 && rect.bottom <= 200;
+      }
+
+      // Asked of a group that is there.
+      await tester.pumpWidget(app(withGroup: true));
+      expect(visible('Row 39'), isFalse);
+      controller.focusEnd(last: true);
+      await tester.pumpAndSettle();
+      expect(_focused(), 'Row 39');
+      expect(visible('Row 39'), isTrue);
+
+      // Asked before the group is there.
+      await tester.pumpWidget(app(withGroup: false));
+      controller.focusEnd(last: true);
+      await tester.pumpWidget(app(withGroup: true));
+      await tester.pumpAndSettle();
+      expect(_focused(), 'Row 39');
+      expect(visible('Row 39'), isTrue);
+    });
+
+    testWidgets('a group that is given the controller later answers to it', (
+      tester,
+    ) async {
+      final controller = RovingFocusController();
+      await tester.pumpWidget(_app());
+      await tester.pumpWidget(_app(controller: controller));
+
+      controller.focusEnd(last: true);
+      await tester.pump();
+      expect(_focused(), 'Three');
+
+      // And no longer once the controller is taken away.
+      await tester.pumpWidget(_app());
+      await _focus(tester, 'before');
+      controller.focusEnd(last: false);
+      await tester.pump();
+      expect(_focused(), 'before');
+    });
   });
 }
