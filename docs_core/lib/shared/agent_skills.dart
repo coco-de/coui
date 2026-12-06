@@ -184,16 +184,20 @@ Map<String, String> renderAgentSkills(
 // 컴포넌트
 // ---------------------------------------------------------------------------
 
-/// 컴포넌트 페이지의 frontmatter 에서 스킬이 읽는 값.
+/// 컴포넌트 페이지의 frontmatter 에서 스킬과 MCP 데이터가 읽는 값.
 class ComponentPageFacts {
   /// 값을 만든다.
-  const ComponentPageFacts({required this.platforms, this.related = const []});
+  const ComponentPageFacts({required this.platforms, this.related = const [], this.title});
 
   /// `platforms:` — 이 컴포넌트를 지원하는 플랫폼 (`flutter`, `web`).
   final List<String> platforms;
 
   /// `related:` — 관련 컴포넌트의 slug.
   final List<String> related;
+
+  /// `title:` — 페이지의 제목. 대부분 그 컴포넌트의 클래스 이름이다. 스킬은
+  /// 쓰지 않고, MCP 데이터가 클래스 이름으로 읽는다.
+  final String? title;
 }
 
 final RegExp _frontmatterField = RegExp(r'^([A-Za-z_]+):(.*)$');
@@ -234,7 +238,12 @@ ComponentPageFacts parseComponentPageFacts(String markdown, {required String pat
     throw FormatException('$path: frontmatter 에 `platforms` 가 없다.');
   }
   if (platforms.isEmpty) throw FormatException('$path: `platforms` 가 비어 있다.');
-  return ComponentPageFacts(platforms: platforms, related: list('related') ?? const []);
+  final title = fields['title'];
+  return ComponentPageFacts(
+    platforms: platforms,
+    related: list('related') ?? const [],
+    title: title == null || title.isEmpty ? null : title,
+  );
 }
 
 /// 레퍼런스에 실리는 예제 하나 — 같은 파일을 가리키는 변형을 하나로 묶은 것.
@@ -278,6 +287,7 @@ class ComponentReference {
     required this.group,
     required this.examples,
     this.related = const [],
+    this.pageTitle,
   });
 
   /// 카탈로그 엔트리 — 이름, slug, 영문 요약.
@@ -293,6 +303,10 @@ class ComponentReference {
   /// 관련 컴포넌트 — 페이지에 적힌 순서대로. 레퍼런스가 없는 컴포넌트(다른
   /// 플랫폼에만 있거나 deprecated)는 그 스킬의 레퍼런스가 링크하지 않는다.
   final List<DocsComponentEntry> related;
+
+  /// 페이지 frontmatter 의 `title` — 없으면 null. 카탈로그의 이름
+  /// ([DocsComponentEntry.name])과 다른 값이다: 대부분 클래스 이름이다.
+  final String? pageTitle;
 
   /// 이 컴포넌트의 문서 페이지.
   String get url => '$kDocsSiteOrigin/components/${entry.slug}';
@@ -358,7 +372,15 @@ List<ComponentReference> buildComponentReferences(
         related.add(target);
       }
 
-      references.add(ComponentReference(entry: entry, group: group, examples: examples, related: related));
+      references.add(
+        ComponentReference(
+          entry: entry,
+          group: group,
+          examples: examples,
+          related: related,
+          pageTitle: facts.title,
+        ),
+      );
     }
   }
   return references;
@@ -638,19 +660,33 @@ String _renderReference(AgentSkill skill, ComponentReference reference, Set<Stri
     ..writeln()
     ..writeln('## Examples')
     ..writeln()
-    ..writeln('Each example is the code of a preview on the documentation page, with the imports of its file.');
-  for (final example in reference.examples[skill]!) {
+    ..writeln(kReferenceExamplesNote);
+  writeReferenceExamples(buffer, reference.examples[skill]!, level: 3);
+  return buffer.toString();
+}
+
+/// 예제 목록 앞에 놓는 한 줄 — 예제가 어디에서 왔는지.
+const String kReferenceExamplesNote =
+    'Each example is the code of a preview on the documentation page, with the imports of its file.';
+
+/// [examples] 를 제목과 `dart` 펜스로 [sink] 에 쓴다. [level] 은 제목의 `#`
+/// 개수다.
+///
+/// 스킬의 레퍼런스와 MCP 데이터의 예제 파일이 같은 함수로 쓴다 — 두 곳이
+/// 보여 주는 코드가 같은 글이다.
+void writeReferenceExamples(StringSink sink, List<ReferenceExample> examples, {required int level}) {
+  final marker = '#' * level;
+  for (final example in examples) {
     final source = example.source;
     final fence = _fenceFor(source);
-    buffer
+    sink
       ..writeln()
-      ..writeln('### ${example.heading}')
+      ..writeln('$marker ${example.heading}')
       ..writeln()
       ..writeln('${fence}dart')
       ..writeln(source)
       ..writeln(fence);
   }
-  return buffer.toString();
 }
 
 final RegExp _backticks = RegExp('`+');

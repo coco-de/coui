@@ -1,5 +1,10 @@
 # Blueprint 구현 가이드 - CoUI MCP
 
+> 이 문서는 처음 구현했을 때의 기록입니다. 컴포넌트 데이터는 이제 문서의 컴포넌트
+> 카탈로그에서 생성하며, 카테고리 이름과 응답의 필드가 아래 예시와 다릅니다.
+> 지금의 동작은 [MCP 가이드](../../docs_core/content/guides/mcp.md)와
+> [MCP 데이터 가이드](../../docs/contributing/mcp-data.md)를 기준으로 합니다.
+
 ## 개요
 
 이 문서는 CoUI MCP에 Blueprint에서 영감을 받은 아키텍처를 구현하여 **70-85% 토큰 감소**를 달성한 내용을 설명합니다.

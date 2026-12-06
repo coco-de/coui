@@ -1,1661 +1,3445 @@
 [
   {
-    "name": "accordion",
-    "displayName": "Accordion",
-    "description": "An accordion is a vertically stacked list of items. ",
-    "exampleCount": 2,
-    "exampleFile": "accordion_example.dart",
-    "category": "layout",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Accordion",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Accordion",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "alert",
-    "displayName": "Alert",
-    "description": "Alerts are used to communicate a state that affects the system.",
-    "exampleCount": 2,
-    "exampleFile": "alert_example.dart",
-    "category": "feedback",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Alert",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Alert",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "alert_dialog",
-    "displayName": "Alert Dialog",
-    "description": "An alert dialog informs the user about situations that require acknowledgement.",
-    "exampleCount": 2,
-    "exampleFile": "alert_dialog_example.dart",
-    "category": "feedback",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "AlertDialog",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "animated_value_builder",
-    "displayName": "AnimatedValueBuilder",
-    "description": "AnimatedValueBuilder is a component that allows you to animate a value.",
-    "exampleCount": 3,
-    "exampleFile": "animated_value_builder_example.dart",
-    "category": "other",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "AnimatedValueBuilder",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "app_bar",
-    "displayName": "App Bar",
-    "description": "An app bar is a bar that appears at the top of the screen.",
-    "exampleCount": 2,
-    "exampleFile": "app_bar_example.dart",
-    "category": "layout",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "AppBar",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "autocomplete",
-    "displayName": "AutoComplete",
-    "description": "A text input with suggestions.",
-    "exampleCount": 2,
-    "exampleFile": "autocomplete_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Autocomplete",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "AutoComplete",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "avatar",
-    "displayName": "Avatar",
-    "description": "Avatars are used to represent people or objects.",
-    "exampleCount": 4,
-    "exampleFile": "avatar_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Avatar",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Avatar",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "avatar_group",
-    "displayName": "Avatar Group",
-    "description": "Show a group of avatars.",
-    "exampleCount": 2,
-    "exampleFile": "avatar_group_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "AvatarGroup",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "badge",
-    "displayName": "Badge",
-    "description": "Badges are small status descriptors for UI elements.",
-    "exampleCount": 5,
-    "exampleFile": "badge_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Badge",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Badge",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "breadcrumb",
-    "displayName": "Breadcrumb",
-    "description": "Breadcrumbs are a secondary navigation scheme that reveals the user’s location in a website or web application.",
-    "exampleCount": 2,
-    "exampleFile": "breadcrumb_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Breadcrumb",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Breadcrumb",
-        "supported": true
-      }
-    }
-  },
-  {
     "name": "button",
     "displayName": "Button",
-    "description": "Buttons allow users to take actions, and make choices, with a single tap.",
-    "exampleCount": 18,
-    "exampleFile": "button_example.dart",
-    "category": "actions",
+    "description": "Clickable button",
+    "category": "control",
+    "documentation": "https://coui.cocode.im/components/button",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
         "className": "Button",
-        "supported": true
+        "exampleCount": 10
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
         "className": "Button",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "calendar",
-    "displayName": "Calendar",
-    "description": "A widget that lets users select dates and date ranges.",
-    "exampleCount": 5,
-    "exampleFile": "calendar_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Calendar",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Calendar",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "card",
-    "displayName": "Card",
-    "description": "Cards are surfaces that display content and actions on a single topic.",
-    "exampleCount": 2,
-    "exampleFile": "card_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Card",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Card",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "card_image",
-    "displayName": "Card Image",
-    "description": "A card image is an interactive card that displays an image.",
-    "exampleCount": 2,
-    "exampleFile": "card_image_example.dart",
-    "category": "layout",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "CardImage",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "CardImage",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "carousel",
-    "displayName": "Carousel",
-    "description": "A carousel slider widget, support infinite scroll and custom child widget.",
-    "exampleCount": 5,
-    "exampleFile": "carousel_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Carousel",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Carousel",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "checkbox",
-    "displayName": "Checkbox",
-    "description": "Checkboxes allow the user to select one or more items from a set.",
-    "exampleCount": 3,
-    "exampleFile": "checkbox_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Checkbox",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Checkbox",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "chip",
-    "displayName": "Chip",
-    "description": "A chip is a small, interactive element that represents an attribute, text, entity, or action.",
-    "exampleCount": 2,
-    "exampleFile": "chip_example.dart",
-    "category": "other",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Chip",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Chip",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "chip_input",
-    "displayName": "Chip Input",
-    "description": "A chip input is a text input that allows users to input multiple chips.",
-    "exampleCount": 2,
-    "exampleFile": "chip_input_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "ChipInput",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "ChipInput",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "circular_progress",
-    "displayName": "Circular Progress",
-    "description": "A circular progress indicator.",
-    "exampleCount": 3,
-    "exampleFile": "circular_progress_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "CircularProgress",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "code_snippet",
-    "displayName": "Code Snippet",
-    "description": "A code snippet is a small piece of reusable code.",
-    "exampleCount": 2,
-    "exampleFile": "code_snippet_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "CodeSnippet",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "CodeSnippet",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "collapsible",
-    "displayName": "Collapsible",
-    "description": "A widget that can be expanded or collapsed.",
-    "exampleCount": 2,
-    "exampleFile": "collapsible_example.dart",
-    "category": "layout",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Collapsible",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Collapsible",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "color_picker",
-    "displayName": "Color Picker",
-    "description": "A color picker is a widget that allows the user to pick a color.",
-    "exampleCount": 4,
-    "exampleFile": "color_picker_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "ColorPicker",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "ColorPicker",
-        "supported": true
+        "exampleCount": 10
       }
     }
   },
   {
     "name": "command",
     "displayName": "Command",
-    "description": "A command is a component that allows you to search for items.",
-    "exampleCount": 2,
-    "exampleFile": "command_example.dart",
-    "category": "feedback",
+    "description": "Command palette",
+    "category": "control",
+    "documentation": "https://coui.cocode.im/components/command",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
         "className": "Command",
-        "supported": true
+        "exampleCount": 5
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
         "className": "Command",
-        "supported": true
+        "exampleCount": 5
       }
     }
   },
   {
-    "name": "context_menu",
-    "displayName": "Context Menu",
-    "description": "A context menu is a menu in a graphical user interface that appears upon user interaction, such as a right-click mouse operation.",
-    "exampleCount": 2,
-    "exampleFile": "context_menu_example.dart",
-    "category": "feedback",
+    "name": "fab",
+    "displayName": "FAB",
+    "description": "Floating action button",
+    "category": "control",
+    "documentation": "https://coui.cocode.im/components/fab",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "ContextMenu",
-        "supported": true
+        "className": "Fab",
+        "exampleCount": 2
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "ContextMenu",
-        "supported": true
+        "className": "Fab",
+        "exampleCount": 2
       }
     }
   },
   {
-    "name": "date_picker",
-    "displayName": "Date Picker",
-    "description": "A widget that lets users select dates and date ranges.",
-    "exampleCount": 3,
-    "exampleFile": "date_picker_example.dart",
-    "category": "inputs",
+    "name": "hover",
+    "displayName": "Hover",
+    "description": "Hover effect wrapper",
+    "category": "control",
+    "documentation": "https://coui.cocode.im/components/hover",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "DatePicker",
-        "supported": true
+        "className": "Hover",
+        "exampleCount": 4
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "DatePicker",
-        "supported": true
+        "className": "Hover",
+        "exampleCount": 4
       }
     }
   },
   {
-    "name": "dialog",
-    "displayName": "Dialog",
-    "description": "A window overlaid on either the primary window or another dialog window, rendering the content underneath inert.",
-    "exampleCount": 2,
-    "exampleFile": "dialog_example.dart",
-    "category": "feedback",
+    "name": "theme_controller",
+    "displayName": "ThemeController",
+    "description": "Theme picker swatches",
+    "category": "control",
+    "documentation": "https://coui.cocode.im/components/theme-controller",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Dialog",
-        "supported": true
+        "className": "ThemeController",
+        "exampleCount": 2
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "Dialog",
-        "supported": true
+        "className": "ThemeController",
+        "exampleCount": 2
       }
     }
   },
   {
-    "name": "divider",
-    "displayName": "Divider",
-    "description": "A divider is a thin line that groups content in lists and layouts.",
-    "exampleCount": 4,
-    "exampleFile": "divider_example.dart",
-    "category": "layout",
+    "name": "filter",
+    "displayName": "Filter",
+    "description": "Segmented filter control",
+    "category": "control",
+    "documentation": "https://coui.cocode.im/components/filter",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Divider",
-        "supported": true
+        "className": "Filter",
+        "exampleCount": 3
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "Divider",
-        "supported": true
+        "className": "Filter",
+        "exampleCount": 3
       }
     }
   },
   {
-    "name": "dot_indicator",
-    "displayName": "Dot Indicator",
-    "description": "A widget that displays a series of dots to indicate the current index in a list of items.",
-    "exampleCount": 2,
-    "exampleFile": "dot_indicator_example.dart",
-    "category": "data-display",
+    "name": "toggle_group",
+    "displayName": "ToggleGroup",
+    "description": "Grouped toggle with a raised chosen segment",
+    "category": "control",
+    "documentation": "https://coui.cocode.im/components/toggle-group",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "DotIndicator",
-        "supported": true
+        "className": "ToggleGroup",
+        "exampleCount": 4
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "DotIndicator",
-        "supported": true
+        "className": "ToggleGroup",
+        "exampleCount": 4
       }
     }
   },
   {
-    "name": "drawer",
-    "displayName": "Drawer",
-    "description": "A drawer is a panel that slides in from the edge of a screen.",
-    "exampleCount": 2,
-    "exampleFile": "drawer_example.dart",
-    "category": "feedback",
+    "name": "command_search",
+    "displayName": "CommandSearch",
+    "description": "Command palette trigger",
+    "category": "control",
+    "documentation": "https://coui.cocode.im/components/command-search",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Drawer",
-        "supported": true
+        "className": "CommandSearch",
+        "exampleCount": 2
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "Drawer",
-        "supported": true
+        "className": "CommandSearch",
+        "exampleCount": 2
       }
     }
   },
   {
-    "name": "dropdown_menu",
-    "displayName": "Dropdown Menu",
-    "description": "Dropdown menu is a menu that appears when you click a button or other control.",
-    "exampleCount": 2,
-    "exampleFile": "dropdown_menu_example.dart",
-    "category": "feedback",
+    "name": "text_field",
+    "displayName": "TextField",
+    "description": "Text input field",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/text-field",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "DropdownMenu",
-        "supported": true
+        "className": "TextField",
+        "exampleCount": 3
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "DropdownMenu",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "expandable_sidebar",
-    "displayName": "Expandable Sidebar",
-    "description": "A Navigation Rail that can be expanded or collapsed",
-    "exampleCount": 2,
-    "exampleFile": "expandable_sidebar_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "ExpandableSidebar",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "form",
-    "displayName": "Form",
-    "description": "A helper widget that makes it easy to validate forms.",
-    "exampleCount": 4,
-    "exampleFile": "form_example.dart",
-    "category": "other",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Form",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Form",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "formatted_input",
-    "displayName": "Formatted Input",
-    "description": "Text input with formatted parts.",
-    "exampleCount": 5,
-    "exampleFile": "formatted_input_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "FormattedInput",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "FormattedInput",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "hover_card",
-    "displayName": "Hover Card",
-    "description": "For sighted users to preview content available behind a link",
-    "exampleCount": 2,
-    "exampleFile": "hover_card_example.dart",
-    "category": "feedback",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "HoverCard",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "HoverCard",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "input",
-    "displayName": "Text Input",
-    "description": "A text input is a form field that allows users to enter text.",
-    "exampleCount": 5,
-    "exampleFile": "input_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Input",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Input",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "input_otp",
-    "displayName": "Input OTP",
-    "description": "Input OTP is a component that allows users to enter OTP code.",
-    "exampleCount": 5,
-    "exampleFile": "input_otp_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "InputOtp",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "InputOtp",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "item_picker",
-    "displayName": "Item Picker",
-    "description": "Item picker is a widget that allows you to pick an item from a list of items.",
-    "exampleCount": 6,
-    "exampleFile": "item_picker_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "ItemPicker",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "ItemPicker",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "keyboard_display",
-    "displayName": "Keyboard Display",
-    "description": "A widget that displays a keyboard key.",
-    "exampleCount": 2,
-    "exampleFile": "keyboard_display_example.dart",
-    "category": "other",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "KeyboardDisplay",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "linear_progress",
-    "displayName": "Linear Progress",
-    "description": "A widget that shows progress along a line.",
-    "exampleCount": 3,
-    "exampleFile": "linear_progress_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "LinearProgress",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "material",
-    "displayName": "Material/Cupertino Widgets",
-    "description": "You can use Material/Cupertino Widgets with coui_flutter.",
-    "exampleCount": 2,
-    "exampleFile": "material_example.dart",
-    "category": "layout",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Material",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "menubar",
-    "displayName": "Menubar",
-    "description": "A bar of buttons that provies quick access to common actions.",
-    "exampleCount": 2,
-    "exampleFile": "menubar_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Menubar",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Menubar",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "multiselect",
-    "displayName": "Multi Select",
-    "description": "A multi-select component that allows users to select multiple items from a list.",
-    "exampleCount": 4,
-    "exampleFile": "multiselect_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Multiselect",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "navigation_bar",
-    "displayName": "Navigation Bar",
-    "description": "A widget that displays a bar with navigation buttons and labels.",
-    "exampleCount": 2,
-    "exampleFile": "navigation_bar_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "NavigationBar",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "NavigationBar",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "navigation_menu",
-    "displayName": "Navigation Menu",
-    "description": "Navigation menu is a component that provides a list of navigation items.",
-    "exampleCount": 2,
-    "exampleFile": "navigation_menu_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "NavigationMenu",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "NavigationMenu",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "navigation_rail",
-    "displayName": "Navigation Rail",
-    "description": "A widget that displays a rail with navigation buttons and labels.",
-    "exampleCount": 2,
-    "exampleFile": "navigation_rail_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "NavigationRail",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "navigation_sidebar",
-    "displayName": "Navigation Sidebar",
-    "description": "A widget that displays a sidebar with navigation buttons and labels.",
-    "exampleCount": 2,
-    "exampleFile": "navigation_sidebar_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "NavigationSidebar",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "number",
-    "displayName": "Number Ticker",
-    "description": "A widget that animates a number from an initial value to a final value.",
-    "exampleCount": 0,
-    "exampleFile": "number_example.dart",
-    "category": "other",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Number",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "number_input",
-    "displayName": "Number Input",
-    "description": "A number input field with buttons to increase or decrease the value.",
-    "exampleCount": 2,
-    "exampleFile": "number_input_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "NumberInput",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "overflow_marquee",
-    "displayName": "Overflow Marquee",
-    "description": "A widget that marquee its child when it overflows the available space.",
-    "exampleCount": 2,
-    "exampleFile": "overflow_marquee_example.dart",
-    "category": "other",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "OverflowMarquee",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "OverflowMarquee",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "pagination",
-    "displayName": "Pagination",
-    "description": "A pagination component is used to navigate through a series of pages.",
-    "exampleCount": 2,
-    "exampleFile": "pagination_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Pagination",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Pagination",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "phone_input",
-    "displayName": "Phone Input",
-    "description": "A widget that allows users to input phone numbers.",
-    "exampleCount": 2,
-    "exampleFile": "phone_input_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "PhoneInput",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "PhoneInput",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "popover",
-    "displayName": "Popover",
-    "description": "A floating message that appears when a user interacts with a target.",
-    "exampleCount": 2,
-    "exampleFile": "popover_example.dart",
-    "category": "feedback",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Popover",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Popover",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "progress",
-    "displayName": "Progress",
-    "description": "A visual indicator of an operation\\",
-    "exampleCount": 2,
-    "exampleFile": "progress_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Progress",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Progress",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "radio_card",
-    "displayName": "Radio Card",
-    "description": "A radio card is a card that can be selected.",
-    "exampleCount": 2,
-    "exampleFile": "radio_card_example.dart",
-    "category": "other",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "RadioCard",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "radio_group",
-    "displayName": "Radio Group",
-    "description": "A radio group is a group of radio buttons.",
-    "exampleCount": 2,
-    "exampleFile": "radio_group_example.dart",
-    "category": "other",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "RadioGroup",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "refresh_trigger",
-    "displayName": "Refresh Trigger",
-    "description": "A trigger that can be used to refresh a list.",
-    "exampleCount": 2,
-    "exampleFile": "refresh_trigger_example.dart",
-    "category": "other",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "RefreshTrigger",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "RefreshTrigger",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "repeated_animation_builder",
-    "displayName": "RepeatedAnimationBuilder",
-    "description": "RepeatedAnimationBuilder is a component that allows you to animate a value repeatedly.",
-    "exampleCount": 4,
-    "exampleFile": "repeated_animation_builder_example.dart",
-    "category": "other",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "RepeatedAnimationBuilder",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "resizable",
-    "displayName": "Resizable",
-    "description": "A resizable pane widget, support resize child widget.",
-    "exampleCount": 8,
-    "exampleFile": "resizable_example.dart",
-    "category": "layout",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Resizable",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Resizable",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "scaffold",
-    "displayName": "Scaffold",
-    "description": "A scaffold is a top-level container for a page.",
-    "exampleCount": 2,
-    "exampleFile": "scaffold_example.dart",
-    "category": "layout",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Scaffold",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Scaffold",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "select",
-    "displayName": "Select",
-    "description": "A select component that allows you to select an item from a list of items.",
-    "exampleCount": 5,
-    "exampleFile": "select_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Select",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Select",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "sheet",
-    "displayName": "Sheet",
-    "description": "A sheet is a panel that slides in from the edge of a screen.",
-    "exampleCount": 2,
-    "exampleFile": "sheet_example.dart",
-    "category": "feedback",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Sheet",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "skeleton",
-    "displayName": "Skeleton",
-    "description": "Skeleton is a placeholder for content that hasn\\",
-    "exampleCount": 2,
-    "exampleFile": "skeleton_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Skeleton",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Skeleton",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "slider",
-    "displayName": "Slider",
-    "description": "A slider is a control for selecting a single value from a range of values.",
-    "exampleCount": 4,
-    "exampleFile": "slider_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Slider",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Slider",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "sortable",
-    "displayName": "Sortable",
-    "description": "A sortable is a way of displaying a list of items in ",
-    "exampleCount": 7,
-    "exampleFile": "sortable_example.dart",
-    "category": "layout",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Sortable",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Sortable",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "star_rating",
-    "displayName": "Star Rating",
-    "description": "A component for rating.",
-    "exampleCount": 2,
-    "exampleFile": "star_rating_example.dart",
-    "category": "inputs",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "StarRating",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "StarRating",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "stepper",
-    "displayName": "Stepper",
-    "description": "A stepper is a fundamental part of material design ",
-    "exampleCount": 7,
-    "exampleFile": "stepper_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Stepper",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Stepper",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "steps",
-    "displayName": "Steps",
-    "description": "A series of steps for progress.",
-    "exampleCount": 2,
-    "exampleFile": "steps_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Steps",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Steps",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "swiper",
-    "displayName": "Swiper",
-    "description": "Enable swiping gestures to open a drawer or a sheet.",
-    "exampleCount": 2,
-    "exampleFile": "swiper_example.dart",
-    "category": "layout",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Swiper",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Swiper",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "switch",
-    "displayName": "Switch",
-    "description": "A switch is a visual toggle between two mutually exclusive states — on and off.",
-    "exampleCount": 2,
-    "exampleFile": "switch_example.dart",
-    "category": "actions",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Switch",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "switcher",
-    "displayName": "Switcher",
-    "description": "A Switcher widget allows you to switch between different widgets with a transition effect.",
-    "exampleCount": 2,
-    "exampleFile": "switcher_example.dart",
-    "category": "other",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Switcher",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Switcher",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "tab_list",
-    "displayName": "Tab List",
-    "description": "A list of tabs for selecting a single item.",
-    "exampleCount": 2,
-    "exampleFile": "tab_list_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "TabList",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "tab_pane",
-    "displayName": "Tab Pane",
-    "description": "A chrome-like tab pane that allows you to switch between different tabs.",
-    "exampleCount": 2,
-    "exampleFile": "tab_pane_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "TabPane",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
-      }
-    }
-  },
-  {
-    "name": "table",
-    "displayName": "Table",
-    "description": "A table displays data in a tabular format.",
-    "exampleCount": 4,
-    "exampleFile": "table_example.dart",
-    "category": "data-display",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Table",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Table",
-        "supported": true
-      }
-    }
-  },
-  {
-    "name": "tabs",
-    "displayName": "Tabs",
-    "description": "A list of tabs for selecting a single item.",
-    "exampleCount": 2,
-    "exampleFile": "tabs_example.dart",
-    "category": "navigation",
-    "platforms": {
-      "flutter": {
-        "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Tabs",
-        "supported": true
-      },
-      "jaspr": {
-        "package": "package:coui_web/coui_web.dart",
-        "className": "Tabs",
-        "supported": true
+        "className": "TextField",
+        "exampleCount": 3
       }
     }
   },
   {
     "name": "text_area",
     "displayName": "TextArea",
-    "description": "TextArea is a component that allows users to enter multiple lines of text.",
-    "exampleCount": 4,
-    "exampleFile": "text_area_example.dart",
-    "category": "inputs",
+    "description": "Multi-line text",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/text-area",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
         "className": "TextArea",
-        "supported": true
+        "exampleCount": 3
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": null,
-        "supported": false
+        "className": "TextArea",
+        "exampleCount": 3
       }
     }
   },
   {
-    "name": "time_picker",
-    "displayName": "Time Picker",
-    "description": "Time picker is a component that allows users to pick a time.",
-    "exampleCount": 2,
-    "exampleFile": "time_picker_example.dart",
-    "category": "inputs",
+    "name": "rich_editor",
+    "displayName": "RichEditor",
+    "description": "Markdown post / comment composer",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/rich-editor",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "TimePicker",
-        "supported": true
+        "className": "RichEditor",
+        "exampleCount": 4
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "TimePicker",
-        "supported": true
+        "className": "RichEditor",
+        "exampleCount": 4
       }
     }
   },
   {
-    "name": "timeline",
-    "displayName": "Timeline",
-    "description": "A timeline is a way of displaying a list of events in ",
-    "exampleCount": 2,
-    "exampleFile": "timeline_example.dart",
-    "category": "data-display",
+    "name": "select",
+    "displayName": "Select",
+    "description": "Dropdown select",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/select",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Timeline",
-        "supported": true
+        "className": "Select",
+        "exampleCount": 3
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "Timeline",
-        "supported": true
+        "className": "Select",
+        "exampleCount": 3
       }
     }
   },
   {
-    "name": "toast",
-    "displayName": "Toast",
-    "description": "A toast is a non-modal, unobtrusive window element used to display brief, auto-expiring information to the user.",
-    "exampleCount": 2,
-    "exampleFile": "toast_example.dart",
-    "category": "feedback",
+    "name": "checkbox",
+    "displayName": "Checkbox",
+    "description": "Select one or more options, with an indeterminate state",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/checkbox",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Toast",
-        "supported": true
+        "className": "Checkbox",
+        "exampleCount": 5
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "Toast",
-        "supported": true
+        "className": "Checkbox",
+        "exampleCount": 5
       }
     }
   },
   {
     "name": "toggle",
     "displayName": "Toggle",
-    "description": "Toggle is a widget that can be used to switch between two states.",
-    "exampleCount": 3,
-    "exampleFile": "toggle_example.dart",
-    "category": "actions",
+    "description": "On/off toggle",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/toggle",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
         "className": "Toggle",
-        "supported": true
+        "exampleCount": 4
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
         "className": "Toggle",
-        "supported": true
+        "exampleCount": 4
       }
     }
   },
   {
-    "name": "tooltip",
-    "displayName": "Tooltip",
-    "description": "A floating message that appears when a user interacts with a target.",
-    "exampleCount": 2,
-    "exampleFile": "tooltip_example.dart",
-    "category": "feedback",
+    "name": "slider",
+    "displayName": "Slider",
+    "description": "Range slider",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/slider",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
-        "className": "Tooltip",
-        "supported": true
+        "className": "Slider",
+        "exampleCount": 3
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "Tooltip",
-        "supported": true
+        "className": "Slider",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "date_picker",
+    "displayName": "DatePicker",
+    "description": "Date selector",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/date-picker",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "DatePicker",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "DatePicker",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "time_picker",
+    "displayName": "TimePicker",
+    "description": "Hour, minute, and second picker",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/time-picker",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "TimePicker",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "TimePicker",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "color_picker",
+    "displayName": "ColorPicker",
+    "description": "Pick and edit a color",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/color-picker",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ColorPicker",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ColorPicker",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "autocomplete",
+    "displayName": "AutoComplete",
+    "description": "Auto-suggestions",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/autocomplete",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Autocomplete",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Autocomplete",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "input_otp",
+    "displayName": "InputOtp",
+    "description": "OTP input",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/input-otp",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "InputOtp",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "InputOtp",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "radio_group",
+    "displayName": "RadioGroup",
+    "description": "Radio selection",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/radio-group",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "RadioGroup",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "RadioGroup",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "multiple_choice",
+    "displayName": "MultipleChoice",
+    "description": "Single-select option group",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/multiple-choice",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "MultipleChoice",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "MultipleChoice",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "star_rating",
+    "displayName": "StarRating",
+    "description": "Star rating",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/star-rating",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "StarRating",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "StarRating",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "range",
+    "displayName": "Range",
+    "description": "Dual-handle range slider",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/range",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Range",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Range",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "item_picker",
+    "displayName": "ItemPicker",
+    "description": "Searchable item picker",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/item-picker",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ItemPicker",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ItemPicker",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "multi_answer_card",
+    "displayName": "MultiAnswerCard",
+    "description": "Selectable answer card",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/multi-answer-card",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "MultiAnswerCard",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "MultiAnswerCard",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "option_item",
+    "displayName": "OptionItem",
+    "description": "One choosable row of a list of options — a check for single, a checkbox for multiple",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/option-item",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "OptionItem",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "OptionItem",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "option_list",
+    "displayName": "OptionList",
+    "description": "Option list — OptionItems stacked in one column",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/option-list",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "OptionList",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "OptionList",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "bottom_sheet",
+    "displayName": "BottomSheet",
+    "description": "Bottom sheet — the panel that rises from the bottom of a phone screen: handle, title, content and a bottom bar",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/bottom-sheet",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "BottomSheet",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "BottomSheet",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "formatted_input",
+    "displayName": "FormattedInput",
+    "description": "Masked / segmented input",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/formatted-input",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "FormattedInput",
+        "exampleCount": 6
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "FormattedInput",
+        "exampleCount": 6
+      }
+    }
+  },
+  {
+    "name": "number_input",
+    "displayName": "NumberInput",
+    "description": "Stepper-style number field",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/number-input",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "NumberInput",
+        "exampleCount": 6
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "NumberInput",
+        "exampleCount": 6
+      }
+    }
+  },
+  {
+    "name": "object_input",
+    "displayName": "ObjectInput",
+    "description": "Key-value field input",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/object-input",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ObjectInput",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ObjectInput",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "phone_input",
+    "displayName": "PhoneInput",
+    "description": "Phone number",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/phone-input",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "PhoneInput",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "PhoneInput",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "chip_input",
+    "displayName": "ChipInput",
+    "description": "Tag input",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/chip-input",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ChipInput",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ChipInput",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "switch_field",
+    "displayName": "SwitchField",
+    "description": "Switch toggle",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/switch-field",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "SwitchField",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "SwitchField",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "drag",
+    "displayName": "Drag",
+    "description": "Drag, drop and reorder primitives",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/drag",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "DragScope",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "DragScope",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "sortable",
+    "displayName": "Sortable",
+    "description": "Drag to reorder",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/sortable",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Sortable",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Sortable",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "fieldset",
+    "displayName": "Fieldset",
+    "description": "Field grouping",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/fieldset",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Fieldset",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Fieldset",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "file_input",
+    "displayName": "FileInput",
+    "description": "File upload",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/file-input",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "FileInput",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "FileInput",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "form",
+    "displayName": "Form",
+    "description": "Form container",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/form",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Form",
+        "exampleCount": 1
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Form",
+        "exampleCount": 1
+      }
+    }
+  },
+  {
+    "name": "form_label",
+    "displayName": "FormLabel",
+    "description": "Form field label",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/form-label",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "FormLabel",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "FormLabel",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "form_field",
+    "displayName": "FormField",
+    "description": "Form field wrapper (used inside Form)",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/form-field",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "FormField",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "FormField",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "formatter",
+    "displayName": "Formatter",
+    "description": "Input formatter factories",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/formatter",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "TextInputFormatters",
+        "exampleCount": 1
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "TextInputFormatters",
+        "exampleCount": 1
+      }
+    }
+  },
+  {
+    "name": "validated",
+    "displayName": "Validated",
+    "description": "Validation ring wrapper",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/validated",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Validated",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Validated",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "validator_hint",
+    "displayName": "ValidatorHint",
+    "description": "Validation message",
+    "category": "form",
+    "documentation": "https://coui.cocode.im/components/validator-hint",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ValidatorHint",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ValidatorHint",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "avatar",
+    "displayName": "Avatar",
+    "description": "User avatar",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/avatar",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Avatar",
+        "exampleCount": 6
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Avatar",
+        "exampleCount": 6
+      }
+    }
+  },
+  {
+    "name": "badge",
+    "displayName": "Badge",
+    "description": "Status badge",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/badge",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Badge",
+        "exampleCount": 7
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Badge",
+        "exampleCount": 7
+      }
+    }
+  },
+  {
+    "name": "tag",
+    "displayName": "Tag",
+    "description": "Category tag",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/tag",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Tag",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Tag",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "progress",
+    "displayName": "Progress",
+    "description": "Progress bar",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/progress",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Progress",
+        "exampleCount": 7
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Progress",
+        "exampleCount": 7
+      }
+    }
+  },
+  {
+    "name": "calendar",
+    "displayName": "Calendar",
+    "description": "Calendar view",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/calendar",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Calendar",
+        "exampleCount": 6
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Calendar",
+        "exampleCount": 6
+      }
+    }
+  },
+  {
+    "name": "banner",
+    "displayName": "Banner",
+    "description": "Banner message",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/banner",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Banner",
+        "exampleCount": 8
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Banner",
+        "exampleCount": 8
+      }
+    }
+  },
+  {
+    "name": "carousel",
+    "displayName": "Carousel",
+    "description": "Image carousel",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/carousel",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Carousel",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Carousel",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "carousel_banner",
+    "displayName": "CarouselBanner",
+    "description": "Promotional strip for a banner carousel",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/carousel-banner",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "CarouselBanner",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "CarouselBanner",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "chat",
+    "displayName": "Chat",
+    "description": "Chat bubbles",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/chat",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Chat",
+        "exampleCount": 13
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Chat",
+        "exampleCount": 13
+      }
+    }
+  },
+  {
+    "name": "chip",
+    "displayName": "Chip",
+    "description": "Info chip",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/chip",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Chip",
+        "exampleCount": 9
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Chip",
+        "exampleCount": 9
+      }
+    }
+  },
+  {
+    "name": "chip_group",
+    "displayName": "ChipGroup",
+    "description": "Selectable chip group",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/chip-group",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ChipGroup",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ChipGroup",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "code_diff",
+    "displayName": "CodeDiff",
+    "description": "Line-by-line code diff",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/code-diff",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "CodeDiff",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "CodeDiff",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "diff",
+    "displayName": "Diff",
+    "description": "Before/after split-view",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/diff",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Diff",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Diff",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "code_snippet",
+    "displayName": "CodeSnippet",
+    "description": "Code display",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/code-snippet",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "CodeSnippet",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "CodeSnippet",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "divider",
+    "displayName": "Divider",
+    "description": "Content divider",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/divider",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Divider",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Divider",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "dot_indicator",
+    "displayName": "DotIndicator",
+    "description": "Dot indicator",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/dot-indicator",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "DotIndicator",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "DotIndicator",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "empty_state",
+    "displayName": "EmptyState",
+    "description": "Empty placeholder",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/empty-state",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "EmptyState",
+        "exampleCount": 6
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "EmptyState",
+        "exampleCount": 6
+      }
+    }
+  },
+  {
+    "name": "indicator",
+    "displayName": "Indicator",
+    "description": "Corner badge wrapper",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/indicator",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Indicator",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Indicator",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "kbd",
+    "displayName": "Kbd",
+    "description": "Keyboard key",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/kbd",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Kbd",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Kbd",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "label",
+    "displayName": "Label",
+    "description": "Form field label",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/label",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Label",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Label",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "number_ticker",
+    "displayName": "NumberTicker",
+    "description": "Animated number",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/number-ticker",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "NumberTicker",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "NumberTicker",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "aspect_ratio_box",
+    "displayName": "AspectRatioBox",
+    "description": "Fixed width:height container",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/aspect-ratio-box",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "AspectRatioBox",
+        "exampleCount": 1
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "AspectRatioBox",
+        "exampleCount": 1
+      }
+    }
+  },
+  {
+    "name": "skeleton",
+    "displayName": "Skeleton",
+    "description": "Loading skeleton",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/skeleton",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Skeleton",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Skeleton",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "loading_region",
+    "displayName": "LoadingRegion",
+    "description": "Announces loading once for an area",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/loading-region",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "LoadingRegion",
+        "exampleCount": 1
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "LoadingRegion",
+        "exampleCount": 1
+      }
+    }
+  },
+  {
+    "name": "stat",
+    "displayName": "Stat",
+    "description": "Statistics",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/stat",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Stat",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Stat",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "status",
+    "displayName": "Status",
+    "description": "Status indicator",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/status",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Status",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Status",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "countdown",
+    "displayName": "Countdown",
+    "description": "Count down timer",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/countdown",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Countdown",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Countdown",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "description_card",
+    "displayName": "DescriptionCard",
+    "description": "Card summarizing label/value metadata",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/description-card",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "DescriptionCard",
+        "exampleCount": 7
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "DescriptionCard",
+        "exampleCount": 7
+      }
+    }
+  },
+  {
+    "name": "loading",
+    "displayName": "Loading",
+    "description": "Loading spinner",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/loading",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Loading",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Loading",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "hover_gallery",
+    "displayName": "HoverGallery",
+    "description": "Hover gallery",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/hover-gallery",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "HoverGallery",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "HoverGallery",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "validation_badge",
+    "displayName": "ValidationBadge",
+    "description": "Validation status",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/validation-badge",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ValidationBadge",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ValidationBadge",
+        "exampleCount": 5
       }
     }
   },
   {
     "name": "tracker",
     "displayName": "Tracker",
-    "description": "Component for visualizing data related to monitoring",
-    "exampleCount": 2,
-    "exampleFile": "tracker_example.dart",
-    "category": "data-display",
+    "description": "Status tracker",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/tracker",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
         "className": "Tracker",
-        "supported": true
+        "exampleCount": 2
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
         "className": "Tracker",
-        "supported": true
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "category_breakdown",
+    "displayName": "CategoryBreakdown",
+    "description": "Category share — bars or donut",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/category-breakdown",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "CategoryBreakdown",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "CategoryBreakdown",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "trend_chart",
+    "displayName": "TrendChart",
+    "description": "Time-series trend chart",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/trend-chart",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "TrendChart",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "TrendChart",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "mockup",
+    "displayName": "Mockup",
+    "description": "Device, foldable, desktop and browser preview frames",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/mockup",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Mockup",
+        "exampleCount": 6
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Mockup",
+        "exampleCount": 6
+      }
+    }
+  },
+  {
+    "name": "mockup_browser",
+    "displayName": "MockupBrowser",
+    "description": "Browser and app window frame",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/mockup-browser",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "MockupBrowser",
+        "exampleCount": 1
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "MockupBrowser",
+        "exampleCount": 1
+      }
+    }
+  },
+  {
+    "name": "mockup_code",
+    "displayName": "MockupCode",
+    "description": "Code editor frame",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/mockup-code",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "MockupCode",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "MockupCode",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "mockup_device",
+    "displayName": "MockupDevice",
+    "description": "Phone and tablet bezel frame",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/mockup-device",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "MockupDevice",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "MockupDevice",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "mockup_foldable",
+    "displayName": "MockupFoldable",
+    "description": "Folding device frame with an adjustable fold angle",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/mockup-foldable",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "MockupFoldable",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "MockupFoldable",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "timeline",
+    "displayName": "Timeline",
+    "description": "Event timeline",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/timeline",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Timeline",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Timeline",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "swap",
+    "displayName": "Swap",
+    "description": "Swap animation",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/swap",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Swap",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Swap",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "disclosure_badge",
+    "displayName": "DisclosureBadge",
+    "description": "Static badge stating whether a source can be opened now",
+    "category": "display",
+    "documentation": "https://coui.cocode.im/components/disclosure-badge",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "DisclosureBadge",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "DisclosureBadge",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "accordion",
+    "displayName": "Accordion",
+    "description": "Expandable sections",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/accordion",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Accordion",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Accordion",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "collapsible",
+    "displayName": "Collapsible",
+    "description": "Collapsible panel",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/collapsible",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Collapsible",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Collapsible",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "disclosure",
+    "displayName": "Disclosure",
+    "description": "Native <details> section that opens without JavaScript",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/disclosure",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Disclosure",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Disclosure",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "card",
+    "displayName": "Card",
+    "description": "Slot-based content card",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/card",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Card",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Card",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "card_image",
+    "displayName": "CardImage",
+    "description": "Card with an image plus title/subtitle",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/card-image",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "CardImage",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "CardImage",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "table",
+    "displayName": "Table",
+    "description": "Data table",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/table",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Table",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Table",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "stepper",
+    "displayName": "Stepper",
+    "description": "Step indicator",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/stepper",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Stepper",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Stepper",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "steps",
+    "displayName": "Steps",
+    "description": "Steps display",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/steps",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Steps",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Steps",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "step_item",
+    "displayName": "StepItem",
+    "description": "One step row — the unit Steps (list) stacks",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/step-item",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "StepItem",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "StepItem",
+        "exampleCount": 2
       }
     }
   },
   {
     "name": "tree",
     "displayName": "Tree",
-    "description": "A tree is a way of displaying a hierarchical list of items.",
-    "exampleCount": 2,
-    "exampleFile": "tree_example.dart",
+    "description": "Tree view",
     "category": "layout",
+    "documentation": "https://coui.cocode.im/components/tree",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
         "className": "Tree",
-        "supported": true
+        "exampleCount": 4
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
         "className": "Tree",
-        "supported": true
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "resizable",
+    "displayName": "Resizable",
+    "description": "Resizable panel",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/resizable",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Resizable",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Resizable",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "scroll_area",
+    "displayName": "ScrollArea",
+    "description": "Styled scrollable viewport",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/scroll-area",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ScrollArea",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ScrollArea",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "fade_scroll",
+    "displayName": "FadeScroll",
+    "description": "Scroll edge fade wrapper",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/fade-scroll",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "FadeScroll",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "FadeScroll",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "scrollable_client",
+    "displayName": "ScrollableClient",
+    "description": "2D scrollable viewport with offset-aware builder",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/scrollable-client",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ScrollableClient",
+        "exampleCount": 1
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ScrollableClient",
+        "exampleCount": 1
+      }
+    }
+  },
+  {
+    "name": "overflow_marquee",
+    "displayName": "OverflowMarquee",
+    "description": "Scrolling marquee for overflow text",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/overflow-marquee",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "OverflowMarquee",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "OverflowMarquee",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "stack_layout",
+    "displayName": "Stacks",
+    "description": "Layered children with per-layer offset",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/stack-layout",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Stacks",
+        "exampleCount": 1
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Stacks",
+        "exampleCount": 1
+      }
+    }
+  },
+  {
+    "name": "stage_container",
+    "displayName": "StageContainer",
+    "description": "Responsive container with breakpoint padding",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/stage-container",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "StageContainer",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "StageContainer",
+        "exampleCount": 2
       }
     }
   },
   {
     "name": "window",
     "displayName": "Window",
-    "description": "A window manager that allows you to create and manage windows.",
-    "exampleCount": 2,
-    "exampleFile": "window_example.dart",
+    "description": "Window manager with drag, resize, and snap",
     "category": "layout",
+    "documentation": "https://coui.cocode.im/components/window",
     "platforms": {
       "flutter": {
+        "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
         "className": "Window",
-        "supported": true
+        "exampleCount": 2
       },
       "jaspr": {
+        "supported": true,
         "package": "package:coui_web/coui_web.dart",
-        "className": "WindowNavigator",
-        "supported": true
+        "className": "Window",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "window_panel",
+    "displayName": "WindowPanel",
+    "description": "Window-style panel with title bar + controls",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/window-panel",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "WindowPanel",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "WindowPanel",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "draggable_panel",
+    "displayName": "DraggablePanel",
+    "description": "Floating, draggable, edge-docking tool palette",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/draggable-panel",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "DraggablePanel",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "DraggablePanel",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "join",
+    "displayName": "Join",
+    "description": "Join elements",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/join",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Join",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Join",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "basic",
+    "displayName": "Basic",
+    "description": "Slot-based row layout",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/basic",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Basic",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Basic",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "frame",
+    "displayName": "Frame",
+    "description": "Layout primitive mirroring a Figma frame 1:1",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/frame",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Frame",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Frame",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "hidden",
+    "displayName": "Hidden",
+    "description": "Collapse toggle wrapper with fade + size animation",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/hidden",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Hidden",
+        "exampleCount": 1
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Hidden",
+        "exampleCount": 1
+      }
+    }
+  },
+  {
+    "name": "listing",
+    "displayName": "Listing",
+    "description": "Row-based list container with smart column grow",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/listing",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Listing",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Listing",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "swipe_actions",
+    "displayName": "SwipeActions",
+    "description": "List row that reveals actions when swiped sideways",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/swipe-actions",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "SwipeActions",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "SwipeActions",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "gap",
+    "displayName": "Gap",
+    "description": "Spacing utility",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/gap",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Gap",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Gap",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "mask",
+    "displayName": "Mask",
+    "description": "Clip content to a shape",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/mask",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Mask",
+        "exampleCount": 6
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Mask",
+        "exampleCount": 6
+      }
+    }
+  },
+  {
+    "name": "media_query",
+    "displayName": "MediaQuery",
+    "description": "Responsive visibility by breakpoint",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/media-query",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "MediaQueryVisibility",
+        "exampleCount": 1
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "MediaQueryVisibility",
+        "exampleCount": 1
+      }
+    }
+  },
+  {
+    "name": "breakpoint",
+    "displayName": "Breakpoint",
+    "description": "Current viewport tier accessor (mobile/tablet/desktop)",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/breakpoint",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Breakpoint",
+        "exampleCount": 1
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Breakpoint",
+        "exampleCount": 1
+      }
+    }
+  },
+  {
+    "name": "responsive_container",
+    "displayName": "ResponsiveContainer",
+    "description": "Centred, max-width layout wrapper",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/responsive-container",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ResponsiveContainer",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ResponsiveContainer",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "responsive_grid",
+    "displayName": "ResponsiveGrid",
+    "description": "CSS-Grid-based responsive grid with col/row span",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/responsive-grid",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ResponsiveGrid",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ResponsiveGrid",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "responsive_row_column",
+    "displayName": "ResponsiveRowColumn",
+    "description": "Row↔Column layout that flips at a breakpoint tier",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/responsive-row-column",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ResponsiveRowColumn",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ResponsiveRowColumn",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "scaffold",
+    "displayName": "Scaffold",
+    "description": "Screen layout structure",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/scaffold",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Scaffold",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Scaffold",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "page_header",
+    "displayName": "PageHeader",
+    "description": "Page head — eyebrow, title and actions",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/page-header",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "PageHeader",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "PageHeader",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "panel_header",
+    "displayName": "PanelHeader",
+    "description": "Panel head — a title and one trailing action",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/panel-header",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "PanelHeader",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "PanelHeader",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "bottom_action_bar",
+    "displayName": "BottomActionBar",
+    "description": "Bottom action bar — the primary and secondary actions at the foot of a screen",
+    "category": "layout",
+    "documentation": "https://coui.cocode.im/components/bottom-action-bar",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "BottomActionBar",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "BottomActionBar",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "app_bar",
+    "displayName": "AppBar",
+    "description": "Application bar with leading / title / trailing clusters",
+    "category": "navigation",
+    "documentation": "https://coui.cocode.im/components/app-bar",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "AppBar",
+        "exampleCount": 9
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "AppBar",
+        "exampleCount": 9
+      }
+    }
+  },
+  {
+    "name": "dock",
+    "displayName": "Dock",
+    "description": "Bottom navigation bar",
+    "category": "navigation",
+    "documentation": "https://coui.cocode.im/components/dock",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Dock",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Dock",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "tabs",
+    "displayName": "Tabs",
+    "description": "Tab navigation",
+    "category": "navigation",
+    "documentation": "https://coui.cocode.im/components/tabs",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Tabs",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Tabs",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "tab_pane",
+    "displayName": "TabPane",
+    "description": "Tabbed content panels",
+    "category": "navigation",
+    "documentation": "https://coui.cocode.im/components/tab-pane",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "TabPane",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "TabPane",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "navigation_bar",
+    "displayName": "NavigationBar",
+    "description": "Bottom nav bar",
+    "category": "navigation",
+    "documentation": "https://coui.cocode.im/components/navigation-bar",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "NavigationBar",
+        "exampleCount": 6
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "NavigationBar",
+        "exampleCount": 6
+      }
+    }
+  },
+  {
+    "name": "navigation_bar_item",
+    "displayName": "NavigationBarItem",
+    "description": "Navigation item — one sidebar row, usable outside the bar",
+    "category": "navigation",
+    "documentation": "https://coui.cocode.im/components/navigation-bar-item",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "NavigationBarItem",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "NavigationBarItem",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "sidebar",
+    "displayName": "Sidebar",
+    "description": "Sidebar — side navigation with identity, search, rows and the account",
+    "category": "navigation",
+    "documentation": "https://coui.cocode.im/components/sidebar",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Sidebar",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Sidebar",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "breadcrumb",
+    "displayName": "Breadcrumb",
+    "description": "Breadcrumb trail",
+    "category": "navigation",
+    "documentation": "https://coui.cocode.im/components/breadcrumb",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Breadcrumb",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Breadcrumb",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "pagination",
+    "displayName": "Pagination",
+    "description": "Page navigation",
+    "category": "navigation",
+    "documentation": "https://coui.cocode.im/components/pagination",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Pagination",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Pagination",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "switcher",
+    "displayName": "Switcher",
+    "description": "View switcher",
+    "category": "navigation",
+    "documentation": "https://coui.cocode.im/components/switcher",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Switcher",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Switcher",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "indexed_switcher",
+    "displayName": "IndexedSwitcher",
+    "description": "Destination switcher that keeps every view",
+    "category": "navigation",
+    "documentation": "https://coui.cocode.im/components/indexed-switcher",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "IndexedSwitcher",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "IndexedSwitcher",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "menu",
+    "displayName": "Menu",
+    "description": "Menu list",
+    "category": "menu",
+    "documentation": "https://coui.cocode.im/components/menu",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Menu",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Menu",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "menu_item",
+    "displayName": "MenuItem",
+    "description": "A single menu row — the unit Menu and Select lay out",
+    "category": "menu",
+    "documentation": "https://coui.cocode.im/components/menu-item",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "MenuItem",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "MenuItem",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "context_menu",
+    "displayName": "ContextMenu",
+    "description": "Right-click menu",
+    "category": "menu",
+    "documentation": "https://coui.cocode.im/components/context-menu",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ContextMenu",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ContextMenu",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "dropdown_menu",
+    "displayName": "DropdownMenu",
+    "description": "Dropdown actions",
+    "category": "menu",
+    "documentation": "https://coui.cocode.im/components/dropdown-menu",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "DropdownMenu",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "DropdownMenu",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "menubar",
+    "displayName": "Menubar",
+    "description": "App menu bar",
+    "category": "menu",
+    "documentation": "https://coui.cocode.im/components/menubar",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Menubar",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Menubar",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "toolbar_group",
+    "displayName": "ToolbarGroup",
+    "description": "Related toolbar controls on one shared surface",
+    "category": "menu",
+    "documentation": "https://coui.cocode.im/components/toolbar-group",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ToolbarGroup",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ToolbarGroup",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "navigation_menu",
+    "displayName": "NavigationMenu",
+    "description": "Horizontal mega-menu",
+    "category": "menu",
+    "documentation": "https://coui.cocode.im/components/navigation-menu",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "NavigationMenu",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "NavigationMenu",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "dialog",
+    "displayName": "Dialog",
+    "description": "Modal dialog",
+    "category": "overlay",
+    "documentation": "https://coui.cocode.im/components/dialog",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Dialog",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Dialog",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "drawer",
+    "displayName": "Drawer",
+    "description": "Side drawer",
+    "category": "overlay",
+    "documentation": "https://coui.cocode.im/components/drawer",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Drawer",
+        "exampleCount": 5
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Drawer",
+        "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "hover_card",
+    "displayName": "HoverCard",
+    "description": "Hover popup",
+    "category": "overlay",
+    "documentation": "https://coui.cocode.im/components/hover-card",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "HoverCard",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "HoverCard",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "popover",
+    "displayName": "Popover",
+    "description": "Popover panel",
+    "category": "overlay",
+    "documentation": "https://coui.cocode.im/components/popover",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Popover",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Popover",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "toast",
+    "displayName": "Toast",
+    "description": "Notification toast",
+    "category": "overlay",
+    "documentation": "https://coui.cocode.im/components/toast",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Toast",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Toast",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "tooltip",
+    "displayName": "Tooltip",
+    "description": "Tooltip hint",
+    "category": "overlay",
+    "documentation": "https://coui.cocode.im/components/tooltip",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Tooltip",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Tooltip",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "swiper",
+    "displayName": "Swiper",
+    "description": "Swipe gesture",
+    "category": "overlay",
+    "documentation": "https://coui.cocode.im/components/swiper",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Swiper",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Swiper",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "refresh_trigger",
+    "displayName": "RefreshTrigger",
+    "description": "Pull to refresh",
+    "category": "overlay",
+    "documentation": "https://coui.cocode.im/components/refresh-trigger",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "RefreshTrigger",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "RefreshTrigger",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "alert",
+    "displayName": "Alert",
+    "description": "Alert message",
+    "category": "overlay",
+    "documentation": "https://coui.cocode.im/components/alert",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Alert",
+        "exampleCount": 8
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Alert",
+        "exampleCount": 8
+      }
+    }
+  },
+  {
+    "name": "icon",
+    "displayName": "Icon",
+    "description": "Icon display",
+    "category": "icon",
+    "documentation": "https://coui.cocode.im/components/icon",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Icon",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Icon",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "text",
+    "displayName": "Text",
+    "description": "Typography",
+    "category": "text",
+    "documentation": "https://coui.cocode.im/components/text",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Text",
+        "exampleCount": 16
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Text",
+        "exampleCount": 16
+      }
+    }
+  },
+  {
+    "name": "selectable_text",
+    "displayName": "Selectable Text",
+    "description": "User-selectable text",
+    "category": "text",
+    "documentation": "https://coui.cocode.im/components/selectable-text",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "SelectableText",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "SelectableText",
+        "exampleCount": 3
+      }
+    }
+  },
+  {
+    "name": "text_block",
+    "displayName": "TextBlock",
+    "description": "Semantic prose text block",
+    "category": "text",
+    "documentation": "https://coui.cocode.im/components/text-block",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "TextBlock",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "TextBlock",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "link",
+    "displayName": "Link",
+    "description": "Styled link",
+    "category": "text",
+    "documentation": "https://coui.cocode.im/components/link",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Link",
+        "exampleCount": 6
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Link",
+        "exampleCount": 6
+      }
+    }
+  },
+  {
+    "name": "definition_list",
+    "displayName": "DefinitionList",
+    "description": "Definition list pairing terms with descriptions",
+    "category": "text",
+    "documentation": "https://coui.cocode.im/components/definition-list",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "DefinitionList",
+        "exampleCount": 4
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "DefinitionList",
+        "exampleCount": 4
+      }
+    }
+  },
+  {
+    "name": "clickable",
+    "displayName": "Clickable",
+    "description": "Interaction wrapper",
+    "category": "infra",
+    "documentation": "https://coui.cocode.im/components/clickable",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Clickable",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Clickable",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "focus_outline",
+    "displayName": "FocusOutline",
+    "description": "Focus ring around a control",
+    "category": "infra",
+    "documentation": "https://coui.cocode.im/components/focus-outline",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "FocusOutline",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "FocusOutline",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "outlined_container",
+    "displayName": "OutlinedContainer",
+    "description": "Bordered container box",
+    "category": "infra",
+    "documentation": "https://coui.cocode.im/components/outlined-container",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "OutlinedContainer",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "OutlinedContainer",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "subfocus",
+    "displayName": "SubfocusScope",
+    "description": "Keyboard focus traversal scope",
+    "category": "infra",
+    "documentation": "https://coui.cocode.im/components/subfocus",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "SubfocusScope",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "SubfocusScope",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "scrollview",
+    "displayName": "ScrollViewInterceptor",
+    "description": "Desktop scroll interception",
+    "category": "infra",
+    "documentation": "https://coui.cocode.im/components/scrollview",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "ScrollViewInterceptor",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "ScrollViewInterceptor",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "popup",
+    "displayName": "Popup",
+    "description": "Floating panel container",
+    "category": "infra",
+    "documentation": "https://coui.cocode.im/components/popup",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Popup",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Popup",
+        "exampleCount": 2
+      }
+    }
+  },
+  {
+    "name": "scrollbar",
+    "displayName": "Scrollbar",
+    "description": "Themed scrollbar",
+    "category": "infra",
+    "documentation": "https://coui.cocode.im/components/scrollbar",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "Scrollbar",
+        "exampleCount": 2
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "Scrollbar",
+        "exampleCount": 2
       }
     }
   }

@@ -1,0 +1,260 @@
+@Timeout(Duration(minutes: 3))
+library;
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:test/test.dart';
+
+/// Starts the server the way a client does (`dart bin/coui_mcp.dart`) and
+/// talks to it over standard input and output.
+///
+/// The other tests call the classes that read the bundled data. This one
+/// shows that the server routes a request to them. A resource template that
+/// is not registered, or a tool that reads the data another way, fails here
+/// and nowhere else.
+void main() {
+  const examplesPath = 'data/components/examples';
+
+  late _Client client;
+
+  Future<String> read(String uri) async {
+    final result = await client.result('resources/read', {'uri': uri});
+    final contents = result['contents'] as List<dynamic>;
+    expect(contents, hasLength(1), reason: uri);
+
+    return (contents.single as Map<String, dynamic>)['text'] as String;
+  }
+
+  Future<Map<String, dynamic>> call(
+    String tool,
+    Map<String, dynamic> arguments,
+  ) async {
+    final result = await client.result('tools/call', {
+      'name': tool,
+      'arguments': arguments,
+    });
+    final content = result['content'] as List<dynamic>;
+    final text = (content.single as Map<String, dynamic>)['text'] as String;
+
+    return {
+      'isError': result['isError'] == true,
+      'body': json.decode(text) as Map<String, dynamic>,
+    };
+  }
+
+  setUpAll(() async {
+    client = await _Client.start();
+    final server = await client.result('initialize', {
+      'protocolVersion': '2024-11-05',
+      'capabilities': <String, dynamic>{},
+      'clientInfo': {'name': 'coui_mcp test', 'version': '0'},
+    });
+    expect(server['serverInfo'], containsPair('name', 'coui-mcp'));
+    client.notify('notifications/initialized');
+  });
+
+  tearDownAll(() => client.close());
+
+  test('lists the templates of the component and category resources', () async {
+    final result = await client.result('resources/templates/list', const {});
+    final templates = [
+      for (final template in result['resourceTemplates'] as List<dynamic>)
+        (template as Map<String, dynamic>)['uriTemplate'],
+    ];
+
+    expect(
+      templates,
+      containsAll([
+        'coui://component/{name}/overview',
+        'coui://component/{name}/examples',
+        'coui://component/{name}/examples/{target}',
+        'coui://category/{category}',
+      ]),
+    );
+  });
+
+  test('reads the examples for every platform and for one', () async {
+    final flutter = File('$examplesPath/flutter/date_picker.md');
+    final jaspr = File('$examplesPath/jaspr/date_picker.md');
+
+    expect(
+      await read('coui://component/date_picker/examples/flutter'),
+      flutter.readAsStringSync(),
+    );
+    expect(
+      await read('coui://component/date_picker/examples/jaspr'),
+      jaspr.readAsStringSync(),
+    );
+    expect(
+      await read('coui://component/date-picker/examples/web'),
+      jaspr.readAsStringSync(),
+    );
+    expect(
+      await read('coui://component/date_picker/examples'),
+      '${flutter.readAsStringSync()}\n${jaspr.readAsStringSync()}',
+    );
+  });
+
+  test('refuses a platform it does not know', () async {
+    final reply = await client.request('resources/read', {
+      'uri': 'coui://component/date_picker/examples/swift',
+    });
+
+    expect(reply['result'], isNull);
+    expect(json.encode(reply['error']), contains('Unknown platform: swift'));
+  });
+
+  test('lists a component under the category of its overview', () async {
+    final overview =
+        json.decode(await read('coui://component/date_picker/overview'))
+            as Map<String, dynamic>;
+    final category = overview['category'] as String;
+    final listed =
+        json.decode(await read('coui://category/$category'))
+            as Map<String, dynamic>;
+    final all =
+        json.decode(await read('coui://category/all')) as Map<String, dynamic>;
+
+    expect(
+      [
+        for (final component in listed['components'] as List<dynamic>)
+          (component as Map<String, dynamic>)['name'],
+      ],
+      contains('date_picker'),
+    );
+    expect(
+      (all[category] as Map<String, dynamic>)['components'],
+      contains('date_picker'),
+    );
+
+    // A category of the hand-written data.
+    final old = await client.request('resources/read', {
+      'uri': 'coui://category/inputs',
+    });
+    expect(json.encode(old['error']), contains('Unknown category: inputs'));
+  });
+
+  test('serves the bundled metadata as it is', () async {
+    expect(
+      await read('coui://docs/component-metadata'),
+      File('data/components/component_metadata.json').readAsStringSync(),
+    );
+  });
+
+  test('finds a component by its slug and by its class name', () async {
+    for (final name in ['date_picker', 'date-picker', 'DatePicker']) {
+      final details = await call('get_component_details', {
+        'component_name': name,
+      });
+      expect(details['isError'], isFalse, reason: name);
+      expect(details['body'], containsPair('name', 'date_picker'));
+    }
+
+    final byClass = await call('get_component_details', {
+      'component_name': 'DragScope',
+    });
+    expect(byClass['body'], containsPair('name', 'drag'));
+
+    // A name of the hand-written data that the kit never had.
+    final missing = await call('get_component_details', {
+      'component_name': 'multiselect',
+    });
+    expect(missing['isError'], isTrue);
+    expect(
+      missing['body'],
+      containsPair('error', 'Component not found: multiselect'),
+    );
+  });
+
+  test('searches by a class name', () async {
+    final found = await call('search_components', {'query': 'DatePicker'});
+    final body = found['body'] as Map<String, dynamic>;
+    final names = [
+      for (final component in body['results'] as List<dynamic>)
+        (component as Map<String, dynamic>)['name'],
+    ];
+
+    expect(names, contains('date_picker'));
+    expect(body['results_count'], names.length);
+  });
+}
+
+/// A client of the server process: one JSON-RPC message for each line.
+class _Client {
+  _Client._(this._process) {
+    _process.stdout
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .listen(_onLine);
+    _process.stderr.transform(utf8.decoder).listen(_log.write);
+  }
+
+  static Future<_Client> start() async => _Client._(
+    await Process.start(Platform.resolvedExecutable, ['bin/coui_mcp.dart']),
+  );
+
+  final Process _process;
+  final Map<int, Completer<Map<String, dynamic>>> _pending = {};
+  final StringBuffer _log = StringBuffer();
+  int _nextId = 0;
+
+  void _onLine(String line) {
+    if (line.trim().isEmpty) return;
+    final message = json.decode(line) as Map<String, dynamic>;
+    final id = message['id'];
+    if (id is int) _pending.remove(id)?.complete(message);
+  }
+
+  /// Sends a request and returns the reply, whether a result or an error.
+  Future<Map<String, dynamic>> request(
+    String method,
+    Map<String, dynamic> params,
+  ) {
+    final id = _nextId++;
+    final reply = Completer<Map<String, dynamic>>();
+    _pending[id] = reply;
+    _process.stdin.writeln(
+      json.encode({
+        'jsonrpc': '2.0',
+        'id': id,
+        'method': method,
+        'params': params,
+      }),
+    );
+
+    return reply.future.timeout(
+      const Duration(minutes: 1),
+      onTimeout: () => fail('No reply to $method. The server wrote:\n$_log'),
+    );
+  }
+
+  /// Sends a request and returns its result. An error reply fails the test.
+  Future<Map<String, dynamic>> result(
+    String method,
+    Map<String, dynamic> params,
+  ) async {
+    final reply = await request(method, params);
+    expect(reply['error'], isNull, reason: '$method $params');
+
+    return reply['result'] as Map<String, dynamic>;
+  }
+
+  void notify(String method) {
+    _process.stdin.writeln(json.encode({'jsonrpc': '2.0', 'method': method}));
+  }
+
+  /// Ends the input. The server stops when its input ends.
+  Future<void> close() async {
+    await _process.stdin.close();
+    await _process.exitCode.timeout(
+      const Duration(seconds: 20),
+      onTimeout: () {
+        _process.kill();
+
+        return -1;
+      },
+    );
+  }
+}

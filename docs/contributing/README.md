@@ -42,6 +42,9 @@ CoUI 고유 용어는 [구조와 용어](architecture.md)에서 설명합니다.
 - **에이전트 스킬 고치기:** [에이전트 스킬](agent-skills.md) —
   `packages/coui/skills/`는 생성한 파일입니다. 원본을 고치고 다시 생성합니다.
   스킬 테스트가 실패할 때도 여기서 시작합니다.
+- **MCP 서버의 컴포넌트 데이터 고치기:** [MCP 데이터](mcp-data.md) —
+  `packages/coui_mcp/data/components/`는 생성한 파일입니다. 원본을 고치고 다시
+  생성합니다. MCP 데이터 테스트가 실패할 때도 여기서 시작합니다.
 - **디자이너의 리디자인을 받아 반영하기:** [디자이너 · 개발자 협업](design-collaboration.md) —
   리디자인 이슈부터 캔버스 확인까지.
 

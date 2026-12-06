@@ -9,12 +9,12 @@
 
 | 변경 | 확인할 것 |
 |---|---|
-| 문서만 | 링크·파일 경로·명령·예제 API 대조, 사이트 문서는 docs API sync 테스트, 예제를 고쳤으면 [코드 샘플](code-samples.md) 재생성, 본문의 `dart` 펜스를 고쳤으면 [코드 펜스 검사](doc-fences.md), 예제·카탈로그·컴포넌트 페이지의 frontmatter·빠른 시작 페이지의 코드를 고쳤으면 [에이전트 스킬](agent-skills.md) 재생성, 렌더링 변경 시 해당 페이지 확인 |
+| 문서만 | 링크·파일 경로·명령·예제 API 대조, 사이트 문서는 docs API sync 테스트, 예제를 고쳤으면 [코드 샘플](code-samples.md) 재생성, 본문의 `dart` 펜스를 고쳤으면 [코드 펜스 검사](doc-fences.md), 예제·카탈로그·컴포넌트 페이지의 frontmatter·빠른 시작 페이지의 코드를 고쳤으면 [에이전트 스킬](agent-skills.md) 재생성, 예제·카탈로그·컴포넌트 페이지의 frontmatter를 고쳤으면 [MCP 데이터](mcp-data.md) 재생성, 렌더링 변경 시 해당 페이지 확인 |
 | Core Style/Contract/토큰 | 해당 Core 테스트, 양 플랫폼의 영향받는 resolver/widget 테스트·분석, export, 관련 시각/행동 회귀 |
 | Flutter | 해당 디렉터리 analyze/format, widget 테스트, 실행 앱에서 상태·override·배율 확인 |
 | Web | 해당 디렉터리 analyze/format, resolver/컴포넌트 테스트, 실제 DOM·키보드·computed style 확인 |
 | Figma exporter/builder | export 결과, typecheck/selftest, 관련 구조 가드, 실제 Import/Generate·리사이즈·identity 확인 |
-| 공개 API/기본 동작 | 위 검사 + 소비자 사용처 조사 + [호환성 및 마이그레이션](upgrading.md). 내보내는 이름이 바뀌면 [공개 API 스냅샷](public-api.md)도 갱신 |
+| 공개 API/기본 동작 | 위 검사 + 소비자 사용처 조사 + [호환성 및 마이그레이션](upgrading.md). 내보내는 이름이 바뀌면 [공개 API 스냅샷](public-api.md)도 갱신하고, 컴포넌트의 클래스 이름이면 [MCP 데이터](mcp-data.md)도 재생성 |
 
 문서만 고쳤다고 매번 앱 전체 테스트를 새로 작성할 필요는 없습니다. 반대로
 기능 변경을 문서 검사만으로 끝내면 안 됩니다. PR에 적용되는 CI는 별도로

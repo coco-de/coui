@@ -20,17 +20,57 @@
 ```json
 {
   "query": "button",
-  "results_count": 5,
+  "results_count": 2,
   "results": [
     {
       "name": "button",
       "displayName": "Button",
-      "description": "Buttons allow users to take actions and make choices with a single tap.",
-      "exampleCount": 15
+      "description": "Clickable button",
+      "category": "control",
+      "documentation": "https://coui.cocode.im/components/button",
+      "platforms": {
+        "flutter": {
+          "supported": true,
+          "package": "package:coui_flutter/coui_flutter.dart",
+          "className": "Button",
+          "exampleCount": 10
+        },
+        "jaspr": {
+          "supported": true,
+          "package": "package:coui_web/coui_web.dart",
+          "className": "Button",
+          "exampleCount": 10
+        }
+      }
+    },
+    {
+      "name": "fab",
+      "displayName": "FAB",
+      "description": "Floating action button",
+      "category": "control",
+      "documentation": "https://coui.cocode.im/components/fab",
+      "platforms": {
+        "flutter": {
+          "supported": true,
+          "package": "package:coui_flutter/coui_flutter.dart",
+          "className": "Fab",
+          "exampleCount": 2
+        },
+        "jaspr": {
+          "supported": true,
+          "package": "package:coui_web/coui_web.dart",
+          "className": "Fab",
+          "exampleCount": 2
+        }
+      }
     }
   ]
 }
 ```
+
+검색은 이름, 표시 이름, 클래스 이름, 설명을 봅니다. 이름은 대소문자와 `-`, `_`,
+공백을 가리지 않으므로 `DatePicker`, `date picker`, `date-picker`가 모두
+`date_picker`를 찾습니다. 결과는 앞의 10개까지입니다.
 
 ### 2. 컴포넌트 상세 정보
 
@@ -49,11 +89,28 @@
 {
   "name": "avatar",
   "displayName": "Avatar",
-  "description": "Avatars are used to represent people or objects.",
-  "exampleCount": 4,
-  "category": "display"
+  "description": "User avatar",
+  "category": "display",
+  "documentation": "https://coui.cocode.im/components/avatar",
+  "platforms": {
+    "flutter": {
+      "supported": true,
+      "package": "package:coui_flutter/coui_flutter.dart",
+      "className": "Avatar",
+      "exampleCount": 6
+    },
+    "jaspr": {
+      "supported": true,
+      "package": "package:coui_web/coui_web.dart",
+      "className": "Avatar",
+      "exampleCount": 6
+    }
+  }
 }
 ```
+
+예제 코드는 `coui://component/avatar/examples` 리소스로 읽습니다. 한 플랫폼만
+필요하면 `coui://component/avatar/examples/flutter`처럼 끝에 플랫폼을 붙입니다.
 
 ## 🏗️ Code Generation Tools
 
