@@ -37,7 +37,9 @@
 //   the last trigger, and Down and Up open the menu on its first and its
 //   last row. In an open menu, Left and Right open the menu next to it, and
 //   Tab and Escape close it and give focus back to its trigger. Flutter's
-//   own: Left and Right follow the reading direction.
+//   own: Left and Right follow the reading direction, a key in a chord is
+//   left to the application, a press on a trigger opens its menu without
+//   giving it focus, and choosing a row gives focus back to the trigger.
 // - Accordion, NavigationBar, ChipGroup — the same on both: every item is a
 //   tab stop and the component has no arrow key, Home or End.
 // - MultipleChoice — the same on both, as above. On Web its options are
@@ -51,8 +53,11 @@
 // and the nine components. Its tab stops are pinned in
 // `packages/coui_web/test/components/keyboard_tab_stops_test.dart` and in the
 // tests that file names.
+import 'dart:ui' show SemanticsRole;
+
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:coui_flutter/src/components/infra/roving_focus/roving_focus.dart';
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as material;
@@ -458,8 +463,12 @@ Widget _contextMenu(List<String> log) => ContextMenu(
 Widget _menubar(List<String> log) => _menubarWith()(log);
 
 /// A bar of three menus with two rows each, `<menu> first` and
-/// `<menu> last`, in text that runs in [direction].
-_GroupBuilder _menubarWith({TextDirection direction = TextDirection.ltr}) =>
+/// `<menu> last`, in text that runs in [direction]. [entries] replaces the
+/// rows of the menus it answers for.
+_GroupBuilder _menubarWith({
+  TextDirection direction = TextDirection.ltr,
+  List<CoreMenubarEntry>? Function(String label)? entries,
+}) =>
     (log) => Directionality(
       textDirection: direction,
       child: Menubar(
@@ -467,13 +476,15 @@ _GroupBuilder _menubarWith({TextDirection direction = TextDirection.ltr}) =>
           for (final label in _kLabels)
             CoreMenubarMenu(
               label: label,
-              entries: [
-                for (final row in ['$label first', '$label last'])
-                  CoreMenubarEntry.action(
-                    label: row,
-                    onSelect: () => log.add('chose $row'),
-                  ),
-              ],
+              entries:
+                  entries?.call(label) ??
+                  [
+                    for (final row in ['$label first', '$label last'])
+                      CoreMenubarEntry.action(
+                        label: row,
+                        onSelect: () => log.add('chose $row'),
+                      ),
+                  ],
             ),
         ],
         onActiveIndexChanged: (index) =>
@@ -2188,7 +2199,8 @@ void main() {
           await after(tester, log, LogicalKeyboardKey.arrowLeft),
           'Three first; opened Three; $_kHandled',
         );
-        // The stop of the bar went along.
+        // Escape gives focus to the trigger of the menu it closes, and the
+        // stop of the bar is there.
         expect(
           await after(tester, log, LogicalKeyboardKey.escape),
           'Three; closed; $_kHandled',
@@ -2353,6 +2365,299 @@ void main() {
 
         expect(find.text('Three first'), findsOneWidget);
         expect(_focused(), 'One');
+      },
+    );
+
+    testWidgets(
+      'Up on a trigger of a menu longer than the view brings its last row '
+      'into view',
+      variant: desktop,
+      (tester) async {
+        final log = await enter(
+          tester,
+          build: _menubarWith(
+            entries: (label) => [
+              for (var row = 0; row < 40; row += 1)
+                CoreMenubarEntry.action(label: '$label row $row'),
+            ],
+          ),
+        );
+        final _ = await _press(tester, LogicalKeyboardKey.arrowUp);
+        await tester.pump(_kSettle);
+        expect(_outcome(log), 'One row 39; opened One');
+
+        final view = tester.view.physicalSize / tester.view.devicePixelRatio;
+        final row = tester.getRect(find.text('One row 39'));
+        expect(row.top, greaterThanOrEqualTo(0));
+        expect(row.bottom, lessThanOrEqualTo(view.height));
+      },
+    );
+
+    testWidgets(
+      'two keys one frame apart both count',
+      variant: desktop,
+      (tester) async {
+        final log = await enter(tester);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
+        expect(_outcome(log), 'One first; opened One');
+
+        Future<void> both(
+          LogicalKeyboardKey first,
+          LogicalKeyboardKey second, {
+          bool aFrameApart = true,
+        }) async {
+          final _ = await tester.sendKeyEvent(first);
+          if (aFrameApart) await tester.pump();
+          final _ = await tester.sendKeyEvent(second);
+          await tester.pump();
+          await tester.pump(_kSettle);
+          await tester.pump(_kSettle);
+        }
+
+        // After the first Right, focus is on the trigger of Two while its
+        // menu opens. The second Right is a key of the bar there: focus and
+        // the open menu go on to Three together, and no row of Two takes
+        // focus from under them.
+        await both(
+          LogicalKeyboardKey.arrowRight,
+          LogicalKeyboardKey.arrowRight,
+        );
+        expect(_focused(), 'Three');
+        expect(find.text('Three first'), findsOneWidget);
+        expect(find.text('Two first'), findsNothing);
+
+        // A key that comes before the rows of the menu exist is kept for
+        // them.
+        final _ = await _press(tester, LogicalKeyboardKey.escape);
+        expect(_focused(), 'Three');
+        await both(LogicalKeyboardKey.enter, LogicalKeyboardKey.arrowDown);
+        expect(_focused(), 'Three first');
+
+        // Escape and Down in one frame: the menu is open, and Down counts.
+        await both(
+          LogicalKeyboardKey.escape,
+          LogicalKeyboardKey.arrowDown,
+          aFrameApart: false,
+        );
+        expect(_focused(), 'Three first');
+        expect(find.text('Three last'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'a key that asked for a menu is forgotten when the menu closes',
+      variant: desktop,
+      (tester) async {
+        final log = await enter(tester);
+
+        // Down and Escape in one frame: the menu never shows.
+        final _ = await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        final _ = await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(_focused(), 'One');
+        expect(find.text('One first'), findsNothing);
+
+        // A press opens the menu later. Focus stays where it is.
+        log.clear();
+        await tester.tap(find.text('One').last);
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(_outcome(log), 'One; opened One');
+        expect(find.text('One first'), findsOneWidget);
+      },
+    );
+
+    // Web gives focus to the trigger before it opens the menu, too.
+    testWidgets(
+      'Left and Right in an open menu stop on the trigger of a menu that '
+      'has no row, as on Web',
+      variant: desktop,
+      (tester) async {
+        final log = await enter(
+          tester,
+          build: _menubarWith(
+            entries: (label) =>
+                label == 'Two' ? const [CoreMenubarEntry.divider()] : null,
+          ),
+        );
+        final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
+        expect(_outcome(log), 'One first; opened One');
+
+        expect(
+          await after(tester, log, LogicalKeyboardKey.arrowRight),
+          'Two; opened Two; $_kHandled',
+        );
+        // Down has no row to go to, and focus stays on the trigger.
+        expect(
+          await after(tester, log, LogicalKeyboardKey.arrowDown),
+          'Two; $_kHandled',
+        );
+      },
+    );
+
+    testWidgets(
+      'after Left and Right in open menus, choosing a row gives focus back '
+      'to the trigger of its menu',
+      variant: desktop,
+      (tester) async {
+        final log = await enter(tester);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_focused(), 'Three first');
+
+        log.clear();
+        final _ = await _press(tester, LogicalKeyboardKey.enter);
+        expect(_outcome(log), 'Three; closed, chose Three first');
+
+        // The stop of the bar is that trigger.
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_focused(), 'Three');
+      },
+    );
+
+    testWidgets(
+      'Shift with Escape closes too, on a trigger and in the menu',
+      variant: desktop,
+      (tester) async {
+        final log = await enter(tester);
+
+        Future<String> shiftEscape() async {
+          log.clear();
+          final handled = await _pressShifted(
+            tester,
+            LogicalKeyboardKey.escape,
+          );
+
+          return _outcome(log, handled: handled);
+        }
+
+        final _ = await _press(tester, LogicalKeyboardKey.enter);
+        expect(await shiftEscape(), 'One; closed; $_kHandled');
+        final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
+        expect(_focused(), 'One first');
+        expect(await shiftEscape(), 'One; closed; $_kHandled');
+      },
+    );
+
+    testWidgets(
+      'Escape with focus on another trigger closes the open menu and gives '
+      'focus to its trigger, as on Web',
+      variant: desktop,
+      (tester) async {
+        final log = await enter(tester);
+        await tester.tap(find.text('Two').last);
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(_outcome(log), 'One; opened Two');
+
+        expect(
+          await after(tester, log, LogicalKeyboardKey.escape),
+          'Two; closed; $_kHandled',
+        );
+      },
+    );
+
+    testWidgets(
+      'a menu the parent opens long after the key takes no focus that has '
+      'left the bar',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        late StateSetter rebuild;
+        int? open;
+        var menus = _kLabels;
+        await _pump(
+          tester,
+          (log) => StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+
+              return Menubar(
+                // The parent decides, and here it does not follow the bar.
+                activeIndex: open ?? -1,
+                menus: [
+                  for (final label in menus)
+                    CoreMenubarMenu(
+                      label: label,
+                      entries: [CoreMenubarEntry.action(label: '$label first')],
+                    ),
+                ],
+                onActiveIndexChanged: (index) => log.add('asked $index'),
+              );
+            },
+          ),
+          log,
+          frameworkArrows: false,
+        );
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
+        expect(_outcome(log), 'One; asked 0');
+
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_focused(), _kAfter);
+        rebuild(() => open = 0);
+        await tester.pump();
+        await tester.pump(_kSettle);
+        await tester.pump(_kSettle);
+        expect(find.text('One first'), findsOneWidget);
+        expect(_focused(), _kAfter);
+
+        // While focus is still on the trigger, the menu that opens late
+        // takes it.
+        rebuild(() => open = null);
+        await tester.pump();
+        await tester.pump(_kSettle);
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
+        expect(_focused(), 'One');
+        rebuild(() => open = 0);
+        await tester.pump();
+        await tester.pump(_kSettle);
+        await tester.pump(_kSettle);
+        expect(_focused(), 'One first');
+
+        // The menus go while the panel is open. A key in it finds none to
+        // go to.
+        rebuild(() => menus = const []);
+        await tester.pump();
+        final _ = await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(tester.takeException(), isNull);
+      },
+    );
+
+    testWidgets(
+      'the listener for the keys of an open menu puts no node of its own '
+      'above the menu',
+      variant: desktop,
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final _ = await enter(tester);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
+        await tester.pump(_kSettle);
+        expect(_focused(), 'One first');
+
+        List<SemanticsNode> upFrom(SemanticsNode node) => [
+          for (SemanticsNode? at = node; at != null; at = at.parent) at,
+        ];
+        final aboveRow = upFrom(tester.getSemantics(find.text('One first')));
+        final menu = aboveRow.firstWhere(
+          (node) => node.getSemanticsData().role == SemanticsRole.menu,
+        );
+        final aboveBar = upFrom(
+          tester.getSemantics(find.bySemanticsLabel('Menubar')),
+        );
+
+        // The menu hangs from a node that the bar is under as well: there
+        // is nothing between the menu and what the overlay gives every
+        // panel.
+        expect(aboveBar, contains(menu.parent));
+        semantics.dispose();
       },
     );
 

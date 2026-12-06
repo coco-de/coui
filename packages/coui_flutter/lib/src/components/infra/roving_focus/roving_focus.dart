@@ -104,31 +104,29 @@ class RovingFocusGroup extends StatefulWidget {
 /// outside it.
 ///
 /// A request can come before the group exists: a menubar asks for the first
-/// row of a menu it has only just started to open. [focusEnd] can keep such
-/// a request for the next group that takes this controller.
+/// row of a menu it has only just started to open. The controller keeps
+/// such a request for the group that takes it.
 class RovingFocusController {
   _RovingFocusGroupState? _group;
 
-  /// The end the next group to attach takes focus on: true for the last
+  /// The end the group takes focus on as it attaches: true for the last
   /// item, false for the first, null when nothing is asked.
   bool? _pendingLast;
 
-  /// Moves focus to the first item of the attached group, or to the last
-  /// one with [last]. Does nothing when no group is attached.
+  /// Moves focus to the first item of the group that has this controller,
+  /// or to the last one with [last].
   ///
-  /// With [onNextAttach] the group that is attached now is left alone, and
-  /// the next group to attach takes focus on that end as it appears.
-  void focusEnd({required bool last, bool onNextAttach = false}) {
-    if (onNextAttach) {
+  /// While no group has it, the request is kept, and the group that takes
+  /// the controller takes focus on that end as it appears.
+  void focusEnd({required bool last}) {
+    final group = _group;
+    if (group == null) {
       _pendingLast = last;
 
       return;
     }
-    _group?._focusEnd(last: last);
+    group._focusEnd(last: last);
   }
-
-  /// Forgets a request that no group has answered.
-  void cancel() => _pendingLast = null;
 
   void _attach(_RovingFocusGroupState group) {
     _group = group;
@@ -445,9 +443,11 @@ class _RovingFocusGroupState extends State<RovingFocusGroup> {
     if (target == null) return;
     // The stop follows with the build that the change of focus asks for.
     final node = _nodes[target]..requestFocus();
+    // Not asked of the node: a request made while the group builds is
+    // granted only after this callback has run.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final item = node.context;
-      if (!mounted || item == null || !node.hasFocus) return;
+      if (!mounted || item == null) return;
       Scrollable.ensureVisible(
         item,
         alignmentPolicy: last ? .keepVisibleAtEnd : .keepVisibleAtStart,
