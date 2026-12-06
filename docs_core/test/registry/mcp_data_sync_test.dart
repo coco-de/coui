@@ -234,10 +234,14 @@ void main() {
 
   // 아래 그룹들은 입력을 고쳐서 굽는다 — 지금의 데이터가 보여 주지 않는 규칙을
   // 고정한다.
-  McpDataSources edited({Map<String, String>? pages, Map<McpPlatform, String>? snapshots}) => McpDataSources(
+  McpDataSources edited({
+    Map<String, String>? pages,
+    Map<McpPlatform, String>? snapshots,
+    Map<AgentSkill, Map<String, List<SkillExample>>>? examples,
+  }) => McpDataSources(
     skills: AgentSkillSources(
       pages: {...sources.skills.pages, ...?pages},
-      examples: sources.skills.examples,
+      examples: examples ?? sources.skills.examples,
       quickStart: sources.skills.quickStart,
     ),
     snapshots: {...sources.snapshots, ...?snapshots},
@@ -428,6 +432,73 @@ void main() {
     });
   });
 
+  group('한 플랫폼만 지원하는 컴포넌트', () {
+    // 지금은 모든 컴포넌트가 두 플랫폼을 지원해서, 커밋된 데이터에는 이 경우가
+    // 없다. 페이지의 `platforms` 와 예제에서 Web 을 빼고 굽는다.
+    const slug = 'date-picker';
+    const name = 'date_picker';
+    const both = 'platforms: [flutter, web]';
+
+    McpDataSources flutterOnly({Map<McpPlatform, String>? snapshots}) {
+      final page = sources.skills.pages[slug]!;
+      expect(both.allMatches(page), hasLength(1), reason: slug);
+
+      return edited(
+        pages: {slug: page.replaceFirst(both, 'platforms: [flutter]')},
+        examples: {
+          for (final MapEntry(key: skill, value: bySlug) in sources.skills.examples.entries)
+            skill: skill == AgentSkill.web ? ({...bySlug}..remove(slug)) : bySlug,
+        },
+        snapshots: snapshots,
+      );
+    }
+
+    Map<String, dynamic> platformsOf(Map<String, String> rendered) {
+      final items = (json.decode(rendered[kMcpMetadataPath]!) as List<dynamic>).cast<Map<String, dynamic>>();
+
+      return items.singleWhere((item) => item['name'] == name)['platforms'] as Map<String, dynamic>;
+    }
+
+    test('지원하지 않는 플랫폼은 클래스 이름과 예제가 없다', () {
+      final rendered = renderMcpComponentData(flutterOnly());
+
+      expect(platformsOf(rendered), {
+        'flutter': platformsOf(files)['flutter'],
+        'jaspr': {
+          'supported': false,
+          'package': 'package:coui_web/coui_web.dart',
+          'className': null,
+          'exampleCount': 0,
+        },
+      });
+      expect((platformsOf(files)['jaspr'] as Map<String, dynamic>)['supported'], isTrue);
+    });
+
+    test('그 플랫폼의 예제 파일만 빠지고 나머지는 그대로다', () {
+      final rendered = renderMcpComponentData(flutterOnly());
+      final dropped = mcpExamplesPath(McpPlatform.jaspr, name);
+
+      expect(files.keys, contains(dropped));
+      expect(rendered.keys.toSet(), files.keys.toSet()..remove(dropped));
+      for (final MapEntry(key: path, value: text) in rendered.entries) {
+        if (path != kMcpMetadataPath) expect(text, files[path], reason: path);
+      }
+    });
+
+    test('지원하지 않는 플랫폼의 스냅샷에서는 클래스 이름을 찾지 않는다', () {
+      final web = sources.snapshots[McpPlatform.jaspr]!;
+      expect(web, contains('\nDatePicker\n'));
+      final without = {McpPlatform.jaspr: web.replaceFirst('\nDatePicker\n', '\n')};
+
+      expect(platformsOf(renderMcpComponentData(flutterOnly(snapshots: without))), contains('flutter'));
+      // 지원한다고 적힌 채로 이름이 없으면 실패한다.
+      expect(
+        () => renderMcpComponentData(edited(snapshots: without)),
+        failsWith(startsWith('content/components/$slug.md: `title` 의 `DatePicker` 은 coui_web 가 내보내는 이름이 아니다')),
+      );
+    });
+  });
+
   group('deprecated 컴포넌트', () {
     test('메타데이터에도 예제에도 싣지 않는다', () {
       // 지금은 deprecated 컴포넌트가 없어, 하나를 그렇게 보고 굽는다.
@@ -588,6 +659,45 @@ void main() {
       hasLength(kMcpClassNames.length),
     );
     expect(File('../docs/contributing/README.md').readAsStringSync(), contains('](mcp-data.md)'));
+  });
+
+  test('기여자 가이드가 적는 명령과 경로는 있는 파일을 가리킨다', () {
+    final text = File('../docs/contributing/mcp-data.md').readAsStringSync();
+
+    // `dart run tool/x.dart` · `dart test test/x_test.dart` — docs_core 나 저장소
+    // 루트에서 실행한다고 적는다. 둘 중 한 곳에 그 파일이 있어야 한다.
+    final commands = RegExp(r'dart (?:run|test) ([A-Za-z0-9_./-]+\.dart)').allMatches(text).toList();
+    expect(commands, hasLength(greaterThan(3)));
+    for (final match in commands) {
+      final path = match.group(1)!;
+      expect(
+        File(path).existsSync() || File('$kRepositoryRootPath/$path').existsSync(),
+        isTrue,
+        reason: '가이드가 `${match.group(0)}` 를 적는데 `$path` 가 docs_core 에도 저장소 루트에도 없다',
+      );
+    }
+
+    // 백틱으로 적은 `.dart` 경로 — 저장소 루트 기준이다. 파일 이름만 적은 것은
+    // 링크의 글이라 보지 않는다.
+    final paths = [
+      for (final match in RegExp(r'`([A-Za-z0-9_./-]+/[A-Za-z0-9_.-]+\.dart)`').allMatches(text)) match.group(1)!,
+    ];
+    expect(paths, hasLength(greaterThan(2)));
+    for (final path in paths) {
+      expect(File('$kRepositoryRootPath/$path').existsSync(), isTrue, reason: '가이드가 적는 `$path` 가 없다');
+    }
+  });
+
+  test('스냅샷을 다시 쓰라고 알려 주는 명령은 그 도구가 받는 것이다', () {
+    // 스냅샷이 없을 때의 메시지와 기여자 가이드가 이 명령을 그대로 보여 준다.
+    final parts = kPublicApiUpdateCommand.split(' ');
+    expect(parts, hasLength(4));
+    expect(parts.take(2), ['dart', 'run']);
+
+    final tool = File('$kRepositoryRootPath/${parts[2]}');
+    expect(tool.existsSync(), isTrue, reason: parts[2]);
+    expect(parts[3], startsWith('--'));
+    expect(tool.readAsStringSync(), contains("case '${parts[3]}':"));
   });
 }
 
