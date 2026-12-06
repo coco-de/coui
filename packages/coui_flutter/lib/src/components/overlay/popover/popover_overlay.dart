@@ -453,7 +453,21 @@ class PopoverOverlayHandler {
                 ),
               );
 
-              return dismissOnEscape ? wrapEscape(wrapDismiss(scope)) : scope;
+              // Tab is the key of a modal surface even when focus has
+              // nowhere to go in it, which is so for a menu, one tab stop.
+              // Left unhandled, the key would go on to the platform, and
+              // in a browser out of the page.
+              final held = scopeNode == null
+                  ? scope
+                  : Actions(
+                      actions: {
+                        NextFocusIntent: _HeldNextFocusAction(),
+                        PreviousFocusIntent: _HeldPreviousFocusAction(),
+                      },
+                      child: scope,
+                    );
+
+              return dismissOnEscape ? wrapEscape(wrapDismiss(held)) : held;
             },
           ),
         );
@@ -1879,4 +1893,22 @@ class _PopoverLayoutRender extends RenderShiftedBox {
       )
       ..translateByDouble(-childOffset.dx, -childOffset.dy, 0, 1);
   }
+}
+
+/// Moves focus forward as Tab does, and takes the key also when focus
+/// stays where it is.
+class _HeldNextFocusAction extends NextFocusAction {
+  @override
+  KeyEventResult toKeyEventResult(NextFocusIntent intent, bool invokeResult) =>
+      KeyEventResult.handled;
+}
+
+/// Moves focus back as Shift+Tab does, and takes the key also when focus
+/// stays where it is.
+class _HeldPreviousFocusAction extends PreviousFocusAction {
+  @override
+  KeyEventResult toKeyEventResult(
+    PreviousFocusIntent intent,
+    bool invokeResult,
+  ) => KeyEventResult.handled;
 }

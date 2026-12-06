@@ -106,8 +106,6 @@ class _MenuState extends State<Menu> {
 
   @override
   Widget build(BuildContext context) {
-    final rows = widget.items.where(_isInteractive).toList();
-
     // A menu is one tab stop: the row that last held focus, and the first
     // row until one has. Up and Down move focus between the rows and wrap
     // at the ends (Left and Right in a horizontal menu), Home and End go to
@@ -116,9 +114,14 @@ class _MenuState extends State<Menu> {
     // rotation: reachable and inert. The Web twin does the same with a
     // roving `tabindex`.
     return RovingFocusGroup(
-      count: rows.length,
+      // One place for every entry, and not for every row: an entry keeps
+      // its node when an entry before it stops or starts being a row.
+      // Counted by rows, the node of a row that became a heading would
+      // pass to the row after it, and focus with it.
+      count: widget.items.length,
       axis: widget.vertical ? Axis.vertical : Axis.horizontal,
-      labels: [for (final row in rows) row.label],
+      isEnabled: (index) => _isInteractive(widget.items[index]),
+      labels: [for (final item in widget.items) item.label],
       builder: _buildMenu,
     );
   }
@@ -138,9 +141,8 @@ class _MenuState extends State<Menu> {
       (item) => item.kind == .checkbox || item.kind == .radio,
     );
 
-    var row = 0;
     final entries = <Widget>[
-      for (final item in widget.items)
+      for (final (index, item) in widget.items.indexed)
         _MenuEntry(
           style: resolved,
           item: item,
@@ -148,9 +150,8 @@ class _MenuState extends State<Menu> {
           vertical: widget.vertical,
           hasLeadingColumn: hasLeading,
           reserveMark: hasToggle,
-          // The rows take the nodes in order; an entry that is no row
-          // takes none.
-          focusNode: _isInteractive(item) ? focusNodes[row++] : null,
+          // An entry that is no row leaves its node unused.
+          focusNode: _isInteractive(item) ? focusNodes[index] : null,
           onActivate: widget.onActivate,
         ),
     ];

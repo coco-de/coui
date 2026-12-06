@@ -438,10 +438,11 @@ class _MenuItemState extends State<MenuItem> implements MenuGlideRow {
     // the row itself (a `Select`'s `option`), so the row stays silent.
     final scope = MenuRowScope.maybeOf(context);
     final role = scope == null ? CoreSemanticRole.button : scope.rowRole;
+    // A menu makes its rows one tab stop and hands each row its node
+    // through the scope. Outside one the row keeps its own node.
+    final menuNode = RovingFocusNodeScope.maybeOf(context);
     final clickable = Clickable(
-      // A menu makes its rows one tab stop and hands each row its node
-      // through the scope. Outside one the row keeps its own node.
-      focusNode: RovingFocusNodeScope.maybeOf(context),
+      focusNode: menuNode,
       onPressed: enabled ? widget.onPressed : null,
       onHover: _handleHover,
       onFocus: _handleFocus,
@@ -451,7 +452,11 @@ class _MenuItemState extends State<MenuItem> implements MenuGlideRow {
       enableFeedback: enabled,
       mouseCursor: enabled ? null : SystemMouseCursors.forbidden,
       clickableStyle: resolved.clickableStyle,
-      child: box,
+      // The node is this row's alone. A row placed inside this one, in a
+      // slot, would otherwise take the same node.
+      child: menuNode == null
+          ? box
+          : RovingFocusNodeScope(node: null, child: box),
     );
     if (role == null) return clickable;
     return CoUISemantics(

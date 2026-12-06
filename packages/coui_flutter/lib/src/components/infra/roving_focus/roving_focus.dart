@@ -15,7 +15,8 @@ typedef RovingFocusBuilder =
     Widget Function(BuildContext context, List<FocusNode> nodes);
 
 /// Makes a run of focusable items one tab stop and moves focus between them
-/// with the arrow keys, Home and End.
+/// with the arrow keys, Home and End, and with typed letters when it is
+/// given [labels].
 ///
 /// This is the roving focus of the WAI-ARIA composite patterns (tabs, menu,
 /// menubar, radio group), and what the Web side does in its
@@ -97,17 +98,20 @@ class RovingFocusGroup extends StatefulWidget {
 /// Hands a node of a [RovingFocusGroup] to the row built under it, for a
 /// row widget that takes no focus node as a parameter.
 ///
-/// The row reads [maybeOf] and gives the node to its own focusable.
+/// The row reads [maybeOf] and gives the node to its own focusable. Around
+/// its own content the row puts a scope without a node, so that the node
+/// stops at the row.
 class RovingFocusNodeScope extends InheritedWidget {
-  /// Hands [node] to the row in [child].
+  /// Hands [node] to the row in [child], or keeps the node of a scope
+  /// further up from [child] when [node] is null.
   const RovingFocusNodeScope({
     super.key,
     required this.node,
     required super.child,
   });
 
-  /// The node the row takes.
-  final FocusNode node;
+  /// The node the row takes, or null for none.
+  final FocusNode? node;
 
   /// The node handed to the row at [context], or null outside a scope.
   static FocusNode? maybeOf(BuildContext context) =>
@@ -283,8 +287,10 @@ class _RovingFocusGroupState extends State<RovingFocusGroup> {
 
     // One letter typed again means the next item with that letter, and not
     // an item that starts with the letter twice.
-    final repeated = _typed.split('').toSet().length == 1;
-    final query = repeated ? _typed[0] : _typed;
+    // Counted in characters as a reader sees them: an emoji is one, and
+    // more than one code unit.
+    final repeated = _typed.characters.toSet().length == 1;
+    final query = repeated ? _typed.characters.first : _typed;
     final start = repeated ? current + 1 : current;
     for (var offset = 0; offset < labels.length; offset++) {
       final index = (start + offset) % labels.length;

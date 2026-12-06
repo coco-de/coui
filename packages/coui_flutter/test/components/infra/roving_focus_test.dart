@@ -400,6 +400,85 @@ void main() {
       await tester.pump(kRovingTypeaheadWindow * 2);
     });
 
+    testWidgets('a run is searched from the item focus is on', (tester) async {
+      const labels = ['Tab', 'Table', 'Tail'];
+      await tester.pumpWidget(_app(labels: labels, typeahead: true));
+      await _focus(tester, 'Tab');
+
+      // One letter goes on to the next item. A second, different letter
+      // makes a run, and the item focus is on still starts with it.
+      expect(await type(tester, 't'), isTrue);
+      expect(_focused(), 'Table');
+      expect(await type(tester, 'a'), isTrue);
+      expect(_focused(), 'Table');
+      expect(await type(tester, 'i'), isTrue);
+      expect(_focused(), 'Tail');
+      await tester.pump(kRovingTypeaheadWindow * 2);
+    });
+
+    testWidgets('a character of more than one code unit repeats as one', (
+      tester,
+    ) async {
+      const labels = ['\u{1F34E} one', '\u{1F34E} two', 'three'];
+      await tester.pumpWidget(_app(labels: labels, typeahead: true));
+      await _focus(tester, labels.first);
+
+      for (final expected in [labels[1], labels.first, labels[1]]) {
+        final handled = await tester.sendKeyEvent(
+          LogicalKeyboardKey.keyA,
+          character: '\u{1F34E}',
+        );
+        await tester.pump();
+        expect(handled, isTrue);
+        expect(_focused(), expected);
+      }
+      await tester.pump(kRovingTypeaheadWindow * 2);
+    });
+
+    testWidgets(
+      'a key that carries a control character or more than one character '
+      'is no letter',
+      (tester) async {
+        await tester.pumpWidget(_app(typeahead: true));
+        await _focus(tester, 'One');
+
+        // Enter carries a carriage return. It is not searched, and it is
+        // not kept in the run either: the letter after it is found.
+        final enter = await tester.sendKeyEvent(
+          LogicalKeyboardKey.enter,
+          character: '\r',
+        );
+        expect(enter, isFalse);
+        expect(await type(tester, 't'), isTrue);
+        expect(_focused(), 'Two');
+        await tester.pump(kRovingTypeaheadWindow * 2);
+
+        await _focus(tester, 'One');
+        final pasted = await tester.sendKeyEvent(
+          LogicalKeyboardKey.keyT,
+          character: 'th',
+        );
+        await tester.pump();
+        expect(pasted, isFalse);
+        expect(_focused(), 'One');
+      },
+    );
+
+    testWidgets('Shift with Home or End is left alone', (tester) async {
+      await tester.pumpWidget(_app(typeahead: true));
+      await _focus(tester, 'Two');
+
+      for (final key in [LogicalKeyboardKey.home, LogicalKeyboardKey.end]) {
+        final _ = await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+        final handled = await _press(tester, key);
+        final _ = await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+        await tester.pump();
+
+        expect(handled, isFalse);
+        expect(_focused(), 'Two');
+      }
+    });
+
     testWidgets('a space starts no run, and belongs to one that is open', (
       tester,
     ) async {

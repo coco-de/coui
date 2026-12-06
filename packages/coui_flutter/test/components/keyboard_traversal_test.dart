@@ -1458,12 +1458,12 @@ void main() {
     );
 
     testWidgets(
-      'Space starts no run of letters: a letter typed right after it is '
-      'searched alone',
+      'a letter typed right after Space is searched alone',
       variant: desktop,
       (tester) async {
-        // Whether the row or the menu ends up with the Space, the letter
-        // after it is searched alone.
+        // A row takes Space itself, enabled or not, so the key is no
+        // letter of a run. That a space starts no run where an item leaves
+        // the key alone is pinned in `roving_focus_test.dart`.
         for (final (build, pressed) in [
           (_menu, 'Two; pressed One'),
           (_menuWith(disabled: {'One'}), 'Two'),
@@ -1516,6 +1516,31 @@ void main() {
           {'Enter': 'Two', 'Space': 'Two'},
         );
         expect(await _tabStops(tester, _menuWith(disabled: {'One'})), ['One']);
+        // Home, End and a letter reach a disabled row as the arrows do.
+        final ends = _menuWith(disabled: {'One', 'Three'});
+        expect(
+          await _pressFrom(
+            tester,
+            ends,
+            'Two',
+            _kHomeEnd,
+            frameworkArrows: false,
+            oneTabStop: true,
+          ),
+          {'Home': 'One', 'End': 'Three'},
+        );
+        final log = <String>[];
+        await _pump(tester, ends, log);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        await _focusItem(tester, 'Two');
+        final _ = await tester.sendKeyEvent(
+          LogicalKeyboardKey.keyT,
+          character: 't',
+        );
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(_focused(), 'Three');
       },
     );
 
@@ -1549,6 +1574,18 @@ void main() {
           ),
           _unmoved('Three', {'H': LogicalKeyboardKey.keyH}),
         );
+        // A letter still finds the rows among them.
+        final log = <String>[];
+        await _pump(tester, withStructure, log);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await tester.sendKeyEvent(
+          LogicalKeyboardKey.keyT,
+          character: 't',
+        );
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(_focused(), 'Two');
       },
     );
 
@@ -1641,8 +1678,12 @@ void main() {
             walked.add(_focused());
           }
           expect(walked, ['Two', 'Three', 'One', 'Three', 'One', 'Three']);
-          // Tab stays in the open panel, and the panel has one stop.
-          final _ = await _press(tester, LogicalKeyboardKey.tab);
+          // Tab stays in the open panel, and the panel has one stop. The
+          // key is the panel's all the same: left unhandled, it would go on
+          // to the platform.
+          expect(await _press(tester, LogicalKeyboardKey.tab), isTrue);
+          expect(_focused(), 'Three');
+          expect(await _pressShifted(tester, LogicalKeyboardKey.tab), isTrue);
           expect(_focused(), 'Three');
 
           final _ = await _press(tester, LogicalKeyboardKey.enter);
@@ -1651,6 +1692,128 @@ void main() {
         },
       );
     }
+
+    testWidgets(
+      'a row that becomes a heading does not pass focus to the row after '
+      'it',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        var loading = false;
+        await _pump(
+          tester,
+          (log) => StatefulBuilder(
+            builder: (context, setState) => Menu(
+              items: [
+                CoreMenuItem<Widget>.action(
+                  'One',
+                  onPressed: () => log.add('pressed One'),
+                ),
+                if (loading)
+                  const CoreMenuItem<Widget>.label('Loading')
+                else
+                  CoreMenuItem<Widget>.action(
+                    'Two',
+                    onPressed: () {
+                      log.add('pressed Two');
+                      setState(() => loading = true);
+                    },
+                  ),
+                CoreMenuItem<Widget>.action(
+                  'Three',
+                  onPressed: () => log.add('pressed Three'),
+                ),
+              ],
+            ),
+          ),
+          log,
+        );
+        // Focus goes to the row directly, with no other row before it. When
+        // a focused widget goes away, the framework gives focus back to
+        // what held it before, which here is the control before the menu.
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        await _focusItem(tester, 'Two');
+        expect(_outcome(log), 'Two');
+
+        final _ = await _press(tester, LogicalKeyboardKey.enter);
+        expect(find.text('Loading'), findsOneWidget);
+        // The row is gone, and the row after it did not inherit the focus:
+        // a second Enter presses nothing.
+        expect(_focused(), _kBefore);
+        final _ = await _press(tester, LogicalKeyboardKey.enter);
+        expect(log, ['pressed Two']);
+      },
+    );
+
+    testWidgets(
+      'a heading that becomes a row leaves focus on the row it was on',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        late StateSetter rebuild;
+        var heading = true;
+        await _pump(
+          tester,
+          (log) => StatefulBuilder(
+            builder: (context, setState) {
+              rebuild = setState;
+
+              return Menu(
+                items: [
+                  if (heading)
+                    const CoreMenuItem<Widget>.label('Zero')
+                  else
+                    CoreMenuItem<Widget>.action('Zero', onPressed: () {}),
+                  for (final label in _kLabels)
+                    CoreMenuItem<Widget>.action(label, onPressed: () {}),
+                ],
+              );
+            },
+          ),
+          log,
+        );
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_focused(), 'One');
+
+        rebuild(() => heading = false);
+        await tester.pump();
+        await tester.pump(_kSettle);
+
+        expect(_focused(), 'One');
+        final _ = await _press(tester, LogicalKeyboardKey.arrowUp);
+        expect(_focused(), 'Zero');
+      },
+    );
+
+    testWidgets(
+      'a row placed in a slot of a menu row keeps a focus node of its own',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _tabStops(
+            tester,
+            (log) => Menu(
+              items: [
+                CoreMenuItem<Widget>.action(
+                  'One',
+                  onPressed: () {},
+                  trailing: SizedBox(
+                    width: 120,
+                    child: MenuItem(
+                      label: const Text('Inner'),
+                      onPressed: () {},
+                    ),
+                  ),
+                ),
+                CoreMenuItem<Widget>.action('Two', onPressed: () {}),
+              ],
+            ),
+          ),
+          ['One', 'Inner'],
+        );
+      },
+    );
 
     testWidgets(
       'a key in a chord is left to the application',
