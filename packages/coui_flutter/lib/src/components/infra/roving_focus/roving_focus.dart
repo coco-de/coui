@@ -46,6 +46,7 @@ class RovingFocusGroup extends StatefulWidget {
     this.isEnabled,
     this.onMove,
     this.labels,
+    this.controller,
   });
 
   /// How many items the group holds.
@@ -91,8 +92,77 @@ class RovingFocusGroup extends StatefulWidget {
   /// letter typed again goes on to the next item with that letter.
   final List<String>? labels;
 
+  /// Lets a widget outside the group send focus to its first or its last
+  /// item, as a menubar does when Down or Up opens a menu.
+  final RovingFocusController? controller;
+
   @override
   State<RovingFocusGroup> createState() => _RovingFocusGroupState();
+}
+
+/// Sends focus to the first or the last item of a [RovingFocusGroup] from
+/// outside it.
+///
+/// A request can come before the group exists: a menubar asks for the first
+/// row of a menu it has only just started to open. [focusEnd] can keep such
+/// a request for the next group that takes this controller.
+class RovingFocusController {
+  _RovingFocusGroupState? _group;
+
+  /// The end the next group to attach takes focus on: true for the last
+  /// item, false for the first, null when nothing is asked.
+  bool? _pendingLast;
+
+  /// Moves focus to the first item of the attached group, or to the last
+  /// one with [last]. Does nothing when no group is attached.
+  ///
+  /// With [onNextAttach] the group that is attached now is left alone, and
+  /// the next group to attach takes focus on that end as it appears.
+  void focusEnd({required bool last, bool onNextAttach = false}) {
+    if (onNextAttach) {
+      _pendingLast = last;
+
+      return;
+    }
+    _group?._focusEnd(last: last);
+  }
+
+  /// Forgets a request that no group has answered.
+  void cancel() => _pendingLast = null;
+
+  void _attach(_RovingFocusGroupState group) {
+    _group = group;
+    final last = _pendingLast;
+    _pendingLast = null;
+    if (last != null) group._focusEnd(last: last);
+  }
+
+  void _detach(_RovingFocusGroupState group) {
+    if (identical(_group, group)) _group = null;
+  }
+}
+
+/// Hands a [RovingFocusController] to the group of the widget built under
+/// it, for a widget that takes no controller as a parameter.
+class RovingFocusControllerScope extends InheritedWidget {
+  /// Hands [controller] to the group in [child].
+  const RovingFocusControllerScope({
+    super.key,
+    required this.controller,
+    required super.child,
+  });
+
+  /// The controller the group takes.
+  final RovingFocusController controller;
+
+  /// The controller handed down at [context], or null outside a scope.
+  static RovingFocusController? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<RovingFocusControllerScope>()
+      ?.controller;
+
+  @override
+  bool updateShouldNotify(RovingFocusControllerScope oldWidget) =>
+      !identical(controller, oldWidget.controller);
 }
 
 /// Hands a node of a [RovingFocusGroup] to the row built under it, for a
@@ -142,16 +212,22 @@ class _RovingFocusGroupState extends State<RovingFocusGroup> {
   void initState() {
     super.initState();
     _syncNodes();
+    widget.controller?._attach(this);
   }
 
   @override
   void didUpdateWidget(RovingFocusGroup oldWidget) {
     super.didUpdateWidget(oldWidget);
     _syncNodes();
+    if (!identical(oldWidget.controller, widget.controller)) {
+      oldWidget.controller?._detach(this);
+      widget.controller?._attach(this);
+    }
   }
 
   @override
   void dispose() {
+    widget.controller?._detach(this);
     _typedTimer?.cancel();
     for (final node in _nodes) {
       node
@@ -354,6 +430,29 @@ class _RovingFocusGroupState extends State<RovingFocusGroup> {
     widget.onMove?.call(target);
 
     return KeyEventResult.handled;
+  }
+
+  /// Moves focus to the first enabled item, or to the last one with [last],
+  /// for a [RovingFocusController].
+  ///
+  /// The group may not have built yet. A node that no widget has taken
+  /// keeps the request until one does, and the item is brought into view
+  /// once it is laid out.
+  void _focusEnd({required bool last}) {
+    final target = last
+        ? _firstEnabled(_nodes.length - 1, -1)
+        : _firstEnabled(0, 1);
+    if (target == null) return;
+    // The stop follows with the build that the change of focus asks for.
+    final node = _nodes[target]..requestFocus();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final item = node.context;
+      if (!mounted || item == null || !node.hasFocus) return;
+      Scrollable.ensureVisible(
+        item,
+        alignmentPolicy: last ? .keepVisibleAtEnd : .keepVisibleAtStart,
+      ).ignore();
+    });
   }
 
   /// Moves focus to item [target] and brings it into view.
