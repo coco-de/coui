@@ -102,6 +102,9 @@ final class _Fixture {
     write(kAllowedNamesPath, _kAllowed);
     page('base', _kBasePage);
     Directory('${root.path}/$kSkillsDirectory').createSync(recursive: true);
+    Directory(
+      '${root.path}/$kMcpExamplesDirectory',
+    ).createSync(recursive: true);
   }
 
   final Directory root;
@@ -124,6 +127,10 @@ final class _Fixture {
   /// A file of an agent skill, at [path] below the skills directory.
   void skill(String path, String markdown) =>
       write('$kSkillsDirectory/$path', markdown);
+
+  /// An example of the MCP server, at [path] below the examples directory.
+  void mcpExample(String path, String markdown) =>
+      write('$kMcpExamplesDirectory/$path', markdown);
 
   FenceReport check() => checkDocFences(root: root.path);
 
@@ -1266,6 +1273,32 @@ class Required extends CoreColor {}
       ]);
     });
 
+    // A package that is not published has a README too. A directory without
+    // a pubspec is not a package, and a README deeper in a package is not
+    // the README of the package.
+    test('reads the README of a package that is not published', () {
+      final fixture = _Fixture()
+        ..write('packages/coui_lints/pubspec.yaml', 'name: coui_lints\n')
+        ..write(
+          'packages/coui_lints/README.md',
+          '```dart\nfinal a = Sheet(child: Dialog());\nButon();\n```\n',
+        )
+        ..write(
+          'packages/coui_lints/lib/README.md',
+          '```dart\nNotThePackageReadme();\n```\n',
+        )
+        ..write('packages/notes/README.md', '```dart\nNotAPackage();\n```\n');
+      final report = fixture.check();
+
+      expect(report.sources, [
+        '$kContentDirectory/base.md',
+        'packages/coui_lints/README.md',
+      ]);
+      expect(_heads(report), [
+        'packages/coui_lints/README.md:3: the kit exports no Buton',
+      ]);
+    });
+
     test('reads the README files at the top, for either side', () {
       final fixture = _Fixture()
         ..write(
@@ -1329,6 +1362,69 @@ class Required extends CoreColor {}
         expect(report.problems, [inFlutterSkill, inWebSkill]);
       },
     );
+
+    // The MCP server carries one directory of examples for each platform.
+    test('reads an MCP example for the side of the directory it is in', () {
+      final fixture = _Fixture()
+        ..mcpExample(
+          'flutter/sheet.md',
+          '```dart\nWidget a = Sheet();\nfinal b = Dialog();\n```\n',
+        )
+        ..mcpExample(
+          'jaspr/dialog.md',
+          '```dart\nComponent a = Dialog();\nfinal b = Sheet();\n```\n',
+        )
+        ..mcpExample('jaspr/notes.txt', '```dart\nNotMarkdown();\n```\n');
+      final report = fixture.check();
+
+      const flutter = '$kMcpExamplesDirectory/flutter/sheet.md';
+      const web = '$kMcpExamplesDirectory/jaspr/dialog.md';
+
+      expect(report.sources, ['$kContentDirectory/base.md', flutter, web]);
+      expect(_heads(report), [
+        '$flutter:3: the kit exports no Dialog on the Flutter side',
+        '$web:3: the kit exports no Sheet on the Web side',
+      ]);
+    });
+
+    test('sideOfMcpExample takes the side from the directory', () {
+      FenceSide side(String path) =>
+          sideOfMcpExample('$kMcpExamplesDirectory/$path');
+
+      expect(side('flutter/button.md'), FenceSide.flutter);
+      expect(side('jaspr/button.md'), FenceSide.web);
+      expect(side('jaspr/forms/input.md'), FenceSide.web);
+      expect(kMcpExampleSides.values.toSet(), {
+        FenceSide.flutter,
+        FenceSide.web,
+      });
+    });
+
+    // Read for either side, a Web name in an example of a new platform
+    // directory would pass. So a file the directories do not place fails.
+    test('an MCP example outside the platform directories is an error', () {
+      final inNewDirectory = _Fixture()
+        ..mcpExample('compose/button.md', '```dart\nButton();\n```\n');
+      final atTheTop = _Fixture()
+        ..mcpExample('button.md', '```dart\nButton();\n```\n');
+
+      for (final (fixture, path) in [
+        (inNewDirectory, 'compose/button.md'),
+        (atTheTop, 'button.md'),
+      ]) {
+        expect(
+          fixture.check,
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              startsWith('$kMcpExamplesDirectory/$path: an MCP example '),
+            ),
+          ),
+        );
+        expect(fixture.run().code, 2);
+      }
+    });
 
     test('sideOfSkill takes the side from the name of the skill', () {
       FenceSide side(String path) => sideOfSkill('$kSkillsDirectory/$path');
@@ -1471,6 +1567,10 @@ Dialog();
       ).deleteSync(recursive: true);
       final noSkills = _Fixture();
       Directory('${noSkills.root.path}/$kSkillsDirectory').deleteSync();
+      final noExamples = _Fixture();
+      Directory(
+        '${noExamples.root.path}/$kMcpExamplesDirectory',
+      ).deleteSync();
 
       expect(
         noAllowed.check,
@@ -1499,6 +1599,16 @@ Dialog();
             (error) => error.message,
             'message',
             '$kSkillsDirectory: no such directory.',
+          ),
+        ),
+      );
+      expect(
+        noExamples.check,
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            '$kMcpExamplesDirectory: no such directory.',
           ),
         ),
       );
@@ -1616,9 +1726,40 @@ Dialog();
       }
     });
 
-    // The pages, the READMEs and the skills are read by separate lines of the
-    // check. One of them that stopped being read would leave the test above
-    // green, so each has to show up among the files with a fence.
+    // The pages, the READMEs, the skills and the MCP examples are read by
+    // separate lines of the check. One of them that stopped being read would
+    // leave the test above green, so each has to show up among the files
+    // with a fence.
+    test('covers the MCP examples of both sides', () {
+      final examples = [
+        for (final path in report.sources)
+          if (path.startsWith('$kMcpExamplesDirectory/')) path,
+      ];
+
+      for (final side in const [FenceSide.flutter, FenceSide.web]) {
+        expect(
+          examples.where((path) => sideOfMcpExample(path) == side),
+          isNotEmpty,
+          reason: 'an MCP example written for ${side.label}',
+        );
+      }
+    });
+
+    test('covers the README of a package that is not published', () {
+      expect(
+        report.sources.where(
+          (path) =>
+              path.startsWith('$kPackagesDirectory/') &&
+              path.endsWith('/README.md') &&
+              path.split('/').length == 3 &&
+              !kPublishedPackageDirectories.contains(
+                path.substring(0, path.length - '/README.md'.length),
+              ),
+        ),
+        isNotEmpty,
+      );
+    });
+
     test('covers the pages, the READMEs and the skills of both sides', () {
       final skills = [
         for (final path in report.sources)

@@ -52,6 +52,22 @@ const String kContentDirectory = 'docs_core/content';
 /// a platform package, with `-` for `_`, is written for that side.
 const String kSkillsDirectory = 'packages/coui/skills';
 
+/// The component examples the MCP server carries, relative to the repository
+/// root. Every `.md` file below this directory is read. The directory holds
+/// one directory for each platform, named in [kMcpExampleSides].
+const String kMcpExamplesDirectory =
+    'packages/coui_mcp/data/components/examples';
+
+/// The side each directory of [kMcpExamplesDirectory] is written for.
+const Map<String, FenceSide> kMcpExampleSides = {
+  'flutter': FenceSide.flutter,
+  'jaspr': FenceSide.web,
+};
+
+/// The directory that holds the packages, relative to the repository root.
+/// The `README.md` of each package below it is read.
+const String kPackagesDirectory = 'packages';
+
 /// The names a fence may use that the kit does not export, relative to the
 /// repository root.
 const String kAllowedNamesPath = 'tool/test/doc_fences/allowed_names.txt';
@@ -910,8 +926,9 @@ final class FenceReport {
 
 /// Checks the `dart` fences and `<Code>` blocks of the pages under
 /// [kContentDirectory], of the README files at the top of the repository,
-/// of the README of each of [kPublishedPackageDirectories], and of the agent
-/// skills under [kSkillsDirectory], under [root].
+/// of the README of each package under [kPackagesDirectory], of the agent
+/// skills under [kSkillsDirectory], and of the MCP examples under
+/// [kMcpExamplesDirectory], under [root].
 FenceReport checkDocFences({String root = '.'}) {
   final kit = KitNames.read(root: root);
   final allowedFile = File(_join(root, kAllowedNamesPath));
@@ -926,7 +943,7 @@ FenceReport checkDocFences({String root = '.'}) {
       ..._topReadmes(root),
     ])
       ...dartFencesOf(File(_join(root, path)).readAsStringSync(), path: path),
-    for (final directory in kPublishedPackageDirectories)
+    for (final directory in _packageDirectories(root))
       if (File(_join(root, '$directory/README.md')).existsSync())
         ...dartFencesOf(
           File(_join(root, '$directory/README.md')).readAsStringSync(),
@@ -938,6 +955,12 @@ FenceReport checkDocFences({String root = '.'}) {
         File(_join(root, path)).readAsStringSync(),
         path: path,
         side: sideOfSkill(path),
+      ),
+    for (final path in _pagesUnder(root, kMcpExamplesDirectory))
+      ...dartFencesOf(
+        File(_join(root, path)).readAsStringSync(),
+        path: path,
+        side: sideOfMcpExample(path),
       ),
   ];
 
@@ -1125,6 +1148,44 @@ FenceSide sideOfSkill(String path) {
   ];
 
   return sides.length == 1 ? sides.single : FenceSide.either;
+}
+
+/// The side the MCP example at [path] is written for: that of the directory
+/// under [kMcpExamplesDirectory] it is in.
+///
+/// Throws a [FormatException] for a file outside the directories of
+/// [kMcpExampleSides]. Reading it for either side would let a name of the
+/// other platform pass.
+FenceSide sideOfMcpExample(String path) {
+  final parts = path.substring(kMcpExamplesDirectory.length + 1).split('/');
+  final side = parts.length > 1 ? kMcpExampleSides[parts.first] : null;
+  if (side == null) {
+    throw FormatException(
+      '$path: an MCP example belongs in one of '
+      '${kMcpExampleSides.keys.map((name) => '$name/').join(', ')} under '
+      '$kMcpExamplesDirectory.',
+    );
+  }
+
+  return side;
+}
+
+/// The directories under [kPackagesDirectory] that hold a package, sorted,
+/// relative to [root].
+List<String> _packageDirectories(String root) {
+  final base = Directory(_join(root, kPackagesDirectory));
+  if (!base.existsSync()) {
+    throw const FormatException('$kPackagesDirectory: no such directory.');
+  }
+
+  final prefix = base.path.length + 1;
+
+  return [
+    for (final entity in base.listSync(followLinks: false))
+      if (entity is Directory &&
+          File('${entity.path}/pubspec.yaml').existsSync())
+        '$kPackagesDirectory/${entity.path.substring(prefix)}',
+  ]..sort();
 }
 
 String _join(String root, String path) => root == '.' ? path : '$root/$path';

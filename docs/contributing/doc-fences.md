@@ -18,8 +18,10 @@
 
 - `docs_core/content/` 아래의 모든 `.md`
 - 저장소 루트의 `README.md`와 `README.ko-kr.md` 같은 번역본
-- 게시하는 패키지(`coui_core`, `coui_flutter`, `coui_web`)의 `README.md`
+- `packages/` 아래 각 패키지의 `README.md`. 게시하지 않는 패키지도 읽습니다
 - `packages/coui/skills/` 아래의 모든 `.md`. [에이전트 스킬](agent-skills.md)입니다
+- `packages/coui_mcp/data/components/examples/` 아래의 모든 `.md`. MCP 서버가
+  싣고 다니는 예제이며 [MCP 데이터](mcp-data.md)에서 만듭니다
 
 `<Code>` 블록은 문서 사이트가 읽는 모양 그대로 읽습니다. 여는 태그와 닫는
 태그가 각각 한 줄을 혼자 차지해야 합니다.
@@ -48,12 +50,14 @@ Button(onPressed: save, child: Text('저장'))
 
 | 펜스의 자리 | 대조하는 이름 |
 |---|---|
-| `<TabItem … value="flutter">` 안, `coui_flutter`의 README, `coui-flutter` 스킬 | `coui_flutter`와, 그것이 통째로 다시 내보내는 `coui_core` |
-| `<TabItem … value="web">` 안, `coui_web`의 README, `coui-web` 스킬 | `coui_web`과 `coui_core` |
-| 그 밖의 자리. 탭 밖, 루트와 `coui_core`의 README가 해당합니다 | 두 쪽 가운데 어느 한쪽에 있으면 통과합니다 |
+| `<TabItem … value="flutter">` 안, `coui_flutter`의 README, `coui-flutter` 스킬, MCP 예제의 `flutter/` | `coui_flutter`와, 그것이 통째로 다시 내보내는 `coui_core` |
+| `<TabItem … value="web">` 안, `coui_web`의 README, `coui-web` 스킬, MCP 예제의 `jaspr/` | `coui_web`과 `coui_core` |
+| 그 밖의 자리. 탭 밖, 루트의 README, 한 플랫폼의 패키지가 아닌 패키지의 README가 해당합니다 | 두 쪽 가운데 어느 한쪽에 있으면 통과합니다 |
 
 그래서 Web 탭의 펜스에 Flutter에만 있는 이름을 쓰면 실패합니다. 스킬은
 디렉터리 이름으로 플랫폼을 정합니다. 패키지 이름의 `_`를 `-`로 바꾼 이름입니다.
+MCP 예제도 디렉터리로 정합니다. `flutter/`와 `jaspr/` 밖에 예제 파일이 있으면
+플랫폼을 알 수 없으므로 검사가 종료 코드 2로 끝납니다.
 
 **확인하는 것은 이름이 있는지뿐입니다.** 멤버, 파라미터 이름, 인자 타입은
 보지 않습니다. 검사를 통과한 펜스가 컴파일된다는 뜻은 아닙니다.
@@ -94,6 +98,10 @@ docs_core/content/components/mockup.md:878: the kit exports no MockupPhone (dart
 보고된 파일이 `packages/coui/skills/` 아래에 있으면 그 파일은 고치지 않습니다.
 생성한 파일이므로 [에이전트 스킬](agent-skills.md#펜스-검사가-스킬의-이름을-보고하면)을
 따릅니다.
+
+`packages/coui_mcp/data/components/examples/` 아래의 파일도 생성한 파일입니다.
+그 코드가 나온 예제를 고친 뒤 [MCP 데이터](mcp-data.md)의 명령으로 다시
+만듭니다.
 
 그 밖의 파일은 이름이 어디에서 오는지에 따라 할 일이 다릅니다.
 
