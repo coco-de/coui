@@ -1,4 +1,5 @@
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:coui_flutter/src/components/infra/roving_focus/roving_focus.dart';
 
 /// Unified cross-platform chip with token-based rendering.
 ///
@@ -521,16 +522,24 @@ class _PressableChipState extends State<_PressableChip> {
     } else {
       containerStyle = widget.containerStyle;
     }
+    // A group that makes its chips one tab stop hands each chip its node
+    // through the scope. Outside one the chip keeps its own node.
+    final groupNode = RovingFocusNodeScope.maybeOf(context);
     final box = ConstrainedBox(
       constraints: BoxConstraints(minHeight: widget.minHeight),
       child: OutlinedContainer(
         containerStyle: containerStyle,
-        child: widget.content,
+        // The node is this chip's. A chip in one of its slots keeps a node
+        // of its own.
+        child: groupNode == null
+            ? widget.content
+            : RovingFocusNodeScope(node: null, child: widget.content),
       ),
     );
 
     return TouchTarget(
       child: Clickable(
+        focusNode: groupNode,
         onPressed: widget.onPressed,
         onPressedChange: (pressed) {
           if (pressed == _pressed) return;

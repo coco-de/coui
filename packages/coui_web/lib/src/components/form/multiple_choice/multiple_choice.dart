@@ -1,9 +1,11 @@
 import 'package:coui_core/coui_core.dart';
+import 'package:coui_web/src/base/roving_focus.dart';
 import 'package:coui_web/src/base/ui_component.dart';
 import 'package:coui_web/src/base/ui_component_attributes.dart';
 import 'package:coui_web/src/base/ui_events.dart';
 import 'package:coui_web/src/components/display/chip/chip.dart';
 import 'package:coui_web/src/components/form/multiple_choice/multiple_choice_style.dart';
+import 'package:coui_web/src/util/element_scope.dart';
 import 'package:jaspr/dom.dart' hide Gap, Position, css, events;
 import 'package:jaspr/jaspr.dart' hide Text;
 
@@ -12,6 +14,13 @@ import 'package:jaspr/jaspr.dart' hide Text;
 /// `MultipleChoice` renders a row of selectable options where exactly
 /// one option may be active at a time. When [allowUnselect] is true the
 /// active option may be cleared by tapping it again.
+///
+/// The group is one tab stop: the selected option, or the first option
+/// when nothing is selected. Each of the four arrow keys moves focus to the
+/// next or the previous option, wrapping at the ends, and selects it; Home
+/// and End select the first and the last option. These keys never clear
+/// the selection, also with [allowUnselect]: a press on the selected
+/// option does, and so do Enter and Space on it.
 ///
 /// Each option is a composed [Chip] (unselected = neutral · outlined,
 /// selected = primary), 32 tall, 8 apart. All chrome / dimensional
@@ -79,8 +88,23 @@ class MultipleChoice<T> extends UiComponent
       multipleChoiceStyle: multipleChoiceStyle,
     );
 
+    // A radio group is one tab stop — the selected radio, else the first —
+    // and the arrows (either axis, wrapping), Home and End move focus and
+    // select the radio they land on. Stateless, so the stop is the selected
+    // option. A disabled group has no tab stop and no keys.
+    final hostId = id ?? elementScopeId(context, prefix: 'co-multiple-choice');
+    final chosen = options.indexWhere((entry) => entry.value == value);
+    final tabStop = chosen < 0 ? 0 : chosen;
+
     final children = <Component>[
-      for (final option in options) _buildOption(option, resolved),
+      for (final (index, option) in options.indexed)
+        _buildOption(
+          option,
+          resolved,
+          rovingAttributes: enabled
+              ? rovingItemAttributes(hostId, index, active: index == tabStop)
+              : const <String, String>{},
+        ),
     ];
 
     return Component.element(
@@ -89,7 +113,17 @@ class MultipleChoice<T> extends UiComponent
       classes: [resolved.root.className, ?classes].join(' ').trim(),
       styles: Styles.combine([?resolved.root.inlineStyles, ?css]),
       attributes: componentAttributes,
-      events: events,
+      events: enabled
+          ? withRovingKeys(
+              events,
+              hostId: hostId,
+              count: options.length,
+              tabStop: tabStop,
+              vertical: false,
+              bothAxes: true,
+              onMove: (index) => _handleMove(options[index].value),
+            )
+          : events,
       children: children,
     );
   }
@@ -132,8 +166,9 @@ class MultipleChoice<T> extends UiComponent
   /// state surfaces as the Clickable's own `aria-disabled`.
   Component _buildOption(
     CoreMultipleChoiceOption<T> option,
-    ResolvedMultipleChoice resolved,
-  ) {
+    ResolvedMultipleChoice resolved, {
+    required Map<String, String> rovingAttributes,
+  }) {
     final selected = value == option.value;
     return Chip(
       label: option.label,
@@ -149,11 +184,20 @@ class MultipleChoice<T> extends UiComponent
       attributes: {
         'role': 'radio',
         'aria-checked': '$selected',
+        // After the Clickable's own `tabindex`, so the roving value wins.
+        ...rovingAttributes,
       },
       chipStyle: selected
           ? resolved.selectedChipStyle
           : resolved.unselectedChipStyle,
     );
+  }
+
+  /// Selects [optionValue] for a key that moved focus to it. Such a key
+  /// never clears the selection, also with [allowUnselect]: a press on the
+  /// selected option does, and so do Enter and Space on it.
+  void _handleMove(T optionValue) {
+    if (value != optionValue) onChanged?.call(optionValue);
   }
 
   void _handleSelect(T optionValue) {
