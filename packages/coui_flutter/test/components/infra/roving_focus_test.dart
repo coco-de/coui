@@ -27,6 +27,7 @@ Widget _app({
   bool wrap = true,
   Set<String> disabled = const {},
   ValueChanged<int>? onMove,
+  bool typeahead = false,
 }) {
   return WidgetsApp(
     color: const Color(0xFF000000),
@@ -42,6 +43,7 @@ Widget _app({
           wrap: wrap,
           isEnabled: (index) => !disabled.contains(labels[index]),
           onMove: onMove,
+          labels: typeahead ? labels : null,
           builder: (context, nodes) => Flex(
             direction: axis,
             mainAxisSize: MainAxisSize.min,
@@ -348,6 +350,76 @@ void main() {
 
     expect(await _press(tester, LogicalKeyboardKey.arrowRight), isFalse);
     expect(_focused(), 'inner');
+  });
+
+  group('a typed letter', () {
+    Future<bool> type(WidgetTester tester, String letter) async {
+      final handled = await tester.sendKeyEvent(
+        letter == ' '
+            ? LogicalKeyboardKey.space
+            : LogicalKeyboardKey(letter.toLowerCase().codeUnitAt(0)),
+        character: letter,
+      );
+      await tester.pump();
+
+      return handled;
+    }
+
+    testWidgets('is left alone in a group without labels', (tester) async {
+      await tester.pumpWidget(_app());
+      await _focus(tester, 'One');
+
+      expect(await type(tester, 't'), isFalse);
+      expect(_focused(), 'One');
+    });
+
+    testWidgets('goes to the next item whose label starts with it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(typeahead: true));
+      await _focus(tester, 'One');
+
+      expect(await type(tester, 't'), isTrue);
+      expect(_focused(), 'Two');
+      // The same letter again goes on, and letters in a row are one run.
+      expect(await type(tester, 't'), isTrue);
+      expect(_focused(), 'Three');
+      await tester.pump(kRovingTypeaheadWindow * 2);
+      expect(await type(tester, 't'), isTrue);
+      expect(await type(tester, 'h'), isTrue);
+      expect(_focused(), 'Three');
+      await tester.pump(kRovingTypeaheadWindow * 2);
+    });
+
+    testWidgets('steps over a disabled item', (tester) async {
+      await tester.pumpWidget(_app(typeahead: true, disabled: {'Two'}));
+      await _focus(tester, 'One');
+
+      expect(await type(tester, 't'), isTrue);
+      expect(_focused(), 'Three');
+      await tester.pump(kRovingTypeaheadWindow * 2);
+    });
+
+    testWidgets('a space starts no run, and belongs to one that is open', (
+      tester,
+    ) async {
+      const labels = ['One', 'New tab', 'New window'];
+      await tester.pumpWidget(_app(labels: labels, typeahead: true));
+      await _focus(tester, 'One');
+
+      // The space is left to whatever activates the item, and the letter
+      // after it is searched alone.
+      expect(await type(tester, ' '), isFalse);
+      expect(await type(tester, 'n'), isTrue);
+      expect(_focused(), 'New tab');
+      await tester.pump(kRovingTypeaheadWindow * 2);
+
+      for (final letter in 'new w'.split('')) {
+        final _ = await type(tester, letter);
+      }
+      expect(_focused(), 'New window');
+      await tester.pump(kRovingTypeaheadWindow * 2);
+    });
   });
 
   testWidgets('the stop moves with the key, and does not wait for a frame', (

@@ -1,4 +1,5 @@
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:coui_flutter/src/components/infra/roving_focus/roving_focus.dart';
 import 'package:coui_flutter/src/components/menu/menu_item/menu_glide.dart';
 import 'package:flutter/scheduler.dart';
 
@@ -438,6 +439,9 @@ class _MenuItemState extends State<MenuItem> implements MenuGlideRow {
     final scope = MenuRowScope.maybeOf(context);
     final role = scope == null ? CoreSemanticRole.button : scope.rowRole;
     final clickable = Clickable(
+      // A menu makes its rows one tab stop and hands each row its node
+      // through the scope. Outside one the row keeps its own node.
+      focusNode: RovingFocusNodeScope.maybeOf(context),
       onPressed: enabled ? widget.onPressed : null,
       onHover: _handleHover,
       onFocus: _handleFocus,

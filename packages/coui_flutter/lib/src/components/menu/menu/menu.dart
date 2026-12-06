@@ -1,5 +1,6 @@
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:coui_flutter/src/components/infra/popup/popup_scroll_scope.dart';
+import 'package:coui_flutter/src/components/infra/roving_focus/roving_focus.dart';
 
 /// Unified static menu panel component.
 ///
@@ -30,6 +31,14 @@ import 'package:coui_flutter/src/components/infra/popup/popup_scroll_scope.dart'
 ///   ],
 /// )
 /// ```
+///
+/// The menu is one tab stop: the first interactive row, and afterwards the
+/// row that last held focus. Up and Down move focus between the rows and
+/// wrap at the ends, Home and End go to the first and the last row, and a
+/// typed letter goes to the next row whose label starts with it. A
+/// horizontal menu takes Left and Right in place of Up and Down. A disabled
+/// row stays in the rotation, and a nested submenu is a stop of its own
+/// with its own keys.
 ///
 /// surface:functional — its panel is a `Popup`, mounted over the page by
 /// whatever opened it.
@@ -90,8 +99,31 @@ class Menu extends StatefulWidget implements CoreMenuContract<Widget> {
 }
 
 class _MenuState extends State<Menu> {
+  /// Whether [item] is a row a user can land on. Labels, dividers and gaps
+  /// are structure, not stops.
+  static bool _isInteractive(CoreMenuItem<Widget> item) =>
+      item.kind == .action || item.kind == .checkbox || item.kind == .radio;
+
   @override
   Widget build(BuildContext context) {
+    final rows = widget.items.where(_isInteractive).toList();
+
+    // A menu is one tab stop: the row that last held focus, and the first
+    // row until one has. Up and Down move focus between the rows and wrap
+    // at the ends (Left and Right in a horizontal menu), Home and End go to
+    // the first and the last row, and a typed letter goes to the next row
+    // whose label starts with it. A disabled row keeps its place in the
+    // rotation: reachable and inert. The Web twin does the same with a
+    // roving `tabindex`.
+    return RovingFocusGroup(
+      count: rows.length,
+      axis: widget.vertical ? Axis.vertical : Axis.horizontal,
+      labels: [for (final row in rows) row.label],
+      builder: _buildMenu,
+    );
+  }
+
+  Widget _buildMenu(BuildContext context, List<FocusNode> focusNodes) {
     final resolved = resolveMenu(
       context,
       size: widget.size,
@@ -106,15 +138,19 @@ class _MenuState extends State<Menu> {
       (item) => item.kind == .checkbox || item.kind == .radio,
     );
 
+    var row = 0;
     final entries = <Widget>[
-      for (var i = 0; i < widget.items.length; i++)
+      for (final item in widget.items)
         _MenuEntry(
           style: resolved,
-          item: widget.items[i],
+          item: item,
           size: widget.size,
           vertical: widget.vertical,
           hasLeadingColumn: hasLeading,
           reserveMark: hasToggle,
+          // The rows take the nodes in order; an entry that is no row
+          // takes none.
+          focusNode: _isInteractive(item) ? focusNodes[row++] : null,
           onActivate: widget.onActivate,
         ),
     ];
@@ -176,8 +212,13 @@ class _MenuEntry extends StatelessWidget {
     required this.vertical,
     required this.hasLeadingColumn,
     required this.reserveMark,
+    required this.focusNode,
     this.onActivate,
   });
+
+  /// The node of the row, owned by the roving group of the menu. Null for
+  /// an entry that is no row.
+  final FocusNode? focusNode;
 
   final ResolvedMenu style;
   final CoreMenuItem<Widget> item;
@@ -266,7 +307,13 @@ class _MenuEntry extends StatelessWidget {
       onPressed: onPressed,
       menuItemStyle: style.itemStyle,
     );
-    return vertical ? row : IntrinsicWidth(child: row);
+    // The row takes its node through the scope: `MenuItem` has no focus
+    // node among its parameters.
+    final node = focusNode;
+    final held = node == null
+        ? row
+        : RovingFocusNodeScope(node: node, child: row);
+    return vertical ? held : IntrinsicWidth(child: held);
   }
 
   Widget _buildActionEntry() {
