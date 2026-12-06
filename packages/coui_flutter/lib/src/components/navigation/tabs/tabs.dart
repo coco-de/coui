@@ -1,4 +1,5 @@
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:coui_flutter/src/components/infra/roving_focus/roving_focus.dart';
 
 /// A unified cross-platform tab bar.
 ///
@@ -17,6 +18,12 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// in that mode drags scroll instead of selecting, and [expand] is ignored.
 /// A tab whose item carries [CoreTabItem.onClose] draws a close × after
 /// its label and badge; pressing it calls `onClose` and never [onChanged].
+///
+/// For the keyboard the tab list is one tab stop, the selected tab. Left
+/// and Right move focus between the tabs and wrap at the ends, Home and End
+/// go to the first and the last tab, and Enter or Space selects the tab
+/// that holds focus. Moving focus does not select. A disabled tab is
+/// stepped over, and a close × is a tab stop of its own.
 ///
 /// Data-driven: pass a [tabs] list of [CoreTabItem]s and the current
 /// [selectedIndex], or use the [Tabs.labels] shortcut. Every tab-bar
@@ -184,6 +191,24 @@ class Tabs extends StatelessWidget implements CoreTabsContract<Widget> {
       tabsStyle: tabsStyle,
     );
 
+    // A tab list is one tab stop, the selected tab. The arrow keys, Home
+    // and End move focus between the tabs without selecting, and Enter or
+    // Space on a tab selects it. The Web twin does the same with a roving
+    // `tabindex`.
+    return RovingFocusGroup(
+      count: tabs.length,
+      tabStop: selectedIndex,
+      isEnabled: (index) => onChanged != null && tabs[index].enabled,
+      builder: (context, focusNodes) =>
+          _buildTabBar(context, resolved, focusNodes),
+    );
+  }
+
+  Widget _buildTabBar(
+    BuildContext context,
+    ResolvedTabs resolved,
+    List<FocusNode> focusNodes,
+  ) {
     final tabButtons = <Widget>[
       for (var i = 0; i < tabs.length; i++)
         _TabButton(
@@ -193,6 +218,7 @@ class Tabs extends StatelessWidget implements CoreTabsContract<Widget> {
           isActive: i == selectedIndex,
           variant: variant,
           resolved: resolved,
+          focusNode: focusNodes[i],
           onSelected: onChanged == null ? null : () => onChanged!(i),
           labelWithBadge: _labelWithBadge,
         ),
@@ -336,6 +362,7 @@ class _TabButton extends StatefulWidget {
     required this.isActive,
     required this.variant,
     required this.resolved,
+    required this.focusNode,
     required this.onSelected,
     required this.labelWithBadge,
   });
@@ -346,6 +373,10 @@ class _TabButton extends StatefulWidget {
   final bool isActive;
   final CoreTabVariant variant;
   final ResolvedTabs resolved;
+
+  /// The node of the select region, owned by the roving group of the tab
+  /// list.
+  final FocusNode focusNode;
   final VoidCallback? onSelected;
   final Widget Function(CoreTabItem<Widget>, Widget, CoreGapStyle)
   labelWithBadge;
@@ -465,6 +496,7 @@ class _TabButtonState extends State<_TabButton> {
     final onClose = item.onClose;
     if (onClose == null) {
       return Clickable(
+        focusNode: widget.focusNode,
         onFocus: _handleRevealOnFocus,
         onPressed: widget.onSelected,
         enabled: _isEnabled,
@@ -496,6 +528,7 @@ class _TabButtonState extends State<_TabButton> {
             crossAxisAlignment: .stretch,
             children: [
               Clickable(
+                focusNode: widget.focusNode,
                 onFocus: _handleRevealOnFocus,
                 onPressed: widget.onSelected,
                 enabled: _isEnabled,
