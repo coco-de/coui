@@ -1,4 +1,6 @@
 import 'package:coui_flutter/coui_flutter.dart' as coui;
+import 'package:coui_flutter/src/components/infra/roving_focus/roving_focus.dart'
+    show RovingFocusGroup;
 import 'package:docs_core/previews/examples/flutter/form_field/form_field_default_example.dart';
 import 'package:docs_core/previews/examples/flutter/form_label/form_label_default_example.dart';
 import 'package:docs_core/previews/examples/flutter/listing/listing_default_example.dart';
@@ -18,6 +20,7 @@ import 'package:flutter/widgets.dart'
         EdgeInsets,
         Element,
         Flexible,
+        Focus,
         IgnorePointer,
         IntrinsicWidth,
         KeyedSubtree,
@@ -230,7 +233,15 @@ _Route _locate(
     if (surface.containerStyle?.borderWidth != 0 || surface.child == null) {
       throw _changed('the track explicit zero-border allocation premise');
     }
-    var content = _identity(padding, surface.child!);
+    // The track's child is the keyboard wrapper of the segments: a roving
+    // focus group whose only build is one key-listening Focus around the
+    // content. Neither allocates a box or an inset.
+    final roving = _identity(padding, surface.child!);
+    scope.requireOwned(roving);
+    _concrete(roving, RovingFocusGroup);
+    final keys = _only(roving);
+    _concrete(keys, Focus);
+    var content = _child(keys, (keys.widget as Focus).child);
     scope.requireOwned(content);
     if (input.direction == coui.CoreAxis.vertical && !input.fillWidth) {
       _concrete(content, IntrinsicWidth);

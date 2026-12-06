@@ -21,10 +21,12 @@
 //   Home and End go to the first and the last tab. Two things are Flutter's
 //   own: a disabled tab is stepped over, where Web lets the arrows reach it,
 //   and Left and Right follow the reading direction.
-// - ToggleGroup — Flutter stops on every item, Web on the chosen item only.
-//   Web moves and chooses with all four arrows, wrapping, and chooses the
-//   first and the last item with Home and End; Flutter has no key of its
-//   own. coco-de/coui#165
+// - ToggleGroup — the same on both: the chosen item is the one tab stop,
+//   the first item when nothing is chosen. All four arrows move focus and
+//   choose, wrapping, and Home and End choose the first and the last item.
+//   Flutter's own: Left and Right follow the reading direction, with focus
+//   on the trailing widget the group handles no key, and a press on an item
+//   chooses it without giving it focus.
 // - Menu — Flutter stops on every row, Web on one row. Web moves between
 //   rows with Up and Down, wrapping, with Home and End, and with a typed
 //   letter; Flutter has no key of its own. coco-de/coui#166
@@ -232,8 +234,12 @@ Future<List<String>> _tabStops(
 
 /// Gives focus to the item labelled [label] without a key press, the way a
 /// group that is one tab stop lets an item be reached other than by Tab.
+///
+/// The last text with the label is taken. A segment of a toggle group lays
+/// its label out twice, to keep its width when the weight changes, and the
+/// first of the two is invisible and shut out of focus.
 Future<void> _focusItem(WidgetTester tester, String label) async {
-  Focus.of(tester.element(find.text(label))).requestFocus();
+  Focus.of(tester.element(find.text(label).last)).requestFocus();
   await tester.pump();
   await tester.pump(_kSettle);
 }
@@ -330,23 +336,43 @@ _GroupBuilder _tabsWith({
   );
 };
 
-Widget _toggleGroup(List<String> log) {
-  var chosen = _kLabels.first;
+Widget _toggleGroup(List<String> log) => _toggleGroupWith()(log);
 
-  return StatefulBuilder(
-    builder: (context, setState) => ToggleGroup<String>(
-      items: [
-        for (final label in _kLabels)
-          CoreToggleGroupItem(value: label, label: label),
-      ],
-      value: chosen,
-      onChanged: (value) {
-        log.add('chose $value');
-        setState(() => chosen = value);
-      },
+/// A toggle group with the item labelled [chosen] chosen, or none with
+/// null, running along [axis] in text that runs in [direction]. With
+/// [enabled] false the group is inert, and [trailing] sits after the items.
+_GroupBuilder _toggleGroupWith({
+  String? chosen = 'One',
+  CoreAxis axis = CoreAxis.horizontal,
+  TextDirection direction = TextDirection.ltr,
+  bool enabled = true,
+  bool inert = false,
+  Widget? trailing,
+}) => (log) {
+  var value = chosen;
+
+  return Directionality(
+    textDirection: direction,
+    child: StatefulBuilder(
+      builder: (context, setState) => ToggleGroup<String>(
+        items: [
+          for (final label in _kLabels)
+            CoreToggleGroupItem(value: label, label: label),
+        ],
+        value: value,
+        onChanged: inert
+            ? null
+            : (next) {
+                log.add('chose $next');
+                setState(() => value = next);
+              },
+        enabled: enabled,
+        direction: axis,
+        trailing: trailing,
+      ),
     ),
   );
-}
+};
 
 Widget _menu(List<String> log) => Menu(
   items: [
@@ -820,61 +846,318 @@ void main() {
 
   // Web: the group is one tab stop, the chosen item. Every arrow moves focus
   // and chooses the item it lands on, wrapping at the ends; Home and End
-  // choose the first and the last item. Differences are tracked in
-  // coco-de/coui#165.
+  // choose the first and the last item.
   group('ToggleGroup', () {
-    testWidgets('Tab stops on every item', variant: desktop, (tester) async {
-      expect(await _tabStops(tester, _toggleGroup), _kLabels);
-    });
-
     testWidgets(
-      'the framework moves focus along the row without choosing, and stops '
-      'at both ends',
+      'Tab stops on the chosen item only, and on the first item when '
+      'nothing is chosen, as on Web',
       variant: desktop,
       (tester) async {
-        expect(await _pressFrom(tester, _toggleGroup, 'One', _kArrows), {
-          'Right': 'Two',
-          'Left': 'One',
-          'Down': _kAfter,
-          'Up': _kBefore,
-        });
-        expect(await _pressFrom(tester, _toggleGroup, 'Three', _kArrows), {
-          'Right': 'Three',
-          'Left': 'Two',
-          'Down': _kAfter,
-          'Up': _kBefore,
-        });
+        expect(await _tabStops(tester, _toggleGroup), ['One']);
+        expect(await _tabStops(tester, _toggleGroupWith(chosen: 'Three')), [
+          'Three',
+        ]);
+        // Tab does not choose on the way in.
+        expect(await _tabStops(tester, _toggleGroupWith(chosen: null)), [
+          'One',
+        ]);
       },
     );
 
-    testWidgets('has no arrow keys of its own', variant: desktop, (
-      tester,
-    ) async {
-      expect(
-        await _pressFrom(
-          tester,
-          _toggleGroup,
-          'Two',
-          _kArrows,
-          frameworkArrows: false,
-          reportHandled: true,
-        ),
-        _unmoved('Two', _kArrows),
-      );
-    });
+    for (final frameworkArrows in [true, false]) {
+      final app = frameworkArrows
+          ? "with the framework's arrow shortcuts"
+          : 'without them';
 
-    testWidgets('Home and End do nothing', variant: desktop, (tester) async {
-      expect(
-        await _pressFrom(
-          tester,
-          _toggleGroup,
-          'Two',
-          _kHomeEnd,
-          reportHandled: true,
-        ),
-        _unmoved('Two', _kHomeEnd),
+      testWidgets(
+        'every arrow moves focus, chooses and wraps, as on Web, $app',
+        variant: desktop,
+        (tester) async {
+          Future<Map<String, String>> from(String label) => _pressFrom(
+            tester,
+            _toggleGroup,
+            label,
+            _kArrows,
+            frameworkArrows: frameworkArrows,
+            reportHandled: true,
+            oneTabStop: true,
+          );
+
+          expect(await from('One'), {
+            'Right': 'Two; chose Two; $_kHandled',
+            'Left': 'Three; chose Three; $_kHandled',
+            'Down': 'Two; chose Two; $_kHandled',
+            'Up': 'Three; chose Three; $_kHandled',
+          });
+          expect(await from('Two'), {
+            'Right': 'Three; chose Three; $_kHandled',
+            'Left': 'One; chose One; $_kHandled',
+            'Down': 'Three; chose Three; $_kHandled',
+            'Up': 'One; chose One; $_kHandled',
+          });
+          expect(await from('Three'), {
+            'Right': 'One; chose One; $_kHandled',
+            'Left': 'Two; chose Two; $_kHandled',
+            'Down': 'One; chose One; $_kHandled',
+            'Up': 'Two; chose Two; $_kHandled',
+          });
+        },
       );
-    });
+
+      testWidgets(
+        'Home and End choose the first and the last item, as on Web, $app',
+        variant: desktop,
+        (tester) async {
+          Future<Map<String, String>> from(String label) => _pressFrom(
+            tester,
+            _toggleGroup,
+            label,
+            _kHomeEnd,
+            frameworkArrows: frameworkArrows,
+            reportHandled: true,
+            oneTabStop: true,
+          );
+
+          expect(await from('Two'), {
+            'Home': 'One; chose One; $_kHandled',
+            'End': 'Three; chose Three; $_kHandled',
+          });
+          // On the item the key goes to, focus stays and the item is
+          // chosen again, as a press on a chosen item does.
+          expect(await from('One'), {
+            'Home': 'One; chose One; $_kHandled',
+            'End': 'Three; chose Three; $_kHandled',
+          });
+        },
+      );
+    }
+
+    testWidgets(
+      'the arrows are the same in a vertical group, as on Web',
+      variant: desktop,
+      (
+        tester,
+      ) async {
+        expect(
+          await _pressFrom(
+            tester,
+            _toggleGroupWith(axis: CoreAxis.vertical),
+            'One',
+            _kArrows,
+            frameworkArrows: false,
+            oneTabStop: true,
+          ),
+          {
+            'Right': 'Two; chose Two',
+            'Left': 'Three; chose Three',
+            'Down': 'Two; chose Two',
+            'Up': 'Three; chose Three',
+          },
+        );
+      },
+    );
+
+    testWidgets(
+      'Enter and Space choose the item that holds focus',
+      variant: desktop,
+      (
+        tester,
+      ) async {
+        expect(
+          await _pressFrom(
+            tester,
+            _toggleGroup,
+            'Two',
+            {
+              'Enter': LogicalKeyboardKey.enter,
+              'Space': LogicalKeyboardKey.space,
+            },
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          {
+            'Enter': 'Two; chose Two; $_kHandled',
+            'Space': 'Two; chose Two; $_kHandled',
+          },
+        );
+      },
+    );
+
+    testWidgets(
+      'Tab and Shift+Tab leave the group, and Shift+Tab comes back to the '
+      'chosen item',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        await _pump(tester, _toggleGroupWith(chosen: 'Two'), log);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'Two');
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), _kAfter);
+
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'Two');
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), _kBefore);
+
+        // An arrow chooses, and the stop goes with the choice.
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_outcome(log), 'Three; chose Three');
+        log.clear();
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), _kAfter);
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'Three');
+      },
+    );
+
+    testWidgets(
+      'a disabled group is no stop, as on Web',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _tabStops(tester, _toggleGroupWith(enabled: false)),
+          isEmpty,
+        );
+      },
+    );
+
+    // On Web the items of such a group stay in the tab order.
+    testWidgets(
+      'an enabled group without onChanged is no stop',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _tabStops(tester, _toggleGroupWith(inert: true)),
+          isEmpty,
+        );
+      },
+    );
+
+    testWidgets(
+      'with nothing chosen, Home on the first item chooses it, as on Web',
+      variant: desktop,
+      (tester) async {
+        const home = {'Home': LogicalKeyboardKey.home};
+
+        expect(
+          await _pressFrom(
+            tester,
+            _toggleGroupWith(chosen: null),
+            'One',
+            home,
+            frameworkArrows: false,
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          {'Home': 'One; chose One; $_kHandled'},
+        );
+      },
+    );
+
+    // On Web a press gives the item focus, so there the arrows always start
+    // from the chosen item.
+    testWidgets(
+      'a press chooses without moving focus, and the arrows start from the '
+      'item that holds focus',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        await _pump(tester, _toggleGroup, log, frameworkArrows: false);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'One');
+
+        await tester.tap(find.text('Three').last);
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(_outcome(log), 'One; chose Three');
+
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_outcome(log), 'Two; chose Three, chose Two');
+      },
+    );
+
+    // The Web arrows take Right for the next item in either direction.
+    testWidgets(
+      'Left and Right follow the reading direction, Up and Down do not',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _pressFrom(
+            tester,
+            _toggleGroupWith(direction: TextDirection.rtl),
+            'One',
+            _kArrows,
+            frameworkArrows: false,
+            oneTabStop: true,
+          ),
+          {
+            'Right': 'Three; chose Three',
+            'Left': 'Two; chose Two',
+            'Down': 'Two; chose Two',
+            'Up': 'Three; chose Three',
+          },
+        );
+      },
+    );
+
+    // On Web an arrow pressed on the trailing widget moves focus and the
+    // choice from the chosen item. Here the group leaves the key alone.
+    testWidgets(
+      'the trailing widget is a stop of its own, and the keys of the group '
+      'do nothing on it',
+      variant: desktop,
+      (tester) async {
+        final withTrailing = _toggleGroupWith(
+          chosen: 'Two',
+          trailing: Clickable(onPressed: () {}, child: const Text('trailing')),
+        );
+        expect(await _tabStops(tester, withTrailing), ['Two', 'trailing']);
+        expect(
+          await _pressFrom(
+            tester,
+            withTrailing,
+            'trailing',
+            {..._kArrows, ..._kHomeEnd},
+            frameworkArrows: false,
+            reportHandled: true,
+          ),
+          _unmoved('trailing', {..._kArrows, ..._kHomeEnd}),
+        );
+      },
+    );
+
+    testWidgets(
+      'an arrow in a chord is left to the application',
+      variant: desktop,
+      (
+        tester,
+      ) async {
+        final log = <String>[];
+        await _pump(tester, _toggleGroup, log, frameworkArrows: false);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_focused(), 'One');
+
+        for (final modifier in [
+          LogicalKeyboardKey.shiftLeft,
+          LogicalKeyboardKey.altLeft,
+          LogicalKeyboardKey.controlLeft,
+          LogicalKeyboardKey.metaLeft,
+        ]) {
+          final _ = await tester.sendKeyDownEvent(modifier);
+          final handled = await _press(tester, LogicalKeyboardKey.arrowRight);
+          final _ = await tester.sendKeyUpEvent(modifier);
+          await tester.pump();
+
+          expect(handled, isFalse, reason: modifier.debugName);
+          expect(_outcome(log), 'One', reason: modifier.debugName);
+        }
+      },
+    );
   });
 
   // Web: the menu is one tab stop. Up and Down move between rows and wrap at
