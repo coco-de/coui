@@ -12,9 +12,9 @@
 // adds. A Flutter web build has no such shortcuts (the arrows scroll there),
 // so the second press is also what a browser user gets.
 //
-// Where the two platforms agree, the test pins the behaviour. Where they
-// differ, the test records what Flutter does today and names the issue that
-// tracks the difference; the expectation changes together with the fix.
+// Where the two platforms agree, the test pins the behaviour, and its name
+// ends in "as on Web". Where Flutter differs on purpose, the comment above
+// the test says what Web does.
 //
 // - Tabs — the same on both: the selected tab is the one tab stop, Left
 //   and Right move focus between the tabs without selecting and wrap, and
@@ -42,9 +42,15 @@
 //   giving it focus, and choosing a row gives focus back to the trigger.
 // - Accordion, NavigationBar, ChipGroup — the same on both: every item is a
 //   tab stop and the component has no arrow key, Home or End.
-// - MultipleChoice — the same on both, as above. On Web its options are
-//   radios in a radio group, and that role promises one tab stop and arrows
-//   that move and check. coco-de/coui#168
+// - MultipleChoice — the same on both: the selected option is the one tab
+//   stop, the first option when nothing is selected. All four arrows move
+//   focus and select, wrapping, and Home and End select the first and the
+//   last option. These keys never clear the selection; with
+//   `allowUnselect`, a press on the selected option does, and so do Enter
+//   and Space on it. Flutter's own: Left and Right follow the reading
+//   direction, a key in a chord is left to the application, and a press on
+//   an option selects it without giving it focus. The Web keys are run in a
+//   browser by `multiple_choice_keys_browser_test.dart` of `coui_web`.
 // - RadioGroup — the same on both: the checked radio is the one tab stop,
 //   and with nothing checked Tab lands on the first radio and checks it. All
 //   four arrows move, wrap and check, and Home and End do nothing.
@@ -530,20 +536,43 @@ Widget _chipGroup(List<String> log) => ChipGroup<String>(
       Chip(onTap: onTap, label: item, enabled: enabled, selected: selected),
 );
 
-Widget _multipleChoice(List<String> log) {
-  String? value;
+Widget _multipleChoice(List<String> log) => _multipleChoiceWith()(log);
 
-  return StatefulBuilder(
-    builder: (context, setState) => MultipleChoice<String>(
-      options: [for (final label in _kLabels) (value: label, label: label)],
-      value: value,
-      onChanged: (next) {
-        log.add('selected $next');
-        setState(() => value = next);
-      },
+/// Three options with the one labelled [selected] selected, or none with
+/// null, in text that runs in [direction]. With [enabled] false the group is
+/// disabled, with [inert] it has no `onChanged`, and with [allowUnselect] a
+/// press on the selected option clears the selection.
+_GroupBuilder _multipleChoiceWith({
+  String? selected,
+  TextDirection direction = TextDirection.ltr,
+  bool enabled = true,
+  bool inert = false,
+  bool allowUnselect = false,
+  double? width,
+}) => (log) {
+  var value = selected;
+
+  return Directionality(
+    textDirection: direction,
+    child: SizedBox(
+      width: width,
+      child: StatefulBuilder(
+        builder: (context, setState) => MultipleChoice<String>(
+          options: [for (final label in _kLabels) (value: label, label: label)],
+          value: value,
+          enabled: enabled,
+          allowUnselect: allowUnselect,
+          onChanged: inert
+              ? null
+              : (next) {
+                  log.add('selected $next');
+                  setState(() => value = next);
+                },
+        ),
+      ),
     ),
   );
-}
+};
 
 _GroupBuilder _radioGroup({required String? checked}) => (log) {
   var value = checked;
@@ -1840,6 +1869,31 @@ void main() {
       },
     );
 
+    // A chip takes the node of a group of chips the same way a row takes
+    // the node of its menu.
+    testWidgets(
+      'a chip placed in a slot of a menu row keeps a focus node of its own',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _tabStops(
+            tester,
+            (log) => Menu(
+              items: [
+                CoreMenuItem<Widget>.action(
+                  'One',
+                  onPressed: () {},
+                  trailing: Chip(label: 'Inner', onTap: () {}),
+                ),
+                CoreMenuItem<Widget>.action('Two', onPressed: () {}),
+              ],
+            ),
+          ),
+          ['One', 'Inner'],
+        );
+      },
+    );
+
     // A menubar sends focus to an end of the menu it opens.
     testWidgets(
       'focus sent to an end of a menu goes to its own rows, and not to a '
@@ -2934,67 +2988,434 @@ void main() {
     });
   });
 
-  // Web: every option is a tab stop, and the component handles no arrow key,
-  // Home or End — the same as here. On Web the options are radios in a radio
-  // group, and the pattern for that role is one tab stop with arrows that
-  // move and check. Tracked for both platforms in coco-de/coui#168.
+  // Web: the options are radios in a radio group, one tab stop: the selected
+  // option, or the first one when nothing is selected. Each of the four
+  // arrows moves focus, wraps at the ends and selects the option it lands
+  // on, and Home and End select the first and the last. All of it is the
+  // same here. These keys never clear the selection; with `allowUnselect`,
+  // a press on the selected option does, and so do Enter and Space on it,
+  // on both platforms.
   group('MultipleChoice', () {
-    testWidgets('Tab stops on every option, as on Web', variant: desktop, (
-      tester,
-    ) async {
-      expect(await _tabStops(tester, _multipleChoice), _kLabels);
-    });
-
     testWidgets(
-      'the framework moves focus along the row without selecting, and stops '
-      'at both ends',
+      'Tab stops on the selected option only, and on the first option when '
+      'nothing is selected, as on Web',
       variant: desktop,
       (tester) async {
-        expect(await _pressFrom(tester, _multipleChoice, 'One', _kArrows), {
-          'Right': 'Two',
-          'Left': 'One',
-          'Down': _kAfter,
-          'Up': _kBefore,
-        });
-        expect(await _pressFrom(tester, _multipleChoice, 'Three', _kArrows), {
-          'Right': 'Three',
-          'Left': 'Two',
-          'Down': _kAfter,
-          'Up': _kBefore,
-        });
+        // Tab does not select on the way in.
+        expect(await _tabStops(tester, _multipleChoice), ['One']);
+        expect(
+          await _tabStops(tester, _multipleChoiceWith(selected: 'Three')),
+          ['Three'],
+        );
       },
     );
 
-    testWidgets('has no arrow keys of its own, as on Web', variant: desktop, (
+    for (final frameworkArrows in [true, false]) {
+      final app = frameworkArrows
+          ? "with the framework's arrow shortcuts"
+          : 'without them';
+
+      testWidgets(
+        'every arrow moves focus, selects and wraps, as on Web, $app',
+        variant: desktop,
+        (tester) async {
+          Future<Map<String, String>> from(String label) => _pressFrom(
+            tester,
+            _multipleChoice,
+            label,
+            _kArrows,
+            frameworkArrows: frameworkArrows,
+            reportHandled: true,
+            oneTabStop: true,
+          );
+
+          expect(await from('One'), {
+            'Right': 'Two; selected Two; $_kHandled',
+            'Left': 'Three; selected Three; $_kHandled',
+            'Down': 'Two; selected Two; $_kHandled',
+            'Up': 'Three; selected Three; $_kHandled',
+          });
+          expect(await from('Two'), {
+            'Right': 'Three; selected Three; $_kHandled',
+            'Left': 'One; selected One; $_kHandled',
+            'Down': 'Three; selected Three; $_kHandled',
+            'Up': 'One; selected One; $_kHandled',
+          });
+          expect(await from('Three'), {
+            'Right': 'One; selected One; $_kHandled',
+            'Left': 'Two; selected Two; $_kHandled',
+            'Down': 'One; selected One; $_kHandled',
+            'Up': 'Two; selected Two; $_kHandled',
+          });
+        },
+      );
+
+      testWidgets(
+        'Home and End select the first and the last option, as on Web, $app',
+        variant: desktop,
+        (tester) async {
+          Future<Map<String, String>> from(
+            String label, {
+            String? selected,
+          }) => _pressFrom(
+            tester,
+            _multipleChoiceWith(selected: selected),
+            label,
+            _kHomeEnd,
+            frameworkArrows: frameworkArrows,
+            reportHandled: true,
+            oneTabStop: true,
+          );
+
+          expect(await from('Two'), {
+            'Home': 'One; selected One; $_kHandled',
+            'End': 'Three; selected Three; $_kHandled',
+          });
+          // With nothing selected, the key that lands on the option focus
+          // is on selects it.
+          expect(await from('One'), {
+            'Home': 'One; selected One; $_kHandled',
+            'End': 'Three; selected Three; $_kHandled',
+          });
+          // On the selected option the key is taken and reports nothing,
+          // as a press on a selected option reports nothing.
+          expect(await from('One', selected: 'One'), {
+            'Home': 'One; $_kHandled',
+            'End': 'Three; selected Three; $_kHandled',
+          });
+        },
+      );
+    }
+
+    testWidgets(
+      'Enter and Space select the option that holds focus',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _pressFrom(
+            tester,
+            _multipleChoice,
+            'Two',
+            {
+              'Enter': LogicalKeyboardKey.enter,
+              'Space': LogicalKeyboardKey.space,
+            },
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          {
+            'Enter': 'Two; selected Two; $_kHandled',
+            'Space': 'Two; selected Two; $_kHandled',
+          },
+        );
+      },
+    );
+
+    testWidgets(
+      'Tab and Shift+Tab leave the group, and Shift+Tab comes back to the '
+      'selected option',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        await _pump(tester, _multipleChoiceWith(selected: 'Two'), log);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'Two');
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), _kAfter);
+
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'Two');
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), _kBefore);
+
+        // An arrow selects, and the stop goes with the selection.
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_outcome(log), 'Three; selected Three');
+        log.clear();
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), _kAfter);
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'Three');
+      },
+    );
+
+    testWidgets('a disabled group is no stop, as on Web', variant: desktop, (
       tester,
     ) async {
       expect(
-        await _pressFrom(
+        await _tabStops(
           tester,
-          _multipleChoice,
-          'Two',
-          _kArrows,
-          frameworkArrows: false,
-          reportHandled: true,
+          _multipleChoiceWith(selected: 'Two', enabled: false),
         ),
-        _unmoved('Two', _kArrows),
+        isEmpty,
       );
     });
 
-    testWidgets('Home and End do nothing, as on Web', variant: desktop, (
-      tester,
-    ) async {
-      expect(
-        await _pressFrom(
+    testWidgets(
+      'an enabled group without onChanged is one stop whose arrows move '
+      'focus and select nothing, as on Web',
+      variant: desktop,
+      (tester) async {
+        final inert = _multipleChoiceWith(inert: true);
+        expect(await _tabStops(tester, inert), ['One']);
+        expect(
+          await _pressFrom(
+            tester,
+            inert,
+            'One',
+            _kArrows,
+            frameworkArrows: false,
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          {
+            'Right': 'Two; $_kHandled',
+            'Left': 'Three; $_kHandled',
+            'Down': 'Two; $_kHandled',
+            'Up': 'Three; $_kHandled',
+          },
+        );
+      },
+    );
+
+    testWidgets(
+      'with allowUnselect, Space, Enter and a press on the selected option '
+      'clear the selection, and an arrow, Home or End never does, as on Web',
+      variant: desktop,
+      (tester) async {
+        final clearable = _multipleChoiceWith(
+          selected: 'Two',
+          allowUnselect: true,
+        );
+        // Home and End that land on the selected option leave it selected.
+        expect(
+          await _pressFrom(
+            tester,
+            _multipleChoiceWith(selected: 'One', allowUnselect: true),
+            'One',
+            {'Home': LogicalKeyboardKey.home},
+            frameworkArrows: false,
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          {'Home': 'One; $_kHandled'},
+        );
+        expect(
+          await _pressFrom(
+            tester,
+            _multipleChoiceWith(selected: 'Three', allowUnselect: true),
+            'Three',
+            {'End': LogicalKeyboardKey.end},
+            frameworkArrows: false,
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          {'End': 'Three; $_kHandled'},
+        );
+
+        final log = <String>[];
+        await _pump(tester, clearable, log, frameworkArrows: false);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'Two');
+
+        // An arrow lands on the selected option only after it has selected
+        // another one: it selects every time, and never reports null.
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowLeft);
+        expect(_outcome(log), 'Two; selected Three, selected Two');
+        log.clear();
+
+        // A press, Enter and Space on the selected option each clear it.
+        await tester.tap(find.text('Two').last);
+        await tester.pump(_kSettle);
+        expect(_outcome(log), 'Two; selected null');
+        final _ = await _press(tester, LogicalKeyboardKey.enter);
+        await tester.pump(_kSettle);
+        final _ = await _press(tester, LogicalKeyboardKey.enter);
+        await tester.pump(_kSettle);
+        expect(
+          _outcome(log),
+          'Two; selected null, selected Two, selected null',
+        );
+        final _ = await _press(tester, LogicalKeyboardKey.space);
+        await tester.pump(_kSettle);
+        log.clear();
+
+        final _ = await _press(tester, LogicalKeyboardKey.space);
+        await tester.pump(_kSettle);
+        expect(_outcome(log), 'Two; selected null');
+        log.clear();
+
+        // Focus stays where it was, and an arrow selects again.
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_outcome(log), 'Three; selected Three');
+        final _ = await _press(tester, LogicalKeyboardKey.space);
+        await tester.pump(_kSettle);
+        log.clear();
+
+        // With nothing selected, the stop is the first option again.
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), _kAfter);
+        final _ = await _pressShifted(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'One');
+      },
+    );
+
+    // On Web a press gives the option focus, so there the arrows always
+    // start from the option that was pressed.
+    testWidgets(
+      'a press selects without moving focus, and the arrows start from the '
+      'option that holds focus',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        await _pump(tester, _multipleChoice, log, frameworkArrows: false);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'One');
+
+        await tester.tap(find.text('Three').last);
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(_outcome(log), 'One; selected Three');
+
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_outcome(log), 'Two; selected Three, selected Two');
+      },
+    );
+
+    // The Web arrows take Right for the next option in either direction.
+    testWidgets(
+      'Left and Right follow the reading direction, Up and Down do not',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _pressFrom(
+            tester,
+            _multipleChoiceWith(direction: TextDirection.rtl),
+            'One',
+            _kArrows,
+            frameworkArrows: false,
+            oneTabStop: true,
+          ),
+          {
+            'Right': 'Three; selected Three',
+            'Left': 'Two; selected Two',
+            'Down': 'Two; selected Two',
+            'Up': 'Three; selected Three',
+          },
+        );
+      },
+    );
+
+    testWidgets(
+      'in a group that wraps onto several lines, the arrows still go to the '
+      'next and the previous option, as on Web',
+      variant: desktop,
+      (tester) async {
+        // Narrow enough for one option on a line.
+        final wrapped = _multipleChoiceWith(width: 80);
+        final log = <String>[];
+        await _pump(tester, wrapped, log, frameworkArrows: false);
+        expect(
+          tester.getTopLeft(find.text('Two').last).dy,
+          greaterThan(tester.getTopLeft(find.text('One').last).dy),
+        );
+
+        expect(
+          await _pressFrom(
+            tester,
+            wrapped,
+            'Two',
+            _kArrows,
+            frameworkArrows: false,
+            oneTabStop: true,
+          ),
+          {
+            'Right': 'Three; selected Three',
+            'Left': 'One; selected One',
+            'Down': 'Three; selected Three',
+            'Up': 'One; selected One',
+          },
+        );
+      },
+    );
+
+    testWidgets(
+      'an arrow, Home or End in a chord is left to the application',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        await _pump(tester, _multipleChoice, log, frameworkArrows: false);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_outcome(log), 'Two; selected Two');
+        log.clear();
+
+        for (final modifier in [
+          LogicalKeyboardKey.shiftLeft,
+          LogicalKeyboardKey.altLeft,
+          LogicalKeyboardKey.controlLeft,
+          LogicalKeyboardKey.metaLeft,
+        ]) {
+          for (final key in [
+            LogicalKeyboardKey.arrowRight,
+            LogicalKeyboardKey.arrowUp,
+            LogicalKeyboardKey.home,
+            LogicalKeyboardKey.end,
+          ]) {
+            final reason = '${modifier.debugName} + ${key.debugName}';
+            final _ = await tester.sendKeyDownEvent(modifier);
+            final handled = await _press(tester, key);
+            final _ = await tester.sendKeyUpEvent(modifier);
+            await tester.pump();
+
+            expect(handled, isFalse, reason: reason);
+            expect(_outcome(log), 'Two', reason: reason);
+          }
+        }
+      },
+    );
+
+    // The group hands every chip its node through a scope. A chip does not
+    // pass it on to what is in its own slots.
+    testWidgets(
+      'a chip in a slot of a chip of a group keeps a focus node of its own',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        await _pump(
           tester,
-          _multipleChoice,
-          'Two',
-          _kHomeEnd,
-          reportHandled: true,
-        ),
-        _unmoved('Two', _kHomeEnd),
-      );
-    });
+          (log) => RovingFocusGroup(
+            count: 1,
+            builder: (context, focusNodes) => RovingFocusNodeScope(
+              node: focusNodes.first,
+              child: Chip(
+                label: 'Outer',
+                onTap: () => log.add('pressed Outer'),
+                trailing: Chip(
+                  label: 'Inner',
+                  onTap: () => log.add('pressed Inner'),
+                ),
+              ),
+            ),
+          ),
+          log,
+        );
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.enter);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.enter);
+
+        expect(tester.takeException(), isNull);
+        expect(_outcome(log), 'Inner; pressed Outer, pressed Inner');
+      },
+    );
   });
 
   // Web: the group is one tab stop, the checked radio; with nothing checked,

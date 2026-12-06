@@ -1,15 +1,16 @@
 // Which items of a group a browser's Tab key stops on, read off the markup:
 // an element is a tab stop when it carries `tabindex="0"`.
 //
-// Accordion, NavigationBar, ChipGroup and MultipleChoice give every item its
-// own stop and handle no arrow key, Home or End, which is what the
-// `coui_flutter` widgets of the same name do
+// Accordion, NavigationBar and ChipGroup give every item its own stop and
+// handle no arrow key, Home or End, which is what the `coui_flutter` widgets
+// of the same name do
 // (`packages/coui_flutter/test/components/keyboard_traversal_test.dart`).
 // The groups that are one tab stop are pinned next to their components:
 // `navigation/tablist_keyboard_test.dart`, `control/toggle_group_test.dart`,
-// `menu/menu_item_test.dart`, `menu/menubar_keyboard_test.dart` and
-// `form/radio_group_test.dart`. The last case here is the one those leave
-// out: a radio group with nothing checked.
+// `menu/menu_item_test.dart`, `menu/menubar_keyboard_test.dart`,
+// `form/multiple_choice_keyboard_test.dart` and `form/radio_group_test.dart`.
+// The last case here is the one those leave out: a radio group with nothing
+// checked.
 import 'package:coui_web/coui_web.dart';
 import 'package:jaspr_test/server_test.dart';
 
@@ -86,10 +87,12 @@ void main() {
     );
   });
 
-  // The options are radios in a radio group, and the pattern for that role
-  // is one tab stop with arrows that move and check. Until the component
-  // follows it (coco-de/coui#168), every option is a stop — selected or not.
-  testServer('every MultipleChoice option is a tab stop', (tester) async {
+  // One stop, as rendered: the roving value replaces the `tabindex` the
+  // option's own `Clickable` writes. The rest of what the group needs for
+  // its keys is pinned in `form/multiple_choice_keyboard_test.dart`.
+  testServer('the selected MultipleChoice option is the one tab stop', (
+    tester,
+  ) async {
     expect(
       await _tabIndices(
         tester,
@@ -99,7 +102,22 @@ void main() {
           onChanged: (_) {},
         ),
       ),
-      ['radio 0', 'radio 0', 'radio 0'],
+      ['radio -1', 'radio 0', 'radio -1'],
+    );
+  });
+
+  testServer('a disabled MultipleChoice has no tab stop', (tester) async {
+    expect(
+      await _tabIndices(
+        tester,
+        MultipleChoice<String>(
+          options: [for (final label in _labels) (value: label, label: label)],
+          value: 'Two',
+          enabled: false,
+          onChanged: (_) {},
+        ),
+      ),
+      isEmpty,
     );
   });
 
