@@ -414,7 +414,7 @@ class _TimePickerChainExampleState extends State<TimePickerChainExample> {
 | `Tab` | 패널 안에서는 시 → 분 → 초 → 오전 · 오후 → 취소 → 저장 순서입니다. 트리거에서 `Tab` 을 눌러도 팝오버 패널로 바로 들어가지 않습니다. 오전 · 오후는 두 플랫폼 모두 정지점이 하나이고, 방향키로 옮기며 고릅니다. |
 | 숫자 | 칸에 두 자리까지 입력합니다. 시와 초는 이것으로만 바꿉니다. |
 | `↑` · `↓` | 분 칸에서 `minuteInterval` 의 다음 · 이전 배수로 옮깁니다. |
-| 방향키 · `Home` · `End` | Web 의 오전 · 오후 선택에서 고른 칸을 옮깁니다. |
+| 방향키 · `Home` · `End` | 오전 · 오후 선택에서 고른 칸을 옮깁니다. |
 | `Enter` · `Space` | 오전 · 오후, 취소, 저장을 누릅니다. 닫힌 트리거는 열리지 않고, 숫자 칸에서 `Enter` 를 눌러도 저장되지 않습니다. |
 | `Escape` | Web 은 두 모드에서 닫습니다. Flutter 는 dialog 모드에서만 닫습니다. |
 

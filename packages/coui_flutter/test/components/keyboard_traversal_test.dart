@@ -24,8 +24,9 @@
 // - ToggleGroup — the same on both: the chosen item is the one tab stop,
 //   the first item when nothing is chosen. All four arrows move focus and
 //   choose, wrapping, and Home and End choose the first and the last item.
-//   Flutter's own: Left and Right follow the reading direction, and with
-//   focus on the trailing widget the group handles no key.
+//   Flutter's own: Left and Right follow the reading direction, with focus
+//   on the trailing widget the group handles no key, and a press on an item
+//   chooses it without giving it focus.
 // - Menu — Flutter stops on every row, Web on one row. Web moves between
 //   rows with Up and Down, wrapping, with Home and End, and with a typed
 //   letter; Flutter has no key of its own. coco-de/coui#166
@@ -345,6 +346,7 @@ _GroupBuilder _toggleGroupWith({
   CoreAxis axis = CoreAxis.horizontal,
   TextDirection direction = TextDirection.ltr,
   bool enabled = true,
+  bool inert = false,
   Widget? trailing,
 }) => (log) {
   var value = chosen;
@@ -358,10 +360,12 @@ _GroupBuilder _toggleGroupWith({
             CoreToggleGroupItem(value: label, label: label),
         ],
         value: value,
-        onChanged: (next) {
-          log.add('chose $next');
-          setState(() => value = next);
-        },
+        onChanged: inert
+            ? null
+            : (next) {
+                log.add('chose $next');
+                setState(() => value = next);
+              },
         enabled: enabled,
         direction: axis,
         trailing: trailing,
@@ -918,10 +922,10 @@ void main() {
             'Home': 'One; chose One; $_kHandled',
             'End': 'Three; chose Three; $_kHandled',
           });
-          // On the item the key goes to, the key is still the group's:
-          // focus stays and nothing is chosen again.
+          // On the item the key goes to, focus stays and the item is
+          // chosen again, as a press on a chosen item does.
           expect(await from('One'), {
-            'Home': 'One; $_kHandled',
+            'Home': 'One; chose One; $_kHandled',
             'End': 'Three; chose Three; $_kHandled',
           });
         },
@@ -1010,15 +1014,69 @@ void main() {
     );
 
     testWidgets(
-      'a group that takes no input is no stop, as on Web',
+      'a disabled group is no stop, as on Web',
       variant: desktop,
-      (
-        tester,
-      ) async {
+      (tester) async {
         expect(
           await _tabStops(tester, _toggleGroupWith(enabled: false)),
           isEmpty,
         );
+      },
+    );
+
+    // On Web the items of such a group stay in the tab order.
+    testWidgets(
+      'an enabled group without onChanged is no stop',
+      variant: desktop,
+      (tester) async {
+        expect(
+          await _tabStops(tester, _toggleGroupWith(inert: true)),
+          isEmpty,
+        );
+      },
+    );
+
+    testWidgets(
+      'with nothing chosen, Home on the first item chooses it, as on Web',
+      variant: desktop,
+      (tester) async {
+        const home = {'Home': LogicalKeyboardKey.home};
+
+        expect(
+          await _pressFrom(
+            tester,
+            _toggleGroupWith(chosen: null),
+            'One',
+            home,
+            frameworkArrows: false,
+            reportHandled: true,
+            oneTabStop: true,
+          ),
+          {'Home': 'One; chose One; $_kHandled'},
+        );
+      },
+    );
+
+    // On Web a press gives the item focus, so there the arrows always start
+    // from the chosen item.
+    testWidgets(
+      'a press chooses without moving focus, and the arrows start from the '
+      'item that holds focus',
+      variant: desktop,
+      (tester) async {
+        final log = <String>[];
+        await _pump(tester, _toggleGroup, log, frameworkArrows: false);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        final _ = await _press(tester, LogicalKeyboardKey.tab);
+        expect(_outcome(log), 'One');
+
+        await tester.tap(find.text('Three').last);
+        await tester.pump();
+        await tester.pump(_kSettle);
+        expect(_outcome(log), 'One; chose Three');
+
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        expect(_outcome(log), 'Two; chose Three, chose Two');
       },
     );
 

@@ -279,19 +279,47 @@ void main() {
       expect(moves, [1, 2, 0]);
     });
 
-    testWidgets('does not run when focus arrives another way or stays', (
+    testWidgets(
+      'does not run when focus arrives another way, at a wall, or for a key '
+      'the group does not take',
+      (tester) async {
+        final moves = <int>[];
+        await tester.pumpWidget(_app(wrap: false, onMove: moves.add));
+
+        await _focus(tester, 'Two');
+        await _focus(tester, 'Three');
+        final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
+        final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
+
+        expect(moves, isEmpty);
+      },
+    );
+
+    testWidgets('runs again for a key that lands on the item focus is on', (
       tester,
     ) async {
       final moves = <int>[];
-      await tester.pumpWidget(_app(wrap: false, onMove: moves.add));
-
-      await _focus(tester, 'Two');
+      await tester.pumpWidget(_app(onMove: moves.add));
+      await _focus(tester, 'One');
+      final _ = await _press(tester, LogicalKeyboardKey.home);
       await _focus(tester, 'Three');
-      final _ = await _press(tester, LogicalKeyboardKey.arrowRight);
       final _ = await _press(tester, LogicalKeyboardKey.end);
-      final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
 
-      expect(moves, isEmpty);
+      expect(moves, [0, 2]);
+      expect(_focused(), 'Three');
+
+      // With the ends joined, an arrow in a group of one comes back to the
+      // only item.
+      moves.clear();
+      await tester.pumpWidget(_app(labels: const ['One'], onMove: moves.add));
+      await _focus(tester, 'One');
+      final handled = [
+        await _press(tester, LogicalKeyboardKey.arrowRight),
+        await _press(tester, LogicalKeyboardKey.arrowLeft),
+      ];
+
+      expect(moves, [0, 0]);
+      expect(handled, [isTrue, isTrue]);
     });
   });
 
@@ -320,6 +348,85 @@ void main() {
 
     expect(await _press(tester, LogicalKeyboardKey.arrowRight), isFalse);
     expect(_focused(), 'inner');
+  });
+
+  testWidgets('the stop moves with the key, and does not wait for a frame', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app(tabStop: 1));
+    await _focus(tester, 'Two');
+
+    // No frame between the two keys.
+    final _ = await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    final _ = await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+
+    expect(_focused(), 'after');
+  });
+
+  testWidgets('a key that moves focus brings the item into view', (
+    tester,
+  ) async {
+    const labels = ['One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        shortcuts: _shortcutsWithoutArrows,
+        builder: (context, _) => Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            height: 100,
+            child: SingleChildScrollView(
+              controller: scroll,
+              child: RovingFocusGroup(
+                count: labels.length,
+                axis: Axis.vertical,
+                builder: (context, nodes) => Column(
+                  children: [
+                    for (final (index, label) in labels.indexed)
+                      Focus(
+                        focusNode: nodes[index],
+                        child: SizedBox(height: 40, child: Text(label)),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _focus(tester, 'One');
+
+    bool inView(String label) {
+      final rect = tester.getRect(find.text(label));
+
+      return rect.top >= 0 && rect.bottom <= 100;
+    }
+
+    for (final label in labels.skip(1)) {
+      final _ = await _press(tester, LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+      expect(_focused(), label);
+      expect(inView(label), isTrue, reason: label);
+    }
+    expect(scroll.offset, greaterThan(0));
+
+    // Back over the joined ends, and with Home and End.
+    for (final (key, label) in [
+      (LogicalKeyboardKey.arrowDown, 'One'),
+      (LogicalKeyboardKey.end, 'Six'),
+      (LogicalKeyboardKey.home, 'One'),
+      (LogicalKeyboardKey.arrowUp, 'Six'),
+      (LogicalKeyboardKey.arrowUp, 'Five'),
+    ]) {
+      final _ = await _press(tester, key);
+      await tester.pump();
+      expect(_focused(), label);
+      expect(inView(label), isTrue, reason: label);
+    }
   });
 
   testWidgets('Tab and Shift+Tab leave the group from any item', (

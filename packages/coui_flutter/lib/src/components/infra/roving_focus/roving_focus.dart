@@ -68,8 +68,9 @@ class RovingFocusGroup extends StatefulWidget {
   /// Every item is enabled when this is null.
   final bool Function(int index)? isEnabled;
 
-  /// Runs after a key of the group moved focus to item `index`, for a group
-  /// whose choice follows focus.
+  /// Runs after a key of the group went to item `index`, for a group whose
+  /// choice follows focus. It also runs when the key lands on the item that
+  /// already holds focus, such as Home on the first item.
   final ValueChanged<int>? onMove;
 
   @override
@@ -187,8 +188,9 @@ class _RovingFocusGroupState extends State<RovingFocusGroup> {
     return null;
   }
 
-  /// The enabled item [step] away from [current], or null when there is
-  /// none in that direction.
+  /// The enabled item [step] away from [current], or null when a wall is
+  /// in the way. With the ends joined it is [current] itself when no other
+  /// item is enabled.
   int? _stepFrom(int current, int step) {
     final count = _nodes.length;
     var index = current;
@@ -199,8 +201,7 @@ class _RovingFocusGroupState extends State<RovingFocusGroup> {
       } else if (index < 0 || index >= count) {
         return null;
       }
-      if (index == current) return null;
-      if (_isEnabled(index)) return index;
+      if (index == current || _isEnabled(index)) return index;
     }
 
     return null;
@@ -248,11 +249,34 @@ class _RovingFocusGroupState extends State<RovingFocusGroup> {
     }
     // The key is the group's even when it has nowhere to go. Passing it on
     // would let the application move focus out of the group with it.
-    if (target == null || target == current) return KeyEventResult.handled;
-    _nodes[target].requestFocus();
+    if (target == null) return KeyEventResult.handled;
+    if (target != current) _moveTo(target, forward: target > current);
+    // Also when the key lands on the item focus is on, such as Home on the
+    // first item: a group whose choice follows focus chooses that item.
     widget.onMove?.call(target);
 
     return KeyEventResult.handled;
+  }
+
+  /// Moves focus to item [target] and brings it into view.
+  void _moveTo(int target, {required bool forward}) {
+    final node = _nodes[target]..requestFocus();
+    // The stop moves with the key and does not wait for the next build: a
+    // Tab that follows in the same frame leaves the group from the item
+    // the key went to. A key handler is not a focus listener, so the nodes
+    // can change how they are traversed here.
+    for (var index = 0; index < _nodes.length; index++) {
+      _nodes[index].skipTraversal = index != target;
+    }
+    // The framework's own traversal scrolls to the widget it focuses. A
+    // bare request for focus does not, and would leave the item a key
+    // chose outside of what the user sees.
+    final item = node.context;
+    if (item == null) return;
+    Scrollable.ensureVisible(
+      item,
+      alignmentPolicy: forward ? .keepVisibleAtEnd : .keepVisibleAtStart,
+    ).ignore();
   }
 
   @override

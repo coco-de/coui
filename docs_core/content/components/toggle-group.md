@@ -507,7 +507,9 @@ Flutter 는 칸마다 `Semantics(checked:, inMutuallyExclusiveGroup:)` 로, Jasp
 
 ### 포커스 관리
 
-마운트될 때 포커스를 옮기지 않고, 포커스를 가두지도 않습니다. 포커스 링은 칸을 감싼 `Clickable` 의 링이며 칸마다 그리고, 키보드로 포커스했을 때 보입니다. 화살표는 포커스와 선택을 함께 옮깁니다. `Tab` 이 멈추는 칸은 `value` 를 따르므로, 호출자가 `onChanged` 를 반영하지 않으면 화살표로 포커스는 옮겨 가도 `Tab` 의 자리는 이전 선택에 남습니다.
+마운트될 때 포커스를 옮기지 않고, 포커스를 가두지도 않습니다. 포커스 링은 칸을 감싼 `Clickable` 의 링이며 칸마다 그리고, 키보드로 포커스했을 때 보입니다. 화살표는 포커스와 선택을 함께 옮깁니다. `Home` · `End` 가 이미 포커스한 칸에 닿으면 포커스는 그대로 두고 그 칸의 값으로 `onChanged` 를 다시 부릅니다. `Tab` 이 멈추는 칸은 `value` 를 따르므로, 호출자가 `onChanged` 를 반영하지 않으면 화살표로 포커스는 옮겨 가도 `Tab` 의 자리는 이전 선택에 남습니다.
+
+Flutter 에서는 칸을 눌러도 키보드 포커스가 그 칸으로 옮겨 가지 않습니다. 그래서 다른 칸에 포커스가 있는 채로 칸을 누른 뒤의 화살표는 고른 칸이 아니라 포커스가 있는 칸에서 출발합니다. Jaspr Web 은 누른 칸이 포커스를 받습니다. Flutter 는 화살표로 옮겨 간 칸이 스크롤 영역 밖에 있으면 보이는 곳까지 스크롤합니다.
 
 ### 알려진 제약
 
@@ -517,7 +519,7 @@ Flutter 는 칸마다 `Semantics(checked:, inMutuallyExclusiveGroup:)` 로, Jasp
 | Flutter | 묶음의 이름도 라디오 묶음 역할도 알리지 않습니다. 이름이 필요하면 `Semantics(container: true, label:)` 로 감쌉니다. |
 | Jaspr Web | `radiogroup` 에 이름을 붙일 방법이 없습니다. 생성자가 `aria-label` 같은 속성을 받지 않아, 감싼 요소에 붙인 이름은 바깥 묶음의 이름이 됩니다. |
 | Jaspr Web | `copyWith` 가 `attributes` · `classes` · `css` 를 받지만 반영하지 않습니다. |
-| Jaspr Web | `trailing` 안의 버튼에 포커스가 있을 때 화살표를 누르면 고른 칸(없으면 첫 칸)의 이전 · 다음 칸으로, `Home` · `End` 를 누르면 첫 칸 · 마지막 칸으로 포커스와 선택이 옮겨 갑니다. Filter 의 초기화 버튼도 `trailing` 에 있습니다. Flutter 는 `trailing` 에 포커스가 있을 때 이 키들을 처리하지 않습니다. |
+| Jaspr Web | `trailing` 안의 버튼에 포커스가 있을 때 화살표를 누르면 고른 칸(없으면 첫 칸)의 이전 · 다음 칸으로, `Home` · `End` 를 누르면 첫 칸 · 마지막 칸으로 포커스와 선택이 옮겨 갑니다. Filter 의 초기화 버튼도 `trailing` 에 있습니다. Flutter 는 `trailing` 에 포커스가 있을 때 이 키들을 처리하지 않습니다. 네이티브 앱에서는 프레임워크의 방향 이동이 포커스를 칸으로 옮길 수 있고, 이때 선택은 바뀌지 않습니다. |
 | Jaspr Web | 오른쪽에서 왼쪽으로 쓰는 언어에서도 `→` 가 다음 칸(인덱스 +1)으로 옮깁니다. 화면에서는 왼쪽 칸입니다. |
 | 공통 | `enabled: true` 인데 `onChanged` 가 `null` 이면 색은 활성 모양이지만 눌러도 아무 일이 없습니다. Flutter 의 칸은 커서가 금지 모양이고, 포커스와 hover · 눌림 표시가 없으며, 보조 기술에 비활성으로 전합니다. Jaspr Web 의 칸은 커서가 손 모양이고, `Tab` 이 멈추고 hover · 눌림 표시가 남으며, `aria-disabled` 도 붙지 않습니다. |
 | 공통 | 포커스 링의 모서리는 칸의 모서리 6 이 아니라 `Clickable` 의 기본값 4 에서 정해집니다. `itemBorderRadius` 를 바꿔도 링은 따라가지 않으니, 맞추려면 `toggleGroupStyle` 의 `clickableStyle` 에 `borderRadius` 를 함께 줍니다. |
