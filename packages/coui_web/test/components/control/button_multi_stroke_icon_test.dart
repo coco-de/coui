@@ -15,8 +15,7 @@ import '../../helpers/pump_with_theme.dart';
 DomComponent _glyph() =>
     find.tag('svg').evaluate().single.component as DomComponent;
 
-String _body() =>
-    (find.byType(RawText).evaluate().single.component as RawText).text;
+String _body() => (_glyph().children!.single as RawText).text;
 
 void main() {
   for (final enabled in [true, false]) {

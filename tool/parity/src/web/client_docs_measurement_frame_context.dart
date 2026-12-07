@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 
+import 'package:coui_web/src/base/surface_refraction_host.dart';
 import 'package:jaspr/client.dart';
 import 'package:jaspr/dom.dart' show Styles, div;
 import 'package:universal_web/web.dart' as web;
@@ -109,6 +110,7 @@ final class _ClientContextState
   // One attempt/readiness/cache for the whole State lifetime, not each arm.
   // These are never cleared by build/update/dispose or a later failed guard.
   Future<_ReadinessFailure?>? _readiness;
+  Object? _normalSurfaceSettlement;
   bool _attempted = false;
   WebDocsMeasurementFrameContextRead? _heldRead;
   _Reply? _cached;
@@ -280,9 +282,20 @@ final class _ClientContextState
       requireStage();
       await _twoFrames().timeout(remaining());
       requireStage();
-      // The existing finite helper keeps its own unchanged default deadline.
-      await settleFiniteCaptureAnimations().timeout(remaining());
-      requireStage();
+      while (true) {
+        final checkpoint = await SurfaceRefractionHost.whenSettled(
+          timeout: remaining(),
+        ).timeout(remaining());
+        requireStage();
+        // Real normal commits can start finite CSS transitions. Compose both
+        // actual lifecycles before a cache exists, under the original deadline.
+        await settleFiniteCaptureAnimations().timeout(remaining());
+        requireStage();
+        if (SurfaceRefractionHost.isCurrentSettlement(checkpoint)) {
+          _normalSurfaceSettlement = checkpoint;
+          return;
+        }
+      }
     }
 
     // Store readiness failure without an unhandled future when no caller reads.
@@ -382,6 +395,13 @@ final class _ClientContextState
         if (!_attempted) {
           _attempted = true;
           try {
+            // Readiness completed in another microtask. Revalidate immediately
+            // before this sole bind; failure is retained by this one attempt.
+            final checkpoint = _normalSurfaceSettlement;
+            if (checkpoint == null ||
+                !SurfaceRefractionHost.isCurrentSettlement(checkpoint)) {
+              throw StateError('DOCS_FRAME_CONTEXT_READINESS_CHANGED');
+            }
             final witness = WebDocsMeasurementFrameWitness.bind(
               input: owner.input,
               frameElement: frameElement,
