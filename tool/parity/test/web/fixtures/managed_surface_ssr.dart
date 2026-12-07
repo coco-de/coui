@@ -7,19 +7,23 @@ import 'managed_surface_fixture.dart';
 /// this same fixture shape with no string normalization or fabricated body.
 Future<String> renderManagedSurfaceFixtureDocument() {
   final fixture = ManagedSurfaceFixture();
-  return renderComponentToDocumentHtml(Document(
-    title: 'Normal managed surface controls',
-    lang: 'en',
-    body: Component.fragment([
-      Document.html(attributes: const {
-        'data-theme': 'light',
-        'data-coui-style': 'liquidGlass',
-      }),
-      Component.element(
-        tag: 'div',
-        id: kManagedSurfaceHarnessId,
-        children: [fixture.app],
-      ),
-    ]),
-  ));
+  return renderComponentToDocumentHtml(
+    Document(
+      title: 'Normal managed surface controls',
+      lang: 'en',
+      body: Component.fragment([
+        Document.html(
+          attributes: const {
+            'data-theme': 'light',
+            'data-coui-style': 'liquidGlass',
+          },
+        ),
+        Component.element(
+          tag: 'div',
+          id: kManagedSurfaceHarnessId,
+          children: [fixture.app],
+        ),
+      ]),
+    ),
+  );
 }

@@ -72,8 +72,9 @@ class _SurfaceAuthoredInputs {
       rawStyle = base.attributes?['style'],
       hasStyles = base.styles != null,
       properties = [
-        for (final entry in base.styles?.properties.entries ??
-            const <MapEntry<String, String>>[])
+        for (final entry
+            in base.styles?.properties.entries ??
+                const <MapEntry<String, String>>[])
           (key: entry.key, value: entry.value),
       ];
 
@@ -91,13 +92,16 @@ class _SurfaceAuthoredInputs {
         rawId != base.attributes?['id'] ||
         hasRawStyle != (base.attributes?.containsKey('style') ?? false) ||
         rawStyle != base.attributes?['style'] ||
-        hasStyles != (base.styles != null)) return false;
-    final current = base.styles?.properties.entries.toList() ??
+        hasStyles != (base.styles != null))
+      return false;
+    final current =
+        base.styles?.properties.entries.toList() ??
         const <MapEntry<String, String>>[];
     if (current.length != properties.length) return false;
     for (var index = 0; index < current.length; index++) {
       if (current[index].key != properties[index].key ||
-          current[index].value != properties[index].value) return false;
+          current[index].value != properties[index].value)
+        return false;
     }
     return true;
   }
@@ -108,7 +112,10 @@ class _SurfaceAuthoredInputs {
 @immutable
 class _SurfacePatchedAttributes extends MapBase<String, String> {
   const _SurfacePatchedAttributes(
-    this.source, this.id, this.style, this.requireCurrentAuthoredInputs,
+    this.source,
+    this.id,
+    this.style,
+    this.requireCurrentAuthoredInputs,
   );
 
   final Map<String, String>? source;
@@ -131,13 +138,16 @@ class _SurfacePatchedAttributes extends MapBase<String, String> {
     requireCurrentAuthoredInputs();
     yield* source?.keys ?? const <String>[];
     if (id != null && !(source?.containsKey('id') ?? false)) yield 'id';
-    if (style != null && !(source?.containsKey('style') ?? false)) yield 'style';
+    if (style != null && !(source?.containsKey('style') ?? false))
+      yield 'style';
   }
 
   @override
   bool operator ==(Object other) =>
       other is _SurfacePatchedAttributes &&
-      source == other.source && id == other.id && style == other.style;
+      source == other.source &&
+      id == other.id &&
+      style == other.style;
 
   @override
   int get hashCode => Object.hash(source, id, style);
@@ -175,13 +185,16 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
     _acknowledgedSequence = -1;
     final pending = _pending;
     _pending = null;
-    pending?.completeError(StateError('Normal surface source lifetime changed.'));
+    pending?.completeError(
+      StateError('Normal surface source lifetime changed.'),
+    );
     _revokeNode?.call();
     _revokeNode = null;
   }
 
   void _requireSource(Object epoch, DomComponent base) {
-    if (!mounted || !identical(_sourceEpoch, epoch) ||
+    if (!mounted ||
+        !identical(_sourceEpoch, epoch) ||
         !identical(component.base, base)) {
       throw StateError('Normal surface source lifetime changed.');
     }
@@ -192,8 +205,10 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
 
   SurfaceDomCommitAck _readCurrent() {
     final ack = _ack;
-    if (ack == null || _acknowledgedSequence != _sequence ||
-        ack.sequence != _sequence || !identical(ack.declaration, _declaration)) {
+    if (ack == null ||
+        _acknowledgedSequence != _sequence ||
+        ack.sequence != _sequence ||
+        !identical(ack.declaration, _declaration)) {
       throw StateError('Normal surface declaration commit is pending.');
     }
     ack.requireCurrent();
@@ -224,39 +239,50 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
       // Retired views remain readable for Jaspr's ordinary old/new diff. The
       // unchanged cached declaration identity guard rejects them after update.
       if (identical(_sourceEpoch, epoch) &&
-          identical(_declaration, declaration)) _requireSource(epoch, base);
+          identical(_declaration, declaration))
+        _requireSource(epoch, base);
     }
+
     final hasPatch = patch?.generatedId != null || patch?.styleText != null;
     final attributes = hasPatch
         ? _SurfacePatchedAttributes(
-            base.attributes, patch?.generatedId, patch?.styleText,
+            base.attributes,
+            patch?.generatedId,
+            patch?.styleText,
             requireCurrentAuthoredInputs,
           )
         : base.attributes;
-    declaration = Component.element(
-      tag: base.tag,
-      id: patch?.generatedId ?? base.id,
-      classes: base.classes,
-      // Owned id/style changes are real renderer changes even when a caller
-      // map has custom equality. The authored property values remain live.
-      styles: hasPatch ? Styles.combine([?base.styles]) : base.styles,
-      attributes: attributes,
-      events: base.events,
-      children: _SurfaceOwnerChildren(base.children),
-      key: base.key,
-    ) as DomComponent;
+    declaration =
+        Component.element(
+              tag: base.tag,
+              id: patch?.generatedId ?? base.id,
+              classes: base.classes,
+              // Owned id/style changes are real renderer changes even when a caller
+              // map has custom equality. The authored property values remain live.
+              styles: hasPatch ? Styles.combine([?base.styles]) : base.styles,
+              attributes: attributes,
+              events: base.events,
+              children: _SurfaceOwnerChildren(base.children),
+              key: base.key,
+            )
+            as DomComponent;
     _declaration = declaration;
     final sequence = ++_sequence;
     if (platform.kSupportsSurfaceDomRegistration && context.binding.isClient) {
       context.binding.addPostFrameCallback(() {
-        if (!mounted || !identical(_sourceEpoch, epoch) ||
-            !identical(_declaration, declaration) || _sequence != sequence) {
+        if (!mounted ||
+            !identical(_sourceEpoch, epoch) ||
+            !identical(_declaration, declaration) ||
+            _sequence != sequence) {
           return;
         }
         _acknowledgedSequence = sequence;
         try {
           _ack = platform.readSurfaceDomCommit(
-            context, declaration, epoch, sequence,
+            context,
+            declaration,
+            epoch,
+            sequence,
             () => _requireSource(epoch, base),
           );
           _revokeNode ??= platform.registerSurfaceDomComponent(

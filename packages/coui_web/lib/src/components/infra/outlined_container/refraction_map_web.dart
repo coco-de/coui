@@ -49,7 +49,9 @@ class SurfaceRefractionRuntime {
     currentElement: () {
       final element = web.document.getElementById(elementId);
       return _normalOwnerTakeover ||
-          (element != null && hasSurfaceDomBoundary(element)) ? null : element;
+              (element != null && hasSurfaceDomBoundary(element))
+          ? null
+          : element;
     },
     supportsRefraction: () => webSurfaceRefractionSupported,
     styleTarget: (element) => _LegacySurfaceEffectStyleTarget(
@@ -89,8 +91,8 @@ final class _LegacySurfaceEffectStyleTarget
   }
 
   @override
-  String removeProperty(String name) => _mayWrite()
-      ? _style.removeProperty(name) : _style.getPropertyValue(name);
+  String removeProperty(String name) =>
+      _mayWrite() ? _style.removeProperty(name) : _style.getPropertyValue(name);
 }
 
 /// Whether anything has been generated yet — read by the cache test.
@@ -102,6 +104,8 @@ void resetRefractionMapCache() => resetSurfaceEffectMapCache();
 /// Stops only legacy root writes during a normal-owner takeover.
 /// Resource retirement still follows the actual normal clear acknowledgment.
 /// Source-internal; the public constructor and synchronous methods are intact.
-void suspendLegacySurfaceWritesForNormalOwner(SurfaceRefractionRuntime runtime) {
+void suspendLegacySurfaceWritesForNormalOwner(
+  SurfaceRefractionRuntime runtime,
+) {
   runtime._normalOwnerTakeover = true;
 }

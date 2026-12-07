@@ -22,25 +22,27 @@ class ManagedSurfaceFixture {
       onPressed: () => buttonClicks++,
     );
     directOwner = _newDirectOwner();
-    app = StatefulBuilder(builder: (context, setter) {
-      _setState = setter;
-      return coui.SurfaceStyleScope(
-        surfaceStyle: style,
-        child: coui.CoUIWeb(
-          theme: coui.ThemeData.light,
-          darkTheme: coui.ThemeData.dark,
-          themeMode: coui.CoreThemeMode.light,
-          child: Component.fragment([
-            Component.element(
-              tag: 'div',
-              styles: Styles(raw: {'width': parentWidth}),
-              children: [button],
-            ),
-            directOwner,
-          ]),
-        ),
-      );
-    });
+    app = StatefulBuilder(
+      builder: (context, setter) {
+        _setState = setter;
+        return coui.SurfaceStyleScope(
+          surfaceStyle: style,
+          child: coui.CoUIWeb(
+            theme: coui.ThemeData.light,
+            darkTheme: coui.ThemeData.dark,
+            themeMode: coui.CoreThemeMode.light,
+            child: Component.fragment([
+              Component.element(
+                tag: 'div',
+                styles: Styles(raw: {'width': parentWidth}),
+                children: [button],
+              ),
+              directOwner,
+            ]),
+          ),
+        );
+      },
+    );
   }
 
   final Map<String, String> buttonStyles = {'outline-offset': '0px'};
@@ -71,14 +73,17 @@ class ManagedSurfaceFixture {
 
   Component _newDirectOwner() {
     directDeclarations++;
-    directBase = Component.element(
-      tag: 'button',
-      classes: '$kWebSurfaceMarker $kWebSurfaceRoleFunctional'
-          ' coui-material-${style.name}',
-      attributes: directAttributes,
-      events: {'click': (_) => directClicks++},
-      children: directChildren,
-    ) as DomComponent;
+    directBase =
+        Component.element(
+              tag: 'button',
+              classes:
+                  '$kWebSurfaceMarker $kWebSurfaceRoleFunctional'
+                  ' coui-material-${style.name}',
+              attributes: directAttributes,
+              events: {'click': (_) => directClicks++},
+              children: directChildren,
+            )
+            as DomComponent;
     return ownSurfaceDomComponent(directBase);
   }
 

@@ -36,6 +36,7 @@ class SurfaceDomCommitAck {
   final Map<String, String> actualAttributes;
 }
 
-typedef SurfaceDomCommitter = Future<SurfaceDomCommitAck> Function(
-  SurfaceDomPatch patch,
-);
+typedef SurfaceDomCommitter =
+    Future<SurfaceDomCommitAck> Function(
+      SurfaceDomPatch patch,
+    );

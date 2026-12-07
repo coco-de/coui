@@ -108,7 +108,7 @@ Future<Map<String, Object?>> runManagedSurfaceControl(String command) async {
     };
     final finalMount = _Mount.capture(binding, fixture);
     trackedFilterIds.addAll([finalMount.button.filterId, finalMount.direct.filterId]);
-    (finalMount.button.node as web.HTMLButtonElement).click();
+    finalMount.button.node.click();
     _check(fixture.buttonClicks == 1, 'Original Button callback changed.');
   } on Object catch (error, stack) {
     failure = error;
@@ -214,9 +214,12 @@ Future<Map<String, Object?>> _resize(
 }
 
 Future<Map<String, Object?>> _mutateDirect(
-  client.ClientAppBinding binding, ManagedSurfaceFixture fixture,
-  _Mount before, Object checkpoint, {required bool id},
-) async {
+  client.ClientAppBinding binding,
+  ManagedSurfaceFixture fixture,
+  _Mount before,
+  Object checkpoint, {
+  required bool id,
+}) async {
   final oldView = before.direct.declaration.attributes!;
   _check(!identical(oldView, fixture.directAttributes),
       'Current direct seat has no actual owned patch view.');

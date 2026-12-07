@@ -127,14 +127,16 @@ class SurfaceRefractionHost {
             final actual = records.toDart;
             final refresh = host._managedContextChanged(actual);
             if (actual.any((record) {
-              final target = record.target;
-              if (target.isA<web.Element>()) {
-                final managed = host._managed[target as web.Element];
-                if (managed?.matchesLastNormalAttributes ?? false) return false;
-              }
-              return record.attributeName != 'style' ||
-                  host._runtimes.containsKey(record.target);
-            }) || refresh) {
+                  final target = record.target;
+                  if (target.isA<web.Element>()) {
+                    final managed = host._managed[target as web.Element];
+                    if (managed?.matchesLastNormalAttributes ?? false)
+                      return false;
+                  }
+                  return record.attributeName != 'style' ||
+                      host._runtimes.containsKey(record.target);
+                }) ||
+                refresh) {
               host._queueSync(refresh);
             }
           }.toJS,
@@ -196,24 +198,31 @@ class SurfaceRefractionHost {
     _shutdownToken = shutdownToken;
     _shutdownPending = true;
     final managedStops = host._managed.values.map((owner) => owner.stop());
-    _shutdown = Future.wait<void>([
-      if (previousShutdown != null) previousShutdown,
-      ...managedStops,
-    ]).then<void>((_) {
-      host._retireLegacy();
-      retireUnusedManagedSurfaceResources();
-      if (host._retiringLegacy.isNotEmpty || hasPendingManagedSurfaceRetirement) {
-        throw StateError('Normal surface shutdown has referenced resources.');
-      }
-    }).catchError((Object error, StackTrace stack) {
-      _shutdownError = error;
-      _shutdownStack = stack;
-    }).whenComplete(() {
-      if (identical(_shutdownToken, shutdownToken)) {
-        _shutdownPending = false;
-        _installed?._queueSync();
-      }
-    });
+    _shutdown =
+        Future.wait<void>([
+              if (previousShutdown != null) previousShutdown,
+              ...managedStops,
+            ])
+            .then<void>((_) {
+              host._retireLegacy();
+              retireUnusedManagedSurfaceResources();
+              if (host._retiringLegacy.isNotEmpty ||
+                  hasPendingManagedSurfaceRetirement) {
+                throw StateError(
+                  'Normal surface shutdown has referenced resources.',
+                );
+              }
+            })
+            .catchError((Object error, StackTrace stack) {
+              _shutdownError = error;
+              _shutdownStack = stack;
+            })
+            .whenComplete(() {
+              if (identical(_shutdownToken, shutdownToken)) {
+                _shutdownPending = false;
+                _installed?._queueSync();
+              }
+            });
     host._managed.clear();
     for (final entry in host._runtimes.entries) {
       host._disposeLegacyOrDefer(entry.key, entry.value);
@@ -251,17 +260,22 @@ class SurfaceRefractionHost {
   bool _managedContextChanged(List<web.MutationRecord> records) {
     for (final record in records) {
       final raw = record.target;
-      final node = raw.isA<web.Element>() ? raw as web.Element : raw.parentElement;
+      final node = raw.isA<web.Element>()
+          ? raw as web.Element
+          : raw.parentElement;
       if (node == null) continue;
       if (_managed[node]?.matchesLastNormalAttributes ?? false) continue;
-      if (record.attributeName != null && _managed.keys.any(
-        (surface) => identical(node, surface) || node.contains(surface),
-      )) return true;
+      if (record.attributeName != null &&
+          _managed.keys.any(
+            (surface) => identical(node, surface) || node.contains(surface),
+          ))
+        return true;
       if (node.localName == 'style') return true;
       for (var index = 0; index < record.addedNodes.length; index++) {
         final added = record.addedNodes.item(index)!;
         if (added.isA<web.Element>() &&
-            (added as web.Element).localName == 'style') return true;
+            (added as web.Element).localName == 'style')
+          return true;
       }
     }
     return false;
@@ -275,10 +289,14 @@ class SurfaceRefractionHost {
     Duration remaining() {
       final left = timeout - clock.elapsed;
       if (left <= Duration.zero) {
-        throw TimeoutException('Normal surface effect lifecycle is pending.', timeout);
+        throw TimeoutException(
+          'Normal surface effect lifecycle is pending.',
+          timeout,
+        );
       }
       return left;
     }
+
     var shutdown = _shutdown;
     while (shutdown != null) {
       await shutdown.timeout(remaining());
@@ -322,18 +340,24 @@ class SurfaceRefractionHost {
       }
       if (host._retiringLegacy.isNotEmpty ||
           hasPendingManagedSurfaceRetirement) {
-        throw StateError('Connected normal surface still references a retired filter.');
+        throw StateError(
+          'Connected normal surface still references a retired filter.',
+        );
       }
       if (host._syncQueued) continue;
       if (!identical(_installed, host)) {
         throw StateError('Normal surface host lifetime changed.');
       }
-      if (snapshots.length == host._managed.length && snapshots.entries.every(
-        (entry) => host._managed.values.contains(entry.key) &&
-            entry.key.revision == entry.value,
-      )) {
+      if (snapshots.length == host._managed.length &&
+          snapshots.entries.every(
+            (entry) =>
+                host._managed.values.contains(entry.key) &&
+                entry.key.revision == entry.value,
+          )) {
         final checkpoint = _SurfaceHostSettlement(
-          host, _hostLifetime, _shutdown,
+          host,
+          _hostLifetime,
+          _shutdown,
           Map<ManagedSurfaceController, Object>.unmodifiable({
             for (final controller in host._managed.values)
               controller: controller.captureSettlement(),
@@ -352,9 +376,11 @@ class SurfaceRefractionHost {
       Error.throwWithStackTrace(shutdownError, _shutdownStack!);
     }
     if (checkpoint is! _SurfaceHostSettlement ||
-        !identical(checkpoint.lifetime, _hostLifetime) || _shutdownPending ||
+        !identical(checkpoint.lifetime, _hostLifetime) ||
+        _shutdownPending ||
         !identical(checkpoint.shutdown, _shutdown) ||
-        hasPendingManagedSurfaceRetirement) return false;
+        hasPendingManagedSurfaceRetirement)
+      return false;
     final host = checkpoint.host;
     if (host == null) return _installed == null;
     if (!identical(_installed, host) || host._managedClosed) return false;
@@ -362,12 +388,16 @@ class SurfaceRefractionHost {
     if (stopError != null) {
       Error.throwWithStackTrace(stopError, host._managedStopStack!);
     }
-    if (host._syncQueued || host._stopping.isNotEmpty ||
-        host._retiringLegacy.isNotEmpty || host._hasPendingNormalOwner() ||
-        host._managed.length != checkpoint.controllers.length) return false;
+    if (host._syncQueued ||
+        host._stopping.isNotEmpty ||
+        host._retiringLegacy.isNotEmpty ||
+        host._hasPendingNormalOwner() ||
+        host._managed.length != checkpoint.controllers.length)
+      return false;
     for (final entry in checkpoint.controllers.entries) {
       if (!host._managed.values.contains(entry.key) ||
-          !entry.key.isSettlementCurrent(entry.value)) return false;
+          !entry.key.isSettlementCurrent(entry.value))
+        return false;
     }
     return true;
   }
@@ -405,8 +435,11 @@ class SurfaceRefractionHost {
   void _retireLegacy() {
     _retiringLegacy.removeWhere((original, attachment) {
       final resolved = web.document.getElementById(attachment.id);
-      final normal = resolved != null && _normalTarget(resolved) ? resolved :
-          _normalTarget(original) ? original : null;
+      final normal = resolved != null && _normalTarget(resolved)
+          ? resolved
+          : _normalTarget(original)
+          ? original
+          : null;
       if (normal != null && normal.isConnected) {
         final owner = surfaceDomOwnerFor(normal);
         if (owner == null) return false;
@@ -418,7 +451,8 @@ class SurfaceRefractionHost {
         if (referencesManagedSurfaceFilter(normal, attachment.id)) return false;
       }
       if (original.isConnected &&
-          referencesManagedSurfaceFilter(original, attachment.id)) return false;
+          referencesManagedSurfaceFilter(original, attachment.id))
+        return false;
       attachment.runtime.dispose();
       return true;
     });
@@ -426,15 +460,19 @@ class SurfaceRefractionHost {
 
   void _stopManaged(ManagedSurfaceController controller) {
     late Future<void> stop;
-    stop = controller.stop().then<void>((_) {},
-      onError: (Object error, StackTrace stack) {
-        // Observe failure BEFORE releasing the pending-work condition.
-        _managedStopError = error;
-        _managedStopStack = stack;
-        web.console.error('$error\n$stack'.toJS);
-        Error.throwWithStackTrace(error, stack);
-      },
-    ).whenComplete(() => _stopping.remove(stop));
+    stop = controller
+        .stop()
+        .then<void>(
+          (_) {},
+          onError: (Object error, StackTrace stack) {
+            // Observe failure BEFORE releasing the pending-work condition.
+            _managedStopError = error;
+            _managedStopStack = stack;
+            web.console.error('$error\n$stack'.toJS);
+            Error.throwWithStackTrace(error, stack);
+          },
+        )
+        .whenComplete(() => _stopping.remove(stop));
     _stopping.add(stop);
     // The original failure remains in the lifecycle state and tracked future.
     // This listener only avoids an unhandled-future diagnostic in ordinary UI.
@@ -498,7 +536,8 @@ class SurfaceRefractionHost {
       bool rimOn(CoreSurfaceRole role) =>
           recipe.surfaceFor(role)?.sheen?.bevel?.drawsRim ?? false;
 
-      if (hasSurfaceDomBoundary(node) || surfaceDomOwnerFor(node) != null ||
+      if (hasSurfaceDomBoundary(node) ||
+          surfaceDomOwnerFor(node) != null ||
           _managed.containsKey(node)) {
         final legacy = _runtimes.remove(node);
         if (legacy != null) {
@@ -514,24 +553,35 @@ class SurfaceRefractionHost {
         // A new host may start legacy work synchronously, but its normal
         // commits cannot race the prior host's still-pending clear commits.
         var managed = _managed[node];
-        if (managed == null || !managed.active || !identical(managed.owner, owner)) {
+        if (managed == null ||
+            !managed.active ||
+            !identical(managed.owner, owner)) {
           if (managed != null) _stopManaged(managed);
           managed = ManagedSurfaceController(
             owner: owner,
-            allocateId: () => 'coui-refracted-${(_hostIdSeed++).toRadixString(36)}',
+            allocateId: () =>
+                'coui-refracted-${(_hostIdSeed++).toRadixString(36)}',
             retainedAllocatedId: () => _managedIds[node],
             rememberAllocatedId: (id) => _managedIds[node] = id,
             retireOtherResources: _retireLegacy,
-            onFailure: (error, stack) => web.console.error('$error\n$stack'.toJS),
+            onFailure: (error, stack) =>
+                web.console.error('$error\n$stack'.toJS),
           );
           _managed[node] = managed;
         }
         final role = node.classList.contains(kWebSurfaceRoleFunctional)
-            ? CoreSurfaceRole.functional : CoreSurfaceRole.content;
+            ? CoreSurfaceRole.functional
+            : CoreSurfaceRole.content;
         managed.synchronize(
-          ManagedSurfaceConfiguration(style: style, mode: mode, role: role,
-            bendWithheld: bendWithheld, plain: plain),
-          (actual) => _resolveManagedEffects(actual, recipe, role, bendWithheld),
+          ManagedSurfaceConfiguration(
+            style: style,
+            mode: mode,
+            role: role,
+            bendWithheld: bendWithheld,
+            plain: plain,
+          ),
+          (actual) =>
+              _resolveManagedEffects(actual, recipe, role, bendWithheld),
           refresh: refreshManaged,
         );
         continue;
@@ -723,16 +773,27 @@ ManagedSurfaceEffects _resolveManagedEffects(
   final refraction = recipe.refraction;
   final existing = computed.getPropertyValue('backdrop-filter');
   final hasPass = existing.isNotEmpty && existing != 'none';
-  final bend = !bendWithheld && refraction != null && hasPass &&
-      !existing.contains('#$kRefractionFilterIdPrefix') &&
-      webSurfaceRefractionSupported ? inputs.refractionFor(refraction) : null;
-  return ManagedSurfaceEffects(bend: bend, rim: rims?.light, darkRim: rims?.dark);
+  final bend =
+      !bendWithheld &&
+          refraction != null &&
+          hasPass &&
+          !existing.contains('#$kRefractionFilterIdPrefix') &&
+          webSurfaceRefractionSupported
+      ? inputs.refractionFor(refraction)
+      : null;
+  return ManagedSurfaceEffects(
+    bend: bend,
+    rim: rims?.light,
+    darkRim: rims?.dark,
+  );
 }
-
 
 class _SurfaceHostSettlement {
   const _SurfaceHostSettlement(
-    this.host, this.lifetime, this.shutdown, this.controllers,
+    this.host,
+    this.lifetime,
+    this.shutdown,
+    this.controllers,
   );
 
   final SurfaceRefractionHost? host;

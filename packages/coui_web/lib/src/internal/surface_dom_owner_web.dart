@@ -40,7 +40,9 @@ void _notifyOwners() {
 /// Actual public mount/declaration identity plus normal State commit commands.
 class SurfaceDomOwnerHandle {
   SurfaceDomOwnerHandle._(
-    this.node, this._readCommit, this._commitPatch,
+    this.node,
+    this._readCommit,
+    this._commitPatch,
   );
 
   final web.Element node;
@@ -145,7 +147,8 @@ SurfaceDomCommitAck readSurfaceDomCommit(
     requireSourceCurrent();
     // Routing may recognize pretty SSR; a committed owner requires exact
     // captured direct comment edges after ordinary client hydration.
-    if (!node.isConnected || !_isComment(start, _kStartText) ||
+    if (!node.isConnected ||
+        !_isComment(start, _kStartText) ||
         !_isComment(end, _kEndText) ||
         !identical(_onlyDeclaredChild(context, declaration), element) ||
         !identical(element.renderObject, render) ||
@@ -155,6 +158,7 @@ SurfaceDomCommitAck readSurfaceDomCommit(
       throw StateError('Normal surface element/render/boundary changed.');
     }
   }
+
   requireCurrent();
   return SurfaceDomCommitAck(
     sourceEpoch: sourceEpoch,
@@ -179,14 +183,20 @@ void Function() registerSurfaceDomComponent(
   SurfaceDomCommitter? commitPatch,
 }) {
   final initial = readSurfaceDomCommit(
-    context, declaration, Object(), 0, requireCommitCurrent,
+    context,
+    declaration,
+    Object(),
+    0,
+    requireCommitCurrent,
   );
   final node = initial.render.node as web.Element;
   if (_owners.containsKey(node)) {
     throw StateError('Actual surface node already has a normal owner.');
   }
   final handle = SurfaceDomOwnerHandle._(
-    node, readCommit ?? () => initial, commitPatch,
+    node,
+    readCommit ?? () => initial,
+    commitPatch,
   );
   _owners[node] = handle;
   _notifyOwners();

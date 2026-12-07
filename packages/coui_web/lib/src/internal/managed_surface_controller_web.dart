@@ -25,9 +25,12 @@ class ManagedSurfaceConfiguration {
 
   @override
   bool operator ==(Object other) =>
-      other is ManagedSurfaceConfiguration && style == other.style &&
-      mode == other.mode && role == other.role &&
-      bendWithheld == other.bendWithheld && plain == other.plain;
+      other is ManagedSurfaceConfiguration &&
+      style == other.style &&
+      mode == other.mode &&
+      role == other.role &&
+      bendWithheld == other.bendWithheld &&
+      plain == other.plain;
 
   @override
   int get hashCode => Object.hash(style, mode, role, bendWithheld, plain);
@@ -47,7 +50,8 @@ final List<_RetiredDriver> _retired = [];
 /// Retires resources only after the actual node no longer references them.
 void retireUnusedManagedSurfaceResources() {
   _retired.removeWhere((retired) {
-    if (retired.node.isConnected && referencesManagedSurfaceFilter(retired.node, retired.id)) {
+    if (retired.node.isConnected &&
+        referencesManagedSurfaceFilter(retired.node, retired.id)) {
       return false;
     }
     retired.driver.dispose();
@@ -61,19 +65,25 @@ bool get hasPendingManagedSurfaceRetirement => _retired.isNotEmpty;
 /// A malformed/unresolved URL remains conservatively pending for retirement.
 bool referencesManagedSurfaceFilter(web.Element node, String id) {
   final filterId = refractionFilterId(id);
-  final text = web.window.getComputedStyle(node)
+  final text = web.window
+      .getComputedStyle(node)
       .getPropertyValue('backdrop-filter');
   try {
     for (final value in _cssFilterURLs(text)) {
       final url = web.URL(value, web.document.baseURI);
       final document = web.URL(web.document.URL);
-      final local = value.startsWith('#') ||
-          (url.origin == document.origin && url.pathname == document.pathname &&
+      final local =
+          value.startsWith('#') ||
+          (url.origin == document.origin &&
+              url.pathname == document.pathname &&
               url.search == document.search);
       if (!local || url.hash.isEmpty) continue;
-      final encoded = url.hash.substring(1).replaceAllMapped(
-        RegExp(r'%(?![0-9a-fA-F]{2})'), (_) => '%25',
-      );
+      final encoded = url.hash
+          .substring(1)
+          .replaceAllMapped(
+            RegExp(r'%(?![0-9a-fA-F]{2})'),
+            (_) => '%25',
+          );
       if (Uri.decodeComponent(encoded) == filterId) return true;
     }
     return false;
@@ -90,9 +100,11 @@ Iterable<String> _cssFilterURLs(String css) sync* {
     if (match == null) return;
     var index = offset + match.end;
     while (index < css.length && _cssSpace(css.codeUnitAt(index))) index++;
-    final quote = index < css.length &&
-        (css.codeUnitAt(index) == 34 || css.codeUnitAt(index) == 39)
-        ? css.codeUnitAt(index++) : null;
+    final quote =
+        index < css.length &&
+            (css.codeUnitAt(index) == 34 || css.codeUnitAt(index) == 39)
+        ? css.codeUnitAt(index++)
+        : null;
     final value = StringBuffer();
     var closed = false;
     while (index < css.length) {
@@ -103,7 +115,8 @@ Iterable<String> _cssFilterURLs(String css) sync* {
       }
       if (code != 92) {
         if (quote == null && _cssSpace(code)) {
-          while (index < css.length && _cssSpace(css.codeUnitAt(index))) index++;
+          while (index < css.length && _cssSpace(css.codeUnitAt(index)))
+            index++;
           if (index >= css.length || css.codeUnitAt(index++) != 41) {
             throw const FormatException('Unresolved actual CSS filter URL.');
           }
@@ -119,21 +132,30 @@ Iterable<String> _cssFilterURLs(String css) sync* {
       final next = css.codeUnitAt(index);
       if (_cssHex(next)) {
         final start = index;
-        while (index < css.length && index - start < 6 &&
-            _cssHex(css.codeUnitAt(index))) index++;
+        while (index < css.length &&
+            index - start < 6 &&
+            _cssHex(css.codeUnitAt(index)))
+          index++;
         final scalar = int.parse(css.substring(start, index), radix: 16);
-        value.writeCharCode(scalar == 0 || scalar > 0x10ffff ||
-            (scalar >= 0xd800 && scalar <= 0xdfff) ? 0xfffd : scalar);
+        value.writeCharCode(
+          scalar == 0 ||
+                  scalar > 0x10ffff ||
+                  (scalar >= 0xd800 && scalar <= 0xdfff)
+              ? 0xfffd
+              : scalar,
+        );
         if (index < css.length && _cssSpace(css.codeUnitAt(index))) index++;
       } else if (next == 10 || next == 12 || next == 13) {
         index++;
-        if (next == 13 && index < css.length && css.codeUnitAt(index) == 10) index++;
+        if (next == 13 && index < css.length && css.codeUnitAt(index) == 10)
+          index++;
       } else {
         value.writeCharCode(next);
         index++;
       }
     }
-    if (!closed) throw const FormatException('Unterminated actual CSS filter URL.');
+    if (!closed)
+      throw const FormatException('Unterminated actual CSS filter URL.');
     if (quote != null) {
       while (index < css.length && _cssSpace(css.codeUnitAt(index))) index++;
       if (index >= css.length || css.codeUnitAt(index++) != 41) {
@@ -145,11 +167,13 @@ Iterable<String> _cssFilterURLs(String css) sync* {
   }
 }
 
-bool _cssSpace(int code) => code == 9 || code == 10 || code == 12 ||
-    code == 13 || code == 32;
+bool _cssSpace(int code) =>
+    code == 9 || code == 10 || code == 12 || code == 13 || code == 32;
 
-bool _cssHex(int code) => (code >= 48 && code <= 57) ||
-    (code >= 65 && code <= 70) || (code >= 97 && code <= 102);
+bool _cssHex(int code) =>
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 70) ||
+    (code >= 97 && code <= 102);
 
 class _RetiredDriver {
   const _RetiredDriver(this.node, this.id, this.driver);
@@ -233,7 +257,11 @@ class ManagedSurfaceController {
   Object captureSettlement() {
     _requireSettlementState();
     return _ManagedSurfaceSettlement(
-      this, _request, owner.readCurrent(), _driver, _target,
+      this,
+      _request,
+      owner.readCurrent(),
+      _driver,
+      _target,
     );
   }
 
@@ -241,11 +269,15 @@ class ManagedSurfaceController {
     final failure = _failure;
     if (failure != null) Error.throwWithStackTrace(failure, _failureStack!);
     if (checkpoint is! _ManagedSurfaceSettlement ||
-        !identical(checkpoint.controller, this) || !active ||
-        _pendingOperations != 0 || _attaching || _queuedOverlays.isNotEmpty ||
+        !identical(checkpoint.controller, this) ||
+        !active ||
+        _pendingOperations != 0 ||
+        _attaching ||
+        _queuedOverlays.isNotEmpty ||
         checkpoint.request != _request ||
         !identical(checkpoint.driver, _driver) ||
-        !identical(checkpoint.target, _target)) return false;
+        !identical(checkpoint.target, _target))
+      return false;
     final current = owner.readCurrent();
     final held = checkpoint.ack;
     current.requireCurrent();
@@ -253,13 +285,16 @@ class ManagedSurfaceController {
         current.sequence == held.sequence &&
         identical(current.declaration, held.declaration) &&
         identical(current.element, held.element) &&
-        identical(current.render, held.render) && matchesLastNormalAttributes;
+        identical(current.render, held.render) &&
+        matchesLastNormalAttributes;
   }
 
   void _requireSettlementState() {
     final failure = _failure;
     if (failure != null) Error.throwWithStackTrace(failure, _failureStack!);
-    if (!active || _pendingOperations != 0 || _attaching ||
+    if (!active ||
+        _pendingOperations != 0 ||
+        _attaching ||
         _queuedOverlays.isNotEmpty) {
       throw StateError('Normal surface transaction settlement is pending.');
     }
@@ -311,11 +346,13 @@ class ManagedSurfaceController {
   }) async {
     _require(request);
     final current = owner.readCurrent();
-    final ack = await owner.commit(SurfaceDomPatch(
-      sourceEpoch: current.sourceEpoch,
-      generatedId: generatedId,
-      styleText: styleText,
-    ));
+    final ack = await owner.commit(
+      SurfaceDomPatch(
+        sourceEpoch: current.sourceEpoch,
+        generatedId: generatedId,
+        styleText: styleText,
+      ),
+    );
     _require(request);
     ack.requireCurrent();
     if (generatedId != null && owner.node.id != generatedId) {
@@ -357,7 +394,9 @@ class ManagedSurfaceController {
     if (generatedId != null) {
       await _commit(request, generatedId: generatedId);
       if (node.id != generatedId) {
-        throw StateError('Actual normal surface generated ID was not committed.');
+        throw StateError(
+          'Actual normal surface generated ID was not committed.',
+        );
       }
     }
     if (!needsEffects) return;
@@ -366,7 +405,9 @@ class ManagedSurfaceController {
     if (id.isEmpty) throw StateError('Actual normal effect root needs an ID.');
     if (effects.bend != null &&
         web.document.getElementById(refractionFilterId(id)) != null) {
-      throw StateError('Normal surface filter ID already has another resource.');
+      throw StateError(
+        'Normal surface filter ID already has another resource.',
+      );
     }
     // Parse only the actual acknowledged inline declaration on a disconnected
     // scratch style object. It is not attached, laid out, sampled or rendered.
@@ -387,8 +428,11 @@ class ManagedSurfaceController {
     _driverId = id;
     _attaching = true;
     try {
-      driver.attach(effects.bend, rim: effects.rim,
-          rimInDarkMode: effects.darkRim);
+      driver.attach(
+        effects.bend,
+        rim: effects.rim,
+        rimInDarkMode: effects.darkRim,
+      );
     } finally {
       _attaching = false;
     }
@@ -401,8 +445,12 @@ class ManagedSurfaceController {
     SurfaceEffectDriver driver,
     _NormalStyleTarget target,
   ) {
-    if (!active || _attaching || !identical(_driver, driver) ||
-        !identical(_target, target) || _queuedOverlays.contains(driver)) return;
+    if (!active ||
+        _attaching ||
+        !identical(_driver, driver) ||
+        !identical(_target, target) ||
+        _queuedOverlays.contains(driver))
+      return;
     final request = _request;
     _queuedOverlays.add(driver);
     _schedule(() async {
@@ -435,8 +483,11 @@ class ManagedSurfaceController {
     final driver = _driver;
     if (driver == null) return;
     final id = _driverId!;
-    if (owner.node.isConnected && referencesManagedSurfaceFilter(owner.node, id)) {
-      throw StateError('Normal surface clear acknowledgment retained its filter.');
+    if (owner.node.isConnected &&
+        referencesManagedSurfaceFilter(owner.node, id)) {
+      throw StateError(
+        'Normal surface clear acknowledgment retained its filter.',
+      );
     }
     _driver = null;
     _target = null;
@@ -522,7 +573,11 @@ class _SupersededTransaction implements Exception {
 
 class _ManagedSurfaceSettlement {
   const _ManagedSurfaceSettlement(
-    this.controller, this.request, this.ack, this.driver, this.target,
+    this.controller,
+    this.request,
+    this.ack,
+    this.driver,
+    this.target,
   );
 
   final ManagedSurfaceController controller;
