@@ -20,7 +20,7 @@ source: form/item_picker
 
 <Playground component="item-picker" />
 
-ItemPicker 는 검색 입력 아래에 글자 항목을 목록이나 격자로 늘어놓고 하나를 고르게 합니다. 트리거를 눌러 여는 방식이 아니라 화면 흐름 안에 그대로 놓입니다. 고른 값은 호출자가 가집니다. 항목을 누르면 그 글자를 `onChanged` 로 넘기기만 하므로, 호출자가 `selectedValue` 를 새 값으로 다시 넘겨야 체크 표시가 옮겨 갑니다. 플레이그라운드의 미리보기는 누른 항목을 기억해 다시 넘깁니다.
+ItemPicker 는 검색 입력 아래에 글자 항목을 목록이나 격자로 늘어놓고 하나를 고르게 합니다. 트리거를 눌러 여는 방식이 아니라 화면 흐름 안에 그대로 놓입니다. 고른 값은 호출자가 가집니다. 항목을 누르면 그 글자를 `onChanged` 로 넘기기만 하므로, 호출자가 `selectedValue` 를 새 값으로 다시 넘겨야 고른 표시(목록의 체크, 격자의 채운 칸)가 옮겨 갑니다. 플레이그라운드의 미리보기는 누른 항목을 기억해 다시 넘깁니다.
 
 ```dart
 ItemPicker(
@@ -58,7 +58,7 @@ ItemPicker(
 </AnatomyItem>
 <AnatomyItem select="[aria-selected=true] svg" side="left" name="check">
 
-고른 항목의 글자 앞에 붙는 `primary` 체크. 고른 항목에는 채움이 없고 이 표시만 붙습니다.
+고른 항목의 글자 앞에 붙는 `primary` 체크. 고른 항목에는 채움이 없고 이 표시만 붙습니다. `grid` 에는 체크가 없고, 고른 칸을 채웁니다.
 
 </AnatomyItem>
 </Anatomy>
@@ -77,8 +77,9 @@ ItemPicker(
 | `grid` | `gridColumns`(기본 4)개의 같은 폭 열. 칸의 가로 · 세로 간격은 8(`optionSpacing`)입니다. 구역 라벨은 모든 열에 걸쳐 놓입니다. |
 
 - `gridColumns` 는 열 **개수**이고 `layout` 이 `grid` 일 때만 씁니다. 1 이상을 줍니다. Jaspr Web 은 12 열까지만 열을 만듭니다.
-- 격자 칸의 모양은 두 플랫폼이 다릅니다. Flutter 의 칸은 정사각형이고, 글자는 칸 앞쪽의 세로 가운데에 놓입니다. Jaspr Web 의 칸은 내용 높이이고, 같은 행의 칸은 가장 높은 칸에 맞춰 늘어납니다.
-- 격자 칸은 좁습니다. 글자는 칸 폭에서 좌우 안쪽 여백 8 씩을 뺀 자리에 놓이고, 고른 칸은 체크 때문에 24 가 더 줄어듭니다. 넘치면 줄이 바뀌고, Flutter 에서는 칸 높이를 넘은 줄이 잘립니다. 격자에는 짧은 이름을 씁니다.
+- 격자 칸은 내용 높이이고, 같은 행의 칸은 가장 높은 칸에 맞춰 늘어납니다. 마지막 행이 다 차지 않아도 열 폭은 그대로입니다.
+- 격자는 고른 칸을 `primary` 로 채우고 글자를 `onPrimary` 로 그립니다. 체크는 없습니다. 칸이 좁아 체크가 글자 자리를 빼앗으면 짧은 이름도 두 줄로 꺾이기 때문입니다.
+- 격자 칸은 좁습니다. 글자는 칸 가운데에 놓이고, 칸 폭에서 좌우 안쪽 여백 8 씩을 뺀 자리를 씁니다. 넘치면 줄이 바뀌고 그 행이 그만큼 높아집니다. 격자에는 짧은 이름을 씁니다.
 - 항목은 글자(`String`)뿐입니다. 격자로 놓아도 색 견본 · 아이콘 · 이미지를 담을 수는 없습니다.
 
 ```dart
@@ -99,7 +100,7 @@ ItemPicker(
 검색 입력은 기본으로 보입니다(`showSearch: true`). 입력한 글자를 포함하는 항목만 남깁니다. 대소문자를 가리지 않고, 앞뒤 공백도 검색어에 들어갑니다.
 
 - 검색은 목록을 거를 뿐 값을 만들지 않습니다. 입력한 글자는 `onChanged` 로 나오지 않습니다.
-- 검색은 고른 값을 바꾸지 않습니다. 고른 항목이 거른 결과에서 빠져도 `selectedValue` 는 그대로이고, 검색어를 지우면 체크가 다시 보입니다.
+- 검색은 고른 값을 바꾸지 않습니다. 고른 항목이 거른 결과에서 빠져도 `selectedValue` 는 그대로이고, 검색어를 지우면 고른 표시가 다시 보입니다.
 - 검색어는 ItemPicker 안에만 있습니다. 읽거나 정하는 속성과 알려 주는 콜백이 없고, 항목을 고르거나 `items` 가 바뀌어도 남습니다.
 - 검색 입력의 안내 글자는 `searchPlaceholder` 이고, 주지 않으면 로케일 문구(한국어 "검색")입니다.
 - 남는 항목이 없으면 `emptyText` 를, 주지 않으면 로케일 문구(한국어 "항목이 없어요.")를 보여 줍니다. 이때는 `title` 도 그리지 않습니다.
@@ -115,9 +116,9 @@ ItemPicker(
 | 항목 Hover | 고르지 않은 항목에만 `surfaceContainerHigh` 채움이 깔립니다. 고른 항목은 올려도 채움이 생기지 않습니다. |
 | 키보드 포커스 | 포커스한 항목과 검색 입력에 포커스 링을 그립니다. 포커스만으로는 채움이 생기지 않습니다. Flutter 의 검색 입력 링은 아래쪽 선만 보이고, 비활성인 Jaspr Web 의 항목에는 링이 없습니다(접근성의 알려진 제약). |
 | 누름 | 항목은 누를 때 크기가 줄지 않습니다. |
-| 선택 | 글자 앞에 16 크기의 `primary` 체크를 그립니다. 채움은 없습니다. 이미 고른 항목을 다시 눌러도 `onChanged` 가 불립니다. |
+| 선택 | `list` 는 글자 앞에 16 크기의 `primary` 체크를 그리고, 채움은 없습니다. `grid` 는 체크 없이 칸을 `primary` 로 채우고 글자를 `onPrimary` 로 그립니다. 이미 고른 항목을 다시 눌러도 `onChanged` 가 불립니다. |
 | 항목 없음 | 목록 자리에 빈 상태 문구를 보여 줍니다. 검색 입력은 그대로 있습니다. |
-| 비활성 | `enabled: false`. 검색 입력이 비활성이 되고, 검색 아이콘 · 항목 글자 · 체크 · 구역 라벨 · 빈 상태 문구가 `disabledContent` 가 됩니다. 항목에는 그 위에 50% 불투명도가 한 번 더 걸립니다. 항목을 눌러도 `onChanged` 가 불리지 않습니다. |
+| 비활성 | `enabled: false`. 검색 입력이 비활성이 되고, 검색 아이콘 · 항목 글자 · 체크 · 구역 라벨 · 빈 상태 문구가 `disabledContent` 가 됩니다. `grid` 의 고른 칸은 `disabledContainer` 로 채웁니다. 항목에는 그 위에 50% 불투명도가 한 번 더 걸립니다. 항목을 눌러도 `onChanged` 가 불리지 않습니다. |
 
 `enabled` 의 기본값은 `true` 이고 `onChanged` 가 있는지와 상관없습니다. `onChanged` 를 주지 않으면 활성 모양 그대로이지만 눌러도 아무것도 바뀌지 않습니다.
 
@@ -212,10 +213,10 @@ ItemPicker(
 | 구역 라벨 | `titleTextStyle` · `titlePadding` | `labelSmall` · `onSurfaceSubtle`, 위 6 · 아래 4 · 좌우 8(높이 27) |
 | 항목의 여백 · 모서리 | `optionPadding` · `optionBorderRadius` | 8 · 8 |
 | 항목 글자 | `optionTextStyle` | `bodyMedium` · `onSurface` |
-| 고른 항목 | `selectedColor` · `selectedTextStyle` | 투명 · `bodyMedium` · `onSurface` |
+| 고른 항목 | `selectedColor` · `selectedTextStyle` | 투명 · `bodyMedium` · `onSurface` (`grid` 는 `primary` · `onPrimary`, 비활성이면 `disabledContainer` 채움) |
 | 올린 항목 | `optionHoverColor` · `optionHoverTextStyle` | `surfaceContainerHigh` · `onSurface` |
 | 체크 | `checkColor` · `checkIconSize` | `primary` · 16 |
-| 간격 | `optionSpacing` | 8 (격자의 칸 간격, 체크와 글자 사이) |
+| 간격 | `optionSpacing` | 8 (격자의 칸 간격, 목록에서 체크와 글자 사이) |
 | 빈 상태 | `emptyTextStyle` · `emptyPadding` | `bodySmall` · `onSurfaceVariant` · 24 |
 | 비활성 글자 | `disabledForegroundColor` | `disabledContent` |
 | 항목의 누름 | `clickableStyle` | 누를 때 줄지 않음(`pressedScale: 1`) |
@@ -429,8 +430,6 @@ Jaspr Web 은 목록을 `listbox`, 항목을 `option` 으로 알립니다. Flutt
 | 공통 | 같은 글자의 항목이 둘이면 둘 다 고른 것으로 표시됩니다. Flutter 는 고르지 않은 같은 글자 항목 하나에 포인터를 올리면 그 글자의 항목 모두에 hover 채움이 깔립니다. Jaspr Web 은 두 번째 이후의 같은 글자 항목에서도 화살표 · 글자 키의 현재 위치를 첫 번째 항목 자리로 계산해, 화살표로는 그 아래 항목까지 가지 못할 수 있습니다. |
 | Flutter | 패널이 안쪽 내용을 잘라 내서, 맨 위에서 폭을 꽉 채우는 검색 입력의 키보드 포커스 링은 위 · 좌우가 보이지 않고 아래쪽 선만 보입니다. |
 | Flutter | 항목마다 `Tab` 이 멈추므로, 항목이 많으면 `Tab` 만으로 목록을 지나가야 합니다. |
-| Flutter | `grid` 의 칸이 정사각형이라, 칸 높이를 넘는 글자는 잘립니다. |
-| Flutter | `grid` 는 자기 위 · 아래 여백을 정하지 않아, 주변 `MediaQuery` 에 안전 영역 여백(`padding`)이 남아 있으면 격자 위 · 아래에 그만큼의 빈 자리가 생깁니다. `SafeArea` 안처럼 이미 빠진 곳에서는 생기지 않습니다. |
 | Jaspr Web | 비활성이어도 항목 하나에 `Tab` 이 멈추고 화살표로 옮겨 다니는데, 포커스 링이 보이지 않아 지금 어느 항목인지 알 수 없습니다. |
 | Jaspr Web | 남는 항목이 없으면 `listbox` 요소가 없어, `attributes` 로 준 `role` · `aria-*` 속성이 어디에도 붙지 않습니다. |
 | Jaspr Web | `gridColumns` 가 12 를 넘으면 열 클래스가 만들어지지 않아 여러 열로 놓이지 않습니다. |
@@ -448,12 +447,11 @@ API 는 같지만, 아래 항목은 두 플랫폼이 다르게 그리거나 다�
 | 검색 입력 | `TextField`(`plain`) | `TextField`(`plain`, `type: .search`) |
 | 검색 입력의 키보드 포커스 링 | 패널에 잘려 아래쪽 선만 보입니다 | 네 변이 패널 위로 보입니다 |
 | `searchFieldStyle` 의 `minHeight` · `maxHeight` | 검색 줄 높이를 바꾸지 않습니다 | 줄 높이보다 큰 `minHeight`, 작은 `maxHeight` 가 줄 높이를 바꿉니다 |
-| 체크 표시 | `Icon(LucideIcons.check)` | `Icon(LucideIcons.check)` |
+| 체크 표시(`list`) | `Icon(LucideIcons.check)` | `Icon(LucideIcons.check)` |
 | 목록의 역할 | 없음. 항목은 버튼과 `selected` 상태 | `listbox` · `option` · `aria-selected` |
 | 항목 이동 | 항목마다 `Tab`, 네이티브 앱은 방향 포커스 이동 | `Tab` 한 번 뒤 화살표 · `Home` · `End` · 글자 키. 화살표는 끝에서 반대쪽으로 넘어가지 않습니다 |
 | 비활성에서 키보드 | 항목이 포커스를 받지 않습니다 | `Tab` 이 항목 하나에 멈추고 화살표로 옮겨 다닙니다. 고를 수는 없고, 포커스 링도 그리지 않습니다 |
 | 패널 Hover 테두리 | `MouseRegion` 으로 포인터를 알아챕니다 | CSS `:hover` 로 그립니다 |
-| 격자 칸 | 정사각형 | 내용 높이 |
 | 격자의 열 개수 | 1 이상 | 1 ~ 12 |
 | 격자의 구역 라벨과 첫 행 | 라벨의 아래 여백만큼 떨어집니다 | 칸 간격 8 이 더해집니다 |
 | 빈 상태 문구 | 시작 쪽에 맞춥니다 | 가운데에 맞춥니다 |
@@ -472,7 +470,7 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다.
 | 이름 | 타입 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `items` | `List<String>` | `const []` | 고를 수 있는 항목. 서로 다른 글자를 줍니다. |
-| `selectedValue` | `String?` | `null` | 고른 항목. 호출자가 정하고 바꿉니다. `items` 에 없는 값이면 체크가 보이지 않습니다. |
+| `selectedValue` | `String?` | `null` | 고른 항목. 호출자가 정하고 바꿉니다. `items` 에 없는 값이면 고른 표시가 보이지 않습니다. |
 | `title` | `String?` | `null` | 목록 맨 위의 구역 라벨. 남는 항목이 없으면 그리지 않습니다. |
 | `searchPlaceholder` | `String?` | `null` | 검색 입력의 안내 글자. 주지 않으면 로케일 문구를 씁니다. |
 | `emptyText` | `String?` | `null` | 남는 항목이 없을 때의 문구. 주지 않으면 로케일 문구를 씁니다. |
@@ -522,9 +520,9 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다.
 | `borderWidth` | `double?` | Picker container border width override (logical px). |
 | `elevation` | `CoreOutlinedContainerElevation?` | Picker container shadow rung override. `null` → [defaultElevation]. |
 | `maxHeight` | `double?` | Picker items scroll-area maximum height override (logical px). |
-| `selectedColor` | `CoreColor?` | Selected option background colour override. |
+| `selectedColor` | `CoreColor?` | Selected option background colour override, in both layouts. `null` → none in the list layout ([defaultSelectedColor]) and `primary` in the grid ([defaultGridSelectedColor]). A disabled grid fills its selected cell in `disabledContainer` whatever this states. |
 | `optionTextStyle` | `CoreTextStyle?` | Option label text style override applied in the resting (neither selected nor hovered) state. Layers onto the [defaultOptionTextStyle] token role; the resting colour is carried via [CoreTextStyle.color] inside this slot. |
-| `selectedTextStyle` | `CoreTextStyle?` | Selected option text style override. Text colour is carried via [CoreTextStyle.color] inside this slot (sb8 — raw `selectedTextColor` field removed). |
+| `selectedTextStyle` | `CoreTextStyle?` | Selected option text style override, in both layouts. Text colour is carried via [CoreTextStyle.color] inside this slot. `null` → `onSurface` in the list layout ([defaultSelectedTextStyle]) and `onPrimary` in the grid ([defaultGridSelectedTextStyle]). |
 | `optionHoverColor` | `CoreColor?` | Option hover background colour override. |
 | `optionHoverTextStyle` | `CoreTextStyle?` | Option text style override applied when the option is hovered. Text colour is carried via [CoreTextStyle.color] inside this slot (sb8 — raw `optionHoverTextColor` field removed). |
 | `titleTextStyle` | `CoreTextStyle?` | Picker section label (title row) text style override. Layers onto the [defaultTitleTextStyle] token role; a weight or colour override rides [CoreTextStyle.fontWeight] / [CoreTextStyle.color] inside this slot. |

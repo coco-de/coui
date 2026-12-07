@@ -417,18 +417,32 @@ class _ItemPickerState extends State<ItemPicker> {
     ResolvedItemPicker resolved,
     List<String> items,
   ) {
-    // `GridView.count` consumes raw doubles for `mainAxisSpacing` /
-    // `crossAxisSpacing`. The resolver already applied scaling, so the
-    // widget reads `resolved.optionSpacing` directly (no widget-side
-    // `* scaling` Anti-C).
-    return GridView.count(
-      physics: const NeverScrollableScrollPhysics(),
-      shrinkWrap: true,
-      crossAxisCount: widget.gridColumns,
-      mainAxisSpacing: resolved.optionSpacing,
-      crossAxisSpacing: resolved.optionSpacing,
+    // Equal-width columns, each row as tall as its tallest cell — the Web
+    // twin's CSS grid (`grid-cols-N`, rows sized to their content, cells
+    // stretched across the row). A last row that is not full keeps the
+    // column widths. `Row.spacing` / `Column.spacing` consume the raw
+    // doubles the resolver already scaled (no widget-side `* scaling`).
+    final columns = widget.gridColumns < 1 ? 1 : widget.gridColumns;
+    return Column(
+      mainAxisSize: .min,
+      crossAxisAlignment: .stretch,
+      spacing: resolved.optionSpacing,
       children: [
-        for (final item in items) _buildOption(resolved, item),
+        for (var start = 0; start < items.length; start += columns)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: .stretch,
+              spacing: resolved.optionSpacing,
+              children: [
+                for (var i = start; i < start + columns; i++)
+                  Expanded(
+                    child: i < items.length
+                        ? _buildOption(resolved, items[i])
+                        : const SizedBox.shrink(),
+                  ),
+              ],
+            ),
+          ),
       ],
     );
   }
@@ -439,6 +453,10 @@ class _ItemPickerState extends State<ItemPicker> {
   ) {
     final isSelected = item == widget.selectedValue;
     final isHovered = _hoveredItem == item;
+    // The list states the selection with a check before the label; the
+    // grid fills the selected cell instead (a cell has no room for the
+    // check) and centres every label in its cell.
+    final grid = widget.layout == .grid;
 
     final Color background;
     final TextStyle textStyle;
@@ -478,13 +496,14 @@ class _ItemPickerState extends State<ItemPicker> {
         ),
         child: Row(
           mainAxisSize: .min,
+          mainAxisAlignment: grid ? .center : .start,
           // `Row.spacing` (Flutter 3.41+) is a native paint-API argument
           // that consumes a raw double; the resolver already applied
           // scaling. When the check icon is omitted the row has a single
           // child so the spacing has no effect.
           spacing: resolved.optionSpacing,
           children: [
-            if (isSelected)
+            if (isSelected && !grid)
               Icon(
                 LucideIcons.check,
                 iconStyle: resolved.checkIconStyle,
@@ -492,6 +511,7 @@ class _ItemPickerState extends State<ItemPicker> {
             Flexible(
               child: DefaultTextStyle.merge(
                 style: textStyle,
+                textAlign: grid ? .center : null,
                 child: Text(item),
               ),
             ),
@@ -506,6 +526,7 @@ class _ItemPickerState extends State<ItemPicker> {
     final resolved = resolveItemPicker(
       context,
       enabled: widget.enabled,
+      layout: widget.layout,
       itemPickerStyle: widget.itemPickerStyle,
     );
     final filtered = _filteredItems;

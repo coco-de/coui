@@ -109,7 +109,19 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(GridView), findsOneWidget);
+      // Three columns: the fourth item opens the second row.
+      expect(
+        tester.getTopLeft(find.text('C')).dy,
+        tester.getTopLeft(find.text('A')).dy,
+      );
+      expect(
+        tester.getTopLeft(find.text('D')).dy,
+        greaterThan(tester.getTopLeft(find.text('A')).dy),
+      );
+      expect(
+        tester.getCenter(find.text('D')).dx,
+        tester.getCenter(find.text('A')).dx,
+      );
     });
 
     testWidgets('implements CoreItemPickerContract', (tester) async {

@@ -553,6 +553,7 @@ ResolvedItemPickerOption resolveItemPickerOption(
   required bool selected,
   required bool enabled,
   required String scopeId,
+  CoreItemPickerLayout layout = CoreItemPickerLayout.defaultLayout,
   CoreItemPickerStyle? itemPickerStyle,
 }) {
   final csTheme = context.theme.coreComponentTheme?.itemPicker;
@@ -566,11 +567,23 @@ ResolvedItemPickerOption resolveItemPickerOption(
   // The selected background / text colour routes through `emitColor` —
   // token default → Tailwind class (dark-mode reactive), raw override →
   // inline. No `scheme.resolve` (a no-op on Web).
-  final selectedBgEmit = emitColor(
-    merged.selectedColor,
-    CoreItemPickerStyle.defaultSelectedColor,
-    .background,
-  );
+  // The list states the selection with the check alone; the grid fills
+  // the selected cell instead (a cell has no room for the check), in
+  // `disabledContainer` while the picker is disabled.
+  final grid = layout == CoreItemPickerLayout.grid;
+  final selectedBgEmit = grid && !enabled
+      ? emitColor(
+          null,
+          CoreItemPickerStyle.defaultGridDisabledSelectedColor,
+          .background,
+        )
+      : emitColor(
+          merged.selectedColor,
+          grid
+              ? CoreItemPickerStyle.defaultGridSelectedColor
+              : CoreItemPickerStyle.defaultSelectedColor,
+          .background,
+        );
   // Selected typography — the same bodyMedium role base with the selected
   // colour default layered before the per-instance override (mirrors the
   // Flutter chain `defaultOption.merge(defaultSelected).merge(override)`).
@@ -584,7 +597,9 @@ ResolvedItemPickerOption resolveItemPickerOption(
       ? null
       : CoreTextStyle(color: disabledForegroundColor);
   final selectedTypographyEmit = emitTypography(
-    CoreItemPickerStyle.defaultSelectedTextStyle
+    (grid
+            ? CoreItemPickerStyle.defaultGridSelectedTextStyle
+            : CoreItemPickerStyle.defaultSelectedTextStyle)
         .merge(merged.selectedTextStyle)
         .merge(disabledTextStyle),
     CoreItemPickerStyle.defaultOptionTextStyle,
@@ -641,9 +656,16 @@ ResolvedItemPickerOption resolveItemPickerOption(
   /// colours follow the card colour model (default token class, raw
   /// override → inline). Cursor / focus ring live on the `Clickable`.
   String buildOptionClassName() {
-    const base =
-        '${WebLayout.relative} ${WebLayout.flex} ${WebLayout.itemsCenter} '
-        '${WebLayout.wFull} select-none';
+    // A grid cell centres its label and fills the cell's height, so a
+    // selected cell's fill covers a row stretched by a taller neighbour.
+    final base = [
+      WebLayout.relative,
+      WebLayout.flex,
+      WebLayout.itemsCenter,
+      WebLayout.wFull,
+      'select-none',
+      if (grid) ...[WebLayout.justifyCenter, WebLayout.hFull, 'text-center'],
+    ].join(' ');
 
     if (selected) {
       return [

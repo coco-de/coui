@@ -511,6 +511,7 @@ class _ItemPickerState extends State<ItemPicker> {
       selected: selected,
       enabled: component.enabled,
       scopeId: scopeId,
+      layout: component.layout,
       itemPickerStyle: component.itemPickerStyle,
     );
 
@@ -545,7 +546,8 @@ class _ItemPickerState extends State<ItemPicker> {
         classes: option.root.className,
         styles: option.root.inlineStyles,
         children: [
-          if (selected)
+          // The list's check; the grid fills the selected cell instead.
+          if (selected && component.layout == CoreItemPickerLayout.list)
             Icon(LucideIcons.check, iconStyle: option.checkIconStyle),
           Component.element(tag: 'span', children: [Text(item)]),
         ],
