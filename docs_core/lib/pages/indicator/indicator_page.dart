@@ -61,11 +61,15 @@ String indicatorSampleText(String item, String? label) => label ?? (item == 'lab
 
 // 위치 선택지는 모서리 네 자리다. `center` · `middle` 은 두 플랫폼의 그림이
 // 달라 본문의 위치 섹션에서 따로 설명한다.
+//
+// `offset` 은 기본값(0)이 아니라 -4 에서 시작한다. 0 이면 `item` 이 상자의
+// 모서리 안쪽에 붙는데, 화면에서는 모서리에 걸친 -4 를 쓰기 때문에 — 처음
+// 보이는 그림과 복사하는 코드가 실제로 쓰는 모양이 되게 한다.
 final DocsPlaygroundSpec _playground = DocsPlaygroundSpec(
   initial: {
     'horizontalPosition': CoreIndicatorHorizontalPosition.end.name,
     'verticalPosition': CoreIndicatorVerticalPosition.top.name,
-    'offset': '0',
+    'offset': '-4',
     'ringWidth': '2',
     'item': 'count',
     'child': 'button',

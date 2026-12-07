@@ -301,8 +301,21 @@ class _FormattedInputState extends State<FormattedInput> {
       ),
     );
 
-    final leading = widget.leading;
-    final trailing = widget.trailing;
+    // A slot widget that states no colour of its own — an icon, a unit —
+    // takes the slot colour, which steps to the disabled token with the
+    // field. Colour only: the slot's size is the caller's.
+    final affixColor = widget.enabled
+        ? resolved.affixColor
+        : resolved.disabledAffixColor;
+    Widget affix(Widget child) => DefaultTextStyle.merge(
+      style: TextStyle(color: affixColor),
+      child: IconTheme.merge(
+        data: IconThemeData(color: affixColor),
+        child: child,
+      ),
+    );
+    final leading = widget.leading == null ? null : affix(widget.leading!);
+    final trailing = widget.trailing == null ? null : affix(widget.trailing!);
 
     // The single visual boundary is a composed `OutlinedContainer` —
     // it owns the fill / border / radius / padding, geometry

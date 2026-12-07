@@ -34,7 +34,7 @@ FormattedInput 은 구분자와 편집 자리가 정해진 값을 받습니다. 
 </AnatomyItem>
 <AnatomyItem select="[data-docs-part=leading]" side="top" name="leading">
 
-입력 앞에 놓는 위젯. 아이콘이나 짧은 글자를 넣습니다.
+입력 앞에 놓는 위젯. 아이콘이나 짧은 글자를 넣습니다. 색을 따로 정하지 않은 아이콘과 글자는 `onSurfaceSubtle`(`affixColor`)로, 비활성일 때는 값과 같은 `disabledContent`(`disabledAffixColor`)로 그립니다.
 
 </AnatomyItem>
 <AnatomyItem select="input" side="top" name="field">
@@ -44,7 +44,7 @@ FormattedInput 은 구분자와 편집 자리가 정해진 값을 받습니다. 
 </AnatomyItem>
 <AnatomyItem select="button" side="right" name="trailing">
 
-입력 뒤에 놓는 위젯. 인증번호 보내기 같은 버튼을 넣습니다.
+입력 뒤에 놓는 위젯. 인증번호 보내기 같은 버튼을 넣습니다. 색은 앞 요소와 같은 규칙을 따르고, 버튼처럼 자기 색이 있는 위젯은 그 색 그대로입니다.
 
 </AnatomyItem>
 </Anatomy>
@@ -108,11 +108,11 @@ FormattedInput(
 
 | 항목 | 동작 |
 | --- | --- |
-| 쉴 때 | 테두리 `outlineVariant`, 채움 `surface`. 비어 있으면 마스크 모양(`___-____-____`)을 자리 표시로 보여 줍니다. |
+| 쉴 때 | 테두리 `outlineVariant`, 채움 `surface`. 비어 있으면 마스크 모양(`___-____-____`)을 자리 표시로 보여 줍니다. 앞뒤 요소의 아이콘과 글자는 `onSurfaceSubtle` 입니다. |
 | 입력 중 | 친 만큼만 보입니다. 구분자는 그 뒤 자리에 첫 글자를 쳤을 때 붙고, 아직 치지 않은 자리와 그 뒤의 구분자는 그리지 않습니다. |
 | Hover | 테두리가 `outline` 으로 한 단 진해집니다. 포커스가 있거나 비활성일 때는 바뀌지 않습니다. |
 | Focus | 테두리가 `primary` 로 바뀝니다. 바깥 링은 그리지 않고, 키보드로 들어왔는지 포인터로 눌렀는지를 가리지 않습니다. 테두리 굵기는 그대로라 상자 크기가 변하지 않습니다. |
-| 비활성 | 채움 `disabledContainer`, 테두리 `disabledOutline`, 값과 자리 표시 `disabledContent`. 불투명도로 흐리게 하지 않습니다. 포커스를 받지 않고 값을 바꿀 수 없습니다. |
+| 비활성 | 채움 `disabledContainer`, 테두리 `disabledOutline`, 값 · 자리 표시 · 앞뒤 요소 `disabledContent`. 불투명도로 흐리게 하지 않습니다. 포커스를 받지 않고 값을 바꿀 수 없습니다. |
 
 겹치면 비활성이 Focus 를, Focus 가 Hover 를 이깁니다. FormattedInput 자신에는 오류 모양이 없습니다 — 오류 문구가 필요하면 [FormField](/components/form-field) 로 감싸 `error` 로 보여 줍니다.
 
@@ -539,6 +539,8 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다.
 | `disabledBackgroundColor` | `CoreColor?` | Container background colour while the field is disabled. `null` uses [defaultDisabledBackgroundColor]. |
 | `disabledBorderColor` | `CoreColor?` | Container border colour while the field is disabled. `null` uses [defaultDisabledBorderColor]. |
 | `disabledForegroundColor` | `CoreColor?` | Value / placeholder text colour while the field is disabled. `null` → [defaultDisabledForegroundColor]. |
+| `affixColor` | `CoreColor?` | Colour override of the `leading` / `trailing` slots — the colour an icon or text in a slot takes when it states none of its own. `null` → [defaultAffixColor]. |
+| `disabledAffixColor` | `CoreColor?` | Colour override of the `leading` / `trailing` slots while disabled. `null` → [defaultDisabledAffixColor]. |
 | `focusBorderColor` | `CoreColor?` | Container focus-ring border colour override. |
 | `borderRadius` | `CoreBorderRadius?` | Container border radius override. |
 | `borderWidth` | `double?` | Container border width override (logical px). |

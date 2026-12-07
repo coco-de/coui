@@ -41,6 +41,8 @@ class CoreFormattedInputStyle implements CoreStyle<CoreFormattedInputStyle> {
     this.disabledBackgroundColor,
     this.disabledBorderColor,
     this.disabledForegroundColor,
+    this.affixColor,
+    this.disabledAffixColor,
     this.focusBorderColor,
     this.borderRadius,
     this.borderWidth,
@@ -90,6 +92,16 @@ class CoreFormattedInputStyle implements CoreStyle<CoreFormattedInputStyle> {
   static const CoreColor defaultDisabledForegroundColor = CoreColor.token(
     CoreColors.disabledContent,
   );
+
+  /// Default colour of the `leading` / `trailing` slots — `onSurfaceSubtle`,
+  /// the quiet tone the text field's affixes take. An icon or text in a slot
+  /// that states no colour of its own takes it.
+  static const CoreColor defaultAffixColor = CoreColor.onSurfaceSubtle;
+
+  /// Default colour of the `leading` / `trailing` slots while disabled —
+  /// `disabledContent`, the tone of the disabled value and placeholder, so a
+  /// disabled field's icon reads disabled with them.
+  static const CoreColor defaultDisabledAffixColor = CoreColor.disabledContent;
 
   /// Default container focus-ring border colour token.
   static const CoreColor defaultFocusBorderColor = CoreColor.token(
@@ -228,6 +240,15 @@ class CoreFormattedInputStyle implements CoreStyle<CoreFormattedInputStyle> {
   /// `null` → [defaultDisabledForegroundColor].
   final CoreColor? disabledForegroundColor;
 
+  /// Colour override of the `leading` / `trailing` slots — the colour an
+  /// icon or text in a slot takes when it states none of its own.
+  /// `null` → [defaultAffixColor].
+  final CoreColor? affixColor;
+
+  /// Colour override of the `leading` / `trailing` slots while disabled.
+  /// `null` → [defaultDisabledAffixColor].
+  final CoreColor? disabledAffixColor;
+
   /// Container focus-ring border colour override.
   final CoreColor? focusBorderColor;
 
@@ -267,6 +288,8 @@ class CoreFormattedInputStyle implements CoreStyle<CoreFormattedInputStyle> {
       disabledBorderColor: other.disabledBorderColor ?? disabledBorderColor,
       disabledForegroundColor:
           other.disabledForegroundColor ?? disabledForegroundColor,
+      affixColor: other.affixColor ?? affixColor,
+      disabledAffixColor: other.disabledAffixColor ?? disabledAffixColor,
       focusBorderColor: other.focusBorderColor ?? focusBorderColor,
       borderRadius: other.borderRadius ?? borderRadius,
       borderWidth: other.borderWidth ?? borderWidth,
@@ -288,6 +311,8 @@ class CoreFormattedInputStyle implements CoreStyle<CoreFormattedInputStyle> {
     CoreColor? disabledBackgroundColor,
     CoreColor? disabledBorderColor,
     CoreColor? disabledForegroundColor,
+    CoreColor? affixColor,
+    CoreColor? disabledAffixColor,
     CoreColor? focusBorderColor,
     CoreBorderRadius? borderRadius,
     double? borderWidth,
@@ -305,6 +330,8 @@ class CoreFormattedInputStyle implements CoreStyle<CoreFormattedInputStyle> {
       disabledBorderColor: disabledBorderColor ?? this.disabledBorderColor,
       disabledForegroundColor:
           disabledForegroundColor ?? this.disabledForegroundColor,
+      affixColor: affixColor ?? this.affixColor,
+      disabledAffixColor: disabledAffixColor ?? this.disabledAffixColor,
       focusBorderColor: focusBorderColor ?? this.focusBorderColor,
       borderRadius: borderRadius ?? this.borderRadius,
       borderWidth: borderWidth ?? this.borderWidth,
@@ -326,6 +353,8 @@ class CoreFormattedInputStyle implements CoreStyle<CoreFormattedInputStyle> {
           disabledBackgroundColor == other.disabledBackgroundColor &&
           disabledBorderColor == other.disabledBorderColor &&
           disabledForegroundColor == other.disabledForegroundColor &&
+          affixColor == other.affixColor &&
+          disabledAffixColor == other.disabledAffixColor &&
           focusBorderColor == other.focusBorderColor &&
           borderRadius == other.borderRadius &&
           borderWidth == other.borderWidth &&
@@ -342,6 +371,8 @@ class CoreFormattedInputStyle implements CoreStyle<CoreFormattedInputStyle> {
     disabledBackgroundColor,
     disabledBorderColor,
     disabledForegroundColor,
+    affixColor,
+    disabledAffixColor,
     focusBorderColor,
     borderRadius,
     borderWidth,

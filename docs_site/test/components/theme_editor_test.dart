@@ -1,0 +1,35 @@
+@TestOn('vm')
+library;
+
+import 'dart:convert';
+
+import 'package:docs_site/components/theme_editor.dart';
+import 'package:docs_site/main.server.options.dart';
+import 'package:jaspr/server.dart';
+import 'package:jaspr_test/server_test.dart';
+
+void main() {
+  setUpAll(() => Jaspr.initializeApp(options: defaultServerOptions));
+
+  testServer('each native preset supplies the editable semantic colors, and both language links point to the editor', (
+    tester,
+  ) async {
+    tester.pumpComponent(const ThemeEditorPage());
+    final doc = (await tester.request('/')).document!;
+    final colors = doc
+        .querySelectorAll('.te-field')
+        .where((el) => el.querySelector('input[type=color]') != null)
+        .map((el) => el.attributes['data-token']!)
+        .toSet();
+    final presets = jsonDecode(doc.querySelector('#editor-native-presets')!.text) as Map;
+    expect(presets.keys, containsAll(['coui-light', 'coui-dark', 'ocean-light', 'rose-dark']));
+    expect(colors, containsAll(['focus-ring', 'on-primary', 'primary-pressed', 'surface-container-high']));
+    for (final preset in presets.values.cast<Map>()) {
+      final values = preset['values'] as Map;
+      expect(values.keys.toSet(), colors);
+      expect(values.values, everyElement(matches(RegExp(r'^#[0-9a-f]{6}$'))));
+    }
+    expect(doc.querySelector('.site-language a[hreflang=en]')!.attributes['href'], '/en/theme-generator');
+    expect(doc.querySelector('nav.site-tabs [aria-current]'), isNull);
+  });
+}

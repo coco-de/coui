@@ -1097,9 +1097,11 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
 .docs-anatomy-stage { position: relative; margin: 0 0 var(--coui-space-16); }
 .docs-anatomy-marker { position: absolute; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 9999px; background: rgb(var(--site-ink)); color: rgb(var(--site-page)); font-size: var(--coui-text-label-small-size); font-weight: 600; transform: translate(-50%, -50%); }
 .docs-anatomy-marker::after { content: ''; position: absolute; background: rgb(var(--site-ink-subtle)); }
-.docs-anatomy-marker.is-top::after { top: 20px; left: 50%; width: 1px; height: 10px; }
-.docs-anatomy-marker.is-right::after { right: 20px; top: 50%; width: 14px; height: 1px; }
-.docs-anatomy-marker.is-left::after { left: 20px; top: 50%; width: 14px; height: 1px; }
+.docs-anatomy-marker.is-top::after { top: 20px; left: 50%; width: 1px; height: calc(10px + var(--docs-anatomy-push, 0px)); }
+.docs-anatomy-marker.is-right::after { right: 20px; top: 50%; width: calc(14px + var(--docs-anatomy-push, 0px)); height: 1px; }
+.docs-anatomy-marker.is-left::after { left: 20px; top: 50%; width: calc(14px + var(--docs-anatomy-push, 0px)); height: 1px; }
+/* 스스로 상자를 그리지 않는 컴포넌트의 범위 — 바깥 영역 번호의 선이 여기서 끝난다. */
+.docs-anatomy-bounds { position: absolute; border: var(--coui-stroke-width-1) dashed rgb(var(--site-ink-subtle)); pointer-events: none; }
 .docs-anatomy-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--coui-space-12); }
 .docs-anatomy-item { padding: var(--coui-space-16); border: var(--coui-stroke-width-1) solid rgb(var(--site-line)); border-radius: var(--coui-radius-12); }
 .docs-anatomy-item-head { display: flex; align-items: center; gap: var(--coui-space-8); margin-bottom: var(--coui-space-8); }
@@ -1450,4 +1452,9 @@ html:has(#docs-appearance[data-palette]) .docs, html:has(#docs-appearance[data-p
 }
 @media (max-width: 540px) {
   .surface-style-panel { right: auto; left: 50%; transform: translateX(-50%); }
+}
+.surface-style-panel .site-theme-editor-link {
+  margin-top: var(--coui-space-4); padding: var(--coui-space-8) var(--coui-space-10);
+  border-top: 1px solid rgb(var(--coui-outline-subtle)); color: rgb(var(--coui-on-surface));
+  font-size: var(--coui-text-label-medium-size); font-weight: 600; text-decoration: underline;
 }

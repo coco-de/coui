@@ -32604,6 +32604,18 @@
           "opacity": 1.0,
           "fallbacks": []
         },
+        "affixColor": {
+          "ref": "Semantic/color/on-surface-subtle",
+          "argb": 4285756534,
+          "opacity": 1.0,
+          "fallbacks": []
+        },
+        "disabledAffixColor": {
+          "ref": "Semantic/color/disabled-content",
+          "argb": 4290033078,
+          "opacity": 1.0,
+          "fallbacks": []
+        },
         "focusBorderColor": {
           "ref": "Semantic/color/primary",
           "argb": 4280953644,

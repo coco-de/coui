@@ -729,14 +729,24 @@ class _FormattedInputState extends State<FormattedInput> {
       events: component.enabled ? _buildFieldEvents() : const {},
     );
 
+    // A slot widget that states no colour of its own inherits the slot
+    // colour, which steps to the disabled token with the field.
+    Component affix(Component child) => Component.element(
+      tag: 'span',
+      classes: resolved.affix.className,
+      styles: resolved.affix.inlineStyles,
+      children: [child],
+    );
+    final leading = component.leading;
+    final trailing = component.trailing;
     final children = [
       // `<style>` is `display: none`, so it creates no flex item and never
       // affects the row.
       if (rules.css.isNotEmpty)
         Component.element(tag: 'style', children: [RawText(rules.css)]),
-      ?component.leading,
+      if (leading != null) affix(leading),
       field,
-      ?component.trailing,
+      if (trailing != null) affix(trailing),
     ];
 
     return Component.element(

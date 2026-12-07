@@ -1250,15 +1250,6 @@ class _ColorPickerState extends State<ColorPicker> {
       scopeId: _scopeId,
       colorPickerStyle: component.colorPickerStyle,
     );
-    // Scoped `<style>` rules — non-empty only when a raw (token-less)
-    // `borderColor` override moves the recent-swatch hover ring off the
-    // Tailwind `ring-*` scale (class XOR rule). Empty on the default
-    // (token) path, so no `<style>` markup is emitted then.
-    final rules = resolveColorPickerRules(
-      context,
-      scopeId: _scopeId,
-      colorPickerStyle: component.colorPickerStyle,
-    );
 
     // Behaviour bits stay flat on the component; fall back to the
     // single-source `CoreColorPickerContract.defaultX` constants when the
@@ -1294,8 +1285,6 @@ class _ColorPickerState extends State<ColorPicker> {
       return div(
         [
           // `<style>` is `display: none`, so it never affects layout.
-          if (rules.css.isNotEmpty)
-            Component.element(tag: 'style', children: [RawText(rules.css)]),
           // Disabled values remain visible and accessible; each child owns
           // its disabled semantics, while the panel rejects pointer hits.
           panel,
@@ -1339,8 +1328,6 @@ class _ColorPickerState extends State<ColorPicker> {
       return div(
         [
           // `<style>` is `display: none`, so it never affects layout.
-          if (rules.css.isNotEmpty)
-            Component.element(tag: 'style', children: [RawText(rules.css)]),
           triggerRow,
         ],
         id: component.id ?? _scopeId,
@@ -1358,8 +1345,6 @@ class _ColorPickerState extends State<ColorPicker> {
         // `<style>` is `display: none`, so it never affects layout — it
         // carries the recent-swatch hover-ring rule only when a raw
         // border-colour override is present.
-        if (rules.css.isNotEmpty)
-          Component.element(tag: 'style', children: [RawText(rules.css)]),
         Popover(
           trigger: triggerRow,
           content: _buildPopoverContent(

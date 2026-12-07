@@ -94,6 +94,38 @@ void main() {
       expect(merged.height, 40);
       expect(merged.contentSpacing, 4);
     });
+
+    test('the slots take the affix tone and step to disabled content', () {
+      expect(
+        CoreFormattedInputStyle.defaultAffixColor,
+        CoreTextFieldStyle.defaultAffixColor,
+      );
+      expect(
+        CoreFormattedInputStyle.defaultDisabledAffixColor,
+        CoreFormattedInputStyle.defaultDisabledForegroundColor,
+      );
+    });
+
+    test('the slot colours take part in merge, copyWith and equality', () {
+      const a = CoreFormattedInputStyle(affixColor: CoreColor.primary);
+      const b = CoreFormattedInputStyle(disabledAffixColor: CoreColor.error);
+      final merged = a.merge(b);
+      expect(merged.affixColor, CoreColor.primary);
+      expect(merged.disabledAffixColor, CoreColor.error);
+      expect(
+        const CoreFormattedInputStyle().copyWith(
+          affixColor: CoreColor.primary,
+        ),
+        a,
+      );
+      expect(a == b, isFalse);
+      expect(
+        const CoreFormattedInputStyle(
+          disabledAffixColor: CoreColor.error,
+        ).hashCode,
+        b.hashCode,
+      );
+    });
   });
 
   group('ObjectInput defaults', () {

@@ -356,6 +356,18 @@
   // where the eye starts), the slots'
   // markers above them. Without the script there are no markers — the
   // numbered legend still names every part.
+  // A marker sits 24 off its part, so it straddles the drawn edge of a
+  // numbered part that holds its part 14–34 away on that side (an icon in
+  // its round box): it is pushed just past that edge and its line drawn back
+  // to the part it names. A marker that lands well inside the holder was put
+  // there and stays, and so does one whose holder draws no edge to sit on.
+  // The whole component holds every part and is not counted.
+  // A component that draws no box of its own and keeps its content off the
+  // container marker's edge (an EmptyState centres its content on the page)
+  // gets a dashed frame over its range, so that marker's line ends on
+  // something. Tailwind builds the page's classes as it runs and the client
+  // hydrates after this script, so the markers are placed again whenever a
+  // component changes size.
   // A component may write its scoped `<style>` (or a script) before its
   // visible markup; that text is not a label, and a marker placed on it
   // lands outside the stage. Only drawn elements name a part.
@@ -385,6 +397,39 @@
         try { return what ? root.querySelector(what) : null; } catch { return null; }
     }
   };
+  const anatomyClear = color =>
+    color === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(color) || /\/\s*0\)$/.test(color);
+  const anatomyDrawsBox = el => {
+    const s = getComputedStyle(el);
+    const border = ['Top', 'Right', 'Bottom', 'Left'].some(edge =>
+      parseFloat(s[`border${edge}Width`]) > 0 &&
+      s[`border${edge}Style`] !== 'none' &&
+      !anatomyClear(s[`border${edge}Color`]));
+    const shadow = (s.boxShadow.match(/rgba?\([^)]*\)/g) || []).some(color => !anatomyClear(color));
+    return border || shadow || !anatomyClear(s.backgroundColor) || s.backgroundImage !== 'none';
+  };
+  const anatomyInk = el =>
+    anatomyDrawn(el) &&
+    (el.tagName === 'svg' || ['IMG', 'INPUT', 'TEXTAREA', 'CANVAS', 'HR'].includes(el.tagName) ||
+      (el.children.length === 0 && el.textContent.trim()) || anatomyDrawsBox(el));
+  const anatomyEdge = (r, side) => ({ top: r.top, left: r.left, right: r.right })[side];
+  // Whether the container's marker would point at bare page: the component
+  // draws no box (nor does anything inside over its whole range) and its
+  // nearest content is more than 8 off the marker's edge.
+  const anatomyNeedsFrame = (root, side) => {
+    const rr = root.getBoundingClientRect();
+    const all = [...root.querySelectorAll('*')];
+    const boxed = anatomyDrawsBox(root) || all.some(el => {
+      const r = el.getBoundingClientRect();
+      return Math.abs(r.width - rr.width) < 2 && Math.abs(r.height - rr.height) < 2 && anatomyDrawsBox(el);
+    });
+    if (boxed) return false;
+    const gaps = all.filter(anatomyInk).map(el =>
+      Math.abs(anatomyEdge(el.getBoundingClientRect(), side) - anatomyEdge(rr, side)));
+    return gaps.length > 0 && Math.min(...gaps) > 8;
+  };
+  const anatomyWatched = new WeakSet();
+  const anatomyResize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => placeAnatomy()) : null;
   const placeAnatomy = () => {
     for (const stage of document.querySelectorAll('[data-docs-anatomy]')) {
       const root = stage.querySelector('.docs-anatomy-target')?.firstElementChild;
@@ -406,22 +451,54 @@
           stage.append(marker);
         });
       }
+      if (anatomyResize && !anatomyWatched.has(root)) {
+        anatomyWatched.add(root);
+        anatomyResize.observe(root);
+      }
       const box = stage.getBoundingClientRect();
+      const parts = specs.map(spec =>
+        spec.what && spec.what !== 'container' ? anatomyPart(root, spec.what) : null);
       for (const marker of stage.querySelectorAll('.docs-anatomy-marker')) {
         const spec = specs[Number(marker.dataset.index)];
         const el = anatomyPart(root, spec.what);
         marker.hidden = !el;
         if (!el) continue;
         const r = el.getBoundingClientRect();
+        const side = ['top', 'left', 'right'].includes(spec.side) ? spec.side : 'top';
+        let push = 0;
+        for (const holder of parts) {
+          if (!holder || holder === el || holder === root || !holder.contains(el)) continue;
+          const d = Math.abs(anatomyEdge(holder.getBoundingClientRect(), side) - anatomyEdge(r, side));
+          if (d > 14 && d < 34 && anatomyDrawsBox(holder)) push = Math.max(push, d);
+        }
         marker.classList.remove('is-top', 'is-left', 'is-right');
         marker.classList.add(`is-${spec.side}`);
+        marker.style.setProperty('--docs-anatomy-push', `${push}px`);
         const [x, y] = {
-          top: [r.left + r.width / 2, r.top - 24],
-          left: [r.left - 24, r.top + r.height / 2],
-          right: [r.right + 24, r.top + r.height / 2],
-        }[spec.side] || [r.left + r.width / 2, r.top - 24];
+          top: [r.left + r.width / 2, r.top - 24 - push],
+          left: [r.left - 24 - push, r.top + r.height / 2],
+          right: [r.right + 24 + push, r.top + r.height / 2],
+        }[side];
         marker.style.left = `${x - box.left}px`;
         marker.style.top = `${y - box.top}px`;
+      }
+      const container = specs.find(spec => spec.what === 'container');
+      let frame = stage.querySelector('.docs-anatomy-bounds');
+      const side = ['top', 'left', 'right'].includes(container?.side) ? container.side : 'left';
+      if (container && anatomyNeedsFrame(root, side)) {
+        if (!frame) {
+          frame = document.createElement('span');
+          frame.className = 'docs-anatomy-bounds';
+          frame.setAttribute('aria-hidden', 'true');
+          stage.append(frame);
+        }
+        const r = root.getBoundingClientRect();
+        frame.style.left = `${r.left - box.left}px`;
+        frame.style.top = `${r.top - box.top}px`;
+        frame.style.width = `${r.width}px`;
+        frame.style.height = `${r.height}px`;
+      } else {
+        frame?.remove();
       }
     }
   };

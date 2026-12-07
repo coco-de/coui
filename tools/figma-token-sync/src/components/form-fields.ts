@@ -2736,7 +2736,10 @@ function buildPhoneInput(page: PageNode, lk: VarLookup): ComponentSetNode {
 // ?trailing]` inside the composed `OutlinedContainer` on Flutter, the root
 // `<div>`'s children on Web), and nothing on that path mounts an `IconTheme`, so
 // an `Icon` passed there draws at the app root's ambient icon size. That is the
-// size read here. Their colour is `labelColor`'s shared `on-surface` fallback.
+// size read here. Their colour is the slot colour the widget wraps each end in
+// — `affixColor`, and `disabledAffixColor` on a disabled member (an
+// `IconTheme` + `DefaultTextStyle` colour on Flutter, a `contents` span's
+// `color` on Web).
 const kFormattedInputLeadingGlyph = 'calendar';
 const kFormattedInputTrailingGlyph = 'circle-check';
 const kFormattedInputAffixIconSize = ICON.constants.ambientSize;
@@ -2825,8 +2828,9 @@ function buildFormattedInput(page: PageNode, lk: VarLookup): ComponentSetNode {
     const leading = autoFrame('leading', 'HORIZONTAL');
     leading.counterAxisAlignItems = 'CENTER';
     c.appendChild(leading);
+    const slotColor = colorData(enabled ? f.affixColor : f.disabledAffixColor);
     const leadingIcon = makeIcon(kFormattedInputLeadingGlyph, lk, {
-      ...glyphOpts(lk, null, kFormattedInputAffixIconSize, 'size'),
+      ...glyphOpts(lk, slotColor, kFormattedInputAffixIconSize, 'size'),
       fromVariant: leadingSwap.variant,
     });
     leading.appendChild(leadingIcon);
@@ -2892,7 +2896,7 @@ function buildFormattedInput(page: PageNode, lk: VarLookup): ComponentSetNode {
     trailing.counterAxisAlignItems = 'CENTER';
     c.appendChild(trailing);
     const trailingIcon = makeIcon(kFormattedInputTrailingGlyph, lk, {
-      ...glyphOpts(lk, null, kFormattedInputAffixIconSize, 'size'),
+      ...glyphOpts(lk, slotColor, kFormattedInputAffixIconSize, 'size'),
       fromVariant: trailingSwap.variant,
     });
     trailing.appendChild(trailingIcon);
