@@ -172,7 +172,7 @@ final class DocsMeasurementFrameFixture {
     // before the first fixture read. The canonical producer is unchanged.
     await web.document.fonts.ready.toDart;
     await _frames();
-    await settleFiniteCaptureAnimations(timeout: const Duration(seconds: 3));
+    await settleFiniteCaptureAnimations();
     if (runtimeBranch) {
       final adapters = <ClientDocsMeasurementFrame>[];
       void visit(Element element) {

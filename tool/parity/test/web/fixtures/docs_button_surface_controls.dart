@@ -76,7 +76,7 @@ class DocsButtonSurfaceFixture {
       _frame(((JSNumber _) => done.complete()).toJS);
       await done.future;
     }
-    await settleFiniteCaptureAnimations(timeout: const Duration(seconds: 3));
+    await settleFiniteCaptureAnimations();
     final mountedBinding = binding;
     if (mountedBinding.rootElement == null) {
       throw StateError('Mounted fixture binding required');

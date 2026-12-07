@@ -3,13 +3,18 @@ import 'dart:js_interop';
 
 import 'package:universal_web/web.dart' as web;
 
+// Observation deadline, independent of product animation timing tokens.
+const _kCaptureSettlingTimeout = Duration(seconds: 3);
+
 /// Waits for actual finite document animations before an initial capture read.
 ///
 /// Completion is followed by two animation frames and a fresh enumeration. One
 /// deadline covers all completions and rescans. Cancellation rejects the wait;
 /// paused, infinite, or non-document-timeline animations are not settled here.
 /// This never changes animation state, styles, or an already cached sample.
-Future<void> settleFiniteCaptureAnimations({required Duration timeout}) async {
+Future<void> settleFiniteCaptureAnimations({
+  Duration timeout = _kCaptureSettlingTimeout,
+}) async {
   if (timeout <= Duration.zero) {
     throw ArgumentError.value(timeout, 'timeout', 'Must be positive');
   }

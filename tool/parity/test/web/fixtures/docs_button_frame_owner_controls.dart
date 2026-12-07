@@ -12,6 +12,11 @@ import '../../../src/web/docs_capture_sample.dart';
 import '../../../src/web/docs_capture_surface.dart';
 import 'docs_measurement_frame_controls.dart';
 
+const _kReadinessOrdinaryBudget = Duration(seconds: 1);
+const _kReadinessDeadlineBudget = Duration(milliseconds: 200);
+const _kReadinessShortFinite = Duration(milliseconds: 120);
+const _kReadinessLongFinite = Duration(seconds: 2);
+
 /// Reuses the real runtimeCaptureApp frame branch and its one normal return.
 /// The existing frame fixture metadata remains synthetic and unpaired.
 final class DocsButtonFrameOwnerFixture {
@@ -137,23 +142,21 @@ final class DocsButtonFrameOwnerFixture {
     surface.requireCurrent();
     sample.requireCurrent();
     final callsBefore = frame.input.normalSelectionFactoryCalls;
-    if (callsBefore != 1) throw StateError('One original factory call required');
-    const ordinaryBudget = Duration(seconds: 1);
-    const deadlineBudget = Duration(milliseconds: 200);
-    const shortFinite = Duration(milliseconds: 120);
-    const longFinite = Duration(seconds: 2);
+    if (callsBefore != 1) {
+      throw StateError('One original factory call required');
+    }
     final deadline = control == 'readiness-deadline';
     final infinite = control == 'readiness-infinite';
     final noAnimation = control == 'readiness-no-animation';
-    final budget = deadline ? deadlineBudget : ordinaryBudget;
-    final duration = deadline ? longFinite : shortFinite;
+    final budget = deadline ? _kReadinessDeadlineBudget : _kReadinessOrdinaryBudget;
+    final duration = deadline ? _kReadinessLongFinite : _kReadinessShortFinite;
     double? preflightMilliseconds;
     if (deadline) {
       // A throttled two-RAF setup must not masquerade as animation timeout.
       final preflight = Stopwatch()..start();
       await _frames();
       preflightMilliseconds = _readinessElapsed(preflight);
-      if (preflight.elapsed >= deadlineBudget) {
+      if (preflight.elapsed >= _kReadinessDeadlineBudget) {
         throw StateError('Two-frame deadline-control setup was too slow');
       }
       surface.requireCurrent();
@@ -184,8 +187,8 @@ final class DocsButtonFrameOwnerFixture {
         body.appendChild(node);
         final effect = node.animate(
           <JSObject>[
-            {'opacity': 0}.jsify() as JSObject,
-            {'opacity': 1}.jsify() as JSObject,
+            {'opacity': 0}.jsify()! as JSObject,
+            {'opacity': 1}.jsify()! as JSObject,
           ].toJS,
           web.KeyframeAnimationOptions(
             duration: duration.inMilliseconds.toJS,
@@ -194,7 +197,7 @@ final class DocsButtonFrameOwnerFixture {
         );
         animation = effect;
         // This is only the sentinel's actual native ready promise.
-        await effect.ready.toDart.timeout(ordinaryBudget);
+        await effect.ready.toDart.timeout(_kReadinessOrdinaryBudget);
         connectedBeforeWait = node.isConnected;
         beforeWait = _readinessAnimationFacts(effect);
         if (!connectedBeforeWait ||
@@ -240,8 +243,7 @@ final class DocsButtonFrameOwnerFixture {
           await settleFiniteCaptureAnimations(timeout: budget);
         } on Object catch (error) {
           if (error is! StateError ||
-              error.message !=
-                  'DOCS_CAPTURE_SETTLING_NONFINITE_ANIMATION') {
+              error.message != 'DOCS_CAPTURE_SETTLING_NONFINITE_ANIMATION') {
             rethrow;
           }
           outcome = 'infiniteRejected';
@@ -300,16 +302,18 @@ final class DocsButtonFrameOwnerFixture {
           'playStateAfterCancel': effect?.playState,
           'connectedAfterRemove': node.isConnected,
         };
-        if (node.isConnected) throw StateError('Sentinel cleanup incomplete');
       }
-      if (!identical(_surface, surface) || !identical(_sample, sample)) {
-        throw StateError('Readiness control replaced the original cache');
-      }
-      surface.requireCurrent();
-      sample.requireCurrent();
-      if (frame.input.normalSelectionFactoryCalls != callsBefore) {
-        throw StateError('Readiness control replayed the normal factory');
-      }
+    }
+    if (sentinel?.isConnected ?? false) {
+      throw StateError('Sentinel cleanup incomplete');
+    }
+    if (!identical(_surface, surface) || !identical(_sample, sample)) {
+      throw StateError('Readiness control replaced the original cache');
+    }
+    surface.requireCurrent();
+    sample.requireCurrent();
+    if (frame.input.normalSelectionFactoryCalls != callsBefore) {
+      throw StateError('Readiness control replayed the normal factory');
     }
     return {
       'readinessControl': control,
@@ -372,7 +376,7 @@ final class DocsButtonFrameOwnerFixture {
       'readiness-deadline',
       'readiness-infinite',
     }.contains(mutation)) {
-      return _readinessControl(mutation);
+      return await _readinessControl(mutation);
     }
     final surface = _surface;
     final sample = _sample;
@@ -408,7 +412,7 @@ final class DocsButtonFrameOwnerFixture {
       web.document.head!.appendChild(style);
       try {
         await _frames();
-        await settleFiniteCaptureAnimations(timeout: const Duration(seconds: 3));
+        await settleFiniteCaptureAnimations();
         surface.requireCurrent();
         if (node.outerHTML != originalAttributes ||
             double.parse(
@@ -437,7 +441,7 @@ final class DocsButtonFrameOwnerFixture {
       } finally {
         style.parentNode!.removeChild(style);
         await _frames();
-        await settleFiniteCaptureAnimations(timeout: const Duration(seconds: 3));
+        await settleFiniteCaptureAnimations();
         surface.requireCurrent();
         sample.requireCurrent();
       }
@@ -509,7 +513,9 @@ Map<String, Object?> _readinessAnimationFacts(web.Animation animation) {
 
 Object? _readinessTime(JSAny? value) {
   if (value == null) return null;
-  if (!value.isA<JSNumber>()) throw StateError('Numeric animation time required');
+  if (!value.isA<JSNumber>()) {
+    throw StateError('Numeric animation time required');
+  }
   final number = (value as JSNumber).toDartDouble;
   if (number.isFinite) return number;
   if (number == double.infinity) return 'Infinity';
