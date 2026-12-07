@@ -28,6 +28,11 @@
   "appearance": "테마 설정",
   "colorPalette": "색상 테마",
   "surfaceStyle": "서페이스 스타일",
+  "quickThemes(map)": {
+    "ocean-breeze": "오션",
+    "woodland": "숲",
+    "golden-sunset": "선셋"
+  },
   "palettes(map)": {
     "neutral": "기본",
     "ocean": "오션",

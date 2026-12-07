@@ -28,6 +28,11 @@
   "appearance": "Appearance",
   "colorPalette": "Color theme",
   "surfaceStyle": "Surface style",
+  "quickThemes(map)": {
+    "ocean-breeze": "Ocean",
+    "woodland": "Forest",
+    "golden-sunset": "Sunset"
+  },
   "palettes(map)": {
     "neutral": "Default",
     "ocean": "Ocean",

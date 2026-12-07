@@ -73,9 +73,14 @@ Iterable<Component> _children() sync* {
   // 모션 어휘. 시트보다 먼저 온다 — 시트의 전환이 읽는 변수다.
   yield Component.element(tag: 'style', children: [RawText(siteMotionRootCss)]);
   yield Component.element(tag: 'style', children: [RawText(sitePaletteCss)]);
+  yield script(src: '/theme-generator/presets.js');
   yield script(
     src: '/docs-appearance.js',
-    attributes: {'id': 'docs-appearance', 'data-palettes': SitePalette.values.map((palette) => palette.name).join(' ')},
+    attributes: {
+      'id': 'docs-appearance',
+      'data-native': jsonEncode(sitePaletteSwatches),
+      'data-quick': jsonEncode(siteQuickSwatches),
+    },
   );
   yield link(rel: 'stylesheet', href: kDocsShellStylesheet);
   yield Component.element(

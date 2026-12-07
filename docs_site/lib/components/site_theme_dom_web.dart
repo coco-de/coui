@@ -153,3 +153,15 @@ void Function() observeMediaFeature(String feature, void Function() onChange) {
 
   return () => query.removeEventListener('change', listener);
 }
+
+String? readSiteAppearance(String attribute) => web.document.getElementById('docs-appearance')?.getAttribute(attribute);
+
+void selectSitePreset(String id) {
+  web.document.dispatchEvent(web.CustomEvent('docs-select-preset', web.CustomEventInit(detail: id.toJS)));
+}
+
+void Function() observeSitePreset(void Function() update) {
+  final listener = ((web.Event _) => update()).toJS;
+  web.document.addEventListener('docs-preset-change', listener);
+  return () => web.document.removeEventListener('docs-preset-change', listener);
+}

@@ -40,3 +40,31 @@ final String sitePaletteCss = () {
   }
   return sheet.toString();
 }();
+
+/// The header uses the same semantic colors as the Web and Flutter themes.
+final sitePaletteSwatches = {
+  for (final palette in SitePalette.values)
+    for (final mode in CoreBrightness.values)
+      '${palette == SitePalette.neutral ? 'coui' : palette.name}-${mode.name}': _swatches(palette, mode),
+};
+
+Map<String, Object> _swatches(SitePalette palette, CoreBrightness mode) {
+  final vars = PrimitiveCssGenerator.semanticVarsFor(palette.source ?? CouiColorPresets.source, mode);
+  String hex(String key) =>
+      '#${vars['--coui-$key']!.split(' ').map((part) => int.parse(part).toRadixString(16).padLeft(2, '0')).join()}';
+  return {
+    'mode': mode.name,
+    'palette': palette.name,
+    'seed': palette.swatch,
+    'swatches': [
+      for (final key in ['primary', 'secondary', 'tertiary', 'on-surface']) hex(key),
+    ],
+  };
+}
+
+/// Quick palettes, ordered primary / secondary / accent / neutral.
+const siteQuickSwatches = {
+  'ocean-breeze': ['#0ea5e9', '#6366f1', '#06b6d4', '#64748b'],
+  'woodland': ['#22c55e', '#84cc16', '#14b8a6', '#78716c'],
+  'golden-sunset': ['#f97316', '#ef4444', '#eab308', '#737373'],
+};

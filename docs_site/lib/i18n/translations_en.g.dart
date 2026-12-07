@@ -66,6 +66,11 @@ class TranslationsEn with BaseTranslations<DocsLocale, Translations> implements 
 	@override String get appearance => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? 'Appearance';
 	@override String get colorPalette => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? 'Color theme';
 	@override String get surfaceStyle => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? 'Surface style';
+	@override Map<String, String> get quickThemes => TranslationOverrides.map(_root.$meta, 'quickThemes') ?? {
+		'ocean-breeze': 'Ocean',
+		'woodland': 'Forest',
+		'golden-sunset': 'Sunset',
+	};
 	@override Map<String, String> get palettes => TranslationOverrides.map(_root.$meta, 'palettes') ?? {
 		'neutral': 'Default',
 		'ocean': 'Ocean',
@@ -108,6 +113,9 @@ extension on TranslationsEn {
 			'appearance' => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? 'Appearance',
 			'colorPalette' => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? 'Color theme',
 			'surfaceStyle' => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? 'Surface style',
+			'quickThemes.ocean-breeze' => TranslationOverrides.string(_root.$meta, 'quickThemes.ocean-breeze', {}) ?? 'Ocean',
+			'quickThemes.woodland' => TranslationOverrides.string(_root.$meta, 'quickThemes.woodland', {}) ?? 'Forest',
+			'quickThemes.golden-sunset' => TranslationOverrides.string(_root.$meta, 'quickThemes.golden-sunset', {}) ?? 'Sunset',
 			'palettes.neutral' => TranslationOverrides.string(_root.$meta, 'palettes.neutral', {}) ?? 'Default',
 			'palettes.ocean' => TranslationOverrides.string(_root.$meta, 'palettes.ocean', {}) ?? 'Ocean',
 			'palettes.forest' => TranslationOverrides.string(_root.$meta, 'palettes.forest', {}) ?? 'Forest',

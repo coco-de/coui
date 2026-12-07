@@ -23,9 +23,10 @@ The output will be located inside the `build/jaspr/` directory.
 `languages.<해시>.json`을 읽어 본문과 링크를 제자리에서 갱신합니다. 코드 블록,
 입력 상태와 읽고 있던 문단이 유지됩니다. 각 언어의 직접 링크도 계속 사용할 수 있습니다.
 
-헤더의 테마 메뉴에서는 색상 팔레트와 서페이스 스타일을 고릅니다. 밝기는 옆의
-해·달 버튼으로 바꿉니다. 팔레트의 기준색은 `lib/components/site_palette.dart`에
-있으며, Web과 Flutter 미리보기는 같은 CoUI 브랜드 색상 소스를 사용합니다.
+헤더의 테마 메뉴에서는 CoUI `ThemeController`로 오션·숲·선셋의 네 가지 색상을
+미리 보고, CoUI 기본·브랜드 테마와 테마 편집기의 프리셋도 바로 고를 수 있습니다.
+선택은 브라우저에 저장됩니다. 해·달 버튼은 빠른 팔레트의 밝기를 전환하며,
+밝기가 정해진 daisyUI 프리셋에서는 해당 밝기의 CoUI 기본 테마로 전환합니다.
 
 헤더와 검색 등 상호작용 문구는 `i18n/ui/*.i18n.json`을 수정하고
 `dart run slang`으로 생성합니다. 문서 본문은 Markdown과 Jaspr 컴포넌트를 함께

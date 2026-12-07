@@ -17,6 +17,8 @@ import 'package:docs_site/components/flutter_preview.dart'
     deferred as _flutter_preview;
 import 'package:docs_site/components/preview_gallery.dart'
     deferred as _preview_gallery;
+import 'package:docs_site/components/site_preset_swatches.dart'
+    deferred as _site_preset_swatches;
 import 'package:docs_site/components/site_theme_controls.dart'
     deferred as _site_theme_controls;
 import 'package:docs_site/components/site_theme_toggle.dart'
@@ -102,6 +104,12 @@ ClientOptions get defaultClientOptions => ClientOptions(
         panelId: p.get<String>('panelId'),
       ),
       loader: _preview_gallery.loadLibrary,
+    ),
+    'site_preset_swatches': ClientLoader(
+      (p) => _site_preset_swatches.SitePresetSwatches(
+        compact: p.get<bool>('compact'),
+      ),
+      loader: _site_preset_swatches.loadLibrary,
     ),
     'site_theme_controls': ClientLoader(
       (p) => _site_theme_controls.SiteThemeControls(),
