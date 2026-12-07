@@ -69,12 +69,15 @@ void main() {
           contains('hover:ring-1 hover:ring-outline-variant'),
         );
 
-        // Non-pseudo selection ring — token → `ring-2 ring-primary` class,
-        // no inline box-shadow.
-        expect(
-          resolved.recentSwatchSelected.className,
-          contains('ring-2 ring-primary'),
+        // The selected swatch's edge takes the selected colour — a token
+        // rides the `border-primary` class in place of the resting edge
+        // class, inside the box (no outset ring the row would clip).
+        final selectedClasses = resolved.recentSwatchSelected.className.split(
+          ' ',
         );
+        expect(selectedClasses, contains('border-primary'));
+        expect(selectedClasses, isNot(contains('border-outline-variant')));
+        expect(selectedClasses, isNot(contains('ring-2')));
         expect(
           resolved.recentSwatchSelected.inlineStyles?.properties.containsKey(
             'box-shadow',
@@ -239,8 +242,8 @@ void main() {
 
   group('ColorPicker selection ring — raw override (inline) path', () {
     testComponents(
-      'a raw selectedRingColor override drops the ring-2 class and paints an '
-      'inline box-shadow on the selected swatch instead',
+      'a raw selectedRingColor override paints the selected swatch edge '
+      'inline, with no ring',
       (tester) async {
         final context = _themedContext(tester);
         const style = CoreColorPickerStyle(selectedRingColor: _kRawGreen);
@@ -251,18 +254,15 @@ void main() {
           colorPickerStyle: style,
         );
 
-        // (C) Non-pseudo persistent ring → inline `box-shadow`, no
-        // `ring-2 ring-*` utility class.
+        // A raw colour has no class to ride, so the edge colour goes
+        // inline on the selected swatch — still its border, not a ring.
         expect(
           resolved.recentSwatchSelected.className,
           isNot(contains('ring-2')),
         );
-        final boxShadow = resolved
-            .recentSwatchSelected
-            .inlineStyles
-            ?.properties['box-shadow'];
-        expect(boxShadow, isNotNull);
-        expect(boxShadow, contains('rgb(0, 255, 0)'));
+        final selected = resolved.recentSwatchSelected.inlineStyles!.properties;
+        expect(selected['border-color'], contains('rgb(0, 255, 0)'));
+        expect(selected.containsKey('box-shadow'), isFalse);
 
         // A raw selected-ring override does not add any scoped rule (the
         // persistent ring is inline; only the raw hover ring needs a rule).
