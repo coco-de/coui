@@ -622,6 +622,42 @@ void main() {
         }
       });
 
+      testWidgets(
+        'an icon and label segment has equal outer insets and a 6 gap',
+        (tester) async {
+          // md: segment inset 2 + label inset 8; sm: 0 + 8.
+          for (final (size, outer) in [
+            (CoreComponentSize.md, 10.0),
+            (CoreComponentSize.sm, 8.0),
+          ]) {
+            await tester.pumpWidget(
+              _buildApp(
+                ToggleGroup<String>(
+                  items: const [
+                    CoreToggleGroupItem(
+                      value: 'a',
+                      label: 'List',
+                      icon: Icon(LucideIcons.list),
+                    ),
+                    CoreToggleGroupItem(value: 'b', label: 'B'),
+                  ],
+                  value: 'a',
+                  onChanged: (_) {},
+                  size: size,
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            final segment = tester.getRect(_segmentOf('List'));
+            final icon = tester.getRect(find.byType(Icon));
+            final label = tester.getRect(_visibleLabel('List'));
+            expect(icon.left - segment.left, outer, reason: '$size start');
+            expect(segment.right - label.right, outer, reason: '$size end');
+            expect(label.left - icon.right, 6, reason: '$size gap');
+          }
+        },
+      );
+
       testWidgets('an explicit itemHeight outranks the size row', (
         tester,
       ) async {
