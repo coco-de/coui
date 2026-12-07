@@ -83,6 +83,10 @@ Future<Map<String, Object?>> runManagedSurfaceControl(String command) async {
   final cleanupErrors = <String>[];
   var healthyBaseline = false;
   var resourcesAbsent = false;
+  var normalSubtreeRemoved = false;
+  var originalSurfacesDisconnected = false;
+  var emptyBindingDetached = false;
+  final originalSurfaceNodes = <web.HTMLButtonElement>[];
   final baselineRuntimeFilters = _runtimeFilters().toSet();
   final trackedFilterIds = <String>{};
   try {
@@ -91,6 +95,7 @@ Future<Map<String, Object?>> runManagedSurfaceControl(String command) async {
       attachTo: '#$kManagedSurfaceHarnessId',
     );
     final initial = _Mount.capture(binding, fixture);
+    originalSurfaceNodes.addAll([initial.button.node, initial.direct.node]);
     probe = _ResizeProbe(initial.button.node);
     trace = _CommitTrace(binding, fixture)..start();
     await probe.first.future.timeout(_kDeadline);
@@ -162,8 +167,33 @@ Future<Map<String, Object?>> runManagedSurfaceControl(String command) async {
   } finally {
     probe?.dispose();
     trace?.dispose();
+    final liveBinding = binding;
+    if (liveBinding != null) {
+      try {
+        await _frame(liveBinding, fixture.removeApp);
+        _check(
+          mount!.children.length == 0,
+          'Normal parent removal left fixture elements mounted.',
+        );
+        normalSubtreeRemoved = true;
+        _check(
+          originalSurfaceNodes.length == 2 &&
+              originalSurfaceNodes.every((node) => !node.isConnected),
+          'Both retained original surfaces must be disconnected.',
+        );
+        originalSurfacesDisconnected = true;
+      } on Object catch (error) {
+        cleanupFailure ??= error;
+        cleanupErrors.add('$error');
+      }
+    } else {
+      final error = StateError(
+        'Normal parent removal requires a retained binding.',
+      );
+      cleanupFailure ??= error;
+      cleanupErrors.add('$error');
+    }
     try {
-      binding?.detachRootComponent();
       SurfaceRefractionHost.uninstall();
       final noHost = await SurfaceRefractionHost.whenSettled(
         timeout: _kDeadline,
@@ -184,8 +214,17 @@ Future<Map<String, Object?>> runManagedSurfaceControl(String command) async {
       );
       resourcesAbsent = true;
     } on Object catch (error) {
-      cleanupFailure = error;
+      cleanupFailure ??= error;
       cleanupErrors.add('$error');
+    }
+    if (normalSubtreeRemoved && liveBinding != null) {
+      try {
+        liveBinding.detachRootComponent();
+        emptyBindingDetached = true;
+      } on Object catch (error) {
+        cleanupFailure ??= error;
+        cleanupErrors.add('$error');
+      }
     }
     try {
       _restoreAttribute(coui.kSurfaceStyleAttribute, beforeStyle);
@@ -207,6 +246,9 @@ Future<Map<String, Object?>> runManagedSurfaceControl(String command) async {
     'actualPublicResizeObserverDeliveries': probe?.deliveries ?? 0,
     'actualNormalAcknowledgments': trace?.json() ?? const <Object?>[],
     'trackedResourcesAbsentAfterCleanup': resourcesAbsent,
+    'normalRendererSubtreeRemoved': normalSubtreeRemoved,
+    'retainedOriginalSurfacesDisconnected': originalSurfacesDisconnected,
+    'emptyBindingDetached': emptyBindingDetached,
     'cleanupComplete': cleanupFailure == null,
     'error': ?failure?.toString(),
     'stack': ?failureStack?.toString(),

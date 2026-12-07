@@ -26,6 +26,9 @@ class ManagedSurfaceFixture {
     app = StatefulBuilder(
       builder: (context, setter) {
         _setState = setter;
+        if (!_appVisible) {
+          return const Component.fragment([]);
+        }
         return coui.SurfaceStyleScope(
           surfaceStyle: style,
           child: coui.CoUIWeb(
@@ -66,6 +69,7 @@ class ManagedSurfaceFixture {
   late Component directOwner;
   late DomComponent directBase;
   late StateSetter _setState;
+  bool _appVisible = true;
   coui.CoreSurfaceStyleId style = coui.CoreSurfaceStyleId.liquidGlass;
   String parentWidth = '240px';
   int textConstructors = 0;
@@ -98,6 +102,9 @@ class ManagedSurfaceFixture {
       _setState(originalButtonElement.markNeedsBuild);
 
   void resizeParent() => _setState(() => parentWidth = '320px');
+
+  /// Removes the app through the existing mounted normal parent renderer.
+  void removeApp() => _setState(() => _appVisible = false);
 
   void changeStyle(coui.CoreSurfaceStyleId next) {
     coui.SurfaceStyleScope.setSurfaceStyle(next);
