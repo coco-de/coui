@@ -185,7 +185,7 @@ a:is(:hover, :focus-visible) > .site-arrow { transform: translateX(var(--coui-sp
    `outline-subtle` 이다 — 프리셋이 그 색을 바꾸지만, 바뀌는 것은 선의
    색뿐이라 도구는 여전히 알아볼 수 있다.
 
-   값은 옆의 킷 컴포넌트와 같다: 트리거는 outline 버튼의 상태 층(hover 3 ·
+   값은 옆의 킷 컴포넌트와 같다: 트리거는 버튼의 상태 층(hover 3 ·
    눌림 12, `CoreStateLayer.subtle`), 판은 `Popup`(surface-bright · 모서리
    12 · 안쪽 여백 6), 항목은 메뉴 항목의 hover 8 이다. */
 .surface-style-switcher { position: relative; display: inline-flex; min-width: 0; }
@@ -208,21 +208,15 @@ a:is(:hover, :focus-visible) > .site-arrow { transform: translateX(var(--coui-sp
   gap: var(--coui-space-8);
   height: var(--coui-size-36);
   padding-inline: var(--coui-space-12) var(--coui-space-10);
-  border: var(--coui-stroke-width-1) solid rgb(var(--coui-outline-subtle));
   border-radius: 0.625rem;
   max-width: 100%;
-  background: rgb(var(--coui-surface));
 }
 .surface-style-switcher [data-style-trigger]:hover {
-  background:
-    linear-gradient(rgb(var(--coui-on-surface) / 3%), rgb(var(--coui-on-surface) / 3%)),
-    rgb(var(--coui-surface));
+  background: rgb(var(--coui-on-surface) / 3%);
   color: rgb(var(--coui-on-surface));
 }
 .surface-style-switcher [data-style-trigger]:active {
-  background:
-    linear-gradient(rgb(var(--coui-on-surface) / 12%), rgb(var(--coui-on-surface) / 12%)),
-    rgb(var(--coui-surface));
+  background: rgb(var(--coui-on-surface) / 12%);
 }
 .surface-style-caret { flex-shrink: 0; color: rgb(var(--coui-on-surface-subtle)); font-size: var(--coui-text-label-xs-size); line-height: 1; }
 .surface-style-panel {

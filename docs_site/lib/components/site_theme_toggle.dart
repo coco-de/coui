@@ -110,17 +110,14 @@ class _SiteThemeToggleState extends State<SiteThemeToggle> with DocsLanguageList
       theme: ThemeData.coui,
       locale: Locale(docsLanguageCode),
       child: Button(
-        variant: CoreButtonVariant.outline,
+        variant: CoreButtonVariant.ghost,
         size: CoreComponentSize.sm,
         shape: CoreButtonShape.square,
-        // 도구 줄의 높이와 선 — 검색 상자 · 스타일 고르기와 같은 높이,
-        // 같은 테두리(`outlineSubtle`)다.
         buttonStyle: const CoreButtonStyle(
           height: CoreSize.size36,
           width: CoreSize.size36,
           borderRadius: CoreBorderRadius.all(CoreRadius.radius10),
-          borderColor: CoreColor.token(CoreColors.outlineSubtle),
-          hoverBorderColor: CoreColor.token(CoreColors.outlineSubtle),
+          borderWidth: 0,
         ),
         classes: kSiteThemeToggleClass,
         // 서버가 그린 값은 아는 값이 아니다 — 브라우저에서 읽은 뒤에 보인다.
