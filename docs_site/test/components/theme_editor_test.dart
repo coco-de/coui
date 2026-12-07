@@ -32,6 +32,11 @@ void main() {
     for (final group in ['[data-style-panel]', '.te-preset-list']) {
       expect(doc.querySelectorAll('$group .site-quick-swatches [role=button]'), hasLength(3));
     }
+    final stage = doc.querySelector('[data-theme-preview]')!;
+    expect(stage.querySelectorAll('.te-preview-card'), hasLength(4));
+    expect(stage.querySelector('.te-activity svg polyline'), isNotNull);
+    expect(stage.querySelectorAll('.te-task-list [role=checkbox]'), hasLength(4));
+    expect(stage.querySelectorAll('.te-members tbody select'), hasLength(3));
     expect(doc.querySelector('.theme-toggle'), isNull);
     for (final step in [150, 200, 300]) {
       expect(doc.querySelector('[data-token="duration-$step"]')!.attributes['data-unit'], 'ms');

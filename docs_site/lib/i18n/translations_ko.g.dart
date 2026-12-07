@@ -96,6 +96,17 @@ class Translations with BaseTranslations<DocsLocale, Translations> {
 	/// ko: '테마 설정'
 	String get appearance => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? '테마 설정';
 
+	Map<String, String> get previewGallery => TranslationOverrides.map(_root.$meta, 'previewGallery') ?? {
+		'visits': '문서 방문 수',
+		'week': '최근 7일',
+		'month': '최근 4주',
+		'release': '릴리스 체크리스트',
+		'review': '디자인 검토',
+		'keyboard': '키보드 탐색 확인',
+		'translate': '번역 확인',
+		'publish': '릴리스 노트 발행',
+	};
+
 	/// ko: '테마 프리셋'
 	String get themePresets => TranslationOverrides.string(_root.$meta, 'themePresets', {}) ?? '테마 프리셋';
 
@@ -147,6 +158,14 @@ extension on Translations {
 			'shell.copied' => TranslationOverrides.string(_root.$meta, 'shell.copied', {}) ?? '복사 완료',
 			'shell.copyFailed' => TranslationOverrides.string(_root.$meta, 'shell.copyFailed', {}) ?? '복사 실패',
 			'appearance' => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? '테마 설정',
+			'previewGallery.visits' => TranslationOverrides.string(_root.$meta, 'previewGallery.visits', {}) ?? '문서 방문 수',
+			'previewGallery.week' => TranslationOverrides.string(_root.$meta, 'previewGallery.week', {}) ?? '최근 7일',
+			'previewGallery.month' => TranslationOverrides.string(_root.$meta, 'previewGallery.month', {}) ?? '최근 4주',
+			'previewGallery.release' => TranslationOverrides.string(_root.$meta, 'previewGallery.release', {}) ?? '릴리스 체크리스트',
+			'previewGallery.review' => TranslationOverrides.string(_root.$meta, 'previewGallery.review', {}) ?? '디자인 검토',
+			'previewGallery.keyboard' => TranslationOverrides.string(_root.$meta, 'previewGallery.keyboard', {}) ?? '키보드 탐색 확인',
+			'previewGallery.translate' => TranslationOverrides.string(_root.$meta, 'previewGallery.translate', {}) ?? '번역 확인',
+			'previewGallery.publish' => TranslationOverrides.string(_root.$meta, 'previewGallery.publish', {}) ?? '릴리스 노트 발행',
 			'themePresets' => TranslationOverrides.string(_root.$meta, 'themePresets', {}) ?? '테마 프리셋',
 			'surfaceStyle' => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? '서페이스 스타일',
 			'quickThemes.ocean-breeze' => TranslationOverrides.string(_root.$meta, 'quickThemes.ocean-breeze', {}) ?? '오션',
