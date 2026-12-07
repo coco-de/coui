@@ -2,7 +2,7 @@ import 'dart:collection';
 
 import 'package:coui_web/src/internal/surface_dom_owner.dart';
 import 'package:coui_web/src/internal/surface_dom_owner_stub.dart' as vm;
-import 'package:jaspr/dom.dart' show Styles;
+import 'package:jaspr/dom.dart' show RawText, Styles;
 import 'package:jaspr/jaspr.dart';
 import 'package:jaspr_test/jaspr_test.dart';
 
@@ -21,7 +21,7 @@ void main() {
     final mounted = await harness.mount(base);
 
     expect(mounted.element.renderObject.node, isNull);
-    expect(mounted.element.component.attributes![_kOwnerAttribute], 'true');
+    expect(mounted.element.component.attributes, isNull);
     expect(
       () => vm.registerSurfaceDomComponent(
         mounted.element,
@@ -40,7 +40,7 @@ void main() {
     final mounted = await harness.mount(_base());
 
     expect(mounted.element.component.tag, 'button');
-    expect(mounted.element.component.attributes![_kOwnerAttribute], 'true');
+    expect(mounted.element.component.attributes, isNull);
     expect(mounted.element.renderObject.node, isNull);
   }, isClient: false);
 
@@ -77,14 +77,18 @@ void main() {
 
     expect(declaration.tag, base.tag);
     expect(declaration.id, base.id);
+    expect(declaration.attributes, same(attributes));
     expect(declaration.attributes!['id'], 'raw-id');
     expect(declaration.classes, base.classes);
     expect(declaration.styles, same(styles));
     expect(declaration.events, same(events));
-    expect(declaration.children, same(children));
-    expect(actualChildren, hasLength(2));
-    expect(actualChildren[0].component, same(children[0]));
-    expect(actualChildren[1].component, same(children[1]));
+    expect(actualChildren, hasLength(4));
+    expect(actualChildren[1].component, same(children[0]));
+    expect(actualChildren[2].component, same(children[1]));
+    expect((declaration.children!.first as RawText).text,
+        '<!--coui-surface-owner:start:v1-->');
+    expect((declaration.children!.last as RawText).text,
+        '<!--coui-surface-owner:end:v1-->');
     expect(attributes, {'id': 'raw-id', 'type': 'button'});
 
     await tester.click(find.byComponent(declaration));
@@ -104,8 +108,8 @@ void main() {
 
     expect(second.element, same(first.element));
     expect(oldDeclaration.attributes == newDeclaration.attributes, isFalse);
-    expect(oldDeclaration.attributes, {_kOwnerAttribute: 'true'});
-    expect(newDeclaration.attributes, {_kOwnerAttribute: 'true'});
+    expect(oldDeclaration.attributes, isNull);
+    expect(newDeclaration.attributes, isEmpty);
   });
 
   testComponents('same backing map preserves the ordinary render skip', (
@@ -120,7 +124,7 @@ void main() {
 
     expect(second.element, same(first.element));
     expect(second.element.component.attributes, appliedAttributes);
-    expect(second.element.component.attributes, isNot(same(appliedAttributes)));
+    expect(second.element.component.attributes, same(appliedAttributes));
     expect(render.attributes, same(appliedAttributes));
   });
 
@@ -146,10 +150,8 @@ void main() {
     tester,
   ) async {
     final harness = _OwnerHarness(tester);
-    final attributes = _EqualAttributes('group', const {'data-value': 'one'});
-    final equalAttributes = _EqualAttributes('group', const {
-      'data-value': 'one',
-    });
+    final attributes = _EqualAttributes('group', {'data-value': 'one'});
+    final equalAttributes = _EqualAttributes('group', {'data-value': 'one'});
     expect(attributes, equalAttributes);
     final first = await harness.mount(_base(attributes: attributes));
     final render = first.element.renderObject as TestRenderElement;
@@ -182,39 +184,87 @@ void main() {
     expect(view.keys, isNot(contains('data-added')));
   });
 
-  testComponents('the read-only view cannot change its source', (
+  testComponents('caller attributes keep their original mutation contract', (
     tester,
   ) async {
     final harness = _OwnerHarness(tester);
     final attributes = <String, String>{'data-value': 'one'};
     final mounted = await harness.mount(_base(attributes: attributes));
-    final view = mounted.element.component.attributes!;
+    final actual = mounted.element.component.attributes!;
 
-    expect(() => view['data-value'] = 'two', throwsUnsupportedError);
-    expect(view.clear, throwsUnsupportedError);
-    expect(() => view.remove('data-value'), throwsUnsupportedError);
-    expect(attributes, {'data-value': 'one'});
-    expect(view[_kOwnerAttribute], 'true');
+    expect(actual, same(attributes));
+    actual['data-value'] = 'two';
+    expect(attributes['data-value'], 'two');
+    expect(actual.remove('data-value'), 'two');
+    actual['data-added'] = 'present';
+    actual.clear();
+    expect(attributes, isEmpty);
   });
 
-  testComponents('later reserved-attribute collision fails at the live view', (
+  testComponents('caller marker-named attributes are accepted and stay live', (
     tester,
   ) async {
     final harness = _OwnerHarness(tester);
-    final attributes = <String, String>{'data-value': 'one'};
-    final mounted = await harness.mount(_base(attributes: attributes));
-    final view = mounted.element.component.attributes!;
-    expect(view['data-value'], 'one');
+    final attributes = <String, String>{_kOwnerAttribute: 'caller-value'};
+    final first = await harness.mount(_base(attributes: attributes));
+    final actual = first.element.component.attributes!;
 
-    attributes[_kOwnerAttribute] = 'caller-value';
-    final rejected = isA<StateError>().having(
-      (error) => error.message,
-      'message',
-      'Normal surface ownership attribute is reserved.',
-    );
-    expect(() => view['data-value'], throwsA(rejected));
-    expect(() => view.keys.toList(), throwsA(rejected));
-    expect(attributes[_kOwnerAttribute], 'caller-value');
+    expect(actual, same(attributes));
+    expect(actual[_kOwnerAttribute], 'caller-value');
+    attributes[_kOwnerAttribute] = 'true';
+    final second = await harness.mount(_base(attributes: attributes));
+    expect(second.element, same(first.element));
+    expect(actual[_kOwnerAttribute], 'true');
+    attributes[_kOwnerAttribute] = 'later-value';
+    expect(actual[_kOwnerAttribute], 'later-value');
+    expect(actual.keys.toList(), [_kOwnerAttribute]);
+  });
+
+  testComponents('root slot remains a single normal DomElement', (
+    tester,
+  ) async {
+    final harness = _OwnerHarness(tester);
+    final mounted = await harness.mount(_base());
+    final ownerElement = find.byComponent(mounted.owner).evaluate().single;
+
+    expect(ownerElement.slot.target, same(mounted.element));
+    expect(mounted.element.component, isA<DomComponent>());
+    expect(mounted.element.component.tag, 'button');
+    final direct = <Element>[];
+    ownerElement.visitChildElements(direct.add);
+    expect(direct, [mounted.element]);
+    expect(mounted.element.component.attributes, isNull);
+  });
+
+  testComponents('original child objects and live list remain in order', (
+    tester,
+  ) async {
+    final harness = _OwnerHarness(tester);
+    const first = Component.text('first');
+    const second = Component.text('second');
+    final children = <Component>[first];
+    DomComponent base() => Component.element(
+      tag: 'button', children: children,
+    ) as DomComponent;
+    final mounted = await harness.mount(base());
+    final retained = mounted.element.component.children!;
+    children.add(second);
+    expect(retained.length, 4);
+    expect(retained[1], same(first));
+    expect(retained[2], same(second));
+    final updated = await harness.mount(base());
+    final actual = <Element>[];
+    updated.element.visitChildElements(actual.add);
+    expect(updated.element, same(mounted.element));
+    expect(actual, hasLength(4));
+    expect(actual[1].component, same(first));
+    expect(actual[2].component, same(second));
+    children.removeAt(0);
+    final removed = await harness.mount(base());
+    final remaining = <Element>[];
+    removed.element.visitChildElements(remaining.add);
+    expect(remaining, hasLength(3));
+    expect(remaining[1].component, same(second));
   });
 
   testComponents('normal replacement, removal and remount keep real seats', (
@@ -235,14 +285,14 @@ void main() {
     final remounted = await harness.mount(base);
     expect(remounted.element, isNot(same(first.element)));
     expect(remounted.element.component.id, isNull);
-    expect(remounted.element.component.attributes![_kOwnerAttribute], 'true');
+    expect(remounted.element.component.attributes, isNull);
     expect(remounted.element.renderObject.node, isNull);
     // VM update/unmount evidence is not evidence of a real web lease revoking.
   });
 
   test('keyed declaration seats fail before mounting', () {
-    const base =
-        Component.element(
+    final base =
+        const Component.element(
               tag: 'button',
               key: ValueKey('unsupported-seat'),
             )

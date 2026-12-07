@@ -3,10 +3,11 @@ import 'dart:collection';
 import 'package:coui_web/src/internal/surface_dom_owner_stub.dart'
     if (dart.library.js_interop) 'package:coui_web/src/internal/surface_dom_owner_web.dart'
     as platform;
+import 'package:jaspr/dom.dart' show RawText;
 import 'package:jaspr/jaspr.dart';
 
-const _kSurfaceOwnerAttribute = 'data-coui-surface-owner';
-const _kSurfaceOwnerValue = 'true';
+const _kStartBoundary = RawText('<!--coui-surface-owner:start:v1-->');
+const _kEndBoundary = RawText('<!--coui-surface-owner:end:v1-->');
 
 /// Adds normal renderer ownership to an already-authored DOM declaration.
 ///
@@ -29,52 +30,32 @@ class _SurfaceDomOwner extends StatefulComponent {
   State<_SurfaceDomOwner> createState() => _SurfaceDomOwnerState();
 }
 
-// Keep authored values live. Jaspr compares OLD attributes != NEW attributes;
-// delegate that comparison to the same original map pair, including null.
-// Only the view handle is immutable; its caller-owned backing values stay live.
+// Keep every authored child object and the live source list. Metadata lives
+// inside the named root, so its public slot still targets one DomElement.
 @immutable
-class _SurfaceOwnerAttributes extends MapBase<String, String> {
-  const _SurfaceOwnerAttributes(this._source);
+class _SurfaceOwnerChildren extends ListBase<Component> {
+  const _SurfaceOwnerChildren(this._source);
 
-  final Map<String, String>? _source;
+  final List<Component>? _source;
 
-  void _checkReserved() {
-    if (_source?.containsKey(_kSurfaceOwnerAttribute) ?? false) {
-      throw StateError('Normal surface ownership attribute is reserved.');
-    }
+  @override
+  int get length => (_source?.length ?? 0) + 2;
+
+  @override
+  Component operator [](int index) {
+    RangeError.checkValidIndex(index, this);
+    if (index == 0) return _kStartBoundary;
+    if (index == length - 1) return _kEndBoundary;
+    return _source![index - 1];
   }
 
   @override
-  String? operator [](Object? key) {
-    _checkReserved();
-    return key == _kSurfaceOwnerAttribute ? _kSurfaceOwnerValue : _source?[key];
-  }
+  set length(int value) =>
+      throw UnsupportedError('Normal boundary child view is read-only.');
 
   @override
-  Iterable<String> get keys sync* {
-    _checkReserved();
-    yield* _source?.keys ?? const <String>[];
-    yield _kSurfaceOwnerAttribute;
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is _SurfaceOwnerAttributes && _source == other._source;
-
-  @override
-  int get hashCode => _source?.hashCode ?? 0;
-
-  @override
-  void operator []=(String key, String value) =>
-      throw UnsupportedError('Normal declaration attribute view is read-only.');
-
-  @override
-  void clear() =>
-      throw UnsupportedError('Normal declaration attribute view is read-only.');
-
-  @override
-  String? remove(Object? key) =>
-      throw UnsupportedError('Normal declaration attribute view is read-only.');
+  void operator []=(int index, Component value) =>
+      throw UnsupportedError('Normal boundary child view is read-only.');
 }
 
 class _SurfaceDomCommit {
@@ -97,17 +78,15 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
   Component build(BuildContext context) {
     _revoke();
     final base = component.base;
-    final attributes = _SurfaceOwnerAttributes(base.attributes)
-      .._checkReserved();
     final declaration =
         Component.element(
               tag: base.tag,
               id: base.id,
               classes: base.classes,
               styles: base.styles,
-              attributes: attributes,
+              attributes: base.attributes,
               events: base.events,
-              children: base.children,
+              children: _SurfaceOwnerChildren(base.children),
               key: base.key,
             )
             as DomComponent;

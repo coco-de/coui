@@ -1,15 +1,27 @@
 import 'dart:js_interop';
 
+import 'package:jaspr/dom.dart' show RawText;
 import 'package:jaspr/jaspr.dart';
 import 'package:universal_web/web.dart' as web;
 
 /// Whether this platform has real client DOM registration support.
 const bool kSupportsSurfaceDomRegistration = true;
 
-const _kSurfaceOwnerAttribute = 'data-coui-surface-owner';
-const _kSurfaceOwnerValue = 'true';
+const _kStartText = 'coui-surface-owner:start:v1';
+const _kEndText = 'coui-surface-owner:end:v1';
 
 final List<web.Element> _registeredNodes = [];
+
+/// Recognizes normal boundary markup, including pending server markup.
+///
+/// This routing convention is not authentication or a registration receipt.
+/// Caller attributes, including data-coui-surface-owner, are not inspected.
+bool hasSurfaceDomBoundary(web.Element node) =>
+    _isComment(node.firstChild, _kStartText) &&
+    _isComment(node.lastChild, _kEndText);
+
+bool _isComment(web.Node? node, String text) =>
+    node != null && node.nodeType == 8 && node.nodeValue == text;
 
 /// Registers the actual committed normal declaration and returns its revoker.
 ///
@@ -27,15 +39,18 @@ void Function() registerSurfaceDomComponent(
     throw StateError('Normal surface commit has no actual element node.');
   }
   final node = rawNode as web.Element;
-  if (!node.isConnected ||
-      node.getAttribute(_kSurfaceOwnerAttribute) != _kSurfaceOwnerValue) {
-    throw StateError('Normal surface ownership declaration was not committed.');
+  final start = node.firstChild;
+  final end = node.lastChild;
+  if (!node.isConnected || !hasSurfaceDomBoundary(node)) {
+    throw StateError('Normal surface boundary was not committed.');
   }
   requireCommitCurrent();
   if (!identical(_onlyDeclaredChild(context, declaration), element) ||
       !identical(element.renderObject, render) ||
-      !identical(render.node, node)) {
-    throw StateError('Normal surface element/render/node changed.');
+      !identical(render.node, node) ||
+      !identical(node.firstChild, start) ||
+      !identical(node.lastChild, end)) {
+    throw StateError('Normal surface element/render/boundary changed.');
   }
   if (_registeredNodes.any((owned) => identical(owned, node))) {
     throw StateError('Actual surface node already has a normal owner.');
@@ -56,8 +71,25 @@ DomElement _onlyDeclaredChild(BuildContext context, DomComponent declaration) {
     throw StateError('One direct normal surface DomElement child required.');
   }
   final child = children.single as DomElement;
-  if (!identical(child.component, declaration)) {
+  final authored = declaration.children;
+  if (!identical(child.component, declaration) ||
+      context is! Element ||
+      !identical(context.slot.target, child) ||
+      authored == null ||
+      authored.length < 2 ||
+      authored.first is! RawText ||
+      (authored.first as RawText).text != '<!--$_kStartText-->' ||
+      authored.last is! RawText ||
+      (authored.last as RawText).text != '<!--$_kEndText-->') {
     throw StateError('Actual normal surface declaration changed.');
+  }
+  final mounted = <Element>[];
+  child.visitChildElements(mounted.add);
+  if (mounted.length != authored.length ||
+      Iterable<int>.generate(authored.length).any(
+        (index) => !identical(mounted[index].component, authored[index]),
+      )) {
+    throw StateError('Actual normal surface boundary children changed.');
   }
   return child;
 }
