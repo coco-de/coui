@@ -299,6 +299,123 @@ void main() {
     // VM update/unmount evidence is not evidence of a real web lease revoking.
   });
 
+  testComponents('mounted boundary children refuse every mutation channel', (
+    tester,
+  ) async {
+    final harness = _OwnerHarness(tester);
+    const first = Component.text('first');
+    const last = Component.text('last');
+    const replacement = Component.text('replacement');
+    final caller = <Component>[first, last];
+    final base = Component.element(tag: 'button', children: caller)
+        as DomComponent;
+    final mounted = await harness.mount(base);
+    final ownerElement = find.byComponent(mounted.owner).evaluate().single;
+    final root = mounted.element;
+    final view = root.component.children!;
+    final before = List<Component>.of(view);
+    final readOnly = throwsA(isA<UnsupportedError>().having(
+      (error) => error.message,
+      'message',
+      'Normal boundary child view is read-only.',
+    ));
+
+    expect(view, hasLength(4));
+    expect(ownerElement.slot.target, same(root));
+    expect(() => view.length = 0, readOnly);
+    expect(() => view[1] = replacement, readOnly);
+    expect(() => view.add(replacement), readOnly);
+    expect(view.clear, readOnly);
+    expect(caller, [first, last]);
+    expect(view, orderedEquals(before));
+    expect(view[1], same(first));
+    expect(view[2], same(last));
+    await tester.pump();
+    final actual = <Element>[];
+    root.visitChildElements(actual.add);
+    expect(actual.map((element) => element.component), orderedEquals(before));
+    expect(ownerElement.slot.target, same(root));
+    expect(root.renderObject.node, isNull);
+    // Mutation refusal is a VM declaration contract, not a client DOM lease.
+  });
+
+  testComponents('a keyed ancestor moves the same null-key owner normally', (
+    tester,
+  ) async {
+    final harness = _OwnerHarness(tester);
+    const child = Component.text('retained child');
+    const base = Component.element(tag: 'button', children: [child])
+        as DomComponent;
+    expect(base.key, isNull);
+    final owner = ownSurfaceDomComponent(base);
+    final key = GlobalKey();
+    final ancestor = Component.element(
+      tag: 'section', key: key, children: [owner],
+    );
+    ({Component tree, Component left, Component right}) layout(bool onLeft) {
+      final left = Component.element(
+        tag: 'div', key: const ValueKey('left-parent'),
+        children: [if (onLeft) ancestor],
+      );
+      final right = Component.element(
+        tag: 'div', key: const ValueKey('right-parent'),
+        children: [if (!onLeft) ancestor],
+      );
+      return (
+        tree: Component.fragment([left, right]), left: left, right: right,
+      );
+    }
+    bool hasAncestor(Element element, Element ancestor) {
+      var found = false;
+      element.visitAncestorElements((actual) {
+        if (identical(actual, ancestor)) {
+          found = true;
+          return false;
+        }
+        return true;
+      });
+      return found;
+    }
+
+    final firstTree = layout(true);
+    await harness.replace(firstTree.tree);
+    final ownerElement = find.byComponent(owner).evaluate().single;
+    final ancestorElement = find.byComponent(ancestor).evaluate().single;
+    final leftElement = find.byComponent(firstTree.left).evaluate().single;
+    final rightElement = find.byComponent(firstTree.right).evaluate().single;
+    final direct = <Element>[];
+    ownerElement.visitChildElements(direct.add);
+    expect(direct, hasLength(1));
+    final root = direct.single as DomElement;
+    final render = root.renderObject;
+    expect(key.currentContext, same(ancestorElement));
+    expect(hasAncestor(ownerElement, leftElement), true);
+    expect(hasAncestor(ownerElement, rightElement), false);
+    expect(ownerElement.slot.target, same(root));
+
+    final movedTree = layout(false);
+    await harness.replace(movedTree.tree);
+    expect(find.byComponent(owner).evaluate().single, same(ownerElement));
+    expect(find.byComponent(ancestor).evaluate().single, same(ancestorElement));
+    expect(
+      find.byComponent(movedTree.left).evaluate().single, same(leftElement),
+    );
+    expect(find.byComponent(movedTree.right).evaluate().single,
+        same(rightElement));
+    expect(key.currentContext, same(ancestorElement));
+    expect(hasAncestor(ownerElement, rightElement), true);
+    expect(hasAncestor(ownerElement, leftElement), false);
+    final current = <Element>[];
+    ownerElement.visitChildElements(current.add);
+    expect(current, [root]);
+    expect(root.renderObject, same(render));
+    expect(ownerElement.slot.target, same(root));
+    expect(root.component.children![1], same(child));
+    expect(root.renderObject.node, isNull);
+    // A runtime pass would establish normal public GlobalKey reparenting.
+    // It would not authenticate a Web lease or observe private State.
+  });
+
   test('void tags retain the exact original unmanaged declaration', () {
     for (final tag in ['input', 'img', 'INPUT', 'br']) {
       final children = <Component>[const Component.text('Original child')];
