@@ -59,7 +59,8 @@ void main() {
           diagnostic['cachedAncestorLength'],
           diagnostic['currentAncestorLength'],
         );
-        final identities = diagnostic['ancestorIdenticalByIndex']! as List<bool>;
+        final identities =
+            diagnostic['ancestorIdenticalByIndex']! as List<bool>;
         expect(
           identities,
           hasLength(diagnostic['cachedAncestorLength']! as int),

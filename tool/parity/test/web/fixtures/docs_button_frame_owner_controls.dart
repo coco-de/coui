@@ -103,8 +103,7 @@ final class DocsButtonFrameOwnerFixture {
       'cachedSampleRequireCurrent': {
         'passed': cachedError == null,
         'error': cachedError,
-        if (cachedChangeDiagnostics != null)
-          'sampleChangeDiagnostics': cachedChangeDiagnostics,
+        'sampleChangeDiagnostics': ?cachedChangeDiagnostics,
       },
       'ancestorIdentities': {
         'cachedLength': _sampleAncestors.length,
