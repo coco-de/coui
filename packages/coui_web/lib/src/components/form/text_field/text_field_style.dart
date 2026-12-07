@@ -647,7 +647,13 @@ ResolvedTextField resolveTextField(
       merged.descriptionStyle?.color ??
       merged.descriptionColor ??
       CoreTextFieldStyle.defaultDescriptionColor;
-  final affixColor = merged.affixColor ?? CoreTextFieldStyle.defaultAffixColor;
+  // A disabled field dims its affix icons and text with the value and the
+  // placeholder: the variant's disabled foreground. Settled here from
+  // `enabled` because a `disabled:` variant reaches only the `<input>`, not
+  // the sibling affix `<span>`.
+  final affixColor = enabled
+      ? merged.affixColor ?? CoreTextFieldStyle.defaultAffixColor
+      : vs.disabledForegroundColor;
   final errorColor =
       merged.errorStyle?.color ??
       merged.errorColor ??

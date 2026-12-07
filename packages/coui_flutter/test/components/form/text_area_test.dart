@@ -217,6 +217,38 @@ void main() {
         expect(find.text(leadingText), findsOneWidget);
       });
 
+      testWidgets('a disabled area dims its affix glyphs with the value', (
+        tester,
+      ) async {
+        Future<Color?> prefixColor({required bool enabled}) async {
+          await tester.pumpWidget(
+            _buildApp(
+              material.Scaffold(
+                body: TextArea(
+                  controller: TextEditingController(),
+                  enabled: enabled,
+                  prefix: const Icon(LucideIcons.search),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          return IconTheme.of(tester.element(find.byType(Icon))).color;
+        }
+
+        final disabled = await prefixColor(enabled: false);
+        final scheme = Theme.of(
+          tester.element(find.byType(TextArea)),
+        ).colorScheme;
+        expect(
+          disabled,
+          scheme
+              .resolve(const CoreColor.token(CoreColors.disabledContent))
+              .toValue(),
+        );
+        expect(await prefixColor(enabled: true), isNot(disabled));
+      });
+
       testWidgets('renders with trailing widget', (tester) async {
         const trailingText = 'TRAIL';
         await tester.pumpWidget(

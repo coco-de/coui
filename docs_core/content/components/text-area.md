@@ -123,7 +123,7 @@ TextArea 는 TextField 와 같은 상태 색을 씁니다.
 | 읽기 전용 | 고치지 못하지만 선택 · 복사는 됩니다. |
 | 전환 시간 | 테두리 색은 바로 바뀝니다. `transitionDuration`(150ms)은 Web 에서 글자 칸의 색 전환에만 쓰입니다. |
 
-글자 색은 TextField 와 같은 세 단계입니다 — 값 `onSurface`, 라벨 `onSurfaceVariant`, 도움말과 앞 · 뒤 아이콘 `onSurfaceSubtle`. 비활성 라벨도 `onSurfaceSubtle` 이라 활성 라벨과 구분되면서 읽을 수 있습니다.
+글자 색은 TextField 와 같은 세 단계입니다 — 값 `onSurface`, 라벨 `onSurfaceVariant`, 도움말과 앞 · 뒤 아이콘 `onSurfaceSubtle`. 비활성 라벨도 `onSurfaceSubtle` 이라 활성 라벨과 구분되면서 읽을 수 있습니다. 비활성이면 앞 · 뒤 아이콘은 값과 같은 `disabledContent` 로 흐려집니다.
 
 ### 높이와 줄 수
 
@@ -426,7 +426,7 @@ class _TextAreaChainExampleState extends State<TextAreaChainExample> {
 | `cursorWidth` | `double?` | Cursor width override (logical px, pre-scaling). |
 | `labelDisabledColor` | `CoreColor?` | Disabled-state label colour override, forwarded to the composed `FormLabel` as its `disabledColor`. `null` → [defaultLabelDisabledColor]. |
 | `helperTextColor` | `CoreColor?` | Helper text colour override. `null` → [defaultHelperTextColor]. |
-| `affixColor` | `CoreColor?` | Prefix / suffix affix colour override — the glyphs and any affix text, in every state. `null` → [defaultAffixColor]. |
+| `affixColor` | `CoreColor?` | Prefix / suffix affix colour override — the glyphs and any affix text of an enabled area. `null` → [defaultAffixColor]. |
 | `errorTextColor` | `CoreColor?` | Error text colour override. `null` → [defaultErrorTextColor]. |
 | `requiredMarkColor` | `CoreColor?` | Required-mark (`*`) colour override. `null` → [defaultRequiredMarkColor]. |
 | `dragHandleColor` | `CoreColor?` | Resize drag-handle glyph colour override. `null` → [defaultDragHandleColor]. |
