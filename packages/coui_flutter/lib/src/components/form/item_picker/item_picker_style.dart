@@ -72,7 +72,8 @@ class ResolvedItemPicker {
   /// `Divider(dividerStyle:)`.
   final CoreDividerStyle searchDividerStyle;
 
-  /// Selected option background colour.
+  /// Selected option background colour — none in the list layout, the
+  /// cell fill in the grid.
   final Color selectedColor;
 
   /// Option hover background colour.
@@ -83,7 +84,7 @@ class ResolvedItemPicker {
   final TextStyle optionTextStyle;
 
   /// Paint-ready option label text style for the selected state
-  /// (`bodyMedium` + selected text colour).
+  /// (`bodyMedium` + selected text colour — `onPrimary` on the grid's fill).
   final TextStyle optionSelectedTextStyle;
 
   /// Paint-ready option label text style for the hover state
@@ -148,9 +149,14 @@ class ResolvedItemPicker {
 ///   → theme.coreComponentTheme.itemPicker.style
 ///   → widget.itemPickerStyle
 /// ```
+///
+/// [layout] picks the selected option's defaults: the list states the
+/// selection with the check alone, the grid fills the selected cell
+/// (`CoreItemPickerStyle.defaultGridSelectedColor`).
 ResolvedItemPicker resolveItemPicker(
   BuildContext context, {
   bool enabled = true,
+  CoreItemPickerLayout layout = CoreItemPickerLayout.defaultLayout,
   CoreItemPickerStyle? itemPickerStyle,
 }) {
   final theme = Theme.of(context);
@@ -164,8 +170,18 @@ ResolvedItemPicker resolveItemPicker(
   ]);
 
   // ─── EMIT Stage 2 (Flutter) — colour ─────────────────
+  // The grid fills its selected cell (no room for the check); a disabled
+  // grid keeps the fill in `disabledContainer`.
+  final grid = layout == CoreItemPickerLayout.grid;
   final selectedColor = scheme
-      .resolve(merged.selectedColor ?? CoreItemPickerStyle.defaultSelectedColor)
+      .resolve(
+        grid
+            ? enabled
+                  ? merged.selectedColor ??
+                        CoreItemPickerStyle.defaultGridSelectedColor
+                  : CoreItemPickerStyle.defaultGridDisabledSelectedColor
+            : merged.selectedColor ?? CoreItemPickerStyle.defaultSelectedColor,
+      )
       .toValue();
   final optionHoverColor = scheme
       .resolve(
@@ -207,7 +223,11 @@ ResolvedItemPicker resolveItemPicker(
       .merge(disabledTextStyle)
       .toValue(theme: theme);
   final optionSelectedTextStyle = CoreItemPickerStyle.defaultOptionTextStyle
-      .merge(CoreItemPickerStyle.defaultSelectedTextStyle)
+      .merge(
+        grid
+            ? CoreItemPickerStyle.defaultGridSelectedTextStyle
+            : CoreItemPickerStyle.defaultSelectedTextStyle,
+      )
       .merge(merged.selectedTextStyle)
       .merge(disabledTextStyle)
       .toValue(theme: theme);

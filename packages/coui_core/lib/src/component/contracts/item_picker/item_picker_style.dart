@@ -96,7 +96,33 @@ class CoreItemPickerStyle implements CoreStyle<CoreItemPickerStyle> {
   /// Default selected option background colour token — transparent. The
   /// selection is stated by the check glyph alone; the only filled row is
   /// the one under the pointer or the keyboard ([defaultOptionHoverColor]).
+  /// The list layout's; the grid fills its selected cell
+  /// ([defaultGridSelectedColor]).
   static const CoreColor defaultSelectedColor = CoreColor.transparent;
+
+  /// Default selected cell fill of the grid layout — `primary`. A grid cell
+  /// is too narrow to give the check glyph its room: the glyph took it from
+  /// the label, which then broke a short word over two lines and stood out
+  /// of line with its neighbours. So the grid states the selection by
+  /// filling the cell, as `Calendar`'s and `MultipleChoice`'s selected cells
+  /// do, draws no check, and centres every label in its cell.
+  static const CoreColor defaultGridSelectedColor = CoreColor.token(
+    CoreColors.primary,
+  );
+
+  /// Default selected cell text of the grid layout — the `bodyMedium` role
+  /// in `onPrimary`, the text tone of [defaultGridSelectedColor].
+  static const CoreTextStyle defaultGridSelectedTextStyle = CoreTextStyle.token(
+    CoreTextStyles.bodyMedium,
+    color: CoreColor.token(CoreColors.onPrimary),
+  );
+
+  /// Default selected cell fill of the grid layout while the picker is
+  /// disabled — `disabledContainer`, so the selection stays seen; its label
+  /// takes [defaultDisabledForegroundColor], as every disabled label does.
+  static const CoreColor defaultGridDisabledSelectedColor = CoreColor.token(
+    CoreColors.disabledContainer,
+  );
 
   /// Default selected-option check glyph colour token — `primary`, the one
   /// accent the picker carries.
@@ -315,7 +341,10 @@ class CoreItemPickerStyle implements CoreStyle<CoreItemPickerStyle> {
   /// Picker items scroll-area maximum height override (logical px).
   final double? maxHeight;
 
-  /// Selected option background colour override.
+  /// Selected option background colour override, in both layouts. `null` →
+  /// none in the list layout ([defaultSelectedColor]) and `primary` in the
+  /// grid ([defaultGridSelectedColor]). A disabled grid fills its selected
+  /// cell in `disabledContainer` whatever this states.
   final CoreColor? selectedColor;
 
   /// Option label text style override applied in the resting (neither
@@ -324,9 +353,10 @@ class CoreItemPickerStyle implements CoreStyle<CoreItemPickerStyle> {
   /// inside this slot.
   final CoreTextStyle? optionTextStyle;
 
-  /// Selected option text style override. Text colour is carried via
-  /// [CoreTextStyle.color] inside this slot (sb8 — raw
-  /// `selectedTextColor` field removed).
+  /// Selected option text style override, in both layouts. Text colour is
+  /// carried via [CoreTextStyle.color] inside this slot. `null` → `onSurface`
+  /// in the list layout ([defaultSelectedTextStyle]) and `onPrimary` in the
+  /// grid ([defaultGridSelectedTextStyle]).
   final CoreTextStyle? selectedTextStyle;
 
   /// Option hover background colour override.
