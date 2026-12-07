@@ -63,15 +63,18 @@ Component siteBrand() => a(
 /// 사이트 헤더.
 class SiteHeader extends StatelessComponent {
   /// 헤더를 만든다.
-  const SiteHeader({this.currentPath, super.key});
+  const SiteHeader({this.currentPath, this.highlightTab = true, super.key});
 
   /// 지금 보고 있는 문서의 경로. 랜딩처럼 어느 탭에도 속하지 않으면 `null`.
   final String? currentPath;
 
+  /// Standalone tools keep localized links without marking a documentation tab.
+  final bool highlightTab;
+
   @override
   Component build(BuildContext context) {
     final path = currentPath;
-    final currentTab = path == null ? null : docsNavTabFor(path);
+    final currentTab = path == null || !highlightTab ? null : docsNavTabFor(path);
 
     return header(classes: 'site-gnb', [
       div(classes: 'site-gnb-inner', [

@@ -27,6 +27,7 @@ import 'components/live_preview.dart';
 import 'components/release_timeline.dart';
 import 'components/safe_code_block.dart';
 import 'components/site_footer.dart';
+import 'components/theme_editor.dart';
 import 'components/site_hero.dart';
 import 'components/site_showcase.dart';
 import 'layouts/landing_layout.dart';
@@ -142,6 +143,7 @@ Component _buildRouter(List<List<RouteBase>> routes) {
   return Router(
     routes: [
       for (final route in routes) ...route,
+      Route(path: themeEditorPath, builder: (_, _) => const ThemeEditorPage()),
       for (final moved in kDocsMovedPaths.entries)
         Route(
           path: moved.key,

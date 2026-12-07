@@ -1451,3 +1451,8 @@ html:has(#docs-appearance[data-palette]) .docs, html:has(#docs-appearance[data-p
 @media (max-width: 540px) {
   .surface-style-panel { right: auto; left: 50%; transform: translateX(-50%); }
 }
+.surface-style-panel .site-theme-editor-link {
+  margin-top: var(--coui-space-4); padding: var(--coui-space-8) var(--coui-space-10);
+  border-top: 1px solid rgb(var(--coui-outline-subtle)); color: rgb(var(--coui-on-surface));
+  font-size: var(--coui-text-label-medium-size); font-weight: 600; text-decoration: underline;
+}
