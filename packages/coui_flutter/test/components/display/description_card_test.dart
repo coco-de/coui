@@ -141,6 +141,73 @@ void main() {
       expect(find.text('Profile'), findsOneWidget);
     });
 
+    testWidgets(
+      'row leading and trailing icons take the size row, one step below the '
+      'title icon',
+      (tester) async {
+        for (final (size, side) in [
+          (CoreDescriptionCardSize.xs, 14.0),
+          (CoreDescriptionCardSize.sm, 14.0),
+          (CoreDescriptionCardSize.md, 16.0),
+          (CoreDescriptionCardSize.lg, 18.0),
+          (CoreDescriptionCardSize.xl, 18.0),
+        ]) {
+          await tester.pumpWidget(
+            _buildApp(
+              DescriptionCard(
+                size: size,
+                rows: const [
+                  DescriptionRow(
+                    label: 'Mail',
+                    value: 'a@b.c',
+                    leading: Icon(
+                      LucideIcons.mail,
+                      key: material.ValueKey('lead'),
+                    ),
+                    trailing: Icon(
+                      LucideIcons.copy,
+                      key: material.ValueKey('trail'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+          await tester.pump();
+          for (final key in ['lead', 'trail']) {
+            expect(
+              tester.getSize(find.byKey(material.ValueKey(key))),
+              Size(side, side),
+              reason: '$size $key',
+            );
+          }
+        }
+        // An icon that states its own size keeps it.
+        await tester.pumpWidget(
+          _buildApp(
+            const DescriptionCard(
+              rows: [
+                DescriptionRow(
+                  label: 'Mail',
+                  value: 'a@b.c',
+                  leading: Icon(
+                    LucideIcons.mail,
+                    key: material.ValueKey('own'),
+                    iconStyle: CoreIconStyle(size: 24),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(
+          tester.getSize(find.byKey(const material.ValueKey('own'))),
+          const Size(24, 24),
+        );
+      },
+    );
+
     testWidgets('renders titleTrailing widget', (tester) async {
       await tester.pumpWidget(
         _buildApp(
