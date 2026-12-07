@@ -105,6 +105,7 @@ final class _Fixture {
     Directory(
       '${root.path}/$kMcpExamplesDirectory',
     ).createSync(recursive: true);
+    Directory('${root.path}/$kMcpGuidesDirectory').createSync(recursive: true);
   }
 
   final Directory root;
@@ -131,6 +132,10 @@ final class _Fixture {
   /// An example of the MCP server, at [path] below the examples directory.
   void mcpExample(String path, String markdown) =>
       write('$kMcpExamplesDirectory/$path', markdown);
+
+  /// A guide of the MCP server, at [path] below the guides directory.
+  void mcpGuide(String path, String markdown) =>
+      write('$kMcpGuidesDirectory/$path', markdown);
 
   FenceReport check() => checkDocFences(root: root.path);
 
@@ -351,6 +356,228 @@ OutsideAgain();
       expect(_fences('```dart\r\nOne();\r\nTwo();\r\n```\r\n'), [
         'either 1 One();\nTwo();',
       ]);
+    });
+
+    // A file that shows both platforms outside the documentation site has no
+    // tabs. It says which platform a fence is for with a heading.
+    group('under a heading that states a side', () {
+      const sides = {'Flutter': FenceSide.flutter, 'Jaspr': FenceSide.web};
+
+      List<String> under(
+        String markdown, {
+        FenceSide side = FenceSide.either,
+      }) => [
+        for (final fence in dartFencesOf(
+          markdown,
+          path: 'guide.md',
+          side: side,
+          headingSides: sides,
+        ))
+          '${fence.side.name} ${fence.line} ${fence.code}',
+      ];
+
+      test('is of that side, until a heading of the same level', () {
+        const markdown = '''
+```dart
+Before();
+```
+
+### Flutter
+
+```dart
+One();
+```
+
+Text.
+
+```dart
+Two();
+```
+
+### Jaspr
+
+```dart
+Three();
+```
+
+### Notes
+
+```dart
+Four();
+```
+''';
+
+        expect(under(markdown), [
+          'either 1 Before();',
+          'flutter 7 One();',
+          'flutter 13 Two();',
+          'web 19 Three();',
+          'either 25 Four();',
+        ]);
+      });
+
+      test('through a deeper heading, and not past a higher one', () {
+        const markdown = '''
+## Flutter
+
+#### Details
+
+```dart
+Deeper();
+```
+
+# Other
+
+```dart
+Higher();
+```
+''';
+
+        expect(under(markdown, side: FenceSide.web), [
+          'flutter 5 Deeper();',
+          'web 11 Higher();',
+        ]);
+      });
+
+      test('a deeper heading that states a side takes over, then ends', () {
+        const markdown = '''
+## Flutter
+
+### Jaspr
+
+```dart
+Inner();
+```
+
+### Other
+
+```dart
+AfterInner();
+```
+
+## Next
+
+```dart
+Outside();
+```
+''';
+
+        // The inner section ends at `### Other`. What it replaced is not
+        // restored: a fence there states no side.
+        expect(under(markdown), [
+          'web 5 Inner();',
+          'either 11 AfterInner();',
+          'either 17 Outside();',
+        ]);
+      });
+
+      test('reads the text of the heading exactly', () {
+        const markdown = '''
+### Flutter ###
+
+```dart
+Closed();
+```
+
+### Flutter and Jaspr
+
+```dart
+Both();
+```
+
+###Jaspr
+
+```dart
+NoSpace();
+```
+
+### jaspr
+
+```dart
+LowerCase();
+```
+''';
+
+        expect(under(markdown), [
+          'flutter 3 Closed();',
+          'either 9 Both();',
+          'either 15 NoSpace();',
+          'either 21 LowerCase();',
+        ]);
+      });
+
+      test('does not read a heading inside a fence', () {
+        const markdown = '''
+### Flutter
+
+```bash
+# Jaspr
+dart pub add coui_web
+```
+
+```dart
+StillFlutter();
+```
+
+```text
+## Other
+```
+
+```dart
+AndStill();
+```
+''';
+
+        expect(under(markdown), [
+          'flutter 8 StillFlutter();',
+          'flutter 16 AndStill();',
+        ]);
+      });
+
+      test('a tab inside the section states the side of its fences', () {
+        const markdown = '''
+### Flutter
+
+<TabItem value="web">
+
+```dart
+InTab();
+```
+
+</TabItem>
+
+```dart
+AfterTab();
+```
+''';
+
+        expect(under(markdown), ['web 5 InTab();', 'flutter 11 AfterTab();']);
+      });
+
+      test('a <Code> block is read the same way', () {
+        const markdown = '''
+### Jaspr
+
+<Code language="dart">
+Tagged();
+</Code>
+''';
+
+        final fences = dartFencesOf(
+          markdown,
+          path: 'guide.md',
+          headingSides: sides,
+        );
+
+        expect(fences.single.side, FenceSide.web);
+        expect(fences.single.form, FenceForm.codeTag);
+      });
+
+      test('no heading states a side unless the caller names them', () {
+        expect(_fences('### Flutter\n\n```dart\nOne();\n```\n'), [
+          'either 3 One();',
+        ]);
+      });
     });
 
     test('and fails on a fence that never closes', () {
@@ -1274,8 +1501,8 @@ class Required extends CoreColor {}
     });
 
     // A package that is not published has a README too. A directory without
-    // a pubspec is not a package, and a README deeper in a package is not
-    // the README of the package.
+    // a pubspec is not a package, and a README outside the source directory
+    // of a package is not a description of its code.
     test('reads the README of a package that is not published', () {
       final fixture = _Fixture()
         ..write('packages/coui_lints/pubspec.yaml', 'name: coui_lints\n')
@@ -1284,7 +1511,7 @@ class Required extends CoreColor {}
           '```dart\nfinal a = Sheet(child: Dialog());\nButon();\n```\n',
         )
         ..write(
-          'packages/coui_lints/lib/README.md',
+          'packages/coui_lints/example/README.md',
           '```dart\nNotThePackageReadme();\n```\n',
         )
         ..write('packages/notes/README.md', '```dart\nNotAPackage();\n```\n');
@@ -1297,6 +1524,75 @@ class Required extends CoreColor {}
       expect(_heads(report), [
         'packages/coui_lints/README.md:3: the kit exports no Buton',
       ]);
+    });
+
+    // A README next to the code of a package describes that code, and is
+    // written for the side of the package.
+    test('reads a README under the source directory of a package', () {
+      final fixture = _Fixture()
+        ..write(
+          'packages/coui_web/lib/src/theme/README.md',
+          '```dart\nComponent a = Dialog();\nfinal b = Sheet();\n```\n',
+        )
+        ..write(
+          'packages/coui_web/lib/src/theme/NOTES.md',
+          '```dart\nNotAReadme();\n```\n',
+        )
+        ..write(
+          'packages/coui_web/test/README.md',
+          '```dart\nNotUnderLib();\n```\n',
+        );
+      const readme = 'packages/coui_web/lib/src/theme/README.md';
+      final report = fixture.check();
+
+      expect(report.sources, ['$kContentDirectory/base.md', readme]);
+      expect(_heads(report), [
+        '$readme:3: the kit exports no Sheet on the Web side',
+      ]);
+    });
+
+    test('reads the examples file at the top of a package', () {
+      final fixture = _Fixture()
+        ..write('packages/coui_mcp/pubspec.yaml', 'name: coui_mcp\n')
+        ..write(
+          'packages/coui_mcp/EXAMPLES.md',
+          '```dart\nfinal a = Sheet(child: Dialog());\nPrimaryButon();\n```\n',
+        )
+        ..write(
+          'packages/coui_mcp/CHANGELOG.md',
+          '```dart\nNotRead();\n```\n',
+        )
+        ..write(
+          'packages/coui_mcp/data/EXAMPLES.md',
+          '```dart\nNotAtTheTop();\n```\n',
+        );
+      final report = fixture.check();
+
+      expect(report.sources, [
+        '$kContentDirectory/base.md',
+        'packages/coui_mcp/EXAMPLES.md',
+      ]);
+      expect(_heads(report), [
+        'packages/coui_mcp/EXAMPLES.md:3: the kit exports no PrimaryButon',
+      ]);
+    });
+
+    test('packageDocsOf lists what is read of a package, sorted', () {
+      final fixture = _Fixture()
+        ..write('packages/coui_web/README.md', 'Text.\n')
+        ..write('packages/coui_web/EXAMPLES.md', 'Text.\n')
+        ..write('packages/coui_web/lib/README.md', 'Text.\n')
+        ..write('packages/coui_web/lib/src/a/README.md', 'Text.\n')
+        ..write('packages/coui_web/lib/src/a/readme.md', 'Text.\n')
+        ..write('packages/coui_web/docs/README.md', 'Text.\n');
+
+      expect(packageDocsOf(fixture.root.path, 'packages/coui_web'), [
+        'packages/coui_web/EXAMPLES.md',
+        'packages/coui_web/README.md',
+        'packages/coui_web/lib/README.md',
+        'packages/coui_web/lib/src/a/README.md',
+      ]);
+      expect(packageDocsOf(fixture.root.path, 'packages/coui_core'), isEmpty);
     });
 
     test('reads the README files at the top, for either side', () {
@@ -1385,6 +1681,67 @@ class Required extends CoreColor {}
         '$flutter:3: the kit exports no Dialog on the Flutter side',
         '$web:3: the kit exports no Sheet on the Web side',
       ]);
+    });
+
+    // A guide of the MCP server shows both platforms in one file, each
+    // under a heading that names it.
+    test('reads an MCP guide for the side each heading states', () {
+      final fixture = _Fixture()
+        ..mcpGuide(
+          'guide.md',
+          '# Guide\n\n'
+              '### Flutter\n\n'
+              '```dart\nWidget a = Sheet();\nfinal b = Dialog();\n```\n\n'
+              '### Jaspr\n\n'
+              '```dart\nComponent a = Dialog();\nfinal b = Sheet();\n```\n',
+        )
+        ..mcpGuide('tables.md', '# Tables\n\n| `Sheet` | `Dialog` |\n')
+        ..mcpGuide('notes.txt', '```dart\nNotMarkdown();\n```\n');
+      final report = fixture.check();
+
+      const guide = '$kMcpGuidesDirectory/guide.md';
+
+      expect(report.sources, ['$kContentDirectory/base.md', guide]);
+      expect(_heads(report), [
+        '$guide:7: the kit exports no Dialog on the Flutter side',
+        '$guide:14: the kit exports no Sheet on the Web side',
+      ]);
+    });
+
+    test('the headings of an MCP guide name both sides', () {
+      expect(kMcpGuideSides.values.toSet(), {
+        FenceSide.flutter,
+        FenceSide.web,
+      });
+    });
+
+    // Read for either side, a Web name in the Flutter part of a guide would
+    // pass. So a fence that no heading places fails.
+    test('a fence of an MCP guide under no platform heading is an error', () {
+      final atTheTop = _Fixture()
+        ..mcpGuide('guide.md', '# Guide\n\n```dart\nButton();\n```\n');
+      final afterTheSection = _Fixture()
+        ..mcpGuide(
+          'guide.md',
+          '### Flutter\n\n```dart\nButton();\n```\n\n'
+              '### Notes\n\n```dart\nButton();\n```\n',
+        );
+
+      for (final (fixture, line) in [(atTheTop, 3), (afterTheSection, 9)]) {
+        expect(
+          fixture.check,
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              '$kMcpGuidesDirectory/guide.md:$line: a dart fence of an MCP '
+                  'guide belongs under a heading that names its platform: '
+                  'Flutter, Jaspr.',
+            ),
+          ),
+        );
+        expect(fixture.run().code, 2);
+      }
     });
 
     test('sideOfMcpExample takes the side from the directory', () {
@@ -1571,6 +1928,8 @@ Dialog();
       Directory(
         '${noExamples.root.path}/$kMcpExamplesDirectory',
       ).deleteSync();
+      final noGuides = _Fixture();
+      Directory('${noGuides.root.path}/$kMcpGuidesDirectory').deleteSync();
 
       expect(
         noAllowed.check,
@@ -1609,6 +1968,16 @@ Dialog();
             (error) => error.message,
             'message',
             '$kMcpExamplesDirectory: no such directory.',
+          ),
+        ),
+      );
+      expect(
+        noGuides.check,
+        throwsA(
+          isA<FormatException>().having(
+            (error) => error.message,
+            'message',
+            '$kMcpGuidesDirectory: no such directory.',
           ),
         ),
       );
@@ -1695,6 +2064,64 @@ Dialog();
       expect(guide.readAsStringSync(), contains(kAllowedNamesPath));
       expect(kFenceAdvice, contains(kFenceGuidePath));
     });
+
+    test('names the directories and files the check reads', () {
+      final guide = File(kFenceGuidePath).readAsStringSync();
+
+      for (final directory in const [
+        kContentDirectory,
+        kSkillsDirectory,
+        kMcpExamplesDirectory,
+        kMcpGuidesDirectory,
+      ]) {
+        expect(guide, contains('`$directory/`'), reason: directory);
+      }
+      for (final name in kPackageDocNames) {
+        expect(guide, contains('`$name`'), reason: name);
+      }
+      for (final heading in kMcpGuideSides.keys) {
+        expect(guide, contains('`$heading`'), reason: heading);
+      }
+    });
+
+    // The guide lists notes that are left unread because they record an
+    // earlier state. A note that was removed, or that no longer says so,
+    // does not belong in that list.
+    test('lists as unread only notes that say they are a record', () {
+      final guide = File(kFenceGuidePath).readAsStringSync();
+      final start = guide.indexOf('\n## 읽지 않는 파일\n');
+      final section = guide.substring(start, guide.indexOf('\n## ', start + 1));
+      final notes = [
+        for (final match in RegExp(
+          r'^  - `(packages/[^`]+\.md)`$',
+          multiLine: true,
+        ).allMatches(section))
+          match.group(1)!,
+      ];
+
+      expect(notes, hasLength(greaterThan(1)));
+      for (final path in notes) {
+        final note = File(path);
+        expect(note.existsSync(), isTrue, reason: path);
+        // Each opens with a quoted paragraph that says it is a record.
+        final opening = note
+            .readAsLinesSync()
+            .skip(1)
+            .skipWhile((line) => line.trim().isEmpty)
+            .takeWhile((line) => line.startsWith('> '))
+            .join('\n');
+        expect(
+          opening,
+          matches(RegExp('기록입니다|records the first implementation')),
+          reason: '$path does not open with a note that it is a record',
+        );
+        expect(
+          checkDocFences().sources,
+          isNot(contains(path)),
+          reason: '$path is read, so it is not an unread note',
+        );
+      }
+    });
   });
 
   group('the documentation of this repository', () {
@@ -1743,6 +2170,60 @@ Dialog();
           reason: 'an MCP example written for ${side.label}',
         );
       }
+    });
+
+    test('covers the MCP guides, with fences of both sides', () {
+      final guides = [
+        for (final entity in Directory(kMcpGuidesDirectory).listSync())
+          if (entity is File && entity.path.endsWith('.md'))
+            entity.path.replaceAll(r'\', '/'),
+      ]..sort();
+      final sides = {
+        for (final path in guides)
+          for (final fence in mcpGuideFencesOf(
+            File(path).readAsStringSync(),
+            path: path,
+          ))
+            fence.side,
+      };
+
+      expect(guides, hasLength(greaterThan(1)));
+      expect(sides, {FenceSide.flutter, FenceSide.web});
+      expect(
+        report.sources.where(
+          (path) => path.startsWith('$kMcpGuidesDirectory/'),
+        ),
+        isNotEmpty,
+      );
+    });
+
+    // The examples file of the MCP server holds no `dart` fence today, so
+    // it does not show among the files with a fence. It is read all the
+    // same: a fence added to it is checked.
+    test('reads the examples file and the deeper README of a package', () {
+      expect(
+        packageDocsOf('.', '$kPackagesDirectory/coui_mcp'),
+        containsAll([
+          '$kPackagesDirectory/coui_mcp/EXAMPLES.md',
+          '$kPackagesDirectory/coui_mcp/README.md',
+        ]),
+      );
+
+      // The sources of a report are the files with a fence or a block. A
+      // README without code is read too, and has nothing to show there.
+      final deeper = [
+        for (final directory in kPublishedPackageDirectories)
+          for (final path in packageDocsOf('.', directory))
+            if (path.split('/').length > 3 &&
+                dartFencesOf(
+                  File(path).readAsStringSync(),
+                  path: path,
+                ).isNotEmpty)
+              path,
+      ];
+
+      expect(deeper, isNotEmpty);
+      expect(report.sources, containsAll(deeper));
     });
 
     test('covers the README of a package that is not published', () {

@@ -1,381 +1,226 @@
-# CoUI Flutter - 빠른 참조 가이드
+# CoUI quick reference
 
-> **AI/LLM을 위한 coui_flutter 컴포넌트 치트시트**
+> CoUI is a cross-platform UI component library for Dart: the same components, with the same named-properties API and the same design tokens, render on Flutter (mobile/desktop) and on the web via Jaspr.
 
-## 🚨 가장 중요한 규칙
+| Platform | Package | Import | `target` |
+|---|---|---|---|
+| Flutter | `coui_flutter` | `package:coui_flutter/coui_flutter.dart` | `flutter` |
+| Jaspr | `coui_web` | `package:coui_web/coui_web.dart` | `jaspr` |
 
-### ❌ Co 접두사 사용하지 마세요!
+Each row below is one component: the name this server knows it by, and its class on each platform. `—` means the platform does not have it. Read the examples of a component from `coui://component/{name}/examples/{target}`, and its documentation address from `coui://component/{name}/overview`.
 
-```dart
-// ❌ 절대 하지 마세요
-Button(...)
-Avatar(...)
-Card(...)
-```
+Visual overrides go through a single `xxxStyle: CoreXxxStyle?` parameter per component; semantic choices such as `variant` and `size` are plain parameters.
 
-### ✅ 올바른 컴포넌트명
+## Control
 
-```dart
-// ✅ 이렇게 사용하세요
-PrimaryButton(...)
-Avatar(...)
-Card(...)
-```
+| Name | Component | Flutter | Jaspr |
+|---|---|---|---|
+| `button` | Button | `Button` | `Button` |
+| `command` | Command | `Command` | `Command` |
+| `fab` | FAB | `Fab` | `Fab` |
+| `hover` | Hover | `Hover` | `Hover` |
+| `theme_controller` | ThemeController | `ThemeController` | `ThemeController` |
+| `filter` | Filter | `Filter` | `Filter` |
+| `toggle_group` | ToggleGroup | `ToggleGroup` | `ToggleGroup` |
+| `command_search` | CommandSearch | `CommandSearch` | `CommandSearch` |
 
----
+## Form
 
-## 컴포넌트 빠른 찾기
+| Name | Component | Flutter | Jaspr |
+|---|---|---|---|
+| `text_field` | TextField | `TextField` | `TextField` |
+| `text_area` | TextArea | `TextArea` | `TextArea` |
+| `rich_editor` | RichEditor | `RichEditor` | `RichEditor` |
+| `select` | Select | `Select` | `Select` |
+| `checkbox` | Checkbox | `Checkbox` | `Checkbox` |
+| `toggle` | Toggle | `Toggle` | `Toggle` |
+| `slider` | Slider | `Slider` | `Slider` |
+| `date_picker` | DatePicker | `DatePicker` | `DatePicker` |
+| `time_picker` | TimePicker | `TimePicker` | `TimePicker` |
+| `color_picker` | ColorPicker | `ColorPicker` | `ColorPicker` |
+| `autocomplete` | AutoComplete | `Autocomplete` | `Autocomplete` |
+| `input_otp` | InputOtp | `InputOtp` | `InputOtp` |
+| `radio_group` | RadioGroup | `RadioGroup` | `RadioGroup` |
+| `multiple_choice` | MultipleChoice | `MultipleChoice` | `MultipleChoice` |
+| `star_rating` | StarRating | `StarRating` | `StarRating` |
+| `range` | Range | `Range` | `Range` |
+| `item_picker` | ItemPicker | `ItemPicker` | `ItemPicker` |
+| `multi_answer_card` | MultiAnswerCard | `MultiAnswerCard` | `MultiAnswerCard` |
+| `option_item` | OptionItem | `OptionItem` | `OptionItem` |
+| `option_list` | OptionList | `OptionList` | `OptionList` |
+| `bottom_sheet` | BottomSheet | `BottomSheet` | `BottomSheet` |
+| `formatted_input` | FormattedInput | `FormattedInput` | `FormattedInput` |
+| `number_input` | NumberInput | `NumberInput` | `NumberInput` |
+| `object_input` | ObjectInput | `ObjectInput` | `ObjectInput` |
+| `phone_input` | PhoneInput | `PhoneInput` | `PhoneInput` |
+| `chip_input` | ChipInput | `ChipInput` | `ChipInput` |
+| `switch_field` | SwitchField | `SwitchField` | `SwitchField` |
+| `drag` | Drag | `DragScope` | `DragScope` |
+| `sortable` | Sortable | `Sortable` | `Sortable` |
+| `fieldset` | Fieldset | `Fieldset` | `Fieldset` |
+| `file_input` | FileInput | `FileInput` | `FileInput` |
+| `form` | Form | `Form` | `Form` |
+| `form_label` | FormLabel | `FormLabel` | `FormLabel` |
+| `form_field` | FormField | `FormField` | `FormField` |
+| `formatter` | Formatter | `TextInputFormatters` | `TextInputFormatters` |
+| `validated` | Validated | `Validated` | `Validated` |
+| `validator_hint` | ValidatorHint | `ValidatorHint` | `ValidatorHint` |
 
-### Control (제어)
+## Display
 
-| 컴포넌트 | 사용 예시 |
-|---------|----------|
-| `PrimaryButton` | `PrimaryButton(child: Text('확인'), onPressed: () {})` |
-| `SecondaryButton` | `SecondaryButton(child: Text('취소'), onPressed: () {})` |
-| `GhostButton` | `GhostButton(child: Text('취소'), onPressed: () {})` |
-| `IconButton` | `IconButton.primary(icon: Icon(Icons.add), onPressed: () {})` |
-| `DestructiveButton` | `DestructiveButton(child: Text('삭제'), onPressed: () {})` |
+| Name | Component | Flutter | Jaspr |
+|---|---|---|---|
+| `avatar` | Avatar | `Avatar` | `Avatar` |
+| `badge` | Badge | `Badge` | `Badge` |
+| `tag` | Tag | `Tag` | `Tag` |
+| `progress` | Progress | `Progress` | `Progress` |
+| `calendar` | Calendar | `Calendar` | `Calendar` |
+| `banner` | Banner | `Banner` | `Banner` |
+| `carousel` | Carousel | `Carousel` | `Carousel` |
+| `carousel_banner` | CarouselBanner | `CarouselBanner` | `CarouselBanner` |
+| `chat` | Chat | `Chat` | `Chat` |
+| `chip` | Chip | `Chip` | `Chip` |
+| `chip_group` | ChipGroup | `ChipGroup` | `ChipGroup` |
+| `code_diff` | CodeDiff | `CodeDiff` | `CodeDiff` |
+| `diff` | Diff | `Diff` | `Diff` |
+| `code_snippet` | CodeSnippet | `CodeSnippet` | `CodeSnippet` |
+| `divider` | Divider | `Divider` | `Divider` |
+| `dot_indicator` | DotIndicator | `DotIndicator` | `DotIndicator` |
+| `empty_state` | EmptyState | `EmptyState` | `EmptyState` |
+| `indicator` | Indicator | `Indicator` | `Indicator` |
+| `kbd` | Kbd | `Kbd` | `Kbd` |
+| `label` | Label | `Label` | `Label` |
+| `number_ticker` | NumberTicker | `NumberTicker` | `NumberTicker` |
+| `aspect_ratio_box` | AspectRatioBox | `AspectRatioBox` | `AspectRatioBox` |
+| `skeleton` | Skeleton | `Skeleton` | `Skeleton` |
+| `loading_region` | LoadingRegion | `LoadingRegion` | `LoadingRegion` |
+| `stat` | Stat | `Stat` | `Stat` |
+| `status` | Status | `Status` | `Status` |
+| `countdown` | Countdown | `Countdown` | `Countdown` |
+| `description_card` | DescriptionCard | `DescriptionCard` | `DescriptionCard` |
+| `loading` | Loading | `Loading` | `Loading` |
+| `hover_gallery` | HoverGallery | `HoverGallery` | `HoverGallery` |
+| `validation_badge` | ValidationBadge | `ValidationBadge` | `ValidationBadge` |
+| `tracker` | Tracker | `Tracker` | `Tracker` |
+| `category_breakdown` | CategoryBreakdown | `CategoryBreakdown` | `CategoryBreakdown` |
+| `trend_chart` | TrendChart | `TrendChart` | `TrendChart` |
+| `mockup` | Mockup | `Mockup` | `Mockup` |
+| `mockup_browser` | MockupBrowser | `MockupBrowser` | `MockupBrowser` |
+| `mockup_code` | MockupCode | `MockupCode` | `MockupCode` |
+| `mockup_device` | MockupDevice | `MockupDevice` | `MockupDevice` |
+| `mockup_foldable` | MockupFoldable | `MockupFoldable` | `MockupFoldable` |
+| `timeline` | Timeline | `Timeline` | `Timeline` |
+| `swap` | Swap | `Swap` | `Swap` |
+| `disclosure_badge` | DisclosureBadge | `DisclosureBadge` | `DisclosureBadge` |
 
-### Display (표시)
+## Layout
 
-| 컴포넌트 | 사용 예시 |
-|---------|----------|
-| `Avatar` | `Avatar(initials: 'JD')` |
-| `PrimaryBadge` | `PrimaryBadge(child: Text('New'))` |
-| `Card` | `Card(child: Text('내용'))` |
-| `Divider` | `Divider()` |
-| `Gap.v(16)` | 세로 간격 16px |
-| `Gap.h(8)` | 가로 간격 8px |
+| Name | Component | Flutter | Jaspr |
+|---|---|---|---|
+| `accordion` | Accordion | `Accordion` | `Accordion` |
+| `collapsible` | Collapsible | `Collapsible` | `Collapsible` |
+| `disclosure` | Disclosure | `Disclosure` | `Disclosure` |
+| `card` | Card | `Card` | `Card` |
+| `card_image` | CardImage | `CardImage` | `CardImage` |
+| `table` | Table | `Table` | `Table` |
+| `stepper` | Stepper | `Stepper` | `Stepper` |
+| `steps` | Steps | `Steps` | `Steps` |
+| `step_item` | StepItem | `StepItem` | `StepItem` |
+| `tree` | Tree | `Tree` | `Tree` |
+| `resizable` | Resizable | `Resizable` | `Resizable` |
+| `scroll_area` | ScrollArea | `ScrollArea` | `ScrollArea` |
+| `fade_scroll` | FadeScroll | `FadeScroll` | `FadeScroll` |
+| `scrollable_client` | ScrollableClient | `ScrollableClient` | `ScrollableClient` |
+| `overflow_marquee` | OverflowMarquee | `OverflowMarquee` | `OverflowMarquee` |
+| `stack_layout` | Stacks | `Stacks` | `Stacks` |
+| `stage_container` | StageContainer | `StageContainer` | `StageContainer` |
+| `window` | Window | `Window` | `Window` |
+| `window_panel` | WindowPanel | `WindowPanel` | `WindowPanel` |
+| `draggable_panel` | DraggablePanel | `DraggablePanel` | `DraggablePanel` |
+| `join` | Join | `Join` | `Join` |
+| `basic` | Basic | `Basic` | `Basic` |
+| `frame` | Frame | `Frame` | `Frame` |
+| `hidden` | Hidden | `Hidden` | `Hidden` |
+| `listing` | Listing | `Listing` | `Listing` |
+| `swipe_actions` | SwipeActions | `SwipeActions` | `SwipeActions` |
+| `gap` | Gap | `Gap` | `Gap` |
+| `mask` | Mask | `Mask` | `Mask` |
+| `media_query` | MediaQuery | `MediaQueryVisibility` | `MediaQueryVisibility` |
+| `breakpoint` | Breakpoint | `Breakpoint` | `Breakpoint` |
+| `responsive_container` | ResponsiveContainer | `ResponsiveContainer` | `ResponsiveContainer` |
+| `responsive_grid` | ResponsiveGrid | `ResponsiveGrid` | `ResponsiveGrid` |
+| `responsive_row_column` | ResponsiveRowColumn | `ResponsiveRowColumn` | `ResponsiveRowColumn` |
+| `scaffold` | Scaffold | `Scaffold` | `Scaffold` |
+| `page_header` | PageHeader | `PageHeader` | `PageHeader` |
+| `panel_header` | PanelHeader | `PanelHeader` | `PanelHeader` |
+| `bottom_action_bar` | BottomActionBar | `BottomActionBar` | `BottomActionBar` |
 
-### Form (폼)
+## Navigation
 
-| 컴포넌트 | 사용 예시 |
-|---------|----------|
-| `TextField` | `TextField(placeholder: Text('이름'))` |
-| `TextArea` | `TextArea(placeholder: Text('내용'), minLines: 3)` |
-| `Checkbox` | `Checkbox(value: true, onChanged: (v) {}, child: Text('동의'))` |
-| `RadioGroup` | `RadioGroup(value: selected, items: [...], onChanged: (v) {})` |
-| `Toggle` | `Toggle(value: true, onChanged: (v) {})` |
-| `Select` | `Select(items: [...], onChanged: (v) {})` |
+| Name | Component | Flutter | Jaspr |
+|---|---|---|---|
+| `app_bar` | AppBar | `AppBar` | `AppBar` |
+| `dock` | Dock | `Dock` | `Dock` |
+| `tabs` | Tabs | `Tabs` | `Tabs` |
+| `tab_pane` | TabPane | `TabPane` | `TabPane` |
+| `navigation_bar` | NavigationBar | `NavigationBar` | `NavigationBar` |
+| `navigation_bar_item` | NavigationBarItem | `NavigationBarItem` | `NavigationBarItem` |
+| `sidebar` | Sidebar | `Sidebar` | `Sidebar` |
+| `breadcrumb` | Breadcrumb | `Breadcrumb` | `Breadcrumb` |
+| `pagination` | Pagination | `Pagination` | `Pagination` |
+| `switcher` | Switcher | `Switcher` | `Switcher` |
+| `indexed_switcher` | IndexedSwitcher | `IndexedSwitcher` | `IndexedSwitcher` |
 
-### Overlay (오버레이)
+## Menu
 
-| 컴포넌트 | 사용 예시 |
-|---------|----------|
-| `Dialog` | `showDialog(context: context, builder: (c) => Dialog(...))` |
-| `Toast` | `showToast(context: context, builder: (c) => Toast(...))` |
-| `Tooltip` | `Tooltip(message: '설명', child: ...)` |
+| Name | Component | Flutter | Jaspr |
+|---|---|---|---|
+| `menu` | Menu | `Menu` | `Menu` |
+| `menu_item` | MenuItem | `MenuItem` | `MenuItem` |
+| `context_menu` | ContextMenu | `ContextMenu` | `ContextMenu` |
+| `dropdown_menu` | DropdownMenu | `DropdownMenu` | `DropdownMenu` |
+| `menubar` | Menubar | `Menubar` | `Menubar` |
+| `toolbar_group` | ToolbarGroup | `ToolbarGroup` | `ToolbarGroup` |
+| `navigation_menu` | NavigationMenu | `NavigationMenu` | `NavigationMenu` |
 
-### Text (텍스트)
+## Overlay
 
-| Extension | 사용 예시 |
-|----------|----------|
-| 크기 | `Text('Hello').large`, `.x2Large`, `.x3Large` |
-| 굵기 | `Text('Hello').bold`, `.semiBold`, `.light` |
-| 색상 | `Text('Hello').base200`, `.primary`, `.destructive` |
-| 조합 | `Text('Welcome').x2Large.bold.primary` |
+| Name | Component | Flutter | Jaspr |
+|---|---|---|---|
+| `dialog` | Dialog | `Dialog` | `Dialog` |
+| `drawer` | Drawer | `Drawer` | `Drawer` |
+| `hover_card` | HoverCard | `HoverCard` | `HoverCard` |
+| `popover` | Popover | `Popover` | `Popover` |
+| `toast` | Toast | `Toast` | `Toast` |
+| `tooltip` | Tooltip | `Tooltip` | `Tooltip` |
+| `swiper` | Swiper | `Swiper` | `Swiper` |
+| `refresh_trigger` | RefreshTrigger | `RefreshTrigger` | `RefreshTrigger` |
+| `alert` | Alert | `Alert` | `Alert` |
 
----
+## Icon
 
-## 일반적인 패턴
+| Name | Component | Flutter | Jaspr |
+|---|---|---|---|
+| `icon` | Icon | `Icon` | `Icon` |
 
-### 로그인 폼
+## Text
 
-```dart
-Column(
-  children: [
-    TextField(placeholder: Text('이메일'), leading: Icon(Icons.email)),
-    Gap.v(16),
-    TextField(placeholder: Text('비밀번호'), obscureText: true),
-    Gap.v(24),
-    PrimaryButton(child: Text('로그인'), onPressed: () {}),
-  ],
-)
-```
+| Name | Component | Flutter | Jaspr |
+|---|---|---|---|
+| `text` | Text | `Text` | `Text` |
+| `selectable_text` | Selectable Text | `SelectableText` | `SelectableText` |
+| `text_block` | TextBlock | `TextBlock` | `TextBlock` |
+| `link` | Link | `Link` | `Link` |
+| `definition_list` | DefinitionList | `DefinitionList` | `DefinitionList` |
 
-### 프로필 카드
+## Infra
 
-```dart
-Card(
-  padding: EdgeInsets.all(16),
-  child: Row(
-    children: [
-      Avatar(initials: 'JD'),
-      Gap.h(12),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('John Doe').bold,
-          Text('john@example.com').small.base200,
-        ],
-      ),
-    ],
-  ),
-)
-```
-
-### 확인 다이얼로그
-
-```dart
-showDialog(
-  context: context,
-  builder: (context) => Dialog(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text('확인').bold.large,
-        Gap.v(16),
-        Text('정말 삭제하시겠습니까?'),
-        Gap.v(24),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.end,
-          children: [
-            GhostButton(child: Text('취소'), onPressed: () => Navigator.pop(context)),
-            Gap.h(8),
-            DestructiveButton(child: Text('삭제'), onPressed: () => Navigator.pop(context)),
-          ],
-        ),
-      ],
-    ),
-  ),
-)
-```
-
-### 설정 토글
-
-```dart
-Row(
-  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  children: [
-    Text('다크 모드'),
-    Toggle(value: isDark, onChanged: (v) => setState(() => isDark = v)),
-  ],
-)
-```
-
----
-
-## 자주 사용하는 Gap 값
-
-```dart
-Gap.v(4)   // 아주 작은 간격
-Gap.v(8)   // 작은 간격
-Gap.v(16)  // 기본 간격
-Gap.v(24)  // 큰 간격
-Gap.v(32)  // 아주 큰 간격
-```
-
----
-
-## 버튼 상태
-
-```dart
-// 활성화
-PrimaryButton(child: Text('Submit'), onPressed: () {})
-
-// 비활성화 (onPressed를 null로)
-const PrimaryButton(child: Text('Disabled'))
-```
-
----
-
-## 입력 필드 컨트롤러
-
-```dart
-final controller = TextEditingController();
-
-TextField(
-  controller: controller,
-  placeholder: Text('입력하세요'),
-)
-
-// 값 가져오기
-print(controller.text);
-
-// 값 설정하기
-controller.text = '새 값';
-```
-
----
-
-## 체크박스/토글 상태 관리
-
-```dart
-bool isChecked = false;
-
-Checkbox(
-  value: isChecked,
-  onChanged: (value) {
-    setState(() {
-      isChecked = value ?? false;  // setState 필수!
-    });
-  },
-  child: Text('동의합니다'),
-)
-```
-
----
-
-## 전체 예제: 간단한 폼 화면
-
-```dart
-import 'package:flutter/material.dart';
-import 'package:coui_flutter/coui_flutter.dart';
-
-class SimpleFormScreen extends StatefulWidget {
-  const SimpleFormScreen({super.key});
-
-  @override
-  State<SimpleFormScreen> createState() => _SimpleFormScreenState();
-}
-
-class _SimpleFormScreenState extends State<SimpleFormScreen> {
-  final emailController = TextEditingController();
-  final passwordController = TextEditingController();
-  bool agreeTerms = false;
-
-  @override
-  void dispose() {
-    emailController.dispose();
-    passwordController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('회원가입')),
-      body: Padding(
-        padding: const EdgeInsets.all(24.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text('계정 생성').x2Large.bold,
-            Gap.v(8),
-            const Text('새 계정을 만들어보세요').base200,
-            Gap.v(32),
-            
-            TextField(
-              controller: emailController,
-              placeholder: const Text('이메일'),
-              leading: const Icon(Icons.email),
-            ),
-            Gap.v(16),
-            
-            TextField(
-              controller: passwordController,
-              placeholder: const Text('비밀번호'),
-              leading: const Icon(Icons.lock),
-              obscureText: true,
-            ),
-            Gap.v(24),
-            
-            Checkbox(
-              value: agreeTerms,
-              onChanged: (value) {
-                setState(() {
-                  agreeTerms = value ?? false;
-                });
-              },
-              child: const Text('이용약관에 동의합니다'),
-            ),
-            Gap.v(32),
-            
-            PrimaryButton(
-              onPressed: agreeTerms
-                  ? () {
-                      // 회원가입 로직
-                      print('Email: ${emailController.text}');
-                      print('Password: ${passwordController.text}');
-                    }
-                  : null,
-              child: const Text('회원가입'),
-            ),
-            Gap.v(12),
-            
-            GhostButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
-              child: const Text('이미 계정이 있으신가요?'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-```
-
----
-
-## 알파벳순 컴포넌트 목록
-
-- Accordion
-- Alert / AlertDialog
-- Autocomplete
-- Avatar / AvatarGroup
-- Badge (Primary, Secondary, Outline, Destructive)
-- Breadcrumb
-- Button (Primary, Secondary, Outline, Ghost, Link, Text, Destructive, Icon)
-- Calendar
-- Card / SurfaceCard
-- Carousel
-- Checkbox
-- Chip / ChipInput
-- CircularProgressIndicator / LinearProgressIndicator
-- CodeSnippet
-- Collapsible
-- ColorPicker
-- Command
-- ContextMenu
-- DatePicker
-- Dialog
-- Divider / VerticalDivider
-- DotIndicator
-- Drawer
-- DropdownMenu
-- Gap
-- HoverCard
-- Input / TextField
-- InputOtp
-- ItemPicker
-- Kbd
-- Loading / Skeleton
-- Menubar
-- NavigationBar / NavigationMenu / NavigationRail / NavigationSidebar
-- NumberTicker
-- Pagination
-- PhoneInput
-- Popover
-- Progress
-- RadioGroup
-- Resizable
-- Scaffold
-- Select
-- Sheet
-- Slider
-- StarRating
-- Stepper / Steps
-- Switch / Toggle
-- Switcher
-- Table
-- Tabs / TabList / TabPane
-- TextArea
-- Timeline
-- TimePicker
-- Toast
-- Tooltip
-- Tree
-- Window
-
----
-
-## 주의사항 요약
-
-1. ✅ **Co 접두사 없음** - `PrimaryButton`, `Avatar`, `Card` 등
-2. ✅ **Gap 사용** - `Gap.v(16)`, `Gap.h(8)`
-3. ✅ **setState 필수** - 상태 변경 시 항상 사용
-4. ✅ **Text extensions** - `.bold`, `.base200`, `.large` 등
-5. ✅ **onPressed null** - 버튼 비활성화
-
+| Name | Component | Flutter | Jaspr |
+|---|---|---|---|
+| `clickable` | Clickable | `Clickable` | `Clickable` |
+| `focus_outline` | FocusOutline | `FocusOutline` | `FocusOutline` |
+| `outlined_container` | OutlinedContainer | `OutlinedContainer` | `OutlinedContainer` |
+| `subfocus` | SubfocusScope | `SubfocusScope` | `SubfocusScope` |
+| `scrollview` | ScrollViewInterceptor | `ScrollViewInterceptor` | `ScrollViewInterceptor` |
+| `popup` | Popup | `Popup` | `Popup` |
+| `scrollbar` | Scrollbar | `Scrollbar` | `Scrollbar` |

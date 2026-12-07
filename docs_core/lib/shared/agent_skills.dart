@@ -586,32 +586,13 @@ String _renderIndex(AgentSkill skill, List<ComponentReference> references, List<
     ..writeln()
     ..writeln('## Setup')
     ..writeln()
-    ..writeln('The code of the [quick start]($kDocsSiteOrigin${kDocsQuickStartPage.path}), in the order of its steps.');
-  for (final snippet in setup) {
-    final fence = _fenceFor(snippet.code);
-    buffer.writeln();
-    if (snippet.title case final title?) {
-      buffer
-        ..writeln('`$title`')
-        ..writeln();
-    }
-    buffer
-      ..writeln('$fence${snippet.language}')
-      ..writeln(snippet.code)
-      ..writeln(fence);
-  }
+    ..writeln(kSetupNote);
+  writeSetupSnippets(buffer, setup);
   buffer
     ..writeln()
     ..writeln('## Guides')
     ..writeln();
-  for (final tab in kDocsNavTabs) {
-    if (!_guideTabIds.contains(tab.id)) continue;
-    for (final page in tab.pages) {
-      final note = page.englishDescription;
-      final link = '[${page.englishLabel}]($kDocsSiteOrigin${page.path})';
-      buffer.writeln(note == null ? '- $link' : '- $link: $note');
-    }
-  }
+  writeGuideLinks(buffer);
   buffer
     ..writeln()
     ..writeln('## Components')
@@ -639,6 +620,44 @@ String _renderIndex(AgentSkill skill, List<ComponentReference> references, List<
     buffer.writeln();
   }
   return '${buffer.toString().trimRight()}\n';
+}
+
+/// 설치 코드 앞에 놓는 한 줄 — 코드가 어디에서 왔는지.
+final String kSetupNote =
+    'The code of the [quick start]($kDocsSiteOrigin${kDocsQuickStartPage.path}), in the order of its steps.';
+
+/// 빠른 시작의 코드 [snippets] 를 순서대로 [sink] 에 쓴다 — 조각마다 빈 줄,
+/// 제목이 있으면 그 제목, 그리고 펜스.
+///
+/// 스킬의 색인과 MCP 서버의 안내서가 같은 함수로 쓴다 — 두 곳이 보여 주는
+/// 설치 코드가 같은 글이다.
+void writeSetupSnippets(StringSink sink, List<SetupSnippet> snippets) {
+  for (final snippet in snippets) {
+    final fence = fenceFor(snippet.code);
+    sink.writeln();
+    if (snippet.title case final title?) {
+      sink
+        ..writeln('`$title`')
+        ..writeln();
+    }
+    sink
+      ..writeln('$fence${snippet.language}')
+      ..writeln(snippet.code)
+      ..writeln(fence);
+  }
+}
+
+/// 컴포넌트 하나에 속하지 않는 안내 페이지의 링크를 [sink] 에 쓴다 — 설치와
+/// 테마 같은 것이다. 사이트의 탭 구조에서 읽는다.
+void writeGuideLinks(StringSink sink) {
+  for (final tab in kDocsNavTabs) {
+    if (!_guideTabIds.contains(tab.id)) continue;
+    for (final page in tab.pages) {
+      final note = page.englishDescription;
+      final link = '[${page.englishLabel}]($kDocsSiteOrigin${page.path})';
+      sink.writeln(note == null ? '- $link' : '- $link: $note');
+    }
+  }
 }
 
 String _renderReference(AgentSkill skill, ComponentReference reference, Set<String> available) {
@@ -678,7 +697,7 @@ void writeReferenceExamples(StringSink sink, List<ReferenceExample> examples, {r
   final marker = '#' * level;
   for (final example in examples) {
     final source = example.source;
-    final fence = _fenceFor(source);
+    final fence = fenceFor(source);
     sink
       ..writeln()
       ..writeln('$marker ${example.heading}')
@@ -693,7 +712,7 @@ final RegExp _backticks = RegExp('`+');
 
 /// [code] 를 감쌀 펜스 — 코드 안의 가장 긴 백틱 줄보다 길게 잡는다. 코드가
 /// 펜스를 닫아 버리면 그 뒤가 본문으로 읽힌다.
-String _fenceFor(String code) {
+String fenceFor(String code) {
   var longest = 2;
   for (final match in _backticks.allMatches(code)) {
     final length = match.end - match.start;

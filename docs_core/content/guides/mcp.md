@@ -107,9 +107,9 @@ args의 상대 경로는 서버를 띄우는 작업 디렉터리 기준이라, �
 | `coui://component/{name}/accessibility` | WCAG 수준과 접근성 지침 |
 | `coui://tokens/{type}` | colors, spacing, typography, sizes |
 | `coui://category/{category}` | 카테고리별 컴포넌트 |
-| `coui://docs/llm-guide` | 전체 레퍼런스 (약 26,000자) |
-| `coui://docs/quick-reference` | 빠른 참조 (약 7,800자) |
-| `coui://docs/common-patterns` | 자주 쓰는 화면 패턴 (약 25,000자) |
+| `coui://docs/llm-guide` | 플랫폼별 설치 코드와 컴포넌트 전부의 한 줄 요약 (약 28,000자) |
+| `coui://docs/quick-reference` | 컴포넌트마다 이름과 플랫폼별 클래스 이름 (약 11,000자) |
+| `coui://docs/common-patterns` | 화면 종류마다 그 화면을 이루는 컴포넌트의 기본 예제 (약 38,000자) |
 | `coui://docs/component-metadata` | 컴포넌트 메타데이터 (약 95,000자) |
 
 {name}은 툴과 같은 규칙으로 찾습니다. 대소문자와 -, _, 공백을 가리지 않아 date_picker, date-picker, DatePicker가 같은 컴포넌트입니다. 이름과 다른 클래스 이름(drag의 DragScope)으로도 찾습니다. 문서에 없는 이름은 오류로 돌아옵니다.
@@ -119,6 +119,8 @@ args의 상대 경로는 서버를 띄우는 작업 디렉터리 기준이라, �
 {category}는 컴포넌트 문서의 그룹과 같습니다. control, form, display, layout, navigation, menu, overlay, icon, text, infra, all을 받고, 없는 값은 오류로 돌아옵니다. overview의 카테고리와 같은 값입니다.
 
 컴포넌트 메타데이터와 예제는 문서의 컴포넌트 카탈로그와 프리뷰 예제에서 생성합니다. 예제는 컴포넌트 페이지의 프리뷰 옆에 보이는 코드에 그 예제 파일의 import를 붙인 것이고, 클래스 이름은 킷이 실제로 내보내는 이름입니다. 문서가 바뀌었는데 다시 생성하지 않으면 테스트가 실패합니다.
+
+통문서 세 개도 같은 원본에서 생성합니다. 영문이고, 한 파일에 Flutter와 Jaspr를 함께 싣습니다. 코드는 빠른 시작의 설치 코드와 컴포넌트 페이지의 기본 예제뿐이라, 킷에 없는 이름이 나오지 않습니다.
 
 <a id="현재-한계-known-limitations"></a>
 
@@ -133,7 +135,7 @@ PrimaryButton(...), Button.primary(...)처럼 CoUI에 없는 API가 나올 수 �
 1. suggest_improvements가 Button을 PrimaryButton으로 바꾸라고 제안하지만 현재 규약과 반대이므로 따르지 않습니다. 이 툴은 코드를 분석하지 않고 글자만 찾아서, CoreButtonVariant를 쓴 올바른 코드에도 이 제안을 붙입니다.
 2. coui://tokens/spacing의 xs, sm, md는 실제 토큰(CoreSpace.space4 등)이 아닙니다. colors의 destructive나 typography의 4xl 같은 이름도 CoUI에 없습니다. 토큰은 [디자인 토큰](/tokens/overview) 페이지를 기준으로 합니다.
 3. api 리소스는 지금 모든 컴포넌트에서 속성 · variant · 크기가 빈 채로 돌아옵니다. accessibility도 모든 컴포넌트에 같은 기본값(WCAG AA)을 돌려줍니다.
-4. 통문서 세 개(llm-guide, quick-reference, common-patterns)와 토큰 데이터는 킷의 코드에서 만들어지지 않은 고정된 사본이라, 킷이 바뀌어도 따라오지 않습니다. 통문서의 코드에는 PrimaryButton처럼 CoUI에 없는 이름이 남아 있습니다.
+4. common-patterns가 싣는 것은 컴포넌트 하나씩의 기본 예제이고, 완성된 화면의 코드는 없습니다. 토큰 데이터는 킷의 코드에서 만들어지지 않은 고정된 사본이라, 킷이 바뀌어도 따라오지 않습니다.
 5. generate_component가 따로 아는 컴포넌트는 button, input, card, avatar, badge, dialog뿐입니다. 다른 이름은 받은 이름을 그대로 부르는 코드(date_picker(…))로 나옵니다. 메타데이터에 있는 이름인지도 확인하지 않습니다.
 6. 생성된 Flutter 코드는 package:flutter/material.dart를 함께 import해 Card처럼 Material과 이름이 같은 위젯에서 분석 오류가 납니다. Web 코드의 글자는 Text(...) 체인이 아니라 jaspr의 text(...)로 나옵니다.
 7. validate_component는 button, input, card, dialog를, analyze_accessibility는 button, input, image, dialog를 따로 검사하고 나머지는 거의 보지 않습니다. 문제가 없다는 결과가 검사했다는 뜻은 아니고, 버튼 크기 xl2는 오류로 나옵니다.

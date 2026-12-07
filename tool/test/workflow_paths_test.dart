@@ -108,6 +108,28 @@ void main() {
       }
     });
 
+    // A test that reads a contributor guide fails when the guide changes
+    // under it. A pull request that changes only the guide has to start the
+    // workflow, or the failure first shows on a later one.
+    test('starts for the contributor guides its tests read', () {
+      for (final patterns in [pullRequest, push]) {
+        for (final guide in const [
+          'docs/contributing/agent-skills.md',
+          'docs/contributing/api-vocabulary.md',
+          'docs/contributing/doc-fences.md',
+          'docs/contributing/mcp-data.md',
+          'docs/contributing/public-api.md',
+        ]) {
+          expect(File(guide).existsSync(), isTrue, reason: guide);
+          expect(
+            patterns.any((pattern) => _matches(pattern, guide)),
+            isTrue,
+            reason: guide,
+          );
+        }
+      }
+    });
+
     test('starts for the tests of those files and for this workflow', () {
       for (final patterns in [pullRequest, push]) {
         for (final path in [
