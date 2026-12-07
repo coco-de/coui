@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:coui_core/coui_core.dart';
+import 'package:coui_web/coui_web.dart' show Avatar;
 import 'package:docs_core/site_head.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
@@ -11,6 +12,7 @@ import 'site_header.dart';
 import 'site_palette.dart';
 import 'site_preset_swatches.dart';
 import 'theme_editor_tokens.dart';
+import 'theme_preview_activity.dart';
 
 const themeEditorPath = '/theme-generator';
 const _title = '테마 편집기';
@@ -206,44 +208,87 @@ class ThemeEditorPage extends StatelessComponent {
     classes: 'te-stage',
     attributes: {'data-theme-preview': ''},
     [
-      div(classes: 'te-example', [
-        div(classes: 'te-example-head', [
-          span(classes: 'te-avatar', [_text('C')]),
-          div([
-            h3([_text('프로젝트 설정')]),
-            p([_text('워크스페이스 기본 설정을 관리합니다.')]),
-          ]),
-          span(classes: 'te-team', [_text('팀')]),
-        ]),
-        _tag('label', {'for': 'te-project'}, [_text('프로젝트 이름')]),
-        _tag('input', {'id': 'te-project', 'value': 'CoUI Studio', 'maxlength': '80'}),
-        div(classes: 'te-chips', [
-          for (final pair in [('te-primary', '기본'), ('te-secondary', '보조'), ('te-tertiary', '강조')])
-            span(classes: pair.$1, [_text(pair.$2)]),
-        ]),
-        div(classes: 'te-example-foot', [
-          _tag(
-            'label',
-            {'class': 'te-notifications'},
-            [
-              _tag('input', {'type': 'checkbox', 'checked': ''}),
-              _text('알림 받기'),
-            ],
-          ),
-          button(
-            classes: 'te-save',
-            attributes: {'type': 'button', 'data-editor-action': 'save'},
-            [
-              span(attributes: {'data-save-label': ''}, [_text('변경 저장')]),
-              span(attributes: {'data-saved-label': '', 'hidden': ''}, [_text('저장됨')]),
-            ],
-          ),
-        ]),
-      ]),
+      const ThemePreviewActivity(),
+      div(classes: 'te-gallery-row', [_projectCard(), _membersCard()]),
       div(classes: 'te-statuses', [
         for (final pair in [('info', '정보'), ('success', '성공'), ('warning', '경고'), ('error', '오류')])
           span(classes: 'te-status-${pair.$1}', [_text(pair.$2)]),
       ]),
     ],
   );
+
+  Component _projectCard() => div(classes: 'te-preview-card te-example', [
+    div(classes: 'te-example-head', [
+      span(classes: 'te-avatar', [_text('C')]),
+      div([
+        h3([_text('프로젝트 설정')]),
+        p([_text('워크스페이스 기본 설정을 관리합니다.')]),
+      ]),
+      span(classes: 'te-team', [_text('팀')]),
+    ]),
+    _tag('label', {'for': 'te-project'}, [_text('프로젝트 이름')]),
+    _tag('input', {'id': 'te-project', 'value': 'CoUI Studio', 'maxlength': '80'}),
+    div(classes: 'te-chips', [
+      for (final pair in [('te-primary', '기본'), ('te-secondary', '보조'), ('te-tertiary', '강조')])
+        span(classes: pair.$1, [_text(pair.$2)]),
+    ]),
+    div(classes: 'te-example-foot', [
+      _tag(
+        'label',
+        {'class': 'te-notifications'},
+        [
+          _tag('input', {'type': 'checkbox', 'checked': ''}),
+          _text('알림 받기'),
+        ],
+      ),
+      button(
+        classes: 'te-save',
+        attributes: {'type': 'button', 'data-editor-action': 'save'},
+        [
+          span(attributes: {'data-save-label': ''}, [_text('변경 저장')]),
+          span(attributes: {'data-saved-label': '', 'hidden': ''}, [_text('저장됨')]),
+        ],
+      ),
+    ]),
+  ]);
+
+  Component _membersCard() => section(classes: 'te-preview-card te-members', [
+    h3(id: 'te-members-title', [_text('팀 멤버')]),
+    table(
+      attributes: const {'aria-labelledby': 'te-members-title'},
+      [
+        thead([
+          tr([
+            th(attributes: const {'scope': 'col'}, [_text('멤버')]),
+            th(id: 'te-role', attributes: const {'scope': 'col'}, [_text('프로젝트 권한')]),
+          ]),
+        ]),
+        tbody([
+          for (final person in [('Jin Kim', 'JK', 'admin'), ('Alex Lee', 'AL', 'edit'), ('Sam Park', 'SP', 'view')])
+            tr([
+              th(
+                id: 'te-member-${person.$2}',
+                attributes: const {'scope': 'row'},
+                [
+                  div(classes: 'te-person', [
+                    Avatar(initials: person.$2, size: CoreComponentSize.sm, attributes: const {'aria-hidden': 'true'}),
+                    span([_text(person.$1)]),
+                  ]),
+                ],
+              ),
+              td([
+                _tag(
+                  'select',
+                  {'aria-labelledby': 'te-member-${person.$2} te-role'},
+                  [
+                    for (final role in [('admin', '관리자'), ('edit', '편집자'), ('view', '뷰어')])
+                      _tag('option', {'value': role.$1, if (role.$1 == person.$3) 'selected': ''}, [_text(role.$2)]),
+                  ],
+                ),
+              ]),
+            ]),
+        ]),
+      ],
+    ),
+  ]);
 }

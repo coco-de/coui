@@ -21,6 +21,8 @@ import 'package:docs_site/components/site_preset_swatches.dart'
     deferred as _site_preset_swatches;
 import 'package:docs_site/components/site_theme_controls.dart'
     deferred as _site_theme_controls;
+import 'package:docs_site/components/theme_preview_activity.dart'
+    deferred as _theme_preview_activity;
 import 'package:file_drop/file_drop_web.dart' as _file_drop_web;
 import 'package:file_saver_ffi/file_saver_ffi.dart' as _file_saver_ffi;
 import 'package:flutter_keyboard_visibility_temp_fork/flutter_keyboard_visibility_web.dart'
@@ -113,6 +115,10 @@ ClientOptions get defaultClientOptions => ClientOptions(
     'site_theme_controls': ClientLoader(
       (p) => _site_theme_controls.SiteThemeControls(),
       loader: _site_theme_controls.loadLibrary,
+    ),
+    'theme_preview_activity': ClientLoader(
+      (p) => _theme_preview_activity.ThemePreviewActivity(),
+      loader: _theme_preview_activity.loadLibrary,
     ),
     'jaspr_content:zoomable_image': ClientLoader(
       (p) => _zoomable_image.ZoomableImage(

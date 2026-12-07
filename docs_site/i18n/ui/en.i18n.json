@@ -26,6 +26,16 @@
     "copyFailed": "Copy failed"
   },
   "appearance": "Appearance",
+  "previewGallery(map)": {
+    "visits": "Documentation visits",
+    "week": "Last 7 days",
+    "month": "Last 4 weeks",
+    "release": "Release checklist",
+    "review": "Review the design",
+    "keyboard": "Check keyboard navigation",
+    "translate": "Check translations",
+    "publish": "Publish release notes"
+  },
   "themePresets": "Theme presets",
   "surfaceStyle": "Surface style",
   "quickThemes(map)": {

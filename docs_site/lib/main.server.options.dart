@@ -16,6 +16,8 @@ import 'package:docs_site/components/site_preset_swatches.dart'
     as _site_preset_swatches;
 import 'package:docs_site/components/site_theme_controls.dart'
     as _site_theme_controls;
+import 'package:docs_site/components/theme_preview_activity.dart'
+    as _theme_preview_activity;
 import 'package:docs_site/components/typed_callout.dart' as _typed_callout;
 import 'package:jaspr_content/components/_internal/zoomable_image.dart'
     as _zoomable_image;
@@ -76,6 +78,10 @@ ServerOptions get defaultServerOptions => ServerOptions(
     _site_theme_controls.SiteThemeControls:
         ClientTarget<_site_theme_controls.SiteThemeControls>(
           'site_theme_controls',
+        ),
+    _theme_preview_activity.ThemePreviewActivity:
+        ClientTarget<_theme_preview_activity.ThemePreviewActivity>(
+          'theme_preview_activity',
         ),
     _zoomable_image.ZoomableImage: ClientTarget<_zoomable_image.ZoomableImage>(
       'jaspr_content:zoomable_image',
