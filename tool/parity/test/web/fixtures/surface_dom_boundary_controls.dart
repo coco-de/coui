@@ -148,8 +148,10 @@ Future<Map<String, Object?>> runSurfaceDomBoundaryControl(
   return {
     'passed': true,
     'command': command,
-    'normalButtonConstructors': 1,
-    'normalTextConstructors': 1,
+    // The exact original mounts were each checked by _unique above.
+    // These are not total fixture constructor or allocation counts.
+    'retainedNormalButtonMounts': 1,
+    'retainedNormalLabelMounts': 1,
     'runAppCalls': 1,
     'singleNormalDomSlot': true,
     'callerAttributeObjectRetained': true,

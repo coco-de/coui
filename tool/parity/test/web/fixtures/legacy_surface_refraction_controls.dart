@@ -236,8 +236,7 @@ Map<String, Object?> _noRefraction(_Fixture fixture) {
   fixture.dispose(runtime);
   Map<String, Object?>? unsupportedObservation;
   if (!webSurfaceRefractionSupported) {
-    final fallback = fixture.runtime(node.id)
-      ..attach(_kRequest, rim: _kRim);
+    final fallback = fixture.runtime(node.id)..attach(_kRequest, rim: _kRim);
     unsupportedObservation = _snapshot(node);
     _check(
       _filter(node.id) == null &&
