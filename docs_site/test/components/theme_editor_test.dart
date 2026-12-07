@@ -33,7 +33,11 @@ void main() {
       expect(doc.querySelectorAll('$group .site-quick-swatches [role=button]'), hasLength(3));
     }
     final stage = doc.querySelector('[data-theme-preview]')!;
-    expect(stage.querySelectorAll('.te-preview-card'), hasLength(4));
+    expect(stage.querySelectorAll('.te-kpi svg path[vector-effect]'), hasLength(4));
+    expect(stage.querySelectorAll('.te-revenue path[vector-effect]'), hasLength(2));
+    expect(stage.querySelectorAll('.te-chart-data tbody tr'), hasLength(12));
+    expect(stage.querySelectorAll('.te-ring circle'), hasLength(5));
+    expect(stage.querySelectorAll('.te-page-key button'), hasLength(5));
     expect(stage.querySelector('.te-activity svg polyline'), isNotNull);
     expect(stage.querySelectorAll('.te-task-list [role=checkbox]'), hasLength(4));
     expect(stage.querySelectorAll('.te-members tbody select'), hasLength(3));
