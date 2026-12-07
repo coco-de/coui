@@ -4,7 +4,7 @@ description: >
   conventions (see .claude/rules/) as IDE-integrated `dart analyze`
   diagnostics — the mechanically-checkable subset of those rules, as a
   faster, editor-time companion to scripts/guards/.
-version: 0.6.1
+version: 0.6.2
 publish_to: none
 homepage: https://github.com/coco-de/coui
 repository: https://github.com/coco-de/coui/tree/main/packages/coui_lints

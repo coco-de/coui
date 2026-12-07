@@ -31,6 +31,28 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Preserve TextField placeholder typography independently of its value, including body hints over code values (#6275).
 - Keep Toast content beside its icon, let Accordion follow parent width constraints, and restore the icon-only navigation rail's Core minimum width (#6274, #6276, #6277).
 
+## [0.197.0](https://github.com/coco-de/coui/compare/coui_web-v0.196.0...coui_web-v0.197.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **mcp:** the documents at coui://docs/llm-guide, coui://docs/quick-reference and coui://docs/common-patterns are replaced. They are in English, cover Flutter and Jaspr in one file, and the patterns show one component at a time, not finished screens. The guide is an index with one line for each component, not an API reference, and its resource is named CoUI Guide for Coding Agents.
+
+### 기능
+
+* **table:** ✨ 데이터 테이블과 페이지 탐색을 지원한다 ([7ace19a](https://github.com/coco-de/coui/commit/7ace19a32b61a0edfd132dbe62975068acd6d964))
+
+
+### 버그 수정
+
+* **components:** make MultipleChoice one tab stop with the arrow keys of a radio group ([#178](https://github.com/coco-de/coui/issues/178)) ([ea4a624](https://github.com/coco-de/coui/commit/ea4a6248ff220c4f2ef5fe18970b5ca8617e2dd0)), closes [#168](https://github.com/coco-de/coui/issues/168)
+* **mcp:** generate the guides the server hands out from the documentation ([#180](https://github.com/coco-de/coui/issues/180)) ([471acd5](https://github.com/coco-de/coui/commit/471acd5164ea2612595bc1adf0ca03227adac52d))
+
+
+### 문서
+
+* update package guides and showcase Miracle Alarm ([#181](https://github.com/coco-de/coui/issues/181)) ([0ae1f6d](https://github.com/coco-de/coui/commit/0ae1f6d6fa1db3e19b904a397232d38ea8ab4731))
+
 ## [0.196.0](https://github.com/coco-de/coui/compare/coui_web-v0.195.0...coui_web-v0.196.0) (2026-12-04)
 
 
