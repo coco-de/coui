@@ -213,13 +213,17 @@ void main() {
       expect(_colours(helper.affixSlot.className), {'text-on-surface-subtle'});
     });
 
-    testComponents('the glyph colour does not change when the area is '
+    testComponents('the glyphs dim with the value when the area is '
         'disabled', (tester) async {
       final context = _themedContext(tester);
 
       expect(
         _colours(_area(context, enabled: false).affixSlot.className),
+        {'text-disabled-content'},
+      );
+      expect(
         _colours(_area(context).affixSlot.className),
+        {'text-on-surface-subtle'},
       );
     });
 

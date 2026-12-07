@@ -430,7 +430,8 @@ class CoreRichEditorStyle implements CoreStyle<CoreRichEditorStyle> {
   /// list is set in by one more of it.
   final double? listIndent;
 
-  /// Colour of link text and its underline.
+  /// Colour of link text and its underline. A disabled editor draws links
+  /// in its disabled text colour unless this states one.
   final CoreColor? linkColor;
 
   /// Text of inline code and literal blocks. Its size, weight and family
@@ -443,7 +444,8 @@ class CoreRichEditorStyle implements CoreStyle<CoreRichEditorStyle> {
   /// Inset of a literal block's text inside its box.
   final CoreEdgeInsets? codePadding;
 
-  /// Colour of the bar beside a quote.
+  /// Colour of the bar beside a quote. A disabled editor draws it in the
+  /// disabled outline unless this states one.
   final CoreColor? quoteBarColor;
 
   /// Width of the bar beside a quote.
@@ -459,13 +461,16 @@ class CoreRichEditorStyle implements CoreStyle<CoreRichEditorStyle> {
   )
   double? get quoteGap => quoteSpacing;
 
-  /// Colour of quoted text.
+  /// Colour of quoted text. A disabled editor draws it in its disabled text
+  /// colour unless this states one.
   final CoreColor? quoteTextColor;
 
-  /// Colour of a horizontal rule.
+  /// Colour of a horizontal rule. A disabled editor draws it in the disabled
+  /// outline unless this states one.
   final CoreColor? ruleColor;
 
-  /// Colour of a checked task's text.
+  /// Colour of a checked task's text. A disabled editor draws it in its
+  /// disabled text colour unless this states one.
   final CoreColor? completedTaskColor;
 
   /// Text of a level-1 heading. Its size, weight and family apply; the

@@ -401,10 +401,13 @@ ResolvedTextField resolveTextField(
       merged.iconStyle?.size ??
       ss.iconStyle!.size!;
 
-  // Prefix / suffix affix base colour — mirrors the Web resolver's
-  // `affixColor` local (`merged.affixColor ?? default`), consumed by
-  // `buildIconTheme` below (state-independent — see its doc comment).
-  final affixColor = merged.affixColor ?? CoreTextFieldStyle.defaultAffixColor;
+  // Prefix / suffix affix colour — mirrors the Web resolver's `affixColor`
+  // local, consumed by `buildIconTheme` and the affix text below. A disabled
+  // field takes the variant's disabled foreground, the same tone as its
+  // disabled value and placeholder, so the affix icons dim with the text.
+  final affixColor = enabled
+      ? merged.affixColor ?? CoreTextFieldStyle.defaultAffixColor
+      : vs.disabledForegroundColor;
 
   // Size-aware base typography token (`bodyMedium` for xs/sm/md/lg,
   // `bodyLarge` for xl/xl2, each at the role's own line height) — value /
@@ -764,12 +767,12 @@ ResolvedTextField resolveTextField(
   /// Resolves the per-state [IconThemeData] for the given prefix / suffix
   /// affix slot style.
   ///
-  /// Base colour is [affixColor] (design default `onSurfaceSubtle` or the
-  /// `merged.affixColor` override), state-independent — mirrors the Web
-  /// resolver's `buildAffixSlotClassName()`, which applies `affixColor`
-  /// unconditionally: Tailwind's `disabled:` variant only reaches the
-  /// `<input>` element itself (`:disabled` pseudo-class), not the sibling
-  /// affix `<span>`, so Web never dims prefix / suffix icons on disable.
+  /// Base colour is the affix colour — the design default
+  /// `onSurfaceSubtle` or the `merged.affixColor` override, and the
+  /// variant's disabled foreground on a disabled field. The resolver
+  /// settles it from `enabled` rather than from the interaction states,
+  /// as the Web resolver does for the affix `<span>` (a `disabled:`
+  /// variant reaches only the `<input>`, not the sibling span).
   IconThemeData buildIconTheme(
     CoreIconStyle slotStyle,
     Set<WidgetState> states,

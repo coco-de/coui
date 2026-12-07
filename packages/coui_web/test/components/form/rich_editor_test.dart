@@ -405,6 +405,23 @@ void main() {
       }
     });
 
+    testServer('disabled: its document rules are the disabled ones', (
+      tester,
+    ) async {
+      _pump(
+        tester,
+        const RichEditor(enabled: false, initialValue: '> Quoted text'),
+      );
+      final document = (await tester.request('/')).document!;
+      final css = document
+          .querySelectorAll('style')
+          .map((style) => style.text)
+          .firstWhere((text) => text.contains('blockquote{'));
+      final quote = RegExp(r'blockquote\{([^}]*)\}').firstMatch(css)!.group(1)!;
+      expect(quote, isNot(contains('color:')));
+      expect(quote, contains('solid ${CoreColor.disabledOutline.toValue()};'));
+    });
+
     testServer('read-only: not editable but keeps its tab stop', (
       tester,
     ) async {
@@ -500,8 +517,7 @@ void main() {
 
   group('RichEditor — the toolbar sits inside the box', () {
     final line = '.${_bgClass(CoreDividerStyle.defaultColor)}';
-    final disabledLine =
-        '.${_bgClass(const CoreColor.token(CoreColors.disabledOutline))}';
+    final disabledLine = '.${_bgClass(CoreColor.disabledOutline)}';
 
     testServer('the strip, the line under it and the surface share one box', (
       tester,
@@ -1002,7 +1018,7 @@ void main() {
         );
 
         // A token fill keeps to the class, so it follows the theme.
-        const higher = CoreColor.token(CoreColors.surfaceContainerHigh);
+        const higher = CoreColor.surfaceContainerHigh;
         final token = resolveRichEditor(
           context,
           enabled: true,
@@ -1146,7 +1162,7 @@ void main() {
           final resolved = resolveRichEditor(context, enabled: false);
           expect(
             resolved.toolbarDividerStyle.color,
-            const CoreColor.token(CoreColors.disabledOutline),
+            CoreColor.disabledOutline,
           );
           expect(resolved.toolbarGroupDividerStyle.color, isNull);
           // The rest of the style is left as it was.
@@ -1162,7 +1178,7 @@ void main() {
           expect(thick.toolbarDividerStyle.thickness, CoreStrokeWidth.stroke2);
           expect(
             thick.toolbarDividerStyle.color,
-            const CoreColor.token(CoreColors.disabledOutline),
+            CoreColor.disabledOutline,
           );
           expect(
             thick.toolbarGroupDividerStyle.thickness,
@@ -1416,6 +1432,146 @@ void main() {
           'border-inline-start:${strokeWidthCss(CoreStrokeWidth.stroke2)}',
         ),
       );
+    });
+
+    group('of a disabled editor', () {
+      /// The declarations of the rule for [selector] in [css].
+      String rule(String css, String selector) {
+        final open = css.indexOf('$selector{');
+        expect(open, isNot(-1), reason: 'no rule for $selector');
+        final from = open + selector.length + 1;
+        return css.substring(from, css.indexOf('}', from));
+      }
+
+      const quote = '#ed blockquote';
+      const link = '#ed a';
+      const checked = '#ed li:has(>input[type=checkbox]:first-child:checked)';
+      const hr = '#ed hr';
+      const placeholder = '#ed[data-empty]::before';
+
+      testComponents(
+        'leave the colour of quoted, linked and checked text to the surface',
+        (tester) async {
+          final context = _themedContext(tester);
+          final css = resolveRichEditorRules(
+            context,
+            scopeId: 'ed',
+            enabled: false,
+          ).css;
+          expect(rule(css, quote), isNot(contains('color:')));
+          expect(rule(css, link), 'text-decoration:underline');
+          expect(rule(css, checked), 'text-decoration:line-through');
+          // The surface they inherit from is the disabled text colour.
+          expect(
+            _inline(resolveRichEditor(context, enabled: false).surface),
+            containsPair('color', CoreColor.disabledContent.toValue()),
+          );
+        },
+      );
+
+      testComponents(
+        'draw the quote bar and the rule in the disabled outline',
+        (
+          tester,
+        ) async {
+          final context = _themedContext(tester);
+          final css = resolveRichEditorRules(
+            context,
+            scopeId: 'ed',
+            enabled: false,
+          ).css;
+          final outline = CoreColor.disabledOutline.toValue();
+          expect(rule(css, quote), contains('solid $outline;'));
+          expect(rule(css, hr), endsWith('solid $outline'));
+        },
+      );
+
+      testComponents('draw the placeholder in the disabled text colour', (
+        tester,
+      ) async {
+        final context = _themedContext(tester);
+        final css = resolveRichEditorRules(
+          context,
+          scopeId: 'ed',
+          enabled: false,
+        ).css;
+        expect(
+          rule(css, placeholder),
+          contains('color:${CoreColor.disabledContent.toValue()};'),
+        );
+      });
+
+      testComponents('keep the colours the style states', (tester) async {
+        final context = _themedContext(tester);
+        final css = resolveRichEditorRules(
+          context,
+          scopeId: 'ed',
+          enabled: false,
+          richEditorStyle: const CoreRichEditorStyle(
+            quoteTextColor: CoreColor.error,
+            linkColor: CoreColor.success,
+            completedTaskColor: CoreColor.info,
+            quoteBarColor: CoreColor.warning,
+            ruleColor: CoreColor.info,
+          ),
+        ).css;
+        expect(
+          rule(css, quote),
+          allOf(
+            contains('solid ${CoreColor.warning.toValue()};'),
+            endsWith(';color:${CoreColor.error.toValue()}'),
+          ),
+        );
+        expect(
+          rule(css, link),
+          'color:${CoreColor.success.toValue()};text-decoration:underline;'
+          'text-decoration-color:${CoreColor.success.toValue()}',
+        );
+        expect(
+          rule(css, checked),
+          'color:${CoreColor.info.toValue()};text-decoration:line-through',
+        );
+        expect(rule(css, hr), endsWith('solid ${CoreColor.info.toValue()}'));
+      });
+
+      testComponents('are the enabled rules only where the state differs', (
+        tester,
+      ) async {
+        final context = _themedContext(tester);
+        final css = resolveRichEditorRules(context, scopeId: 'ed').css;
+        String paint(CoreColor color) => color.toValue();
+        expect(
+          rule(css, quote),
+          endsWith(
+            ';color:${paint(CoreRichEditorStyle.defaultQuoteTextColor)}',
+          ),
+        );
+        expect(
+          rule(css, quote),
+          contains('solid ${paint(CoreRichEditorStyle.defaultQuoteBarColor)};'),
+        );
+        final linkColor = paint(CoreRichEditorStyle.defaultLinkColor);
+        expect(
+          rule(css, link),
+          'color:$linkColor;text-decoration:underline;'
+          'text-decoration-color:$linkColor',
+        );
+        expect(
+          rule(css, checked),
+          'color:${paint(CoreRichEditorStyle.defaultCompletedTaskColor)};'
+          'text-decoration:line-through',
+        );
+        expect(
+          rule(css, hr),
+          endsWith('solid ${paint(CoreRichEditorStyle.defaultRuleColor)}'),
+        );
+        final row = CoreTextAreaStyle
+            .defaultsByVariant[CoreTextAreaVariant.defaultVariant]!;
+        expect(
+          rule(css, placeholder),
+          contains('color:${paint(row.placeholderColor)};'),
+        );
+      });
     });
   });
 }

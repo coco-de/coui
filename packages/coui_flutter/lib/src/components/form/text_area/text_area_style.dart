@@ -593,14 +593,17 @@ ResolvedTextArea resolveTextArea(
   final cursorOverride = merged.cursorColor != null
       ? scheme.resolve(merged.cursorColor!).toValue()
       : null;
-  // Prefix / suffix glyph colour — one value in every state, the twin of
-  // the `TextField` resolver's `affixColor` local and of the Web
-  // resolver's affix-slot text class (both read `affixColor ??
-  // defaultAffixColor`). A glyph that annotates the value does not change
-  // with the area's state; the value text and the boundary are what say
-  // "disabled".
+  // Prefix / suffix glyph colour — the twin of the `TextField` resolver's
+  // `affixColor` local and of the Web resolver's affix-slot text class. A
+  // disabled area dims its glyphs with the value: the variant's disabled
+  // foreground. Settled from `enabled`, as the Web resolver must (a
+  // `disabled:` variant reaches only the `<textarea>`, not the affix span).
   final affixColor = scheme
-      .resolve(merged.affixColor ?? CoreTextAreaStyle.defaultAffixColor)
+      .resolve(
+        enabled
+            ? merged.affixColor ?? CoreTextAreaStyle.defaultAffixColor
+            : vs.disabledForegroundColor,
+      )
       .toValue();
   final transitionDuration = resolveMotionDuration(
     context,

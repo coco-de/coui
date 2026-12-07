@@ -1329,6 +1329,9 @@ function buildTextField(page: PageNode, lk: VarLookup): ComponentSetNode {
           ? (optField<Color>(row, 'hoverBorderColor') ?? row.borderColor)
           : row.borderColor;
     const valueColor = disabled ? row.disabledForegroundColor : row.foregroundColor;
+    // The affix glyphs and text dim with the value on a disabled field — both
+    // resolvers settle `affixColor` to the variant's disabled foreground.
+    const affixTone = disabled ? colorData(row.disabledForegroundColor) : affix;
     // The outer Column (`mainAxisSize: .min, crossAxisAlignment: .start`).
     // It paints nothing — every bit of chrome belongs to the field row
     // below, which is what `Container(decoration:)` wraps in the widget.
@@ -1421,7 +1424,7 @@ function buildTextField(page: PageNode, lk: VarLookup): ComponentSetNode {
       ),
     );
 
-    const prefix = iconSlot('prefix', 'search', lk, sz.iconStyle.size, affix, prefixSwap.variant);
+    const prefix = iconSlot('prefix', 'search', lk, sz.iconStyle.size, affixTone, prefixSwap.variant);
     field.appendChild(prefix.holder);
 
     // `Expanded(child: Stacks(alignment: .centerStart, children:
@@ -1569,7 +1572,7 @@ function buildTextField(page: PageNode, lk: VarLookup): ComponentSetNode {
     applyForwardedButtonStyle(feature, lk, sz.featureButtonStyle);
     feature.layoutSizingVertical = 'FILL';
 
-    const suffix = iconSlot('suffix', 'calendar', lk, sz.iconStyle.size, affix, suffixSwap.variant);
+    const suffix = iconSlot('suffix', 'calendar', lk, sz.iconStyle.size, affixTone, suffixSwap.variant);
     field.appendChild(suffix.holder);
     // The same slot as WORDS. `suffix` is `W?` in the contract — a unit, a
     // count, a timer are all things the widget accepts there — but the
@@ -1582,7 +1585,7 @@ function buildTextField(page: PageNode, lk: VarLookup): ComponentSetNode {
       '원',
       lk,
       textStyleData(sz.baseTextStyle),
-      affix,
+      affixTone,
     );
     field.appendChild(suffixText.holder);
 
@@ -3197,10 +3200,10 @@ async function buildSlider(page: PageNode, lk: VarLookup): Promise<ComponentSetN
 // the helper row's tone: an error turns the helper line `errorTextColor`, and
 // the placeholder above it stays the placeholder colour.
 //
-// The affix glyphs wear `affixColor` in every pose — enabled, hover, focus,
-// disabled, the error variant included — on both platforms and on `TextField`.
-// A glyph that annotates the value does not change with the area's state; the
-// value text and the boundary are what say "disabled". The helper line under
+// The affix glyphs wear `affixColor` in every enabled pose — hover, focus, the
+// error variant included — and the variant's `disabledForegroundColor` once the
+// area is disabled, on both platforms and on `TextField`: a disabled area dims
+// its glyphs with its value. The helper line under
 // the field is a different node with its own tone (`helperTextColor`,
 // `errorTextColor` on the error variant).
 //
@@ -3243,8 +3246,7 @@ async function buildSlider(page: PageNode, lk: VarLookup): Promise<ComponentSetN
 // the schema's own. What it draws is the same trio `text_area_style.dart`
 // resolves in its `isDisabled` branch: bg → `disabledBackgroundColor`, border →
 // `disabledBorderColor`, and the value → `disabledForegroundColor`; the affix
-// glyphs are not in the trio (they wear `affixColor` in every pose, see the
-// section note above). The caret follows `Enabled` as well as `Focus`, for
+// glyphs follow the value there (see the section note above). The caret follows `Enabled` as well as `Focus`, for
 // the same reason as TextField: `readOnly: widget.readOnly || !widget.enabled`,
 // and `showCursor` defaults to `!readOnly`.
 //
@@ -3376,10 +3378,9 @@ function buildTextArea(page: PageNode, lk: VarLookup): ComponentSetNode {
         : hovered
           ? (optField<Color>(row, 'hoverBorderColor') ?? row.borderColor)
           : row.borderColor;
-    // The affix glyphs wear one colour in every pose, the error variant and
-    // the disabled pose included — `buildIconTheme` reads `affixColor`
-    // whatever the state (see the section note).
-    const affixColor = colorData(TEXT_AREA.fields.affixColor);
+    // The affix glyphs wear `affixColor` in every enabled pose and dim with
+    // the value once disabled (see the section note).
+    const affixColor = colorData(disabled ? row.disabledForegroundColor : TEXT_AREA.fields.affixColor);
     // The value text and the caret standing in it are built from ONE style
     // object — the caret's height is that style's line box, and two separate
     // reads of the same size row could not be seen to agree.

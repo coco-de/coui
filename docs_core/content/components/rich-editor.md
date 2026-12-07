@@ -78,7 +78,7 @@ RichEditor(
 | Hover | 상자 테두리가 `outline` 으로 한 단 진해집니다. |
 | Focus | 상자 테두리가 `primary` 가 됩니다. 바깥 링은 키보드로 포커스했을 때만 그립니다. 위 장면의 "포커스 테두리" 칸은 테두리 색만 흉내 낸 것입니다. |
 | 켜진 서식 | 캐럿 위치에서 켜진 서식의 버튼은 바탕 `surfaceContainerHigh`, 아이콘 `onSurface` 가 됩니다. |
-| 비활성 | `enabled: false` 면 입력 · 툴바 · 서식 단축키가 꺼집니다(Flutter 의 `Mod+Enter` 는 [알려진 제약](#알려진-제약) 참고). 상자는 `disabledContainer` 채움 · `disabledOutline` 테두리이고, 글과 툴바의 아이콘 · 블록 형식 글자는 `disabledContent` 입니다. 툴바 띠는 바탕을 칠하지 않고, 툴바 아래 선은 `disabledOutline` 이 됩니다. 그룹 사이 세로 선은 그대로입니다. |
+| 비활성 | `enabled: false` 면 입력 · 툴바 · 서식 단축키가 꺼집니다(Flutter 의 `Mod+Enter` 는 [알려진 제약](#알려진-제약) 참고). 상자는 `disabledContainer` 채움 · `disabledOutline` 테두리이고, 글과 툴바의 아이콘 · 블록 형식 글자는 `disabledContent` 입니다. 인용문 · 링크 · 체크한 항목의 글자와 안내 문구도 `disabledContent`, 인용 막대와 가로 구분선은 `disabledOutline` 이 됩니다. 스타일에서 색을 직접 적은 것은 그 색을 지킵니다. 툴바 띠는 바탕을 칠하지 않고, 툴바 아래 선은 `disabledOutline` 이 됩니다. 그룹 사이 세로 선은 그대로입니다. |
 | 읽기 전용 | `readOnly: true` 면 선택 · 복사는 되지만 입력과 서식 적용이 막히고 툴바 버튼이 꺼집니다. 선택 영역 툴바는 뜨지 않습니다. |
 
 <Note>
@@ -629,16 +629,16 @@ controller.markdown = '- 하나\n- 둘';
 | `kbdStyle` | `CoreKbdStyle?` | The shortcut keys inside the tooltip, forwarded to `Kbd`. |
 | `blockSpacing` | `double?` | Space below each block of the document. |
 | `listIndent` | `double?` | Inset of a list from the text's start, per level — a list inside a list is set in by one more of it. |
-| `linkColor` | `CoreColor?` | Colour of link text and its underline. |
+| `linkColor` | `CoreColor?` | Colour of link text and its underline. A disabled editor draws links in its disabled text colour unless this states one. |
 | `codeTextStyle` | `CoreTextStyle?` | Text of inline code and literal blocks. Its size, weight and family apply; the colour stays the text's own. |
 | `codeBackgroundColor` | `CoreColor?` | Fill behind inline code and literal blocks. |
 | `codePadding` | `CoreEdgeInsets?` | Inset of a literal block's text inside its box. |
-| `quoteBarColor` | `CoreColor?` | Colour of the bar beside a quote. |
+| `quoteBarColor` | `CoreColor?` | Colour of the bar beside a quote. A disabled editor draws it in the disabled outline unless this states one. |
 | `quoteBarWidth` | `double?` | Width of the bar beside a quote. |
 | `quoteSpacing` | `double?` | Space between the quote bar and the quoted text. |
-| `quoteTextColor` | `CoreColor?` | Colour of quoted text. |
-| `ruleColor` | `CoreColor?` | Colour of a horizontal rule. |
-| `completedTaskColor` | `CoreColor?` | Colour of a checked task's text. |
+| `quoteTextColor` | `CoreColor?` | Colour of quoted text. A disabled editor draws it in its disabled text colour unless this states one. |
+| `ruleColor` | `CoreColor?` | Colour of a horizontal rule. A disabled editor draws it in the disabled outline unless this states one. |
+| `completedTaskColor` | `CoreColor?` | Colour of a checked task's text. A disabled editor draws it in its disabled text colour unless this states one. |
 | `heading1TextStyle` | `CoreTextStyle?` | Text of a level-1 heading. Its size, weight and family apply; the colour stays the text's own. |
 | `heading2TextStyle` | `CoreTextStyle?` | Text of a level-2 heading. Its size, weight and family apply; the colour stays the text's own. |
 | `heading3TextStyle` | `CoreTextStyle?` | Text of a level-3 heading. Its size, weight and family apply; the colour stays the text's own. |

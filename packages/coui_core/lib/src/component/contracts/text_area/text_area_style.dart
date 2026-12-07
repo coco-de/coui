@@ -653,7 +653,10 @@ class CoreTextAreaStyle implements CoreStyle<CoreTextAreaStyle> {
   final CoreColor? helperTextColor;
 
   /// Prefix / suffix affix colour override — the glyphs and any affix
-  /// text, in every state. `null` → [defaultAffixColor].
+  /// text of an enabled area. `null` → [defaultAffixColor].
+  ///
+  /// A disabled area paints them in the variant's disabled foreground, the
+  /// tone of its disabled value and placeholder.
   final CoreColor? affixColor;
 
   /// Error text colour override. `null` → [defaultErrorTextColor].
