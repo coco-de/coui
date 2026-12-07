@@ -11,11 +11,10 @@ import '../../../src/web/client_docs_measurement_frame_context.dart';
 import '../../../src/web/docs_measurement_frame.dart';
 import '../../../src/web/runtime_capture_entry.dart' show runtimeCaptureApp;
 
-const _deadline = Duration(seconds: 8);
-const _lifetimeError =
-    'Bad state: DOCS_FRAME_CONTEXT_RUNTIME_LIFETIME_REBUILT';
-const _headError = 'Bad state: DOCS_FRAME_CONTEXT_RUNTIME_HEAD_CHANGED';
-const _malformedError =
+const _kDeadline = Duration(seconds: 8);
+const _kLifetimeError = 'Bad state: DOCS_FRAME_CONTEXT_RUNTIME_LIFETIME_REBUILT';
+const _kHeadError = 'Bad state: DOCS_FRAME_CONTEXT_RUNTIME_HEAD_CHANGED';
+const _kMalformedError =
     'FormatException: Unknown or missing context exchange fields.';
 
 @JS('JSON.stringify')
@@ -83,7 +82,7 @@ final class DocsFrameContextRuntimeFixture {
     final mount = _Mount.capture(binding);
     _mounted = mount;
     mount.requireHealthyFrame();
-    final result = await _runMounted(command, mount).timeout(_deadline);
+    final result = await _runMounted(command, mount).timeout(_kDeadline);
     return {
       'command': command,
       ...result,
@@ -112,9 +111,9 @@ final class DocsFrameContextRuntimeFixture {
         _require(_eventsSent == 0, 'No fixture read before this mutation.');
         await _rebuild(mount);
         final first = await _finish(_send(mount));
-        _expectError(first, _lifetimeError, absentReply: true);
+        _expectError(first, _kLifetimeError, absentReply: true);
         final again = await _finish(_send(mount));
-        _expectError(again, _lifetimeError, absentReply: true);
+        _expectError(again, _kLifetimeError, absentReply: true);
         return {
           'baseline': baseline,
           'eventsBeforeMutation': 0,
@@ -143,9 +142,9 @@ final class DocsFrameContextRuntimeFixture {
         };
         await _rebuild(mount);
         final first = await _finish(pending);
-        _expectError(first, _lifetimeError, absentReply: true);
+        _expectError(first, _kLifetimeError, absentReply: true);
         final again = await _finish(_send(mount));
-        _expectError(again, _lifetimeError, absentReply: true);
+        _expectError(again, _kLifetimeError, absentReply: true);
         return {
           'baseline': baseline,
           'pendingAtMutation': atMutation,
@@ -170,11 +169,11 @@ final class DocsFrameContextRuntimeFixture {
         final baseline = mount.publicFacts();
         await _rebuild(mount);
         final rejected = await _finish(_send(mount));
-        _expectError(rejected, _lifetimeError);
+        _expectError(rejected, _kLifetimeError);
         final identities = _sameHistory(first, rejected);
         _require(!_current(first), 'Held validator rejects the rebuilt State.');
         final again = await _finish(_send(mount));
-        _expectError(again, _lifetimeError);
+        _expectError(again, _kLifetimeError);
         _sameHistory(first, again);
         return {
           'baseline': baseline,
@@ -201,7 +200,7 @@ final class DocsFrameContextRuntimeFixture {
         Map<String, Object?> result;
         try {
           final rejected = await _finish(_send(mount));
-          _expectError(rejected, _headError);
+          _expectError(rejected, _kHeadError);
           final identities = _sameHistory(first, rejected);
           _require(!_current(first), 'Held validator rejects foreign HEAD.');
           mount.requireRetainedPublicIdentities();
@@ -230,7 +229,7 @@ final class DocsFrameContextRuntimeFixture {
         final first = await _healthy(mount);
         final baseline = mount.publicFacts();
         final rejected = await _finish(_send(mount, malformed: true));
-        _expectError(rejected, _malformedError, absentReply: true);
+        _expectError(rejected, _kMalformedError, absentReply: true);
         _require(_current(first), 'Malformed caller must not mutate source.');
         final again = await _healthy(mount);
         final identities = _sameHistory(first, again);
@@ -250,10 +249,12 @@ final class DocsFrameContextRuntimeFixture {
   }
 
   _Exchange _send(_Mount mount, {bool malformed = false}) {
-    final request = <String, Object?>{
-      ...mount.component.transport.eventRequest,
-      if (malformed) 'foreignOwnField': true,
-    }.jsify()! as JSObject;
+    final request =
+        <String, Object?>{
+              ...mount.component.transport.eventRequest,
+              if (malformed) 'foreignOwnField': true,
+            }.jsify()!
+            as JSObject;
     final exchange = _Exchange(request: request, response: null, error: null);
     _eventsSent++;
     mount.witness.frame.node.dispatchEvent(
@@ -300,6 +301,7 @@ final class _Mount {
       }
       element.visitChildren(visit);
     }
+
     visit(root!);
     _require(clients.length == 1, 'Exactly one actual typed client owner.');
     final stage = clients.single;
@@ -313,6 +315,7 @@ final class _Mount {
       }
       element.visitChildren(visitFrame);
     }
+
     stage.visitChildren(visitFrame);
     _require(frames.length == 1, 'Exactly one retained-input frame child.');
     final frame = frames.single;
@@ -411,7 +414,7 @@ Future<_Packet> _complete(
 }) async {
   final clock = Stopwatch()..start();
   while (exchange.response == null && exchange.error == null) {
-    final remaining = _deadline - clock.elapsed;
+    final remaining = _kDeadline - clock.elapsed;
     if (remaining <= Duration.zero) {
       throw TimeoutException('Actual runtime exchange did not complete.');
     }
@@ -421,17 +424,18 @@ Future<_Packet> _complete(
   final reply = object == null ? null : _Reply(object);
   // Acquire BOTH records and the concurrent error in this one synchronous
   // stringify BEFORE any error handling, parser or live validator invocation.
-  final literal = _stringify(_Snapshot(
-    schemaVersion: 1,
-    sourceRecord: reply?.sourceRecord,
-    audit: reply?.audit,
-    error: exchange.error,
-  ));
+  final literal = _stringify(
+    _Snapshot(
+      schemaVersion: 1,
+      sourceRecord: reply?.sourceRecord,
+      audit: reply?.audit,
+      error: exchange.error,
+    ),
+  );
   onLiteral(literal);
   // These additional immutable byte strings are retained in the same turn,
   // after the combined snapshot and before any parser/error/validator call.
-  final sourceLiteral =
-      reply == null ? null : _stringify(reply.sourceRecord);
+  final sourceLiteral = reply == null ? null : _stringify(reply.sourceRecord);
   final auditLiteral = reply == null ? null : _stringify(reply.audit);
   final decoded = (jsonDecode(literal) as Map).cast<String, Object?>();
   if (reply != null) {
@@ -444,29 +448,39 @@ Future<_Packet> _complete(
     _require(auditFields.length == 17, 'All17 audit rows.');
     for (var index = 0; index < 17; index++) {
       final field = (auditFields[index] as Map).cast<String, Object?>();
-      final sourceField =
-          (sourceFields[index] as Map).cast<String, Object?>();
-      final reference =
-          (field['sourceObservationReference']! as Map)
-              .cast<String, Object?>();
+      final sourceField = (sourceFields[index] as Map).cast<String, Object?>();
+      final reference = (field['sourceObservationReference']! as Map)
+          .cast<String, Object?>();
       _require(field['field'] == sourceField['field'], 'Original field order.');
-      _require(field['sourceStatus'] == sourceField['status'],
-          'Actual source field status retained.');
-      _require(reference['pointer'] == '/observation/fields/$index' &&
-          reference['recordValueSha256'] == audit['sourceRecordValueSha256'],
-          'Actual source reference retained.');
-      _require(field['sourceAuthenticated'] == false &&
-          field['pairEligible'] == false, 'Unpaired field gates remain false.');
+      _require(
+        field['sourceStatus'] == sourceField['status'],
+        'Actual source field status retained.',
+      );
+      _require(
+        reference['pointer'] == '/observation/fields/$index' &&
+            reference['recordValueSha256'] == audit['sourceRecordValueSha256'],
+        'Actual source reference retained.',
+      );
+      _require(
+        field['sourceAuthenticated'] == false && field['pairEligible'] == false,
+        'Unpaired field gates remain false.',
+      );
     }
-    final local =
-        (observation['localEvidence']! as Map).cast<String, Object?>();
-    _require(local['frameId'] == null && local['sourceProofId'] == null,
-        'No invented frame/source proof IDs.');
+    final local = (observation['localEvidence']! as Map)
+        .cast<String, Object?>();
+    _require(
+      local['frameId'] == null && local['sourceProofId'] == null,
+      'No invented frame/source proof IDs.',
+    );
     _require(audit['sourceAuthenticated'] == false, 'No source auth claim.');
     _require(audit['pairEligible'] == false, 'No pair claim.');
   }
   return _Packet(
-    literal, reply, decoded['error'] as String?, sourceLiteral, auditLiteral,
+    literal,
+    reply,
+    decoded['error'] as String?,
+    sourceLiteral,
+    auditLiteral,
   );
 }
 
@@ -483,7 +497,7 @@ bool _current(_Packet packet) {
     value != null && value.isA<JSBoolean>(),
     'Boolean validator result.',
   );
-  return (value as JSBoolean).toDart;
+  return (value! as JSBoolean).toDart;
 }
 
 Map<String, Object?> _sameHistory(_Packet original, _Packet current) {
@@ -502,8 +516,14 @@ Map<String, Object?> _sameHistory(_Packet original, _Packet current) {
   // Compare the actual immutable JS JSON byte strings captured at each read.
   final sourceBytesEqual = original.sourceLiteral == current.sourceLiteral;
   final auditBytesEqual = original.auditLiteral == current.auditLiteral;
-  _require(sameSource && sameAudit && sameValidator &&
-      sourceBytesEqual && auditBytesEqual, 'Exact historical cache retained.');
+  _require(
+    sameSource &&
+        sameAudit &&
+        sameValidator &&
+        sourceBytesEqual &&
+        auditBytesEqual,
+    'Exact historical cache retained.',
+  );
   return {
     'sameSourceObject': sameSource,
     'sameAuditObject': sameAudit,
@@ -514,15 +534,17 @@ Map<String, Object?> _sameHistory(_Packet original, _Packet current) {
 }
 
 void _requirePending(_Exchange exchange) {
-  _require(exchange.response == null && exchange.error == null,
-      'Setup must reach an actual pending initial exchange.');
+  _require(
+    exchange.response == null && exchange.error == null,
+    'Setup must reach an actual pending initial exchange.',
+  );
 }
 
 Future<void> _rebuild(_Mount mount) async {
   final frame = Completer<void>();
   mount.binding.addPostFrameCallback(frame.complete);
   mount.stage.markNeedsBuild();
-  await frame.future.timeout(_deadline);
+  await frame.future.timeout(_kDeadline);
   mount.requireRetainedPublicIdentities();
 }
 

@@ -149,12 +149,16 @@ superviseEgoCaptureWorker({
       'A separate geometry response requires TERM-only mode.',
     );
   }
-  return _superviseOwnedEgoWorkerLifecycle(
+  return await _superviseOwnedEgoWorkerLifecycle(
     process: process,
     channel: _GeometryWorkerChannel(entry, geometry, clips, geometryResponse),
-    cancel: cancel, cleanup: cleanup, receipt: receipt,
-    softDeadline: softDeadline, cleanupGrace: cleanupGrace,
-    terminationMode: terminationMode, termExitGrace: termExitGrace,
+    cancel: cancel,
+    cleanup: cleanup,
+    receipt: receipt,
+    softDeadline: softDeadline,
+    cleanupGrace: cleanupGrace,
+    terminationMode: terminationMode,
+    termExitGrace: termExitGrace,
   );
 }
 
@@ -175,12 +179,22 @@ superviseEgoFrameContextWorker({
   Duration cleanupGrace = _kEgoCleanupGrace,
   Duration termExitGrace = _kEgoKillGrace,
 }) async {
-  final channel = _SemanticWorkerChannel(key, semanticRequest, semanticResponse,
-    decoderEntryPoint, decoderInput, semanticResult);
+  final channel = _SemanticWorkerChannel(
+    key,
+    semanticRequest,
+    semanticResponse,
+    decoderEntryPoint,
+    decoderInput,
+    semanticResult,
+  );
   final outcome = await _superviseOwnedEgoWorkerLifecycle(
-    process: process, channel: channel,
-    cancel: cancel, cleanup: cleanup, receipt: receipt,
-    softDeadline: softDeadline, cleanupGrace: cleanupGrace,
+    process: process,
+    channel: channel,
+    cancel: cancel,
+    cleanup: cleanup,
+    receipt: receipt,
+    softDeadline: softDeadline,
+    cleanupGrace: cleanupGrace,
     terminationMode: EgoWorkerTerminationMode.termOnly,
     termExitGrace: termExitGrace,
   );
@@ -198,7 +212,12 @@ abstract interface class _WorkerChannel {
 }
 
 final class _GeometryWorkerChannel implements _WorkerChannel {
-  _GeometryWorkerChannel(this.entry, this.geometry, this.clips, this.geometryResponse);
+  _GeometryWorkerChannel(
+    this.entry,
+    this.geometry,
+    this.clips,
+    this.geometryResponse,
+  );
   final MatrixEntry entry;
   final File geometry;
   final File clips;
@@ -237,15 +256,18 @@ final class _GeometryWorkerChannel implements _WorkerChannel {
     }
     return null;
   }
+
   @override
   Future<void>? close(Duration timeout) => null;
   @override
   Map<String, Object?>? get shutdownFacts => null;
-
 }
 
 /// Only sendable data and a real owned isolate entrypoint cross this boundary.
-typedef EgoFrameContextDecoderMessage = ({SendPort reply, Map<String, Object?> input});
+typedef EgoFrameContextDecoderMessage = ({
+  SendPort reply,
+  Map<String, Object?> input,
+});
 
 /// Isolated decoded evidence retained independently of worker/publication status.
 final class EgoFrameContextSemanticResult {
@@ -256,20 +278,34 @@ final class EgoFrameContextSemanticResult {
 }
 
 final class _SemanticWorkerChannel implements _WorkerChannel {
-  _SemanticWorkerChannel(this.key, this.request, this.response,
-    this.decoder, this.input, this.result);
+  _SemanticWorkerChannel(
+    this.key,
+    this.request,
+    this.response,
+    this.decoder,
+    this.input,
+    this.result,
+  );
   final String key;
   final File request;
   final File response;
   final void Function(EgoFrameContextDecoderMessage) decoder;
   final Map<String, Object?> input;
   final EgoFrameContextSemanticResult result;
-  bool _started = false, _closed = false, _cancelReported = false;
-  bool _publicationComplete = false, _publicationSettled = true;
-  bool _spawnFailed = false, _exitNotified = false, _portsClosed = false;
-  ReceivePort? _reply, _errors, _exits;
+  bool _started = false;
+  bool _closed = false;
+  bool _cancelReported = false;
+  bool _publicationComplete = false;
+  bool _publicationSettled = true;
+  bool _spawnFailed = false;
+  bool _exitNotified = false;
+  bool _portsClosed = false;
+  ReceivePort? _reply;
+  ReceivePort? _errors;
+  ReceivePort? _exits;
   Isolate? _isolate;
-  Future<void>? _spawn, _publication;
+  Future<void>? _spawn;
+  Future<void>? _publication;
   final _exitObserved = Completer<void>();
   Object? _publicationError;
   @override
@@ -279,15 +315,24 @@ final class _SemanticWorkerChannel implements _WorkerChannel {
   String? poll() {
     if (!_started && request.existsSync()) {
       _started = true;
-      _reply = ReceivePort(); _errors = ReceivePort(); _exits = ReceivePort();
-      _reply!.listen((Object? message) {
+      _reply = ReceivePort();
+      _errors = ReceivePort();
+      _exits = ReceivePort();
+      _reply!.listen((message) {
         if (_closed) return;
-        if (message is Map && message.length == 1 && message['event'] == 'started') {
+        if (message is Map &&
+            message.length == 1 &&
+            message['event'] == 'started') {
           result._started = true;
           return;
         }
-        if (message is! Map || message.length != 3 ||
-            !const {'decodedRecord', 'response', 'error'}.containsAll(message.keys) ||
+        if (message is! Map ||
+            message.length != 3 ||
+            !const {
+              'decodedRecord',
+              'response',
+              'error',
+            }.containsAll(message.keys) ||
             message['response'] is! TransferableTypedData ||
             !(message['error'] == null || message['error'] is String)) {
           error = StateError('Invalid owned semantic decoder result.');
@@ -300,45 +345,67 @@ final class _SemanticWorkerChannel implements _WorkerChannel {
         // Already validated typed record is retained without re-running a
         // decoder or arbitrary callback on the process-supervisor isolate.
         result._record = message['decodedRecord'];
-        if (message['error'] != null) error = StateError(message['error']! as String);
-        final bytes = (message['response']! as TransferableTypedData).materialize().asUint8List();
+        if (message['error'] != null) {
+          error = StateError(message['error']! as String);
+        }
+        final bytes = (message['response']! as TransferableTypedData)
+            .materialize()
+            .asUint8List();
         _publicationSettled = false;
-        _publication = _publish(bytes).then((_) {
-          _publicationSettled = true;
-        }, onError: (Object failure, StackTrace stack) {
-          _publicationError = failure; error = failure; _publicationSettled = true;
-        });
+        _publication = _publish(bytes).then(
+          (_) {
+            _publicationSettled = true;
+          },
+          onError: (Object failure, StackTrace stack) {
+            _publicationError = failure;
+            error = failure;
+            _publicationSettled = true;
+          },
+        );
       });
-      _errors!.listen((Object? message) {
+      _errors!.listen((message) {
         if (_closed) return;
         error = StateError('Owned semantic decoder isolate failed: $message');
       });
-      _exits!.listen((Object? _) {
+      _exits!.listen((_) {
         _exitNotified = true;
         if (!_exitObserved.isCompleted) _exitObserved.complete();
       });
       try {
-      _spawn = Isolate.spawn<EgoFrameContextDecoderMessage>(decoder,
-        (reply: _reply!.sendPort,
-         input: {...input, 'key': key, 'semanticRequestPath': request.path}),
-        onError: _errors!.sendPort, onExit: _exits!.sendPort, errorsAreFatal: true,
-      ).then<void>((isolate) {
-        _isolate = isolate;
-        if (_closed) isolate.kill(priority: Isolate.immediate);
-      }, onError: (Object failure, StackTrace stack) {
-        error = failure;
-        _spawnFailed = true;
-        if (!_exitObserved.isCompleted) _exitObserved.complete();
-      });
+        _spawn =
+            Isolate.spawn<EgoFrameContextDecoderMessage>(
+              decoder,
+              (
+                reply: _reply!.sendPort,
+                input: {
+                  ...input,
+                  'key': key,
+                  'semanticRequestPath': request.path,
+                },
+              ),
+              onError: _errors!.sendPort,
+              onExit: _exits!.sendPort,
+            ).then<void>(
+              (isolate) {
+                _isolate = isolate;
+                if (_closed) isolate.kill(priority: Isolate.immediate);
+              },
+              onError: (Object failure, StackTrace stack) {
+                error = failure;
+                _spawnFailed = true;
+                if (!_exitObserved.isCompleted) _exitObserved.complete();
+              },
+            );
       } on Object catch (failure) {
         error = failure;
         _spawnFailed = true;
         if (!_exitObserved.isCompleted) _exitObserved.complete();
       }
-
     }
     // No semantic work is awaited here. Deadline/cancel/exit polling continues.
-    if (!_cancelReported && error != null && (_publication == null || _publicationError != null)) {
+    if (!_cancelReported &&
+        error != null &&
+        (_publication == null || _publicationError != null)) {
       _cancelReported = true;
       return 'companion semantic decoder or publication failed';
     }
@@ -348,8 +415,10 @@ final class _SemanticWorkerChannel implements _WorkerChannel {
   Future<void> _publish(Uint8List bytes) async {
     if (_closed) return;
     final marker = File('${response.path}.committed');
-    if (await FileSystemEntity.type(response.path, followLinks: false) != FileSystemEntityType.notFound ||
-        await FileSystemEntity.type(marker.path, followLinks: false) != FileSystemEntityType.notFound) {
+    if (FileSystemEntity.typeSync(response.path, followLinks: false) !=
+            FileSystemEntityType.notFound ||
+        FileSystemEntity.typeSync(marker.path, followLinks: false) !=
+            FileSystemEntityType.notFound) {
       throw StateError('Companion semantic response must be fresh.');
     }
     if (_closed) return;
@@ -357,13 +426,19 @@ final class _SemanticWorkerChannel implements _WorkerChannel {
     final file = await response.open(mode: FileMode.writeOnly);
     try {
       if (_closed) return;
-      await file.writeFrom(bytes); await file.flush();
-    } finally { await file.close(); }
-    if (_closed) return; // Never commit a late response after cancellation/exit.
+      await file.writeFrom(bytes);
+      await file.flush();
+    } finally {
+      await file.close();
+    }
+    if (_closed) {
+      return; // Never commit a late response after cancellation/exit.
+    }
     // Tiny exclusive commit has no Dart async gap after the final closed check.
     // A cancelled channel cannot later publish a successful response marker.
-    marker.createSync(exclusive: true);
-    marker.writeAsStringSync('complete', flush: true);
+    marker
+      ..createSync(exclusive: true)
+      ..writeAsStringSync('complete', flush: true);
     _publicationComplete = true;
   }
 
@@ -376,17 +451,22 @@ final class _SemanticWorkerChannel implements _WorkerChannel {
     _isolate?.kill(priority: Isolate.immediate);
     final shutdown = () async {
       await _spawn;
-      if (!_exitObserved.isCompleted) _isolate?.kill(priority: Isolate.immediate);
+      if (!_exitObserved.isCompleted) {
+        _isolate?.kill(priority: Isolate.immediate);
+      }
       await _exitObserved.future;
       await _publication;
     }();
     return () async {
-      try { await shutdown.timeout(timeout); }
-      finally {
+      try {
+        await shutdown.timeout(timeout);
+      } finally {
         // The timeout cannot cancel shutdown; close ports HERE even when its
         // spawn/exit/publication acknowledgments never arrive. No late data is
         // accepted, and missing acknowledgments remain explicit failures.
-        _reply?.close(); _errors?.close(); _exits?.close();
+        _reply?.close();
+        _errors?.close();
+        _exits?.close();
         _portsClosed = true;
       }
     }();
@@ -399,7 +479,10 @@ final class _SemanticWorkerChannel implements _WorkerChannel {
     'decoderSpawnFailed': _spawnFailed,
     'decoderExitObserved': _exitNotified,
     'portsClosed': !_started || _portsClosed,
-    'shutdownComplete': (!_started || _spawnFailed || _exitNotified) && _publicationSettled && (!_started || _portsClosed),
+    'shutdownComplete':
+        (!_started || _spawnFailed || _exitNotified) &&
+        _publicationSettled &&
+        (!_started || _portsClosed),
     'publicationCompleted': _publicationComplete,
     'publicationSettled': _publicationSettled,
     'publicationError': _publicationError?.toString(),
@@ -420,7 +503,11 @@ _superviseOwnedEgoWorkerLifecycle({
 }) async {
   final termOnly = terminationMode == EgoWorkerTerminationMode.termOnly;
   if (termOnly && termExitGrace <= Duration.zero) {
-    throw ArgumentError.value(termExitGrace, 'termExitGrace', 'Must be positive');
+    throw ArgumentError.value(
+      termExitGrace,
+      'termExitGrace',
+      'Must be positive',
+    );
   }
   var termRequested = false;
   bool? termSignalAccepted;
@@ -497,8 +584,11 @@ _superviseOwnedEgoWorkerLifecycle({
   Object? channelShutdownError;
   final closing = channel.close(termExitGrace);
   if (closing != null) {
-    try { await closing; }
-    on Object catch (error) { channelShutdownError = error; }
+    try {
+      await closing;
+    } on Object catch (error) {
+      channelShutdownError = error;
+    }
   }
   int? exitCode;
   if (termOnly) {
@@ -681,7 +771,10 @@ _superviseOwnedEgoWorkerLifecycle({
       termRequested: termRequested,
       termSignalAccepted: termSignalAccepted,
       receiptPath: receipt.path,
-      diagnosticWriteError: receiptWriteError ?? terminationDiagnosticError ?? channelShutdownError?.toString(),
+      diagnosticWriteError:
+          receiptWriteError ??
+          terminationDiagnosticError ??
+          channelShutdownError?.toString(),
     );
   }
   if (exitCode == null) {

@@ -1,4 +1,5 @@
 #!/usr/bin/env dart
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -39,7 +40,8 @@ Future<bool> _capture(_Plan plan) async {
   try {
     run.publish(); // Complete roster before any runtime/compiler/browser work.
     final boot = createDocsMeasurementFrameContextBooksBootdata(
-      manifest: plan.manifest.readAsBytesSync(), frameBook: plan.frameBytes,
+      manifest: plan.manifest.readAsBytesSync(),
+      frameBook: plan.frameBytes,
       companionBook: plan.companionBytes,
     );
     final runtime = await loadRuntimeCaptureScript();
@@ -47,26 +49,38 @@ Future<bool> _capture(_Plan plan) async {
     final tailwind = loadVendoredTailwindScript();
     final fonts = buildLocalFontFaceCss();
     final icons = buildLocalIconifyHeadHtml();
-    List<String> originalFieldOrder(DocsMeasurementFrameContextRequest request) {
+    List<String> originalFieldOrder(
+      DocsMeasurementFrameContextRequest request,
+    ) {
       final seen = <String>{};
       final order = <String>[];
-      for (final probe in request.surfaceRequest.descriptor['probes']! as List) {
+      for (final probe
+          in request.surfaceRequest.descriptor['probes']! as List) {
         for (final raw in (probe as Map)['fields']! as List) {
           final field = raw as String;
           if (seen.add(field)) order.add(field);
         }
       }
       if (order.length != PropertyField.values.length ||
-          !order.toSet().containsAll(PropertyField.values.map((field) => field.name))) {
-        throw const FormatException('Whole original descriptor field order required.');
+          !order.toSet().containsAll(
+            PropertyField.values.map((field) => field.name),
+          )) {
+        throw const FormatException(
+          'Whole original descriptor field order required.',
+        );
       }
       return order;
     }
-    final roster = [for (final request in plan.companion.requests) <String, Object?>{
-      'key': request.key, 'request': request.toJson(),
-      'fieldOrder': originalFieldOrder(request),
-      'unsupportedReason': request.unsupportedReason,
-    }];
+
+    final roster = [
+      for (final request in plan.companion.requests)
+        <String, Object?>{
+          'key': request.key,
+          'request': request.toJson(),
+          'fieldOrder': originalFieldOrder(request),
+          'unsupportedReason': request.unsupportedReason,
+        },
+    ];
     run.terminal = 'running';
     for (var index = 0; index < plan.entries.length; index++) {
       final entry = plan.entries[index];
@@ -75,31 +89,57 @@ Future<bool> _capture(_Plan plan) async {
       current = entry.key;
       plan.requireInputsAndSource();
       request.frameCase.requireScene(plan.scenesByKey[entry.key]!);
-      run.markAttempt(request);
-      run.publish();
-      final suffix = docsSurfaceBytesSha256(utf8.encode(entry.key)).substring(0,16);
-      final name = '${index.toString().padLeft(6,'0')}-$suffix';
+      run
+        ..markAttempt(request)
+        ..publish();
+      final suffix = docsSurfaceBytesSha256(
+        utf8.encode(entry.key),
+      ).substring(0, 16);
+      final name = '${index.toString().padLeft(6, '0')}-$suffix';
       final result = await captureEgoMeasurementFrameContext(
-        entry: entry, book: plan.companion, bookReferences: boot.books,
-        wholeBooksHeadHtml: boot.html, runtimeScript: runtime,
-        space: plan.space, page: plan.page,
+        entry: entry,
+        book: plan.companion,
+        bookReferences: boot.books,
+        wholeBooksHeadHtml: boot.html,
+        runtimeScript: runtime,
+        space: plan.space,
+        page: plan.page,
         workDir: Directory(p.join(plan.work.path, name)),
         packetDirectory: Directory(p.join(plan.output.path, 'packets', name)),
-        protectedPaths: [plan.root.path, plan.manifest.path, plan.frameBookFile.path,
-          plan.companionFile.path, plan.work.path, p.join(plan.root.path,'test/parity/captured')],
-        roster: roster, themeConfig: theme, vendoredTailwindScript: tailwind,
-        fontFaceCss: fonts, iconifyHeadHtml: icons,
+        protectedPaths: [
+          plan.root.path,
+          plan.manifest.path,
+          plan.frameBookFile.path,
+          plan.companionFile.path,
+          plan.work.path,
+          p.join(plan.root.path, 'test/parity/captured'),
+        ],
+        roster: roster,
+        themeConfig: theme,
+        vendoredTailwindScript: tailwind,
+        fontFaceCss: fonts,
+        iconifyHeadHtml: icons,
         retainRecord: (record) => run.retain(entry.key, record),
       );
       if (result.record != null) run.retain(entry.key, result.record!);
-      run.execution[entry.key] = {'attempted': true, 'workerExitCode': result.workerExitCode,
-        'cleanupComplete': result.cleanupComplete, 'logsComplete': result.logsComplete,
-        'workerOutcome': result.raw, 'operationSucceeded': result.succeeded};
+      run.execution[entry.key] = {
+        'attempted': true,
+        'workerExitCode': result.workerExitCode,
+        'cleanupComplete': result.cleanupComplete,
+        'logsComplete': result.logsComplete,
+        'workerOutcome': result.raw,
+        'operationSucceeded': result.succeeded,
+      };
       if (!result.succeeded) {
         final publication = result.raw['packetOutcome'];
-        run.failures[entry.key] = '${publication is Map ? publication['clientError'] ?? result.raw['captureError'] : result.raw['captureError']}';
+        final failure = publication is Map
+            ? publication['clientError'] ?? result.raw['captureError']
+            : result.raw['captureError'];
+        run.failures[entry.key] = '$failure';
         if (!result.mayContinueAfterSourceError) {
-          throw StateError('Integrity/IO/cleanup/unknown failure stops further rows: ${entry.key}');
+          throw StateError(
+            'Integrity/IO/cleanup/unknown failure stops further rows: ${entry.key}',
+          );
         }
       }
       // Continuing is limited to a distinct row after actual cleanup AND a
@@ -109,14 +149,18 @@ Future<bool> _capture(_Plan plan) async {
     }
     current = null;
     run.checkInputs();
-    run.terminal = run.failures.isEmpty ? 'completed' : 'completedWithSourceErrors';
+    run.terminal = run.failures.isEmpty
+        ? 'completed'
+        : 'completedWithSourceErrors';
     run.publish();
     return run.failures.isNotEmpty;
   } on Object catch (error, stack) {
     if (current != null) run.failures.putIfAbsent(current, () => '$error');
     if (current != null) {
       run.execution[current] = {
-        ...run.execution[current]!, 'failure': '$error', 'stopFurtherRows': true,
+        ...run.execution[current]!,
+        'failure': '$error',
+        'stopFurtherRows': true,
         if (error is WebFrameContextWorkerFailure) ...{
           'workerMayStillBeRunning': error.workerMayStillBeRunning,
           'logDrainObserved': error.logDrainObserved,
@@ -124,10 +168,19 @@ Future<bool> _capture(_Plan plan) async {
         },
       };
     }
-    run.terminal = 'failed';
-    run.terminalError = '$error';
-    try { run.checkInputs(); } on Object catch (checkError) { stderr.writeln('Input EOF also failed: $checkError'); }
-    try { run.publish(); } on Object catch (writeError) { stderr.writeln('Failure ledger also failed: $writeError'); }
+    run
+      ..terminal = 'failed'
+      ..terminalError = '$error';
+    try {
+      run.checkInputs();
+    } on Object catch (checkError) {
+      stderr.writeln('Input EOF also failed: $checkError');
+    }
+    try {
+      run.publish();
+    } on Object catch (writeError) {
+      stderr.writeln('Failure ledger also failed: $writeError');
+    }
     Error.throwWithStackTrace(error, stack);
   }
 }
@@ -214,7 +267,8 @@ final class _Plan {
         docsSurfaceBytesSha256(manifestBytes) != flags['manifest-sha256'] ||
         docsSurfaceBytesSha256(frameBytes) != flags['frame-book-sha256'] ||
         !RegExp(r'^[a-f0-9]{64}$').hasMatch(flags['companion-book-sha256']!) ||
-        docsSurfaceBytesSha256(companionBytes) != flags['companion-book-sha256']) {
+        docsSurfaceBytesSha256(companionBytes) !=
+            flags['companion-book-sha256']) {
       throw const FormatException(
         'Actual manifest/frame-book byte SHA changed.',
       );
@@ -250,8 +304,10 @@ final class _Plan {
             actualManifestSha256: flags['manifest-sha256']!,
           );
     final companion = DocsMeasurementFrameContextBook.fromJson(
-      jsonDecode(utf8.decode(companionBytes)), frameBook: book,
-      originalEntries: entries, actualManifestSha256: flags['manifest-sha256']!,
+      jsonDecode(utf8.decode(companionBytes)),
+      frameBook: book,
+      originalEntries: entries,
+      actualManifestSha256: flags['manifest-sha256']!,
     );
     final scenes = <String, DocsScene>{};
     final parsed = <String, List<DocsScene>>{};
@@ -281,8 +337,10 @@ final class _Plan {
       root: root,
       manifest: manifest,
       frameBookFile: frameBookFile,
-      companionFile: companionFile, companionBytes: companionBytes,
-      companionSha: flags['companion-book-sha256']!, companion: companion,
+      companionFile: companionFile,
+      companionBytes: companionBytes,
+      companionSha: flags['companion-book-sha256']!,
+      companion: companion,
       manifestSha: flags['manifest-sha256']!,
       frameBookSha: flags['frame-book-sha256']!,
       frameBytes: frameBytes,
@@ -324,8 +382,10 @@ final class _Plan {
       root: root,
       manifest: manifest,
       frameBookFile: frameBookFile,
-      companionFile: companionFile, companionBytes: companionBytes,
-      companionSha: flags['companion-book-sha256']!, companion: companion,
+      companionFile: companionFile,
+      companionBytes: companionBytes,
+      companionSha: flags['companion-book-sha256']!,
+      companion: companion,
       manifestSha: pending.manifestSha,
       frameBookSha: pending.frameBookSha,
       frameBytes: frameBytes,
@@ -377,8 +437,10 @@ final class _Plan {
             FileSystemEntityType.file ||
         FileSystemEntity.typeSync(frameBookFile.path, followLinks: false) !=
             FileSystemEntityType.file ||
-        FileSystemEntity.typeSync(companionFile.path, followLinks: false) != FileSystemEntityType.file ||
-        docsSurfaceBytesSha256(companionFile.readAsBytesSync()) != companionSha ||
+        FileSystemEntity.typeSync(companionFile.path, followLinks: false) !=
+            FileSystemEntityType.file ||
+        docsSurfaceBytesSha256(companionFile.readAsBytesSync()) !=
+            companionSha ||
         docsSurfaceBytesSha256(manifest.readAsBytesSync()) != manifestSha ||
         docsSurfaceBytesSha256(frameBookFile.readAsBytesSync()) !=
             frameBookSha) {
@@ -422,9 +484,15 @@ final class _Run {
     Directory(p.join(plan.output.path, 'collector-ledgers')).createSync();
     Directory(p.join(plan.output.path, 'packets')).createSync();
     for (final request in plan.companion.requests) {
-      records[request.key] = request.unread(platform: 'web',
-        status: request.unsupportedReason == null ? DocsContextAuditStatus.unattempted : DocsContextAuditStatus.unsupported,
-        reason: request.unsupportedReason ?? 'Original supported row was not attempted.');
+      records[request.key] = request.unread(
+        platform: 'web',
+        status: request.unsupportedReason == null
+            ? DocsContextAuditStatus.unattempted
+            : DocsContextAuditStatus.unsupported,
+        reason:
+            request.unsupportedReason ??
+            'Original supported row was not attempted.',
+      );
       execution[request.key] = {'attempted': false};
     }
   }
@@ -441,35 +509,59 @@ final class _Run {
   String? inputEOFError;
 
   void markAttempt(DocsMeasurementFrameContextRequest request) {
-    records[request.key] = request.unread(platform: 'web', status: DocsContextAuditStatus.notCompleted,
-      reason: 'Actual row attempt started; no completed source record acquired.');
+    records[request.key] = request.unread(
+      platform: 'web',
+      status: DocsContextAuditStatus.notCompleted,
+      reason:
+          'Actual row attempt started; no completed source record acquired.',
+    );
     execution[request.key] = {'attempted': true};
   }
 
   void retain(String key, DocsMeasurementFrameContextRecord record) {
-    final request = plan.companion.requests.singleWhere((request) => request.key == key);
-    final checked = DocsSurfaceContextAuditRow.fromJson(record.audit.toJson(),
-      request: request.surfaceRequest, sourceRecord: record.sourceRecord);
-    if (record.sourceRecord.readEvent == null || checked.toJson()['sourceReadStatus'] != 'sampled') {
+    final request = plan.companion.requests.singleWhere(
+      (request) => request.key == key,
+    );
+    final checked = DocsSurfaceContextAuditRow.fromJson(
+      record.audit.toJson(),
+      request: request.surfaceRequest,
+      sourceRecord: record.sourceRecord,
+    );
+    if (record.sourceRecord.readEvent == null ||
+        checked.toJson()['sourceReadStatus'] != 'sampled') {
       throw const FormatException('Actual sampled source record required.');
     }
     final prior = records[key];
     if (prior?.sourceRecord.readEvent != null &&
-        (docsSurfaceJsonSha256(prior!.sourceRecord.toJson()) != docsSurfaceJsonSha256(record.sourceRecord.toJson()) ||
-         docsSurfaceJsonSha256(prior.audit.toJson()) != docsSurfaceJsonSha256(record.audit.toJson()))) {
-      throw const FormatException('Historical source/context record cannot be replaced.');
+        (docsSurfaceJsonSha256(prior!.sourceRecord.toJson()) !=
+                docsSurfaceJsonSha256(record.sourceRecord.toJson()) ||
+            docsSurfaceJsonSha256(prior.audit.toJson()) !=
+                docsSurfaceJsonSha256(record.audit.toJson()))) {
+      throw const FormatException(
+        'Historical source/context record cannot be replaced.',
+      );
     }
     records[key] = record;
   }
 
   void checkInputs() {
-    try { plan.requireInputsAndSource(); inputEOF = 'unchanged'; }
-    on Object catch (error) { inputEOF = 'failed'; inputEOFError = '$error'; rethrow; }
+    try {
+      plan.requireInputsAndSource();
+      inputEOF = 'unchanged';
+    } on Object catch (error) {
+      inputEOF = 'failed';
+      inputEOFError = '$error';
+      rethrow;
+    }
   }
 
   void publish() {
-    for (final path in [plan.output.path, p.join(plan.output.path, 'collector-ledgers')]) {
-      if (FileSystemEntity.typeSync(path, followLinks: false) != FileSystemEntityType.directory ||
+    for (final path in [
+      plan.output.path,
+      p.join(plan.output.path, 'collector-ledgers'),
+    ]) {
+      if (FileSystemEntity.typeSync(path, followLinks: false) !=
+              FileSystemEntityType.directory ||
           Directory(path).resolveSymbolicLinksSync() != path) {
         throw StateError('Owned collector directory path changed.');
       }
@@ -477,36 +569,66 @@ final class _Run {
     final previous = _previous;
     if (previous != null) {
       final file = File(previous['path']! as String);
-      if (FileSystemEntity.typeSync(file.path, followLinks: false) != FileSystemEntityType.file ||
-          docsSurfaceBytesSha256(file.readAsBytesSync()) != previous['sha256'] ||
+      if (FileSystemEntity.typeSync(file.path, followLinks: false) !=
+              FileSystemEntityType.file ||
+          docsSurfaceBytesSha256(file.readAsBytesSync()) !=
+              previous['sha256'] ||
           file.lengthSync() != previous['bytes'] ||
-          '0o${(file.statSync().mode & 0x1ff).toRadixString(8)}' != previous['mode']) {
+          '0o${(file.statSync().mode & 0x1ff).toRadixString(8)}' !=
+              previous['mode']) {
         throw StateError('Previous collector revision changed.');
       }
     }
-    final name = 'collector-${(_revision++).toString().padLeft(6,'0')}.json';
+    final name = 'collector-${(_revision++).toString().padLeft(6, '0')}.json';
     final file = File(p.join(plan.output.path, 'collector-ledgers', name));
-    final payload = {'schemaVersion': 1, 'quantityId': 'docs-frame-context-collector-v1-unpaired',
+    final payload = {
+      'schemaVersion': 1,
+      'quantityId': 'docs-frame-context-collector-v1-unpaired',
       'captureId': plan.companion.surfaceBook.captureId,
-      'sourceHead': plan.head, 'sourceTree': plan.tree,
-      'manifestSha256': plan.manifestSha, 'frameBookSha256': plan.frameBookSha,
-      'companionBookSha256': plan.companionSha, 'previousLedgerRef': _previous,
-      'terminalState': terminal, 'terminalError': terminalError,
-      'sourceInputEOFStatus': inputEOF, 'sourceInputEOFError': inputEOFError,
-      'auditBook': plan.companion.completeAudit(platform: 'web', records: records).toJson(),
-      'executionRows': [for (final entry in plan.entries) {'key': entry.key, ...execution[entry.key]!}],
-      'failures': failures, 'publicationFailures': publicationFailures,
-      'sourceAuthenticated': false, 'pairEligible': false, 'PNGAttempted': false,
-      'sharedFrameProved': false, 'constraintCorrespondenceProved': false,
-      'cropCorrespondenceProved': false, 'wholePaintExtentProved': false};
+      'sourceHead': plan.head,
+      'sourceTree': plan.tree,
+      'manifestSha256': plan.manifestSha,
+      'frameBookSha256': plan.frameBookSha,
+      'companionBookSha256': plan.companionSha,
+      'previousLedgerRef': _previous,
+      'terminalState': terminal,
+      'terminalError': terminalError,
+      'sourceInputEOFStatus': inputEOF,
+      'sourceInputEOFError': inputEOFError,
+      'auditBook': plan.companion
+          .completeAudit(platform: 'web', records: records)
+          .toJson(),
+      'executionRows': [
+        for (final entry in plan.entries)
+          {'key': entry.key, ...execution[entry.key]!},
+      ],
+      'failures': failures,
+      'publicationFailures': publicationFailures,
+      'sourceAuthenticated': false,
+      'pairEligible': false,
+      'PNGAttempted': false,
+      'sharedFrameProved': false,
+      'constraintCorrespondenceProved': false,
+      'cropCorrespondenceProved': false,
+      'wholePaintExtentProved': false,
+    };
     try {
-      file.createSync(exclusive: true);
-      file.writeAsStringSync('${jsonEncode(payload)}\n', flush: true);
-      final marker = File('${file.path}.committed')..createSync(exclusive: true);
-      marker.writeAsStringSync('complete', flush: true);
+      file
+        ..createSync(exclusive: true)
+        ..writeAsStringSync('${jsonEncode(payload)}\n', flush: true);
+      File('${file.path}.committed')
+        ..createSync(exclusive: true)
+        ..writeAsStringSync('complete', flush: true);
       final bytes = file.readAsBytesSync();
-      _previous = {'path': file.absolute.path, 'sha256': docsSurfaceBytesSha256(bytes),
-        'bytes': bytes.length, 'mode': '0o${(file.statSync().mode & 0x1ff).toRadixString(8)}'};
-    } on Object catch (error) { publicationFailures[file.path] = '$error'; rethrow; }
+      _previous = {
+        'path': file.absolute.path,
+        'sha256': docsSurfaceBytesSha256(bytes),
+        'bytes': bytes.length,
+        'mode': '0o${(file.statSync().mode & 0x1ff).toRadixString(8)}',
+      };
+    } on Object catch (error) {
+      publicationFailures[file.path] = '$error';
+      rethrow;
+    }
   }
 }
