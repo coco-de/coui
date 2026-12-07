@@ -1,6 +1,9 @@
 import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/components/overlay/popover/popover.dart';
+import 'package:coui_web/src/components/overlay/popover/popover_controller.dart';
 import 'package:coui_web/src/components/overlay/popover/popover_style.dart';
+import 'package:coui_web/src/overlay/overlay_host.dart';
+import 'package:coui_web/src/overlay/overlay_portal.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:jaspr_test/jaspr_test.dart';
@@ -47,6 +50,62 @@ void main() {
 
       expect(find.text('Open'), findsOneComponent);
     });
+
+    testComponents(
+      'closing a portalled panel removes its host entry after exit',
+      (tester) async {
+        final controller = PopoverController();
+        addTearDown(controller.dispose);
+        late OverlayPortal portal;
+        pumpWithTheme(
+          tester,
+          OverlayHost(
+            child: Builder(
+              builder: (context) {
+                portal = OverlayPortal.of(context);
+                return Popover(
+                  controller: controller,
+                  trigger: const Component.text('Open portal'),
+                  content: const Component.text('Portalled panel'),
+                  // Finish via the real exit timer, without a wall-clock wait.
+                  popoverStyle: const CorePopoverStyle(
+                    closeAnimationDuration: Duration.zero,
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(portal.controller.popoverEntries, isEmpty);
+
+        controller.show();
+        await tester.pump();
+        await tester.pump();
+
+        expect(controller.isOpen, isTrue);
+        expect(portal.controller.popoverEntries, hasLength(1));
+        expect(
+          find.descendant(
+            of: find.byComponentPredicate(
+              (component) =>
+                  component is div && component.id == 'coui-overlay-popover',
+            ),
+            matching: find.text('Portalled panel'),
+          ),
+          findsOneComponent,
+        );
+
+        controller.close();
+        expect(controller.isOpen, isFalse);
+        await tester.pump();
+        await tester.pump();
+
+        expect(portal.controller.popoverEntries, isEmpty);
+        expect(find.text('Portalled panel'), findsNothing);
+        expect(find.text('Open portal'), findsOneComponent);
+      },
+    );
 
     test('accepts custom id', () {
       const popover = Popover(
