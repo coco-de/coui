@@ -1,6 +1,6 @@
 // The `coui_web.dart` barrel re-exports `color_picker_style.dart`, so the
-// resolver-level symbols (`resolveColorPicker` / `resolveColorPickerRules`
-// / `ResolvedColorPicker` / `ResolvedColorPickerRules`) are available here
+// resolver-level symbols (`resolveColorPicker` / `ResolvedColorPicker`)
+// are available here
 // without a direct `src/` import.
 import 'package:coui_web/coui_web.dart';
 import 'package:jaspr_test/jaspr_test.dart';
@@ -8,7 +8,7 @@ import 'package:jaspr_test/jaspr_test.dart';
 import '../../helpers/pump_with_theme.dart';
 
 /// Captures the ambient themed [BuildContext] so resolver-level tests can
-/// call `resolveColorPicker` / `resolveColorPickerRules` directly.
+/// call `resolveColorPicker` directly.
 class _ContextCapture extends StatelessComponent {
   const _ContextCapture(this.onBuild);
 
@@ -63,10 +63,15 @@ void main() {
           isNot(true),
         );
 
-        // Pseudo hover ring — token colours keep the Tailwind ring classes.
+        // No hover ring — the Flutter swatch draws none, and a ring outside
+        // the swatch would be clipped by the recent-colours row.
+        expect(
+          resolved.recentSwatchUnselected.className.split(' '),
+          containsAll(['border', 'border-outline-variant']),
+        );
         expect(
           resolved.recentSwatchUnselected.className,
-          contains('hover:ring-1 hover:ring-outline-variant'),
+          isNot(contains('ring')),
         );
 
         // The selected swatch's edge takes the selected colour — a token
@@ -84,13 +89,6 @@ void main() {
           ),
           isNot(true),
         );
-
-        // No scoped rules on the default path.
-        final rules = resolveColorPickerRules(
-          context,
-          scopeId: 'co-color-picker-test',
-        );
-        expect(rules.css, isEmpty);
       },
     );
   });
@@ -128,8 +126,7 @@ void main() {
   group('ColorPicker border — raw override (inline + scoped-rule) path', () {
     testComponents(
       'a raw borderColor override no longer throws — the swatch carries an '
-      'inline border-color and the recent-swatch hover ring paints via a '
-      'scoped .co-color-picker-sw-<id>:hover box-shadow rule',
+      'inline border-color and the recent swatches draw no hover ring',
       (tester) async {
         final context = _themedContext(tester);
         const style = CoreColorPickerStyle(borderColor: _kRawGreen);
@@ -162,28 +159,23 @@ void main() {
           isNot(true),
         );
 
-        // (B) Pseudo hover ring → the `hover:ring-*` classes are dropped
-        // and the swatch carries the scope class + a scoped rule.
+        // The recent swatch's raw edge rides inline; no hover ring, no
+        // scope class, no scoped rule.
+        expect(
+          resolved
+              .recentSwatchUnselected
+              .inlineStyles
+              ?.properties['border-color'],
+          contains('rgb(0, 255, 0)'),
+        );
         expect(
           resolved.recentSwatchUnselected.className,
-          isNot(contains('hover:ring')),
+          isNot(contains('ring')),
         );
         expect(
           resolved.recentSwatchUnselected.className,
-          contains('co-color-picker-sw-co-color-picker-raw'),
+          isNot(contains('co-color-picker-sw-')),
         );
-
-        final rules = resolveColorPickerRules(
-          context,
-          scopeId: 'co-color-picker-raw',
-          colorPickerStyle: style,
-        );
-        expect(
-          rules.css,
-          contains('.co-color-picker-sw-co-color-picker-raw:hover'),
-        );
-        expect(rules.css, contains('box-shadow'));
-        expect(rules.css, contains('rgb(0, 255, 0)'));
       },
     );
   });
@@ -263,15 +255,6 @@ void main() {
         final selected = resolved.recentSwatchSelected.inlineStyles!.properties;
         expect(selected['border-color'], contains('rgb(0, 255, 0)'));
         expect(selected.containsKey('box-shadow'), isFalse);
-
-        // A raw selected-ring override does not add any scoped rule (the
-        // persistent ring is inline; only the raw hover ring needs a rule).
-        final rules = resolveColorPickerRules(
-          context,
-          scopeId: 'co-color-picker-ring',
-          colorPickerStyle: style,
-        );
-        expect(rules.css, isEmpty);
       },
     );
   });

@@ -39,4 +39,5 @@ coui_flutter::timelineMaxDuration
 coui_web::BoolStateCallback
 coui_web::UiEventData
 coui_web::kLoadingDotsCount
+coui_web::resolveColorPickerRules
 coui_web::resolveTimePickerRules
