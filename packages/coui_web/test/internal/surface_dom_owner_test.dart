@@ -51,20 +51,25 @@ void main() {
     var clicks = 0;
     final children = <Component>[
       const Component.text('Label'),
-      Component.element(tag: 'span', children: [const Component.text('Tail')]),
+      const Component.element(
+        tag: 'span',
+        children: [Component.text('Tail')],
+      ),
     ];
     final attributes = <String, String>{'id': 'raw-id', 'type': 'button'};
     final events = <String, EventCallback>{'click': (_) => clicks++};
     const styles = Styles(raw: {'padding': '7px'});
-    final base = Component.element(
-      tag: 'button',
-      id: 'dedicated-id',
-      classes: 'authored-class',
-      styles: styles,
-      attributes: attributes,
-      events: events,
-      children: children,
-    ) as DomComponent;
+    final base =
+        Component.element(
+              tag: 'button',
+              id: 'dedicated-id',
+              classes: 'authored-class',
+              styles: styles,
+              attributes: attributes,
+              events: events,
+              children: children,
+            )
+            as DomComponent;
     final mounted = await harness.mount(base);
     final declaration = mounted.element.component;
     final actualChildren = <Element>[];
@@ -234,10 +239,12 @@ void main() {
   });
 
   test('keyed declaration seats fail before mounting', () {
-    final base = Component.element(
-      tag: 'button',
-      key: const ValueKey('unsupported-seat'),
-    ) as DomComponent;
+    final base =
+        const Component.element(
+              tag: 'button',
+              key: ValueKey('unsupported-seat'),
+            )
+            as DomComponent;
 
     expect(() => ownSurfaceDomComponent(base), throwsUnsupportedError);
   });
@@ -245,10 +252,11 @@ void main() {
 
 DomComponent _base({Map<String, String>? attributes, String? id}) =>
     Component.element(
-      tag: 'button',
-      id: id,
-      attributes: attributes,
-    ) as DomComponent;
+          tag: 'button',
+          id: id,
+          attributes: attributes,
+        )
+        as DomComponent;
 
 // One normal StatefulBuilder host is mounted once. Later calls use its public
 // StateSetter; repeated pumpComponent calls would create unrelated root trees.
@@ -292,9 +300,12 @@ class _OwnerHarness {
 }
 
 // A caller map with meaningful value equality. The owner must preserve that
-// comparison rather than replacing it with copied-map identity.
+// comparison rather than replacing it with copied-map identity. This caller
+// fixture is read-only; the ordinary mutable-map control above stays separate.
+@immutable
 class _EqualAttributes extends MapBase<String, String> {
-  _EqualAttributes(this.group, this.valuesByKey);
+  _EqualAttributes(this.group, Map<String, String> valuesByKey)
+    : valuesByKey = Map<String, String>.unmodifiable(valuesByKey);
 
   final String group;
   final Map<String, String> valuesByKey;
@@ -306,13 +317,16 @@ class _EqualAttributes extends MapBase<String, String> {
   Iterable<String> get keys => valuesByKey.keys;
 
   @override
-  void operator []=(String key, String value) => valuesByKey[key] = value;
+  void operator []=(String key, String value) =>
+      throw UnsupportedError('Custom equality caller map is read-only.');
 
   @override
-  void clear() => valuesByKey.clear();
+  void clear() =>
+      throw UnsupportedError('Custom equality caller map is read-only.');
 
   @override
-  String? remove(Object? key) => valuesByKey.remove(key);
+  String? remove(Object? key) =>
+      throw UnsupportedError('Custom equality caller map is read-only.');
 
   @override
   bool operator ==(Object other) =>

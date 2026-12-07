@@ -6,8 +6,8 @@ import 'package:universal_web/web.dart' as web;
 /// Whether this platform has real client DOM registration support.
 const bool kSupportsSurfaceDomRegistration = true;
 
-const _surfaceOwnerAttribute = 'data-coui-surface-owner';
-const _surfaceOwnerValue = 'true';
+const _kSurfaceOwnerAttribute = 'data-coui-surface-owner';
+const _kSurfaceOwnerValue = 'true';
 
 final List<web.Element> _registeredNodes = [];
 
@@ -28,7 +28,7 @@ void Function() registerSurfaceDomComponent(
   }
   final node = rawNode as web.Element;
   if (!node.isConnected ||
-      node.getAttribute(_surfaceOwnerAttribute) != _surfaceOwnerValue) {
+      node.getAttribute(_kSurfaceOwnerAttribute) != _kSurfaceOwnerValue) {
     throw StateError('Normal surface ownership declaration was not committed.');
   }
   requireCommitCurrent();

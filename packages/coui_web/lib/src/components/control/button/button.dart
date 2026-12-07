@@ -728,40 +728,40 @@ extension ButtonStyleChain on Button {
   /// `backgroundColor: CoreColor.token(CoreColors.tertiary)`.
   Button get tertiary => withStyle(
     const CoreButtonStyle(
-      backgroundColor: CoreColor.token(CoreColors.tertiary),
+      backgroundColor: CoreColor.tertiary,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.surface)`.
   Button get surface => withStyle(
-    const CoreButtonStyle(backgroundColor: CoreColor.token(CoreColors.surface)),
+    const CoreButtonStyle(backgroundColor: CoreColor.surface),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.surfaceContainer)`.
   Button get surfaceContainer => withStyle(
     const CoreButtonStyle(
-      backgroundColor: CoreColor.token(CoreColors.surfaceContainer),
+      backgroundColor: CoreColor.surfaceContainer,
     ),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.error)`.
   Button get error => withStyle(
-    const CoreButtonStyle(backgroundColor: CoreColor.token(CoreColors.error)),
+    const CoreButtonStyle(backgroundColor: CoreColor.error),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.success)`.
   Button get success => withStyle(
-    const CoreButtonStyle(backgroundColor: CoreColor.token(CoreColors.success)),
+    const CoreButtonStyle(backgroundColor: CoreColor.success),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.warning)`.
   Button get warning => withStyle(
-    const CoreButtonStyle(backgroundColor: CoreColor.token(CoreColors.warning)),
+    const CoreButtonStyle(backgroundColor: CoreColor.warning),
   );
 
   /// `backgroundColor: CoreColor.token(CoreColors.info)`.
   Button get info => withStyle(
-    const CoreButtonStyle(backgroundColor: CoreColor.token(CoreColors.info)),
+    const CoreButtonStyle(backgroundColor: CoreColor.info),
   );
 
   /// Selects `variant: .outline` using the component theme.
