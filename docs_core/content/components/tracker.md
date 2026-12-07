@@ -26,7 +26,7 @@ source: display/tracker
 
 ## 구조
 
-Tracker 는 가로 한 줄과 그 안의 구간으로 이루어집니다. 구간마다 [Tooltip](/components/tooltip) 이 하나씩 감싸고 있으며, 말풍선은 마우스를 올렸을 때만 나타납니다. 아래 그림은 부분이 잘 보이도록 `trackerStyle` 로 높이 · 간격 · 모서리를 키운 것입니다.
+Tracker 는 가로 한 줄과 그 안의 구간으로 이루어집니다. 구간마다 [Tooltip](/components/tooltip) 이 하나씩 감싸고 있으며, 말풍선은 마우스를 올렸을 때만 나타납니다.
 
 <Anatomy demo="tracker/anatomy">
 <AnatomyItem part="container" name="Container">

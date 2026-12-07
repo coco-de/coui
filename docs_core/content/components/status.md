@@ -38,7 +38,7 @@ Flutter와 Web 코드가 같습니다. `color` 의 기본값은 `neutral`, `size
 
 ## 구조
 
-기본 모양은 점 하나입니다. `variant: CoreStatusVariant.busy` 는 점 위에 막대를 더하고, `label` 을 주면 점과 글자를 한 줄에 담는 상자가 생깁니다. 아래 그림은 부분이 잘 보이도록 `statusStyle` 로 점 · 막대 · 간격을 키운 것입니다.
+기본 모양은 점 하나입니다. `variant: CoreStatusVariant.busy` 는 점 위에 막대를 더하고, `label` 을 주면 점과 글자를 한 줄에 담는 상자가 생깁니다.
 
 <Anatomy demo="status/anatomy">
 <AnatomyItem part="container" name="Container">
@@ -51,7 +51,7 @@ Flutter와 Web 코드가 같습니다. `color` 의 기본값은 `neutral`, `size
 지름이 `size` 인 점입니다. 채우거나, 안쪽으로 선을 두른 고리로 그립니다.
 
 </AnatomyItem>
-<AnatomyItem select="span > span > span" side="right" name="bar">
+<AnatomyItem select="span > span > span" side="bottom" name="bar">
 
 `busy` 에만 있는 가로 막대입니다. 길이는 `barLength`, 두께는 `barWidth`, 색은 `barColor`(기본 `onError`)입니다.
 

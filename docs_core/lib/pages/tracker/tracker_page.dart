@@ -102,14 +102,6 @@ const CoreTrackerStyle trackerDenseStyle = CoreTrackerStyle(itemSpacing: CoreSpa
 /// 구조 그림의 이력.
 const List<CoreTrackerStatus> trackerAnatomyHistory = [_fine, _fine, _warning, _fine, _critical, _unknown];
 
-/// 구조 그림의 `trackerStyle` — 높이 · 간격 · 모서리를 키워 부분이 잘 보이게
-/// 한다.
-const CoreTrackerStyle trackerAnatomyStyle = CoreTrackerStyle(
-  itemHeight: CoreSpace.space48,
-  itemSpacing: CoreSpace.space12,
-  endRadius: CoreRadius.radius12,
-);
-
 /// 높이 장면의 설명과 `itemHeight`.
 const List<(String, double)> trackerHeightSamples = [
   ('itemHeight: 16', CoreSpace.space16),
