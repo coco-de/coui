@@ -1,5 +1,23 @@
 # Changelog
 
+## [5.0.0](https://github.com/coco-de/coui/compare/coui_mcp-v4.0.2...coui_mcp-v5.0.0) (2026-12-07)
+
+
+### ⚠ BREAKING CHANGES
+
+* **mcp:** the documents at coui://docs/llm-guide, coui://docs/quick-reference and coui://docs/common-patterns are replaced. They are in English, cover Flutter and Jaspr in one file, and the patterns show one component at a time, not finished screens. The guide is an index with one line for each component, not an API reference, and its resource is named CoUI Guide for Coding Agents.
+* **mcp:** category URIs use catalog group IDs. Read exampleCount from the platform entry and regenerate custom component data in the platform-specific example layout.
+
+### 버그 수정
+
+* **mcp:** derive the bundled component data from the documentation catalog ([#162](https://github.com/coco-de/coui/issues/162)) ([2b12015](https://github.com/coco-de/coui/commit/2b12015a667ce32cfb58b4bb4dc0c6c4f982b0e2))
+* **mcp:** generate the guides the server hands out from the documentation ([#180](https://github.com/coco-de/coui/issues/180)) ([471acd5](https://github.com/coco-de/coui/commit/471acd5164ea2612595bc1adf0ca03227adac52d))
+
+
+### 문서
+
+* update package guides and showcase Miracle Alarm ([#181](https://github.com/coco-de/coui/issues/181)) ([0ae1f6d](https://github.com/coco-de/coui/commit/0ae1f6d6fa1db3e19b904a397232d38ea8ab4731))
+
 ## [4.0.2](https://github.com/coco-de/coui/compare/coui_mcp-v4.0.1...coui_mcp-v4.0.2) (2026-11-30)
 
 

@@ -15,6 +15,18 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Add `CoreStrokeWidth.hairlineAt` and `CoreSurfaceGeometryConstraint.hairline` / `atDevicePixelRatio`: the hairline step draws one pixel wide below a 2x screen on both platforms, as the Web's `--coui-stroke-width-0_5` already did (#6131).
 - Add the optional `NumberInput.errorText` contract so validation messages are distinct from normal descriptions.
 
+## [0.197.0](https://github.com/coco-de/coui/compare/coui_core-v0.196.0...coui_core-v0.197.0) (2026-12-07)
+
+
+### 기능
+
+* **table:** ✨ 데이터 테이블과 페이지 탐색을 지원한다 ([7ace19a](https://github.com/coco-de/coui/commit/7ace19a32b61a0edfd132dbe62975068acd6d964))
+
+
+### 문서
+
+* update package guides and showcase Miracle Alarm ([#181](https://github.com/coco-de/coui/issues/181)) ([0ae1f6d](https://github.com/coco-de/coui/commit/0ae1f6d6fa1db3e19b904a397232d38ea8ab4731))
+
 ## [0.196.0](https://github.com/coco-de/coui/compare/coui_core-v0.195.0...coui_core-v0.196.0) (2026-12-04)
 
 
