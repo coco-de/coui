@@ -282,7 +282,7 @@ void main() {
 
   test(
     'correct byte refs do not bypass UTF8, full manifest '
-        'or typed book validation',
+    'or typed book validation',
     () {
       final input = _healthy();
       for (final change in [
@@ -392,7 +392,7 @@ void main() {
 
   test(
     'descriptor must be complete exact member, '
-        'not a reduced entry or foreign key',
+    'not a reduced entry or foreign key',
     () {
       final input = _healthy();
       for (final change in ['extra', 'probes', 'variant']) {
@@ -421,7 +421,7 @@ void main() {
 
   test(
     'event request has a separate closed whole-book '
-        'and selected-request binding',
+    'and selected-request binding',
     () {
       final input = _healthy();
       final decoded = DocsMeasurementFrameContextTransport.decode(
