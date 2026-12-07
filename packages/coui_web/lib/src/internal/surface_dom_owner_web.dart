@@ -3,6 +3,9 @@ import 'dart:js_interop';
 import 'package:jaspr/jaspr.dart';
 import 'package:universal_web/web.dart' as web;
 
+/// Whether this platform has real client DOM registration support.
+const bool kSupportsSurfaceDomRegistration = true;
+
 const _surfaceOwnerAttribute = 'data-coui-surface-owner';
 const _surfaceOwnerValue = 'true';
 

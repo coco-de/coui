@@ -110,7 +110,7 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
     ) as DomComponent;
     final commit = _SurfaceDomCommit(base);
     _pending = commit;
-    if (context.binding.isClient) {
+    if (platform.kSupportsSurfaceDomRegistration && context.binding.isClient) {
       context.binding.addPostFrameCallback(() {
         if (!mounted || !identical(_pending, commit)) return;
         void requireCommitCurrent() {

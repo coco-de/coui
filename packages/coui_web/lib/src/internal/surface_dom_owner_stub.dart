@@ -1,5 +1,8 @@
 import 'package:jaspr/jaspr.dart';
 
+/// Whether this platform has real client DOM registration support.
+const bool kSupportsSurfaceDomRegistration = false;
+
 /// Rejects client-only registration on the VM/server platform.
 ///
 /// The common owner emits normal attributes on SSR and never calls this bridge.
