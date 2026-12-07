@@ -24,7 +24,8 @@ final class WebDocsMeasurementFrameContextReadFailure implements Exception {
 }
 
 /// Synchronous opt-in assembly from one retained, current normal frame mount.
-/// No factory, mount, readiness wait, transport, raster or file operation occurs.
+/// No factory, mount, readiness wait, transport, raster or file operation
+/// occurs.
 final class WebDocsMeasurementFrameContextRead {
   WebDocsMeasurementFrameContextRead._(
     this.request,
@@ -72,7 +73,8 @@ final class WebDocsMeasurementFrameContextRead {
         'originalRequestValueSha256': request.frameCase.originalRequest.sha256,
         'frameCaseValueSha256': request.frameCase.caseSha256,
         'companionRequestValueSha256': request.sha256,
-        'normalSelectionFactoryCalls': witness.input.normalSelectionFactoryCalls,
+        'normalSelectionFactoryCalls':
+            witness.input.normalSelectionFactoryCalls,
         'originalSelection': scene.selections.single.toJson(),
         'actualOriginalReturnRetained':
             identical(surface.componentElement, witness.returnElement) &&

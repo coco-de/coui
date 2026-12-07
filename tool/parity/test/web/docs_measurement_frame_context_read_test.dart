@@ -30,7 +30,10 @@ void main() {
     final complete = result['fullFixtureBook']! as Map<String, Object?>;
     final rows = complete['rows']! as List;
     expect(rows, hasLength(2));
-    expect(rows.map((r) => (r as Map)['key']).toList(), result['originalFixtureKeys']);
+    expect(
+      rows.map((r) => (r as Map)['key']).toList(),
+      result['originalFixtureKeys'],
+    );
     expect((rows.last as Map)['sourceReadStatus'], 'unattempted');
     expect((rows.last as Map)['contextAvailability'], 'unavailable');
     final source = result['sourceRecord']! as Map<String, Object?>;
@@ -76,11 +79,17 @@ void main() {
         case 'foreign-equal-witness':
           expect(result['reason'], 'DOCS_FRAME_CONTEXT_FOREIGN_WITNESS');
           expect(result['sampleReason'], 'DOCS_CAPTURE_CONTEXT_FOREIGN_SAMPLE');
-          expect(result['recordReason'], 'Context audit source/reference changed.');
+          expect(
+            result['recordReason'],
+            'Context audit source/reference changed.',
+          );
           expect(result['bothMountsHealthy'], true);
           expect(result['equalRawValues'], true);
         case 'unsupported-normal-return':
-          expect(result['reason'], startsWith('DOCS_FRAME_CONTEXT_UNSUPPORTED: '));
+          expect(
+            result['reason'],
+            startsWith('DOCS_FRAME_CONTEXT_UNSUPPORTED: '),
+          );
           expect(result['unsupportedFrameStillCurrent'], true);
           expect(result['unsupportedReadEvent'], isNull);
           final book = result['auditBook']! as Map<String, Object?>;

@@ -11,7 +11,10 @@ external set _command(JSFunction value);
 void main() {
   final fixture = DocsMeasurementFrameContextReadFixture();
   fixture.binding = runApp(fixture.app);
-  _command = ((JSString command) => _execute(fixture, command.toDart).toJS).toJS;
+  _command = ((JSString command) => _execute(
+    fixture,
+    command.toDart,
+  ).toJS).toJS;
 }
 
 Future<JSString> _execute(

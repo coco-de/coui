@@ -39,8 +39,7 @@ final class DocsMeasurementFrameContextReadFixture {
       originalEntries: entries,
       actualManifestSha256: manifestSha256,
       scenesByVariant: {
-        for (final fixture in inputs)
-          fixture.scene.reference: fixture.scene,
+        for (final fixture in inputs) fixture.scene.reference: fixture.scene,
       },
       recipe: original.input.frameCase.recipe,
     );
@@ -149,14 +148,17 @@ final class DocsMeasurementFrameContextReadFixture {
         unsupported.input.normalSelectionFactoryCalls,
       ],
       'independentEqualValuedMountsHealthy': true,
-      'sampleFieldCount': read.sample.values.length + read.sample.unproved.length,
+      'sampleFieldCount':
+          read.sample.values.length + read.sample.unproved.length,
       'expectedFieldCount': PropertyField.values.length,
       'sourceRecord': source.toJson(),
       'audit': audit.toJson(),
-      'fullFixtureBook': book.completeAudit(
-        platform: 'web',
-        records: {request.key: read.record},
-      ).toJson(),
+      'fullFixtureBook': book
+          .completeAudit(
+            platform: 'web',
+            records: {request.key: read.record},
+          )
+          .toJson(),
       'originalFixtureKeys': book.requests.map((r) => r.key).toList(),
       'actualRuntimeCaptureAppBranch': false,
       'syntheticRequestMetadata': true,
@@ -442,7 +444,9 @@ void _unchanged(
 ) {
   if (jsonEncode(read.record.sourceRecord.toJson()) != oldRecord ||
       jsonEncode(read.record.audit.toJson()) != oldAudit) {
-    throw StateError('A failed live guard must not rewrite the historical record');
+    throw StateError(
+      'A failed live guard must not rewrite the historical record',
+    );
   }
 }
 
