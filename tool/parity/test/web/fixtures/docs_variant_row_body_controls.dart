@@ -131,7 +131,7 @@ final class DocsVariantRowBodyFixture {
   late final WebDocsVariantRowBodyInput input;
   late final WebDocsVariantRowBodyInput foreignInput;
   late final Component app;
-  late final AppBinding binding;
+  late final ClientAppBinding binding;
   late void Function(void Function()) _setState;
   late StateSetter _setAppState;
   bool _appVisible = true;
@@ -194,9 +194,11 @@ final class DocsVariantRowBodyFixture {
     // Retain each actual returned read before a later currentness operation.
     _row = row;
     _requireNormalHostCurrent();
-    final foreign = foreignWitness.read(checkpoint: {
-      'ordinaryNormalHostCheckpointCurrentBeforeRead': true,
-    });
+    final foreign = foreignWitness.read(
+      checkpoint: {
+        'ordinaryNormalHostCheckpointCurrentBeforeRead': true,
+      },
+    );
     _foreignRow = foreign;
     _requireNormalHostCurrent();
     return {
@@ -412,6 +414,7 @@ final class DocsVariantRowBodyFixture {
         }
         element.visitChildren(visit);
       }
+
       visit(root);
     } on Object catch (error) {
       errors.add('observe-normal-returns: $error');
@@ -460,12 +463,17 @@ final class DocsVariantRowBodyFixture {
         errors.add('detach-empty-binding: $error');
       }
     }
-    final historyUnchanged = historical ==
-        jsonEncode([retainedBodyRow, retainedForeignBodyRow]);
+    final historyUnchanged =
+        historical == jsonEncode([retainedBodyRow, retainedForeignBodyRow]);
     if (!historyUnchanged) errors.add('Historical body row changed.');
     return {
-      'cleanupComplete': normalTreeEmpty && returnsDisconnected &&
-          hostSettled && bindingDetached && historyUnchanged && errors.isEmpty,
+      'cleanupComplete':
+          normalTreeEmpty &&
+          returnsDisconnected &&
+          hostSettled &&
+          bindingDetached &&
+          historyUnchanged &&
+          errors.isEmpty,
       'normalRendererAppEmptied': normalTreeEmpty,
       'observedReturnNodes': observedNodes.length,
       'observedReturnNodesDisconnected': returnsDisconnected,
