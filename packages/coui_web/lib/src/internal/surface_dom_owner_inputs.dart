@@ -69,10 +69,13 @@ final class SurfacePatchedAttributes extends MapBase<String, String> {
 
   /// The unchanged, live caller map. Null remains distinct from an empty map.
   final Map<String, String>? source;
+
   /// The owned ID override; null delegates to the caller map.
   final String? id;
+
   /// The owned style override; null delegates to the caller map.
   final String? style;
+
   /// Checks the current declaration before any live channel read.
   final void Function() requireCurrentAuthoredInputs;
 

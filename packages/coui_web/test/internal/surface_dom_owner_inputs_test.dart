@@ -9,9 +9,14 @@ DomComponent _base({
   String? id,
   Map<String, String>? attributes,
   Styles? styles,
-}) => Component.element(
-  tag: 'button', id: id, attributes: attributes, styles: styles,
-) as DomComponent;
+}) =>
+    Component.element(
+          tag: 'button',
+          id: id,
+          attributes: attributes,
+          styles: styles,
+        )
+        as DomComponent;
 
 void _healthy() {}
 
@@ -24,24 +29,36 @@ void main() {
       inputs.matches(_base(id: 'other', attributes: {'id': 'raw'})),
       false,
     );
-    expect(inputs.matches(_base(id: 'dedicated', attributes: {'id': 'other'})),
-        false);
+    expect(
+      inputs.matches(_base(id: 'dedicated', attributes: {'id': 'other'})),
+      false,
+    );
     expect(inputs.matches(_base(id: 'dedicated')), false);
   });
 
   test('snapshot retains raw presence and empty values independently', () {
-    final inputs = SurfaceAuthoredInputs(_base(attributes: {
-      'id': '', 'style': '',
-    }));
+    final inputs = SurfaceAuthoredInputs(
+      _base(
+        attributes: {
+          'id': '',
+          'style': '',
+        },
+      ),
+    );
     expect(inputs.matches(_base(attributes: {'id': '', 'style': ''})), true);
     expect(inputs.matches(_base(attributes: {'style': ''})), false);
     expect(inputs.matches(_base(attributes: {'id': ''})), false);
-    expect(inputs.matches(_base(attributes: {'id': '', 'style': 'color:red'})),
-        false);
+    expect(
+      inputs.matches(_base(attributes: {'id': '', 'style': 'color:red'})),
+      false,
+    );
     expect(SurfaceAuthoredInputs(_base()).matches(_base(attributes: {})), true);
-    expect(SurfaceAuthoredInputs(_base()).matches(
-      _base(styles: const Styles()),
-    ), false);
+    expect(
+      SurfaceAuthoredInputs(_base()).matches(
+        _base(styles: const Styles()),
+      ),
+      false,
+    );
   });
 
   test('snapshot copies style values and preserves property order', () {
@@ -53,15 +70,44 @@ void main() {
     expect(inputs.matches(base), false);
     raw['padding'] = '7px';
     expect(inputs.matches(base), true);
-    expect(inputs.matches(_base(styles: const Styles(raw: {
-      'color': 'red', 'padding': '7px',
-    }))), false);
-    expect(inputs.matches(_base(styles: const Styles(raw: {
-      'padding': '7px',
-    }))), false);
-    expect(inputs.matches(_base(styles: const Styles(raw: {
-      'margin': '7px', 'color': 'red',
-    }))), false);
+    expect(
+      inputs.matches(
+        _base(
+          styles: const Styles(
+            raw: {
+              'color': 'red',
+              'padding': '7px',
+            },
+          ),
+        ),
+      ),
+      false,
+    );
+    expect(
+      inputs.matches(
+        _base(
+          styles: const Styles(
+            raw: {
+              'padding': '7px',
+            },
+          ),
+        ),
+      ),
+      false,
+    );
+    expect(
+      inputs.matches(
+        _base(
+          styles: const Styles(
+            raw: {
+              'margin': '7px',
+              'color': 'red',
+            },
+          ),
+        ),
+      ),
+      false,
+    );
   });
 
   test('unshadowed attributes stay outside the authored patch guard', () {
@@ -80,10 +126,15 @@ void main() {
 
   test('overlay is live and does not mutate the caller map', () {
     final source = <String, String>{
-      'id': 'raw', 'style': 'color:red', 'data-value': 'one',
+      'id': 'raw',
+      'style': 'color:red',
+      'data-value': 'one',
     };
     final view = SurfacePatchedAttributes(
-      source, 'owned', 'color:blue', _healthy,
+      source,
+      'owned',
+      'color:blue',
+      _healthy,
     );
     expect(view['id'], 'owned');
     expect(view['style'], 'color:blue');
@@ -103,16 +154,27 @@ void main() {
     final ordinary = SurfacePatchedAttributes(source, null, null, _healthy);
     expect(ordinary['id'], 'raw');
     expect(ordinary['style'], 'color:red');
-    expect(ordinary[1], isNull);
+    // The actual Map operator accepts an Object? key without coercion.
+    String? readObjectKey(Object? key) => ordinary[key];
+    expect(readObjectKey(1), isNull);
     expect(ordinary.keys, ['id', 'style']);
     const added = SurfacePatchedAttributes(
-      null, 'owned', 'color:blue', _healthy,
+      null,
+      'owned',
+      'color:blue',
+      _healthy,
     );
     expect(added.keys, ['id', 'style']);
     expect(added['missing'], isNull);
-    expect((const SurfacePatchedAttributes(
-      null, null, null, _healthy,
-    )).keys, isEmpty);
+    expect(
+      (const SurfacePatchedAttributes(
+        null,
+        null,
+        null,
+        _healthy,
+      )).keys,
+      isEmpty,
+    );
   });
 
   test('each read guards currentness but equality does not read channels', () {
@@ -125,6 +187,7 @@ void main() {
         throw failure;
       }
     }
+
     final source = <String, String>{'data-value': 'one'};
     final view = SurfacePatchedAttributes(source, 'owned', null, guard);
     final equal = SurfacePatchedAttributes(source, 'owned', null, _healthy);
@@ -157,24 +220,58 @@ void main() {
   test('overlay equality retains source identity and both owned values', () {
     final source = <String, String>{'data-value': 'one'};
     final first = SurfacePatchedAttributes(
-      source, 'owned', 'color:red', _healthy,
+      source,
+      'owned',
+      'color:red',
+      _healthy,
     );
-    expect(first == SurfacePatchedAttributes(
-      source, 'owned', 'color:red', _healthy,
-    ), true);
-    expect(first == const SurfacePatchedAttributes(
-      <String, String>{'data-value': 'one'}, 'owned', 'color:red', _healthy,
-    ), false);
-    expect(first == SurfacePatchedAttributes(
-      source, 'other', 'color:red', _healthy,
-    ), false);
-    expect(first == SurfacePatchedAttributes(
-      source, 'owned', 'color:blue', _healthy,
-    ), false);
+    expect(
+      first ==
+          SurfacePatchedAttributes(
+            source,
+            'owned',
+            'color:red',
+            _healthy,
+          ),
+      true,
+    );
+    expect(
+      first ==
+          const SurfacePatchedAttributes(
+            <String, String>{'data-value': 'one'},
+            'owned',
+            'color:red',
+            _healthy,
+          ),
+      false,
+    );
+    expect(
+      first ==
+          SurfacePatchedAttributes(
+            source,
+            'other',
+            'color:red',
+            _healthy,
+          ),
+      false,
+    );
+    expect(
+      first ==
+          SurfacePatchedAttributes(
+            source,
+            'owned',
+            'color:blue',
+            _healthy,
+          ),
+      false,
+    );
     expect(first == source, false);
     const nullSource = SurfacePatchedAttributes(null, null, null, _healthy);
     const emptySource = SurfacePatchedAttributes(
-      <String, String>{}, null, null, _healthy,
+      <String, String>{},
+      null,
+      null,
+      _healthy,
     );
     expect(nullSource == emptySource, false);
   });
@@ -183,19 +280,31 @@ void main() {
     final firstSource = _EqualAttributes('group', const {'data-value': 'one'});
     final equalSource = _EqualAttributes('group', const {'data-value': 'two'});
     final first = SurfacePatchedAttributes(
-      firstSource, 'owned', null, _healthy,
+      firstSource,
+      'owned',
+      null,
+      _healthy,
     );
     final equal = SurfacePatchedAttributes(
-      equalSource, 'owned', null, _healthy,
+      equalSource,
+      'owned',
+      null,
+      _healthy,
     );
     expect(first['data-value'], 'one');
     expect(equal['data-value'], 'two');
     expect(first == equal, true);
     expect(first.hashCode, equal.hashCode);
-    expect(first == SurfacePatchedAttributes(
-      _EqualAttributes('other', const {'data-value': 'one'}),
-      'owned', null, _healthy,
-    ), false);
+    expect(
+      first ==
+          SurfacePatchedAttributes(
+            _EqualAttributes('other', const {'data-value': 'one'}),
+            'owned',
+            null,
+            _healthy,
+          ),
+      false,
+    );
   });
 }
 

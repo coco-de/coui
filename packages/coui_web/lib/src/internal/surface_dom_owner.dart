@@ -74,10 +74,12 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
   void Function()? _revokeNode;
 
   void _invalidateSource() {
-    _lifecycle.invalidateSource(clearSourceValues: () {
-      _patch = null;
-      _authoredInputs = null;
-    });
+    _lifecycle.invalidateSource(
+      clearSourceValues: () {
+        _patch = null;
+        _authoredInputs = null;
+      },
+    );
     _revokeNode?.call();
     _revokeNode = null;
   }
@@ -149,15 +151,15 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
             !_lifecycle.isCurrentDeclaration(epoch, declaration, sequence)) {
           return;
         }
-        _lifecycle.beginAcknowledgment(sequence);
+        _lifecycle.acknowledgedSequence = sequence;
         try {
-          _lifecycle.recordAcknowledgment(platform.readSurfaceDomCommit(
-            context,
-            declaration,
-            epoch,
-            sequence,
-            () => _requireSource(epoch, base),
-          ));
+          _lifecycle.acknowledgment = platform.readSurfaceDomCommit(
+              context,
+              declaration,
+              epoch,
+              sequence,
+              () => _requireSource(epoch, base),
+            );
           _revokeNode ??= platform.registerSurfaceDomComponent(
             context,
             declaration,

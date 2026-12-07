@@ -3,8 +3,10 @@ import 'dart:async';
 /// Source and declaration bookkeeping, independent of DOM registration.
 /// Acknowledgments are supplied by the real platform bridge. Generic payloads
 /// allow the state transitions to be tested without inventing a DOM lease.
-final class SurfaceDomOwnerLifecycle<Declaration extends Object,
-    Ack extends Object> {
+final class SurfaceDomOwnerLifecycle<
+  Declaration extends Object,
+  Ack extends Object
+> {
   /// Uses typed accessors for the consumer acknowledgment payload.
   SurfaceDomOwnerLifecycle({
     required int Function(Ack) sequenceOf,
@@ -59,10 +61,10 @@ final class SurfaceDomOwnerLifecycle<Declaration extends Object,
   ) => isSource(epoch) && isDeclaration(declaration) && _sequence == sequence;
 
   /// The owner calls this immediately before the unchanged platform read.
-  void beginAcknowledgment(int sequence) => _acknowledgedSequence = sequence;
+  set acknowledgedSequence(int sequence) => _acknowledgedSequence = sequence;
 
   /// Retains the actual platform result before normal registration callbacks.
-  void recordAcknowledgment(Ack ack) => _ack = ack;
+  set acknowledgment(Ack ack) => _ack = ack;
 
   /// Checks the cached protocol state and then its actual currentness guard.
   Ack readCurrent() {
