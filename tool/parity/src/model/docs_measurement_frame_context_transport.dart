@@ -120,7 +120,7 @@ final class DocsMeasurementFrameContextTransport {
   }
 }
 
-/// Creates a data-only HEAD node from exact retained bytes, not re-encoded JSON.
+/// Creates a data-only HEAD node from the exact retained bytes.
 /// Every file/link/whole roster is decoded before any HTML is returned.
 ({Map<String, Object?> books, String html})
 createDocsMeasurementFrameContextBooksBootdata({
