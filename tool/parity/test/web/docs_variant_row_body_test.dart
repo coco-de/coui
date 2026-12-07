@@ -17,6 +17,10 @@ void main() {
     final fixture = DocsVariantRowBodyFixture(declaration);
     tester.pumpComponent(fixture.app);
     fixture.binding = tester.binding;
+    addTearDown(() async {
+      final cleanup = await fixture.cleanup();
+      expect(cleanup['cleanupComplete'], true, reason: '$cleanup');
+    });
     final result = await fixture.ready();
     expect(result['independentHealthyMounts'], true);
     expect(result['equalOriginalSelection'], true);
@@ -73,6 +77,10 @@ void main() {
       );
       tester.pumpComponent(fixture.app);
       fixture.binding = tester.binding;
+      addTearDown(() async {
+        final cleanup = await fixture.cleanup();
+        expect(cleanup['cleanupComplete'], true, reason: '$cleanup');
+      });
       await fixture.ready();
       final result = await fixture.mutateAndReject(command);
       expect(result['healthyBaselineBeforeMutation'], true);

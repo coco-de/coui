@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:js_interop';
 
 import 'package:coui_web/coui_web.dart' as coui;
+import 'package:coui_web/src/base/surface_refraction_host.dart';
 import 'package:docs_core/site_head.dart' show docsContentTheme;
 import 'package:jaspr/client.dart';
 import 'package:jaspr/dom.dart' show Style;
@@ -13,6 +14,9 @@ import '../../../src/model/docs_variant_row_body.dart';
 import '../../../src/model/matrix_entry.dart';
 import '../../../src/web/capture_settling.dart';
 import '../../../src/web/docs_variant_row_body.dart';
+
+const _kNormalLifecycleDeadline = Duration(seconds: 5);
+const _kEmptyFixtureApp = Component.fragment([]);
 
 const kDocsVariantRowBodyFixtureHeadId =
     '__COUI_DOCS_VARIANT_ROW_BODY_INPUT_V1__';
@@ -111,10 +115,16 @@ final class DocsVariantRowBodyFixture {
       bodyCase: bodyCase,
       scene: bodyCase.originalScene,
     );
-    app = Component.fragment([
+    final normalApp = Component.fragment([
       Style(styles: docsContentTheme().styles),
       coui.CoUIWeb(theme: .coui, child: _FixtureHost(this)),
     ]);
+    app = StatefulBuilder(
+      builder: (context, setter) {
+        _setAppState = setter;
+        return _appVisible ? normalApp : _kEmptyFixtureApp;
+      },
+    );
   }
 
   final DocsVariantRowBodyFixtureInput declaration;
@@ -123,31 +133,41 @@ final class DocsVariantRowBodyFixture {
   late final Component app;
   late final AppBinding binding;
   late void Function(void Function()) _setState;
+  late StateSetter _setAppState;
+  bool _appVisible = true;
+  bool _readyAttempted = false;
+  Object? _normalHostSettlement;
+  final _originalReturnNodes = <web.Node>[];
+  Future<Map<String, Object?>>? _cleanup;
   bool _replaceHost = false;
   bool _duplicate = false;
   WebDocsVariantRowBodyWitness? _witness;
   WebDocsVariantRowBodyWitness? _foreignWitness;
   DocsVariantRowBodyRow? _row;
+  DocsVariantRowBodyRow? _foreignRow;
 
   WebDocsVariantRowBodyWitness get witness =>
       _witness ?? (throw StateError('Healthy ready required'));
   WebDocsVariantRowBodyWitness get foreignWitness =>
       _foreignWitness ?? (throw StateError('Healthy foreign ready required'));
 
+  Map<String, Object?>? get retainedBodyRow => _row?.toJson();
+  Map<String, Object?>? get retainedForeignBodyRow => _foreignRow?.toJson();
+
   Future<Map<String, Object?>> ready() async {
-    if (_witness != null) {
+    if (_readyAttempted) {
       throw StateError('Fixture ready is one-shot; no recache');
     }
+    _readyAttempted = true;
     declaration.requireCurrent();
     if (web.window.innerWidth != 800 ||
         web.window.innerHeight != 1200 ||
         web.window.devicePixelRatio != 1) {
       throw StateError('VARIANT_BODY_FIXTURE_ORIGINAL_VIEWPORT_REQUIRED');
     }
-    await web.document.fonts.ready.toDart;
-    await _frames();
-    await settleFiniteCaptureAnimations();
+    await _prepareNormalHost();
     declaration.requireCurrent();
+    _requireNormalHostCurrent();
     _witness = WebDocsVariantRowBodyWitness.bind(
       input: input,
       hostElement: _element(input.host),
@@ -158,17 +178,30 @@ final class DocsVariantRowBodyFixture {
     );
     witness.requireCurrent();
     foreignWitness.requireCurrent();
+    _originalReturnNodes.addAll([
+      witness.returnRender.node,
+      foreignWitness.returnRender.node,
+    ]);
+    _requireNormalHostCurrent();
     final row = witness.read(
       checkpoint: {
-        'phase': 'fixture-after-normal-fonts-two-frames-finite-settlement',
+        'phase':
+            'fixture-after-normal-fonts-two-frames-host-and-finite-settlement',
+        'ordinaryNormalHostCheckpointCurrentBeforeRead': true,
         'actualRuntimeCaptureAppBranch': false,
       },
     );
+    // Retain each actual returned read before a later currentness operation.
     _row = row;
-    final foreign = foreignWitness.read(checkpoint: {}).toJson();
+    _requireNormalHostCurrent();
+    final foreign = foreignWitness.read(checkpoint: {
+      'ordinaryNormalHostCheckpointCurrentBeforeRead': true,
+    });
+    _foreignRow = foreign;
+    _requireNormalHostCurrent();
     return {
       'bodyRow': row.toJson(),
-      'foreignBodyRow': foreign,
+      'foreignBodyRow': foreign.toJson(),
       'independentHealthyMounts':
           !identical(witness.bodyElement, foreignWitness.bodyElement) &&
           !identical(witness.returnElement, foreignWitness.returnElement) &&
@@ -183,10 +216,13 @@ final class DocsVariantRowBodyFixture {
       'foreignSceneFactoryCalls': foreignInput.sceneFactoryCalls,
       'actualRuntimeCaptureAppBranch': false,
       'metadataSource': 'supplied-whole-original-book-no-fixture-fallback',
+      'normalHostSettledBeforeInitialWitness': true,
+      'normalHostCheckpointCurrentAfterInitialReads': true,
     };
   }
 
   Future<Map<String, Object?>> mutateAndReject(String command) async {
+    _requireNormalHostCurrent();
     declaration.requireCurrent();
     witness.requireCurrent();
     foreignWitness.requireCurrent();
@@ -292,11 +328,154 @@ final class DocsVariantRowBodyFixture {
     return {
       'command': command,
       'healthyBaselineBeforeMutation': true,
+      'normalHostCheckpointCurrentBeforeMutation': true,
       'guardRejected': true,
       'reason': '$rejection',
       'historicalBodyRowUnchanged': true,
       'sceneFactoryCalls': input.sceneFactoryCalls,
       'foreignSceneFactoryCalls': foreignInput.sceneFactoryCalls,
+      'sourceAuthenticated': false,
+      'pairEligible': false,
+    };
+  }
+
+  Future<void> _prepareNormalHost() async {
+    final clock = Stopwatch()..start();
+    Duration remaining() {
+      final left = _kNormalLifecycleDeadline - clock.elapsed;
+      if (left <= Duration.zero) {
+        throw TimeoutException(
+          'VARIANT_BODY_FIXTURE_NORMAL_READINESS_TIMED_OUT',
+          _kNormalLifecycleDeadline,
+        );
+      }
+      return left;
+    }
+
+    // Ordinary CoUIWeb also installs this host. Its public internal entry is
+    // idempotent; no fixture-specific renderer or selector ownership is added.
+    SurfaceRefractionHost.install();
+    await web.document.fonts.ready.toDart.timeout(remaining());
+    declaration.requireCurrent();
+    await _frames().timeout(remaining());
+    declaration.requireCurrent();
+    while (true) {
+      final checkpoint = await SurfaceRefractionHost.whenSettled(
+        timeout: remaining(),
+      ).timeout(remaining());
+      declaration.requireCurrent();
+      await settleFiniteCaptureAnimations().timeout(remaining());
+      declaration.requireCurrent();
+      if (SurfaceRefractionHost.isCurrentSettlement(checkpoint)) {
+        _normalHostSettlement = checkpoint;
+        return;
+      }
+      // Only real pre-cache lifecycle work is awaited under the one deadline.
+      // No witness, body read, factory return or cached sample is replaced.
+    }
+  }
+
+  void _requireNormalHostCurrent() {
+    final checkpoint = _normalHostSettlement;
+    if (checkpoint == null ||
+        !SurfaceRefractionHost.isCurrentSettlement(checkpoint)) {
+      throw StateError('VARIANT_BODY_FIXTURE_NORMAL_HOST_CHANGED');
+    }
+  }
+
+  /// One terminal cleanup result, retained separately from any body read.
+  Future<Map<String, Object?>> cleanup() => _cleanup ??= _cleanupNormalApp();
+
+  Future<Map<String, Object?>> _cleanupNormalApp() async {
+    final historical = jsonEncode([retainedBodyRow, retainedForeignBodyRow]);
+    final errors = <String>[];
+    final observedNodes = List<web.Node>.of(_originalReturnNodes);
+    var normalTreeEmpty = false;
+    var returnsDisconnected = false;
+    var hostSettled = false;
+    var bindingDetached = false;
+    try {
+      final root = binding.rootElement;
+      if (root == null) {
+        throw StateError('Normal cleanup requires the retained root binding.');
+      }
+      void visit(Element element) {
+        if (identical(element.component, input.originalReturn) ||
+            identical(element.component, foreignInput.originalReturn)) {
+          final render = element.slot.target?.renderObject;
+          if (render is! DomRenderElement) {
+            throw StateError('Normal cleanup return node is unavailable.');
+          }
+          if (!observedNodes.any((node) => identical(node, render.node))) {
+            observedNodes.add(render.node);
+          }
+        }
+        element.visitChildren(visit);
+      }
+      visit(root);
+    } on Object catch (error) {
+      errors.add('observe-normal-returns: $error');
+    }
+    try {
+      _setAppState(() => _appVisible = false);
+      await _frames().timeout(_kNormalLifecycleDeadline);
+      final appElement = _element(app);
+      final direct = <Element>[];
+      appElement.visitChildElements(direct.add);
+      if (direct.length != 1 ||
+          !identical(direct.single.component, _kEmptyFixtureApp)) {
+        throw StateError('Normal parent did not commit its empty app.');
+      }
+      final remaining = <Element>[];
+      direct.single.visitChildElements(remaining.add);
+      if (remaining.isNotEmpty) {
+        throw StateError('Normal parent removal left mounted app children.');
+      }
+      normalTreeEmpty = true;
+      if (observedNodes.isEmpty ||
+          observedNodes.any((node) => node.isConnected)) {
+        throw StateError('Observed normal returns remain connected.');
+      }
+      returnsDisconnected = true;
+    } on Object catch (error) {
+      errors.add('normal-parent-removal: $error');
+    }
+    try {
+      SurfaceRefractionHost.uninstall();
+      final checkpoint = await SurfaceRefractionHost.whenSettled(
+        timeout: _kNormalLifecycleDeadline,
+      ).timeout(_kNormalLifecycleDeadline);
+      if (!SurfaceRefractionHost.isCurrentSettlement(checkpoint)) {
+        throw StateError('Normal cleanup host settlement is not current.');
+      }
+      hostSettled = true;
+    } on Object catch (error) {
+      errors.add('normal-host-shutdown: $error');
+    }
+    if (normalTreeEmpty) {
+      try {
+        binding.detachRootComponent();
+        bindingDetached = true;
+      } on Object catch (error) {
+        errors.add('detach-empty-binding: $error');
+      }
+    }
+    final historyUnchanged = historical ==
+        jsonEncode([retainedBodyRow, retainedForeignBodyRow]);
+    if (!historyUnchanged) errors.add('Historical body row changed.');
+    return {
+      'cleanupComplete': normalTreeEmpty && returnsDisconnected &&
+          hostSettled && bindingDetached && historyUnchanged && errors.isEmpty,
+      'normalRendererAppEmptied': normalTreeEmpty,
+      'observedReturnNodes': observedNodes.length,
+      'observedReturnNodesDisconnected': returnsDisconnected,
+      'normalHostCleanupCheckpointCurrent': hostSettled,
+      'emptyBindingDetached': bindingDetached,
+      'historicalBodyRowUnchanged': historyUnchanged,
+      'retainedBodyRow': retainedBodyRow,
+      'retainedForeignBodyRow': retainedForeignBodyRow,
+      'cleanupErrors': errors,
+      'cleanupDirectDOMErasurePerformed': false,
       'sourceAuthenticated': false,
       'pairEligible': false,
     };

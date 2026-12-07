@@ -23,11 +23,23 @@ Future<JSString> _execute(
   String command,
 ) async {
   try {
+    if (command == 'cleanup') {
+      final result = await fixture.cleanup();
+      return jsonEncode({
+        'passed': result['cleanupComplete'] == true,
+        ...result,
+      }).toJS;
+    }
     final result = command == 'ready'
         ? await fixture.ready()
         : await fixture.mutateAndReject(command);
     return jsonEncode({'passed': true, ...result}).toJS;
   } on Object catch (error) {
-    return jsonEncode({'passed': false, 'error': '$error'}).toJS;
+    return jsonEncode({
+      'passed': false,
+      'error': '$error',
+      'retainedBodyRow': fixture.retainedBodyRow,
+      'retainedForeignBodyRow': fixture.retainedForeignBodyRow,
+    }).toJS;
   }
 }
