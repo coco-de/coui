@@ -302,16 +302,19 @@ _ContextSnapshot _readContext(
         for (final entry in boundaries.entries)
           entry.key: boundary(entry.value),
       },
-    if (frameWitness != null) 'frameBoundaries': {
-      for (final entry in boundaries.entries) entry.key: boundary(entry.value),
-    },
-    if (frameWitness != null) 'frameEntry': {
-      'kind': surface.entryKind.name,
-      'caseId': frameWitness.input.frameCase.caseId,
-      'originalRequestValueSha256':
-          frameWitness.input.frameCase.originalRequest.sha256,
-      'sceneIdentity': frameWitness.input.scene.identity,
-    },
+    if (frameWitness != null)
+      'frameBoundaries': {
+        for (final entry in boundaries.entries)
+          entry.key: boundary(entry.value),
+      },
+    if (frameWitness != null)
+      'frameEntry': {
+        'kind': surface.entryKind.name,
+        'caseId': frameWitness.input.frameCase.caseId,
+        'originalRequestValueSha256':
+            frameWitness.input.frameCase.originalRequest.sha256,
+        'sceneIdentity': frameWitness.input.scene.identity,
+      },
     'nodes': serializedNodes,
     'viewport': {
       'innerWidthPx': _finite(web.window.innerWidth, nonnegative: true),
@@ -357,7 +360,8 @@ void _requireFrameBinding(
 ) {
   witness.requireCurrent();
   final surface = sample.surface;
-  if (surface.entryKind != DocsCaptureSurfaceEntryKind.authoredMeasurementFrame ||
+  if (surface.entryKind !=
+          DocsCaptureSurfaceEntryKind.authoredMeasurementFrame ||
       !identical(surface.componentElement, witness.returnElement) ||
       !identical(surface.button, witness.input.originalReturn) ||
       !identical(surface.contract.scene, witness.input.scene) ||
