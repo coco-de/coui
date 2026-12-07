@@ -115,4 +115,4 @@ final config = ThemeConfig.from(
 );
 ```
 
-Flutter 는 같은 소스를 `CouiSemanticColors.from(...)` 으로 읽어 네 스킴(라이트 · 다크 · 고대비 둘)을 만들고 그것으로 테마를 만듭니다. DaisyUI 변수(`--p` · `--b1` 류)를 직접 적는 방식은 동작하지 않습니다.
+Flutter 는 같은 소스를 `CouiSemanticColors.from(...)` 으로 읽어 네 스킴(라이트 · 다크 · 고대비 둘)을 만들고 그것으로 테마를 만듭니다.

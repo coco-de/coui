@@ -16,8 +16,6 @@ import 'package:docs_site/components/site_preset_swatches.dart'
     as _site_preset_swatches;
 import 'package:docs_site/components/site_theme_controls.dart'
     as _site_theme_controls;
-import 'package:docs_site/components/site_theme_toggle.dart'
-    as _site_theme_toggle;
 import 'package:docs_site/components/typed_callout.dart' as _typed_callout;
 import 'package:jaspr_content/components/_internal/zoomable_image.dart'
     as _zoomable_image;
@@ -79,8 +77,6 @@ ServerOptions get defaultServerOptions => ServerOptions(
         ClientTarget<_site_theme_controls.SiteThemeControls>(
           'site_theme_controls',
         ),
-    _site_theme_toggle.SiteThemeToggle:
-        ClientTarget<_site_theme_toggle.SiteThemeToggle>('site_theme_toggle'),
     _zoomable_image.ZoomableImage: ClientTarget<_zoomable_image.ZoomableImage>(
       'jaspr_content:zoomable_image',
       params: __zoomable_imageZoomableImage,
@@ -118,7 +114,7 @@ Map<String, Object?> __preview_galleryPreviewGallery(
 };
 Map<String, Object?> __site_preset_swatchesSitePresetSwatches(
   _site_preset_swatches.SitePresetSwatches c,
-) => {'compact': c.compact};
+) => {'compact': c.compact, 'showName': c.showName};
 Map<String, Object?> __zoomable_imageZoomableImage(
   _zoomable_image.ZoomableImage c,
 ) => {'src': c.src, 'alt': c.alt, 'caption': c.caption};

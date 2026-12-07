@@ -26,7 +26,7 @@
     "copyFailed": "복사 실패"
   },
   "appearance": "테마 설정",
-  "colorPalette": "색상 테마",
+  "themePresets": "테마 프리셋",
   "surfaceStyle": "서페이스 스타일",
   "quickThemes(map)": {
     "ocean-breeze": "오션",

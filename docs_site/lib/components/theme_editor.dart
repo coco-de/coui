@@ -9,56 +9,12 @@ import '../layouts/site_chrome.dart';
 import 'site_drawer.dart';
 import 'site_header.dart';
 import 'site_palette.dart';
+import 'site_preset_swatches.dart';
+import 'theme_editor_tokens.dart';
 
 const themeEditorPath = '/theme-generator';
 const _title = '테마 편집기';
 const _description = '프리셋을 고르고 CoUI 토큰을 조절해 나만의 테마를 만드세요.';
-
-const _colors = {
-  '표면과 텍스트': {
-    'surface': '기본 표면',
-    'surface-container': '컨테이너',
-    'surface-container-high': '강조 컨테이너',
-    'on-surface': '본문',
-    'on-surface-variant': '보조 텍스트',
-    'outline-variant': '윤곽선',
-    'inverse-surface': '반전 표면',
-    'inverse-on-surface': '반전 텍스트',
-  },
-  '브랜드와 상호작용': {
-    'primary': '기본 강조색',
-    'on-primary': '강조색 위 텍스트',
-    'primary-hover': '호버',
-    'primary-pressed': '눌림',
-    'focus-ring': '포커스 링',
-    'secondary': '보조 강조색',
-    'on-secondary': '보조색 위 텍스트',
-    'tertiary': '세 번째 강조색',
-    'on-tertiary': '세 번째 색 위 텍스트',
-  },
-  '상태 색상': {
-    'info': '정보',
-    'on-info': '정보 텍스트',
-    'success': '성공',
-    'on-success': '성공 텍스트',
-    'warning': '경고',
-    'on-warning': '경고 텍스트',
-    'error': '오류',
-    'on-error': '오류 텍스트',
-  },
-};
-
-typedef _Measure = ({String label, int min, int max, num step, String unit});
-const Map<String, _Measure> _measures = {
-  'radius-6': (label: '배지 모서리', min: 0, max: 40, step: 1, unit: 'px'),
-  'radius-10': (label: '입력·버튼 모서리', min: 0, max: 40, step: 1, unit: 'px'),
-  'radius-16': (label: '카드 모서리', min: 0, max: 48, step: 1, unit: 'px'),
-  'stroke-width-1': (label: '테두리 두께', min: 0, max: 6, step: 1, unit: 'px'),
-  'size-40': (label: '컨트롤 높이', min: 24, max: 64, step: 1, unit: 'px'),
-  'space-16': (label: '카드 안쪽 여백', min: 4, max: 40, step: 1, unit: 'px'),
-  'text-body-medium-size': (label: '본문 크기', min: 12, max: 24, step: 1, unit: 'px'),
-  'shadow-strength': (label: '그림자 강도', min: 0, max: 2, step: 0.1, unit: ''),
-};
 
 Component _tag(String tag, Map<String, String> attrs, [List<Component> children = const []]) =>
     Component.element(tag: tag, attributes: attrs, children: children);
@@ -76,7 +32,7 @@ final _nativePresets = {
 Map<String, String> _nativeColors(SitePalette palette, CoreBrightness mode) {
   final vars = PrimitiveCssGenerator.semanticVarsFor(palette.source ?? CouiColorPresets.source, mode);
   return {
-    for (final group in _colors.values)
+    for (final group in editorColors.values)
       for (final key in group.keys)
         key:
             '#${vars['--coui-$key']!.trim().split(RegExp(r'\s+')).map((v) => int.parse(v).toRadixString(16).padLeft(2, '0')).join()}',
@@ -132,21 +88,14 @@ class ThemeEditorPage extends StatelessComponent {
                     summary(
                       attributes: {'aria-label': '테마 프리셋 선택'},
                       [
-                        span(classes: 'te-palette-mark', attributes: {'data-current-mark': ''}, []),
-                        span(attributes: {'data-current-preset': ''}, [_text('CoUI Light')]),
+                        span(
+                          attributes: {'inert': '', 'aria-hidden': 'true'},
+                          [const SitePresetSwatches(compact: true, showName: true)],
+                        ),
                         span(attributes: {'aria-hidden': 'true'}, [_text('⌄')]),
                       ],
                     ),
-                    div(classes: 'te-preset-list', [
-                      for (final group in ['CoUI', 'daisyUI'])
-                        div(
-                          attributes: {'role': 'group', 'aria-label': group},
-                          [
-                            h3([_text(group)]),
-                            div(attributes: {'data-preset-group': group}, []),
-                          ],
-                        ),
-                    ]),
+                    div(classes: 'te-preset-list', [const SitePresetSwatches()]),
                   ]),
                 ]),
                 _preview(),
@@ -178,17 +127,17 @@ class ThemeEditorPage extends StatelessComponent {
                   h2([_text('디자인 토큰')]),
                   _action('reset', '프리셋으로 복원'),
                 ]),
-                for (final group in _colors.entries)
+                for (final group in editorColors.entries)
                   details(
-                    attributes: {if (group.key == _colors.keys.first) 'open': ''},
+                    attributes: {if (group.key == editorColors.keys.first) 'open': ''},
                     [
                       summary([_text(group.key)]),
                       for (final entry in group.value.entries) _field(entry.key, entry.value),
                     ],
                   ),
                 details([
-                  summary([_text('모서리·크기·효과')]),
-                  for (final entry in _measures.entries) _field(entry.key, entry.value.label, entry.value),
+                  summary([_text('모서리·크기·모션')]),
+                  for (final entry in editorMeasures.entries) _field(entry.key, entry.value.label, entry.value),
                 ]),
               ]),
             ]),
@@ -222,7 +171,7 @@ class ThemeEditorPage extends StatelessComponent {
   Component _action(String action, String label) =>
       button(attributes: {'type': 'button', 'data-editor-action': action}, [_text(label)]);
 
-  Component _field(String key, String label, [_Measure? measure]) {
+  Component _field(String key, String label, [EditorMeasure? measure]) {
     final attrs = {'aria-labelledby': 'label-$key', 'aria-describedby': 'token-$key'};
     return div(
       classes: 'te-field',

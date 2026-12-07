@@ -6,9 +6,6 @@ export 'site_theme_names.dart';
 /// Whether the document is in dark mode — never, on the server.
 bool readDarkTheme() => false;
 
-/// Remembers the brightness choice — a no-op on the server.
-void rememberSiteTheme({required bool dark}) {}
-
 /// Flips the site's brightness — a no-op on the server.
 void toggleSiteTheme() {}
 

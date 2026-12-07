@@ -90,7 +90,7 @@ class SurfaceStyleSwitcher extends StatelessComponent {
             'hidden': '',
           },
           children: [
-            span(classes: 'site-theme-group-label', [Component.text(labels.colorPalette)]),
+            span(classes: 'site-theme-group-label', [Component.text(labels.themePresets)]),
             const SitePresetSwatches(),
             span(classes: 'site-theme-group-label', [Component.text(labels.surfaceStyle)]),
             for (final option in options)
