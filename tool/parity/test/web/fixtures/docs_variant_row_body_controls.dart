@@ -255,9 +255,14 @@ final class DocsVariantRowBodyFixture {
             [input.host, input.body, input.originalReturn].any(
               (declaration) => _elements(declaration).isNotEmpty,
             ) ||
-            [foreignInput.host, foreignInput.body, foreignInput.originalReturn]
-                .any((declaration) => _elements(declaration).length != 2)) {
-          throw StateError('Foreign body must replace the original normal mount');
+            [
+              foreignInput.host,
+              foreignInput.body,
+              foreignInput.originalReturn,
+            ].any((declaration) => _elements(declaration).length != 2)) {
+          throw StateError(
+            'Foreign body must replace the original normal mount',
+          );
         }
       case 'clone-render-node':
         expected = 'DOCS_VARIANT_BODY_CONNECTED_DOM_REQUIRED';
