@@ -32,6 +32,14 @@ extension type _Exchange(JSObject _) implements JSObject {
   external set error(String? value);
 }
 
+extension type _EventRequest(JSObject _) implements JSObject {
+  external JSAny? get schemaVersion;
+  external JSAny? get quantityId;
+  external JSAny? get key;
+  external JSAny? get companionBookValueSha256;
+  external JSAny? get companionRequestValueSha256;
+}
+
 extension type _Reply._(JSObject _) implements JSObject {
   external factory _Reply({
     required JSObject sourceRecord,
@@ -354,7 +362,7 @@ final class _ClientContextState
             'companionBookValueSha256',
             'companionRequestValueSha256',
           });
-          owner.transport.requireEventRequest(object.dartify());
+          owner.transport.requireEventRequest(_eventRequestValues(object));
           return object;
         }
 
@@ -508,6 +516,41 @@ web.Element _oneHead() {
     );
   }
   return element;
+}
+
+Map<String, Object?> _eventRequestValues(JSObject object) {
+  final request = _EventRequest(object);
+  final version = request.schemaVersion;
+  if (version == null || !version.isA<JSNumber>()) {
+    throw const FormatException(
+      'Context exchange schemaVersion must be the number 1.',
+    );
+  }
+  final number = version as JSNumber;
+  if (number.toDartDouble != 1) {
+    throw const FormatException(
+      'Context exchange schemaVersion must be the number 1.',
+    );
+  }
+  // Copy only checked primitives. Generic dartify identity-hashes its input.
+  return {
+    'schemaVersion': number.toDartInt,
+    'quantityId': _eventRequestString(request.quantityId),
+    'key': _eventRequestString(request.key),
+    'companionBookValueSha256': _eventRequestString(
+      request.companionBookValueSha256,
+    ),
+    'companionRequestValueSha256': _eventRequestString(
+      request.companionRequestValueSha256,
+    ),
+  };
+}
+
+String _eventRequestString(JSAny? value) {
+  if (value == null || !value.isA<JSString>()) {
+    throw const FormatException('Context exchange string primitive required.');
+  }
+  return (value as JSString).toDart;
 }
 
 void _closedJS(JSObject object, Set<String> expected) {
