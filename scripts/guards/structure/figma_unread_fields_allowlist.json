@@ -803,6 +803,10 @@
       "category": "needs-pose",
       "why": "#6069 — the builder does not read this field yet; deciding the pose (or the wiring) is that issue's work. Listed so the gate can run to completion, not as a conclusion."
     },
+    "toggle_group.iconLabelGapStyle": {
+      "category": "needs-pose",
+      "why": "The ToggleGroup set draws no icon segment (its `selectedIconStyle` is listed for the same reason), so there is no icon → label gap to bind. The Filter set, which composes ToggleGroup and draws the icon slot, reads this gap through `FILTER.fields.toggleGroupStyle.iconLabelGapStyle`."
+    },
     "toggle_group.labelTextStyle": {
       "category": "needs-pose",
       "why": "#6069 — the builder does not read this field yet; deciding the pose (or the wiring) is that issue's work. Listed so the gate can run to completion, not as a conclusion."

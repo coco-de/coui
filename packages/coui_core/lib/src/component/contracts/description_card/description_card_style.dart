@@ -80,6 +80,7 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
     this.valueTextStyle,
     this.titleTextStyle,
     this.titleLeadingIconStyle,
+    this.rowIconStyle,
     this.valueTextAlign,
     this.disabledContentOpacity,
     this.emphasizedLabelTextStyle,
@@ -334,6 +335,15 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
   /// Both widgets hand it to that slot as the ambient icon theme.
   final CoreIconStyle? titleLeadingIconStyle;
 
+  /// Size an icon handed to a row's `leading` or `trailing` slot draws at —
+  /// an `Icon` there without its own size takes it. Defaults come from
+  /// [defaultsBySize] (14 at xs · sm, 16 at md, 18 at lg · xl — one step
+  /// below the title icon, as the row label is below the title).
+  ///
+  /// Both widgets hand it to those slots as the ambient icon theme. It
+  /// states no colour: the slot keeps the colour it inherits.
+  final CoreIconStyle? rowIconStyle;
+
   /// Horizontal alignment of a row's value text in the horizontal
   /// layouts. Defaults to [defaultValueTextAlign] (end).
   final CoreTextAlign? valueTextAlign;
@@ -414,6 +424,7 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
         size: CoreIconSize.size16,
         color: CoreColor.token(CoreColors.onSurfaceVariant),
       ),
+      rowIconStyle: CoreIconStyle(size: CoreIconSize.size14),
     ),
     CoreDescriptionCardSize.sm: CoreDescriptionCardStyle(
       borderRadius: CoreBorderRadius.all(CoreRadius.radius14),
@@ -428,6 +439,7 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
         size: CoreIconSize.size16,
         color: CoreColor.token(CoreColors.onSurfaceVariant),
       ),
+      rowIconStyle: CoreIconStyle(size: CoreIconSize.size14),
     ),
     CoreDescriptionCardSize.md: CoreDescriptionCardStyle(
       borderRadius: CoreBorderRadius.all(CoreRadius.radius16),
@@ -442,6 +454,7 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
         size: CoreIconSize.size18,
         color: CoreColor.token(CoreColors.onSurfaceVariant),
       ),
+      rowIconStyle: CoreIconStyle(size: CoreIconSize.size16),
     ),
     CoreDescriptionCardSize.lg: CoreDescriptionCardStyle(
       borderRadius: CoreBorderRadius.all(CoreRadius.radius16),
@@ -456,6 +469,7 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
         size: CoreIconSize.size20,
         color: CoreColor.token(CoreColors.onSurfaceVariant),
       ),
+      rowIconStyle: CoreIconStyle(size: CoreIconSize.size18),
     ),
     CoreDescriptionCardSize.xl: CoreDescriptionCardStyle(
       borderRadius: CoreBorderRadius.all(CoreRadius.radius16),
@@ -470,6 +484,7 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
         size: CoreIconSize.size20,
         color: CoreColor.token(CoreColors.onSurfaceVariant),
       ),
+      rowIconStyle: CoreIconStyle(size: CoreIconSize.size18),
     ),
   };
 
@@ -540,6 +555,8 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
       titleLeadingIconStyle:
           titleLeadingIconStyle?.merge(other.titleLeadingIconStyle) ??
           other.titleLeadingIconStyle,
+      rowIconStyle:
+          rowIconStyle?.merge(other.rowIconStyle) ?? other.rowIconStyle,
       valueTextAlign: other.valueTextAlign ?? valueTextAlign,
       disabledContentOpacity:
           other.disabledContentOpacity ?? disabledContentOpacity,
@@ -579,6 +596,7 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
     CoreTextStyle? valueTextStyle,
     CoreTextStyle? titleTextStyle,
     CoreIconStyle? titleLeadingIconStyle,
+    CoreIconStyle? rowIconStyle,
     CoreTextAlign? valueTextAlign,
     double? disabledContentOpacity,
     CoreTextStyle? emphasizedLabelTextStyle,
@@ -607,6 +625,7 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
       titleTextStyle: titleTextStyle ?? this.titleTextStyle,
       titleLeadingIconStyle:
           titleLeadingIconStyle ?? this.titleLeadingIconStyle,
+      rowIconStyle: rowIconStyle ?? this.rowIconStyle,
       valueTextAlign: valueTextAlign ?? this.valueTextAlign,
       disabledContentOpacity:
           disabledContentOpacity ?? this.disabledContentOpacity,
@@ -646,6 +665,7 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
           valueTextStyle == other.valueTextStyle &&
           titleTextStyle == other.titleTextStyle &&
           titleLeadingIconStyle == other.titleLeadingIconStyle &&
+          rowIconStyle == other.rowIconStyle &&
           valueTextAlign == other.valueTextAlign &&
           disabledContentOpacity == other.disabledContentOpacity &&
           emphasizedLabelTextStyle == other.emphasizedLabelTextStyle &&
@@ -674,6 +694,7 @@ class CoreDescriptionCardStyle implements CoreStyle<CoreDescriptionCardStyle> {
     valueTextStyle,
     titleTextStyle,
     titleLeadingIconStyle,
+    rowIconStyle,
     valueTextAlign,
     disabledContentOpacity,
     emphasizedLabelTextStyle,
