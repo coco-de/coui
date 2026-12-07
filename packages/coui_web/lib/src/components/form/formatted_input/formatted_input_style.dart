@@ -23,11 +23,13 @@ import 'package:jaspr/jaspr.dart';
 ///
 /// ```text
 /// root (<div>)                       // full-width flex row, border + padding
-///   ├─ leading (optional Component)  // caller-provided
+///   ├─ affix (<span>, contents)      // slot colour, no box of its own
+///   │    └─ leading (optional Component)  // caller-provided
 ///   ├─ field (<input>)               // the single real input — one
 ///   │                                   `input` event handler wraps
 ///   │                                   `CoreFormattedInputMaskEngine.apply`
-///   └─ trailing (optional Component) // caller-provided
+///   └─ affix (<span>, contents)
+///        └─ trailing (optional Component) // caller-provided
 /// ```
 ///
 /// All chrome slots are paint-ready ([WebElementChrome]) —
@@ -36,7 +38,11 @@ import 'package:jaspr/jaspr.dart';
 /// widget body.
 class ResolvedFormattedInput implements WebResolvedChrome {
   /// Creates a [ResolvedFormattedInput].
-  const ResolvedFormattedInput({required this.root, required this.field});
+  const ResolvedFormattedInput({
+    required this.root,
+    required this.field,
+    required this.affix,
+  });
 
   /// Paint-ready chrome for the outermost `<div>` row — composed
   /// `flex w-full items-center` className (plus disabled-state
@@ -53,6 +59,12 @@ class ResolvedFormattedInput implements WebResolvedChrome {
   /// narrows from "raw-forwarded to N composed `TextField`s" to
   /// "raw-forwarded to the one real `<input>`").
   final WebElementChrome field;
+
+  /// Paint-ready chrome for the `<span>` around each of the `leading` /
+  /// `trailing` slots — `display: contents`, so the caller's widget stays
+  /// the row's flex item, plus the slot colour (enabled or disabled) the
+  /// widget inherits through `currentColor` when it states none of its own.
+  final WebElementChrome affix;
 }
 
 // ═══════════════════════════════════════════════════
@@ -175,6 +187,19 @@ ResolvedFormattedInput resolveFormattedInput(
   final disabledForegroundColor =
       merged.disabledForegroundColor ??
       CoreFormattedInputStyle.defaultDisabledForegroundColor;
+  // Slot colour — the colour a caller's icon / text in `leading` /
+  // `trailing` inherits; steps to the disabled token with the field.
+  final affixEmit = enabled
+      ? emitColor(
+          merged.affixColor,
+          CoreFormattedInputStyle.defaultAffixColor,
+          .text,
+        )
+      : emitColor(
+          merged.disabledAffixColor,
+          CoreFormattedInputStyle.defaultDisabledAffixColor,
+          .text,
+        );
   // Effective border colour — focused vs unfocused choice (runtime state).
   final focusBorderColor =
       merged.focusBorderColor ??
@@ -380,6 +405,19 @@ ResolvedFormattedInput resolveFormattedInput(
     },
   );
 
+  /// Composes the slot `<span>` Tailwind className — `contents` (no box;
+  /// the slot widget stays the row's flex item) plus the slot colour token.
+  String buildAffixClassName() => <String>[
+    WebLayout.contents,
+    affixEmit.className,
+  ].where((c) => c.isNotEmpty).join(' ');
+
+  /// Composes the slot `<span>` inline CSS — a raw slot colour only.
+  Styles? buildAffixInlineStyles() {
+    final raw = affixEmit.inline;
+    return raw == null ? null : Styles(raw: raw);
+  }
+
   return ResolvedFormattedInput(
     root: WebElementChrome(
       className: buildRootClassName(),
@@ -388,6 +426,10 @@ ResolvedFormattedInput resolveFormattedInput(
     field: WebElementChrome(
       className: buildFieldClassName(),
       inlineStyles: buildFieldInlineStyles(),
+    ),
+    affix: WebElementChrome(
+      className: buildAffixClassName(),
+      inlineStyles: buildAffixInlineStyles(),
     ),
   );
 }

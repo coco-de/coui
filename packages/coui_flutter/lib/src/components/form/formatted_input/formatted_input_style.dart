@@ -32,6 +32,8 @@ class ResolvedFormattedInput {
     required this.segmentInputSize,
     required this.segmentInputStyle,
     required this.disabledSegmentInputStyle,
+    required this.affixColor,
+    required this.disabledAffixColor,
   });
 
   /// Chrome for the outer container while focused — same fill / radius
@@ -88,6 +90,13 @@ class ResolvedFormattedInput {
   /// + dim placeholder) — the outer container owns the single visual
   /// boundary.
   final CoreTextFieldStyle segmentInputStyle;
+
+  /// Colour the `leading` / `trailing` slots take — the ambient icon and
+  /// text colour around a caller's widget that states none of its own.
+  final Color affixColor;
+
+  /// [affixColor] while disabled.
+  final Color disabledAffixColor;
 }
 
 // ═══════════════════════════════════════════════════
@@ -129,6 +138,11 @@ ResolvedFormattedInput resolveFormattedInput(
   final disabledForegroundColorCore =
       merged.disabledForegroundColor ??
       CoreFormattedInputStyle.defaultDisabledForegroundColor;
+  final affixColorCore =
+      merged.affixColor ?? CoreFormattedInputStyle.defaultAffixColor;
+  final disabledAffixColorCore =
+      merged.disabledAffixColor ??
+      CoreFormattedInputStyle.defaultDisabledAffixColor;
   final focusBorderColorCore =
       merged.focusBorderColor ??
       CoreFormattedInputStyle.defaultFocusBorderColor;
@@ -221,6 +235,12 @@ ResolvedFormattedInput resolveFormattedInput(
     height: height,
   );
 
+  // ─── EMIT Stage 2 (Flutter) — slot colour ───
+  final affixColor = theme.colorScheme.resolve(affixColorCore).toValue();
+  final disabledAffixColor = theme.colorScheme
+      .resolve(disabledAffixColorCore)
+      .toValue();
+
   return ResolvedFormattedInput(
     focusedContainerStyle: focusedContainerStyle,
     hoveredContainerStyle: hoveredContainerStyle,
@@ -231,5 +251,7 @@ ResolvedFormattedInput resolveFormattedInput(
     segmentInputSize: CoreFormattedInputStyle.defaultSegmentInputSize,
     segmentInputStyle: segmentInputStyle,
     disabledSegmentInputStyle: disabledSegmentInputStyle,
+    affixColor: affixColor,
+    disabledAffixColor: disabledAffixColor,
   );
 }

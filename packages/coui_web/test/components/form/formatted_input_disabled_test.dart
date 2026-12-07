@@ -116,4 +116,80 @@ void main() {
       );
     });
   });
+
+  group('FormattedInput slot colour', () {
+    /// A slot widget the test can find by id — an `<i>`, not a `Text`,
+    /// whose own `<span>` would be the nearest span ancestor.
+    Component marker(String id) => Component.element(tag: 'i', id: id);
+
+    /// The nearest `<span>` around the slot widget [id] — the field's slot
+    /// wrapper.
+    DomComponent slotOf(ComponentTester tester, String id) =>
+        find
+                .ancestor(
+                  of: find.byComponentPredicate(
+                    (c) => c is DomComponent && c.id == id,
+                  ),
+                  matching: find.byComponentPredicate(
+                    (c) => c is DomComponent && c.tag == 'span',
+                  ),
+                )
+                .evaluate()
+                .first
+                .component
+            as DomComponent;
+
+    Set<String> classes(DomComponent c) =>
+        (c.classes ?? '').split(' ').where((name) => name.isNotEmpty).toSet();
+
+    testComponents('a slot takes the affix tone and keeps no box', (
+      tester,
+    ) async {
+      pumpWithTheme(
+        tester,
+        FormattedInput.date(leading: marker('L')),
+      );
+
+      expect(classes(slotOf(tester, 'L')), {
+        'contents',
+        'text-${CoreFormattedInputStyle.defaultAffixColor.tailwindColor}',
+      });
+    });
+
+    testComponents('a disabled slot steps to disabled content', (
+      tester,
+    ) async {
+      pumpWithTheme(
+        tester,
+        FormattedInput.date(
+          enabled: false,
+          leading: marker('L'),
+          trailing: marker('T'),
+        ),
+      );
+
+      final disabled =
+          'text-'
+          '${CoreFormattedInputStyle.defaultDisabledAffixColor.tailwindColor}';
+      expect(classes(slotOf(tester, 'L')), {'contents', disabled});
+      expect(classes(slotOf(tester, 'T')), {'contents', disabled});
+    });
+
+    testComponents('a raw slot colour goes inline and drops the class', (
+      tester,
+    ) async {
+      final context = _themedContext(tester);
+      final resolved = resolveFormattedInput(
+        context,
+        enabled: false,
+        focused: false,
+        formattedInputStyle: const CoreFormattedInputStyle(
+          disabledAffixColor: CoreColor(0xFF00FF00),
+        ),
+      );
+
+      expect(resolved.affix.className, 'contents');
+      expect(resolved.affix.inlineStyles, isNotNull);
+    });
+  });
 }

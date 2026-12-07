@@ -13,7 +13,6 @@
 import 'package:coui_core/coui_core.dart';
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:coui_flutter/src/components/form/formatted_input/formatted_input_style.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<ResolvedFormattedInput> _resolved(WidgetTester tester) async {
@@ -89,6 +88,115 @@ void main() {
         resolved.disabledContainerStyle.borderWidth,
         resolved.unfocusedContainerStyle.borderWidth,
       );
+    });
+  });
+
+  group('FormattedInput slot colour', () {
+    Future<void> pump(WidgetTester tester, FormattedInput input) =>
+        tester.pumpWidget(
+          CoUIApp(
+            theme: ThemeData.fromCore(CoreThemePresets.light),
+            home: Center(child: SizedBox(width: 320, child: input)),
+          ),
+        );
+
+    /// The scheme-resolved colour of a Core token, the way the field does.
+    Color resolvedColor(WidgetTester tester, CoreColor color) => Theme.of(
+      tester.element(find.byType(FormattedInput)),
+    ).colorScheme.resolve(color).toValue();
+
+    /// The ambient icon colour [Icon] reads at the slot — what it paints
+    /// when it states no colour of its own.
+    Color? iconColor(WidgetTester tester) =>
+        IconTheme.of(tester.element(find.byType(Icon))).color;
+
+    /// The colour a slot `Text` paints with — its resolved `RichText` style.
+    Color? textColor(WidgetTester tester, String text) => tester
+        .widget<RichText>(
+          find.descendant(of: find.text(text), matching: find.byType(RichText)),
+        )
+        .text
+        .style
+        ?.color;
+
+    testWidgets('the slots take the affix tone', (tester) async {
+      await pump(
+        tester,
+        const FormattedInput.date(
+          leading: Icon(LucideIcons.calendar),
+          trailing: Text('kg'),
+        ),
+      );
+
+      final affix = resolvedColor(
+        tester,
+        CoreFormattedInputStyle.defaultAffixColor,
+      );
+      expect(iconColor(tester), affix);
+      expect(textColor(tester, 'kg'), affix);
+    });
+
+    testWidgets('a disabled field steps its slots to disabled content', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const FormattedInput.date(
+          enabled: false,
+          leading: Icon(LucideIcons.calendar),
+          trailing: Text('kg'),
+        ),
+      );
+
+      final disabled = resolvedColor(
+        tester,
+        CoreFormattedInputStyle.defaultDisabledAffixColor,
+      );
+      expect(iconColor(tester), disabled);
+      expect(textColor(tester, 'kg'), disabled);
+    });
+
+    testWidgets('a slot widget with its own colour keeps it', (tester) async {
+      // A `Button` in `trailing` (the send-code pattern) paints its label in
+      // its own foreground; the slot colour is only the fallback around it.
+      await tester.pumpWidget(
+        CoUIApp(
+          theme: ThemeData.fromCore(CoreThemePresets.light),
+          home: Center(
+            child: Column(
+              mainAxisSize: .min,
+              children: [
+                Button(onPressed: () {}, child: const Text('alone')),
+                SizedBox(
+                  width: 320,
+                  child: FormattedInput.date(
+                    trailing: Button(onPressed: () {}, child: const Text('in')),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(textColor(tester, 'in'), textColor(tester, 'alone'));
+    });
+
+    testWidgets('a per-instance slot colour wins over the default', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const FormattedInput.date(
+          enabled: false,
+          leading: Icon(LucideIcons.calendar),
+          formattedInputStyle: CoreFormattedInputStyle(
+            disabledAffixColor: CoreColor.error,
+          ),
+        ),
+      );
+
+      expect(iconColor(tester), resolvedColor(tester, CoreColor.error));
     });
   });
 }
