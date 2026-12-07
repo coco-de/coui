@@ -1,23 +1,26 @@
 /// `cd docs_core && dart run tool/gen_mcp_data.dart` 로 실행한다.
 ///
 /// MCP 서버가 싣고 다니는 컴포넌트 데이터
-/// (`packages/coui_mcp/data/components/**`)를 컴포넌트 카탈로그 · 페이지 ·
-/// 예제 · 공개 API 스냅샷에서 다시 굽는다. 그 디렉터리의 파일은 모두 생성물이라
+/// (`packages/coui_mcp/data/components/**`)와 안내서
+/// (`packages/coui_mcp/data/docs/**`)를 컴포넌트 카탈로그 · 페이지 · 예제 ·
+/// 공개 API 스냅샷에서 다시 굽는다. 두 디렉터리의 파일은 모두 생성물이라
 /// 손으로 고치지 않는다. 카탈로그나 컴포넌트 페이지의 frontmatter, 예제,
-/// 스냅샷을 바꿨으면 이 스크립트를 돌려 결과를 함께 커밋한다
-/// (`test/registry/mcp_data_sync_test.dart` 가 재실행을 잊었는지 게이트한다).
+/// 빠른 시작 페이지, 스냅샷을 바꿨으면 이 스크립트를 돌려 결과를 함께 커밋한다
+/// (`test/registry/mcp_data_sync_test.dart` 와
+/// `test/registry/mcp_guides_sync_test.dart` 가 재실행을 잊었는지 게이트한다).
 ///
 /// `--check` 는 아무것도 쓰지 않고, 어긋난 파일이 있으면 그 목록을 내고 1 로
 /// 끝난다. 굽는 것이 아닌 파일이 그 디렉터리에 있으면 지우지 않고 알린다 —
 /// 지우는 것은 사람이 한다.
 ///
 /// 종료 코드: 0 어긋난 것이 없다 · 1 어긋난 파일이 있다 · 2 입력을 읽을 수
-/// 없다 · 64 잘못 불렀다.
+/// 없다 · 64 잘못 불렀다. 두 디렉터리 가운데 큰 쪽이다.
 library;
 
 import 'dart:io';
 
 import 'package:docs_core/shared/mcp_component_data.dart';
+import 'package:docs_core/shared/mcp_guides.dart';
 
 import 'code_samples_generator.dart';
 import 'gen_agent_skills.dart';
@@ -68,8 +71,31 @@ final GeneratedTree kMcpDataTree = GeneratedTree(
 /// MCP 데이터를 다시 구워 [output] 디렉터리와 견준다. 아무것도 쓰지 않는다.
 GeneratedTreeDrift checkMcpData({String root = '.', String? output}) => kMcpDataTree.check(root: root, output: output);
 
+/// 안내서 디렉터리 — docs_core 패키지 루트 기준. 테스트도 같은 상수를 읽는다.
+const String kMcpGuidesOutputPath = '../packages/coui_mcp/data/docs';
+
+/// 안내서를 굽는 명령 — 컴포넌트 데이터와 같은 스크립트가 굽는다.
+final GeneratedTree kMcpGuidesTree = GeneratedTree(
+  command: kMcpDataCommand,
+  outputPath: kMcpGuidesOutputPath,
+  noun: 'MCP 안내서 파일',
+  sources: '카탈로그 · 페이지 · 예제 · 빠른 시작 · 공개 API 스냅샷과',
+  render: (root) => renderMcpGuides(readMcpDataSources(root: root)),
+);
+
+/// 안내서를 다시 구워 [output] 디렉터리와 견준다. 아무것도 쓰지 않는다.
+GeneratedTreeDrift checkMcpGuides({String root = '.', String? output}) =>
+    kMcpGuidesTree.check(root: root, output: output);
+
 void main(List<String> args) {
-  exitCode = runMcpData(args, out: stdout, err: stderr);
+  final data = runMcpData(args, out: stdout, err: stderr);
+  // 잘못 부른 것은 한 번만 알린다 — 두 번째도 같은 말을 한다.
+  if (data == 64) {
+    exitCode = data;
+    return;
+  }
+  final guides = runMcpGuides(args, out: stdout, err: stderr);
+  exitCode = data > guides ? data : guides;
 }
 
 /// 명령줄 — 종료 코드를 돌려준다.
@@ -83,3 +109,12 @@ int runMcpData(
   String root = '.',
   String? output,
 }) => kMcpDataTree.run(args, out: out, err: err, root: root, output: output);
+
+/// 안내서의 명령줄 — 종료 코드를 돌려준다. 인자는 [runMcpData] 와 같다.
+int runMcpGuides(
+  List<String> args, {
+  required StringSink out,
+  required StringSink err,
+  String root = '.',
+  String? output,
+}) => kMcpGuidesTree.run(args, out: out, err: err, root: root, output: output);

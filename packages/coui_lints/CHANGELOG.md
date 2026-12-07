@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/coco-de/coui/compare/coui_lints-v0.6.1...coui_lints-v0.6.2) (2026-12-07)
+
+
+### 문서
+
+* update package guides and showcase Miracle Alarm ([#181](https://github.com/coco-de/coui/issues/181)) ([0ae1f6d](https://github.com/coco-de/coui/commit/0ae1f6d6fa1db3e19b904a397232d38ea8ab4731))
+
 ## [0.6.1](https://github.com/coco-de/coui/compare/coui_lints-v0.6.0...coui_lints-v0.6.1) (2026-11-30)
 
 

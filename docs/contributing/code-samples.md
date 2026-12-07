@@ -77,18 +77,23 @@ git diff --stat -- lib/previews/examples
 실행합니다. 예제와 다른 파일을 나열하고 종료 코드 1로 끝납니다.
 
 예제의 코드는 [에이전트 스킬](agent-skills.md)과 MCP 서버의
-[컴포넌트 데이터](mcp-data.md)에도 실립니다. 같은 자리에서 둘도 다시 생성하고,
-바뀐 파일을 같은 커밋에 넣습니다.
+[컴포넌트 데이터와 안내서](mcp-data.md)에도 실립니다. 같은 자리에서 둘도 다시
+생성하고, 바뀐 파일을 같은 커밋에 넣습니다.
 
 ```bash
 dart run tool/gen_agent_skills.dart
 dart run tool/gen_mcp_data.dart
-git diff --stat -- ../packages/coui/skills ../packages/coui_mcp/data/components
+git diff --stat -- ../packages/coui/skills ../packages/coui_mcp/data
 ```
 
-예상 결과: `✅ 스킬 파일 …개 중 …개를 다시 썼다.`와
-`✅ MCP 데이터 파일 …개 중 …개를 다시 썼다.`가 출력되고, 고친 예제가 실린
-컴포넌트의 레퍼런스와 예제 파일만 바뀝니다.
+예상 결과: `✅ 스킬 파일 …개 중 …개를 다시 썼다.`,
+`✅ MCP 데이터 파일 …개 중 …개를 다시 썼다.`,
+`✅ MCP 안내서 파일 …개 중 …개를 다시 썼다.`가 출력되고, 고친 예제가 실린
+컴포넌트의 레퍼런스와 예제 파일, 그 예제를 싣는 안내서만 바뀝니다.
+
+예제를 더하거나 지웠다면 MCP 서버의 사용 예시 파일도 다시 만듭니다. 그 파일은
+서버의 응답을 적고, 응답에 컴포넌트의 예제 수가 들어 있습니다. 방법은
+[MCP 데이터 가이드](mcp-data.md#사용-예시-파일)에 있습니다.
 
 체인 예제(`*_chain_example.dart`)를 고쳤다면 코드 샘플을 먼저 다시 생성한 뒤
 **루트**에서 체인 산출물도 다시 생성합니다. 컴포넌트 문서의 체인 코드 블록은

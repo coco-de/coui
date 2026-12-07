@@ -3,8 +3,9 @@
 /// Kit names in the documentation's Dart code fences.
 ///
 /// A fenced `dart` block in a page under `docs_core/content/`, in the README
-/// of the repository or of a published package, or in an agent skill under
-/// `packages/coui/skills/`, is prose. Nothing compiles it, so it can keep
+/// of the repository or of a package, in an agent skill under
+/// `packages/coui/skills/`, or in what the MCP server carries under
+/// `packages/coui_mcp/data/`, is prose. Nothing compiles it, so it can keep
 /// naming a class after the class was renamed or removed. The pages also
 /// write code with the `<Code language="dart">` component of the
 /// documentation site, and such a block is read like a fence. This tool
@@ -19,9 +20,10 @@
 ///
 /// A fence inside `<TabItem value="flutter">` or `<TabItem value="web">` is
 /// written for one side of the kit and is checked against what that side
-/// offers. So is every fence of the README of a platform package, and of the
-/// skill named after one. A fence outside the tabs of any other file passes
-/// when either side has the name.
+/// offers. So is every fence of the README of a platform package, of the
+/// skill named after one, of an MCP example in the directory of one, and of
+/// an MCP guide under a heading that names one. A fence outside the tabs of
+/// any other file passes when either side has the name.
 ///
 /// What is checked is that a name exists. Members, parameters and argument
 /// types are not, so a fence that passes can still fail to compile.
@@ -64,9 +66,29 @@ const Map<String, FenceSide> kMcpExampleSides = {
   'jaspr': FenceSide.web,
 };
 
+/// The guides the MCP server hands out whole, relative to the repository
+/// root. Every `.md` file below this directory is read. A guide shows code
+/// for both platforms, each under a heading named in [kMcpGuideSides].
+const String kMcpGuidesDirectory = 'packages/coui_mcp/data/docs';
+
+/// The side a heading of an MCP guide states for the fences below it, by the
+/// text of the heading.
+const Map<String, FenceSide> kMcpGuideSides = {
+  'Flutter': FenceSide.flutter,
+  'Jaspr': FenceSide.web,
+};
+
 /// The directory that holds the packages, relative to the repository root.
-/// The `README.md` of each package below it is read.
+/// The files of each package below it that [packageDocsOf] lists are read.
 const String kPackagesDirectory = 'packages';
+
+/// The files at the top of a package that are read: what a reader of the
+/// package opens first.
+const List<String> kPackageDocNames = ['EXAMPLES.md', 'README.md'];
+
+/// The directory of a package whose `README.md` files are read at any depth.
+/// Such a file describes the code next to it.
+const String kPackageSourceDirectory = 'lib';
 
 /// The names a fence may use that the kit does not export, relative to the
 /// repository root.
@@ -216,6 +238,12 @@ final RegExp _fenceOpen = RegExp(r'^[ \t]*(`{3,}|~{3,})[ \t]*([^`]*)$');
 final RegExp _tabTag = RegExp(r'<TabItem\b[^>]*>|</TabItem>|</Tabs>');
 final RegExp _tabValue = RegExp(r'\bvalue="([^"]*)"');
 
+// An ATX heading: one to six `#`, a space, and the text. A closing run of
+// `#` is not part of the text.
+final RegExp _heading = RegExp(
+  r'^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$',
+);
+
 // The documentation site reads a `<Code>` block with these two lines
 // (`docs_core/lib/markdown/code_tag_block_syntax.dart`): the opening tag
 // alone on its line, indented by at most three spaces, and the closing tag
@@ -264,7 +292,9 @@ bool _statesDartTag(String line) {
 /// `<Code language="dart">` blocks.
 ///
 /// A fence inside `<TabItem value="flutter">` or `<TabItem value="web">` is
-/// of that side. Any other fence is of [side], the side of the whole file.
+/// of that side. So is a fence under a heading whose text is a key of
+/// [headingSides], until a heading of the same level or of a higher one. Any
+/// other fence is of [side], the side of the whole file.
 /// A fence that never closes fails: the rest of the file would be read as
 /// its code. So does a `<Code>` block that never closes, and a
 /// `<Code language="dart">` tag that is not the opening line of a block:
@@ -273,10 +303,13 @@ List<DartFence> dartFencesOf(
   String markdown, {
   required String path,
   FenceSide side = FenceSide.either,
+  Map<String, FenceSide> headingSides = const {},
 }) {
   final lines = markdown.replaceAll('\r\n', '\n').split('\n');
   final fences = <DartFence>[];
   FenceSide? tab;
+  FenceSide? section;
+  var sectionLevel = 0;
   var index = 0;
   while (index < lines.length) {
     final open = _fenceOpen.firstMatch(lines[index]);
@@ -296,7 +329,7 @@ List<DartFence> dartFencesOf(
           DartFence(
             path: path,
             line: index + 1,
-            side: tab ?? side,
+            side: tab ?? section ?? side,
             code: lines.sublist(index + 1, end).join('\n'),
             form: FenceForm.codeTag,
           ),
@@ -319,6 +352,17 @@ List<DartFence> dartFencesOf(
           'web' => FenceSide.web,
           _ => null,
         };
+      }
+      final heading = _heading.firstMatch(lines[index]);
+      if (heading != null && headingSides.isNotEmpty) {
+        final level = heading[1]!.length;
+        // A heading of the same level or of a higher one ends the section.
+        if (level <= sectionLevel) section = null;
+        final stated = headingSides[heading[2]];
+        if (stated != null) {
+          section = stated;
+          sectionLevel = level;
+        }
       }
       index++;
       continue;
@@ -343,7 +387,7 @@ List<DartFence> dartFencesOf(
         DartFence(
           path: path,
           line: index + 1,
-          side: tab ?? side,
+          side: tab ?? section ?? side,
           code: lines.sublist(index + 1, end).join('\n'),
         ),
       );
@@ -926,9 +970,10 @@ final class FenceReport {
 
 /// Checks the `dart` fences and `<Code>` blocks of the pages under
 /// [kContentDirectory], of the README files at the top of the repository,
-/// of the README of each package under [kPackagesDirectory], of the agent
-/// skills under [kSkillsDirectory], and of the MCP examples under
-/// [kMcpExamplesDirectory], under [root].
+/// of the files [packageDocsOf] lists for each package under
+/// [kPackagesDirectory], of the agent skills under [kSkillsDirectory], of
+/// the MCP examples under [kMcpExamplesDirectory], and of the MCP guides
+/// under [kMcpGuidesDirectory], under [root].
 FenceReport checkDocFences({String root = '.'}) {
   final kit = KitNames.read(root: root);
   final allowedFile = File(_join(root, kAllowedNamesPath));
@@ -944,10 +989,10 @@ FenceReport checkDocFences({String root = '.'}) {
     ])
       ...dartFencesOf(File(_join(root, path)).readAsStringSync(), path: path),
     for (final directory in _packageDirectories(root))
-      if (File(_join(root, '$directory/README.md')).existsSync())
+      for (final path in packageDocsOf(root, directory))
         ...dartFencesOf(
-          File(_join(root, '$directory/README.md')).readAsStringSync(),
-          path: '$directory/README.md',
+          File(_join(root, path)).readAsStringSync(),
+          path: path,
           side: _sideOfPackage(root, directory),
         ),
     for (final path in _pagesUnder(root, kSkillsDirectory))
@@ -961,6 +1006,11 @@ FenceReport checkDocFences({String root = '.'}) {
         File(_join(root, path)).readAsStringSync(),
         path: path,
         side: sideOfMcpExample(path),
+      ),
+    for (final path in _pagesUnder(root, kMcpGuidesDirectory))
+      ...mcpGuideFencesOf(
+        File(_join(root, path)).readAsStringSync(),
+        path: path,
       ),
   ];
 
@@ -1117,7 +1167,7 @@ List<String> _topReadmes(String root) {
 
 final RegExp _packageName = RegExp(r'^name:\s*(\S+)', multiLine: true);
 
-/// The side the README of the package in [directory] is written for: the
+/// The side the files of the package in [directory] are written for: the
 /// one side whose libraries are that package's, or either.
 FenceSide _sideOfPackage(String root, String directory) {
   final pubspec = File(_join(root, '$directory/pubspec.yaml'));
@@ -1168,6 +1218,49 @@ FenceSide sideOfMcpExample(String path) {
   }
 
   return side;
+}
+
+/// The `dart` fences of the MCP guide [markdown], each of the side its
+/// heading states.
+///
+/// Throws a [FormatException] for a fence under no heading of
+/// [kMcpGuideSides]. A guide shows both platforms in one file, so reading
+/// such a fence for either side would let a name of the other platform pass.
+List<DartFence> mcpGuideFencesOf(String markdown, {required String path}) {
+  final fences = dartFencesOf(
+    markdown,
+    path: path,
+    headingSides: kMcpGuideSides,
+  );
+  for (final fence in fences) {
+    if (fence.side == FenceSide.either) {
+      throw FormatException(
+        '$path:${fence.line}: a dart fence of an MCP guide belongs under a '
+        'heading that names its platform: '
+        '${kMcpGuideSides.keys.join(', ')}.',
+      );
+    }
+  }
+
+  return fences;
+}
+
+/// The files of the package in [directory] that are read, sorted, relative
+/// to [root]: those of [kPackageDocNames] at its top, and every `README.md`
+/// under its [kPackageSourceDirectory].
+List<String> packageDocsOf(String root, String directory) {
+  final source = Directory(_join(root, '$directory/$kPackageSourceDirectory'));
+  final prefix = _join(root, directory).length + 1;
+
+  return [
+    for (final name in kPackageDocNames)
+      if (File(_join(root, '$directory/$name')).existsSync())
+        '$directory/$name',
+    if (source.existsSync())
+      for (final entity in source.listSync(recursive: true, followLinks: false))
+        if (entity is File && entity.uri.pathSegments.last == 'README.md')
+          '$directory/${entity.path.substring(prefix).replaceAll(r'\', '/')}',
+  ]..sort();
 }
 
 /// The directories under [kPackagesDirectory] that hold a package, sorted,

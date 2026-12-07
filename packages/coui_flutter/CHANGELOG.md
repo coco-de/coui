@@ -1,5 +1,26 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.201.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.200.0...coui_flutter-v0.201.0) (2026-12-07)
+
+
+### 기능
+
+* **table:** ✨ 데이터 테이블과 페이지 탐색을 지원한다 ([7ace19a](https://github.com/coco-de/coui/commit/7ace19a32b61a0edfd132dbe62975068acd6d964))
+
+
+### 버그 수정
+
+* **components:** make MultipleChoice one tab stop with the arrow keys of a radio group ([#178](https://github.com/coco-de/coui/issues/178)) ([ea4a624](https://github.com/coco-de/coui/commit/ea4a6248ff220c4f2ef5fe18970b5ca8617e2dd0)), closes [#168](https://github.com/coco-de/coui/issues/168)
+* **flutter:** make Menu one tab stop with arrow, Home, End and typeahead keys ([#176](https://github.com/coco-de/coui/issues/176)) ([5373950](https://github.com/coco-de/coui/commit/5373950f9b0f7ecd79db4b17aefc251778a1e3b5)), closes [#166](https://github.com/coco-de/coui/issues/166)
+* **flutter:** make Menubar one tab stop with arrow, Home and End keys that reach its menus ([#177](https://github.com/coco-de/coui/issues/177)) ([bd7623d](https://github.com/coco-de/coui/commit/bd7623de612b163c1242107d849642bdcc84583b)), closes [#167](https://github.com/coco-de/coui/issues/167)
+* **flutter:** make Tabs one tab stop with arrow, Home and End keys ([#174](https://github.com/coco-de/coui/issues/174)) ([54c87d4](https://github.com/coco-de/coui/commit/54c87d4532d12ce6518884d34fa99b0e3b67e13f)), closes [#164](https://github.com/coco-de/coui/issues/164)
+* **flutter:** make ToggleGroup one tab stop whose arrow keys choose ([#175](https://github.com/coco-de/coui/issues/175)) ([d6a9935](https://github.com/coco-de/coui/commit/d6a99350db291ce93e3077911ef9a1edcaebcd1f)), closes [#165](https://github.com/coco-de/coui/issues/165)
+
+
+### 문서
+
+* update package guides and showcase Miracle Alarm ([#181](https://github.com/coco-de/coui/issues/181)) ([0ae1f6d](https://github.com/coco-de/coui/commit/0ae1f6d6fa1db3e19b904a397232d38ea8ab4731))
+
 ## [0.200.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.199.0...coui_flutter-v0.200.0) (2026-12-04)
 
 

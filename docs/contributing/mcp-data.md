@@ -2,13 +2,18 @@
 
 [가이드 목차](README.md) · 관련: [에이전트 스킬](agent-skills.md) · [코드 샘플](code-samples.md) · [공개 API](public-api.md) · [검증과 문제 해결](verification.md)
 
-**`packages/coui_mcp/data/components/`의 파일은 모두 생성한 파일입니다.** MCP
-서버가 컴포넌트를 찾고 설명할 때 읽는 데이터이고, [에이전트 스킬](agent-skills.md)과
-같은 원본에서 만듭니다. 손으로 고치지 않습니다. 내용을 바꾸려면 원본을 고치고
-다시 생성합니다.
+**`packages/coui_mcp/data/components/`와 `packages/coui_mcp/data/docs/`의 파일은
+모두 생성한 파일입니다.** MCP 서버가 컴포넌트를 찾고 설명할 때 읽는 데이터와
+통째로 내주는 [안내서](#안내서)이고, [에이전트 스킬](agent-skills.md)과 같은
+원본에서 만듭니다. 손으로 고치지 않습니다. 내용을 바꾸려면 원본을 고치고 다시
+생성합니다. 패키지의 `EXAMPLES.md`도 생성한 파일이지만 원본이 다릅니다.
+[사용 예시 파일](#사용-예시-파일)을 봅니다.
 
 손으로 쓴 데이터는 킷이 바뀌어도 그대로 남습니다. 이전 데이터에는 컴포넌트가
-83개만 있었고, 그중 18개는 문서 카탈로그에 없는 이름이었습니다.
+83개만 있었고, 그중 18개는 문서 카탈로그에 없는 이름이었습니다. 이전 안내서 셋과
+`EXAMPLES.md`의 코드에는 [펜스 검사](doc-fences.md)가 통과시키지 않는 이름이
+35개, 151번 나왔습니다. 대부분 `PrimaryButton`처럼 킷이 내보내지 않는
+클래스였습니다.
 
 ## 무엇이 들어 있나요
 
@@ -62,6 +67,46 @@ Flutter의 `Text`처럼 배럴이 다른 라이브러리를 다시 내보내서 
 필요 없는 항목(제목이 이미 클래스 이름인 slug)과 카탈로그에 없는 slug는
 생성기가 실패시킵니다. 표가 낡은 채로 남지 않습니다.
 
+## 안내서
+
+`packages/coui_mcp/data/docs/`의 세 파일은 서버가 통째로 내주는 안내서입니다.
+영문이고, 한 파일에 두 플랫폼을 함께 싣습니다.
+
+| 파일 | 서버가 읽는 곳 | 내용 | 원본 |
+|---|---|---|---|
+| `llm_guide.md` | `coui://docs/llm-guide` | 플랫폼별 설치 코드, 안내 페이지 링크, 컴포넌트마다 한 줄(서버에서 불리는 이름, 플랫폼별 클래스 이름, 영문 요약) | 빠른 시작 페이지의 코드, 사이트의 탭, 카탈로그. 설치 코드와 링크는 스킬의 `SKILL.md`와 같은 글입니다 |
+| `quick_reference.md` | `coui://docs/quick-reference` | 그룹마다 표 하나. 컴포넌트의 이름과 플랫폼별 클래스 이름입니다 | 메타데이터와 같은 값 |
+| `common_patterns.md` | `coui://docs/common-patterns` | 화면 종류마다 그 화면을 이루는 컴포넌트의 기본 예제 | 아래의 `kMcpPatterns`와 코드 레지스트리의 예제 |
+
+지원하지 않는 플랫폼의 클래스 이름 칸은 `—`이고, 그 플랫폼의 예제는 싣지
+않습니다. deprecated 컴포넌트는 세 파일 어디에도 없습니다.
+
+### 화면 패턴의 표
+
+어떤 화면을 어떤 컴포넌트로 짓는지는 카탈로그에 없습니다. 그래서
+[`mcp_guides.dart`](../../docs_core/lib/shared/mcp_guides.dart)의 `kMcpPatterns`에
+화면의 종류, 한 문장 설명, 컴포넌트의 slug를 적습니다. 코드는 적지 않습니다.
+컴포넌트마다 코드 레지스트리의 기본 예제가 실립니다. 변형 이름 없이 등록된
+예제이고, 스킬과 예제 파일의 맨 앞에 오는 것과 같습니다. 지금은 다음과 같습니다.
+
+| 패턴 | 컴포넌트 |
+|---|---|
+| Sign-in and sign-up | `form`, `text-field`, `checkbox`, `button` |
+| Dashboard | `stat`, `card`, `progress`, `tabs` |
+| Profile | `avatar`, `description-card`, `badge` |
+| List | `table`, `pagination`, `empty-state` |
+| Settings | `switch-field`, `select`, `radio-group` |
+| Search | `command-search`, `autocomplete` |
+| Confirmation and feedback | `dialog`, `toast`, `alert` |
+| App shell | `scaffold`, `app-bar`, `navigation-bar` |
+
+카탈로그에 없거나 deprecated인 slug, 두 번 적힌 slug, 컴포넌트가 없는 패턴은
+생성기가 실패시킵니다.
+
+안내서의 `dart` 펜스는 플랫폼 이름(`Flutter`, `Jaspr`)이 제목인 절 아래에만
+둡니다. [펜스 검사](doc-fences.md)가 그 제목으로 펜스의 플랫폼을 정하고, 그런
+제목 아래에 있지 않은 펜스가 있으면 멈춥니다.
+
 ## 원본을 고친 뒤
 
 `docs_core`에서 실행합니다.
@@ -69,11 +114,13 @@ Flutter의 `Text`처럼 배럴이 다른 라이브러리를 다시 내보내서 
 ```bash
 cd docs_core
 dart run tool/gen_mcp_data.dart
-git diff --stat -- ../packages/coui_mcp/data/components
+git diff --stat -- ../packages/coui_mcp/data
 ```
 
-예상 결과: `✅ MCP 데이터 파일 …개 중 …개를 다시 썼다.`가 출력되고, 고친 원본에서
-나오는 파일만 바뀝니다. 원본과 생성된 파일을 같은 커밋에 넣습니다.
+예상 결과: `✅ MCP 데이터 파일 …개 중 …개를 다시 썼다.`와
+`✅ MCP 안내서 파일 3개 중 …개를 다시 썼다.`가 출력되고, 고친 원본에서 나오는
+파일만 바뀝니다. 원본과 생성된 파일을 같은 커밋에 넣습니다. 빠른 시작 페이지의
+코드를 고쳤을 때도 이 명령을 실행합니다. 안내서가 그 코드를 싣습니다.
 
 예제나 카탈로그, 컴포넌트 페이지의 frontmatter를 고쳤다면
 [에이전트 스킬](agent-skills.md#원본을-고친-뒤)도 다시 생성합니다. 두 생성물은 같은
@@ -85,11 +132,47 @@ git diff --stat -- ../packages/coui_mcp/data/components
 ([표](agent-skills.md#원본을-고친-뒤)). 컴포넌트를 카탈로그에서 뺐다면 그
 컴포넌트의 예제 파일 두 개를 지웁니다.
 
+메타데이터가 바뀌었다면 [사용 예시 파일](#사용-예시-파일)도 다시 생성합니다.
+그 파일은 서버가 메타데이터로 답한 응답을 싣습니다.
+
+## 사용 예시 파일
+
+`packages/coui_mcp/EXAMPLES.md`의 원본은 문서가 아니라 서버입니다. 생성기가
+서버를 실제로 띄워(`dart bin/coui_mcp.dart`) 등록된 툴과 리소스의 목록을 받고,
+툴마다 요청을 보내 받은 응답을 적습니다. `packages/coui_mcp`에서 실행합니다.
+
+```bash
+cd packages/coui_mcp
+dart run tool/gen_examples.dart
+```
+
+예상 결과: `✅ Wrote EXAMPLES.md.`가 출력됩니다. 바뀐 것이 없으면
+`✅ EXAMPLES.md is what the server answers.`가 출력됩니다. `--check`를 붙이면
+쓰지 않고 견주기만 하고, 다르면 종료 코드 1로 끝납니다.
+
+- 보내는 요청은 [`gen_examples.dart`](../../packages/coui_mcp/tool/gen_examples.dart)의
+  `kExampleCalls`와 `kExampleReads`에 있습니다. 툴을 더하거나 이름을 바꾸면
+  `kExampleCalls`를 고칩니다. 요청이 없는 툴, 서버에 없는 툴의 요청, 서버가
+  오류로 답한 요청은 생성기가 실패시키고 종료 코드 2로 끝납니다.
+- 응답의 `code` 값은 줄 수만 적습니다. 생성 툴의 코드는 킷의 지금 API보다 오래된
+  템플릿에서 나와 킷에 없는 이름을 쓰기 때문입니다. `imports`와 속성 목록 같은
+  나머지 값은 서버가 답한 그대로라, 같은 한계가 거기에도 보입니다. 그 한계는
+  [MCP 가이드](../../docs_core/content/guides/mcp.md)의 "현재 한계"에 있습니다.
+- 생성기는 이 패키지의 데이터로 서버를 띄웁니다. 셸에 `COUI_DATA_PATH` 같은
+  `COUI_` 변수가 있어도 서버에 넘기지 않습니다.
+- 응답에는 컴포넌트의 예제 수와 카테고리의 컴포넌트 수가 들어 있습니다. 예제나
+  컴포넌트를 더하면 [컴포넌트 데이터](#원본을-고친-뒤)를 다시 만든 뒤 이 파일도
+  다시 만듭니다.
+- 파일에 `dart` 펜스는 없습니다. [펜스 검사](doc-fences.md)가 이 파일을 읽으므로,
+  손으로 더한 코드가 킷에 없는 이름을 쓰면 실패합니다.
+
 ## 테스트가 실패하면
 
 | 테스트 | 확인하는 것 |
 |---|---|
 | `docs_core/test/registry/mcp_data_sync_test.dart` | 커밋된 데이터가 생성 결과와 같은지, 클래스 이름이 스냅샷에 있는지 |
+| `docs_core/test/registry/mcp_guides_sync_test.dart` | 커밋된 안내서가 생성 결과와 같은지, 안내서가 적는 리소스 주소를 서버가 등록했는지 |
+| `packages/coui_mcp/test/examples_doc_test.dart` | 커밋된 `EXAMPLES.md`가 서버의 응답과 같은지 |
 | `packages/coui_mcp/test/src/resources/component_data_test.dart` | 리소스와 이름 조회 · 검색이 그 데이터를 읽은 결과 |
 | `packages/coui_mcp/test/server_stdio_test.dart` | 서버를 실제로 띄워 보낸 요청이 그 데이터로 답하는지 |
 
@@ -97,7 +180,7 @@ git diff --stat -- ../packages/coui_mcp/data/components
 
 ```bash
 cd docs_core
-dart test test/registry/mcp_data_sync_test.dart
+dart test test/registry/mcp_data_sync_test.dart test/registry/mcp_guides_sync_test.dart
 ```
 
 예상 결과: 커밋된 파일이 생성 결과와 같으면 `All tests passed!`. 다르면 다음
@@ -114,6 +197,9 @@ dart test test/registry/mcp_data_sync_test.dart
 | `kMcpClassNames: … 내보내는 이름이 아니다`, `… 직접 내보낸다`, `… 다시 내보내는 이름이 아니다` | 표의 이름이나 `reexportedFrom`이 스냅샷과 맞지 않습니다 | 표를 스냅샷에 맞게 고칩니다 |
 | `공개 API 스냅샷이 없다` | 스냅샷 파일을 찾지 못했습니다 | 저장소 루트에서 `dart run tool/public_api.dart --update`를 실행합니다 |
 | `서버는 구분자를 빼고 이름을 견준다` | 두 컴포넌트의 slug가 `-`가 있고 없고만 다릅니다(`scroll-view`와 `scrollview`). 서버가 둘을 가르지 못합니다 | 한쪽의 slug를 바꿉니다 |
+| `원본과 다른 MCP 안내서가 있다`, `아직 만들지 않은 MCP 안내서가 있다` | 원본을 고치고 다시 생성하지 않았거나 안내서를 손으로 고쳤습니다 | 다시 생성해 원본과 함께 커밋합니다 |
+| `kMcpPatterns: … 카탈로그에 없거나 deprecated 인 컴포넌트다`, `… 두 번 적혀 있다`, `… 컴포넌트가 없다` | 화면 패턴의 표가 카탈로그와 맞지 않습니다 | 표의 slug를 고치거나 지웁니다 |
+| `` `<TabItem value="…">` 안에 코드가 없다 `` | 빠른 시작 페이지에 그 플랫폼의 코드가 없습니다. 안내서의 설치 안내가 비게 됩니다 | 빠른 시작 페이지의 그 탭에 코드를 둡니다 |
 
 스킬과 같은 원본을 읽으므로 `platforms`, `related`, 기본 예제에 관한
 [스킬 생성기의 메시지](agent-skills.md#스킬-테스트)도 그대로 나옵니다.
@@ -128,11 +214,17 @@ dart test test/registry/mcp_data_sync_test.dart
   코드([`generated_tree.dart`](../../docs_core/tool/generated_tree.dart))입니다.
 - `coui_mcp`는 `docs_core`에 의존하지 않습니다. 그래서 생성 결과와 견주는 테스트는
   `docs_core`에 있고, `coui_mcp`의 테스트는 커밋된 데이터만 읽습니다.
-- 생성하는 것은 `data/components/`뿐입니다. `data/docs/`의 통문서, `data/tokens/`,
+- 생성하는 것은 `data/components/`와 `data/docs/`입니다. `data/tokens/`와
   `data/icons/`는 손으로 쓴 그대로이고, 킷과 맞는지 확인하지 않습니다.
+- `common_patterns.md`가 싣는 것은 컴포넌트 하나씩의 예제입니다. 완성된 화면의
+  코드는 문서에 원본이 없어 싣지 않습니다.
+- 안내서를 만드는 코드는
+  [`mcp_guides.dart`](../../docs_core/lib/shared/mcp_guides.dart)에 있고, 같은
+  명령이 컴포넌트 데이터와 함께 씁니다.
 - `api`와 `accessibility` 리소스의 내용은 이 데이터에 없습니다. 카탈로그와
   페이지에 그 원본이 없기 때문입니다.
 - 확인하는 것은 클래스 이름이 스냅샷에 있는지까지입니다. 그 클래스가 그
   컴포넌트의 대표 클래스인지는 페이지 제목과 표를 적는 사람이 봅니다.
 - CI에서는 `Package checks` 워크플로의 `Tests (docs_core)` 잡이 대조 테스트를,
-  `Tests (coui_mcp)` 잡이 리소스 테스트와 서버 테스트를 실행합니다.
+  `Tests (coui_mcp)` 잡이 리소스 테스트, 서버 테스트, `EXAMPLES.md` 대조 테스트를
+  실행합니다.
