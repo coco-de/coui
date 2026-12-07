@@ -8,7 +8,8 @@ import 'package:coui_web/src/components/infra/outlined_container/refraction_map.
 import 'package:coui_web/src/internal/surface_dom_owner_web.dart';
 import 'package:coui_web/src/util/web_constants.dart';
 import 'package:jaspr/client.dart' as client;
-import 'package:jaspr/jaspr.dart' show DomComponent, DomElement, Element;
+import 'package:jaspr/jaspr.dart'
+    show Component, DomComponent, DomElement, Element;
 import 'package:universal_web/web.dart' as web;
 
 import '../../../src/web/capture_settling.dart';
@@ -524,7 +525,10 @@ Future<Object> _settle() async {
   Duration remaining() {
     final left = _kDeadline - clock.elapsed;
     if (left <= Duration.zero) {
-      throw TimeoutException('Managed fixture readiness timed out.', _kDeadline);
+      throw TimeoutException(
+        'Managed fixture readiness timed out.',
+        _kDeadline,
+      );
     }
     return left;
   }

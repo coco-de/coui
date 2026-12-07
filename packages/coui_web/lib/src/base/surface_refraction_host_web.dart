@@ -483,7 +483,9 @@ class SurfaceRefractionHost {
     _stopping.add(stop);
     // The original failure remains in the lifecycle state and tracked future.
     // This listener only avoids an unhandled-future diagnostic in ordinary UI.
-    unawaited(stop.then<void>((_) {}, onError: (Object error, StackTrace stack) {}));
+    unawaited(
+      stop.then<void>((_) {}, onError: (Object error, StackTrace stack) {}),
+    );
   }
 
   void _sync({bool refreshManaged = false}) {

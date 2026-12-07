@@ -22,12 +22,16 @@ class ManagedSurfaceConfiguration {
 
   /// The actual selected material preset.
   final CoreSurfaceStyleId style;
+
   /// The actual palette used when resolving the surface.
   final CoreBrightness mode;
+
   /// The actual surface role used by the recipe.
   final CoreSurfaceRole role;
+
   /// Whether the current quality policy withholds refraction.
   final bool bendWithheld;
+
   /// Whether current user preferences request plain surfaces.
   final bool plain;
 
@@ -51,8 +55,10 @@ class ManagedSurfaceEffects {
 
   /// The actual eligible refraction request, if any.
   final CoreSurfaceRefraction? bend;
+
   /// The actual light-palette rim request, if any.
   final CoreSurfaceEdgeBevel? rim;
+
   /// The actual alternate dark-palette rim request, if any.
   final CoreSurfaceEdgeBevel? darkRim;
 }
@@ -220,14 +226,19 @@ class ManagedSurfaceController {
 
   /// The exact actual owner supplying normal declaration commits.
   final SurfaceDomOwnerHandle owner;
+
   /// Allocates a private ID only when the actual effective base ID is empty.
   final String Function() allocateId;
+
   /// Reads the private allocation retained for this exact node.
   final String? Function() retainedAllocatedId;
+
   /// Retains a new private allocation for this exact node.
   final void Function(String id) rememberAllocatedId;
+
   /// Reports the retained actual transaction failure.
   final void Function(Object error, StackTrace stack) onFailure;
+
   /// Retires prior resources after a real normal clear acknowledgment.
   final void Function() retireOtherResources;
   late final void Function() _stopListening;
