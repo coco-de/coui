@@ -46,9 +46,21 @@ jobs:
         working-directory: docs_site
         run: flutter pub get
 
+      - name: Read repository star count for the static header
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if count=$(gh api "repos/$GITHUB_REPOSITORY" --jq .stargazers_count); then
+            echo "DOCS_REPOSITORY_STARS=$count" >> "$GITHUB_ENV"
+          fi
+
       - name: Build static site with Flutter embedding
         working-directory: docs_site
         run: jaspr build
+
+      - name: Render Korean and English document URLs
+        working-directory: docs_site
+        run: dart run tool/localize_docs.dart
 
       - name: Merge Flutter build artifacts into jaspr output
         working-directory: docs_site
@@ -68,7 +80,7 @@ jobs:
           set -e
           cd build/jaspr
           missing=0
-          for f in index.html main.client.dart.js main.dart.js flutter.js flutter_bootstrap.js widgetbook/index.html llms.txt; do
+          for f in index.html docs-language.js docs-appearance.js en/index.html ko/index.html en/getting-started/index.html ko/getting-started/index.html main.client.dart.js main.dart.js flutter.js flutter_bootstrap.js widgetbook/index.html llms.txt; do
             if [ ! -f "$f" ]; then
               echo "::error::required file missing: $f"
               missing=$((missing + 1))

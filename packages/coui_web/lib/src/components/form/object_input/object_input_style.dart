@@ -22,11 +22,13 @@ import 'package:jaspr/jaspr.dart';
 ///
 /// ```text
 /// root (<div>)                       // inline-flex row, border + padding
-///   ├─ leading (optional Component)  // caller-provided
+///   ├─ affix (<span>, contents)      // slot colour, no box of its own
+///   │    └─ leading (optional Component)  // caller-provided
 ///   ├─ field (<input>)               // resolved per-instance via
 ///   │                                   `resolveObjectInputField`
 ///   ├─ separator (<span>)            // repeated between fields
-///   └─ trailing (optional Component) // caller-provided
+///   └─ affix (<span>, contents)
+///        └─ trailing (optional Component) // caller-provided
 /// ```
 ///
 /// `co_object_input` reads `resolved.root.className` /
@@ -50,6 +52,7 @@ class ResolvedObjectInput implements WebResolvedChrome {
   const ResolvedObjectInput({
     required this.root,
     required this.separator,
+    required this.affix,
     required this.fieldInputVariant,
     required this.fieldInputSize,
     required this.fieldInputStyle,
@@ -68,6 +71,12 @@ class ResolvedObjectInput implements WebResolvedChrome {
   /// `select-none` className plus the per-instance separator-colour
   /// inline-CSS bundle.
   final WebElementChrome separator;
+
+  /// Paint-ready chrome for the `<span>` around each of the `leading` /
+  /// `trailing` slots — `display: contents`, so the caller's widget stays
+  /// the row's flex item, plus the slot colour (enabled or disabled) the
+  /// widget inherits through `currentColor` when it states none of its own.
+  final WebElementChrome affix;
 
   /// Variant of each field's composed `TextField` (`plain`: the outer
   /// container owns the single boundary).
@@ -244,6 +253,19 @@ ResolvedObjectInput resolveObjectInput(
           CoreObjectInputStyle.defaultBorderColor,
           .border,
         );
+  // Slot colour — the colour a caller's icon / text in `leading` /
+  // `trailing` inherits; steps to the disabled token with the fields.
+  final affixEmit = enabled
+      ? emitColor(
+          merged.affixColor,
+          CoreObjectInputStyle.defaultAffixColor,
+          .text,
+        )
+      : emitColor(
+          merged.disabledAffixColor,
+          CoreObjectInputStyle.defaultDisabledAffixColor,
+          .text,
+        );
   final hoverBorderEmit = _resolveHoverBorder(
     merged,
     enabled: enabled,
@@ -354,6 +376,19 @@ ResolvedObjectInput resolveObjectInput(
     return Styles(raw: raw);
   }
 
+  /// Composes the slot `<span>` Tailwind className — `contents` (no box;
+  /// the slot widget stays the row's flex item) plus the slot colour token.
+  String buildAffixClassName() => <String>[
+    WebLayout.contents,
+    affixEmit.className,
+  ].where((c) => c.isNotEmpty).join(' ');
+
+  /// Composes the slot `<span>` inline CSS — a raw slot colour only.
+  Styles? buildAffixInlineStyles() {
+    final raw = affixEmit.inline;
+    return raw == null ? null : Styles(raw: raw);
+  }
+
   return ResolvedObjectInput(
     root: WebElementChrome(
       className: buildContainerClassName(),
@@ -362,6 +397,10 @@ ResolvedObjectInput resolveObjectInput(
     separator: WebElementChrome(
       className: buildSeparatorClassName(),
       inlineStyles: buildSeparatorInlineStyles(),
+    ),
+    affix: WebElementChrome(
+      className: buildAffixClassName(),
+      inlineStyles: buildAffixInlineStyles(),
     ),
     fieldInputVariant: CoreObjectInputStyle.defaultFieldInputVariant,
     fieldInputSize: CoreObjectInputStyle.defaultFieldInputSize,

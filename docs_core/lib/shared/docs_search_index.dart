@@ -69,7 +69,7 @@ String docsSearchPath(String slug) {
 /// 매 호출마다 구조를 다시 읽는다 — 캐싱하지 않는다. 카탈로그는 컴파일타임
 /// 상수라 재계산 비용이 무의미하고, 캐싱은 (아직 없는) 런타임 카탈로그
 /// 변경 시나리오를 위한 조기 최적화일 뿐이다.
-List<DocsSearchGroup> buildDocsSearchIndex() {
+List<DocsSearchGroup> buildDocsSearchIndex({bool english = false}) {
   final blockPaths = {for (final block in kDocsBlocks) block.path: block};
 
   return [
@@ -77,7 +77,7 @@ List<DocsSearchGroup> buildDocsSearchIndex() {
       if (tab.id == 'components') ...[
         DocsSearchGroup(
           heading: tab.label,
-          items: [_pageItem(kDocsComponentsOverviewPage)],
+          items: [_pageItem(kDocsComponentsOverviewPage, english)],
         ),
         for (final group in kDocsComponentGroups)
           DocsSearchGroup(
@@ -99,17 +99,17 @@ List<DocsSearchGroup> buildDocsSearchIndex() {
               if (blockPaths[page.path] case final block?)
                 DocsSearchItem(value: block.slug, label: block.name, keywords: [block.description, block.slug])
               else
-                _pageItem(page),
+                _pageItem(page, english),
           ],
         ),
   ];
 }
 
 /// 구조의 한 페이지 → 검색 결과 한 줄. 값은 경로다.
-DocsSearchItem _pageItem(DocsNavPage page) => DocsSearchItem(
+DocsSearchItem _pageItem(DocsNavPage page, bool english) => DocsSearchItem(
   value: page.path,
-  label: page.searchLabel ?? page.label,
-  keywords: [page.englishLabel, ...page.keywords],
+  label: english ? page.englishLabel : page.searchLabel ?? page.label,
+  keywords: [page.englishLabel, if (english) page.label, ...page.keywords],
 );
 
 /// Shared vocabulary for the command palette and the catalog filter.

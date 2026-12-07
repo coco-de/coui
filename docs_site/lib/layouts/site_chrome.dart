@@ -17,6 +17,9 @@
 /// 라우터가 같은 것으로 감싼다.
 library;
 
+import 'dart:convert';
+
+import '../i18n/translations.g.dart';
 import 'package:coui_web/coui_web.dart' show CoUIWeb, Locale, ThemeData;
 import 'package:docs_core/shared/docs_locale.dart';
 import 'package:docs_core/site_head.dart';
@@ -25,6 +28,7 @@ import 'package:jaspr/server.dart';
 
 import '../components/component_grid.dart';
 import '../components/site_motion.dart';
+import '../components/site_palette.dart';
 import '../components/site_theme_toggle.dart';
 import '../components/surface_style_switcher.dart';
 
@@ -41,7 +45,7 @@ const String kDocsTocScript = '/docs-toc.js';
 ///
 /// 문서의 본문 안에 놓는다(위 문서). 문서 위에 놓으면 문서가 둘이 된다.
 Component siteAppRoot({required Component child}) {
-  return CoUIWeb(theme: ThemeData.coui, locale: const Locale(kDocsLanguageCode), child: child);
+  return CoUIWeb(theme: ThemeData.coui, locale: Locale(docsLanguageCode), child: child);
 }
 
 /// 두 레이아웃이 문서의 `<head>` 에 싣는 것 — 본문 트리의 맨 앞에 놓는다.
@@ -68,8 +72,19 @@ Iterable<Component> _children() sync* {
 
   // 모션 어휘. 시트보다 먼저 온다 — 시트의 전환이 읽는 변수다.
   yield Component.element(tag: 'style', children: [RawText(siteMotionRootCss)]);
+  yield Component.element(tag: 'style', children: [RawText(sitePaletteCss)]);
+  yield script(
+    src: '/docs-appearance.js',
+    attributes: {'id': 'docs-appearance', 'data-palettes': SitePalette.values.map((palette) => palette.name).join(' ')},
+  );
   yield link(rel: 'stylesheet', href: kDocsShellStylesheet);
+  yield Component.element(
+    tag: 'script',
+    attributes: const {'id': 'docs-shell-messages', 'type': 'application/json'},
+    children: [RawText(jsonEncode(DocsLocale.ko.translations.shell).replaceAll('<', r'\u003c'))],
+  );
   yield script(src: kDocsShellScript, attributes: const {'defer': ''});
+  yield script(src: '/docs-language.js', attributes: const {'defer': ''});
   yield script(src: kDocsTocScript, attributes: const {'defer': ''});
 
   yield script(src: '/flutter_bootstrap.js', attributes: const {'async': ''});

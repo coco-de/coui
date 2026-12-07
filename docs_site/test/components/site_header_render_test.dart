@@ -76,6 +76,39 @@ void main() {
       expect(document.querySelectorAll('nav.site-tabs [aria-current]'), isEmpty);
     });
 
+    testServer('색상 테마를 이름으로 고르고 기본 선택을 확인할 수 있다', (tester) async {
+      tester.pumpComponent(app(const SiteHeader()));
+      final options = (await tester.request('/')).document!.querySelectorAll('[data-palette-option]');
+      expect(options.map((el) => el.attributes['data-palette-option']), [
+        'neutral',
+        'ocean',
+        'forest',
+        'violet',
+        'rose',
+      ]);
+      expect(
+        options.where((el) => el.attributes['aria-pressed'] == 'true').single.attributes['data-palette-option'],
+        'neutral',
+      );
+      for (final option in options) {
+        expect(option.attributes['aria-label'], option.text);
+      }
+    });
+
+    testServer('언어 선택은 현재 문서를 유지하고 GitHub 링크는 공개 저장소를 연다', (tester) async {
+      tester.pumpComponent(app(const SiteHeader(currentPath: '/components/button')));
+      final doc = (await tester.request('/')).document!;
+      final picker = doc.querySelector('details.site-language')!;
+      expect(picker.querySelector('summary')!.attributes['aria-label'], isNotEmpty);
+      expect(picker.querySelectorAll('a').map((link) => link.attributes['href']), [
+        '/ko/components/button',
+        '/en/components/button',
+      ]);
+      final repository = doc.querySelector('a.site-repository')!;
+      expect(repository.attributes['href'], 'https://github.com/coco-de/coui');
+      expect(repository.querySelector('[data-repository-stars]'), isNotNull);
+    });
+
     testServer('메뉴 버튼이 서랍을 스크립트 없이 연다', (tester) async {
       tester.pumpComponent(
         app(const Component.fragment([SiteHeader(currentPath: '/overview'), SiteDrawer(currentPath: '/overview')])),

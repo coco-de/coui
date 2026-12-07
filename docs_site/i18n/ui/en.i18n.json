@@ -1,0 +1,38 @@
+{
+  "language": "Choose language",
+  "repository": "CoUI GitHub repository",
+  "stars": "GitHub stars",
+  "search": "Search components and tokens",
+  "messages(map)": {
+    "example": "Example"
+  },
+  "darkMode": "Dark mode",
+  "contrast": "High contrast",
+  "reduceMotion": "Reduce motion",
+  "previewNote": "Preview high contrast and reduced motion on this page. Apps follow the accessibility settings of the operating system.",
+  "systemNote": "Enabled in system accessibility settings.",
+  "lightTheme": "Switch to light theme",
+  "darkTheme": "Switch to dark theme",
+  "variants": "Example variants",
+  "styleCombination": "Style combinations",
+  "viewCode": "View code",
+  "codePlatform": "Code platform",
+  "shell(map)": {
+    "componentsCount": "# components",
+    "clipboardDenied": "Could not copy. Check your browser permissions or copy the code manually.",
+    "themeCopied": "Copied the configuration for the selected platform.",
+    "themeLinkCopied": "Copied the link to this style and theme.",
+    "copied": "Copied",
+    "copyFailed": "Copy failed"
+  },
+  "appearance": "Appearance",
+  "colorPalette": "Color theme",
+  "surfaceStyle": "Surface style",
+  "palettes(map)": {
+    "neutral": "Default",
+    "ocean": "Ocean",
+    "forest": "Forest",
+    "violet": "Violet",
+    "rose": "Rose"
+  }
+}

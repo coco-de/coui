@@ -43,6 +43,8 @@ class CoreObjectInputStyle implements CoreStyle<CoreObjectInputStyle> {
     this.disabledBackgroundColor,
     this.disabledBorderColor,
     this.disabledSeparatorColor,
+    this.affixColor,
+    this.disabledAffixColor,
     this.borderRadius,
     this.borderWidth,
     this.padding,
@@ -113,6 +115,16 @@ class CoreObjectInputStyle implements CoreStyle<CoreObjectInputStyle> {
   static const CoreColor defaultSeparatorColor = CoreColor.token(
     CoreColors.onSurfaceSubtle,
   );
+
+  /// Default colour of the `leading` / `trailing` slots — `onSurfaceSubtle`,
+  /// the quiet tone the text field's affixes take. An icon or text in a slot
+  /// that states no colour of its own takes it.
+  static const CoreColor defaultAffixColor = CoreColor.onSurfaceSubtle;
+
+  /// Default colour of the `leading` / `trailing` slots while disabled —
+  /// `disabledContent`, the token the disabled fields and separator take,
+  /// so a disabled container's icon reads disabled with them.
+  static const CoreColor defaultDisabledAffixColor = CoreColor.disabledContent;
 
   /// Default field placeholder colour token.
   @Deprecated(
@@ -227,14 +239,19 @@ class CoreObjectInputStyle implements CoreStyle<CoreObjectInputStyle> {
   static const CoreEdgeInsets defaultSeparatorPadding =
       CoreEdgeInsets.symmetric(horizontal: CoreSpace.space2);
 
-  /// Default per-character field width (logical px).
-  static const double defaultCharWidth = CoreSpace.space12;
+  /// Default per-character field width (logical px) — 14, so a two-character
+  /// field is 28 and a four-character one reaches the 48 cap. Both fit what
+  /// the field draws: a wide two-letter placeholder (`MM` in the 15px
+  /// placeholder role is about 25) and four code digits (13px, about 31).
+  static const double defaultCharWidth = CoreSpace.space14;
 
   /// Default max-width for short fields (1–2 chars).
   static const double defaultShortFieldMaxWidth = CoreSpace.space28;
 
-  /// Default max-width for medium fields (3–4 chars).
-  static const double defaultMediumFieldMaxWidth = CoreSpace.space28;
+  /// Default max-width for medium fields (3–4 chars) — 48, the width a
+  /// four-character field takes ([defaultCharWidth] × 4 = 56, capped here).
+  /// A four-letter placeholder (`YYYY`, about 37) fits it.
+  static const double defaultMediumFieldMaxWidth = CoreSpace.space48;
 
   /// Default max-width for long fields (5+ chars).
   static const double defaultLongFieldMaxWidth = CoreSpace.space48;
@@ -264,6 +281,15 @@ class CoreObjectInputStyle implements CoreStyle<CoreObjectInputStyle> {
   /// Field separator text colour override while disabled.
   /// `null` → [defaultDisabledSeparatorColor].
   final CoreColor? disabledSeparatorColor;
+
+  /// Colour override of the `leading` / `trailing` slots — the colour an
+  /// icon or text in a slot takes when it states none of its own.
+  /// `null` → [defaultAffixColor].
+  final CoreColor? affixColor;
+
+  /// Colour override of the `leading` / `trailing` slots while disabled.
+  /// `null` → [defaultDisabledAffixColor].
+  final CoreColor? disabledAffixColor;
 
   /// Container border radius override.
   final CoreBorderRadius? borderRadius;
@@ -322,6 +348,8 @@ class CoreObjectInputStyle implements CoreStyle<CoreObjectInputStyle> {
       disabledBorderColor: other.disabledBorderColor ?? disabledBorderColor,
       disabledSeparatorColor:
           other.disabledSeparatorColor ?? disabledSeparatorColor,
+      affixColor: other.affixColor ?? affixColor,
+      disabledAffixColor: other.disabledAffixColor ?? disabledAffixColor,
       borderRadius: other.borderRadius ?? borderRadius,
       borderWidth: other.borderWidth ?? borderWidth,
       padding: other.padding ?? padding,
@@ -352,6 +380,8 @@ class CoreObjectInputStyle implements CoreStyle<CoreObjectInputStyle> {
     CoreColor? disabledBackgroundColor,
     CoreColor? disabledBorderColor,
     CoreColor? disabledSeparatorColor,
+    CoreColor? affixColor,
+    CoreColor? disabledAffixColor,
     CoreBorderRadius? borderRadius,
     double? borderWidth,
     CoreEdgeInsets? padding,
@@ -375,6 +405,8 @@ class CoreObjectInputStyle implements CoreStyle<CoreObjectInputStyle> {
       disabledBorderColor: disabledBorderColor ?? this.disabledBorderColor,
       disabledSeparatorColor:
           disabledSeparatorColor ?? this.disabledSeparatorColor,
+      affixColor: affixColor ?? this.affixColor,
+      disabledAffixColor: disabledAffixColor ?? this.disabledAffixColor,
       borderRadius: borderRadius ?? this.borderRadius,
       borderWidth: borderWidth ?? this.borderWidth,
       padding: padding ?? this.padding,
@@ -402,6 +434,8 @@ class CoreObjectInputStyle implements CoreStyle<CoreObjectInputStyle> {
           disabledBackgroundColor == other.disabledBackgroundColor &&
           disabledBorderColor == other.disabledBorderColor &&
           disabledSeparatorColor == other.disabledSeparatorColor &&
+          affixColor == other.affixColor &&
+          disabledAffixColor == other.disabledAffixColor &&
           borderRadius == other.borderRadius &&
           borderWidth == other.borderWidth &&
           padding == other.padding &&
@@ -434,7 +468,7 @@ class CoreObjectInputStyle implements CoreStyle<CoreObjectInputStyle> {
     shortFieldMaxWidth,
     mediumFieldMaxWidth,
     longFieldMaxWidth,
-    Object.hash(separatorPadding, charWidth),
+    Object.hash(separatorPadding, charWidth, affixColor, disabledAffixColor),
   );
 
   /// Merges two optional [CoreTextStyle] slots — `other` wins per field,

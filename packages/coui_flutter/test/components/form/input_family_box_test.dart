@@ -294,15 +294,11 @@ void main() {
                 .first,
           )
           .width;
-      // `year` (4 chars) is the medium bucket and `month` (2) the short one;
-      // both land on the 28 cap rather than the 48 / 24 intrinsic widths.
+      // `year` (4 chars) is the medium bucket: its 56 intrinsic width lands
+      // on the 48 cap. `month` (2) is the short one, whose 28 intrinsic
+      // width is exactly the short cap.
       expect(widthOf(0), CoreObjectInputStyle.defaultMediumFieldMaxWidth);
-      expect(
-        widthOf(1),
-        lessThanOrEqualTo(
-          CoreObjectInputStyle.defaultShortFieldMaxWidth,
-        ),
-      );
+      expect(widthOf(1), CoreObjectInputStyle.defaultShortFieldMaxWidth);
     });
   });
 }

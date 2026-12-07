@@ -147,13 +147,57 @@ void main() {
       );
     });
 
-    test('the field width buckets are 28 / 28 / 48', () {
+    test('the field width buckets are 28 / 48 / 48 over a 14 character', () {
+      expect(CoreObjectInputStyle.defaultCharWidth, CoreSpace.space14);
       expect(CoreObjectInputStyle.defaultShortFieldMaxWidth, CoreSpace.space28);
       expect(
         CoreObjectInputStyle.defaultMediumFieldMaxWidth,
-        CoreSpace.space28,
+        CoreSpace.space48,
       );
       expect(CoreObjectInputStyle.defaultLongFieldMaxWidth, CoreSpace.space48);
+      // What a field draws must fit its width — a two-character field is
+      // `charWidth × 2` and a four-character one reaches the medium cap. A
+      // wide two-letter placeholder (`MM`, 15px) measures about 25 and four
+      // code digits (13px mono) about 31: the 24 / 28 pair these replaced
+      // clipped both.
+      expect(
+        CoreObjectInputStyle.defaultCharWidth * 2,
+        CoreObjectInputStyle.defaultShortFieldMaxWidth,
+      );
+      expect(
+        CoreObjectInputStyle.defaultCharWidth * 4,
+        greaterThanOrEqualTo(CoreObjectInputStyle.defaultMediumFieldMaxWidth),
+      );
+    });
+
+    test('the slots take the affix tone and step to disabled content', () {
+      expect(
+        CoreObjectInputStyle.defaultAffixColor,
+        CoreTextFieldStyle.defaultAffixColor,
+      );
+      expect(
+        CoreObjectInputStyle.defaultDisabledAffixColor,
+        CoreObjectInputStyle.defaultDisabledSeparatorColor,
+      );
+    });
+
+    test('the slot colours take part in merge, copyWith and equality', () {
+      const a = CoreObjectInputStyle(affixColor: CoreColor.primary);
+      const b = CoreObjectInputStyle(disabledAffixColor: CoreColor.error);
+      final merged = a.merge(b);
+      expect(merged.affixColor, CoreColor.primary);
+      expect(merged.disabledAffixColor, CoreColor.error);
+      expect(
+        const CoreObjectInputStyle().copyWith(affixColor: CoreColor.primary),
+        a,
+      );
+      expect(a == b, isFalse);
+      expect(
+        const CoreObjectInputStyle(
+          disabledAffixColor: CoreColor.error,
+        ).hashCode,
+        b.hashCode,
+      );
     });
 
     test(

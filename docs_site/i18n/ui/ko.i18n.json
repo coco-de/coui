@@ -1,0 +1,38 @@
+{
+  "language": "언어 선택",
+  "repository": "CoUI GitHub 저장소",
+  "stars": "GitHub 별 개수",
+  "search": "컴포넌트, 토큰 검색",
+  "messages(map)": {
+    "example": "예시"
+  },
+  "darkMode": "다크 모드",
+  "contrast": "고대비",
+  "reduceMotion": "모션 줄이기",
+  "previewNote": "고대비와 모션 줄이기는 이 페이지에서만 미리 봅니다. 앱에서는 OS 접근성 설정을 따릅니다.",
+  "systemNote": "OS 접근성 설정에서 켜져 있습니다.",
+  "lightTheme": "밝은 테마로 전환",
+  "darkTheme": "어두운 테마로 전환",
+  "variants": "예제 변형",
+  "styleCombination": "스타일 조합",
+  "viewCode": "코드 보기",
+  "codePlatform": "코드 플랫폼",
+  "shell(map)": {
+    "componentsCount": "#개 컴포넌트",
+    "clipboardDenied": "복사하지 못했습니다. 브라우저 권한을 확인하거나 표시된 코드를 직접 복사해 주세요.",
+    "themeCopied": "선택한 플랫폼의 설정 코드를 복사했습니다.",
+    "themeLinkCopied": "현재 스타일과 밝기 조합의 링크를 복사했습니다.",
+    "copied": "복사 완료",
+    "copyFailed": "복사 실패"
+  },
+  "appearance": "테마 설정",
+  "colorPalette": "색상 테마",
+  "surfaceStyle": "서페이스 스타일",
+  "palettes(map)": {
+    "neutral": "기본",
+    "ocean": "오션",
+    "forest": "포레스트",
+    "violet": "바이올렛",
+    "rose": "로즈"
+  }
+}

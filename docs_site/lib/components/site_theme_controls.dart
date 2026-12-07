@@ -17,8 +17,10 @@
 /// 잠긴다 — 페이지가 OS 설정을 끌 수는 없다.
 library;
 
+import '../i18n/site_strings.dart';
 import 'package:coui_web/coui_web.dart';
 import 'package:docs_core/shared/docs_locale.dart';
+import 'package:docs_core/shared/docs_language_listener.dart';
 
 import 'site_theme_dom.dart';
 
@@ -27,12 +29,6 @@ const String _kContrastFeature = 'prefers-contrast: more';
 
 /// 동작을 줄여 달라는 OS 설정.
 const String _kReducedMotionFeature = 'prefers-reduced-motion: reduce';
-
-/// 미리보기 토글이 무엇을 하는지.
-const String _kPreviewNote = '고대비와 모션 줄이기는 이 페이지에서만 미리 봅니다. 앱에서는 OS 접근성 설정을 따릅니다.';
-
-/// OS 에서 이미 켜진 설정의 토글에 붙는 설명.
-const String _kSystemNote = 'OS 접근성 설정에서 켜져 있습니다.';
 
 /// island 가 브라우저의 값을 읽었다는 표시 — 시트가 이것으로 줄을 드러낸다.
 const String _kReadyAttribute = 'data-ready';
@@ -74,7 +70,7 @@ class SiteThemeControls extends StatefulComponent {
   State<SiteThemeControls> createState() => _SiteThemeControlsState();
 }
 
-class _SiteThemeControlsState extends State<SiteThemeControls> {
+class _SiteThemeControlsState extends State<SiteThemeControls> with DocsLanguageListener<SiteThemeControls> {
   bool _dark = false;
   bool _contrastPreview = false;
   bool _motionPreview = false;
@@ -141,29 +137,29 @@ class _SiteThemeControlsState extends State<SiteThemeControls> {
     // `Toggle` 이 `Theme.of(context)` 를 읽으므로 자기 `CoUIWeb` 로 감싼다.
     return CoUIWeb(
       theme: ThemeData.coui,
-      locale: const Locale(kDocsLanguageCode),
+      locale: Locale(docsLanguageCode),
       child: div(
         classes: 'site-theme-rows',
         // 브라우저에서 실제 값을 읽은 뒤에만 붙는다. 시트는 이 표시가 없는
         // 동안 줄을 감춘다 — 서버가 그린 "꺼짐" 은 아는 값이 아니라 빈 값이다.
         attributes: const {if (kIsWeb) _kReadyAttribute: ''},
         [
-          _row(label: '다크 모드', value: _dark, onChanged: _handleDarkChanged),
+          _row(label: siteStrings.darkMode, value: _dark, onChanged: _handleDarkChanged),
           _row(
-            label: '고대비',
+            label: siteStrings.contrast,
             value: _systemContrast || _contrastPreview,
             onChanged: _handleContrastChanged,
             system: _systemContrast,
           ),
           _row(
-            label: '모션 줄이기',
+            label: siteStrings.reduceMotion,
             value: _systemReducedMotion || _motionPreview,
             onChanged: _handleMotionChanged,
             system: _systemReducedMotion,
           ),
           // 스위치 뒤에 읽히는 설명. `Toggle` 은 호출자의 속성을 받지
           // 않아 `aria-describedby` 로 묶을 수 없으므로, 읽는 순서로 둔다.
-          p(classes: 'site-sr-only', [Text(_kPreviewNote)]),
+          p(classes: 'site-sr-only', [Text(siteStrings.previewNote)]),
         ],
       ),
     );
@@ -183,7 +179,7 @@ class _SiteThemeControlsState extends State<SiteThemeControls> {
   }) {
     return div(
       classes: 'site-theme-row',
-      attributes: {if (system) 'title': _kSystemNote},
+      attributes: {if (system) 'title': siteStrings.systemNote},
       [
         Toggle(
           value: value,

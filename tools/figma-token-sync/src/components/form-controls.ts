@@ -4104,13 +4104,12 @@ async function buildItemPicker(page: PageNode, lk: VarLookup): Promise<Component
 // default keeps the resting render identical to the widget's (null → nothing
 // drawn); the glyph is a swap default, not a statement about content.
 //
-// Its two values do come from data. `fieldInputStyle.affixColor` is the
-// colour this component forwards to its fields for exactly this position. The
-// size is the app root's ambient icon size (`icon.constants.ambientSize`): the
-// widget adds `leading` / `trailing` to its row as handed
-// (`children.add(leading)`), inside the composed `OutlinedContainer` on Flutter
-// and the root `<div>` on Web, and nothing on that path mounts an `IconTheme` —
-// so an `Icon` passed there draws at that size, whatever the separator's type.
+// Its two values do come from data. The colour is the slot colour the widget
+// wraps each slot in — `affixColor`, and `disabledAffixColor` on a disabled
+// member (an `IconTheme` + `DefaultTextStyle` colour on Flutter, a `contents`
+// span's `color` on Web). The size is the app root's ambient icon size
+// (`icon.constants.ambientSize`): that wrap states colour only, so an `Icon`
+// passed there draws at that size, whatever the separator's type.
 // Display copy, not chrome: one sample mask per width bucket, in bucket order.
 const kObjectInputCellSamples: readonly string[] = ['00', '00', '0000'];
 
@@ -4142,7 +4141,8 @@ function buildObjectInput(page: PageNode, lk: VarLookup): ComponentSetNode {
     { name: 'field (long)', width: OBJECT_INPUT.fields.longFieldMaxWidth },
   ];
   const disabledSepColor = colorData(OBJECT_INPUT.fields.disabledSeparatorColor);
-  const affixColor = colorData(OBJECT_INPUT.fields.fieldInputStyle.affixColor);
+  const affixColor = colorData(OBJECT_INPUT.fields.affixColor);
+  const disabledAffixColor = colorData(OBJECT_INPUT.fields.disabledAffixColor);
   const affixSize = ICON.constants.ambientSize;
   const combos = enumerateAxisCombos(
     withPoses(axisSpecsOf(OBJECT_INPUT.axes), 'Focus'),
@@ -4220,7 +4220,8 @@ function buildObjectInput(page: PageNode, lk: VarLookup): ComponentSetNode {
       ),
       OBJECT_INPUT.fields.borderWidth,
     );
-    const leadingSlot = hiddenAffixSlot('leading', 'tag', lk, affixSize, affixColor, leadingSwap.variant);
+    const slotColor = enabled ? affixColor : disabledAffixColor;
+    const leadingSlot = hiddenAffixSlot('leading', 'tag', lk, affixSize, slotColor, leadingSwap.variant);
     c.appendChild(leadingSlot.holder);
     leadingSlots.push(leadingSlot);
     for (let i = 0; i < fieldBuckets.length; i++) {
@@ -4281,7 +4282,7 @@ function buildObjectInput(page: PageNode, lk: VarLookup): ComponentSetNode {
       'ellipsis',
       lk,
       affixSize,
-      affixColor,
+      slotColor,
       trailingSwap.variant,
     );
     c.appendChild(trailingSlot.holder);

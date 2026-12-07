@@ -219,6 +219,7 @@
 })();
 
 (() => {
+  const copy = JSON.parse(document.querySelector('#docs-shell-messages')?.textContent || '{}');
   const catalog = document.querySelector('.showcase');
   const queryControl = catalog?.querySelector('[data-catalog-query]');
   const queryInput = queryControl?.matches('input') ? queryControl : queryControl?.querySelector('input');
@@ -251,11 +252,15 @@
     catalog.querySelectorAll('[data-catalog-category]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.catalogCategory === category)));
     const filtering = query !== '' || category !== 'all';
     const count = catalog.querySelector('[data-catalog-count]');
-    count.textContent = filtering ? `${total}개 컴포넌트` : count.dataset.catalogCount;
+    count.textContent = filtering ? copy.componentsCount.replace('#', total) : count.dataset.catalogCount;
     catalog.querySelector('[data-catalog-reset]').hidden = !filtering;
     catalog.querySelector('[data-catalog-empty]').hidden = total !== 0;
   };
   queryInput?.addEventListener('input', filterCatalog);
+  document.addEventListener('docs-language-change', event => {
+    Object.assign(copy, event.detail.shell);
+    filterCatalog();
+  });
   const themeTools = document.querySelector('[data-theme-tools]');
   const updateThemeCode = () => {
     if (!themeTools) return;
@@ -263,12 +268,21 @@
     const mode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     const platform = themeTools.dataset.themePlatform;
     const key = `${style}|${mode}|${platform}`;
-    const template = Array.from(themeTools.querySelectorAll('template')).find(item => item.dataset.themeSnippet === key);
-    if (template) themeTools.querySelector('[data-theme-code]').textContent = template.content.querySelector('pre').textContent;
+    const palette = document.getElementById('docs-appearance')?.dataset.palette;
+    const option = Array.from(document.querySelectorAll('[data-palette-option]')).find(button => button.dataset.paletteOption === palette);
+    const template = Array.from(themeTools.querySelectorAll('template')).find(item =>
+      (option ? item.dataset.brandSnippet : item.dataset.themeSnippet) === key);
+    if (template) {
+      const snippet = template.content.querySelector('pre').textContent;
+      const rgb = option?.style.getPropertyValue('--swatch').trim().slice(1).toUpperCase();
+      themeTools.querySelector('[data-theme-code]').textContent = rgb ? snippet.replace('__RGB__', rgb) : snippet;
+    }
     themeTools.querySelectorAll('[data-theme-platform-option]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themePlatformOption === platform)));
   };
   if (themeTools) {
     new MutationObserver(updateThemeCode).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-coui-style'] });
+    const appearance = document.getElementById('docs-appearance');
+    if (appearance) new MutationObserver(updateThemeCode).observe(appearance, {attributes: true, attributeFilter: ['data-palette']});
     updateThemeCode();
   }
   const copyTheme = async (value, success) => {
@@ -277,7 +291,7 @@
       await navigator.clipboard.writeText(value);
       status.textContent = success;
     } catch (_) {
-      status.textContent = '복사하지 못했습니다. 브라우저 권한을 확인하거나 표시된 코드를 직접 복사해 주세요.';
+      status.textContent = copy.clipboardDenied;
     }
   };
   document.addEventListener('click', event => {
@@ -298,12 +312,13 @@
       themeTools.dataset.themePlatform = platformButton.dataset.themePlatformOption;
       updateThemeCode();
     }
-    if (target.closest('[data-theme-copy]')) copyTheme(themeTools.querySelector('[data-theme-code]').textContent, '선택한 플랫폼의 설정 코드를 복사했습니다.');
+    if (target.closest('[data-theme-copy]')) copyTheme(themeTools.querySelector('[data-theme-code]').textContent, copy.themeCopied);
     if (target.closest('[data-theme-share]')) {
       const url = new URL(location.href);
       url.searchParams.set('style', document.documentElement.getAttribute('data-coui-style') || 'defaultStyle');
+      url.searchParams.set('palette', document.getElementById('docs-appearance')?.dataset.palette || 'neutral');
       url.searchParams.set('theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
-      copyTheme(url.href, '현재 스타일과 밝기 조합의 링크를 복사했습니다.');
+      copyTheme(url.href, copy.themeLinkCopied);
     }
     const codeTab = target.closest('.preview-code-tab');
     if (codeTab) {
@@ -319,8 +334,8 @@
     const copyButton = target.closest('.preview-copy-btn');
     if (copyButton) {
       navigator.clipboard?.writeText(copyButton.dataset.code).then(() => {
-        copyButton.textContent = '복사 완료';
-      }).catch(() => { copyButton.textContent = '복사 실패'; });
+        copyButton.textContent = copy.copied;
+      }).catch(() => { copyButton.textContent = copy.copyFailed; });
     }
   });
   addEventListener('hashchange', () => {
@@ -450,4 +465,54 @@
     timeline.querySelector('[data-release-empty]').hidden = releases !== 0;
     window.dispatchEvent(new Event('resize'));
   });
+})();
+
+(() => {
+  const picker = document.querySelector('.site-language');
+  if (picker) {
+    const close = () => { picker.open = false; };
+    const preserveLocation = link => {
+      const url = new URL(link.href);
+      url.search = location.search;
+      url.hash = location.hash;
+      link.href = url.href;
+    };
+    picker.addEventListener('toggle', () => {
+      if (picker.open) picker.querySelectorAll('[data-docs-language]').forEach(preserveLocation);
+    });
+    picker.querySelectorAll('[data-docs-language]').forEach(link => {
+      preserveLocation(link);
+      link.addEventListener('click', () => preserveLocation(link));
+    });
+    document.addEventListener('click', event => {
+      if (picker.open && !picker.contains(event.target)) close();
+    });
+    picker.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && picker.open) {
+        close();
+        picker.querySelector('summary').focus();
+      }
+    });
+  }
+
+  const count = document.querySelector('[data-repository-stars]');
+  if (!count) return;
+  const key = 'coui-docs:github-stars';
+  const display = value => { count.textContent = new Intl.NumberFormat(document.documentElement.lang,
+    {notation: 'compact', maximumFractionDigits: 1}).format(value); };
+  try {
+    const cached = JSON.parse(localStorage.getItem(key));
+    if (cached && Number.isSafeInteger(cached.value) && cached.value >= 0) {
+      display(cached.value);
+      if (Date.now() - cached.time < 3600000) return;
+    }
+  } catch (_) {}
+  fetch('https://api.github.com/repos/coco-de/coui', {referrerPolicy: 'no-referrer'})
+    .then(response => response.ok ? response.json() : null)
+    .then(repo => {
+      const value = repo?.stargazers_count;
+      if (!Number.isSafeInteger(value) || value < 0) return;
+      display(value);
+      try { localStorage.setItem(key, JSON.stringify({value, time: Date.now()})); } catch (_) {}
+    }).catch(() => {});
 })();

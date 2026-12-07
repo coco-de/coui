@@ -8,6 +8,7 @@ import '../shared/preview_constraints.dart';
 import '../shared/preview_layout.dart';
 import '../shared/preview_panel_id.dart';
 import '../shared/docs_locale.dart';
+import '../shared/docs_language_listener.dart';
 
 /// Client-side component that hydrates Web previews for interactivity.
 ///
@@ -15,7 +16,7 @@ import '../shared/docs_locale.dart';
 /// that wraps all Web component previews with [Theme] context inside
 /// a constraints container matching Flutter's [FlutterEmbedView].
 @client
-class WebPreview extends StatelessComponent {
+class WebPreview extends StatefulComponent {
   const WebPreview({required this.component, this.variant, this.panelId, this.chainStep, super.key});
 
   final String component;
@@ -24,8 +25,17 @@ class WebPreview extends StatelessComponent {
   final int? chainStep;
 
   @override
-  Component build(BuildContext context) =>
-      WebPreviewContent(component: component, variant: variant, panelId: panelId, chainStep: chainStep);
+  State<WebPreview> createState() => _WebPreviewState();
+}
+
+class _WebPreviewState extends State<WebPreview> with DocsLanguageListener<WebPreview> {
+  @override
+  Component build(BuildContext context) => WebPreviewContent(
+    component: component.component,
+    variant: component.variant,
+    panelId: component.panelId,
+    chainStep: component.chainStep,
+  );
 }
 
 /// Preview content for composition inside an existing client island.
@@ -135,7 +145,7 @@ class WebPreviewContent extends StatelessComponent {
         // the preview surface so docs body markup is unaffected.
         CoUIWeb(
           theme: ThemeData.coui,
-          locale: const Locale(kDocsLanguageCode),
+          locale: Locale(docsLanguageCode),
           child: content,
         ),
       ],
