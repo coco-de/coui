@@ -15,6 +15,9 @@ const _kEndBoundary = RawText('<!--coui-surface-owner:end:v1-->');
 /// keyed seats need a separately reviewed migration. It does not allocate ids,
 /// apply material effects, or decide whether this surface draws a material.
 Component ownSurfaceDomComponent(DomComponent base) {
+  // Public Button.tag remains unrestricted. Other roots keep the original
+  // renderer/legacy path, including void and raw-text HTML content models.
+  if (!const {'button', 'a'}.contains(base.tag.toLowerCase())) return base;
   if (base.key != null) {
     throw UnsupportedError('Keyed surface declaration seats are unsupported.');
   }

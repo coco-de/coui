@@ -150,8 +150,8 @@ void main() {
     tester,
   ) async {
     final harness = _OwnerHarness(tester);
-    final attributes = _EqualAttributes('group', {'data-value': 'one'});
-    final equalAttributes = _EqualAttributes('group', {'data-value': 'one'});
+    final attributes = _EqualAttributes('group', const {'data-value': 'one'});
+    final equalAttributes = _EqualAttributes('group', const {'data-value': 'one'});
     expect(attributes, equalAttributes);
     final first = await harness.mount(_base(attributes: attributes));
     final render = first.element.renderObject as TestRenderElement;
@@ -290,9 +290,33 @@ void main() {
     // VM update/unmount evidence is not evidence of a real web lease revoking.
   });
 
+  test('void tags retain the exact original unmanaged declaration', () {
+    for (final tag in ['input', 'img', 'INPUT', 'br']) {
+      final children = <Component>[const Component.text('Original child')];
+      final attributes = <String, String>{_kOwnerAttribute: 'caller-value'};
+      final base = Component.element(
+        tag: tag, attributes: attributes, children: children,
+      ) as DomComponent;
+      final result = ownSurfaceDomComponent(base);
+      expect(result, same(base));
+      expect(base.attributes, same(attributes));
+      expect(base.children, same(children));
+    }
+  });
+
+  test('other public tags retain their unchanged content model', () {
+    for (final tag in ['textarea', 'script', 'div', 'custom-surface']) {
+      final base = Component.element(
+        tag: tag,
+        children: const [Component.text('Original child')],
+      ) as DomComponent;
+      expect(ownSurfaceDomComponent(base), same(base));
+    }
+  });
+
   test('keyed declaration seats fail before mounting', () {
-    final base =
-        const Component.element(
+    const base =
+        Component.element(
               tag: 'button',
               key: ValueKey('unsupported-seat'),
             )
