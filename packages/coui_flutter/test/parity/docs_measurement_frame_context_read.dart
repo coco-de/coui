@@ -22,7 +22,8 @@ final class NativeDocsMeasurementFrameContextReadFailure implements Exception {
   String toString() => 'Native frame context assembly failed: $cause';
 }
 
-/// Synchronous opt-in assembly only; no mount, settle, raster or file operation.
+/// Synchronous opt-in assembly only.
+/// It performs no mount, settle, raster or file operation.
 /// The caller supplies its genuine current frame and actual local read phase.
 final class NativeDocsMeasurementFrameContextRead {
   NativeDocsMeasurementFrameContextRead._(
@@ -43,20 +44,23 @@ final class NativeDocsMeasurementFrameContextRead {
     request.requireFrameCase(witness.fixture.frameCase);
     witness.requireCurrent();
     if (request.unsupportedReason != null) {
-      throw StateError('DOCS_FRAME_CONTEXT_UNSUPPORTED: ${request.unsupportedReason}');
+      throw StateError(
+        'DOCS_FRAME_CONTEXT_UNSUPPORTED: ${request.unsupportedReason}',
+      );
     }
     final scene = witness.fixture.scene;
     request.frameCase.requireScene(scene);
     final surface = NativeDocsCaptureSurface.bindMeasurementFrame(
       contract: DocsCaptureSurface(
         scene,
-        sourceComponent: request.surfaceRequest.descriptor['component']! as String,
+        sourceComponent:
+            request.surfaceRequest.descriptor['component']! as String,
       ),
       witness: witness,
     );
     final padding = NativeDocsCapturePadding.bind(surface: surface);
-    final sample = NativeDocsCaptureSample.read(surface, padding: padding);
-    sample.requireCurrent();
+    final sample = NativeDocsCaptureSample.read(surface, padding: padding)
+      ..requireCurrent();
     witness.requireCurrent();
     final source = request.surfaceRequest.sampled(
       platform: 'flutter',
@@ -98,7 +102,13 @@ final class NativeDocsMeasurementFrameContextRead {
         ),
       );
       return NativeDocsMeasurementFrameContextRead._(
-        request, witness, surface, padding, sample, context, record,
+        request,
+        witness,
+        surface,
+        padding,
+        sample,
+        context,
+        record,
       )..requireCurrent();
     } on Object catch (error, stack) {
       throw NativeDocsMeasurementFrameContextReadFailure(
@@ -109,7 +119,8 @@ final class NativeDocsMeasurementFrameContextRead {
             sourceRecord: source,
             context: null,
             status: DocsContextAuditStatus.sampled,
-            reason: 'Actual assembly/currentness failed after source read: $error',
+            reason:
+                'Actual assembly/currentness failed after source read: $error',
           ),
         ),
         error,

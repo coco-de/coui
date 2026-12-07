@@ -30,7 +30,9 @@ final class DocsMeasurementFrameContextBook {
       );
     if (captureId.trim().isEmpty ||
         captureId == original.originalBook.captureId) {
-      throw const FormatException('A distinct companion capture ID is required.');
+      throw const FormatException(
+        'A distinct companion capture ID is required.',
+      );
     }
     final requests = [
       for (final frameCase in original.cases)
@@ -113,16 +115,20 @@ final class DocsMeasurementFrameContextBook {
     }
     final rows = <DocsSurfaceContextAuditRow>[];
     for (final request in requests) {
-      final record = records[request.key] ?? request.unread(
-        platform: platform,
-        status: DocsContextAuditStatus.unattempted,
-        reason: 'No selected frame-context read was attempted.',
+      final record =
+          records[request.key] ??
+          request.unread(
+            platform: platform,
+            status: DocsContextAuditStatus.unattempted,
+            reason: 'No selected frame-context read was attempted.',
+          );
+      rows.add(
+        DocsSurfaceContextAuditRow.fromJson(
+          record.audit.toJson(),
+          request: request.surfaceRequest,
+          sourceRecord: record.sourceRecord,
+        ),
       );
-      rows.add(DocsSurfaceContextAuditRow.fromJson(
-        record.audit.toJson(),
-        request: request.surfaceRequest,
-        sourceRecord: record.sourceRecord,
-      ));
     }
     return DocsSurfaceContextAuditBook(
       requests: surfaceBook,
@@ -137,8 +143,9 @@ final class DocsMeasurementFrameContextBook {
     'captureId': surfaceBook.captureId,
     'manifestSha256': surfaceBook.manifestSha256,
     'originalFrameBookValueSha256': docsSurfaceJsonSha256(frameBook.toJson()),
-    'originalRequestBookValueSha256':
-        docsSurfaceJsonSha256(frameBook.originalBook.toJson()),
+    'originalRequestBookValueSha256': docsSurfaceJsonSha256(
+      frameBook.originalBook.toJson(),
+    ),
     'requests': requests.map((request) => request.toJson()).toList(),
     'sourceAuthenticated': false,
     'pairEligible': false,

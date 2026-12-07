@@ -23,15 +23,24 @@ void main(List<String> args) {
 
 void _generate(List<String> args) {
   const names = {
-    'manifest', 'manifest-sha256', 'frame-book', 'frame-book-sha256',
-    'source-head', 'source-tree', 'capture-id', 'out',
+    'manifest',
+    'manifest-sha256',
+    'frame-book',
+    'frame-book-sha256',
+    'source-head',
+    'source-tree',
+    'capture-id',
+    'out',
   };
   final flags = parseFlags(args);
-  if (args.length != names.length || flags.length != names.length ||
+  if (args.length != names.length ||
+      flags.length != names.length ||
       !flags.keys.toSet().containsAll(names) ||
       flags.values.any((value) => value.trim().isEmpty) ||
       args.any((arg) => !arg.startsWith('--') || !arg.contains('='))) {
-    throw ArgumentError('Exactly the eight named --key=value inputs are required.');
+    throw ArgumentError(
+      'Exactly the eight named --key=value inputs are required.',
+    );
   }
   final root = findRepoRoot();
   final head = flags['source-head']!;
@@ -55,7 +64,9 @@ void _generate(List<String> args) {
   final frameBytes = frameFile.readAsBytesSync();
   if (docsSurfaceBytesSha256(manifestBytes) != flags['manifest-sha256'] ||
       docsSurfaceBytesSha256(frameBytes) != flags['frame-book-sha256']) {
-    throw const FormatException('Original manifest/frame-book byte SHA changed.');
+    throw const FormatException(
+      'Original manifest/frame-book byte SHA changed.',
+    );
   }
   final decoded = jsonDecode(utf8.decode(manifestBytes));
   if (decoded is! Map || decoded.length != 1 || decoded['entries'] is! List) {
@@ -100,10 +111,15 @@ void _generate(List<String> args) {
     flush: true,
   );
   _requireSource(root, head, tree);
-  stdout.writeln('[docs_measurement_frame_context_request] '
-      '${book.requests.length} original rows; '
-      '${book.requests.where((request) => request.unsupportedReason == null).length} '
-      'plain Button context declarations; no mounted read or authentication.');
+  final supportedCount = book.requests
+      .where((request) => request.unsupportedReason == null)
+      .length;
+  stdout.writeln(
+    '[docs_measurement_frame_context_request] '
+    '${book.requests.length} original rows; '
+    '$supportedCount '
+    'plain Button context declarations; no mounted read or authentication.',
+  );
 }
 
 /// Reuses the existing fresh, input-disjoint and source-disjoint output guard.
@@ -127,11 +143,14 @@ void _requireSource(Directory root, String head, String tree) {
     }
     return (result.stdout as String).trim();
   }
+
   if (!RegExp(r'^[0-9a-f]{40}$').hasMatch(head) ||
       !RegExp(r'^[0-9a-f]{40}$').hasMatch(tree) ||
       git(['rev-parse', 'HEAD']) != head ||
       git(['rev-parse', 'HEAD^{tree}']) != tree ||
       git(['status', '--porcelain', '--untracked-files=all']).isNotEmpty) {
-    throw const FormatException('Exact current clean source head/tree required.');
+    throw const FormatException(
+      'Exact current clean source head/tree required.',
+    );
   }
 }
