@@ -1,0 +1,532 @@
+{
+  "schemaVersion": 1,
+  "kind": "original-scene-body-metadata-progress-verification",
+  "documentState": "LOCAL_VERIFICATION_RECORDED; PR_AND_CI_TRACKED_SEPARATELY",
+  "preparationContextDate": "2026-12-07",
+  "issue": 128,
+  "issueComplete": false,
+  "scope": "Metadata-only original DocsScene/body inventory; not common rendered surface, source authentication or numeric parity.",
+  "sourceFiles": [
+    {
+      "repoPath": "tool/parity/src/model/docs_scene_body_contract.dart",
+      "sha256": "3766747fcd55628e3ac13f38b0fad0badb85ea603d9ef900f42e24bc2a36879f",
+      "bytes": 25392
+    },
+    {
+      "repoPath": "tool/parity/docs_scene_body_contract.dart",
+      "sha256": "70103caf4b1a6238d6ccfae68a15b38724e041919297279e31efa35271611a10",
+      "bytes": 12229
+    },
+    {
+      "repoPath": "tool/parity/test/docs_scene_body_contract_test.dart",
+      "sha256": "f2caa3ed2b02ed701e1c5dbe89f5b68dfb8de5f25987d615ef1f7198ea51967a",
+      "bytes": 20189
+    }
+  ],
+  "historicalQualifiedEpoch": {
+    "head": "b97d17ee739f272796436dc12a31b7c70f568843",
+    "tree": "4cd801139bb8418c7bc8836561c85247a5fbf7c1",
+    "integratedPublicMain": "51dc1950bae39cf02f1b0109d481c1566f8f2c6a",
+    "checksUTC": "2026-12-04T20:18:50.406014+00:00",
+    "newMetadataField": "sceneMetadataSha256",
+    "existingCaptureSceneValueIdentityChanged": false,
+    "quality": {
+      "scopeDartFiles": 3,
+      "formatApplyAndCheck": "pass, no source delta",
+      "fatalAnalysisIssues": 0,
+      "VMVisible": {
+        "passed": 20,
+        "failed": 0,
+        "skipped": 0
+      },
+      "rawTestDone": 21,
+      "hiddenLoaderDone": 1,
+      "officialExitCode": 0,
+      "officialElapsedSeconds": 37.515913833,
+      "relocationRegressionPassed": true,
+      "receipt": {
+        "artifact": "E8/scoped-quality-MANUAL3-Root/handoff.ACTUAL-MANUAL3-static-VM20-PASS.json",
+        "sha256": "42585b4ca9facbafc67b6831f925b9b8b30d7c95c27bca376714542abbf6ad0b",
+        "bytes": 4785,
+        "mode": "0o644"
+      },
+      "rawReporter": {
+        "artifact": "E8/scoped-quality-MANUAL3-Root/VM-original-scene-body-controls.stdout",
+        "sha256": "ef8d42df2c2c819c93c4462bf46b3915679c9f6a7a674cf3a7b3240026eeaf25",
+        "bytes": 11079,
+        "mode": "0o644"
+      }
+    },
+    "metadataExport": {
+      "rawCLIExitCode": 0,
+      "officialExitCode": 0,
+      "officialElapsedSeconds": 17.287771708,
+      "output": {
+        "artifact": "E8/metadata-export-MANUAL2-Root/contract-original-default4074.json",
+        "sha256": "375677f7b5917c2c75fe0b586544ae05cfe91422d97ff0c731a6dea4a440d5da",
+        "bytes": 38510343,
+        "mode": "0o644"
+      },
+      "originalManifestSha256": "f750f5dad37d327ea11c0028b4aba1e47dd53c71513f1905771d0a21b70a7d06",
+      "originalManifestByteLength": 9140285,
+      "originalManifestProvenance": "Retained original d118 default4074; not regenerated or claimed current domain.",
+      "reviewedInputSha256": "31f84667cef67e22a18aa149b48bc95478f71f48ff4bf6c5bc43d804b5a0b22c",
+      "reviewedInputByteLength": 10607,
+      "rows": 4074,
+      "components": 164,
+      "uniqueScenes": 2037,
+      "all17Requested": true,
+      "fieldRows": 69258,
+      "fieldRowsUnproved": 69258,
+      "fieldRowsObservedOrCompared": 0,
+      "tagCounts": {
+        "Playground": 328,
+        "Anatomy": 280,
+        "VariantRow": 260,
+        "SizeSpec": 56,
+        "Card": 1912,
+        "Preview": 1238
+      },
+      "dispositions": {
+        "unproved": 4064,
+        "fixtureMismatch": 10
+      },
+      "reviewedStaticDeclarations": 5,
+      "currentSourceRefs": 195,
+      "fixedInputPins": 4799,
+      "bodyAndDescriptorOrderRetained": true,
+      "fileReadbackActor": "Root operator; not relabeled as a new independent b97 reader.",
+      "currentIndependentReaderExecuted": false,
+      "receipt": {
+        "artifact": "E8/metadata-export-MANUAL2-Root/handoff.ACTUAL-MANUAL2-original4074-renamed-metadata-Root-readback-PASS.json",
+        "sha256": "c335c8f3cb5af2dcf7fcab640502957544b4a78cf0dd594ad8dc21d525306194",
+        "bytes": 2779,
+        "mode": "0o644"
+      },
+      "reviewedDemoNames": [
+        "button/states",
+        "button/placement-dialog",
+        "button/placement-mobile",
+        "button/theme-order",
+        "button/a11y-icon-name"
+      ]
+    },
+    "sourceScopeReview": {
+      "artifact": "E8/Root-current-source-scope-and-guard-review.b97.ACTUAL.json",
+      "sha256": "a490ebb3a2f968816b34c587a175fb601c6c560704ac28307b690454703a8e0d",
+      "bytes": 1542,
+      "mode": "0o644"
+    }
+  },
+  "failureAndEpochHistory": [
+    {
+      "epoch": "ec2ecdbf7c351b1111b70ef6cfd315419facdde9",
+      "event": "FIRST scoped analysis",
+      "actualExitCode": 1,
+      "issues": 4,
+      "VMExecuted": false,
+      "meaning": "Style diagnostics only; failure preserved.",
+      "receipt": {
+        "artifact": "E8/scoped-quality-FIRST-Root/handoff.ACTUAL-FIRST-static4-FAILED.json",
+        "sha256": "0b29f2b666abc390d02a2eeaa541d241afd0b4139ae58fedea6142eba2ab3518",
+        "bytes": 1751,
+        "mode": "0o644"
+      }
+    },
+    {
+      "epoch": "7c72db968969f856f35cf528fdfc6a26606965fd",
+      "event": "Proper lint fixes and MANUAL2",
+      "visibleVMPassed": 19,
+      "ignoresOrThresholdChanges": false,
+      "receipts": [
+        {
+          "artifact": "E8/Root-proper-four-lint-corrections.ACTUAL.json",
+          "sha256": "bdec52af4812fddfd99cff4bf15bcd2e08e83a3551a6e9baf2d18ae7b2408303",
+          "bytes": 1431,
+          "mode": "0o644"
+        },
+        {
+          "artifact": "E8/scoped-quality-MANUAL2-Root/handoff.ACTUAL-MANUAL2-static-VM19-PASS.json",
+          "sha256": "6e1edaef5a53fbc5d2d111dfcca7d714a56d3ca2a5979b37967f4402425f40a7",
+          "bytes": 4545,
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "epoch": "7c72db968969f856f35cf528fdfc6a26606965fd",
+      "event": "FIRST actual metadata export",
+      "actualCLIExitCode": 0,
+      "metadataFieldAtThatEpoch": "sceneValueSha256 (full typed metadata, naming later corrected)",
+      "actualOutputUnchanged": true,
+      "receipts": [
+        {
+          "artifact": "E8/metadata-export-FIRST-Root/EOF.official.json",
+          "sha256": "5e82ab5b9f0e68a9ef061806d5d240173cf79d07bc88a67af91d08d9dbdcd804",
+          "bytes": 318,
+          "mode": "0o644"
+        },
+        {
+          "artifact": "E8/metadata-export-FIRST-Root/contract-original-default4074.json",
+          "sha256": "e510e9599ded1e240decb28208c3927588e2777fa1a19e9cdfd03ed85d8bb432",
+          "bytes": 38498121,
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "epoch": "7c72db968969f856f35cf528fdfc6a26606965fd",
+      "event": "Independent file-reader FIRST failure and explicit MANUAL2",
+      "firstReaderExitCode": 1,
+      "failure": "Secondary check wrongly required historical origin node paths to be unchanged.",
+      "additionalHistoricalOriginChanges": 54,
+      "affectedRows": {
+        "mockup-foldable": 38,
+        "table": 16
+      },
+      "bodyIdentityDataExcludingOnlyOriginsEqual": true,
+      "fullCrossEpochSceneJSONEqualityClaimed": false,
+      "freshOriginsRewritten": false,
+      "historicalAndCurrentParserSha256": "35d868f76f141c5dcc71f3950d1aea5202f9c45e5bb9171a66b5c91d4ad9d408",
+      "historicalRawChangedMDLineAttribution": "unproved; historical MD hash/byte references retained",
+      "completed4799PinStageReusedTransparently": true,
+      "receipts": [
+        {
+          "artifact": "E8/metadata-independent-FIRST-A/FIRST-reader-failure-and-origin-diagnostic.ACTUAL.json",
+          "sha256": "edab69de19a66f8f5f69362664e232f3731edcf45de1339df1dacea79b1aa085",
+          "bytes": 3654,
+          "mode": "0o644"
+        },
+        {
+          "artifact": "E8/metadata-independent-FIRST-A/MANUAL2/handoff.FINAL-current-epoch-INTEGRITY-ONLY-not-publication-qualified.json",
+          "sha256": "0c4956dc9c713074b24744b388c1d3ce6857bfa20d8e9de155d0635524473b48",
+          "bytes": 1225,
+          "mode": "0o644"
+        },
+        {
+          "artifact": "E8/metadata-independent-FIRST-A/MANUAL2/historical-origin-source-attribution.ACTUAL.json",
+          "sha256": "24df7c8b1e3edf058edc30e4886cdc02b3153e40e5543d53c09b6e33d1f56ebc",
+          "bytes": 4852,
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "epoch": "7c72db968969f856f35cf528fdfc6a26606965fd",
+      "event": "Existing-output rejection control",
+      "rawCLIExitCode": 2,
+      "officialExitCode": 2,
+      "officialElapsedSeconds": 5.798036249999999,
+      "exactGuard": "Scene contract output must be a new path.",
+      "priorPositiveFiles": 15,
+      "bytesModesMtimesPathsAndDirectoriesUnchanged": true,
+      "rerunAtB97": false,
+      "receipt": {
+        "artifact": "E8/metadata-existing-output-FIRST-Root/handoff.ACTUAL-existing-output-REJECTED-prior15files-UNCHANGED.json",
+        "sha256": "c52e3972a9b443e255a2e12dff03ce041dba51d2caef4ff750acf6f365b3323d",
+        "bytes": 1071,
+        "mode": "0o644"
+      }
+    },
+    {
+      "epoch": "b97d17ee739f272796436dc12a31b7c70f568843",
+      "event": "Metadata field rename and relocation regression",
+      "newField": "sceneMetadataSha256",
+      "meaning": "Version1 tagged-JSON digest of complete scene metadata including current origins. Not literal-file SHA or existing origin-excluding scene identity.",
+      "existingCaptureSceneValueSha256Changed": false,
+      "visibleVMPassed": 20,
+      "priorOutputsOrH1sRewritten": false,
+      "receipts": [
+        {
+          "artifact": "E8/Root-convention-hash-field-correction.ACTUAL.json",
+          "sha256": "b979c683cb40b076ce8222358aa6821e8e9f8320310599b6a4c521aa1d8e3b3f",
+          "bytes": 1595,
+          "mode": "0o644"
+        },
+        {
+          "artifact": "E8/scoped-quality-MANUAL3-Root/handoff.ACTUAL-MANUAL3-static-VM20-PASS.json",
+          "sha256": "42585b4ca9facbafc67b6831f925b9b8b30d7c95c27bca376714542abbf6ad0b",
+          "bytes": 4785,
+          "mode": "0o644"
+        }
+      ]
+    },
+    {
+      "epoch": "b97d17ee739f272796436dc12a31b7c70f568843",
+      "event": "Renamed export Root inline-reader first Python-version error",
+      "actualReaderExitCode": 1,
+      "error": "zip(strict=True) unsupported on installed Python3.9.6; before per-row delta loop",
+      "metadataProducerExitUnaffected": 0,
+      "correction": "Explicit equal-length assertion then normal zip; producer not retried.",
+      "receipt": {
+        "artifact": "E8/metadata-export-MANUAL2-Root/Root-inline-reader-FIRST-python-version-error.ACTUAL.json",
+        "sha256": "b958ca25838dee562795c94b0878f6b5184be56f97ac2d2cbfdad466f5e761ac",
+        "bytes": 483,
+        "mode": "0o644"
+      }
+    }
+  ],
+  "currentIntegration": {
+    "targetPublicMain": "ea4a6248ff220c4f2ef5fe18970b5ca8617e2dd0",
+    "rootNormalMergeHead": "0c833f6d7e6059d82b83c48d2eae82e253cae8db",
+    "rootNormalMergeTree": "960f231a3e1d9b2f0db74ea34f5ce22e6e096448",
+    "normalMerge": {
+      "cleanRecorded": true,
+      "ownThreeSourceBytesUnchanged": true,
+      "forceOrRebase": false,
+      "receipt": {
+        "artifact": "E8/resume-20261207/normal-main-integration.ACTUAL.json",
+        "sha256": "88bf28ceae582edb8f63b151cf8b59d792ffa67269a37644ee1f45f586eb8744",
+        "bytes": 1372,
+        "mode": "0o644"
+      }
+    },
+    "genuineBootstrap": {
+      "actualExitCode": 0,
+      "officialElapsedSeconds": 4.699063334,
+      "normalOfflinePubget": true,
+      "metadataCopied": false,
+      "receipt": {
+        "artifact": "E8/resume-20261207/genuine-bootstrap-FIRST/EOF.official.json",
+        "sha256": "93b660744f6d2eb0bd4f980396231f1de2484864eea0092ccfb2ed13030c77a6",
+        "bytes": 311,
+        "mode": "0o644"
+      },
+      "stages": {
+        "artifact": "E8/resume-20261207/genuine-bootstrap-FIRST/stages.json",
+        "sha256": "c51035df5ac4328b46c28988fd820a6ae071c520ef532e26e47bb846a1578ff9",
+        "bytes": 462,
+        "mode": "0o644"
+      }
+    },
+    "scopedFormatAnalyzeVM": {
+      "actualAllFourStagesExitCode": 0,
+      "formatterSourceDelta": false,
+      "fatalAnalysisIssues": 0,
+      "visiblePassed": 20,
+      "visibleFailed": 0,
+      "visibleSkipped": 0,
+      "rawDone": 21,
+      "hiddenLoaderDone": 1,
+      "officialElapsedSeconds": 45.025041042,
+      "bookendsExact": true,
+      "receipt": {
+        "artifact": "E8/resume-20261207/quality-after-main-FIRST/handoff.ACTUAL-current-main-quality-PASS.json",
+        "sha256": "42e10a300bcf29d0ebed37f8a1be221f4a2752935c1846a9ce823445dfc2aecf",
+        "bytes": 4411,
+        "mode": "0o644"
+      },
+      "rawReporter": {
+        "artifact": "E8/resume-20261207/quality-after-main-FIRST/VM-original-scene-body-controls.stdout",
+        "sha256": "9901f6ce985af40e5d69505d99250d3a640e6a2f68f8962b2395c6b86bf996d4",
+        "bytes": 11079,
+        "mode": "0o644"
+      }
+    },
+    "freshDomainAndMetadata": {
+      "actualFourStagesExitCode": 0,
+      "officialElapsedSeconds": 82.628567292,
+      "unfilteredALLRows": 20370,
+      "defaultRows": 4074,
+      "buttonDefaultRows": 56,
+      "predeclaredDefaultAndButtonViewsPreserveFullDescriptorOrder": true,
+      "all17Retained": true,
+      "tagCounts": {
+        "Playground": 328,
+        "Anatomy": 280,
+        "VariantRow": 260,
+        "SizeSpec": 56,
+        "Card": 1912,
+        "Preview": 1238
+      },
+      "dispositions": {
+        "unproved": 4064,
+        "fixtureMismatch": 10
+      },
+      "fieldRowsUnproved": 69258,
+      "fieldRowsObservedOrCompared": 0,
+      "sourceMetadataRefs": 195,
+      "RootFixedInputCount": 7222,
+      "RootRecordedBookendsExact": true,
+      "freshGenerationAtCurrentSource": true,
+      "oldManifestRelabeledCurrent": false,
+      "artifacts": {
+        "normalIntegration": {
+          "artifact": "E8/resume-20261207/normal-main-integration.ACTUAL.json",
+          "sha256": "88bf28ceae582edb8f63b151cf8b59d792ffa67269a37644ee1f45f586eb8744",
+          "bytes": 1372,
+          "mode": "0o644"
+        },
+        "bootstrapEOF": {
+          "artifact": "E8/resume-20261207/genuine-bootstrap-FIRST/EOF.official.json",
+          "sha256": "93b660744f6d2eb0bd4f980396231f1de2484864eea0092ccfb2ed13030c77a6",
+          "bytes": 311,
+          "mode": "0o644"
+        },
+        "bootstrapStages": {
+          "artifact": "E8/resume-20261207/genuine-bootstrap-FIRST/stages.json",
+          "sha256": "c51035df5ac4328b46c28988fd820a6ae071c520ef532e26e47bb846a1578ff9",
+          "bytes": 462,
+          "mode": "0o644"
+        },
+        "quality": {
+          "artifact": "E8/resume-20261207/quality-after-main-FIRST/handoff.ACTUAL-current-main-quality-PASS.json",
+          "sha256": "42e10a300bcf29d0ebed37f8a1be221f4a2752935c1846a9ce823445dfc2aecf",
+          "bytes": 4411,
+          "mode": "0o644"
+        },
+        "qualityRawVM": {
+          "artifact": "E8/resume-20261207/quality-after-main-FIRST/VM-original-scene-body-controls.stdout",
+          "sha256": "9901f6ce985af40e5d69505d99250d3a640e6a2f68f8962b2395c6b86bf996d4",
+          "bytes": 11079,
+          "mode": "0o644"
+        },
+        "freshDomainMetadata": {
+          "artifact": "E8/resume-20261207/fresh-domain-and-metadata-FIRST/handoff.ACTUAL-fresh-current-domain-and-metadata-PASS.json",
+          "sha256": "f3b1faa83a00f714ebcafa826b71873cf283ecb57b5b3261ed16cb6fc9596a2e",
+          "bytes": 2290,
+          "mode": "0o644"
+        },
+        "derivation": {
+          "artifact": "E8/resume-20261207/fresh-domain-and-metadata-FIRST/manifest-derivation.ACTUAL.json",
+          "sha256": "23ffe00945b0d50cb7e4c2b797910a6e97e0c5a79e752bb9e196e60955a791c1",
+          "bytes": 704,
+          "mode": "0o644"
+        },
+        "ALL": {
+          "artifact": "E8/resume-20261207/fresh-domain-and-metadata-FIRST/manifest-all.json",
+          "sha256": "b7466698ee6fd88188447854af4c045bac634ba227dd522adf244cfa7cb6edd9",
+          "bytes": 45644300,
+          "mode": "0o644"
+        },
+        "default": {
+          "artifact": "E8/resume-20261207/fresh-domain-and-metadata-FIRST/manifest-default.json",
+          "sha256": "ca1b48fbc4580091c6a147cbfdbaee75c8bae5d0d697fda895ec1cff55773fd6",
+          "bytes": 9140285,
+          "mode": "0o644"
+        },
+        "buttonDefault": {
+          "artifact": "E8/resume-20261207/fresh-domain-and-metadata-FIRST/manifest-button-default.json",
+          "sha256": "20e7bae0c8e5acf2ee4edf00808cd1d49d27c5767ca785ba3eff1ba6c6881ca9",
+          "bytes": 124362,
+          "mode": "0o644"
+        },
+        "defaultRequestBook": {
+          "artifact": "E8/resume-20261207/fresh-domain-and-metadata-FIRST/request-book-default.json",
+          "sha256": "988ab83202d6f5ad639d77167d341bc34b9c0ed9b5286051753844f75685c74a",
+          "bytes": 16133473,
+          "mode": "0o644"
+        },
+        "buttonDefaultRequestBook": {
+          "artifact": "E8/resume-20261207/fresh-domain-and-metadata-FIRST/request-book-button-default.json",
+          "sha256": "4d65d887dcc18ae79e6f2d42d54b797595a0ed25c6c7f5585d88f388921578ed",
+          "bytes": 221052,
+          "mode": "0o644"
+        },
+        "metadata": {
+          "artifact": "E8/resume-20261207/fresh-domain-and-metadata-FIRST/scene-metadata-default-current.json",
+          "sha256": "434b903f7c5ca9dd0cfc4159c8790b56acc675664d86a47cf491bd412d99652e",
+          "bytes": 38510479,
+          "mode": "0o644"
+        }
+      },
+      "receipt": {
+        "artifact": "E8/resume-20261207/fresh-domain-and-metadata-FIRST/handoff.ACTUAL-fresh-current-domain-and-metadata-PASS.json",
+        "sha256": "f3b1faa83a00f714ebcafa826b71873cf283ecb57b5b3261ed16cb6fc9596a2e",
+        "bytes": 2290,
+        "mode": "0o644"
+      }
+    },
+    "cohortDifferenceFromRetainedOriginalF750": {
+      "semanticEquality": false,
+      "removedKeys": [
+        "multiple-choice-docs-v2-4b6c6a7855efefac4fe49e83d9526396-dark-defaultStyle",
+        "multiple-choice-docs-v2-4b6c6a7855efefac4fe49e83d9526396-light-defaultStyle"
+      ],
+      "addedKeys": [
+        "multiple-choice-docs-v2-f04d6a2ebdcf64e5ea2f88d162a049d6-dark-defaultStyle",
+        "multiple-choice-docs-v2-f04d6a2ebdcf64e5ea2f88d162a049d6-light-defaultStyle"
+      ],
+      "unchangedSharedDescriptors": 4072,
+      "oneChangedCardScene": {
+        "pageComponent": "multiple-choice",
+        "selectedComponent": "radio-group",
+        "tag": "Card",
+        "oldVariant": "docs-v2-4b6c6a7855efefac4fe49e83d9526396",
+        "currentVariant": "docs-v2-f04d6a2ebdcf64e5ea2f88d162a049d6",
+        "changedSceneFields": [
+          "cardBody",
+          "nativeCardBody",
+          "origins"
+        ],
+        "oldDocumentSource": {
+          "repoPath": "docs_core/content/components/multiple-choice.md",
+          "sha256": "64399daecf0ef46446877c44332a6a7c8236c2b9028e7b96cb682cb0360ae923",
+          "bytes": 31662
+        },
+        "currentDocumentSource": {
+          "repoPath": "docs_core/content/components/multiple-choice.md",
+          "sha256": "039efdfa46077ed974f03bca58a8fcb905bb33a452639860afd9af7b4fac1ca6",
+          "bytes": 34978
+        },
+        "oldNativeCardBody": "\n\ub77c\ub514\uc624 \ubc84\ud2bc\uc73c\ub85c \ud558\ub098\ub97c \uace0\ub985\ub2c8\ub2e4. \ud654\uc0b4\ud45c \ud0a4\ub85c \uc62e\uaca8 \ub2e4\ub2d9\ub2c8\ub2e4.\n",
+        "currentNativeCardBody": "\n\ub77c\ub514\uc624 \ubc84\ud2bc\uc73c\ub85c \ud558\ub098\ub97c \uace0\ub985\ub2c8\ub2e4. Jaspr Web \uc5d0\uc11c\ub294 \ud3fc \uc774\ub984\uc744 \uc8fc\uba74 \uac12\uc744 \ud3fc\uc5d0 \uc804\ub2ec\ud569\ub2c8\ub2e4.\n",
+        "claim": "Authored documentation input changed. No runtime rendering, correspondence, filtering or parity-trend credit."
+      },
+      "numericParityTrendCredit": false,
+      "resultBasedFiltering": false,
+      "oldInputMigrationOrEquivalenceClaim": false
+    },
+    "fileOnlyFinalPeer": {
+      "artifact": "E8/publication-prep-20261207-A/final-file-peer.ACTUAL.json",
+      "sha256": "2380badf19b11e0b77d60c4ce08dea0dccf60f46ba55ba97d394cb93eca7bf3e",
+      "bytes": 5294,
+      "mode": "0o644"
+    },
+    "currentIndependentAgentFullPhysicalSourceSnapshot": false,
+    "currentIndependentAgentSDKParserOrRendererExecuted": false,
+    "existingOutputControl": {
+      "currentEpochRerun": false,
+      "historical7c72ControlPreserved": true
+    },
+    "publicationQualified": false,
+    "state": "Current local quality/domain/metadata evidence complete; CI roster edit, PR and CI outcome are not claimed."
+  },
+  "proposedCIOnlyChange": {
+    "workflow": ".github/workflows/public-ci.yml",
+    "job": "parity",
+    "existingStep": "Test parity source contracts",
+    "addExistingVMTest": "tool/parity/test/docs_scene_body_contract_test.dart",
+    "afterAnchor": "tool/parity/test/source/docs_scene_declarations_test.dart",
+    "applied": true,
+    "latestIntegratedWorkflowReviewPending": false
+  },
+  "claims": {
+    "metadataIntegrityOnly": true,
+    "sourceAuthenticated": false,
+    "sharedCaseAuthenticated": false,
+    "ownerEvidenceAvailable": false,
+    "pairEligible": false,
+    "numericComparisonEligible": false,
+    "canonicalComparisonRerun": false,
+    "commonOriginalSurfaceForAllSixTagsComplete": false,
+    "fullIssue128Complete": false
+  },
+  "unchangedScope": [
+    "product and documentation UI",
+    "shared component APIs/design/tokens",
+    "runtime dependencies",
+    "existing sceneValueSha256 identity convention",
+    "canonical snapshots/loader/comparator/thresholds/baselines",
+    "all original keys/roles/field order and requested17 fields"
+  ],
+  "limitations": [
+    "Reviewed mismatch input contains both literal platform source excerpts; it does not prove actual shared-case consumption or rendered-body correspondence.",
+    "No other scene is declared equivalent when a mismatch declaration is absent.",
+    "Static source bytes/metadata digests and successful metadata export do not authenticate current mounted owners, imperative writers, frame/context/constraint correspondence, crop, or numeric comparison.",
+    "The original manifest remains the historical d118 input. Any failure to resolve its scenes after current integration must remain a blocker, not be filtered or regenerated away.",
+    "The new metadata digest includes origins; existing DocsScene.identity excludes origins. These identifiers cannot be joined as authentication.",
+    "All earlier failures and epochs remain immutable; actual new integration outcomes are pending/null.",
+    "Fresh current default ca1b48 differs from original f750 by one authored Card scene/two theme keys. Equal row counts do not make these the same historical cohort; no parity trend or equality credit is claimed."
+  ]
+}
