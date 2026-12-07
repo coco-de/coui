@@ -148,7 +148,9 @@ final class DocsButtonFrameOwnerFixture {
     final deadline = control == 'readiness-deadline';
     final infinite = control == 'readiness-infinite';
     final noAnimation = control == 'readiness-no-animation';
-    final budget = deadline ? _kReadinessDeadlineBudget : _kReadinessOrdinaryBudget;
+    final budget = deadline
+        ? _kReadinessDeadlineBudget
+        : _kReadinessOrdinaryBudget;
     final duration = deadline ? _kReadinessLongFinite : _kReadinessShortFinite;
     double? preflightMilliseconds;
     if (deadline) {
