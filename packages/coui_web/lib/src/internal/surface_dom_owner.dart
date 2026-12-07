@@ -1,7 +1,8 @@
-import 'dart:async';
 import 'dart:collection';
 
 import 'package:coui_web/src/internal/surface_dom_owner_contract.dart';
+import 'package:coui_web/src/internal/surface_dom_owner_inputs.dart';
+import 'package:coui_web/src/internal/surface_dom_owner_lifecycle.dart';
 import 'package:coui_web/src/internal/surface_dom_owner_stub.dart'
     if (dart.library.js_interop) 'package:coui_web/src/internal/surface_dom_owner_web.dart'
     as platform;
@@ -61,143 +62,29 @@ class _SurfaceOwnerChildren extends ListBase<Component> {
       throw UnsupportedError('Normal boundary child view is read-only.');
 }
 
-// A private snapshot of actual authored channels shadowed by an owned patch.
-// This is source currentness, not a measured or expected style value.
-class _SurfaceAuthoredInputs {
-  _SurfaceAuthoredInputs(DomComponent base)
-    : id = base.id,
-      hasRawId = base.attributes?.containsKey('id') ?? false,
-      rawId = base.attributes?['id'],
-      hasRawStyle = base.attributes?.containsKey('style') ?? false,
-      rawStyle = base.attributes?['style'],
-      hasStyles = base.styles != null,
-      properties = [
-        for (final entry
-            in base.styles?.properties.entries ??
-                const <MapEntry<String, String>>[])
-          (key: entry.key, value: entry.value),
-      ];
-
-  final String? id;
-  final bool hasRawId;
-  final String? rawId;
-  final bool hasRawStyle;
-  final String? rawStyle;
-  final bool hasStyles;
-  final List<({String key, String value})> properties;
-
-  bool matches(DomComponent base) {
-    if (id != base.id ||
-        hasRawId != (base.attributes?.containsKey('id') ?? false) ||
-        rawId != base.attributes?['id'] ||
-        hasRawStyle != (base.attributes?.containsKey('style') ?? false) ||
-        rawStyle != base.attributes?['style'] ||
-        hasStyles != (base.styles != null)) {
-      return false;
-    }
-    final current =
-        base.styles?.properties.entries.toList() ??
-        const <MapEntry<String, String>>[];
-    if (current.length != properties.length) return false;
-    for (var index = 0; index < current.length; index++) {
-      if (current[index].key != properties[index].key ||
-          current[index].value != properties[index].value) {
-        return false;
-      }
-    }
-    return true;
-  }
-}
-
-// Only owned id/style overrides differ. The base phase passes the original
-// caller map directly; an overlay delegates equality to that same source pair.
-@immutable
-class _SurfacePatchedAttributes extends MapBase<String, String> {
-  const _SurfacePatchedAttributes(
-    this.source,
-    this.id,
-    this.style,
-    this.requireCurrentAuthoredInputs,
-  );
-
-  final Map<String, String>? source;
-  final String? id;
-  final String? style;
-  final void Function() requireCurrentAuthoredInputs;
-
-  @override
-  String? operator [](Object? key) {
-    requireCurrentAuthoredInputs();
-    return switch (key) {
-      'id' when id != null => id,
-      'style' when style != null => style,
-      _ => source?[key],
-    };
-  }
-
-  @override
-  Iterable<String> get keys sync* {
-    requireCurrentAuthoredInputs();
-    yield* source?.keys ?? const <String>[];
-    if (id != null && !(source?.containsKey('id') ?? false)) yield 'id';
-    if (style != null && !(source?.containsKey('style') ?? false)) {
-      yield 'style';
-    }
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      other is _SurfacePatchedAttributes &&
-      source == other.source &&
-      id == other.id &&
-      style == other.style;
-
-  @override
-  int get hashCode => Object.hash(source, id, style);
-
-  @override
-  void operator []=(String key, String value) =>
-      throw UnsupportedError('Owned effect declaration view is read-only.');
-
-  @override
-  void clear() =>
-      throw UnsupportedError('Owned effect declaration view is read-only.');
-
-  @override
-  String? remove(Object? key) =>
-      throw UnsupportedError('Owned effect declaration view is read-only.');
-}
-
 class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
-  Object _sourceEpoch = Object();
+  final _lifecycle =
+      SurfaceDomOwnerLifecycle<DomComponent, SurfaceDomCommitAck>(
+        sequenceOf: (ack) => ack.sequence,
+        declarationOf: (ack) => ack.declaration,
+        requireCurrent: (ack) => ack.requireCurrent(),
+      );
   SurfaceDomPatch? _patch;
-  _SurfaceAuthoredInputs? _authoredInputs;
-  DomComponent? _declaration;
-  SurfaceDomCommitAck? _ack;
-  int _sequence = 0;
-  int _acknowledgedSequence = -1;
-  Completer<SurfaceDomCommitAck>? _pending;
+  SurfaceAuthoredInputs? _authoredInputs;
   void Function()? _revokeNode;
 
   void _invalidateSource() {
-    _sourceEpoch = Object();
-    _patch = null;
-    _authoredInputs = null;
-    _declaration = null;
-    _ack = null;
-    _acknowledgedSequence = -1;
-    final pending = _pending;
-    _pending = null;
-    pending?.completeError(
-      StateError('Normal surface source lifetime changed.'),
-    );
+    _lifecycle.invalidateSource(clearSourceValues: () {
+      _patch = null;
+      _authoredInputs = null;
+    });
     _revokeNode?.call();
     _revokeNode = null;
   }
 
   void _requireSource(Object epoch, DomComponent base) {
     if (!mounted ||
-        !identical(_sourceEpoch, epoch) ||
+        !_lifecycle.isSource(epoch) ||
         !identical(component.base, base)) {
       throw StateError('Normal surface source lifetime changed.');
     }
@@ -206,27 +93,11 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
     }
   }
 
-  SurfaceDomCommitAck _readCurrent() {
-    final ack = _ack;
-    if (ack == null ||
-        _acknowledgedSequence != _sequence ||
-        ack.sequence != _sequence ||
-        !identical(ack.declaration, _declaration)) {
-      throw StateError('Normal surface declaration commit is pending.');
-    }
-    ack.requireCurrent();
-    return ack;
-  }
-
   Future<SurfaceDomCommitAck> _commitPatch(SurfaceDomPatch patch) {
     _requireSource(patch.sourceEpoch, component.base);
-    if (_pending != null) {
-      throw StateError('One normal surface declaration commit at a time.');
-    }
-    final pending = Completer<SurfaceDomCommitAck>();
-    _pending = pending;
+    final pending = _lifecycle.beginCommit();
     setState(() => _patch = patch);
-    return pending.future;
+    return pending;
   }
 
   @override
@@ -234,22 +105,23 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
     final base = component.base;
     final authored = _authoredInputs;
     if (authored != null && !authored.matches(base)) _invalidateSource();
-    _authoredInputs ??= _SurfaceAuthoredInputs(base);
-    final epoch = _sourceEpoch;
+    _authoredInputs ??= SurfaceAuthoredInputs(base);
+    final epoch = _lifecycle.sourceEpoch;
     final patch = _patch;
     late final DomComponent declaration;
     void requireCurrentAuthoredInputs() {
       // Retired views remain readable for Jaspr's ordinary old/new diff. The
       // unchanged cached declaration identity guard rejects them after update.
-      if (identical(_sourceEpoch, epoch) &&
-          identical(_declaration, declaration)) {
-        _requireSource(epoch, base);
-      }
+      _lifecycle.guardCurrentDeclaration(
+        epoch,
+        declaration,
+        () => _requireSource(epoch, base),
+      );
     }
 
     final hasPatch = patch?.generatedId != null || patch?.styleText != null;
     final attributes = hasPatch
-        ? _SurfacePatchedAttributes(
+        ? SurfacePatchedAttributes(
             base.attributes,
             patch?.generatedId,
             patch?.styleText,
@@ -270,41 +142,34 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
               key: base.key,
             )
             as DomComponent;
-    _declaration = declaration;
-    final sequence = ++_sequence;
+    final sequence = _lifecycle.declare(declaration);
     if (platform.kSupportsSurfaceDomRegistration && context.binding.isClient) {
       context.binding.addPostFrameCallback(() {
         if (!mounted ||
-            !identical(_sourceEpoch, epoch) ||
-            !identical(_declaration, declaration) ||
-            _sequence != sequence) {
+            !_lifecycle.isCurrentDeclaration(epoch, declaration, sequence)) {
           return;
         }
-        _acknowledgedSequence = sequence;
+        _lifecycle.beginAcknowledgment(sequence);
         try {
-          _ack = platform.readSurfaceDomCommit(
+          _lifecycle.recordAcknowledgment(platform.readSurfaceDomCommit(
             context,
             declaration,
             epoch,
             sequence,
             () => _requireSource(epoch, base),
-          );
+          ));
           _revokeNode ??= platform.registerSurfaceDomComponent(
             context,
             declaration,
             () => _requireSource(epoch, base),
-            readCommit: _readCurrent,
+            readCommit: _lifecycle.readCurrent,
             commitPatch: _commitPatch,
           );
-          final pending = _pending;
-          final ack = _readCurrent();
-          _pending = null;
-          pending?.complete(ack);
+          _lifecycle.completePending();
         } on Object catch (error, stack) {
-          final pending = _pending;
-          _pending = null;
-          if (pending == null) rethrow;
-          pending.completeError(error, stack);
+          if (!_lifecycle.failPending(error, stack)) {
+            rethrow;
+          }
         }
       });
     }
