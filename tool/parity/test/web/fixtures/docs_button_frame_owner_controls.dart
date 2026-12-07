@@ -20,6 +20,7 @@ final class DocsButtonFrameOwnerFixture {
   bool _attached = false;
   WebDocsCaptureSurface? _surface;
   WebDocsCaptureSample? _sample;
+  List<web.Element> _sampleAncestors = const [];
 
   WebDocsCaptureSurface _bind() => WebDocsCaptureSurface.bindMeasurementFrame(
     contract: DocsCaptureSurface(
@@ -43,6 +44,7 @@ final class DocsButtonFrameOwnerFixture {
     sample.requireCurrent();
     _surface = surface;
     _sample = sample;
+    _sampleAncestors = _ancestorChain(surface.geometry.node);
     return {
       'entryKind': surface.entryKind.name,
       'actualRuntimeCaptureAppBranch': true,
@@ -61,9 +63,61 @@ final class DocsButtonFrameOwnerFixture {
       'originalLabel': frame.input.scene.selections.single.label,
       'fieldCount': sample.values.length + sample.unproved.length,
       'expectedFieldCount': PropertyField.values.length,
+      'cachedSampleRaw': sample.raw,
       'sourceAuthenticated': false,
       'pairEligible': false,
       'wholePaintExtentProved': surface.layoutBoundsProveWholePaintExtent,
+    };
+  }
+
+  /// Passive raw readback; a stale cached sample remains retained unchanged.
+  Map<String, Object?> diagnostics() {
+    final surface = _surface;
+    final sample = _sample;
+    if (surface == null || sample == null) throw StateError('Ready required');
+    surface.requireCurrent();
+    final currentAncestors = _ancestorChain(surface.geometry.node);
+    String? cachedError;
+    try {
+      sample.requireCurrent();
+    } on Object catch (error) {
+      cachedError = '$error';
+    }
+    Map<String, Object?>? freshRaw;
+    String? freshError;
+    try {
+      freshRaw = WebDocsCaptureSample.read(surface).raw;
+    } on Object catch (error) {
+      freshError = '$error';
+    }
+    surface.requireCurrent();
+    return {
+      'ownerStillCurrent': true,
+      'cachedSampleRaw': sample.raw,
+      'freshSampleRaw': freshRaw,
+      'freshSampleReadError': freshError,
+      'cachedSampleRequireCurrent': {
+        'passed': cachedError == null,
+        'error': cachedError,
+      },
+      'ancestorIdentities': {
+        'cachedLength': _sampleAncestors.length,
+        'currentLength': currentAncestors.length,
+        'sameLength': _sampleAncestors.length == currentAncestors.length,
+        'byIndex': [
+          for (var i = 0; i < _sampleAncestors.length; i++)
+            {
+              'index': i,
+              'identical': i < currentAncestors.length &&
+                  identical(_sampleAncestors[i], currentAncestors[i]),
+              'cachedLocalName': _sampleAncestors[i].localName,
+              'currentLocalName': i < currentAncestors.length
+                  ? currentAncestors[i].localName
+                  : null,
+            },
+        ],
+      },
+      'normalSelectionFactoryCalls': frame.input.normalSelectionFactoryCalls,
     };
   }
 
@@ -182,4 +236,12 @@ Future<void> _frames() async {
     web.window.requestAnimationFrame(((JSNumber _) => done.complete()).toJS);
     await done.future;
   }
+}
+
+List<web.Element> _ancestorChain(web.Element first) {
+  final nodes = <web.Element>[];
+  for (web.Element? node = first; node != null; node = node.parentElement) {
+    nodes.add(node);
+  }
+  return List.unmodifiable(nodes);
 }

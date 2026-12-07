@@ -22,9 +22,14 @@ Future<JSString> _execute(
   String command,
 ) async {
   try {
-    final value = command == 'ready'
-        ? await fixture.ready()
-        : await fixture.mutateAndReject(command);
+    final Map<String, Object?> value;
+    if (command == 'ready') {
+      value = await fixture.ready();
+    } else if (command == 'diagnostics') {
+      value = fixture.diagnostics();
+    } else {
+      value = await fixture.mutateAndReject(command);
+    }
     return jsonEncode({'passed': true, ...value}).toJS;
   } on Object catch (error) {
     return jsonEncode({'passed': false, 'error': '$error'}).toJS;
