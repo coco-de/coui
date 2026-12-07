@@ -173,6 +173,9 @@ jobs:
           node tool/parity/test/fixtures/run_docs_surface_dartify_control.cjs \
             "$boundary_dir/book.json" "$boundary_dir/manifest.json" "$boundary_dir/control.js"
 
+      - name: Test frame-context packet persistence
+        run: node --test tool/parity/test/web/docs_frame_context_packet_io.test.mjs
+
       - name: Test parity source contracts
         run: >-
           dart test --concurrency=1
@@ -188,6 +191,7 @@ jobs:
           tool/parity/test/model/docs_surface_capture_request_test.dart
           tool/parity/test/model/docs_measurement_frame_test.dart
           tool/parity/test/model/docs_measurement_frame_book_bootdata_test.dart
+          tool/parity/test/model/docs_measurement_frame_context_transport_test.dart
           tool/parity/test/model/docs_surface_context_audit_test.dart
           tool/parity/test/web/docs_surface_capture_artifacts_test.dart
           tool/parity/test/web/runtime_capture_artifacts_test.dart
