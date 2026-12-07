@@ -1,8 +1,7 @@
 import 'dart:collection';
 
 import 'package:coui_web/src/internal/surface_dom_owner_stub.dart'
-    if (dart.library.js_interop)
-      'package:coui_web/src/internal/surface_dom_owner_web.dart'
+    if (dart.library.js_interop) 'package:coui_web/src/internal/surface_dom_owner_web.dart'
     as platform;
 import 'package:jaspr/jaspr.dart';
 

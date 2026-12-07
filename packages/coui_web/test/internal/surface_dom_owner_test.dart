@@ -146,8 +146,8 @@ void main() {
     tester,
   ) async {
     final harness = _OwnerHarness(tester);
-    final attributes = _EqualAttributes('group', {'data-value': 'one'});
-    final equalAttributes = _EqualAttributes('group', {'data-value': 'one'});
+    final attributes = _EqualAttributes('group', const {'data-value': 'one'});
+    final equalAttributes = _EqualAttributes('group', const {'data-value': 'one'});
     expect(attributes, equalAttributes);
     final first = await harness.mount(_base(attributes: attributes));
     final render = first.element.renderObject as TestRenderElement;
@@ -239,8 +239,8 @@ void main() {
   });
 
   test('keyed declaration seats fail before mounting', () {
-    final base =
-        const Component.element(
+    const base =
+        Component.element(
               tag: 'button',
               key: ValueKey('unsupported-seat'),
             )
