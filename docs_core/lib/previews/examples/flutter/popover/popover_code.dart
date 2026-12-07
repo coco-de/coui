@@ -1,7 +1,19 @@
-/// Code snippet for default Popover (Flutter).
-String popoverCode(String? variant) => switch (variant) {
-  'chain' =>
-    '''class PopoverChainExample extends StatefulWidget {
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `popover`, by variant.
+String popoverCode(String? variant) {
+  return switch (variant) {
+    'chain' => _popoverChainExample,
+    _ => _popoverDefaultExample,
+  };
+}
+
+// popover/popover_chain_example.dart
+const _popoverChainExample = '''
+class PopoverChainExample extends StatefulWidget {
   const PopoverChainExample({super.key});
 
   @override
@@ -41,9 +53,11 @@ class _PopoverChainExampleState extends State<PopoverChainExample> {
       ),
     );
   }
-}''',
-  _ =>
-    '''class PopoverDefaultExample extends StatefulWidget {
+}''';
+
+// popover/popover_default_example.dart
+const _popoverDefaultExample = '''
+class PopoverDefaultExample extends StatefulWidget {
   const PopoverDefaultExample({super.key});
 
   @override
@@ -72,5 +86,4 @@ class _PopoverDefaultExampleState extends State<PopoverDefaultExample> {
       content: Text('팝오버 내용이에요.').bodyMedium,
     );
   }
-}''',
-};
+}''';

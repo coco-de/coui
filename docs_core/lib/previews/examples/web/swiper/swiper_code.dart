@@ -1,8 +1,19 @@
-/// Returns a Web code snippet string for the Swiper component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `swiper`, by variant.
 String swiperCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _swiperChainExample,
+    'sheet' => _swiperSheetExample,
+    _ => _swiperDefaultExample,
+  };
+}
+
+// swiper/swiper_chain_example.dart
+const _swiperChainExample = r'''
 class SwiperChainExample extends StatefulComponent {
   const SwiperChainExample({super.key});
 
@@ -37,7 +48,7 @@ class _SwiperChainExampleState extends State<SwiperChainExample> {
       overlayContent: div(
         classes:
             'flex h-full flex-col items-start justify-center '
-            'gap-\${CoreSpace.scale.space8} p-\${CoreSpace.scale.space16}',
+            'gap-${CoreSpace.scale.space8} p-${CoreSpace.scale.space16}',
         [
           const Text('대시보드'),
           const Text('설정'),
@@ -55,14 +66,14 @@ class _SwiperChainExampleState extends State<SwiperChainExample> {
       child: div(
         classes: 'flex w-full items-center justify-center',
         styles: Styles(
-          raw: {'min-height': 'var(--coui-space-\${CoreSpace.space256.toInt()})'},
+          raw: {'min-height': 'var(--coui-space-${CoreSpace.space256.toInt()})'},
         ),
         [
           Card(
             child: div(
               classes:
-                  'flex flex-col items-center gap-\${CoreSpace.scale.space12} '
-                  'p-\${CoreSpace.scale.space24}',
+                  'flex flex-col items-center gap-${CoreSpace.scale.space12} '
+                  'p-${CoreSpace.scale.space24}',
               [
                 const Text('밀어 보세요!').titleMedium.onSurface,
                 Join(
@@ -93,15 +104,10 @@ class _SwiperChainExampleState extends State<SwiperChainExample> {
       ),
     );
   }
-}''',
-    'sheet' =>
-      '''
-/// Sheet-variant Swiper example — minimal edge-to-edge surface.
-///
-/// Mirrors the shadcn_flutter demo: pick the edge with the position
-/// buttons, then swipe the card toward the opposite direction (or tap
-/// Open) to reveal the drawer-style overlay. The open panel inherits
-/// the composed Drawer's slide animation and can be swiped shut.
+}''';
+
+// swiper/swiper_sheet_example.dart
+const _swiperSheetExample = r'''
 class SwiperSheetExample extends StatefulComponent {
   const SwiperSheetExample({super.key});
 
@@ -137,7 +143,7 @@ class _SwiperSheetExampleState extends State<SwiperSheetExample> {
       overlayContent: div(
         classes:
             'flex h-full flex-col items-start justify-center '
-            'gap-\${CoreSpace.scale.space8} p-\${CoreSpace.scale.space16}',
+            'gap-${CoreSpace.scale.space8} p-${CoreSpace.scale.space16}',
         [
           const Text('대시보드'),
           const Text('설정'),
@@ -155,14 +161,14 @@ class _SwiperSheetExampleState extends State<SwiperSheetExample> {
       child: div(
         classes: 'flex w-full items-center justify-center',
         styles: Styles(
-          raw: {'min-height': 'var(--coui-space-\${CoreSpace.space256.toInt()})'},
+          raw: {'min-height': 'var(--coui-space-${CoreSpace.space256.toInt()})'},
         ),
         [
           Card(
             child: div(
               classes:
-                  'flex flex-col items-center gap-\${CoreSpace.scale.space12} '
-                  'p-\${CoreSpace.scale.space24}',
+                  'flex flex-col items-center gap-${CoreSpace.scale.space12} '
+                  'p-${CoreSpace.scale.space24}',
               [
                 const Text('밀어 보세요!').titleMedium.onSurface,
                 Join(
@@ -184,16 +190,10 @@ class _SwiperSheetExampleState extends State<SwiperSheetExample> {
       ),
     );
   }
-}
-''',
-    _ =>
-      '''
-/// Default Swiper example for docs_site Web preview.
-///
-/// Mirrors the shadcn_flutter demo: pick the edge with the position
-/// buttons, then swipe the card toward the opposite direction (or tap
-/// Open) to reveal the drawer-style overlay. The open panel inherits
-/// the composed Drawer's slide animation and can be swiped shut.
+}''';
+
+// swiper/swiper_default_example.dart
+const _swiperDefaultExample = r'''
 class SwiperDefaultExample extends StatefulComponent {
   const SwiperDefaultExample({super.key});
 
@@ -228,7 +228,7 @@ class _SwiperDefaultExampleState extends State<SwiperDefaultExample> {
       overlayContent: div(
         classes:
             'flex h-full flex-col items-start justify-center '
-            'gap-\${CoreSpace.scale.space8} p-\${CoreSpace.scale.space16}',
+            'gap-${CoreSpace.scale.space8} p-${CoreSpace.scale.space16}',
         [
           const Text('대시보드'),
           const Text('설정'),
@@ -246,14 +246,14 @@ class _SwiperDefaultExampleState extends State<SwiperDefaultExample> {
       child: div(
         classes: 'flex w-full items-center justify-center',
         styles: Styles(
-          raw: {'min-height': 'var(--coui-space-\${CoreSpace.space256.toInt()})'},
+          raw: {'min-height': 'var(--coui-space-${CoreSpace.space256.toInt()})'},
         ),
         [
           Card(
             child: div(
               classes:
-                  'flex flex-col items-center gap-\${CoreSpace.scale.space12} '
-                  'p-\${CoreSpace.scale.space24}',
+                  'flex flex-col items-center gap-${CoreSpace.scale.space12} '
+                  'p-${CoreSpace.scale.space24}',
               [
                 const Text('밀어 보세요!').titleMedium.onSurface,
                 Join(
@@ -275,7 +275,4 @@ class _SwiperDefaultExampleState extends State<SwiperDefaultExample> {
       ),
     );
   }
-}
-''',
-  };
-}
+}''';

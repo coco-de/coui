@@ -1,13 +1,24 @@
-/// Returns a Flutter code snippet string for the drag primitives.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `drag`, by variant.
 String dragCode(String? variant) {
   return switch (variant) {
-    'board' =>
-      '''
-/// A two-column board built from drag primitives alone.
-///
-/// There is no board component: `DropZone` measures the columns,
-/// `DragItem` measures the cards, and `CoreSortableAcross` reads both out
-/// of the shared registry to say where a card would land.
+    'board' => _dragBoardExample,
+    'overlay' => _dragOverlayExample,
+    _ => _dragDefaultExample,
+  };
+}
+
+// drag/drag_board_example.dart
+const _dragBoardExample = '''
+// A two-column board built from drag primitives alone.
+//
+// There is no board component: `DropZone` measures the columns,
+// `DragItem` measures the cards, and `CoreSortableAcross` reads both out
+// of the shared registry to say where a card would land.
 class DragBoardExample extends StatefulWidget {
   const DragBoardExample({super.key});
 
@@ -81,9 +92,7 @@ class _DragBoardExampleState extends State<DragBoardExample> {
       id: column,
       builder: (context, dropDetails, child) => Card(
         cardStyle: CoreCardStyle(
-          backgroundColor: dropDetails.isOver
-              ? cs.surfaceContainerHigh
-              : cs.surfaceContainer,
+          backgroundColor: dropDetails.isOver ? cs.surfaceContainerHigh : cs.surfaceContainer,
           padding: const CoreEdgeInsets.all(CoreSpace.space8),
         ),
         child: child,
@@ -114,13 +123,14 @@ class _DragBoardExampleState extends State<DragBoardExample> {
       child: Text(card.value).bodySmall.onSurface,
     ),
   );
-}''',
-    'overlay' =>
-      '''
-/// A dragged card lifted out of its clipping parent by `DragOverlay`.
-///
-/// The list clips its children, so the card alone would be cut off at the
-/// boundary. The overlay draws the copy above everything instead.
+}''';
+
+// drag/drag_overlay_example.dart
+const _dragOverlayExample = '''
+// A dragged card lifted out of its clipping parent by `DragOverlay`.
+//
+// The list clips its children, so the card alone would be cut off at the
+// boundary. The overlay draws the copy above everything instead.
 class DragOverlayExample extends StatelessWidget {
   const DragOverlayExample({super.key});
 
@@ -162,10 +172,11 @@ class DragOverlayExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
-/// The smallest complete drag interaction: one item, one zone.
+}''';
+
+// drag/drag_default_example.dart
+const _dragDefaultExample = '''
+// The smallest complete drag interaction: one item, one zone.
 class DragDefaultExample extends StatefulWidget {
   const DragDefaultExample({super.key});
 
@@ -207,9 +218,7 @@ class _DragDefaultExampleState extends State<DragDefaultExample> {
             id: _bin,
             builder: (context, dropDetails, child) => Card(
               cardStyle: CoreCardStyle(
-                backgroundColor: dropDetails.isOver
-                    ? cs.primaryContainer
-                    : cs.surfaceContainerLow,
+                backgroundColor: dropDetails.isOver ? cs.primaryContainer : cs.surfaceContainerLow,
                 padding: const CoreEdgeInsets.all(CoreSpace.space16),
               ),
               child: child,
@@ -222,6 +231,4 @@ class _DragDefaultExampleState extends State<DragDefaultExample> {
       ),
     );
   }
-}''',
-  };
-}
+}''';

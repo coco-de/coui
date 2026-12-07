@@ -2,7 +2,6 @@ import 'package:coui_web/coui_web.dart';
 
 /// Default [MediaQueryVisibility] — hides child below md (768px).
 class MediaQueryDefaultExample extends StatelessComponent {
-  /// Creates a [MediaQueryDefaultExample].
   const MediaQueryDefaultExample({super.key});
 
   @override

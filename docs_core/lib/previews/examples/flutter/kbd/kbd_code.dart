@@ -1,8 +1,21 @@
-/// Returns a Flutter code snippet string for the Kbd component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `kbd`, by variant.
 String kbdCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _kbdChainExample,
+    'combo' => _kbdComboExample,
+    'single' => _kbdSingleExample,
+    'four' => _kbdFourExample,
+    _ => _kbdDefaultExample,
+  };
+}
+
+// kbd/kbd_chain_example.dart
+const _kbdChainExample = '''
 class KbdChainExample extends StatelessWidget {
   const KbdChainExample({super.key});
 
@@ -25,10 +38,10 @@ class KbdChainExample extends StatelessWidget {
       ),
     );
   }
-}
-''',
-    'combo' =>
-      '''
+}''';
+
+// kbd/kbd_combo_example.dart
+const _kbdComboExample = '''
 class KbdComboExample extends StatelessWidget {
   const KbdComboExample({super.key});
 
@@ -36,9 +49,10 @@ class KbdComboExample extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Kbd(keys: ['Ctrl', 'Shift', 'P']);
   }
-}''',
-    'single' =>
-      '''
+}''';
+
+// kbd/kbd_single_example.dart
+const _kbdSingleExample = '''
 class KbdSingleExample extends StatelessWidget {
   const KbdSingleExample({super.key});
 
@@ -46,9 +60,10 @@ class KbdSingleExample extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Kbd(keys: ['Esc']);
   }
-}''',
-    'four' =>
-      '''
+}''';
+
+// kbd/kbd_four_example.dart
+const _kbdFourExample = '''
 class KbdFourExample extends StatelessWidget {
   const KbdFourExample({super.key});
 
@@ -56,9 +71,10 @@ class KbdFourExample extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Kbd(keys: ['⌃', '⇧', '⌘', '4']);
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// kbd/kbd_default_example.dart
+const _kbdDefaultExample = '''
 class KbdDefaultExample extends StatelessWidget {
   const KbdDefaultExample({super.key});
 
@@ -66,6 +82,4 @@ class KbdDefaultExample extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Kbd(keys: ['Ctrl', 'C']);
   }
-}''',
-  };
-}
+}''';

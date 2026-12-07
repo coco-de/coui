@@ -1,8 +1,19 @@
-/// Returns a Web code snippet string for the Carousel component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `carousel`, by variant.
 String carouselCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _carouselChainExample,
+    'banner' => _carouselBannerExample,
+    _ => _carouselDefaultExample,
+  };
+}
+
+// carousel/carousel_chain_example.dart
+const _carouselChainExample = '''
 class CarouselChainExample extends StatefulComponent {
   const CarouselChainExample({super.key});
 
@@ -72,9 +83,10 @@ class _CarouselChainExampleState extends State<CarouselChainExample> {
         )
         .radius16;
   }
-}''',
-    'banner' =>
-      '''
+}''';
+
+// carousel/carousel_banner_example.dart
+const _carouselBannerExample = '''
 class CarouselBannerExample extends StatefulComponent {
   const CarouselBannerExample({super.key});
 
@@ -105,15 +117,15 @@ class _CarouselBannerExampleState extends State<CarouselBannerExample> {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// carousel/carousel_default_example.dart
+const _carouselDefaultExample = '''
 class CarouselDefaultExample extends StatefulComponent {
   const CarouselDefaultExample({super.key});
 
   @override
-  State<CarouselDefaultExample> createState() =>
-      _CarouselDefaultExampleState();
+  State<CarouselDefaultExample> createState() => _CarouselDefaultExampleState();
 }
 
 class _CarouselDefaultExampleState extends State<CarouselDefaultExample> {
@@ -127,43 +139,47 @@ class _CarouselDefaultExampleState extends State<CarouselDefaultExample> {
       items: [
         div(
           [Text('슬라이드 1')],
-          styles: Styles(raw: {
-            'background': '#3B82F6',
-            'color': 'white',
-            'font-size': '18px',
-            'display': 'flex',
-            'align-items': 'center',
-            'justify-content': 'center',
-            'padding': 'var(--coui-space-64)',
-          }),
+          styles: Styles(
+            raw: {
+              'background': '#3B82F6',
+              'color': 'white',
+              'font-size': '18px',
+              'display': 'flex',
+              'align-items': 'center',
+              'justify-content': 'center',
+              'padding': 'var(--coui-space-64)',
+            },
+          ),
         ),
         div(
           [Text('슬라이드 2')],
-          styles: Styles(raw: {
-            'background': '#22C55E',
-            'color': 'white',
-            'font-size': '18px',
-            'display': 'flex',
-            'align-items': 'center',
-            'justify-content': 'center',
-            'padding': 'var(--coui-space-64)',
-          }),
+          styles: Styles(
+            raw: {
+              'background': '#22C55E',
+              'color': 'white',
+              'font-size': '18px',
+              'display': 'flex',
+              'align-items': 'center',
+              'justify-content': 'center',
+              'padding': 'var(--coui-space-64)',
+            },
+          ),
         ),
         div(
           [Text('슬라이드 3')],
-          styles: Styles(raw: {
-            'background': '#F97316',
-            'color': 'white',
-            'font-size': '18px',
-            'display': 'flex',
-            'align-items': 'center',
-            'justify-content': 'center',
-            'padding': 'var(--coui-space-64)',
-          }),
+          styles: Styles(
+            raw: {
+              'background': '#F97316',
+              'color': 'white',
+              'font-size': '18px',
+              'display': 'flex',
+              'align-items': 'center',
+              'justify-content': 'center',
+              'padding': 'var(--coui-space-64)',
+            },
+          ),
         ),
       ],
     );
   }
-}''',
-  };
-}
+}''';

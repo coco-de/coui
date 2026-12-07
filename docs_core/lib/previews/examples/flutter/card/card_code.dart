@@ -1,8 +1,20 @@
-/// Returns a Flutter code snippet string for the Card component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `card`, by variant.
 String cardCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _cardChainExample,
+    'filled' => _cardFilledExample,
+    'elevated' => _cardElevatedExample,
+    _ => _cardDefaultExample,
+  };
+}
+
+// card/card_chain_example.dart
+const _cardChainExample = '''
 class CardChainExample extends StatelessWidget {
   const CardChainExample({super.key});
 
@@ -44,9 +56,10 @@ class CardChainExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'filled' =>
-      '''
+}''';
+
+// card/card_filled_example.dart
+const _cardFilledExample = '''
 class CardFilledExample extends StatelessWidget {
   const CardFilledExample({super.key});
 
@@ -58,23 +71,25 @@ class CardFilledExample extends StatelessWidget {
       body: Text('서피스 컨테이너 색으로 채운 카드예요.'),
     );
   }
-}''',
-    'elevated' =>
-      '''
+}''';
+
+// card/card_elevated_example.dart
+const _cardElevatedExample = '''
 class CardElevatedExample extends StatelessWidget {
   const CardElevatedExample({super.key});
 
   @override
   Widget build(BuildContext context) {
     return const Card(
-      elevation: CoreCardElevation.medium,
+      cardStyle: CoreCardStyle(elevation: CoreCardElevation.medium),
       header: Text('띄운 카드'),
       body: Text('중간 높이의 그림자를 드리운 카드예요.'),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// card/card_default_example.dart
+const _cardDefaultExample = '''
 class CardDefaultExample extends StatelessWidget {
   const CardDefaultExample({super.key});
 
@@ -90,6 +105,4 @@ class CardDefaultExample extends StatelessWidget {
       ),
     );
   }
-}''',
-  };
-}
+}''';

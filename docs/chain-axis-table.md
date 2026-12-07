@@ -10,7 +10,7 @@
 - Text 체인(`TextExtension on Widget`)은 `*StyleChain` 명명 스코프 + framework-target 펜스로 구조 배제.
 - 셀 표기: `r{radius getter 수}·c{색 getter 수}`.
 
-집계: 총 157 · T1 36 · T2(radius) 12 · T2(색) 8 · T3 101 · 제외 22
+집계: 총 157 · T1 36 · T2(radius) 12 · T2(색) 8 · T3 101 · 제외 23
 
 | 컴포넌트 | 티어 | primary | Flutter | Web | chain 예제 | 비고 |
 |---|---|---|---|---|---|---|
@@ -214,6 +214,7 @@
 - `inset-shadow`
 - `loading-region`
 - `mask`
+- `mockup`
 - `overlay`
 - `rich-editor`
 - `scrollable-client`

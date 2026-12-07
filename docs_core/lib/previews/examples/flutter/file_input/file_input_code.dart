@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the FileInput component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `file-input`, by variant.
 String fileInputCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _fileInputChainExample,
+    _ => _fileInputDefaultExample,
+  };
+}
+
+// file_input/file_input_chain_example.dart
+const _fileInputChainExample = '''
 class FileInputChainExample extends StatefulWidget {
   const FileInputChainExample({super.key});
 
@@ -53,15 +63,15 @@ class _FileInputChainExampleState extends State<FileInputChainExample> {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// file_input/file_input_default_example.dart
+const _fileInputDefaultExample = '''
 class FileInputDefaultExample extends StatefulWidget {
   const FileInputDefaultExample({super.key});
 
   @override
-  State<FileInputDefaultExample> createState() =>
-      _FileInputDefaultExampleState();
+  State<FileInputDefaultExample> createState() => _FileInputDefaultExampleState();
 }
 
 class _FileInputDefaultExampleState extends State<FileInputDefaultExample> {
@@ -82,6 +92,4 @@ class _FileInputDefaultExampleState extends State<FileInputDefaultExample> {
       selectedFiles: _selectedFiles,
     );
   }
-}''',
-  };
-}
+}''';

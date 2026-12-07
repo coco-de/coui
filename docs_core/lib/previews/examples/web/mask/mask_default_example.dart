@@ -2,7 +2,6 @@ import 'package:coui_web/coui_web.dart';
 
 /// Default [Mask] showcasing the squircle shape.
 class MaskDefaultExample extends StatelessComponent {
-  /// Creates a [MaskDefaultExample].
   const MaskDefaultExample({super.key});
 
   @override

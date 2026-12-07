@@ -1,7 +1,18 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `subfocus`, by variant.
 String subfocusCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _subfocusChainExample,
+    _ => _subfocusScopeDefaultExample,
+  };
+}
+
+// subfocus/subfocus_chain_example.dart
+const _subfocusChainExample = r'''
 class SubfocusChainExample extends StatelessComponent {
   const SubfocusChainExample({super.key});
 
@@ -9,7 +20,7 @@ class SubfocusChainExample extends StatelessComponent {
   Component build(BuildContext context) {
     return SubfocusScope(
       child: div(
-        classes: 'flex flex-col items-center gap-\${CoreSpace.scale.space8}',
+        classes: 'flex flex-col items-center gap-${CoreSpace.scale.space8}',
         [
           Subfocus(
             focusId: 'a',
@@ -31,9 +42,10 @@ class SubfocusChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// subfocus/subfocus_default_example.dart
+const _subfocusScopeDefaultExample = r'''
 class SubfocusScopeDefaultExample extends StatelessComponent {
   const SubfocusScopeDefaultExample({super.key});
 
@@ -41,18 +53,22 @@ class SubfocusScopeDefaultExample extends StatelessComponent {
   Component build(BuildContext context) {
     return SubfocusScope(
       child: div(
-        classes: 'flex flex-col items-center gap-\${CoreSpace.scale.space8}',
+        classes: 'flex flex-col items-center gap-${CoreSpace.scale.space8}',
         [
           Subfocus(
             focusId: 'a',
             child: Card(child: Text('항목 A (↑↓ 키로 이동)').bodyMedium),
           ),
-          Subfocus(focusId: 'b', child: Card(child: Text('항목 B').bodyMedium)),
-          Subfocus(focusId: 'c', child: Card(child: Text('항목 C').bodyMedium)),
+          Subfocus(
+            focusId: 'b',
+            child: Card(child: Text('항목 B').bodyMedium),
+          ),
+          Subfocus(
+            focusId: 'c',
+            child: Card(child: Text('항목 C').bodyMedium),
+          ),
         ],
       ),
     );
   }
-}''',
-  };
-}
+}''';

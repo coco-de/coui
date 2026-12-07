@@ -1,8 +1,23 @@
-/// Returns a Flutter code snippet string for the Progress component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `progress`, by variant.
 String progressCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _progressChainExample,
+    'indeterminate' => _progressIndeterminateExample,
+    'radial' => _progressRadialExample,
+    'tone' => _progressToneExample,
+    'labelled' => _progressLabelledExample,
+    'segments' => _progressSegmentsExample,
+    _ => _progressDefaultExample,
+  };
+}
+
+// progress/progress_chain_example.dart
+const _progressChainExample = '''
 class ProgressChainExample extends StatefulWidget {
   const ProgressChainExample({super.key});
 
@@ -37,9 +52,10 @@ class _ProgressChainExampleState extends State<ProgressChainExample> {
       ],
     );
   }
-}''',
-    'indeterminate' =>
-      '''
+}''';
+
+// progress/progress_indeterminate_example.dart
+const _progressIndeterminateExample = '''
 class ProgressIndeterminateExample extends StatelessWidget {
   const ProgressIndeterminateExample({super.key});
 
@@ -50,9 +66,10 @@ class ProgressIndeterminateExample extends StatelessWidget {
       child: Progress(),
     );
   }
-}''',
-    'radial' =>
-      '''
+}''';
+
+// progress/progress_radial_example.dart
+const _progressRadialExample = '''
 class ProgressRadialExample extends StatefulWidget {
   const ProgressRadialExample({super.key});
 
@@ -66,11 +83,13 @@ class _ProgressRadialExampleState extends State<ProgressRadialExample> {
     return const RadialProgress(
       value: 75,
       showValueText: true,
+      radialProgressStyle: CoreRadialProgressStyle(size: 64),
     );
   }
-}''',
-    'tone' =>
-      '''
+}''';
+
+// progress/progress_tone_example.dart
+const _progressToneExample = '''
 class ProgressToneExample extends StatelessWidget {
   const ProgressToneExample({super.key});
 
@@ -90,9 +109,10 @@ class ProgressToneExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'labelled' =>
-      '''
+}''';
+
+// progress/progress_labelled_example.dart
+const _progressLabelledExample = '''
 class ProgressLabelledExample extends StatelessWidget {
   const ProgressLabelledExample({super.key});
 
@@ -108,9 +128,10 @@ class ProgressLabelledExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    'segments' =>
-      '''
+}''';
+
+// progress/progress_segments_example.dart
+const _progressSegmentsExample = '''
 class ProgressSegmentsExample extends StatelessWidget {
   const ProgressSegmentsExample({super.key});
 
@@ -132,9 +153,10 @@ class ProgressSegmentsExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// progress/progress_default_example.dart
+const _progressDefaultExample = '''
 class ProgressDefaultExample extends StatefulWidget {
   const ProgressDefaultExample({super.key});
 
@@ -150,6 +172,4 @@ class _ProgressDefaultExampleState extends State<ProgressDefaultExample> {
       child: Progress(value: 0.65),
     );
   }
-}''',
-  };
-}
+}''';

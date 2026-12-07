@@ -1,6 +1,13 @@
-/// Returns a Flutter code snippet string for the Hidden component.
-String hiddenCode(String? variant) {
-  return '''
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `hidden`, by variant.
+String hiddenCode(String? variant) => _hiddenDefaultExample;
+
+// hidden/hidden_default_example.dart
+const _hiddenDefaultExample = '''
 class HiddenDefaultExample extends StatefulWidget {
   const HiddenDefaultExample({super.key});
 
@@ -15,8 +22,8 @@ class _HiddenDefaultExampleState extends State<HiddenDefaultExample> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: .min,
+      crossAxisAlignment: .start,
       children: [
         Button(
           variant: CoreButtonVariant.primary,
@@ -30,13 +37,15 @@ class _HiddenDefaultExampleState extends State<HiddenDefaultExample> {
             padding: const CoreEdgeInsets.all(CoreSpace.space16).toValue(geometry: Theme.of(context).geometry),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainer.toValue(),
-              borderRadius: BorderRadius.circular(CoreRadius.radius16),
+              borderRadius: .circular(CoreRadius.radius16),
             ),
             child: Text(
               '켜고 끌 수 있는 내용',
-              style: theme.typography.bodyMedium.toValue(theme: theme).copyWith(
-                color: theme.colorScheme.onSurface.toValue(),
-              ),
+              style: theme.typography.bodyMedium
+                  .toValue(theme: theme)
+                  .copyWith(
+                    color: theme.colorScheme.onSurface.toValue(),
+                  ),
             ),
           ),
         ),
@@ -44,4 +53,3 @@ class _HiddenDefaultExampleState extends State<HiddenDefaultExample> {
     );
   }
 }''';
-}

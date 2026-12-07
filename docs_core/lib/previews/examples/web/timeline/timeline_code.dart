@@ -1,8 +1,19 @@
-/// Returns a Web code snippet string for the Timeline component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `timeline`, by variant.
 String timelineCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''class TimelineChainExample extends StatelessComponent {
+    'chain' => _timelineChainExample,
+    _ => _timelineDefaultExample,
+  };
+}
+
+// timeline/timeline_chain_example.dart
+const _timelineChainExample = '''
+class TimelineChainExample extends StatelessComponent {
   const TimelineChainExample({super.key});
 
   @override
@@ -24,9 +35,10 @@ String timelineCode(String? variant) {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// timeline/timeline_default_example.dart
+const _timelineDefaultExample = '''
 class TimelineDefaultExample extends StatelessComponent {
   const TimelineDefaultExample({super.key});
 
@@ -40,6 +52,4 @@ class TimelineDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

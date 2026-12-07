@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the Popup component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `popup`, by variant.
 String popupCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _popupChainExample,
+    _ => _popupDefaultExample,
+  };
+}
+
+// popup/popup_chain_example.dart
+const _popupChainExample = r'''
 class PopupChainExample extends StatelessComponent {
   const PopupChainExample({super.key});
 
@@ -15,15 +25,15 @@ class PopupChainExample extends StatelessComponent {
           children: [
             div(
               [Text('프로필').bodyMedium],
-              classes: 'px-\${CoreSpace.scale.space8} py-\${CoreSpace.scale.space4}',
+              classes: 'px-${CoreSpace.scale.space8} py-${CoreSpace.scale.space4}',
             ),
             div(
               [Text('설정').bodyMedium],
-              classes: 'px-\${CoreSpace.scale.space8} py-\${CoreSpace.scale.space4}',
+              classes: 'px-${CoreSpace.scale.space8} py-${CoreSpace.scale.space4}',
             ),
             div(
               [Text('로그아웃').bodyMedium],
-              classes: 'px-\${CoreSpace.scale.space8} py-\${CoreSpace.scale.space4}',
+              classes: 'px-${CoreSpace.scale.space8} py-${CoreSpace.scale.space4}',
             ),
           ],
         ).radius16.primary,
@@ -33,15 +43,15 @@ class PopupChainExample extends StatelessComponent {
           children: [
             div(
               [Text('프로필').bodyMedium],
-              classes: 'px-\${CoreSpace.scale.space8} py-\${CoreSpace.scale.space4}',
+              classes: 'px-${CoreSpace.scale.space8} py-${CoreSpace.scale.space4}',
             ),
             div(
               [Text('설정').bodyMedium],
-              classes: 'px-\${CoreSpace.scale.space8} py-\${CoreSpace.scale.space4}',
+              classes: 'px-${CoreSpace.scale.space8} py-${CoreSpace.scale.space4}',
             ),
             div(
               [Text('로그아웃').bodyMedium],
-              classes: 'px-\${CoreSpace.scale.space8} py-\${CoreSpace.scale.space4}',
+              classes: 'px-${CoreSpace.scale.space8} py-${CoreSpace.scale.space4}',
             ),
           ],
         ).withStyle(
@@ -58,9 +68,10 @@ class PopupChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// popup/popup_default_example.dart
+const _popupDefaultExample = r'''
 class PopupDefaultExample extends StatelessComponent {
   const PopupDefaultExample({super.key});
 
@@ -70,22 +81,17 @@ class PopupDefaultExample extends StatelessComponent {
       children: [
         div(
           [Text('프로필').bodyMedium],
-          classes:
-              'px-\${CoreSpace.scale.space8} py-\${CoreSpace.scale.space4}',
+          classes: 'px-${CoreSpace.scale.space8} py-${CoreSpace.scale.space4}',
         ),
         div(
           [Text('설정').bodyMedium],
-          classes:
-              'px-\${CoreSpace.scale.space8} py-\${CoreSpace.scale.space4}',
+          classes: 'px-${CoreSpace.scale.space8} py-${CoreSpace.scale.space4}',
         ),
         div(
           [Text('로그아웃').bodyMedium],
-          classes:
-              'px-\${CoreSpace.scale.space8} py-\${CoreSpace.scale.space4}',
+          classes: 'px-${CoreSpace.scale.space8} py-${CoreSpace.scale.space4}',
         ),
       ],
     );
   }
-}''',
-  };
-}
+}''';

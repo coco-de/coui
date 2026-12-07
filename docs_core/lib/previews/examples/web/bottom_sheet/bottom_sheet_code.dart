@@ -1,50 +1,19 @@
-/// Returns a Web code snippet string for the BottomSheet component.
-String bottomSheetCode(String? variant) => switch (variant) {
-  'chain' => _chainCode,
-  'close' => _closeCode,
-  _ => _defaultCode,
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-const String _defaultCode = r'''
-class BottomSheetDefaultExample extends StatelessComponent {
-  const BottomSheetDefaultExample({super.key});
-
-  @override
-  Component build(BuildContext context) {
-    return BottomSheet(
-      title: const Text('정렬'),
-      description: const Text('목록을 어떻게 볼지 골라요'),
-      content: OptionList(
-        children: [
-          OptionItem(
-            label: const Text('최신순'),
-            selected: true,
-            onPressed: () {},
-          ),
-          OptionItem(
-            label: const Text('인기순'),
-            onPressed: () {},
-          ),
-          OptionItem(
-            label: const Text('낮은 가격순'),
-            onPressed: () {},
-          ),
-        ],
-      ),
-      footer: BottomActionBar(
-        primaryAction: Button(
-          variant: .primary,
-          size: .xl,
-          onPressed: () {},
-          child: const Text('적용하기'),
-        ),
-      ),
-    );
-  }
+/// The code shown beside the Web previews of `bottom-sheet`, by variant.
+String bottomSheetCode(String? variant) {
+  return switch (variant) {
+    'close' => _bottomSheetCloseExample,
+    'chain' => _bottomSheetChainExample,
+    _ => _bottomSheetDefaultExample,
+  };
 }
-''';
 
-const String _closeCode = r'''
+// bottom_sheet/bottom_sheet_close_example.dart
+const _bottomSheetCloseExample = '''
 class BottomSheetCloseExample extends StatelessComponent {
   const BottomSheetCloseExample({super.key});
 
@@ -74,10 +43,10 @@ class BottomSheetCloseExample extends StatelessComponent {
       ),
     );
   }
-}
-''';
+}''';
 
-const String _chainCode = r'''
+// bottom_sheet/bottom_sheet_chain_example.dart
+const _bottomSheetChainExample = '''
 class BottomSheetChainExample extends StatelessComponent {
   const BottomSheetChainExample({super.key});
 
@@ -115,6 +84,45 @@ class BottomSheetChainExample extends StatelessComponent {
     ).withStyle(
       const CoreBottomSheetStyle(
         backgroundColor: CoreColor.token(CoreColors.surfaceContainerLow),
+      ),
+    );
+  }
+}''';
+
+// bottom_sheet/bottom_sheet_default_example.dart
+const _bottomSheetDefaultExample = '''
+class BottomSheetDefaultExample extends StatelessComponent {
+  const BottomSheetDefaultExample({super.key});
+
+  @override
+  Component build(BuildContext context) {
+    return BottomSheet(
+      title: const Text('정렬'),
+      description: const Text('목록을 어떻게 볼지 골라요'),
+      content: OptionList(
+        children: [
+          OptionItem(
+            label: const Text('최신순'),
+            selected: true,
+            onPressed: () {},
+          ),
+          OptionItem(
+            label: const Text('인기순'),
+            onPressed: () {},
+          ),
+          OptionItem(
+            label: const Text('낮은 가격순'),
+            onPressed: () {},
+          ),
+        ],
+      ),
+      footer: BottomActionBar(
+        primaryAction: Button(
+          variant: .primary,
+          size: .xl,
+          onPressed: () {},
+          child: const Text('적용하기'),
+        ),
       ),
     );
   }

@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the Menubar component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `menubar`, by variant.
 String menubarCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _menubarChainExample,
+    _ => _menubarDefaultExample,
+  };
+}
+
+// menubar/menubar_chain_example.dart
+const _menubarChainExample = '''
 class MenubarChainExample extends StatelessComponent {
   const MenubarChainExample({super.key});
 
@@ -47,9 +57,10 @@ class MenubarChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// menubar/menubar_default_example.dart
+const _menubarDefaultExample = '''
 class MenubarDefaultExample extends StatelessComponent {
   const MenubarDefaultExample({super.key});
 
@@ -86,6 +97,4 @@ class MenubarDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

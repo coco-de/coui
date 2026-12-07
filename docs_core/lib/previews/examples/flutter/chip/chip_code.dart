@@ -1,8 +1,25 @@
-/// Returns a Flutter code snippet string for the Chip component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `chip`, by variant.
 String chipCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _chipChainExample,
+    'selected' => _chipSelectedExample,
+    'variant' => _chipVariantExample,
+    'shape' => _chipShapeExample,
+    'disabled' => _chipDisabledExample,
+    'removable' => _chipRemovableExample,
+    'cast-motion' => _chipCastMotionExample,
+    'prefix' => _chipPrefixExample,
+    _ => _chipDefaultExample,
+  };
+}
+
+// chip/chip_chain_example.dart
+const _chipChainExample = '''
 class ChipChainExample extends StatefulWidget {
   const ChipChainExample({super.key});
 
@@ -46,9 +63,10 @@ class _ChipChainExampleState extends State<ChipChainExample> {
       ],
     );
   }
-}''',
-    'selected' =>
-      '''
+}''';
+
+// chip/chip_selected_example.dart
+const _chipSelectedExample = '''
 class ChipSelectedExample extends StatefulWidget {
   const ChipSelectedExample({super.key});
 
@@ -105,9 +123,10 @@ class _ChipSelectedExampleState extends State<ChipSelectedExample> {
       ],
     );
   }
-}''',
-    'variant' =>
-      '''
+}''';
+
+// chip/chip_variant_example.dart
+const _chipVariantExample = '''
 class ChipVariantExample extends StatefulWidget {
   const ChipVariantExample({super.key});
 
@@ -170,9 +189,10 @@ class _ChipVariantExampleState extends State<ChipVariantExample> {
       ],
     );
   }
-}''',
-    'shape' =>
-      '''
+}''';
+
+// chip/chip_shape_example.dart
+const _chipShapeExample = '''
 class ChipShapeExample extends StatefulWidget {
   const ChipShapeExample({super.key});
 
@@ -202,9 +222,10 @@ class _ChipShapeExampleState extends State<ChipShapeExample> {
       ],
     );
   }
-}''',
-    'disabled' =>
-      '''
+}''';
+
+// chip/chip_disabled_example.dart
+const _chipDisabledExample = '''
 class ChipDisabledExample extends StatefulWidget {
   const ChipDisabledExample({super.key});
 
@@ -223,9 +244,33 @@ class _ChipDisabledExampleState extends State<ChipDisabledExample> {
       },
     );
   }
-}''',
-    'cast-motion' =>
-      '''
+}''';
+
+// chip/chip_removable_example.dart
+const _chipRemovableExample = '''
+class ChipRemovableExample extends StatefulWidget {
+  const ChipRemovableExample({super.key});
+
+  @override
+  State<ChipRemovableExample> createState() => _ChipRemovableExampleState();
+}
+
+class _ChipRemovableExampleState extends State<ChipRemovableExample> {
+  bool _visible = true;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_visible) return const SizedBox.shrink();
+    return Chip(
+      label: '삭제 가능',
+      onRemove: () => setState(() => _visible = false),
+      onTap: () {},
+    );
+  }
+}''';
+
+// chip/chip_cast_motion_example.dart
+const _chipCastMotionExample = '''
 class ChipCastMotionExample extends StatefulWidget {
   const ChipCastMotionExample({super.key});
 
@@ -261,31 +306,10 @@ class _ChipCastMotionExampleState extends State<ChipCastMotionExample> {
       ],
     );
   }
-}''',
-    'removable' =>
-      '''
-class ChipRemovableExample extends StatefulWidget {
-  const ChipRemovableExample({super.key});
+}''';
 
-  @override
-  State<ChipRemovableExample> createState() => _ChipRemovableExampleState();
-}
-
-class _ChipRemovableExampleState extends State<ChipRemovableExample> {
-  bool _visible = true;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_visible) return const SizedBox.shrink();
-    return Chip(
-      label: '삭제 가능',
-      onRemove: () => setState(() => _visible = false),
-      onTap: () {},
-    );
-  }
-}''',
-    'prefix' =>
-      '''
+// chip/chip_prefix_example.dart
+const _chipPrefixExample = '''
 class ChipPrefixExample extends StatefulWidget {
   const ChipPrefixExample({super.key});
 
@@ -326,9 +350,10 @@ class _ChipPrefixExampleState extends State<ChipPrefixExample> {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// chip/chip_default_example.dart
+const _chipDefaultExample = '''
 class ChipDefaultExample extends StatefulWidget {
   const ChipDefaultExample({super.key});
 
@@ -347,6 +372,4 @@ class _ChipDefaultExampleState extends State<ChipDefaultExample> {
       onTap: () => setState(() => _selected = !_selected),
     );
   }
-}''',
-  };
-}
+}''';

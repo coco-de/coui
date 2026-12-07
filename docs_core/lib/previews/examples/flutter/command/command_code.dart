@@ -1,156 +1,21 @@
-/// Returns a Flutter code snippet string for the Command component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `command`, by variant.
 String commandCode(String? variant) {
   return switch (variant) {
-    'dialog' =>
-      '''
-class CommandDialogExample extends StatefulWidget {
-  const CommandDialogExample({super.key});
-
-  @override
-  State<CommandDialogExample> createState() => _CommandDialogExampleState();
+    'chain' => _commandChainExample,
+    'dialog' => _commandDialogExample,
+    'scrollable' => _commandScrollableExample,
+    'empty' => _commandEmptyExample,
+    _ => _commandDefaultExample,
+  };
 }
 
-class _CommandDialogExampleState extends State<CommandDialogExample> {
-  bool _open = false;
-  String _query = '';
-
-  static const List<CoreCommandGroup<Widget>> _groups = [
-    CoreCommandGroup(
-      heading: '추천',
-      items: [
-        CoreCommandItem(
-          value: 'calendar',
-          label: '캘린더',
-          icon: Icon(LucideIcons.calendar),
-          keywords: ['date', 'schedule', '날짜', '일정'],
-        ),
-        CoreCommandItem(
-          value: 'search',
-          label: '이모지 검색',
-          icon: Icon(LucideIcons.smile),
-        ),
-        CoreCommandItem(
-          value: 'calculator',
-          label: '계산기',
-          icon: Icon(LucideIcons.calculator),
-        ),
-      ],
-    ),
-    CoreCommandGroup(
-      heading: '설정',
-      items: [
-        CoreCommandItem(
-          value: 'profile',
-          label: '프로필',
-          icon: Icon(LucideIcons.user),
-          shortcut: '⌘P',
-        ),
-        CoreCommandItem(
-          value: 'billing',
-          label: '결제',
-          icon: Icon(LucideIcons.creditCard),
-          shortcut: '⌘B',
-        ),
-      ],
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Button(
-          variant: CoreButtonVariant.primary,
-          onPressed: () => setState(() => _open = true),
-          child: const Text('메뉴 열기'),
-        ),
-        Dialog(
-          open: _open,
-          onClose: () => setState(() => _open = false),
-          dialogStyle: const CoreDialogStyle(
-            panelPadding: CoreEdgeInsets.all(CoreSpace.space0),
-            panelMaxWidth: CoreLayout.layout640,
-          ),
-          content: Command(
-            presentation: CoreCommandPresentation.dialog,
-            query: _query,
-            onQueryChanged: (q) => setState(() => _query = q),
-            onSelect: (_) => setState(() => _open = false),
-            onDismiss: () => setState(() => _open = false),
-            groups: _groups,
-          ),
-        ),
-      ],
-    );
-  }
-}''',
-    'scrollable' =>
-      '''
-class CommandScrollableExample extends StatefulWidget {
-  const CommandScrollableExample({super.key});
-
-  @override
-  State<CommandScrollableExample> createState() =>
-      _CommandScrollableExampleState();
-}
-
-class _CommandScrollableExampleState extends State<CommandScrollableExample> {
-  String _query = '';
-
-  static final List<CoreCommandGroup<Widget>> _groups = [
-    CoreCommandGroup(
-      heading: '페이지',
-      items: [
-        for (var i = 1; i <= 24; i++)
-          CoreCommandItem(value: 'page-\$i', label: '페이지 \$i'),
-      ],
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Command(
-      query: _query,
-      onQueryChanged: (q) => setState(() => _query = q),
-      onSelect: (_) {},
-      groups: _groups,
-    );
-  }
-}''',
-    'empty' =>
-      '''
-class CommandEmptyExample extends StatefulWidget {
-  const CommandEmptyExample({super.key});
-
-  @override
-  State<CommandEmptyExample> createState() => _CommandEmptyExampleState();
-}
-
-class _CommandEmptyExampleState extends State<CommandEmptyExample> {
-  String _query = 'zzz';
-
-  @override
-  Widget build(BuildContext context) {
-    return Command(
-      query: _query,
-      onQueryChanged: (q) => setState(() => _query = q),
-      onSelect: (_) {},
-      groups: const [
-        CoreCommandGroup(
-          heading: '추천',
-          items: [
-            CoreCommandItem(value: 'calendar', label: '캘린더'),
-            CoreCommandItem(value: 'search', label: '이모지 검색'),
-            CoreCommandItem(value: 'calculator', label: '계산기'),
-          ],
-        ),
-      ],
-    );
-  }
-}''',
-    'chain' =>
-      '''
+// command/command_chain_example.dart
+const _commandChainExample = '''
 class CommandChainExample extends StatefulWidget {
   const CommandChainExample({super.key});
 
@@ -235,9 +100,159 @@ class _CommandChainExampleState extends State<CommandChainExample> {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// command/command_dialog_example.dart
+const _commandDialogExample = '''
+class CommandDialogExample extends StatefulWidget {
+  const CommandDialogExample({super.key});
+
+  @override
+  State<CommandDialogExample> createState() => _CommandDialogExampleState();
+}
+
+class _CommandDialogExampleState extends State<CommandDialogExample> {
+  bool _open = false;
+  String _query = '';
+
+  static const List<CoreCommandGroup<Widget>> _groups = [
+    CoreCommandGroup(
+      heading: '추천',
+      items: [
+        CoreCommandItem(
+          value: 'calendar',
+          label: '캘린더',
+          icon: Icon(LucideIcons.calendar),
+          keywords: ['date', 'schedule', '날짜', '일정'],
+        ),
+        CoreCommandItem(
+          value: 'search',
+          label: '이모지 검색',
+          icon: Icon(LucideIcons.smile),
+        ),
+        CoreCommandItem(
+          value: 'calculator',
+          label: '계산기',
+          icon: Icon(LucideIcons.calculator),
+        ),
+      ],
+    ),
+    CoreCommandGroup(
+      heading: '설정',
+      items: [
+        CoreCommandItem(
+          value: 'profile',
+          label: '프로필',
+          icon: Icon(LucideIcons.user),
+          shortcut: '⌘P',
+        ),
+        CoreCommandItem(
+          value: 'billing',
+          label: '결제',
+          icon: Icon(LucideIcons.creditCard),
+          shortcut: '⌘B',
+        ),
+      ],
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Button(
+          variant: CoreButtonVariant.primary,
+          onPressed: () => setState(() => _open = true),
+          child: const Text('메뉴 열기'),
+        ),
+        Dialog(
+          open: _open,
+          onClose: () => setState(() => _open = false),
+          dialogStyle: const CoreDialogStyle(
+            panelPadding: CoreEdgeInsets.all(CoreSpace.space0),
+            panelMaxWidth: CoreLayout.layout640,
+          ),
+          content: Command(
+            presentation: CoreCommandPresentation.dialog,
+            query: _query,
+            onQueryChanged: (q) => setState(() => _query = q),
+            onSelect: (_) => setState(() => _open = false),
+            onDismiss: () => setState(() => _open = false),
+            groups: _groups,
+          ),
+        ),
+      ],
+    );
+  }
+}''';
+
+// command/command_scrollable_example.dart
+const _commandScrollableExample = r'''
+class CommandScrollableExample extends StatefulWidget {
+  const CommandScrollableExample({super.key});
+
+  @override
+  State<CommandScrollableExample> createState() => _CommandScrollableExampleState();
+}
+
+class _CommandScrollableExampleState extends State<CommandScrollableExample> {
+  String _query = '';
+
+  static final List<CoreCommandGroup<Widget>> _groups = [
+    CoreCommandGroup(
+      heading: '페이지',
+      items: [
+        for (var i = 1; i <= 24; i++) CoreCommandItem(value: 'page-$i', label: '페이지 $i'),
+      ],
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Command(
+      query: _query,
+      onQueryChanged: (q) => setState(() => _query = q),
+      onSelect: (_) {},
+      groups: _groups,
+    );
+  }
+}''';
+
+// command/command_empty_example.dart
+const _commandEmptyExample = '''
+class CommandEmptyExample extends StatefulWidget {
+  const CommandEmptyExample({super.key});
+
+  @override
+  State<CommandEmptyExample> createState() => _CommandEmptyExampleState();
+}
+
+class _CommandEmptyExampleState extends State<CommandEmptyExample> {
+  String _query = 'zzz';
+
+  @override
+  Widget build(BuildContext context) {
+    return Command(
+      query: _query,
+      onQueryChanged: (q) => setState(() => _query = q),
+      onSelect: (_) {},
+      groups: const [
+        CoreCommandGroup(
+          heading: '추천',
+          items: [
+            CoreCommandItem(value: 'calendar', label: '캘린더'),
+            CoreCommandItem(value: 'search', label: '이모지 검색'),
+            CoreCommandItem(value: 'calculator', label: '계산기'),
+          ],
+        ),
+      ],
+    );
+  }
+}''';
+
+// command/command_default_example.dart
+const _commandDefaultExample = '''
 class CommandDefaultExample extends StatefulWidget {
   const CommandDefaultExample({super.key});
 
@@ -305,6 +320,4 @@ class _CommandDefaultExampleState extends State<CommandDefaultExample> {
       ],
     );
   }
-}''',
-  };
-}
+}''';

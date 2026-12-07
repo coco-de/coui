@@ -1,8 +1,21 @@
-/// Code snippet for Drawer (Flutter).
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `drawer`, by variant.
 String drawerCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _drawerChainExample,
+    'sheet' => _drawerSheetExample,
+    'rubber-band' => _drawerRubberBandExample,
+    'footer' => _drawerFooterExample,
+    _ => _drawerDefaultExample,
+  };
+}
+
+// drawer/drawer_chain_example.dart
+const _drawerChainExample = '''
 class DrawerChainExample extends StatelessWidget {
   const DrawerChainExample({super.key});
 
@@ -47,10 +60,11 @@ class DrawerChainExample extends StatelessWidget {
       child: const Text('패널 열기'),
     );
   }
-}
-''',
-    'sheet' =>
-      '''class DrawerSheetExample extends StatelessWidget {
+}''';
+
+// drawer/drawer_sheet_example.dart
+const _drawerSheetExample = '''
+class DrawerSheetExample extends StatelessWidget {
   const DrawerSheetExample({super.key});
 
   @override
@@ -88,9 +102,11 @@ class DrawerChainExample extends StatelessWidget {
       child: const Text('통화 선택'),
     );
   }
-}''',
-    'rubber-band' =>
-      '''class DrawerRubberBandExample extends StatelessWidget {
+}''';
+
+// drawer/drawer_rubber_band_example.dart
+const _drawerRubberBandExample = '''
+class DrawerRubberBandExample extends StatelessWidget {
   const DrawerRubberBandExample({super.key});
 
   @override
@@ -141,9 +157,11 @@ class DrawerChainExample extends StatelessWidget {
       child: const Text('고무줄 시트'),
     );
   }
-}''',
-    'footer' =>
-      '''class DrawerFooterExample extends StatelessWidget {
+}''';
+
+// drawer/drawer_footer_example.dart
+const _drawerFooterExample = '''
+class DrawerFooterExample extends StatelessWidget {
   const DrawerFooterExample({super.key});
 
   @override
@@ -186,9 +204,11 @@ class DrawerChainExample extends StatelessWidget {
       child: const Text('푸터 있는 패널 열기'),
     );
   }
-}''',
-    _ =>
-      '''class DrawerDefaultExample extends StatelessWidget {
+}''';
+
+// drawer/drawer_default_example.dart
+const _drawerDefaultExample = '''
+class DrawerDefaultExample extends StatelessWidget {
   const DrawerDefaultExample({super.key});
 
   @override
@@ -215,6 +235,4 @@ class DrawerChainExample extends StatelessWidget {
       child: const Text('패널 열기'),
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,7 +1,19 @@
-/// Code snippet for default HoverCard (Flutter).
-String hoverCardCode(String? variant) => switch (variant) {
-  'chain' =>
-    '''class HoverCardChainExample extends StatelessWidget {
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `hover-card`, by variant.
+String hoverCardCode(String? variant) {
+  return switch (variant) {
+    'chain' => _hoverCardChainExample,
+    _ => _hoverCardDefaultExample,
+  };
+}
+
+// hover_card/hover_card_chain_example.dart
+const _hoverCardChainExample = '''
+class HoverCardChainExample extends StatelessWidget {
   const HoverCardChainExample({super.key});
 
   @override
@@ -38,14 +50,15 @@ String hoverCardCode(String? variant) => switch (variant) {
       ],
     );
   }
-}''',
-  _ =>
-    '''class HoverCardDefaultExample extends StatefulWidget {
+}''';
+
+// hover_card/hover_card_default_example.dart
+const _hoverCardDefaultExample = '''
+class HoverCardDefaultExample extends StatefulWidget {
   const HoverCardDefaultExample({super.key});
 
   @override
-  State<HoverCardDefaultExample> createState() =>
-      _HoverCardDefaultExampleState();
+  State<HoverCardDefaultExample> createState() => _HoverCardDefaultExampleState();
 }
 
 class _HoverCardDefaultExampleState extends State<HoverCardDefaultExample> {
@@ -57,5 +70,4 @@ class _HoverCardDefaultExampleState extends State<HoverCardDefaultExample> {
       placement: CorePopoverPlacement.bottom,
     );
   }
-}''',
-};
+}''';

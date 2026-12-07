@@ -1,8 +1,19 @@
-/// Returns a Web code snippet string for the Filter component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `filter`, by variant.
 String filterCode(String? variant) {
   return switch (variant) {
-    'disabled' =>
-      '''
+    'disabled' => _filterDisabledExample,
+    'chain' => _filterChainExample,
+    _ => _filterDefaultExample,
+  };
+}
+
+// filter/filter_disabled_example.dart
+const _filterDisabledExample = '''
 class FilterDisabledExample extends StatefulComponent {
   const FilterDisabledExample({super.key});
 
@@ -52,10 +63,10 @@ class _FilterDisabledExampleState extends State<FilterDisabledExample> {
       ),
     ], classes: 'flex flex-col items-start');
   }
-}
-''',
-    'chain' =>
-      '''
+}''';
+
+// filter/filter_chain_example.dart
+const _filterChainExample = '''
 class FilterChainExample extends StatefulComponent {
   const FilterChainExample({super.key});
 
@@ -119,9 +130,10 @@ class _FilterChainExampleState extends State<FilterChainExample> {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// filter/filter_default_example.dart
+const _filterDefaultExample = '''
 class FilterDefaultExample extends StatefulComponent {
   const FilterDefaultExample({super.key});
 
@@ -154,6 +166,4 @@ class _FilterDefaultExampleState extends State<FilterDefaultExample> {
       ],
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,8 +1,22 @@
-/// Returns a Flutter code snippet string for the Footer component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `footer`, by variant.
 String footerCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _footerChainExample,
+    'vertical' => _footerVerticalExample,
+    'center' => _footerCenterExample,
+    'legal' => _footerLegalExample,
+    'divider' => _footerDividerExample,
+    _ => _footerDefaultExample,
+  };
+}
+
+// footer/footer_chain_example.dart
+const _footerChainExample = '''
 class FooterChainExample extends StatelessWidget {
   const FooterChainExample({super.key});
 
@@ -46,9 +60,10 @@ class FooterChainExample extends StatelessWidget {
         )
         .surfaceContainer;
   }
-}''',
-    'vertical' =>
-      '''
+}''';
+
+// footer/footer_vertical_example.dart
+const _footerVerticalExample = '''
 class FooterVerticalExample extends StatelessWidget {
   const FooterVerticalExample({super.key});
 
@@ -77,9 +92,10 @@ class FooterVerticalExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'center' =>
-      '''
+}''';
+
+// footer/footer_center_example.dart
+const _footerCenterExample = '''
 class FooterCenterExample extends StatelessWidget {
   const FooterCenterExample({super.key});
 
@@ -100,9 +116,10 @@ class FooterCenterExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'legal' =>
-      '''
+}''';
+
+// footer/footer_legal_example.dart
+const _footerLegalExample = '''
 class FooterLegalExample extends StatelessWidget {
   const FooterLegalExample({super.key});
 
@@ -137,9 +154,10 @@ class FooterLegalExample extends StatelessWidget {
       sections: const [],
     );
   }
-}''',
-    'divider' =>
-      '''
+}''';
+
+// footer/footer_divider_example.dart
+const _footerDividerExample = '''
 class FooterDividerExample extends StatelessWidget {
   const FooterDividerExample({super.key});
 
@@ -168,9 +186,10 @@ class FooterDividerExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// footer/footer_default_example.dart
+const _footerDefaultExample = '''
 class FooterDefaultExample extends StatelessWidget {
   const FooterDefaultExample({super.key});
 
@@ -206,6 +225,4 @@ class FooterDefaultExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  };
-}
+}''';

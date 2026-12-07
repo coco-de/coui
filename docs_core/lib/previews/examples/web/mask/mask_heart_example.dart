@@ -2,7 +2,6 @@ import 'package:coui_web/coui_web.dart';
 
 /// Heart-shaped [Mask].
 class MaskHeartExample extends StatelessComponent {
-  /// Creates a [MaskHeartExample].
   const MaskHeartExample({super.key});
 
   @override

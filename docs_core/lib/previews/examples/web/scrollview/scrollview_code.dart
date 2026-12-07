@@ -1,7 +1,18 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `scrollview`, by variant.
 String scrollviewCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      r'''
+    'chain' => _scrollViewInterceptorChainExample,
+    _ => _scrollViewInterceptorDefaultExample,
+  };
+}
+
+// scrollview/scrollview_chain_example.dart
+const _scrollViewInterceptorChainExample = r'''
 class ScrollViewInterceptorChainExample extends StatelessComponent {
   const ScrollViewInterceptorChainExample({super.key});
 
@@ -29,9 +40,10 @@ class ScrollViewInterceptorChainExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    _ =>
-      r'''
+}''';
+
+// scrollview/scrollview_default_example.dart
+const _scrollViewInterceptorDefaultExample = r'''
 class ScrollViewInterceptorDefaultExample extends StatelessComponent {
   const ScrollViewInterceptorDefaultExample({super.key});
 
@@ -54,6 +66,4 @@ class ScrollViewInterceptorDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

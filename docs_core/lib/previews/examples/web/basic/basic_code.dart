@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the Basic component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `basic`, by variant.
 String basicCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _basicChainExample,
+    _ => _basicDefaultExample,
+  };
+}
+
+// basic/basic_chain_example.dart
+const _basicChainExample = '''
 class BasicChainExample extends StatelessComponent {
   const BasicChainExample({super.key});
 
@@ -30,9 +40,10 @@ class BasicChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// basic/basic_default_example.dart
+const _basicDefaultExample = '''
 class BasicDefaultExample extends StatelessComponent {
   const BasicDefaultExample({super.key});
 
@@ -46,6 +57,4 @@ class BasicDefaultExample extends StatelessComponent {
       trailing: const Icon(LucideIcons.chevronRight),
     );
   }
-}''',
-  };
-}
+}''';

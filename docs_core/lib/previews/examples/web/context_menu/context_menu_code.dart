@@ -1,8 +1,19 @@
-/// Returns a Web code snippet string for the ContextMenu component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `context-menu`, by variant.
 String contextMenuCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _contextMenuChainExample,
+    'lift' => _contextMenuLiftExample,
+    _ => _contextMenuDefaultExample,
+  };
+}
+
+// context_menu/context_menu_chain_example.dart
+const _contextMenuChainExample = r'''
 class ContextMenuChainExample extends StatelessComponent {
   const ContextMenuChainExample({super.key});
 
@@ -21,8 +32,8 @@ class ContextMenuChainExample extends StatelessComponent {
         // `outline` border colour — bare `border` would fall back to the
         // current text colour, rendering a darker box on Web only.
         classes:
-            'border border-outline rounded-\${CoreRadius.scale.radius8} '
-            'px-\${CoreSpace.scale.space24} py-\${CoreSpace.scale.space16}',
+            'border border-outline rounded-${CoreRadius.scale.radius8} '
+            'px-${CoreSpace.scale.space24} py-${CoreSpace.scale.space16}',
       ),
     ).withStyle(
       const CoreContextMenuStyle(
@@ -43,9 +54,10 @@ class ContextMenuChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    'lift' =>
-      '''
+}''';
+
+// context_menu/context_menu_lift_example.dart
+const _contextMenuLiftExample = r'''
 class ContextMenuLiftExample extends StatelessComponent {
   const ContextMenuLiftExample({super.key});
 
@@ -64,14 +76,15 @@ class ContextMenuLiftExample extends StatelessComponent {
         [Text('길게 눌러 보세요').bodyMedium],
         classes:
             'border border-outline bg-surface '
-            'rounded-\${CoreRadius.scale.radius16} '
-            'px-\${CoreSpace.scale.space24} py-\${CoreSpace.scale.space16}',
+            'rounded-${CoreRadius.scale.radius16} '
+            'px-${CoreSpace.scale.space24} py-${CoreSpace.scale.space16}',
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// context_menu/context_menu_default_example.dart
+const _contextMenuDefaultExample = r'''
 class ContextMenuDefaultExample extends StatelessComponent {
   const ContextMenuDefaultExample({super.key});
 
@@ -86,11 +99,13 @@ class ContextMenuDefaultExample extends StatelessComponent {
       ],
       child: div(
         [Text('여기를 오른쪽 클릭해 보세요').bodyMedium],
-        classes: 'border rounded-\${CoreRadius.scale.radius8} '
-            'px-\${CoreSpace.scale.space24} py-\${CoreSpace.scale.space16}',
+        // `border-outline` matches the Flutter example's explicit
+        // `outline` border colour — bare `border` would fall back to the
+        // current text colour, rendering a darker box on Web only.
+        classes:
+            'border border-outline rounded-${CoreRadius.scale.radius8} '
+            'px-${CoreSpace.scale.space24} py-${CoreSpace.scale.space16}',
       ),
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,12 +1,18 @@
-/// Returns a Flutter code snippet string for the IndexedSwitcher component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `indexed-switcher`, by variant.
 String indexedSwitcherCode(String? variant) {
   return switch (variant) {
-    'chain' => _chainCode,
-    _ => _defaultCode,
+    'chain' => _indexedSwitcherChainExample,
+    _ => _indexedSwitcherDefaultExample,
   };
 }
 
-const _chainCode = '''
+// indexed_switcher/indexed_switcher_chain_example.dart
+const _indexedSwitcherChainExample = '''
 class IndexedSwitcherChainExample extends StatefulWidget {
   const IndexedSwitcherChainExample({super.key});
 
@@ -62,7 +68,8 @@ class _IndexedSwitcherChainExampleState extends State<IndexedSwitcherChainExampl
   }
 }''';
 
-const _defaultCode = '''
+// indexed_switcher/indexed_switcher_default_example.dart
+const _indexedSwitcherDefaultExample = r'''
 class IndexedSwitcherDefaultExample extends StatefulWidget {
   const IndexedSwitcherDefaultExample({super.key});
 
@@ -132,7 +139,7 @@ class _CountedViewState extends State<_CountedView> {
       child: Button(
         variant: CoreButtonVariant.secondary,
         onPressed: () => setState(() => _count++),
-        child: Text('\${widget.label} · \$_count'),
+        child: Text('${widget.label} · $_count'),
       ),
     );
   }

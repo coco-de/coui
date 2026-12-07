@@ -1,8 +1,20 @@
-/// Returns a Flutter code snippet string for the Skeleton component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `skeleton`, by variant.
 String skeletonCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _skeletonChainExample,
+    'circle' => _skeletonCircleExample,
+    'text' => _skeletonTextExample,
+    _ => _skeletonDefaultExample,
+  };
+}
+
+// skeleton/skeleton_chain_example.dart
+const _skeletonChainExample = '''
 class SkeletonChainExample extends StatefulWidget {
   const SkeletonChainExample({super.key});
 
@@ -31,9 +43,10 @@ class _SkeletonChainExampleState extends State<SkeletonChainExample> {
       ],
     );
   }
-}''',
-    'circle' =>
-      '''
+}''';
+
+// skeleton/skeleton_circle_example.dart
+const _skeletonCircleExample = '''
 class SkeletonCircleExample extends StatefulWidget {
   const SkeletonCircleExample({super.key});
 
@@ -46,9 +59,10 @@ class _SkeletonCircleExampleState extends State<SkeletonCircleExample> {
   Widget build(BuildContext context) {
     return const Skeleton.circle(size: 48);
   }
-}''',
-    'text' =>
-      '''
+}''';
+
+// skeleton/skeleton_text_example.dart
+const _skeletonTextExample = '''
 class SkeletonTextExample extends StatefulWidget {
   const SkeletonTextExample({super.key});
 
@@ -63,9 +77,10 @@ class _SkeletonTextExampleState extends State<SkeletonTextExample> {
       skeletonStyle: CoreSkeletonStyle(lines: 3),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// skeleton/skeleton_default_example.dart
+const _skeletonDefaultExample = '''
 class SkeletonDefaultExample extends StatefulWidget {
   const SkeletonDefaultExample({super.key});
 
@@ -87,6 +102,4 @@ class _SkeletonDefaultExampleState extends State<SkeletonDefaultExample> {
       ],
     );
   }
-}''',
-  };
-}
+}''';

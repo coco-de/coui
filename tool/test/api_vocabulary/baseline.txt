@@ -1,0 +1,23 @@
+# Public parameters that deviate from the API vocabulary.
+#
+# Written by `dart run tool/api_vocabulary.dart --update`. Do not add a line:
+# a new parameter follows docs/contributing/api-vocabulary.md.
+# A line leaves when its parameter is renamed or removed.
+coui_flutter::Checkbox::checked
+coui_flutter::Clickable::onPressedChange
+coui_flutter::CoUISemantics::checked
+coui_flutter::CoUISemantics::toggled
+coui_flutter::Disclosure::onToggle
+coui_flutter::Filter::onValueChanged
+coui_flutter::ItemPicker::selectedValue
+coui_flutter::Label::disabled
+coui_flutter::Swap::checked
+coui_flutter::Swap::onToggle
+coui_flutter::WidgetTreeChangeDetector::onWidgetTreeChange
+coui_web::Checkbox::checked
+coui_web::Disclosure::onToggle
+coui_web::Filter::onValueChanged
+coui_web::ItemPicker::selectedValue
+coui_web::Label::disabled
+coui_web::Swap::checked
+coui_web::Swap::onToggle

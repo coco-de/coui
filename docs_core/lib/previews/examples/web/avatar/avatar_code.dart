@@ -1,8 +1,22 @@
-/// Returns a Web code snippet string for the Avatar component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `avatar`, by variant.
 String avatarCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _avatarChainExample,
+    'diameter' => _avatarDiameterExample,
+    'initials' => _avatarInitialsExample,
+    'placeholder' => _avatarPlaceholderExample,
+    'rounded' => _avatarRoundedExample,
+    _ => _avatarDefaultExample,
+  };
+}
+
+// avatar/avatar_chain_example.dart
+const _avatarChainExample = '''
 class AvatarChainExample extends StatelessComponent {
   const AvatarChainExample({super.key});
 
@@ -26,9 +40,10 @@ class AvatarChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'diameter' =>
-      '''
+}''';
+
+// avatar/avatar_diameter_example.dart
+const _avatarDiameterExample = r'''
 class AvatarDiameterExample extends StatelessComponent {
   const AvatarDiameterExample({super.key});
 
@@ -47,11 +62,12 @@ class AvatarDiameterExample extends StatelessComponent {
         size: CoreComponentSize.lg,
         avatarStyle: const CoreAvatarStyle(diameter: CoreSize.size56),
       ),
-    ], classes: 'flex items-center gap-\${CoreSpace.scale.space12}');
+    ], classes: 'flex items-center gap-${CoreSpace.scale.space12}');
   }
-}''',
-    'initials' =>
-      '''
+}''';
+
+// avatar/avatar_initials_example.dart
+const _avatarInitialsExample = '''
 class AvatarInitialsExample extends StatefulComponent {
   const AvatarInitialsExample({super.key});
 
@@ -66,9 +82,26 @@ class _AvatarInitialsExampleState extends State<AvatarInitialsExample> {
       initials: 'A',
     );
   }
-}''',
-    'rounded' =>
-      '''
+}''';
+
+// avatar/avatar_placeholder_example.dart
+const _avatarPlaceholderExample = '''
+class AvatarPlaceholderExample extends StatefulComponent {
+  const AvatarPlaceholderExample({super.key});
+
+  @override
+  State<AvatarPlaceholderExample> createState() => _AvatarPlaceholderExampleState();
+}
+
+class _AvatarPlaceholderExampleState extends State<AvatarPlaceholderExample> {
+  @override
+  Component build(BuildContext context) {
+    return Avatar();
+  }
+}''';
+
+// avatar/avatar_rounded_example.dart
+const _avatarRoundedExample = '''
 class AvatarRoundedExample extends StatelessComponent {
   const AvatarRoundedExample({super.key});
 
@@ -79,25 +112,10 @@ class AvatarRoundedExample extends StatelessComponent {
       shape: CoreAvatarShape.rounded,
     );
   }
-}''',
-    'placeholder' =>
-      '''
-class AvatarPlaceholderExample extends StatefulComponent {
-  const AvatarPlaceholderExample({super.key});
+}''';
 
-  @override
-  State<AvatarPlaceholderExample> createState() =>
-      _AvatarPlaceholderExampleState();
-}
-
-class _AvatarPlaceholderExampleState extends State<AvatarPlaceholderExample> {
-  @override
-  Component build(BuildContext context) {
-    return Avatar();
-  }
-}''',
-    _ =>
-      '''
+// avatar/avatar_default_example.dart
+const _avatarDefaultExample = '''
 class AvatarDefaultExample extends StatefulComponent {
   const AvatarDefaultExample({super.key});
 
@@ -112,6 +130,4 @@ class _AvatarDefaultExampleState extends State<AvatarDefaultExample> {
       initials: 'A',
     );
   }
-}''',
-  };
-}
+}''';

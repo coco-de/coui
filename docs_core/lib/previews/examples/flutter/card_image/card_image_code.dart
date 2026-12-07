@@ -1,11 +1,18 @@
-/// Source snippet for the Flutter `CardImage` previews.
-///
-/// Each case must mirror its matching `card_image_*_example.dart` file
-/// verbatim (minus imports) so the docs site's "View code" tab stays in
-/// sync.
-String cardImageCode(String? variant) => switch (variant) {
-  'chain' =>
-    '''
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `card-image`, by variant.
+String cardImageCode(String? variant) {
+  return switch (variant) {
+    'chain' => _cardImageChainExample,
+    _ => _cardImageDefaultExample,
+  };
+}
+
+// card_image/card_image_chain_example.dart
+const _cardImageChainExample = '''
 class CardImageChainExample extends StatelessWidget {
   const CardImageChainExample({super.key});
 
@@ -61,9 +68,10 @@ class CardImageChainExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  _ =>
-    '''
+}''';
+
+// card_image/card_image_default_example.dart
+const _cardImageDefaultExample = '''
 class CardImageDefaultExample extends StatelessWidget {
   const CardImageDefaultExample({super.key});
 
@@ -84,6 +92,4 @@ class CardImageDefaultExample extends StatelessWidget {
       ),
     );
   }
-}
-''',
-};
+}''';

@@ -1,7 +1,18 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `form-field`, by variant.
 String formFieldCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _formFieldChainExample,
+    _ => _formFieldDefaultExample,
+  };
+}
+
+// form_field/form_field_chain_example.dart
+const _formFieldChainExample = '''
 class FormFieldChainExample extends StatelessComponent {
   const FormFieldChainExample({super.key});
 
@@ -38,10 +49,10 @@ class FormFieldChainExample extends StatelessComponent {
       ],
     );
   }
-}
-''',
-    _ =>
-      '''
+}''';
+
+// form_field/form_field_default_example.dart
+const _formFieldDefaultExample = '''
 class FormFieldDefaultExample extends StatelessComponent {
   const FormFieldDefaultExample({super.key});
 
@@ -62,6 +73,4 @@ class FormFieldDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

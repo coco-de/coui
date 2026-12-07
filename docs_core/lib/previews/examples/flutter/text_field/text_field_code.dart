@@ -1,8 +1,19 @@
-/// Returns a Flutter code snippet string for the TextField component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `text-field`, by variant.
 String textFieldCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _textFieldChainExample,
+    'error' => _textFieldErrorExample,
+    _ => _textFieldDefaultExample,
+  };
+}
+
+// text_field/text_field_chain_example.dart
+const _textFieldChainExample = '''
 class TextFieldChainExample extends StatefulWidget {
   const TextFieldChainExample({super.key});
 
@@ -31,9 +42,10 @@ class _TextFieldChainExampleState extends State<TextFieldChainExample> {
       ],
     );
   }
-}''',
-    'error' =>
-      '''
+}''';
+
+// text_field/text_field_error_example.dart
+const _textFieldErrorExample = '''
 class TextFieldErrorExample extends StatefulWidget {
   const TextFieldErrorExample({super.key});
 
@@ -49,15 +61,15 @@ class _TextFieldErrorExampleState extends State<TextFieldErrorExample> {
       errorText: '필수 항목이에요.',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// text_field/text_field_default_example.dart
+const _textFieldDefaultExample = '''
 class TextFieldDefaultExample extends StatefulWidget {
   const TextFieldDefaultExample({super.key});
 
   @override
-  State<TextFieldDefaultExample> createState() =>
-      _TextFieldDefaultExampleState();
+  State<TextFieldDefaultExample> createState() => _TextFieldDefaultExampleState();
 }
 
 class _TextFieldDefaultExampleState extends State<TextFieldDefaultExample> {
@@ -67,6 +79,4 @@ class _TextFieldDefaultExampleState extends State<TextFieldDefaultExample> {
       placeholder: const Text('이메일을 입력해 주세요'),
     );
   }
-}''',
-  };
-}
+}''';

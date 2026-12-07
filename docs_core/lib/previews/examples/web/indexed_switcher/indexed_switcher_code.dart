@@ -1,12 +1,18 @@
-/// Returns a Web code snippet string for the IndexedSwitcher component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `indexed-switcher`, by variant.
 String indexedSwitcherCode(String? variant) {
   return switch (variant) {
-    'chain' => _chainCode,
-    _ => _defaultCode,
+    'chain' => _indexedSwitcherChainExample,
+    _ => _indexedSwitcherDefaultExample,
   };
 }
 
-const _chainCode = '''
+// indexed_switcher/indexed_switcher_chain_example.dart
+const _indexedSwitcherChainExample = r'''
 class IndexedSwitcherChainExample extends StatefulComponent {
   const IndexedSwitcherChainExample({super.key});
 
@@ -55,7 +61,7 @@ class _IndexedSwitcherChainExampleState extends State<IndexedSwitcherChainExampl
                 child: Text(_labels[idx]),
               ),
           ],
-          classes: 'flex flex-row flex-wrap justify-center gap-\${CoreSpace.scale.space8}',
+          classes: 'flex flex-row flex-wrap justify-center gap-${CoreSpace.scale.space8}',
         ),
       ],
       classes: 'inline-flex flex-col items-center',
@@ -63,7 +69,8 @@ class _IndexedSwitcherChainExampleState extends State<IndexedSwitcherChainExampl
   }
 }''';
 
-const _defaultCode = '''
+// indexed_switcher/indexed_switcher_default_example.dart
+const _indexedSwitcherDefaultExample = r'''
 class IndexedSwitcherDefaultExample extends StatefulComponent {
   const IndexedSwitcherDefaultExample({super.key});
 
@@ -103,7 +110,7 @@ class _IndexedSwitcherDefaultExampleState extends State<IndexedSwitcherDefaultEx
                 child: Text(_labels[idx]),
               ),
           ],
-          classes: 'flex flex-row flex-wrap justify-center gap-\${CoreSpace.scale.space8}',
+          classes: 'flex flex-row flex-wrap justify-center gap-${CoreSpace.scale.space8}',
         ),
       ],
       classes: 'inline-flex flex-col items-center',
@@ -132,7 +139,7 @@ class _CountedViewState extends State<_CountedView> {
         Button(
           variant: CoreButtonVariant.secondary,
           onPressed: () => setState(() => _count++),
-          child: Text('\${component.label} · \$_count'),
+          child: Text('${component.label} · $_count'),
         ),
       ],
       classes: 'flex items-center justify-center h-full',

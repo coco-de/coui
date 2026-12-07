@@ -1,8 +1,20 @@
-/// Returns a Web code snippet string for the Fieldset component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `fieldset`, by variant.
 String fieldsetCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _fieldsetChainExample,
+    'outlined' => _fieldsetOutlinedExample,
+    'plain' => _fieldsetPlainExample,
+    _ => _fieldsetDefaultExample,
+  };
+}
+
+// fieldset/fieldset_chain_example.dart
+const _fieldsetChainExample = r'''
 class FieldsetChainExample extends StatelessComponent {
   const FieldsetChainExample({super.key});
 
@@ -32,7 +44,7 @@ class FieldsetChainExample extends StatelessComponent {
               ],
             ).radius16.backgroundColor(.primary),
           ],
-          classes: 'w-\${CoreSpace.scale.space256}',
+          classes: 'w-${CoreSpace.scale.space256}',
         ),
         const Gap.space12(),
         // withStyle full-control — getter 가 없는 필드(padding)까지 한 번에.
@@ -62,15 +74,16 @@ class FieldsetChainExample extends StatelessComponent {
               ),
             ),
           ],
-          classes: 'w-\${CoreSpace.scale.space256}',
+          classes: 'w-${CoreSpace.scale.space256}',
         ),
       ],
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'outlined' =>
-      '''
+}''';
+
+// fieldset/fieldset_outlined_example.dart
+const _fieldsetOutlinedExample = r'''
 class FieldsetOutlinedExample extends StatelessComponent {
   const FieldsetOutlinedExample({super.key});
 
@@ -94,12 +107,13 @@ class FieldsetOutlinedExample extends StatelessComponent {
           ],
         ),
       ],
-      classes: 'w-\${CoreSpace.scale.space256}',
+      classes: 'w-${CoreSpace.scale.space256}',
     );
   }
-}''',
-    'plain' =>
-      '''
+}''';
+
+// fieldset/fieldset_plain_example.dart
+const _fieldsetPlainExample = r'''
 class FieldsetPlainExample extends StatelessComponent {
   const FieldsetPlainExample({super.key});
 
@@ -123,12 +137,13 @@ class FieldsetPlainExample extends StatelessComponent {
           ],
         ),
       ],
-      classes: 'w-\${CoreSpace.scale.space256}',
+      classes: 'w-${CoreSpace.scale.space256}',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// fieldset/fieldset_default_example.dart
+const _fieldsetDefaultExample = r'''
 class FieldsetDefaultExample extends StatelessComponent {
   const FieldsetDefaultExample({super.key});
 
@@ -151,9 +166,7 @@ class FieldsetDefaultExample extends StatelessComponent {
           ],
         ),
       ],
-      classes: 'w-\${CoreSpace.scale.space256}',
+      classes: 'w-${CoreSpace.scale.space256}',
     );
   }
-}''',
-  };
-}
+}''';

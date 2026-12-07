@@ -1,8 +1,20 @@
-/// Returns a Flutter code snippet string for the TrendChart component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `trend-chart`, by variant.
 String trendChartCode(String? variant) {
   return switch (variant) {
-    'bar' =>
-      '''class TrendChartBarExample extends StatefulWidget {
+    'bar' => _trendChartBarExample,
+    'chain' => _trendChartChainExample,
+    _ => _trendChartDefaultExample,
+  };
+}
+
+// trend_chart/trend_chart_bar_example.dart
+const _trendChartBarExample = '''
+class TrendChartBarExample extends StatefulWidget {
   const TrendChartBarExample({super.key});
 
   @override
@@ -26,9 +38,11 @@ class _TrendChartBarExampleState extends State<TrendChartBarExample> {
       ],
     );
   }
-}''',
-    'chain' =>
-      '''class TrendChartChainExample extends StatefulWidget {
+}''';
+
+// trend_chart/trend_chart_chain_example.dart
+const _trendChartChainExample = '''
+class TrendChartChainExample extends StatefulWidget {
   const TrendChartChainExample({super.key});
 
   @override
@@ -56,9 +70,11 @@ class _TrendChartChainExampleState extends State<TrendChartChainExample> {
       ),
     );
   }
-}''',
-    _ =>
-      '''class TrendChartDefaultExample extends StatefulWidget {
+}''';
+
+// trend_chart/trend_chart_default_example.dart
+const _trendChartDefaultExample = '''
+class TrendChartDefaultExample extends StatefulWidget {
   const TrendChartDefaultExample({super.key});
 
   @override
@@ -88,6 +104,4 @@ class _TrendChartDefaultExampleState extends State<TrendChartDefaultExample> {
       ],
     );
   }
-}''',
-  };
-}
+}''';

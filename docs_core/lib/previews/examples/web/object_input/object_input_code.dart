@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the ObjectInput component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `object-input`, by variant.
 String objectInputCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _objectInputChainExample,
+    _ => _objectInputDefaultExample,
+  };
+}
+
+// object_input/object_input_chain_example.dart
+const _objectInputChainExample = r'''
 class ObjectInputChainExample extends StatelessComponent {
   const ObjectInputChainExample({super.key});
 
@@ -17,23 +27,23 @@ class ObjectInputChainExample extends StatelessComponent {
               key: 'year',
               placeholder: 'YYYY',
               maxLength: 4,
-              pattern: r'\\d',
+              pattern: r'\d',
             ),
             CoreObjectInputField(
               key: 'month',
               placeholder: 'MM',
               maxLength: 2,
-              pattern: r'\\d',
+              pattern: r'\d',
             ),
             CoreObjectInputField(
               key: 'day',
               placeholder: 'DD',
               maxLength: 2,
-              pattern: r'\\d',
+              pattern: r'\d',
             ),
           ],
           separator: '/',
-          onChanged: (values) => print('\$values'),
+          onChanged: (values) => print('$values'),
         ).radius16.primary,
         const Gap.space12(),
         // withStyle full-control — getter 가 없는 필드(borderColor·borderWidth)까지 한 번에.
@@ -43,23 +53,23 @@ class ObjectInputChainExample extends StatelessComponent {
               key: 'year',
               placeholder: 'YYYY',
               maxLength: 4,
-              pattern: r'\\d',
+              pattern: r'\d',
             ),
             CoreObjectInputField(
               key: 'month',
               placeholder: 'MM',
               maxLength: 2,
-              pattern: r'\\d',
+              pattern: r'\d',
             ),
             CoreObjectInputField(
               key: 'day',
               placeholder: 'DD',
               maxLength: 2,
-              pattern: r'\\d',
+              pattern: r'\d',
             ),
           ],
           separator: '/',
-          onChanged: (values) => print('\$values'),
+          onChanged: (values) => print('$values'),
         ).withStyle(
           const CoreObjectInputStyle(
             backgroundColor: CoreColor.token(CoreColors.surfaceContainer),
@@ -72,9 +82,10 @@ class ObjectInputChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// object_input/object_input_default_example.dart
+const _objectInputDefaultExample = r'''
 class ObjectInputDefaultExample extends StatelessComponent {
   const ObjectInputDefaultExample({super.key});
 
@@ -82,14 +93,12 @@ class ObjectInputDefaultExample extends StatelessComponent {
   Component build(BuildContext context) {
     return ObjectInput(
       fields: const [
-        CoreObjectInputField(key: 'year', placeholder: 'YYYY', maxLength: 4, pattern: r'\\d'),
-        CoreObjectInputField(key: 'month', placeholder: 'MM', maxLength: 2, pattern: r'\\d'),
-        CoreObjectInputField(key: 'day', placeholder: 'DD', maxLength: 2, pattern: r'\\d'),
+        CoreObjectInputField(key: 'year', placeholder: 'YYYY', maxLength: 4, pattern: r'\d'),
+        CoreObjectInputField(key: 'month', placeholder: 'MM', maxLength: 2, pattern: r'\d'),
+        CoreObjectInputField(key: 'day', placeholder: 'DD', maxLength: 2, pattern: r'\d'),
       ],
       separator: '/',
-      onChanged: (values) => print('\$values'),
+      onChanged: (values) => print('$values'),
     );
   }
-}''',
-  };
-}
+}''';

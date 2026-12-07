@@ -1,8 +1,29 @@
-/// Returns a Flutter code snippet string for the Chat component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `chat`, by variant.
 String chatCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _chatChainExample,
+    'neutral' => _chatNeutralExample,
+    'plain' => _chatPlainExample,
+    'tail-corner' => _chatTailCornerExample,
+    'tail-top' => _chatTailTopExample,
+    'primary' => _chatPrimaryExample,
+    'secondary' => _chatSecondaryExample,
+    'accent' => _chatAccentExample,
+    'info' => _chatInfoExample,
+    'success' => _chatSuccessExample,
+    'warning' => _chatWarningExample,
+    'error' => _chatErrorExample,
+    _ => _chatDefaultExample,
+  };
+}
+
+// chat/chat_chain_example.dart
+const _chatChainExample = '''
 class ChatChainExample extends StatelessWidget {
   const ChatChainExample({super.key});
 
@@ -44,9 +65,10 @@ class ChatChainExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'neutral' =>
-      '''
+}''';
+
+// chat/chat_neutral_example.dart
+const _chatNeutralExample = '''
 class ChatNeutralExample extends StatelessWidget {
   const ChatNeutralExample({super.key});
 
@@ -65,11 +87,12 @@ class ChatNeutralExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'primary' =>
-      '''
-class ChatPrimaryExample extends StatelessWidget {
-  const ChatPrimaryExample({super.key});
+}''';
+
+// chat/chat_plain_example.dart
+const _chatPlainExample = '''
+class ChatPlainExample extends StatelessWidget {
+  const ChatPlainExample({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -78,122 +101,25 @@ class ChatPrimaryExample extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: const [
         Chat(
+          alignment: CoreChatAlignment.end,
           bubble: ChatBubble(
-            variant: CoreChatBubbleVariant.primary,
-            child: Text('기본 말풍선'),
+            child: Text('이번 주말에 뭐 해요?'),
           ),
         ),
-      ],
-    );
-  }
-}''',
-    'secondary' =>
-      '''
-class ChatSecondaryExample extends StatelessWidget {
-  const ChatSecondaryExample({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: const [
+        Gap.space12(),
         Chat(
           bubble: ChatBubble(
-            variant: CoreChatBubbleVariant.secondary,
-            child: Text('보조 말풍선'),
+            variant: CoreChatBubbleVariant.plain,
+            child: Text('등산 가려고요. 같이 갈래요?'),
           ),
         ),
       ],
     );
   }
-}''',
-    'accent' =>
-      '''
-class ChatAccentExample extends StatelessWidget {
-  const ChatAccentExample({super.key});
+}''';
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: const [
-        Chat(
-          bubble: ChatBubble(
-            variant: CoreChatBubbleVariant.accent,
-            child: Text('강조 말풍선'),
-          ),
-        ),
-      ],
-    );
-  }
-}''',
-    'info' =>
-      '''
-class ChatInfoExample extends StatelessWidget {
-  const ChatInfoExample({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: const [
-        Chat(
-          bubble: ChatBubble(
-            variant: CoreChatBubbleVariant.info,
-            child: Text('정보 말풍선'),
-          ),
-        ),
-      ],
-    );
-  }
-}''',
-    'success' =>
-      '''
-class ChatSuccessExample extends StatelessWidget {
-  const ChatSuccessExample({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: const [
-        Chat(
-          bubble: ChatBubble(
-            variant: CoreChatBubbleVariant.success,
-            child: Text('성공 말풍선'),
-          ),
-        ),
-      ],
-    );
-  }
-}''',
-    'warning' =>
-      '''
-class ChatWarningExample extends StatelessWidget {
-  const ChatWarningExample({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: const [
-        Chat(
-          bubble: ChatBubble(
-            variant: CoreChatBubbleVariant.warning,
-            child: Text('경고 말풍선'),
-          ),
-        ),
-      ],
-    );
-  }
-}''',
-    'tail-corner' =>
-      '''
+// chat/chat_tail_corner_example.dart
+const _chatTailCornerExample = '''
 class ChatTailCornerExample extends StatelessWidget {
   const ChatTailCornerExample({super.key});
 
@@ -230,9 +156,10 @@ class ChatTailCornerExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'tail-top' =>
-      '''
+}''';
+
+// chat/chat_tail_top_example.dart
+const _chatTailTopExample = '''
 class ChatTailTopExample extends StatelessWidget {
   const ChatTailTopExample({super.key});
 
@@ -268,11 +195,12 @@ class ChatTailTopExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'plain' =>
-      '''
-class ChatPlainExample extends StatelessWidget {
-  const ChatPlainExample({super.key});
+}''';
+
+// chat/chat_primary_example.dart
+const _chatPrimaryExample = '''
+class ChatPrimaryExample extends StatelessWidget {
+  const ChatPrimaryExample({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -281,24 +209,128 @@ class ChatPlainExample extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: const [
         Chat(
-          alignment: CoreChatAlignment.end,
           bubble: ChatBubble(
-            child: Text('이번 주말에 뭐 해요?'),
-          ),
-        ),
-        Gap.space12(),
-        Chat(
-          bubble: ChatBubble(
-            variant: CoreChatBubbleVariant.plain,
-            child: Text('등산 가려고요. 같이 갈래요?'),
+            variant: CoreChatBubbleVariant.primary,
+            child: Text('기본 말풍선'),
           ),
         ),
       ],
     );
   }
-}''',
-    'error' =>
-      '''
+}''';
+
+// chat/chat_secondary_example.dart
+const _chatSecondaryExample = '''
+class ChatSecondaryExample extends StatelessWidget {
+  const ChatSecondaryExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: const [
+        Chat(
+          bubble: ChatBubble(
+            variant: CoreChatBubbleVariant.secondary,
+            child: Text('보조 말풍선'),
+          ),
+        ),
+      ],
+    );
+  }
+}''';
+
+// chat/chat_accent_example.dart
+const _chatAccentExample = '''
+class ChatAccentExample extends StatelessWidget {
+  const ChatAccentExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: const [
+        Chat(
+          bubble: ChatBubble(
+            variant: CoreChatBubbleVariant.accent,
+            child: Text('강조 말풍선'),
+          ),
+        ),
+      ],
+    );
+  }
+}''';
+
+// chat/chat_info_example.dart
+const _chatInfoExample = '''
+class ChatInfoExample extends StatelessWidget {
+  const ChatInfoExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: const [
+        Chat(
+          bubble: ChatBubble(
+            variant: CoreChatBubbleVariant.info,
+            child: Text('정보 말풍선'),
+          ),
+        ),
+      ],
+    );
+  }
+}''';
+
+// chat/chat_success_example.dart
+const _chatSuccessExample = '''
+class ChatSuccessExample extends StatelessWidget {
+  const ChatSuccessExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: const [
+        Chat(
+          bubble: ChatBubble(
+            variant: CoreChatBubbleVariant.success,
+            child: Text('성공 말풍선'),
+          ),
+        ),
+      ],
+    );
+  }
+}''';
+
+// chat/chat_warning_example.dart
+const _chatWarningExample = '''
+class ChatWarningExample extends StatelessWidget {
+  const ChatWarningExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: const [
+        Chat(
+          bubble: ChatBubble(
+            variant: CoreChatBubbleVariant.warning,
+            child: Text('경고 말풍선'),
+          ),
+        ),
+      ],
+    );
+  }
+}''';
+
+// chat/chat_error_example.dart
+const _chatErrorExample = '''
 class ChatErrorExample extends StatelessWidget {
   const ChatErrorExample({super.key});
 
@@ -317,9 +349,10 @@ class ChatErrorExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// chat/chat_default_example.dart
+const _chatDefaultExample = '''
 class ChatDefaultExample extends StatelessWidget {
   const ChatDefaultExample({super.key});
 
@@ -348,6 +381,4 @@ class ChatDefaultExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  };
-}
+}''';

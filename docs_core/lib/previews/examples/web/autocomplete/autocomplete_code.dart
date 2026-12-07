@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the Autocomplete component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `autocomplete`, by variant.
 String autocompleteCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _autocompleteChainExample,
+    _ => _autocompleteDefaultExample,
+  };
+}
+
+// autocomplete/autocomplete_chain_example.dart
+const _autocompleteChainExample = '''
 class AutocompleteChainExample extends StatefulComponent {
   const AutocompleteChainExample({super.key});
 
@@ -36,19 +46,18 @@ class _AutocompleteChainExampleState extends State<AutocompleteChainExample> {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// autocomplete/autocomplete_default_example.dart
+const _autocompleteDefaultExample = '''
 class AutocompleteDefaultExample extends StatefulComponent {
   const AutocompleteDefaultExample({super.key});
 
   @override
-  State<AutocompleteDefaultExample> createState() =>
-      _AutocompleteDefaultExampleState();
+  State<AutocompleteDefaultExample> createState() => _AutocompleteDefaultExampleState();
 }
 
-class _AutocompleteDefaultExampleState
-    extends State<AutocompleteDefaultExample> {
+class _AutocompleteDefaultExampleState extends State<AutocompleteDefaultExample> {
   String _value = '';
 
   @override
@@ -60,6 +69,4 @@ class _AutocompleteDefaultExampleState
       onSelected: (v) => setState(() => _value = v),
     );
   }
-}''',
-  };
-}
+}''';

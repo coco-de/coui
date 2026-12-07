@@ -1,41 +1,19 @@
-String toolbarGroupCode(String? variant) => switch (variant) {
-  'vertical' => _verticalCode,
-  _ => _defaultCode,
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-const String _defaultCode = r'''class ToolbarGroupDefaultExample extends StatefulWidget {
-  const ToolbarGroupDefaultExample({super.key});
-
-  @override
-  State<ToolbarGroupDefaultExample> createState() => _ToolbarGroupExampleState();
+/// The code shown beside the Flutter previews of `toolbar-group`, by variant.
+String toolbarGroupCode(String? variant) {
+  return switch (variant) {
+    'vertical' => _toolbarGroupVerticalExample,
+    _ => _toolbarGroupDefaultExample,
+  };
 }
 
-class _ToolbarGroupExampleState extends State<ToolbarGroupDefaultExample> {
-  int _zoom = 100;
-
-  void _handleZoomOut() => setState(() => _zoom = (_zoom - 10).clamp(50, 200));
-  void _handleZoomIn() => setState(() => _zoom = (_zoom + 10).clamp(50, 200));
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text('배율: $_zoom%'),
-        ToolbarGroup(
-          ariaLabel: '배율 조절',
-          popupStyle: const CorePopupStyle(surfaceStyle: .liquidGlass),
-          children: [
-            Button(variant: .ghost, onPressed: _zoom > 50 ? _handleZoomOut : null, child: const Text('축소')),
-            Button(variant: .ghost, onPressed: _zoom < 200 ? _handleZoomIn : null, child: const Text('확대')),
-          ],
-        ),
-      ],
-    );
-  }
-}
-''';
-
-const String _verticalCode = r'''class ToolbarGroupVerticalExample extends StatefulWidget {
+// toolbar_group/toolbar_group_vertical_example.dart
+const _toolbarGroupVerticalExample = r'''
+class ToolbarGroupVerticalExample extends StatefulWidget {
   const ToolbarGroupVerticalExample({super.key});
 
   @override
@@ -78,6 +56,39 @@ class _ToolbarGroupVerticalExampleState extends State<ToolbarGroupVerticalExampl
                 child: const Icon(LucideIcons.minus),
               ),
             ),
+          ],
+        ),
+      ],
+    );
+  }
+}''';
+
+// toolbar_group/toolbar_group_default_example.dart
+const _toolbarGroupDefaultExample = r'''
+class ToolbarGroupDefaultExample extends StatefulWidget {
+  const ToolbarGroupDefaultExample({super.key});
+
+  @override
+  State<ToolbarGroupDefaultExample> createState() => _ToolbarGroupExampleState();
+}
+
+class _ToolbarGroupExampleState extends State<ToolbarGroupDefaultExample> {
+  int _zoom = 100;
+
+  void _handleZoomOut() => setState(() => _zoom = (_zoom - 10).clamp(50, 200));
+  void _handleZoomIn() => setState(() => _zoom = (_zoom + 10).clamp(50, 200));
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text('배율: $_zoom%'),
+        ToolbarGroup(
+          ariaLabel: '배율 조절',
+          popupStyle: const CorePopupStyle(surfaceStyle: .liquidGlass),
+          children: [
+            Button(variant: .ghost, onPressed: _zoom > 50 ? _handleZoomOut : null, child: const Text('축소')),
+            Button(variant: .ghost, onPressed: _zoom < 200 ? _handleZoomIn : null, child: const Text('확대')),
           ],
         ),
       ],

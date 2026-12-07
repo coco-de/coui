@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the Accordion component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `accordion`, by variant.
 String accordionCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _accordionChainExample,
+    _ => _accordionDefaultExample,
+  };
+}
+
+// accordion/accordion_chain_example.dart
+const _accordionChainExample = '''
 class AccordionChainExample extends StatelessComponent {
   const AccordionChainExample({super.key});
 
@@ -68,12 +78,12 @@ class AccordionChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// accordion/accordion_default_example.dart
+const _accordionDefaultExample = '''
 class AccordionDefaultExample extends StatelessComponent {
   const AccordionDefaultExample({super.key});
-
   @override
   Component build(BuildContext context) {
     return Accordion(
@@ -85,15 +95,17 @@ class AccordionDefaultExample extends StatelessComponent {
         ),
         AccordionItem(
           title: '요금제는 어떻게 해지하나요?',
-          content: Text('설정의 결제 메뉴에서 언제든 해지할 수 있어요.'),
+          content: Text(
+            '설정의 결제 메뉴에서 언제든 해지할 수 있어요.',
+          ),
         ),
         AccordionItem(
           title: '이메일을 바꿀 수 있나요?',
-          content: Text('계정 설정에서 언제든 새 이메일로 바꿀 수 있어요.'),
+          content: Text(
+            '계정 설정에서 언제든 새 이메일로 바꿀 수 있어요.',
+          ),
         ),
       ],
     );
   }
-}''',
-  };
-}
+}''';

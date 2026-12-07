@@ -1,7 +1,7 @@
 import 'package:coui_web/coui_web.dart';
 
-/// 슬라이더가 접힘 각도를 직접 끈다. 움직이는 길이를 0 으로 두어 기기가
-/// 손가락을 기다리지 않고 따라간다.
+// 슬라이더가 접힘 각도를 직접 끈다. 움직이는 길이를 0 으로 두어 기기가
+// 손가락을 기다리지 않고 따라간다.
 class MockupFoldableAngleExample extends StatefulComponent {
   const MockupFoldableAngleExample({super.key});
 

@@ -16,6 +16,10 @@ environment:
   flutter: ">=3.50.1"
 
 dev_dependencies:
+  # analyzer · pub_semver 는 tool/api_vocabulary.dart 가 쓴다 — 컴포넌트
+  # 생성자의 파라미터를 구문 트리로 읽는다. 범위는 docs_core · coui_core ·
+  # coui_lints 와 같고, 둘 다 이미 전이 의존이라 새로 끌어오는 패키지는 없다.
+  analyzer: ">=13.3.0 <15.0.0"
   build_runner: ^2.10.4
   # tool/parity 는 모든 캡처를 고정한 시각에 렌더한다(`withClock`) — 달력이
   # 오늘을 시계에서 읽는다(`CoreCalendarView.currentTime`).
@@ -33,6 +37,7 @@ dev_dependencies:
   # 전이 의존이라 새로 끌어오는 패키지는 없다.
   meta: ^1.18.0
   path: ^1.9.1
+  pub_semver: ^2.1.4
   puppeteer: ^3.22.0
   test: ^1.31.0
   very_good_analysis: ^11.0.0

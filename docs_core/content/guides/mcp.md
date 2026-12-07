@@ -72,8 +72,8 @@ args의 상대 경로는 서버를 띄우는 작업 디렉터리 기준이라, �
 
 | 그룹 | 툴 | 필수 인자 | 하는 일 |
 |---|---|---|---|
-| 문서 | `search_components` | query | 이름과 설명으로 컴포넌트 검색 (앞의 10개까지) |
-| | `get_component_details` | component_name | 컴포넌트 상세 정보 (대소문자만 무시, alert_dialog처럼 이름 그대로) |
+| 문서 | `search_components` | query | 이름, 클래스 이름, 설명으로 컴포넌트 검색 (앞의 10개까지) |
+| | `get_component_details` | component_name | 컴포넌트 상세 정보 (date_picker, date-picker, DatePicker 어느 것으로든) |
 | 생성 | `generate_component` | component_name | 컴포넌트 하나의 코드 |
 | | `generate_screen` | screen_type | 화면 골격 |
 | | `generate_form` | form_name · fields | 검증이 붙은 폼 |
@@ -100,8 +100,9 @@ args의 상대 경로는 서버를 띄우는 작업 디렉터리 기준이라, �
 
 | URI | 내용 |
 |---|---|
-| `coui://component/{name}/overview` | 이름, 한 줄 설명, 카테고리, 예제 수 |
-| `coui://component/{name}/examples` | 사용 예제 |
+| `coui://component/{name}/overview` | 이름, 한 줄 설명, 카테고리, 문서 주소, 플랫폼마다 지원 여부 · 클래스 이름 · 예제 수 |
+| `coui://component/{name}/examples` | 문서 페이지의 예제 전부. 지원하는 플랫폼마다 한 묶음 |
+| `coui://component/{name}/examples/{target}` | 한 플랫폼의 예제만 |
 | `coui://component/{name}/api` | 속성, variant, 크기 |
 | `coui://component/{name}/accessibility` | WCAG 수준과 접근성 지침 |
 | `coui://tokens/{type}` | colors, spacing, typography, sizes |
@@ -109,9 +110,15 @@ args의 상대 경로는 서버를 띄우는 작업 디렉터리 기준이라, �
 | `coui://docs/llm-guide` | 전체 레퍼런스 (약 26,000자) |
 | `coui://docs/quick-reference` | 빠른 참조 (약 7,800자) |
 | `coui://docs/common-patterns` | 자주 쓰는 화면 패턴 (약 25,000자) |
-| `coui://docs/component-metadata` | 컴포넌트 메타데이터 (약 46,000자) |
+| `coui://docs/component-metadata` | 컴포넌트 메타데이터 (약 95,000자) |
 
-{name}에는 메타데이터의 이름을 대소문자까지 그대로 넣습니다(button, alert_dialog — 툴과 달리 Button으로는 못 찾습니다). {category}는 actions, inputs, data-display, navigation, feedback, layout, other, all을 받습니다. 없는 값은 오류로 돌아옵니다.
+{name}은 툴과 같은 규칙으로 찾습니다. 대소문자와 -, _, 공백을 가리지 않아 date_picker, date-picker, DatePicker가 같은 컴포넌트입니다. 이름과 다른 클래스 이름(drag의 DragScope)으로도 찾습니다. 문서에 없는 이름은 오류로 돌아옵니다.
+
+{target}은 flutter와 jaspr를 받고, web · coui_web도 Web으로 읽습니다. 툴의 target과 달리 그 밖의 값은 오류입니다. 컴포넌트가 그 플랫폼을 지원하지 않아도 오류입니다.
+
+{category}는 컴포넌트 문서의 그룹과 같습니다. control, form, display, layout, navigation, menu, overlay, icon, text, infra, all을 받고, 없는 값은 오류로 돌아옵니다. overview의 카테고리와 같은 값입니다.
+
+컴포넌트 메타데이터와 예제는 문서의 컴포넌트 카탈로그와 프리뷰 예제에서 생성합니다. 예제는 컴포넌트 페이지의 프리뷰 옆에 보이는 코드에 그 예제 파일의 import를 붙인 것이고, 클래스 이름은 킷이 실제로 내보내는 이름입니다. 문서가 바뀌었는데 다시 생성하지 않으면 테스트가 실패합니다.
 
 <a id="현재-한계-known-limitations"></a>
 
@@ -125,10 +132,8 @@ PrimaryButton(...), Button.primary(...)처럼 CoUI에 없는 API가 나올 수 �
 
 1. suggest_improvements가 Button을 PrimaryButton으로 바꾸라고 제안하지만 현재 규약과 반대이므로 따르지 않습니다. 이 툴은 코드를 분석하지 않고 글자만 찾아서, CoreButtonVariant를 쓴 올바른 코드에도 이 제안을 붙입니다.
 2. coui://tokens/spacing의 xs, sm, md는 실제 토큰(CoreSpace.space4 등)이 아닙니다. colors의 destructive나 typography의 4xl 같은 이름도 CoUI에 없습니다. 토큰은 [디자인 토큰](/tokens/overview) 페이지를 기준으로 합니다.
-3. api와 examples 리소스는 지금 모든 컴포넌트에서 내용 없이 돌아옵니다 — api는 속성 · variant · 크기가 빈 채로, examples는 컴포넌트마다 같은 안내 문구로. accessibility도 모든 컴포넌트에 같은 기본값(WCAG AA)을 돌려줍니다.
-4. 메타데이터에는 83개 컴포넌트만 있어 일부 컴포넌트는 MCP에 없습니다. 반대로 multiselect처럼 CoUI에 없는 이름도 있습니다.
-5. 번들 데이터는 킷의 코드에서 만들어지지 않은 고정된 사본이라, 킷이 바뀌어도 따라오지 않습니다.
-6. generate_component가 따로 아는 컴포넌트는 button, input, card, avatar, badge, dialog뿐입니다. 다른 이름은 받은 이름을 그대로 부르는 코드(alert_dialog(…))로 나옵니다.
-7. 생성된 Flutter 코드는 package:flutter/material.dart를 함께 import해 Card처럼 Material과 이름이 같은 위젯에서 분석 오류가 납니다. Web 코드의 글자는 Text(...) 체인이 아니라 jaspr의 text(...)로 나옵니다.
-8. validate_component는 button, input, card, dialog를, analyze_accessibility는 button, input, image, dialog를 따로 검사하고 나머지는 거의 보지 않습니다. 문제가 없다는 결과가 검사했다는 뜻은 아니고, 버튼 크기 xl2는 오류로 나옵니다.
-9. coui://category/{category}는 메타데이터의 카테고리를 읽지 않아 절반 넘게 overview의 카테고리와 다르고, 상당수가 other로 갑니다.
+3. api 리소스는 지금 모든 컴포넌트에서 속성 · variant · 크기가 빈 채로 돌아옵니다. accessibility도 모든 컴포넌트에 같은 기본값(WCAG AA)을 돌려줍니다.
+4. 통문서 세 개(llm-guide, quick-reference, common-patterns)와 토큰 데이터는 킷의 코드에서 만들어지지 않은 고정된 사본이라, 킷이 바뀌어도 따라오지 않습니다. 통문서의 코드에는 PrimaryButton처럼 CoUI에 없는 이름이 남아 있습니다.
+5. generate_component가 따로 아는 컴포넌트는 button, input, card, avatar, badge, dialog뿐입니다. 다른 이름은 받은 이름을 그대로 부르는 코드(date_picker(…))로 나옵니다. 메타데이터에 있는 이름인지도 확인하지 않습니다.
+6. 생성된 Flutter 코드는 package:flutter/material.dart를 함께 import해 Card처럼 Material과 이름이 같은 위젯에서 분석 오류가 납니다. Web 코드의 글자는 Text(...) 체인이 아니라 jaspr의 text(...)로 나옵니다.
+7. validate_component는 button, input, card, dialog를, analyze_accessibility는 button, input, image, dialog를 따로 검사하고 나머지는 거의 보지 않습니다. 문제가 없다는 결과가 검사했다는 뜻은 아니고, 버튼 크기 xl2는 오류로 나옵니다.

@@ -4,7 +4,6 @@ import 'package:coui_web/coui_web.dart';
 /// component's [CoreOverflowMarqueeStyle] slot without constructing the
 /// component from scratch.
 class OverflowMarqueeChainExample extends StatelessComponent {
-  /// Creates an [OverflowMarqueeChainExample].
   const OverflowMarqueeChainExample({super.key});
 
   @override

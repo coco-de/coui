@@ -1,8 +1,20 @@
-/// Returns a Web code snippet string for the MenuItem component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `menu-item`, by variant.
 String menuItemCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _menuItemChainExample,
+    'critical' => _menuItemCriticalExample,
+    'description' => _menuItemDescriptionExample,
+    _ => _menuItemDefaultExample,
+  };
+}
+
+// menu_item/menu_item_chain_example.dart
+const _menuItemChainExample = r'''
 class MenuItemChainExample extends StatelessComponent {
   const MenuItemChainExample({super.key});
 
@@ -26,12 +38,13 @@ class MenuItemChainExample extends StatelessComponent {
           ),
         ),
       ],
-      classes: 'w-\${CoreLayout.scale.layout280}',
+      classes: 'w-${CoreLayout.scale.layout280}',
     );
   }
-}''',
-    'critical' =>
-      '''
+}''';
+
+// menu_item/menu_item_critical_example.dart
+const _menuItemCriticalExample = r'''
 class MenuItemCriticalExample extends StatelessComponent {
   const MenuItemCriticalExample({super.key});
 
@@ -46,12 +59,13 @@ class MenuItemCriticalExample extends StatelessComponent {
           leading: const Icon(LucideIcons.trash2),
         ),
       ],
-      classes: 'w-\${CoreLayout.scale.layout280}',
+      classes: 'w-${CoreLayout.scale.layout280}',
     );
   }
-}''',
-    'description' =>
-      '''
+}''';
+
+// menu_item/menu_item_description_example.dart
+const _menuItemDescriptionExample = r'''
 class MenuItemDescriptionExample extends StatelessComponent {
   const MenuItemDescriptionExample({super.key});
 
@@ -67,12 +81,13 @@ class MenuItemDescriptionExample extends StatelessComponent {
           leading: const Icon(LucideIcons.archive),
         ),
       ],
-      classes: 'w-\${CoreLayout.scale.layout280}',
+      classes: 'w-${CoreLayout.scale.layout280}',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// menu_item/menu_item_default_example.dart
+const _menuItemDefaultExample = r'''
 class MenuItemDefaultExample extends StatelessComponent {
   const MenuItemDefaultExample({super.key});
 
@@ -89,9 +104,7 @@ class MenuItemDefaultExample extends StatelessComponent {
           leading: const Icon(LucideIcons.copy),
         ),
       ],
-      classes: 'w-\${CoreLayout.scale.layout280}',
+      classes: 'w-${CoreLayout.scale.layout280}',
     );
   }
-}''',
-  };
-}
+}''';

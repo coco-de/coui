@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the Collapsible component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `collapsible`, by variant.
 String collapsibleCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _collapsibleChainExample,
+    _ => _collapsibleDefaultExample,
+  };
+}
+
+// collapsible/collapsible_chain_example.dart
+const _collapsibleChainExample = '''
 class CollapsibleChainExample extends StatelessComponent {
   const CollapsibleChainExample({super.key});
 
@@ -30,9 +40,10 @@ class CollapsibleChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// collapsible/collapsible_default_example.dart
+const _collapsibleDefaultExample = '''
 class CollapsibleDefaultExample extends StatelessComponent {
   const CollapsibleDefaultExample({super.key});
 
@@ -43,8 +54,7 @@ class CollapsibleDefaultExample extends StatelessComponent {
       content: Text(
         '고급 사용자를 위한 옵션이에요.',
       ),
+      expanded: true,
     );
   }
-}''',
-  };
-}
+}''';

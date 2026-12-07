@@ -1,10 +1,18 @@
-/// Returns a Web code snippet string for the Scaffold component.
-String scaffoldCode(String? variant) => switch (variant) {
-  'chain' => _chainCode,
-  _ => _defaultCode,
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-const String _chainCode = r'''
+/// The code shown beside the Web previews of `scaffold`, by variant.
+String scaffoldCode(String? variant) {
+  return switch (variant) {
+    'chain' => _scaffoldChainExample,
+    _ => _scaffoldDefaultExample,
+  };
+}
+
+// scaffold/scaffold_chain_example.dart
+const _scaffoldChainExample = r'''
 class ScaffoldChainExample extends StatelessComponent {
   const ScaffoldChainExample({super.key});
 
@@ -46,10 +54,10 @@ class ScaffoldChainExample extends StatelessComponent {
       styles: Styles(raw: const {'height': '${400 / 16}rem'}),
     );
   }
-}
-''';
+}''';
 
-const String _defaultCode = r'''
+// scaffold/scaffold_default_example.dart
+const _scaffoldDefaultExample = r'''
 class ScaffoldDefaultExample extends StatelessComponent {
   const ScaffoldDefaultExample({super.key});
 
@@ -84,5 +92,4 @@ class ScaffoldDefaultExample extends StatelessComponent {
       styles: Styles(raw: const {'height': '${384 / 16}rem'}),
     );
   }
-}
-''';
+}''';

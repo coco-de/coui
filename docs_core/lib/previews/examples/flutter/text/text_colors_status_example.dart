@@ -33,6 +33,9 @@ class TextColorsStatusExample extends StatelessWidget {
                   color: cs.onSurfaceVariant.toValue(),
                 ),
           ),
+          // A fill and its foreground are a pair — the fill is drawn as a
+          // fill, with the paired foreground on top. Drawn as text on the
+          // page instead, six of these eight fall under 4.5:1.
           _Pair(
             label: '오류',
             fill: cs.error,

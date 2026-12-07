@@ -1,8 +1,19 @@
-/// Returns a Flutter code snippet string for the ResponsiveGrid component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `responsive-grid`, by variant.
 String responsiveGridCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      r'''
+    'chain' => _responsiveGridChainExample,
+    'span' => _responsiveGridSpanExample,
+    _ => _responsiveGridDefaultExample,
+  };
+}
+
+// responsive_grid/responsive_grid_chain_example.dart
+const _responsiveGridChainExample = r'''
 class ResponsiveGridChainExample extends StatelessWidget {
   const ResponsiveGridChainExample({super.key});
 
@@ -32,18 +43,21 @@ class ResponsiveGridChainExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    'span' =>
-      r'''
+}''';
+
+// responsive_grid/responsive_grid_span_example.dart
+const _responsiveGridSpanExample = '''
 class ResponsiveGridSpanExample extends StatelessWidget {
   const ResponsiveGridSpanExample({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final textStyle = theme.typography.bodyMedium.toValue(theme: theme).copyWith(
-      color: theme.colorScheme.onSurface.toValue(),
-    );
+    final textStyle = theme.typography.bodyMedium
+        .toValue(theme: theme)
+        .copyWith(
+          color: theme.colorScheme.onSurface.toValue(),
+        );
     const cardStyle = CoreCardStyle(
       padding: CoreEdgeInsets.all(CoreSpace.space16),
     );
@@ -89,18 +103,21 @@ class ResponsiveGridSpanExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    _ =>
-      r'''
+}''';
+
+// responsive_grid/responsive_grid_default_example.dart
+const _responsiveGridDefaultExample = r'''
 class ResponsiveGridDefaultExample extends StatelessWidget {
   const ResponsiveGridDefaultExample({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final textStyle = theme.typography.bodyMedium.toValue(theme: theme).copyWith(
-      color: theme.colorScheme.onSurface.toValue(),
-    );
+    final textStyle = theme.typography.bodyMedium
+        .toValue(theme: theme)
+        .copyWith(
+          color: theme.colorScheme.onSurface.toValue(),
+        );
     return ResponsiveGrid(
       columns: 3,
       cellSpacing: CoreSpace.space16,
@@ -110,6 +127,4 @@ class ResponsiveGridDefaultExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,8 +1,20 @@
-/// Returns a Web code snippet string for the FadeScroll component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `fade-scroll`, by variant.
 String fadeScrollCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _fadeScrollChainExample,
+    'horizontal' => _fadeScrollHorizontalExample,
+    'with-scrollbar' => _fadeScrollWithScrollbarExample,
+    _ => _fadeScrollDefaultExample,
+  };
+}
+
+// fade_scroll/fade_scroll_chain_example.dart
+const _fadeScrollChainExample = r'''
 class FadeScrollChainExample extends StatelessComponent {
   const FadeScrollChainExample({super.key});
 
@@ -14,8 +26,8 @@ class FadeScrollChainExample extends StatelessComponent {
           child: div([
             for (var i = 0; i < 20; i += 1)
               div(
-                [Text('항목 \${i + 1}').bodyMedium.onSurface],
-                classes: 'py-\${CoreSpace.scale.space8} px-\${CoreSpace.scale.space16}',
+                [Text('항목 ${i + 1}').bodyMedium.onSurface],
+                classes: 'py-${CoreSpace.scale.space8} px-${CoreSpace.scale.space16}',
               ),
           ]),
         ).withStyle(
@@ -30,38 +42,13 @@ class FadeScrollChainExample extends StatelessComponent {
         ),
       ],
       classes: 'inline-flex',
-      styles: Styles(raw: {'height': '\${CoreSpace.space200}px'}),
+      styles: Styles(raw: {'height': '${CoreSpace.space200}px'}),
     );
   }
-}
-''',
-    'with-scrollbar' =>
-      '''
-class FadeScrollWithScrollbarExample extends StatelessComponent {
-  const FadeScrollWithScrollbarExample({super.key});
+}''';
 
-  @override
-  Component build(BuildContext context) {
-    return div(
-      [
-        FadeScroll(
-          showScrollbar: true,
-          child: div([
-            for (var i = 0; i < 20; i += 1)
-              div(
-                [Text('항목 \${i + 1}').bodyMedium.onSurface],
-                classes: 'py-2 px-4',
-              ),
-          ]),
-        ),
-      ],
-      classes: 'inline-flex',
-      styles: Styles(raw: {'height': '200px'}),
-    );
-  }
-}''',
-    'horizontal' =>
-      '''
+// fade_scroll/fade_scroll_horizontal_example.dart
+const _fadeScrollHorizontalExample = r'''
 class FadeScrollHorizontalExample extends StatelessComponent {
   const FadeScrollHorizontalExample({super.key});
 
@@ -74,8 +61,10 @@ class FadeScrollHorizontalExample extends StatelessComponent {
         [
           for (var i = 0; i < 20; i += 1)
             div(
-              [Text('항목 \${i + 1}').bodyMedium.onSurface],
-              classes: 'flex items-center px-3 whitespace-nowrap',
+              [Text('항목 ${i + 1}').bodyMedium.onSurface],
+              classes:
+                  'flex items-center px-${CoreSpace.scale.space12} '
+                  'whitespace-nowrap',
             ),
         ],
         classes: 'flex',
@@ -83,9 +72,36 @@ class FadeScrollHorizontalExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// fade_scroll/fade_scroll_with_scrollbar_example.dart
+const _fadeScrollWithScrollbarExample = r'''
+class FadeScrollWithScrollbarExample extends StatelessComponent {
+  const FadeScrollWithScrollbarExample({super.key});
+
+  @override
+  Component build(BuildContext context) {
+    return div(
+      [
+        FadeScroll(
+          showScrollbar: true,
+          child: div([
+            for (var i = 0; i < 20; i += 1)
+              div(
+                [Text('항목 ${i + 1}').bodyMedium.onSurface],
+                classes: 'py-${CoreSpace.scale.space8} px-${CoreSpace.scale.space16}',
+              ),
+          ]),
+        ),
+      ],
+      classes: 'inline-flex',
+      styles: Styles(raw: {'height': '${CoreSpace.space200}px'}),
+    );
+  }
+}''';
+
+// fade_scroll/fade_scroll_default_example.dart
+const _fadeScrollDefaultExample = r'''
 class FadeScrollDefaultExample extends StatelessComponent {
   const FadeScrollDefaultExample({super.key});
 
@@ -97,16 +113,14 @@ class FadeScrollDefaultExample extends StatelessComponent {
           child: div([
             for (var i = 0; i < 20; i += 1)
               div(
-                [Text('항목 \${i + 1}').bodyMedium.onSurface],
-                classes: 'py-2 px-4',
+                [Text('항목 ${i + 1}').bodyMedium.onSurface],
+                classes: 'py-${CoreSpace.scale.space8} px-${CoreSpace.scale.space16}',
               ),
           ]),
         ),
       ],
       classes: 'inline-flex',
-      styles: Styles(raw: {'height': '200px'}),
+      styles: Styles(raw: {'height': '${CoreSpace.space200}px'}),
     );
   }
-}''',
-  };
-}
+}''';

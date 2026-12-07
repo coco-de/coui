@@ -1,8 +1,24 @@
-/// Code snippet for Banner (Flutter). Variant-aware.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `banner`, by variant.
 String bannerCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _bannerChainExample,
+    'info' => _bannerInfoExample,
+    'narrow' => _bannerNarrowExample,
+    'success' => _bannerSuccessExample,
+    'warning' => _bannerWarningExample,
+    'destructive' => _bannerDestructiveExample,
+    'solid' => _bannerSolidExample,
+    _ => _bannerDefaultExample,
+  };
+}
+
+// banner/banner_chain_example.dart
+const _bannerChainExample = '''
 class BannerChainExample extends StatefulWidget {
   const BannerChainExample({super.key});
 
@@ -58,9 +74,10 @@ class _BannerChainExampleState extends State<BannerChainExample> {
       ],
     );
   }
-}''',
-    'info' =>
-      '''
+}''';
+
+// banner/banner_info_example.dart
+const _bannerInfoExample = '''
 class BannerInfoExample extends StatefulWidget {
   const BannerInfoExample({super.key});
 
@@ -85,121 +102,10 @@ class _BannerInfoExampleState extends State<BannerInfoExample> {
       child: const Text('배너 보기'),
     );
   }
-}''',
-    'success' =>
-      '''
-class BannerSuccessExample extends StatefulWidget {
-  const BannerSuccessExample({super.key});
+}''';
 
-  @override
-  State<BannerSuccessExample> createState() => _BannerSuccessExampleState();
-}
-
-class _BannerSuccessExampleState extends State<BannerSuccessExample> {
-  bool _show = true;
-
-  @override
-  Widget build(BuildContext context) {
-    if (_show) {
-      return Banner.success(
-        message: const Text('변경 사항이 성공적으로 저장되었습니다.'),
-        onDismiss: () => setState(() => _show = false),
-      );
-    }
-    return Button(
-      variant: CoreButtonVariant.outline,
-      onPressed: () => setState(() => _show = true),
-      child: const Text('배너 보기'),
-    );
-  }
-}''',
-    'warning' =>
-      '''
-class BannerWarningExample extends StatefulWidget {
-  const BannerWarningExample({super.key});
-
-  @override
-  State<BannerWarningExample> createState() => _BannerWarningExampleState();
-}
-
-class _BannerWarningExampleState extends State<BannerWarningExample> {
-  bool _show = true;
-
-  @override
-  Widget build(BuildContext context) {
-    if (_show) {
-      return Banner.warning(
-        message: const Text('세션이 5분 후에 만료됩니다.'),
-        onDismiss: () => setState(() => _show = false),
-      );
-    }
-    return Button(
-      variant: CoreButtonVariant.outline,
-      onPressed: () => setState(() => _show = true),
-      child: const Text('배너 보기'),
-    );
-  }
-}''',
-    'solid' =>
-      '''
-class BannerSolidExample extends StatefulWidget {
-  const BannerSolidExample({super.key});
-
-  @override
-  State<BannerSolidExample> createState() => _BannerSolidExampleState();
-}
-
-class _BannerSolidExampleState extends State<BannerSolidExample> {
-  bool _show = true;
-
-  @override
-  Widget build(BuildContext context) {
-    if (_show) {
-      return Banner(
-        variant: CoreBannerVariant.destructive,
-        emphasis: CoreBannerEmphasis.solid,
-        message: const Text('지금은 결제를 할 수 없어요.'),
-        description: const Text('복구하고 있어요. 따로 하실 일은 없어요.'),
-        onDismiss: () => setState(() => _show = false),
-      );
-    }
-    return Button(
-      variant: CoreButtonVariant.outline,
-      onPressed: () => setState(() => _show = true),
-      child: const Text('배너 보기'),
-    );
-  }
-}''',
-    'destructive' =>
-      '''
-class BannerDestructiveExample extends StatefulWidget {
-  const BannerDestructiveExample({super.key});
-
-  @override
-  State<BannerDestructiveExample> createState() =>
-      _BannerDestructiveExampleState();
-}
-
-class _BannerDestructiveExampleState extends State<BannerDestructiveExample> {
-  bool _show = true;
-
-  @override
-  Widget build(BuildContext context) {
-    if (_show) {
-      return Banner.destructive(
-        message: const Text('요청을 처리하는 중 문제가 발생했습니다.'),
-        onDismiss: () => setState(() => _show = false),
-      );
-    }
-    return Button(
-      variant: CoreButtonVariant.outline,
-      onPressed: () => setState(() => _show = true),
-      child: const Text('배너 보기'),
-    );
-  }
-}''',
-    'narrow' =>
-      '''
+// banner/banner_narrow_example.dart
+const _bannerNarrowExample = '''
 // A phone-width column: too narrow for the message to keep its minimum
 // width beside the action and dismiss.
 const double _kNarrowWidth = 320;
@@ -242,9 +148,125 @@ class _BannerNarrowExampleState extends State<BannerNarrowExample> {
       child: const Text('배너 보기'),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// banner/banner_success_example.dart
+const _bannerSuccessExample = '''
+class BannerSuccessExample extends StatefulWidget {
+  const BannerSuccessExample({super.key});
+
+  @override
+  State<BannerSuccessExample> createState() => _BannerSuccessExampleState();
+}
+
+class _BannerSuccessExampleState extends State<BannerSuccessExample> {
+  bool _show = true;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_show) {
+      return Banner.success(
+        message: const Text('변경 사항이 성공적으로 저장되었습니다.'),
+        onDismiss: () => setState(() => _show = false),
+      );
+    }
+    return Button(
+      variant: CoreButtonVariant.outline,
+      onPressed: () => setState(() => _show = true),
+      child: const Text('배너 보기'),
+    );
+  }
+}''';
+
+// banner/banner_warning_example.dart
+const _bannerWarningExample = '''
+class BannerWarningExample extends StatefulWidget {
+  const BannerWarningExample({super.key});
+
+  @override
+  State<BannerWarningExample> createState() => _BannerWarningExampleState();
+}
+
+class _BannerWarningExampleState extends State<BannerWarningExample> {
+  bool _show = true;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_show) {
+      return Banner.warning(
+        message: const Text('세션이 5분 후에 만료됩니다.'),
+        onDismiss: () => setState(() => _show = false),
+      );
+    }
+    return Button(
+      variant: CoreButtonVariant.outline,
+      onPressed: () => setState(() => _show = true),
+      child: const Text('배너 보기'),
+    );
+  }
+}''';
+
+// banner/banner_destructive_example.dart
+const _bannerDestructiveExample = '''
+class BannerDestructiveExample extends StatefulWidget {
+  const BannerDestructiveExample({super.key});
+
+  @override
+  State<BannerDestructiveExample> createState() => _BannerDestructiveExampleState();
+}
+
+class _BannerDestructiveExampleState extends State<BannerDestructiveExample> {
+  bool _show = true;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_show) {
+      return Banner.destructive(
+        message: const Text('요청을 처리하는 중 문제가 발생했습니다.'),
+        onDismiss: () => setState(() => _show = false),
+      );
+    }
+    return Button(
+      variant: CoreButtonVariant.outline,
+      onPressed: () => setState(() => _show = true),
+      child: const Text('배너 보기'),
+    );
+  }
+}''';
+
+// banner/banner_solid_example.dart
+const _bannerSolidExample = '''
+class BannerSolidExample extends StatefulWidget {
+  const BannerSolidExample({super.key});
+
+  @override
+  State<BannerSolidExample> createState() => _BannerSolidExampleState();
+}
+
+class _BannerSolidExampleState extends State<BannerSolidExample> {
+  bool _show = true;
+
+  @override
+  Widget build(BuildContext context) {
+    if (_show) {
+      return Banner(
+        variant: CoreBannerVariant.destructive,
+        emphasis: CoreBannerEmphasis.solid,
+        message: const Text('지금은 결제를 할 수 없어요.'),
+        description: const Text('복구하고 있어요. 따로 하실 일은 없어요.'),
+        onDismiss: () => setState(() => _show = false),
+      );
+    }
+    return Button(
+      variant: CoreButtonVariant.outline,
+      onPressed: () => setState(() => _show = true),
+      child: const Text('배너 보기'),
+    );
+  }
+}''';
+
+// banner/banner_default_example.dart
+const _bannerDefaultExample = '''
 class BannerDefaultExample extends StatefulWidget {
   const BannerDefaultExample({super.key});
 
@@ -269,6 +291,4 @@ class _BannerDefaultExampleState extends State<BannerDefaultExample> {
       child: const Text('배너 보기'),
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,16 +1,22 @@
-/// Returns a Flutter code snippet string for the TimePicker component,
-/// switched on the `variant` slug used by the registry.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `time-picker`, by variant.
 String timePickerCode(String? variant) {
   return switch (variant) {
-    'chain' => _chain,
-    'dialog' => _dialog,
-    'seconds' => _seconds,
-    'error' => _error,
-    _ => _default,
+    'chain' => _timePickerChainExample,
+    'dialog' => _timePickerDialogExample,
+    'seconds' => _timePickerSecondsExample,
+    'error' => _timePickerErrorExample,
+    _ => _timePickerDefaultExample,
   };
 }
 
-const String _chain = '''class TimePickerChainExample extends StatefulWidget {
+// time_picker/time_picker_chain_example.dart
+const _timePickerChainExample = '''
+class TimePickerChainExample extends StatefulWidget {
   const TimePickerChainExample({super.key});
 
   @override
@@ -46,36 +52,13 @@ class _TimePickerChainExampleState extends State<TimePickerChainExample> {
   }
 }''';
 
-const String _default = '''class TimePickerDefaultExample extends StatefulWidget {
-  const TimePickerDefaultExample({super.key});
-
-  @override
-  State<TimePickerDefaultExample> createState() =>
-      _TimePickerDefaultExampleState();
-}
-
-class _TimePickerDefaultExampleState extends State<TimePickerDefaultExample> {
-  String? _value;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: CoreSpace.space256,
-      child: TimePicker(
-        value: _value,
-        placeholder: '시간을 선택해 주세요',
-        onChanged: (value) => setState(() => _value = value),
-      ),
-    );
-  }
-}''';
-
-const String _dialog = '''class TimePickerDialogExample extends StatefulWidget {
+// time_picker/time_picker_dialog_example.dart
+const _timePickerDialogExample = '''
+class TimePickerDialogExample extends StatefulWidget {
   const TimePickerDialogExample({super.key});
 
   @override
-  State<TimePickerDialogExample> createState() =>
-      _TimePickerDialogExampleState();
+  State<TimePickerDialogExample> createState() => _TimePickerDialogExampleState();
 }
 
 class _TimePickerDialogExampleState extends State<TimePickerDialogExample> {
@@ -96,12 +79,13 @@ class _TimePickerDialogExampleState extends State<TimePickerDialogExample> {
   }
 }''';
 
-const String _seconds = '''class TimePickerSecondsExample extends StatefulWidget {
+// time_picker/time_picker_seconds_example.dart
+const _timePickerSecondsExample = '''
+class TimePickerSecondsExample extends StatefulWidget {
   const TimePickerSecondsExample({super.key});
 
   @override
-  State<TimePickerSecondsExample> createState() =>
-      _TimePickerSecondsExampleState();
+  State<TimePickerSecondsExample> createState() => _TimePickerSecondsExampleState();
 }
 
 class _TimePickerSecondsExampleState extends State<TimePickerSecondsExample> {
@@ -121,12 +105,13 @@ class _TimePickerSecondsExampleState extends State<TimePickerSecondsExample> {
   }
 }''';
 
-const String _error = '''class TimePickerErrorExample extends StatefulWidget {
+// time_picker/time_picker_error_example.dart
+const _timePickerErrorExample = '''
+class TimePickerErrorExample extends StatefulWidget {
   const TimePickerErrorExample({super.key});
 
   @override
-  State<TimePickerErrorExample> createState() =>
-      _TimePickerErrorExampleState();
+  State<TimePickerErrorExample> createState() => _TimePickerErrorExampleState();
 }
 
 class _TimePickerErrorExampleState extends State<TimePickerErrorExample> {
@@ -140,6 +125,31 @@ class _TimePickerErrorExampleState extends State<TimePickerErrorExample> {
         value: _value,
         placeholder: '시간을 선택해 주세요',
         errorText: '시간을 선택해야 해요',
+        onChanged: (value) => setState(() => _value = value),
+      ),
+    );
+  }
+}''';
+
+// time_picker/time_picker_default_example.dart
+const _timePickerDefaultExample = '''
+class TimePickerDefaultExample extends StatefulWidget {
+  const TimePickerDefaultExample({super.key});
+
+  @override
+  State<TimePickerDefaultExample> createState() => _TimePickerDefaultExampleState();
+}
+
+class _TimePickerDefaultExampleState extends State<TimePickerDefaultExample> {
+  String? _value;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: CoreSpace.space256,
+      child: TimePicker(
+        value: _value,
+        placeholder: '시간을 선택해 주세요',
         onChanged: (value) => setState(() => _value = value),
       ),
     );

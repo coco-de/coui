@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the StarRating component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `star-rating`, by variant.
 String starRatingCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _starRatingChainExample,
+    _ => _starRatingDefaultExample,
+  };
+}
+
+// star_rating/star_rating_chain_example.dart
+const _starRatingChainExample = '''
 class StarRatingChainExample extends StatefulWidget {
   const StarRatingChainExample({super.key});
 
@@ -28,15 +38,15 @@ class _StarRatingChainExampleState extends State<StarRatingChainExample> {
         )
         .primary;
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// star_rating/star_rating_default_example.dart
+const _starRatingDefaultExample = '''
 class StarRatingDefaultExample extends StatefulWidget {
   const StarRatingDefaultExample({super.key});
 
   @override
-  State<StarRatingDefaultExample> createState() =>
-      _StarRatingDefaultExampleState();
+  State<StarRatingDefaultExample> createState() => _StarRatingDefaultExampleState();
 }
 
 class _StarRatingDefaultExampleState extends State<StarRatingDefaultExample> {
@@ -49,6 +59,4 @@ class _StarRatingDefaultExampleState extends State<StarRatingDefaultExample> {
       onChanged: (v) => setState(() => _value = v),
     );
   }
-}''',
-  };
-}
+}''';

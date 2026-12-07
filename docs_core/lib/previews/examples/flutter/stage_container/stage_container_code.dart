@@ -1,10 +1,18 @@
-/// Source snippet for the Flutter `StageContainer` previews.
-///
-/// Must mirror the corresponding `stage_container_*_example.dart` verbatim
-/// (minus imports) so the docs site's "View code" tab stays in sync.
-String stageContainerCode(String? variant) => switch (variant) {
-  'chain' =>
-    '''
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `stage-container`, by variant.
+String stageContainerCode(String? variant) {
+  return switch (variant) {
+    'chain' => _stageContainerChainExample,
+    _ => _stageContainerDefaultExample,
+  };
+}
+
+// stage_container/stage_container_chain_example.dart
+const _stageContainerChainExample = r'''
 class StageContainerChainExample extends StatelessWidget {
   const StageContainerChainExample({super.key});
 
@@ -24,8 +32,8 @@ class StageContainerChainExample extends StatelessWidget {
               border: Border.all(color: theme.colorScheme.outline.toValue()),
             ),
             child: Text(
-              '왼쪽: \${padding.left.toStringAsFixed(0)}, '
-              '오른쪽: \${padding.right.toStringAsFixed(0)}',
+              '왼쪽: ${padding.left.toStringAsFixed(0)}, '
+              '오른쪽: ${padding.right.toStringAsFixed(0)}',
               style: theme.typography.bodyMedium
                   .toValue(theme: theme)
                   .copyWith(
@@ -42,9 +50,10 @@ class StageContainerChainExample extends StatelessWidget {
       ),
     );
   }
-}''',
-  _ =>
-    '''
+}''';
+
+// stage_container/stage_container_default_example.dart
+const _stageContainerDefaultExample = r'''
 class StageContainerDefaultExample extends StatelessWidget {
   const StageContainerDefaultExample({super.key});
 
@@ -64,17 +73,17 @@ class StageContainerDefaultExample extends StatelessWidget {
               border: Border.all(color: theme.colorScheme.outline.toValue()),
             ),
             child: Text(
-              '왼쪽: \${padding.left.toStringAsFixed(0)}, '
-              '오른쪽: \${padding.right.toStringAsFixed(0)}',
-              style: theme.typography.bodyMedium.toValue(theme: theme).copyWith(
-                color: theme.colorScheme.onSurface.toValue(),
-              ),
+              '왼쪽: ${padding.left.toStringAsFixed(0)}, '
+              '오른쪽: ${padding.right.toStringAsFixed(0)}',
+              style: theme.typography.bodyMedium
+                  .toValue(theme: theme)
+                  .copyWith(
+                    color: theme.colorScheme.onSurface.toValue(),
+                  ),
             ),
           ),
         );
       },
     );
   }
-}
-''',
-};
+}''';

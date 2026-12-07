@@ -1,13 +1,21 @@
-/// Code snippet for Toast — variant-aware entry point.
-String toastCode(String? variant) => switch (variant) {
-  'chain' => toastChainCode(),
-  'destructive' => toastDestructiveCode(),
-  'no-icon' => toastNoIconCode(),
-  _ => toastDefaultCode(),
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-/// Code snippet for the `withStyle` chain Toast example (Flutter).
-String toastChainCode() => '''class ToastChainExample extends StatelessWidget {
+/// The code shown beside the Flutter previews of `toast`, by variant.
+String toastCode(String? variant) {
+  return switch (variant) {
+    'chain' => _toastChainExample,
+    'destructive' => _toastDestructiveExample,
+    'no-icon' => _toastNoIconExample,
+    _ => _toastDefaultExample,
+  };
+}
+
+// toast/toast_chain_example.dart
+const _toastChainExample = '''
+class ToastChainExample extends StatelessWidget {
   const ToastChainExample({super.key});
 
   @override
@@ -33,32 +41,13 @@ String toastChainCode() => '''class ToastChainExample extends StatelessWidget {
   }
 }''';
 
-/// Code snippet for default Toast (Flutter).
-String toastDefaultCode() => '''class ToastDefaultExample extends StatefulWidget {
-  const ToastDefaultExample({super.key});
-
-  @override
-  State<ToastDefaultExample> createState() => _ToastDefaultExampleState();
-}
-
-class _ToastDefaultExampleState extends State<ToastDefaultExample> {
-  @override
-  Widget build(BuildContext context) {
-    return Toast(
-      message: '저장했어요',
-      description: '변경 사항을 저장했어요.',
-      onDismiss: () {},
-    );
-  }
-}''';
-
-/// Code snippet for destructive Toast (Flutter).
-String toastDestructiveCode() => '''class ToastDestructiveExample extends StatefulWidget {
+// toast/toast_destructive_example.dart
+const _toastDestructiveExample = '''
+class ToastDestructiveExample extends StatefulWidget {
   const ToastDestructiveExample({super.key});
 
   @override
-  State<ToastDestructiveExample> createState() =>
-      _ToastDestructiveExampleState();
+  State<ToastDestructiveExample> createState() => _ToastDestructiveExampleState();
 }
 
 class _ToastDestructiveExampleState extends State<ToastDestructiveExample> {
@@ -73,8 +62,9 @@ class _ToastDestructiveExampleState extends State<ToastDestructiveExample> {
   }
 }''';
 
-/// Code snippet for no-icon Toast (Flutter).
-String toastNoIconCode() => '''class ToastNoIconExample extends StatelessWidget {
+// toast/toast_no_icon_example.dart
+const _toastNoIconExample = '''
+class ToastNoIconExample extends StatelessWidget {
   const ToastNoIconExample({super.key});
 
   @override
@@ -84,6 +74,26 @@ String toastNoIconCode() => '''class ToastNoIconExample extends StatelessWidget 
       description: '변경 사항을 저장했어요.',
       variant: CoreToastVariant.success,
       showIcon: false,
+      onDismiss: () {},
+    );
+  }
+}''';
+
+// toast/toast_default_example.dart
+const _toastDefaultExample = '''
+class ToastDefaultExample extends StatefulWidget {
+  const ToastDefaultExample({super.key});
+
+  @override
+  State<ToastDefaultExample> createState() => _ToastDefaultExampleState();
+}
+
+class _ToastDefaultExampleState extends State<ToastDefaultExample> {
+  @override
+  Widget build(BuildContext context) {
+    return Toast(
+      message: '저장했어요',
+      description: '변경 사항을 저장했어요.',
       onDismiss: () {},
     );
   }

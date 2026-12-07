@@ -15,6 +15,8 @@ class TextColorsSurfaceExample extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: Theme.of(context).geometry.space(CoreSpace.space8),
         children: [
+          // Surface tokens are background colors — visualised as filled
+          // swatches.
           _swatch(theme, 'Surface', cs.surface.toValue()),
           _swatch(theme, 'Surface container', cs.surfaceContainer.toValue()),
           _swatch(theme, 'Surface tint', cs.surfaceTint.toValue()),

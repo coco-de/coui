@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the Popup component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `popup`, by variant.
 String popupCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _popupChainExample,
+    _ => _popupDefaultExample,
+  };
+}
+
+// popup/popup_chain_example.dart
+const _popupChainExample = '''
 class PopupChainExample extends StatelessWidget {
   const PopupChainExample({super.key});
 
@@ -77,9 +87,10 @@ class PopupChainExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// popup/popup_default_example.dart
+const _popupDefaultExample = '''
 class PopupDefaultExample extends StatelessWidget {
   const PopupDefaultExample({super.key});
 
@@ -111,6 +122,4 @@ class PopupDefaultExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  };
-}
+}''';

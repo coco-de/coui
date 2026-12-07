@@ -1,12 +1,19 @@
-/// Code snippet for Diff — variant-aware entry point.
-String diffCode(String? variant) => switch (variant) {
-  'chain' => diffChainCode(),
-  'text' => diffTextCode(),
-  _ => diffDefaultCode(),
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-String diffChainCode() {
-  return '''
+/// The code shown beside the Flutter previews of `diff`, by variant.
+String diffCode(String? variant) {
+  return switch (variant) {
+    'chain' => _diffChainExample,
+    'text' => _diffTextExample,
+    _ => _diffDefaultExample,
+  };
+}
+
+// diff/diff_chain_example.dart
+const _diffChainExample = '''
 class DiffChainExample extends StatelessWidget {
   const DiffChainExample({super.key});
 
@@ -79,12 +86,32 @@ class _Landscape extends StatelessWidget {
       },
     );
   }
-}
-''';
-}
+}''';
 
-String diffDefaultCode() {
-  return '''
+// diff/diff_text_example.dart
+const _diffTextExample = '''
+class DiffTextExample extends StatelessWidget {
+  const DiffTextExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Diff(
+      ariaLabel: '채운 배경과 표면 배경 글자 비교',
+      before: ColoredBox(
+        color: colors.primary.toValue(),
+        child: Center(child: const Text('CoUI').displayLarge.onPrimary),
+      ),
+      after: ColoredBox(
+        color: colors.surfaceContainer.toValue(),
+        child: Center(child: const Text('CoUI').displayLarge.onSurface),
+      ),
+    );
+  }
+}''';
+
+// diff/diff_default_example.dart
+const _diffDefaultExample = '''
 class DiffDefaultExample extends StatelessWidget {
   const DiffDefaultExample({super.key});
 
@@ -149,30 +176,4 @@ class _Landscape extends StatelessWidget {
       },
     );
   }
-}
-''';
-}
-
-String diffTextCode() {
-  return '''
-class DiffTextExample extends StatelessWidget {
-  const DiffTextExample({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Diff(
-      ariaLabel: '채운 배경과 표면 배경 글자 비교',
-      before: ColoredBox(
-        color: colors.primary.toValue(),
-        child: Center(child: const Text('CoUI').displayLarge.onPrimary),
-      ),
-      after: ColoredBox(
-        color: colors.surfaceContainer.toValue(),
-        child: Center(child: const Text('CoUI').displayLarge.onSurface),
-      ),
-    );
-  }
-}
-''';
-}
+}''';

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:coui_mcp/src/resources/category_resources.dart';
+import 'package:coui_mcp/src/resources/component_names.dart';
 import 'package:coui_mcp/src/resources/component_resources.dart';
 import 'package:coui_mcp/src/resources/token_resources.dart';
 import 'package:coui_mcp/src/tools/component_generator.dart';
@@ -136,7 +137,15 @@ class SimpleCouiServer {
             {
               'uri': 'coui://component/{name}/examples',
               'name': 'Component Examples',
-              'description': 'Component usage examples only',
+              'description':
+                  'The examples of the documentation, for every platform '
+                  'the component supports',
+              'mimeType': 'text/markdown',
+            },
+            {
+              'uri': 'coui://component/{name}/examples/{target}',
+              'name': 'Component Examples for One Platform',
+              'description': 'The same examples for flutter or jaspr only',
               'mimeType': 'text/markdown',
             },
             {
@@ -178,39 +187,16 @@ class SimpleCouiServer {
             },
             // Category Resources (NEW)
             {
-              'uri': 'coui://category/actions',
-              'name': 'Action Components',
-              'description': 'Buttons, modals, dropdowns, etc.',
-              'mimeType': 'application/json',
-            },
-            {
-              'uri': 'coui://category/inputs',
-              'name': 'Input Components',
-              'description': 'Forms, checkboxes, selects, etc.',
-              'mimeType': 'application/json',
-            },
-            {
-              'uri': 'coui://category/data-display',
-              'name': 'Data Display Components',
-              'description': 'Cards, tables, avatars, badges, etc.',
-              'mimeType': 'application/json',
-            },
-            {
-              'uri': 'coui://category/navigation',
-              'name': 'Navigation Components',
-              'description': 'Navbars, tabs, breadcrumbs, etc.',
-              'mimeType': 'application/json',
-            },
-            {
-              'uri': 'coui://category/feedback',
-              'name': 'Feedback Components',
-              'description': 'Alerts, snackbars, progress, etc.',
+              'uri': 'coui://category/{category}',
+              'name': 'Components of One Category',
+              'description':
+                  'The components whose metadata states this category',
               'mimeType': 'application/json',
             },
             {
               'uri': 'coui://category/all',
               'name': 'All Categories',
-              'description': 'Overview of all component categories',
+              'description': 'Every category with the names of its components',
               'mimeType': 'application/json',
             },
             // Legacy Resources (for backward compatibility)
@@ -235,7 +221,7 @@ class SimpleCouiServer {
             {
               'uri': 'coui://docs/component-metadata',
               'name': 'Component Metadata',
-              'description': 'JSON metadata for 83 components',
+              'description': 'JSON metadata of every documented component',
               'mimeType': 'application/json',
             },
           ],
@@ -497,16 +483,7 @@ class SimpleCouiServer {
     Map<String, dynamic> args,
   ) async {
     final query = (args['query'] as String).toLowerCase();
-    final components = _componentMetadata ?? [];
-
-    final results = components
-        .where((comp) {
-          final name = (comp['name'] as String).toLowerCase();
-          final desc = (comp['description'] as String).toLowerCase();
-          return name.contains(query) || desc.contains(query);
-        })
-        .take(10)
-        .toList();
+    final results = searchComponents(await _components(), query);
 
     return {
       'content': [
@@ -525,18 +502,8 @@ class SimpleCouiServer {
   Future<Map<String, dynamic>> _getComponentDetails(
     Map<String, dynamic> args,
   ) async {
-    final componentName = (args['component_name'] as String).toLowerCase();
-    final components = _componentMetadata ?? [];
-
-    Map<String, dynamic>? component;
-    try {
-      component = components.firstWhere(
-        (comp) => (comp['name'] as String).toLowerCase() == componentName,
-      );
-    } on Exception catch (e) {
-      stderr.writeln('Error getting component details: $e');
-      component = null;
-    }
+    final componentName = args['component_name'] as String;
+    final component = findComponent(await _components(), componentName);
 
     if (component == null) {
       return {
@@ -559,6 +526,15 @@ class SimpleCouiServer {
         },
       ],
     };
+  }
+
+  /// The bundled components. [start] reads them before the first request;
+  /// a caller of [handleRequest] that never started the server reads them
+  /// here, on the first tool call that needs them.
+  Future<List<Map<String, dynamic>>> _components() async {
+    if (_componentMetadata == null) await _loadComponentMetadata();
+
+    return _componentMetadata ?? [];
   }
 
   Future<void> _loadComponentMetadata() async {

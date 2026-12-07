@@ -1,0 +1,214 @@
+# Names a `dart` fence in the documentation may use that the kit does not
+# export.
+#
+# Read by tool/doc_fences.dart, which checks every `dart` fence and every
+# `<Code language="dart">` block under docs_core/content/, in the READMEs and
+# in the agent skills under packages/coui/skills/.
+# See docs/contributing/doc-fences.md.
+#
+# A group starts with `== <title> (<side>)`. The side is the fences the group
+# applies to: `flutter` and `web` are the fences written for that side
+# together with the fences that state no side, and `either` is every fence.
+# The comment under the header says why a fence may use the names. One name on
+# each line, sorted.
+#
+# A name of the kit never belongs here. When the check reports a name the kit
+# used to export, correct the fence.
+
+== Dart SDK (either)
+# Types of the Dart core libraries.
+DateTime
+Deprecated
+Duration
+Exception
+Function
+Future
+List
+Map
+Object
+RegExp
+Set
+String
+Timer
+Uint8List
+
+== Flutter (flutter)
+# Declared by the Flutter SDK. coui_flutter re-exports
+# package:flutter/widgets.dart, so most of them need no import of their own.
+Align
+Alignment
+AlignmentDirectional
+AnimatedSwitcher
+AutofillHints
+Axis
+Border
+BorderRadius
+BoxConstraints
+BoxDecoration
+BoxFit
+BuildContext
+Builder
+Center
+ClipOval
+ClipRect
+Color
+ColoredBox
+Column
+ConnectionState
+ConstrainedBox
+Container
+CrossAxisAlignment
+Curves
+CustomScrollView
+DecoratedBox
+DefaultTextStyle
+Directionality
+EdgeInsets
+ExcludeSemantics
+Expanded
+Focus
+FocusableActionDetector
+FontStyle
+FontWeight
+FutureBuilder
+GestureDetector
+GestureRecognizer
+GlobalKey
+IconTheme
+IconThemeData
+Image
+IntrinsicHeight
+Key
+LayoutBuilder
+ListView
+LogicalKeyboardKey
+MainAxisAlignment
+MainAxisSize
+MediaQuery
+MergeSemantics
+Offset
+Opacity
+Padding
+PageView
+PlaceholderAlignment
+Row
+SafeArea
+ScrollController
+Semantics
+SemanticsRole
+SingleActivator
+SingleChildScrollView
+SizedBox
+SliverToBoxAdapter
+State
+StatefulWidget
+StatelessWidget
+Text
+TextAlign
+TextDecoration
+TextDirection
+TextOverflow
+TextSpan
+TextStyle
+TickerMode
+Transform
+ValueKey
+VoidCallback
+Widget
+WidgetSpan
+Wrap
+WrapAlignment
+
+== Jaspr (web)
+# Declared by Jaspr. coui_web re-exports package:jaspr/jaspr.dart and
+# package:jaspr/dom.dart.
+BuildContext
+Builder
+Component
+Display
+FlexDirection
+GlobalKey
+GlobalStateKey
+RawText
+State
+StatefulComponent
+StatelessComponent
+Styles
+Unit
+ValueKey
+
+== data_widget (flutter)
+# coui_flutter re-exports package:data_widget whole. The snapshot records the
+# re-export and not the names behind it.
+Data
+
+== go_router (flutter)
+# The router the IndexedSwitcher page is written against.
+GoRoute
+StatefulShellBranch
+StatefulShellRoute
+
+== clock (either)
+# package:clock. The calendar reads the current date from it, and a fence
+# shows how to fix that date.
+Clock
+
+== The reader's own code (either)
+# Stand for widgets, screens and types of the reader's app. No fence
+# declares them.
+ActionWidget
+AdvancedSettingsPanel
+App
+AppContent
+AppLogo
+AppShell
+Body
+BodyWidget
+CardList
+ColorPaletteEditor
+ContentPanel
+CoverImage
+DashboardScreenshot
+DetailScreen
+EditorPane
+EditorPanel
+ExplorerPane
+FilterPanel
+FullPageLoadingOverlay
+Header
+HomePage
+HomeScreen
+InboxScreen
+InspectorPane
+ItemTile
+MainContent
+MainContentPanel
+MobileAppPreview
+NotificationSettingsForm
+OrderHeader
+OrderList
+OrderRows
+PageContent
+PaymentForm
+PersonalInfoForm
+PhoneLandscapePreview
+ProfileSettingsForm
+SearchScreen
+SecuritySettingsForm
+SettingsScreen
+SheetHeader
+SheetView
+SidebarPanel
+SignInScreen
+Sort
+TabletAppPreview
+TerminalPane
+TerminalPanel
+TitleWidget
+UserListTile
+
+== Page template (either)
+# docs_core/content/_templates/component.md writes these where a new page
+# puts the name of its component.
+ComponentName
+RelatedComponent

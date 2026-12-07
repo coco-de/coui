@@ -1,8 +1,19 @@
-/// Returns a Web code snippet string for the TextArea component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `text-area`, by variant.
 String textAreaCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _textAreaChainExample,
+    'footer' => _textAreaFooterExample,
+    _ => _textAreaDefaultExample,
+  };
+}
+
+// text_area/text_area_chain_example.dart
+const _textAreaChainExample = '''
 class TextAreaChainExample extends StatefulComponent {
   const TextAreaChainExample({super.key});
 
@@ -30,9 +41,10 @@ class _TextAreaChainExampleState extends State<TextAreaChainExample> {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'footer' =>
-      '''
+}''';
+
+// text_area/text_area_footer_example.dart
+const _textAreaFooterExample = '''
 class TextAreaFooterExample extends StatefulComponent {
   const TextAreaFooterExample({super.key});
 
@@ -60,15 +72,15 @@ class _TextAreaFooterExampleState extends State<TextAreaFooterExample> {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// text_area/text_area_default_example.dart
+const _textAreaDefaultExample = '''
 class TextAreaDefaultExample extends StatefulComponent {
   const TextAreaDefaultExample({super.key});
 
   @override
-  State<TextAreaDefaultExample> createState() =>
-      _TextAreaDefaultExampleState();
+  State<TextAreaDefaultExample> createState() => _TextAreaDefaultExampleState();
 }
 
 class _TextAreaDefaultExampleState extends State<TextAreaDefaultExample> {
@@ -79,6 +91,4 @@ class _TextAreaDefaultExampleState extends State<TextAreaDefaultExample> {
       rows: 4,
     );
   }
-}''',
-  };
-}
+}''';
