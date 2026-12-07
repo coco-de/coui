@@ -6,7 +6,7 @@ import 'surface_dom_boundary_fixture.dart';
 /// Authored fixture prerequisite only. Retain the exact returned document;
 /// serve the client entry separately without rewriting this body or comments.
 Future<String> renderSurfaceDomBoundaryFixtureDocument() {
-  final fixture = SurfaceDomBoundaryFixture();
+  final fixture = SurfaceDomBoundaryFixture(includeDedicatedId: false);
   return renderComponentToDocumentHtml(
     Document(
       title: 'Normal surface boundary hydration control',

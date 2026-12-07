@@ -52,12 +52,14 @@ Future<Map<String, Object?>> runSurfaceDomBoundaryControl(
   // checks below start from exact retained public Component/Element objects.
   final oldRoot = web.document.getElementById('boundary-raw-id');
   final oldNormal = web.document.getElementById('boundary-normal-button');
-  final oldStart = oldRoot?.firstChild;
-  final oldEnd = oldRoot?.lastChild;
+  final oldStart = _oldBoundaryComment(oldRoot, 'coui-surface-owner:start:v1');
+  final oldEnd = _oldBoundaryComment(oldRoot, 'coui-surface-owner:end:v1');
   if (command == 'hydrate') {
     _check(
       oldRoot != null &&
           oldNormal != null &&
+          oldStart != null &&
+          oldEnd != null &&
           owner_web.hasSurfaceDomBoundary(oldRoot),
       'A genuine matching normal SSR fixture body is required.',
     );
@@ -67,7 +69,9 @@ Future<Map<String, Object?>> runSurfaceDomBoundaryControl(
       'Client-only control requires an empty fixture mount.',
     );
   }
-  final fixture = SurfaceDomBoundaryFixture();
+  final fixture = SurfaceDomBoundaryFixture(
+    includeDedicatedId: command != 'hydrate',
+  );
   final binding = client.runApp(fixture.app, attachTo: '#boundary-harness');
   // runApp performs the initial build and frame synchronously. No callback is
   // added after that completed frame in order to start this control.
@@ -283,6 +287,20 @@ void _requireHealthy(
     rejectedDuplicate,
     'Actual automatic normal owner registration was not observed.',
   );
+}
+
+// Retain the actual direct SSR comment objects, not pretty-print whitespace.
+web.Node? _oldBoundaryComment(web.Element? root, String value) {
+  if (root == null) return null;
+  web.Node? found;
+  for (var index = 0; index < root.childNodes.length; index++) {
+    final candidate = root.childNodes.item(index)!;
+    if (candidate.nodeType == 8 && candidate.nodeValue == value) {
+      _check(found == null, 'Duplicate actual SSR boundary comment.');
+      found = candidate;
+    }
+  }
+  return found;
 }
 
 Element _unique(Element root, Component original) {

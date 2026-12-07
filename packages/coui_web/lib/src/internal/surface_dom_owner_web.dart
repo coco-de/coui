@@ -10,15 +10,32 @@ const bool kSupportsSurfaceDomRegistration = true;
 const _kStartText = 'coui-surface-owner:start:v1';
 const _kEndText = 'coui-surface-owner:end:v1';
 
+final _kBoundaryWhitespaceText = RegExp(r'^[\t\n\f\r ]*$');
+
 final List<web.Element> _registeredNodes = [];
 
 /// Recognizes normal boundary markup, including pending server markup.
 ///
 /// This routing convention is not authentication or a registration receipt.
 /// Caller attributes, including data-coui-surface-owner, are not inspected.
-bool hasSurfaceDomBoundary(web.Element node) =>
-    _isComment(node.firstChild, _kStartText) &&
-    _isComment(node.lastChild, _kEndText);
+bool hasSurfaceDomBoundary(web.Element node) {
+  // Pretty SSR may put ASCII whitespace text around the declared comments.
+  // This is pending-markup routing only, not the committed-owner guard below.
+  var first = node.firstChild;
+  while (_isWhitespaceText(first)) {
+    first = first!.nextSibling;
+  }
+  var last = node.lastChild;
+  while (_isWhitespaceText(last)) {
+    last = last!.previousSibling;
+  }
+  return _isComment(first, _kStartText) && _isComment(last, _kEndText);
+}
+
+bool _isWhitespaceText(web.Node? node) =>
+    node != null &&
+    node.nodeType == 3 &&
+    _kBoundaryWhitespaceText.hasMatch(node.nodeValue ?? '');
 
 bool _isComment(web.Node? node, String text) =>
     node != null && node.nodeType == 8 && node.nodeValue == text;
@@ -41,7 +58,11 @@ void Function() registerSurfaceDomComponent(
   final node = rawNode as web.Element;
   final start = node.firstChild;
   final end = node.lastChild;
-  if (!node.isConnected || !hasSurfaceDomBoundary(node)) {
+  // A committed normal declaration must have the exact direct edge nodes.
+  // Pending SSR whitespace tolerance never establishes registration.
+  if (!node.isConnected ||
+      !_isComment(start, _kStartText) ||
+      !_isComment(end, _kEndText)) {
     throw StateError('Normal surface boundary was not committed.');
   }
   requireCommitCurrent();

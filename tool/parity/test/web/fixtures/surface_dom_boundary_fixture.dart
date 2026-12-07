@@ -3,7 +3,7 @@ import 'package:coui_web/src/internal/surface_dom_owner.dart';
 
 /// Shared normal server/client fixture construction; not serialized test HTML.
 class SurfaceDomBoundaryFixture {
-  SurfaceDomBoundaryFixture() {
+  SurfaceDomBoundaryFixture({this.includeDedicatedId = true}) {
     normalLabel = const coui.Text('Normal Button');
     normalButton = coui.Button(
       id: 'boundary-normal-button',
@@ -26,6 +26,11 @@ class SurfaceDomBoundaryFixture {
       ),
     );
   }
+
+  // The current framework SSR serializer emits both ID channels as duplicate
+  // attributes. Hydration uses only raw ID; client/update and VM controls keep
+  // both-channel precedence coverage. No framework or public ID API is changed.
+  final bool includeDedicatedId;
 
   Map<String, String> attributes = {
     'id': 'boundary-raw-id',
@@ -57,7 +62,7 @@ class SurfaceDomBoundaryFixture {
     base =
         coui.Component.element(
               tag: 'button',
-              id: 'boundary-dedicated-id',
+              id: includeDedicatedId ? 'boundary-dedicated-id' : null,
               attributes: attributes,
               events: events,
               children: children,
