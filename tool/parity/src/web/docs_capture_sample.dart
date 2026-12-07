@@ -201,10 +201,18 @@ final class WebDocsCaptureSample extends WebDocsSurfaceSample {
       )
         identical(current.ancestors[i], _ancestors[i]),
     ];
-    final currentRawJson = jsonEncode(current.toJson());
-    if (current.ancestors.length != _ancestors.length ||
-        ancestorIdenticalByIndex.any((same) => !same) ||
-        currentRawJson != _rawJson) {
+    final ancestorsChanged =
+        current.ancestors.length != _ancestors.length ||
+        ancestorIdenticalByIndex.any((same) => !same);
+    final String currentRawJson;
+    try {
+      currentRawJson = jsonEncode(current.toJson());
+    } on JsonUnsupportedObjectError {
+      if (!ancestorsChanged) rethrow;
+      // Diagnostic serialization must preserve the original early rejection.
+      throw StateError('DOCS_CAPTURE_SAMPLE_CHANGED');
+    }
+    if (ancestorsChanged || currentRawJson != _rawJson) {
       throw WebDocsCaptureSampleChangedError._(
         cachedRawJson: _rawJson,
         currentRawJson: currentRawJson,
