@@ -190,9 +190,22 @@ class _ObjectInputState extends State<ObjectInput> {
     );
 
     final separator = widget.separator;
+    // A slot widget that states no colour of its own — an icon, a unit —
+    // takes the slot colour, which steps to the disabled token with the
+    // fields and separator. Colour only: the slot's size is the caller's.
+    final affixColor = widget.enabled
+        ? resolved.affixColor
+        : resolved.disabledAffixColor;
+    Widget affix(Widget child) => DefaultTextStyle.merge(
+      style: TextStyle(color: affixColor),
+      child: IconTheme.merge(
+        data: IconThemeData(color: affixColor),
+        child: child,
+      ),
+    );
     final children = <Widget>[];
     final leading = widget.leading;
-    if (leading != null) children.add(leading);
+    if (leading != null) children.add(affix(leading));
 
     for (var i = 0; i < widget.fields.length; i += 1) {
       final field = widget.fields[i];
@@ -248,7 +261,7 @@ class _ObjectInputState extends State<ObjectInput> {
     }
 
     final trailing = widget.trailing;
-    if (trailing != null) children.add(trailing);
+    if (trailing != null) children.add(affix(trailing));
 
     // The single visual boundary is a composed `OutlinedContainer` —
     // it owns the fill / border / radius / padding, geometry

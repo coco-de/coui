@@ -1,6 +1,9 @@
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/material.dart' as material;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
+
+import '../../parity/parity_fonts.dart';
 
 const _kMaxLength4 = 4;
 const _kMaxLength2 = 2;
@@ -261,6 +264,143 @@ void main() {
         _containerBorderColor(tester),
         _resolved(tester, CoreObjectInputStyle.defaultDisabledBorderColor),
       );
+    });
+  });
+
+  group('ObjectInput slot colour', () {
+    /// The ambient icon colour [Icon] reads at the slot widget — what it
+    /// paints when it states no colour of its own.
+    Color? iconColorAt(WidgetTester tester, Finder slot) =>
+        IconTheme.of(tester.element(slot)).color;
+
+    /// The colour a slot `Text` paints with — its resolved `RichText` style.
+    Color? textColorOf(WidgetTester tester, String text) => tester
+        .widget<RichText>(
+          find.descendant(of: find.text(text), matching: find.byType(RichText)),
+        )
+        .text
+        .style
+        ?.color;
+
+    testWidgets('the slots take the affix tone', (tester) async {
+      await tester.pumpWidget(
+        _buildApp(
+          const ObjectInput(
+            fields: _kDateFields,
+            leading: Icon(LucideIcons.calendar),
+            trailing: Text('kg'),
+          ),
+        ),
+      );
+      final _ = await tester.pumpAndSettle();
+
+      final affix = _resolved(tester, CoreObjectInputStyle.defaultAffixColor);
+      expect(iconColorAt(tester, find.byType(Icon)), affix);
+      expect(
+        textColorOf(tester, 'kg'),
+        affix,
+      );
+    });
+
+    testWidgets('a disabled container steps its slots to disabled content', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildApp(
+          const ObjectInput(
+            fields: _kDateFields,
+            enabled: false,
+            leading: Icon(LucideIcons.calendar),
+            trailing: Text('kg'),
+          ),
+        ),
+      );
+      final _ = await tester.pumpAndSettle();
+
+      final disabled = _resolved(
+        tester,
+        CoreObjectInputStyle.defaultDisabledAffixColor,
+      );
+      expect(iconColorAt(tester, find.byType(Icon)), disabled);
+      expect(
+        textColorOf(tester, 'kg'),
+        disabled,
+      );
+    });
+
+    testWidgets('a per-instance slot colour wins over the default', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildApp(
+          const ObjectInput(
+            fields: _kDateFields,
+            enabled: false,
+            leading: Icon(LucideIcons.calendar),
+            objectInputStyle: CoreObjectInputStyle(
+              disabledAffixColor: CoreColor.error,
+            ),
+          ),
+        ),
+      );
+      final _ = await tester.pumpAndSettle();
+
+      expect(
+        iconColorAt(tester, find.byType(Icon)),
+        _resolved(tester, CoreColor.error),
+      );
+    });
+  });
+
+  group('ObjectInput field width with the real faces', () {
+    // The default widths must hold what a field draws — the placeholder in
+    // its body face and the value in the code face. The test font is a 1em
+    // square, so only the shipped faces say whether a glyph run fits.
+    setUpAll(loadParityFonts);
+
+    testWidgets('a date placeholder fits every field', (tester) async {
+      await tester.pumpWidget(
+        _buildApp(const ObjectInput(fields: _kDateFields)),
+      );
+      final _ = await tester.pumpAndSettle();
+
+      for (final hint in ['YYYY', 'MM', 'DD']) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(hint),
+        );
+        expect(
+          paragraph.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(paragraph.size.width),
+          reason: '`$hint` is wider than its field',
+        );
+      }
+    });
+
+    testWidgets('a date value fits every field without scrolling', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildApp(
+          const ObjectInput(
+            fields: _kDateFields,
+            values: {'year': '2026', 'month': '11', 'day': '25'},
+          ),
+        ),
+      );
+      final _ = await tester.pumpAndSettle();
+
+      final editables = tester.stateList<EditableTextState>(
+        find.byType(EditableText),
+      );
+      expect(editables, hasLength(_kFieldCount));
+      for (final state in editables) {
+        final editable = state.renderEditable;
+        expect(
+          editable.getMaxIntrinsicWidth(double.infinity),
+          lessThanOrEqualTo(editable.size.width),
+          reason: '`${state.textEditingValue.text}` scrolls in its field',
+        );
+      }
     });
   });
 }

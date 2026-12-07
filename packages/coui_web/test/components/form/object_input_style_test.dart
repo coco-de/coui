@@ -323,4 +323,84 @@ void main() {
       expect(_frameStyles(tester), findsNothing);
     });
   });
+
+  group('ObjectInput slot colour', () {
+    /// A slot widget the test can find by id — an `<i>`, not a `Text`,
+    /// whose own `<span>` would be the nearest span ancestor.
+    Component marker(String id) => Component.element(tag: 'i', id: id);
+
+    /// The nearest `<span>` around the slot widget [id] — the container's
+    /// slot wrapper.
+    DomComponent slotOf(ComponentTester tester, String id) =>
+        find
+                .ancestor(
+                  of: find.byComponentPredicate(
+                    (c) => c is DomComponent && c.id == id,
+                  ),
+                  matching: find.byComponentPredicate(
+                    (c) => c is DomComponent && c.tag == 'span',
+                  ),
+                )
+                .evaluate()
+                .first
+                .component
+            as DomComponent;
+
+    testComponents('a slot takes the affix tone and keeps no box', (
+      tester,
+    ) async {
+      pumpWithTheme(
+        tester,
+        ObjectInput(fields: _kFields, leading: marker('L')),
+      );
+
+      expect(_classes(slotOf(tester, 'L').classes ?? ''), {
+        'contents',
+        'text-${CoreObjectInputStyle.defaultAffixColor.tailwindColor}',
+      });
+    });
+
+    testComponents('a disabled slot steps to disabled content', (
+      tester,
+    ) async {
+      pumpWithTheme(
+        tester,
+        ObjectInput(
+          fields: _kFields,
+          enabled: false,
+          leading: marker('L'),
+          trailing: marker('T'),
+        ),
+      );
+
+      final disabled =
+          'text-'
+          '${CoreObjectInputStyle.defaultDisabledAffixColor.tailwindColor}';
+      expect(_classes(slotOf(tester, 'L').classes ?? ''), {
+        'contents',
+        disabled,
+      });
+      expect(_classes(slotOf(tester, 'T').classes ?? ''), {
+        'contents',
+        disabled,
+      });
+    });
+
+    testComponents('a raw slot colour goes inline and drops the class', (
+      tester,
+    ) async {
+      final context = _themedContext(tester);
+      final resolved = resolveObjectInput(
+        context,
+        enabled: false,
+        focused: false,
+        objectInputStyle: const CoreObjectInputStyle(
+          disabledAffixColor: _kRawGreen,
+        ),
+      );
+
+      expect(_classes(resolved.affix.className), {'contents'});
+      expect(resolved.affix.inlineStyles, isNotNull);
+    });
+  });
 }
