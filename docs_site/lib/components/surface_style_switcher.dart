@@ -1,6 +1,8 @@
 import 'package:coui_web/coui_web.dart';
 
 import 'site_theme_names.dart';
+import '../i18n/translations.g.dart';
+import 'site_palette.dart';
 
 /// Names shown in the header, in the order they are offered.
 ///
@@ -90,6 +92,7 @@ class SurfaceStyleSwitcher extends StatelessComponent {
 
   @override
   Component build(BuildContext context) {
+    final labels = DocsLocale.ko.translations;
     final options = offered;
     if (options.length < 2) return const Component.fragment([]);
 
@@ -99,12 +102,12 @@ class SurfaceStyleSwitcher extends StatelessComponent {
       children: [
         Component.element(
           tag: 'button',
-          attributes: const {
+          attributes: {
             'type': 'button',
             'data-style-trigger': '',
             'aria-haspopup': 'true',
             'aria-expanded': 'false',
-            'aria-label': 'Surface style',
+            'aria-label': labels.appearance,
           },
           children: [
             Component.element(
@@ -127,14 +130,34 @@ class SurfaceStyleSwitcher extends StatelessComponent {
         ),
         Component.element(
           tag: 'div',
-          attributes: const {
+          attributes: {
             'class': 'surface-style-panel',
             'data-style-panel': '',
             'role': 'group',
-            'aria-label': 'Surface style',
+            'aria-label': labels.appearance,
             'hidden': '',
           },
           children: [
+            span(classes: 'site-theme-group-label', [Component.text(labels.colorPalette)]),
+            div(
+              classes: 'site-palette-options',
+              attributes: {'role': 'group', 'aria-label': labels.colorPalette},
+              [
+                for (final palette in SitePalette.values)
+                  button(
+                    attributes: {
+                      'type': 'button',
+                      'data-palette-option': palette.name,
+                      'style': '--swatch:${palette.swatch}',
+                      'aria-label': labels.palettes[palette.name]!,
+                      'title': labels.palettes[palette.name]!,
+                      'aria-pressed': '${palette == SitePalette.neutral}',
+                    },
+                    [Component.text(labels.palettes[palette.name]!)],
+                  ),
+              ],
+            ),
+            span(classes: 'site-theme-group-label', [Component.text(labels.surfaceStyle)]),
             for (final option in options)
               Component.element(
                 tag: 'button',
@@ -231,6 +254,6 @@ String get kSurfaceStyleScript =>
     'mark();setOpen(false)'
     '});'
     'document.addEventListener("keydown",function(e){'
-    'if(e.key==="Escape")setOpen(false)'
+    'if(e.key==="Escape"&&panel()&&!panel().hidden){setOpen(false);document.querySelector("[data-style-trigger]").focus()}'
     '})'
     '})()';

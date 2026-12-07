@@ -35,7 +35,7 @@ Document readPage(File page) => html.parse(page.readAsStringSync());
 
 /// Inline links and code are movable slots. A translator can put them in
 /// English reading order without recreating tags, URLs or event attributes.
-void visitMessages(Element element, String Function(String) translate) {
+void visitMessages(Element element, String Function(String) translate, {void Function(Element)? mark}) {
   if (const {'code', 'pre', 'script', 'style', 'svg', 'textarea', 'template', 'noscript'}.contains(element.localName) ||
       element.attributes['translate'] == 'no' ||
       element.attributes.containsKey('contenteditable')) {
@@ -45,6 +45,7 @@ void visitMessages(Element element, String Function(String) translate) {
     if (!korean.hasMatch(value)) return value;
     final trimmed = value.trim();
     if (trimmed.isEmpty) return value;
+    mark?.call(element);
     return value.replaceRange(
       value.indexOf(trimmed),
       value.indexOf(trimmed) + trimmed.length,
@@ -81,9 +82,16 @@ void visitMessages(Element element, String Function(String) translate) {
       if (node is Element) original.write('⟦${inline.indexOf(node)}:${node.text}⟧');
     }
     final source = original.toString().trim().replaceAll(whitespace, ' ');
+    if (mark != null) {
+      mark(element);
+      element.attributes['data-lang-inline'] = '';
+      for (var i = 0; i < inline.length; i++) {
+        inline[i].attributes['data-lang-slot'] = '$i';
+      }
+    }
     final translated = translate(source);
     for (final node in inline) {
-      visitMessages(node, translate);
+      visitMessages(node, translate, mark: mark);
     }
     if (translated == source) return;
     final expected = slot.allMatches(source).map((m) => m[0]!).toList()..sort();
@@ -101,7 +109,7 @@ void visitMessages(Element element, String Function(String) translate) {
     return;
   }
   for (final node in children) {
-    if (node is Element) visitMessages(node, translate);
+    if (node is Element) visitMessages(node, translate, mark: mark);
     if (node is Text) node.data = text(node.data);
   }
 }

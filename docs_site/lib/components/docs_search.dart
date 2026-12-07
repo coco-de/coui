@@ -19,6 +19,7 @@ import 'package:docs_core/shared/docs_search_index.dart';
 import '../web_navigation.dart';
 import '../i18n/site_strings.dart';
 import 'package:docs_core/shared/docs_locale.dart';
+import 'package:docs_core/shared/docs_language_listener.dart';
 
 /// 전역 검색 트리거 + 팔레트.
 @client
@@ -30,7 +31,7 @@ class DocsSearch extends StatefulComponent {
   State<DocsSearch> createState() => _DocsSearchState();
 }
 
-class _DocsSearchState extends State<DocsSearch> {
+class _DocsSearchState extends State<DocsSearch> with DocsLanguageListener<DocsSearch> {
   bool _open = false;
   String _query = '';
   void Function()? _disposeShortcut;

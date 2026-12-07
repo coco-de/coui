@@ -3,6 +3,7 @@
 library;
 
 import 'dart:js_interop';
+import '../components/site_palette.dart';
 
 import 'package:coui_core/coui_core.dart';
 import 'package:coui_flutter/coui_flutter.dart' as coui;
@@ -113,12 +114,21 @@ class PreviewApp extends StatefulWidget {
 
 class _PreviewAppState extends State<PreviewApp> {
   bool _isDark = false;
+  String _language = docsLanguageCode;
+  SitePalette get _selectedPalette => kIsWeb
+      ? SitePalette.values.asNameMap()[_jsEvalString(
+              "document.getElementById('docs-appearance')?.getAttribute('data-palette') ?? null",
+            )] ??
+            SitePalette.neutral
+      : SitePalette.neutral;
+  SitePalette _palette = SitePalette.neutral;
   CoreSurfaceStyleId _surfaceStyle = CoreSurfaceStyleId.defaultId;
 
   @override
   void initState() {
     super.initState();
     _isDark = _isDarkMode();
+    _palette = _selectedPalette;
     _surfaceStyle = _selectedSurfaceStyle();
     if (kIsWeb) {
       _observeThemeChanges();
@@ -177,10 +187,14 @@ class _PreviewAppState extends State<PreviewApp> {
       if (!mounted) return false;
       final dark = _isDarkMode();
       final style = _selectedSurfaceStyle();
-      if (dark != _isDark || style != _surfaceStyle) {
+      final palette = _selectedPalette;
+      final language = docsLanguageCode;
+      if (dark != _isDark || style != _surfaceStyle || palette != _palette || language != _language) {
         setState(() {
           _isDark = dark;
           _surfaceStyle = style;
+          _palette = palette;
+          _language = language;
         });
       }
       return mounted;
@@ -234,6 +248,7 @@ class _PreviewAppState extends State<PreviewApp> {
 
     final couiThemeData = coui.ThemeData.fromCore(
       coreTheme.copyWith(
+        colorScheme: _isDark ? _palette.source?.dark() : _palette.source?.light(),
         sizeScaling: 1.0,
         textScaling: 1.0,
         radiusScaling: 1.0,
@@ -275,7 +290,7 @@ class _PreviewAppState extends State<PreviewApp> {
       // resolves to English in this pane only. `supportedLocales` has to
       // name it too: a locale outside that list falls back to its first
       // entry, which defaults to en-US.
-      locale: Locale(docsLanguageCode),
+      locale: Locale(_language),
       supportedLocales: const [Locale('ko'), Locale('en')],
       debugShowCheckedModeBanner: false,
       // jaspr embed has no platform channel for browser context menu —

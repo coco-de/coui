@@ -43,6 +43,10 @@ void main() {
   final ui = DocsLocale.ko.translations;
   final uiCopy = {
     ui.language: english.language,
+    ui.appearance: english.appearance,
+    ui.colorPalette: english.colorPalette,
+    ui.surfaceStyle: english.surfaceStyle,
+    for (final key in ui.palettes.keys) ui.palettes[key]!: english.palettes[key]!,
     ui.repository: english.repository,
     '${ui.repository} · ${ui.stars}': '${english.repository} · ${english.stars}',
     ui.search: english.search,
@@ -62,6 +66,14 @@ void main() {
   for (final page in pages) {
     final route = routeOf(page, build);
     final source = readPage(page);
+    final states = <String, Map<String, Object?>>{};
+    final localized = <String, Document>{};
+    var nextId = 0;
+    visitMessages(
+      source.documentElement!,
+      (value) => value,
+      mark: (element) => element.attributes.putIfAbsent('data-lang-node', () => '${nextId++}'),
+    );
     for (final locale in DocsLocale.values) {
       final lang = locale.languageCode;
       final doc = source.clone(true);
@@ -103,9 +115,24 @@ void main() {
         }
       }
       setAlternates(doc, redirected ? normalize(destination) : route, lang);
-      final target = File('${build.path}/$lang${route}index.html');
+      states[lang] = {
+        'nodes': {
+          for (final el in doc.querySelectorAll('[data-lang-node]'))
+            el.attributes['data-lang-node']!: _languageNode(el),
+        },
+        'shell': locale.translations.shell,
+      };
+      localized[lang] = doc;
+    }
+    final hasPicker = source.querySelector('.site-language') != null;
+    final catalog = hasPicker ? jsonEncode(states) : '';
+    final catalogPath = '${route}languages.${messageId(catalog)}.json';
+    if (hasPicker) File('${build.path}$catalogPath').writeAsStringSync(catalog);
+    for (final entry in localized.entries) {
+      entry.value.querySelector('.site-language')?.attributes['data-language-catalog'] = catalogPath;
+      final target = File('${build.path}/${entry.key}${route}index.html');
       target.parent.createSync(recursive: true);
-      target.writeAsStringSync(doc.outerHtml);
+      target.writeAsStringSync(entry.value.outerHtml);
     }
     setAlternates(source, route, 'ko');
     source.head!.nodes.insert(
@@ -148,4 +175,25 @@ void setAlternates(Document doc, String route, String lang) {
         }),
     );
   }
+}
+
+/// Describe only translated DOM fields. The reader keeps the original DOM
+/// nodes for inline links and code, including their listeners and state.
+Map<String, Object> _languageNode(Element el) {
+  final inline = el.attributes.containsKey('data-lang-inline');
+  final attributes = {
+    for (final key in [...attributesToTranslate, if (el.localName == 'meta') 'content'])
+      if (el.attributes.containsKey(key)) key: el.attributes[key]!,
+  };
+  final parts = [
+    for (final node in el.nodes)
+      if (node is Text && (inline || node.data.trim().isNotEmpty))
+        node.data
+      else if (inline && node is Element)
+        int.parse(node.attributes['data-lang-slot']!),
+  ];
+  return {
+    if (attributes.isNotEmpty) 'attributes': attributes,
+    if (parts.isNotEmpty) 'parts': parts,
+  };
 }

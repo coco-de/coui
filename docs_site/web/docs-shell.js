@@ -13,6 +13,7 @@
 (() => {
   const root = document.documentElement;
   const copy = JSON.parse(document.querySelector('#docs-shell-messages')?.textContent || '{}');
+  document.addEventListener('docs-language-change', event => Object.assign(copy, event.detail.shell));
 
   // Read on every use rather than once: the motion variables change while
   // the page is open (the OS reduced-motion setting, the landing's preview).
@@ -264,12 +265,21 @@
     const mode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     const platform = themeTools.dataset.themePlatform;
     const key = `${style}|${mode}|${platform}`;
-    const template = Array.from(themeTools.querySelectorAll('template')).find(item => item.dataset.themeSnippet === key);
-    if (template) themeTools.querySelector('[data-theme-code]').textContent = template.content.querySelector('pre').textContent;
+    const palette = document.getElementById('docs-appearance')?.dataset.palette;
+    const option = Array.from(document.querySelectorAll('[data-palette-option]')).find(button => button.dataset.paletteOption === palette);
+    const template = Array.from(themeTools.querySelectorAll('template')).find(item =>
+      (option ? item.dataset.brandSnippet : item.dataset.themeSnippet) === key);
+    if (template) {
+      const snippet = template.content.querySelector('pre').textContent;
+      const rgb = option?.style.getPropertyValue('--swatch').trim().slice(1).toUpperCase();
+      themeTools.querySelector('[data-theme-code]').textContent = rgb ? snippet.replace('__RGB__', rgb) : snippet;
+    }
     themeTools.querySelectorAll('[data-theme-platform-option]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themePlatformOption === platform)));
   };
   if (themeTools) {
     new MutationObserver(updateThemeCode).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-coui-style'] });
+    const appearance = document.getElementById('docs-appearance');
+    if (appearance) new MutationObserver(updateThemeCode).observe(appearance, {attributes: true, attributeFilter: ['data-palette']});
     updateThemeCode();
   }
   const copyTheme = async (value, success) => {
@@ -303,6 +313,7 @@
     if (target.closest('[data-theme-share]')) {
       const url = new URL(location.href);
       url.searchParams.set('style', document.documentElement.getAttribute('data-coui-style') || 'defaultStyle');
+      url.searchParams.set('palette', document.getElementById('docs-appearance')?.dataset.palette || 'neutral');
       url.searchParams.set('theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
       copyTheme(url.href, copy.themeLinkCopied);
     }
@@ -468,10 +479,7 @@
     });
     picker.querySelectorAll('[data-docs-language]').forEach(link => {
       preserveLocation(link);
-      link.addEventListener('click', () => {
-        preserveLocation(link);
-        try { localStorage.setItem('coui-docs:language', link.hreflang); } catch (_) {}
-      });
+      link.addEventListener('click', () => preserveLocation(link));
     });
     document.addEventListener('click', event => {
       if (picker.open && !picker.contains(event.target)) close();

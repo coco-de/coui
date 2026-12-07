@@ -92,6 +92,23 @@ class Translations with BaseTranslations<DocsLocale, Translations> {
 		'copied': '복사 완료',
 		'copyFailed': '복사 실패',
 	};
+
+	/// ko: '테마 설정'
+	String get appearance => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? '테마 설정';
+
+	/// ko: '색상 테마'
+	String get colorPalette => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? '색상 테마';
+
+	/// ko: '서페이스 스타일'
+	String get surfaceStyle => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? '서페이스 스타일';
+
+	Map<String, String> get palettes => TranslationOverrides.map(_root.$meta, 'palettes') ?? {
+		'neutral': '기본',
+		'ocean': '오션',
+		'forest': '포레스트',
+		'violet': '바이올렛',
+		'rose': '로즈',
+	};
 }
 
 /// The flat map containing all translations for locale <ko>.
@@ -124,6 +141,14 @@ extension on Translations {
 			'shell.themeLinkCopied' => TranslationOverrides.string(_root.$meta, 'shell.themeLinkCopied', {}) ?? '현재 스타일과 밝기 조합의 링크를 복사했습니다.',
 			'shell.copied' => TranslationOverrides.string(_root.$meta, 'shell.copied', {}) ?? '복사 완료',
 			'shell.copyFailed' => TranslationOverrides.string(_root.$meta, 'shell.copyFailed', {}) ?? '복사 실패',
+			'appearance' => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? '테마 설정',
+			'colorPalette' => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? '색상 테마',
+			'surfaceStyle' => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? '서페이스 스타일',
+			'palettes.neutral' => TranslationOverrides.string(_root.$meta, 'palettes.neutral', {}) ?? '기본',
+			'palettes.ocean' => TranslationOverrides.string(_root.$meta, 'palettes.ocean', {}) ?? '오션',
+			'palettes.forest' => TranslationOverrides.string(_root.$meta, 'palettes.forest', {}) ?? '포레스트',
+			'palettes.violet' => TranslationOverrides.string(_root.$meta, 'palettes.violet', {}) ?? '바이올렛',
+			'palettes.rose' => TranslationOverrides.string(_root.$meta, 'palettes.rose', {}) ?? '로즈',
 			_ => null,
 		};
 	}

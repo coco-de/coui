@@ -63,6 +63,16 @@ class TranslationsEn with BaseTranslations<DocsLocale, Translations> implements 
 		'copied': 'Copied',
 		'copyFailed': 'Copy failed',
 	};
+	@override String get appearance => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? 'Appearance';
+	@override String get colorPalette => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? 'Color theme';
+	@override String get surfaceStyle => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? 'Surface style';
+	@override Map<String, String> get palettes => TranslationOverrides.map(_root.$meta, 'palettes') ?? {
+		'neutral': 'Default',
+		'ocean': 'Ocean',
+		'forest': 'Forest',
+		'violet': 'Violet',
+		'rose': 'Rose',
+	};
 }
 
 /// The flat map containing all translations for locale <en>.
@@ -95,6 +105,14 @@ extension on TranslationsEn {
 			'shell.themeLinkCopied' => TranslationOverrides.string(_root.$meta, 'shell.themeLinkCopied', {}) ?? 'Copied the link to this style and theme.',
 			'shell.copied' => TranslationOverrides.string(_root.$meta, 'shell.copied', {}) ?? 'Copied',
 			'shell.copyFailed' => TranslationOverrides.string(_root.$meta, 'shell.copyFailed', {}) ?? 'Copy failed',
+			'appearance' => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? 'Appearance',
+			'colorPalette' => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? 'Color theme',
+			'surfaceStyle' => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? 'Surface style',
+			'palettes.neutral' => TranslationOverrides.string(_root.$meta, 'palettes.neutral', {}) ?? 'Default',
+			'palettes.ocean' => TranslationOverrides.string(_root.$meta, 'palettes.ocean', {}) ?? 'Ocean',
+			'palettes.forest' => TranslationOverrides.string(_root.$meta, 'palettes.forest', {}) ?? 'Forest',
+			'palettes.violet' => TranslationOverrides.string(_root.$meta, 'palettes.violet', {}) ?? 'Violet',
+			'palettes.rose' => TranslationOverrides.string(_root.$meta, 'palettes.rose', {}) ?? 'Rose',
 			_ => null,
 		};
 	}

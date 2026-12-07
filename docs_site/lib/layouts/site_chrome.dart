@@ -28,6 +28,7 @@ import 'package:jaspr/server.dart';
 
 import '../components/component_grid.dart';
 import '../components/site_motion.dart';
+import '../components/site_palette.dart';
 import '../components/site_theme_toggle.dart';
 import '../components/surface_style_switcher.dart';
 
@@ -71,6 +72,11 @@ Iterable<Component> _children() sync* {
 
   // 모션 어휘. 시트보다 먼저 온다 — 시트의 전환이 읽는 변수다.
   yield Component.element(tag: 'style', children: [RawText(siteMotionRootCss)]);
+  yield Component.element(tag: 'style', children: [RawText(sitePaletteCss)]);
+  yield script(
+    src: '/docs-appearance.js',
+    attributes: {'id': 'docs-appearance', 'data-palettes': SitePalette.values.map((palette) => palette.name).join(' ')},
+  );
   yield link(rel: 'stylesheet', href: kDocsShellStylesheet);
   yield Component.element(
     tag: 'script',
@@ -78,6 +84,7 @@ Iterable<Component> _children() sync* {
     children: [RawText(jsonEncode(DocsLocale.ko.translations.shell).replaceAll('<', r'\u003c'))],
   );
   yield script(src: kDocsShellScript, attributes: const {'defer': ''});
+  yield script(src: '/docs-language.js', attributes: const {'defer': ''});
   yield script(src: kDocsTocScript, attributes: const {'defer': ''});
 
   yield script(src: '/flutter_bootstrap.js', attributes: const {'async': ''});

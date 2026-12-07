@@ -27,7 +27,7 @@
   --site-ink-subtle: var(--coui-on-surface-subtle);
   /* 지금 자리를 가리키는 표지의 색. 킷에 이 색의 토큰이 없어 사이트가
      갖는다 — 바꾸려면 이 줄(과 아래 어두운 쪽) 하나다. */
-  --site-accent: 22 116 99;
+  --site-accent: var(--site-brand-accent, 22 116 99);
   --site-header-height: var(--coui-size-64);
   --site-sidebar-width: 16.5rem;
   --site-article-width: 59.75rem;
@@ -44,7 +44,7 @@
   --site-tile: var(--coui-surface);
   --site-inset: var(--coui-surface-container-low);
   --site-select: var(--coui-surface-container);
-  --site-accent: 91 224 200;
+  --site-accent: var(--site-brand-accent, 91 224 200);
 }
 /* 대비를 높여 달라는 요청에서는 표지도 본문색이다 — 색 하나에 기대지 않는다. */
 @media (prefers-contrast: more) {
@@ -1418,4 +1418,36 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
 }
 @media (max-width: 360px) {
   .site-brand .site-mark { display: none; }
+}
+
+.surface-style-panel { width: 12.5rem; max-height: calc(100dvh - var(--site-header-height)); overflow-y: auto; }
+.site-theme-group-label {
+  margin: var(--coui-space-4) var(--coui-space-6);
+  font-size: var(--coui-text-label-xs-size);
+  color: rgb(var(--coui-on-surface-variant));
+}
+.site-palette-options { display: grid; grid-template-columns: 1fr 1fr; gap: var(--coui-space-2); padding: 0 var(--coui-space-2) var(--coui-space-6); }
+.site-palette-options button {
+  display: flex; align-items: center; gap: var(--coui-space-6); min-height: 2rem;
+  padding-inline: var(--coui-space-6);
+}
+.site-palette-options button::before {
+  content: ''; width: .95rem; height: .95rem; border-radius: 50%;
+  background: var(--swatch); border: 1px solid rgb(var(--coui-on-surface) / 24%);
+}
+.site-palette-options button[aria-pressed='true'] {
+  background: rgb(var(--coui-surface-container)); color: rgb(var(--coui-on-surface));
+  box-shadow: inset 0 0 0 1px rgb(var(--coui-on-surface));
+}
+html:has(#docs-appearance[data-palette]) .docs { --site-brand-accent: var(--coui-primary); }
+html:has(#docs-appearance[data-palette]) .docs, html:has(#docs-appearance[data-palette]) .site-gnb {
+  background-color: color-mix(in srgb, rgb(var(--site-page)), rgb(var(--coui-primary)) 4%);
+}
+@media (min-width: 541px) {
+  html:has(#docs-appearance[data-palette]) [data-style-trigger]::before {
+    content: ''; width: .7rem; height: .7rem; border-radius: 50%; background: rgb(var(--coui-primary));
+  }
+}
+@media (max-width: 540px) {
+  .surface-style-panel { right: auto; left: 50%; transform: translateX(-50%); }
 }

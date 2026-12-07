@@ -24,5 +24,15 @@
     "themeLinkCopied": "Copied the link to this style and theme.",
     "copied": "Copied",
     "copyFailed": "Copy failed"
+  },
+  "appearance": "Appearance",
+  "colorPalette": "Color theme",
+  "surfaceStyle": "Surface style",
+  "palettes(map)": {
+    "neutral": "Default",
+    "ocean": "Ocean",
+    "forest": "Forest",
+    "violet": "Violet",
+    "rose": "Rose"
   }
 }
