@@ -307,18 +307,20 @@ void main() {
     const last = Component.text('last');
     const replacement = Component.text('replacement');
     final caller = <Component>[first, last];
-    final base = Component.element(tag: 'button', children: caller)
-        as DomComponent;
+    final base =
+        Component.element(tag: 'button', children: caller) as DomComponent;
     final mounted = await harness.mount(base);
     final ownerElement = find.byComponent(mounted.owner).evaluate().single;
     final root = mounted.element;
     final view = root.component.children!;
     final before = List<Component>.of(view);
-    final readOnly = throwsA(isA<UnsupportedError>().having(
-      (error) => error.message,
-      'message',
-      'Normal boundary child view is read-only.',
-    ));
+    final readOnly = throwsA(
+      isA<UnsupportedError>().having(
+        (error) => error.message,
+        'message',
+        'Normal boundary child view is read-only.',
+      ),
+    );
 
     expect(view, hasLength(4));
     expect(ownerElement.slot.target, same(root));
@@ -344,27 +346,34 @@ void main() {
   ) async {
     final harness = _OwnerHarness(tester);
     const child = Component.text('retained child');
-    const base = Component.element(tag: 'button', children: [child])
-        as DomComponent;
+    const base =
+        Component.element(tag: 'button', children: [child]) as DomComponent;
     expect(base.key, isNull);
     final owner = ownSurfaceDomComponent(base);
     final key = GlobalKey();
     final ancestor = Component.element(
-      tag: 'section', key: key, children: [owner],
+      tag: 'section',
+      key: key,
+      children: [owner],
     );
     ({Component tree, Component left, Component right}) layout(bool onLeft) {
       final left = Component.element(
-        tag: 'div', key: const ValueKey('left-parent'),
+        tag: 'div',
+        key: const ValueKey('left-parent'),
         children: [if (onLeft) ancestor],
       );
       final right = Component.element(
-        tag: 'div', key: const ValueKey('right-parent'),
+        tag: 'div',
+        key: const ValueKey('right-parent'),
         children: [if (!onLeft) ancestor],
       );
       return (
-        tree: Component.fragment([left, right]), left: left, right: right,
+        tree: Component.fragment([left, right]),
+        left: left,
+        right: right,
       );
     }
+
     bool hasAncestor(Element element, Element ancestor) {
       var found = false;
       element.visitAncestorElements((actual) {
@@ -398,10 +407,13 @@ void main() {
     expect(find.byComponent(owner).evaluate().single, same(ownerElement));
     expect(find.byComponent(ancestor).evaluate().single, same(ancestorElement));
     expect(
-      find.byComponent(movedTree.left).evaluate().single, same(leftElement),
+      find.byComponent(movedTree.left).evaluate().single,
+      same(leftElement),
     );
-    expect(find.byComponent(movedTree.right).evaluate().single,
-        same(rightElement));
+    expect(
+      find.byComponent(movedTree.right).evaluate().single,
+      same(rightElement),
+    );
     expect(key.currentContext, same(ancestorElement));
     expect(hasAncestor(ownerElement, rightElement), true);
     expect(hasAncestor(ownerElement, leftElement), false);
