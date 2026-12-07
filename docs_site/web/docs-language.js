@@ -31,8 +31,16 @@
     const x = Math.max(1, Math.min(innerWidth - 1, rect.left + rect.width / 2));
     const header = document.querySelector('.site-gnb')?.getBoundingClientRect().bottom || 0;
     for (let y = Math.max(0, header) + 8; y < innerHeight * .75; y += 12) {
-      const node = document.elementFromPoint(x, y)?.closest('p, li, tr, pre, h1, h2, h3, h4, figure, [data-lang-node], section');
-      if (node && main.contains(node)) return {node, top: node.getBoundingClientRect().top};
+      const hit = document.elementFromPoint(x, y);
+      if (!hit || !main.contains(hit)) continue;
+      // A sample can land in the margin above a heading, especially on
+      // mobile. The enclosing section may start several screens earlier.
+      const block = hit.closest('p, li, tr, pre, h1, h2, h3, h4, h5, h6, figure');
+      if (block && main.contains(block)) return {node: block, top: block.getBoundingClientRect().top};
+      const label = hit.closest('[data-lang-node]');
+      if (label && main.contains(label) && label.getBoundingClientRect().height < innerHeight / 2) {
+        return {node: label, top: label.getBoundingClientRect().top};
+      }
     }
     return null;
   }
