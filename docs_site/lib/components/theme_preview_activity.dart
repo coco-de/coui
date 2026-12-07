@@ -3,6 +3,7 @@ import 'package:docs_core/shared/docs_language_listener.dart';
 import 'package:docs_core/shared/docs_locale.dart';
 
 import '../i18n/site_strings.dart';
+import 'theme_preview_analytics.dart';
 
 /// Sample workspace activity. Changes stay in the preview while the editor
 /// changes CSS tokens around it.
@@ -37,43 +38,46 @@ class _ThemePreviewActivityState extends State<ThemePreviewActivity> with DocsLa
     return CoUIWeb(
       theme: ThemeData.coui,
       locale: Locale(docsLanguageCode),
-      child: div(classes: 'te-gallery-row', [
-        section(classes: 'te-preview-card te-activity', [
-          h3([Component.text(copy['visits']!)]),
-          strong(classes: 'te-metric', [Component.text(weekly ? '1,284' : '4,502')]),
-          TrendChart(
-            semanticLabel: copy['visits'],
-            points: points,
-            variant: weekly ? CoreTrendChartVariant.line : CoreTrendChartVariant.bar,
-            periods: [copy['week']!, copy['month']!],
-            selectedPeriodIndex: _period,
-            onPeriodChanged: (period) => setState(() => _period = period),
-            trendChartStyle: const CoreTrendChartStyle(plotHeight: CoreSpace.space96),
-          ),
-        ]),
-        section(classes: 'te-preview-card te-release', [
-          h3(id: 'te-release-title', [Component.text(copy['release']!)]),
-          div(classes: 'te-release-progress', [
-            Progress(
-              value: _done.length / _tasks.length,
-              segments: _tasks.length,
-              attributes: const {'aria-labelledby': 'te-release-title'},
+      child: div(classes: 'te-activity-gallery', [
+        ThemePreviewAnalytics(copy: copy),
+        div(classes: 'te-gallery-row', [
+          section(classes: 'te-preview-card te-activity', [
+            h3([Component.text(copy['visits']!)]),
+            strong(classes: 'te-metric', [Component.text(weekly ? '1,284' : '4,502')]),
+            TrendChart(
+              semanticLabel: copy['visits'],
+              points: points,
+              variant: weekly ? CoreTrendChartVariant.line : CoreTrendChartVariant.bar,
+              periods: [copy['week']!, copy['month']!],
+              selectedPeriodIndex: _period,
+              onPeriodChanged: (period) => setState(() => _period = period),
+              trendChartStyle: const CoreTrendChartStyle(plotHeight: CoreSpace.space96),
             ),
-            span(attributes: const {'aria-live': 'polite'}, [Component.text('${_done.length} / ${_tasks.length}')]),
           ]),
-          div(classes: 'te-task-list', [
-            for (final task in _tasks)
-              Checkbox(
-                checked: _done.contains(task),
-                label: copy[task],
-                onChanged: (checked) => setState(() {
-                  if (checked == true) {
-                    _done.add(task);
-                  } else {
-                    _done.remove(task);
-                  }
-                }),
+          section(classes: 'te-preview-card te-release', [
+            h3(id: 'te-release-title', [Component.text(copy['release']!)]),
+            div(classes: 'te-release-progress', [
+              Progress(
+                value: _done.length / _tasks.length,
+                segments: _tasks.length,
+                attributes: const {'aria-labelledby': 'te-release-title'},
               ),
+              span(attributes: const {'aria-live': 'polite'}, [Component.text('${_done.length} / ${_tasks.length}')]),
+            ]),
+            div(classes: 'te-task-list', [
+              for (final task in _tasks)
+                Checkbox(
+                  checked: _done.contains(task),
+                  label: copy[task],
+                  onChanged: (checked) => setState(() {
+                    if (checked == true) {
+                      _done.add(task);
+                    } else {
+                      _done.remove(task);
+                    }
+                  }),
+                ),
+            ]),
           ]),
         ]),
       ]),
