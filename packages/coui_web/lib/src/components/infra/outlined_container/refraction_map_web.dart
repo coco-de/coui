@@ -32,18 +32,22 @@ bool get webSurfaceRefractionSupported => _rendersSvgBackdrop;
 class SurfaceRefractionRuntime {
   /// Creates a runtime bound to the element carrying [elementId].
   SurfaceRefractionRuntime({required this.elementId}) {
-    _driver = SurfaceEffectDriver(
-      elementId: () => this.elementId,
-      currentElement: () => web.document.getElementById(this.elementId),
-      supportsRefraction: () => webSurfaceRefractionSupported,
-      styleTarget: (element) =>
-          _LegacySurfaceEffectStyleTarget(element.style),
-    );
+    _driver = _createDriver();
   }
 
   /// The id of the surface this attaches to.
   final String elementId;
   late final SurfaceEffectDriver _driver;
+
+
+  // Outside the constructor parameter scope, callbacks read the overridable
+  // instance getter only when invoked, at the driver's original read points.
+  SurfaceEffectDriver _createDriver() => SurfaceEffectDriver(
+    elementId: () => elementId,
+    currentElement: () => web.document.getElementById(elementId),
+    supportsRefraction: () => webSurfaceRefractionSupported,
+    styleTarget: (element) => _LegacySurfaceEffectStyleTarget(element.style),
+  );
 
   /// Attaches immediately, preserving the existing runtime's call ordering.
   void attach(

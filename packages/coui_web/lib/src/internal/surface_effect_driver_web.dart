@@ -43,8 +43,10 @@ final Map<String, String> _mapCache = {};
 abstract interface class SurfaceEffectStyleTarget {
   /// Reads the actual inline property at the engine's current read point.
   String getPropertyValue(String name);
+
   /// Receives one actual engine style operation synchronously.
   void setProperty(String name, String value);
+
   /// Receives one actual engine removal synchronously.
   String removeProperty(String name);
 }
@@ -71,7 +73,6 @@ final class SurfaceEffectDriver {
   final web.Element? Function() _currentElement;
   final bool Function() _supportsRefraction;
   final SurfaceEffectStyleTarget Function(web.HTMLElement) _styleTarget;
-
 
   web.ResizeObserver? _observer;
   web.Element? _filterHost;
@@ -130,9 +131,9 @@ final class SurfaceEffectDriver {
       // their own on the element keeps it, as they always did: it outranks
       // the stylesheet, and is the base.
       final computed = web.window.getComputedStyle(element);
-      final statesOwn = _styleTarget(element as web.HTMLElement)
-          .getPropertyValue('backdrop-filter')
-          .isNotEmpty;
+      final statesOwn = _styleTarget(
+        element as web.HTMLElement,
+      ).getPropertyValue('backdrop-filter').isNotEmpty;
       final fades =
           !statesOwn &&
           computed.getPropertyValue(kWebSurfacePassVar).trim().isNotEmpty;
