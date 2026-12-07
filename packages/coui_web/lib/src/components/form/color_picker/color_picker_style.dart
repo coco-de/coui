@@ -220,8 +220,8 @@ class ResolvedColorPicker implements WebResolvedChrome {
   final WebElementChrome recentSwatchUnselected;
 
   /// Paint-ready chrome for the currently-selected recent-color swatch's
-  /// inner `<div>` — same base as [recentSwatchUnselected] plus the
-  /// `ring-2 ring-primary` highlight.
+  /// inner `<div>` — the same box as [recentSwatchUnselected] with its
+  /// edge in `selectedRingColor` at `recentSwatchSelectedBorderWidth`.
   final WebElementChrome recentSwatchSelected;
 
   /// Paint-ready chrome for the saturation/value `<div>` — className +
@@ -504,9 +504,8 @@ ResolvedColorPicker resolveColorPicker(
       merged.borderWidth ?? CoreColorPickerStyle.defaultBorderWidth;
   final borderWidthCss = strokeWidthCss(borderWidth);
   // Recent-colour swatch border widths — unselected vs. selected. The
-  // selected ring (`selectedRingColor`, below) stays as the persistent
-  // *highlight* indicator; this is the swatch's own resting boundary
-  // stroke, same as every other border in this resolver.
+  // selected swatch paints its edge in `selectedRingColor` (below) at the
+  // selected width; both are the swatch's own border, inside the box.
   final recentSwatchBorderWidth =
       merged.recentSwatchBorderWidth ??
       CoreColorPickerStyle.defaultRecentSwatchBorderWidth;
@@ -533,14 +532,17 @@ ResolvedColorPicker resolveColorPicker(
       ? _kDisabledSwatchEdgeClass
       : 'disabled:border-${disabledBorderColor.tailwindColor}';
 
-  // Selected recent-swatch ring colour (non-pseudo persistent ring). A
-  // token colour rides `ring-2 ring-<token>` utility classes; a raw
-  // override can't, so the ring paints as an inline `box-shadow` on the
-  // selected swatch chrome (a persistent ring needs no pseudo-state, so it
-  // stays inline — no scoped rule).
-  final selectedRingColor =
-      merged.selectedRingColor ?? CoreColorPickerStyle.defaultSelectedRingColor;
-  final selectedRingRaw = selectedRingColor.token == null;
+  // Selected recent-swatch edge colour — the selected swatch's own border
+  // takes it in place of `borderColor`, at
+  // `recentSwatchSelectedBorderWidth` (the Flutter swatch's
+  // `Border.all(color: primaryColor)`). Drawn inside the box, not as an
+  // outset ring: the recent-colours row clips its overflow, so a ring
+  // outside the swatch was cut down to stray corners.
+  final selectedBorderEmit = emitColor(
+    merged.selectedRingColor,
+    CoreColorPickerStyle.defaultSelectedRingColor,
+    .border,
+  );
 
   // Border-radius chrome — every radius is emitted **inline**
   // (`(merged.X ?? default).toValue()`) so the override path and the
@@ -897,14 +899,20 @@ ResolvedColorPicker resolveColorPicker(
   /// targeted by the scoped `.co-color-picker-sw-<id>:hover` box-shadow
   /// rule from [resolveColorPickerRules] instead (recent swatches are
   /// repeated → class scoping: one class + one rule).
-  String buildRecentSwatchBaseClassName() {
+  ///
+  /// The selected swatch swaps the resting edge colour for the selected
+  /// one ([selected]); the rest of the chrome is shared.
+  String buildRecentSwatchBaseClassName({bool selected = false}) {
+    final edgeClass = selected
+        ? selectedBorderEmit.className
+        : borderColorEmit.className;
     if (borderColor.token == null) {
       return '${WebLayout.shrinkZero} transition-shadow '
-          'border '
+          'border $edgeClass '
           'co-color-picker-sw-$scopeId';
     }
     return '${WebLayout.shrinkZero} transition-shadow '
-        'border ${borderColorEmit.className} '
+        'border $edgeClass '
         'hover:ring-1 hover:ring-${borderColor.tailwindColor}';
   }
 
@@ -915,14 +923,12 @@ ResolvedColorPicker resolveColorPicker(
   /// resolver), shared by both states. A raw (token-less) border colour
   /// rides here too (`borderColorEmit.inline`) since the className path
   /// only emits the colour class for a design-system token. Background
-  /// colour is merged in at the call site by `co_color_picker`. When
-  /// [selectedRingBoxShadow] is set (raw selected-ring override on the
-  /// selected swatch), the persistent selection ring paints as an inline
-  /// `box-shadow` here (a token ring rides `ring-2 ring-<token>` classes
-  /// instead).
+  /// colour is merged in at the call site by `co_color_picker`. The
+  /// selected swatch's raw edge colour rides here the same way
+  /// (`selectedBorderEmit.inline`).
   Styles buildRecentSwatchInlineStyles({
     required double borderWidth,
-    String? selectedRingBoxShadow,
+    bool selected = false,
   }) => .new(
     raw: {
       'transition-duration': transitionDurationCss,
@@ -930,8 +936,7 @@ ResolvedColorPicker resolveColorPicker(
       'height': '${recentSwatchSize / kRemDivisor}rem',
       'border-radius': recentSwatchBorderRadius,
       'border-width': strokeWidthCss(borderWidth),
-      ...?borderColorEmit.inline,
-      'box-shadow': ?selectedRingBoxShadow,
+      ...?(selected ? selectedBorderEmit.inline : borderColorEmit.inline),
     },
   );
 
@@ -1050,19 +1055,14 @@ ResolvedColorPicker resolveColorPicker(
   final recentSwatchInline = buildRecentSwatchInlineStyles(
     borderWidth: recentSwatchBorderWidth,
   );
-  // Selected-swatch persistent ring. A design-system token rides the
-  // ring-2 utility classes, while a raw override paints as an inline
-  // box-shadow on the selected swatch chrome instead. The ring is two
-  // logical pixels wide, emitted as an outset box-shadow so it mirrors the
-  // Tailwind ring utility it replaces.
-  final selectedRingClass = selectedRingRaw
-      ? ''
-      : ' ring-2 ring-${selectedRingColor.tailwindColor}';
+  // Selected swatch — the same box with its edge in the selected colour
+  // at the selected width (no outset ring; see `selectedBorderEmit`).
+  final recentSwatchSelectedBase = buildRecentSwatchBaseClassName(
+    selected: true,
+  );
   final recentSwatchSelectedInline = buildRecentSwatchInlineStyles(
     borderWidth: recentSwatchSelectedBorderWidth,
-    selectedRingBoxShadow: selectedRingRaw
-        ? '0 0 0 ${2 / kRemDivisor}rem ${selectedRingColor.toValue()}'
-        : null,
+    selected: true,
   );
   return ResolvedColorPicker(
     root: WebElementChrome(className: buildRootClassName()),
@@ -1124,7 +1124,7 @@ ResolvedColorPicker resolveColorPicker(
       inlineStyles: recentSwatchInline,
     ),
     recentSwatchSelected: WebElementChrome(
-      className: '$recentSwatchBase$selectedRingClass',
+      className: recentSwatchSelectedBase,
       inlineStyles: recentSwatchSelectedInline,
     ),
     saturationValueArea: WebElementChrome(
