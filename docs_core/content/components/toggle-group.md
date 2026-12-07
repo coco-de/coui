@@ -599,6 +599,7 @@ Flutter 와 Jaspr Web 이 같은 속성 이름을 씁니다. `T` 는 선택 값�
 | `padding` | `CoreEdgeInsets?` | Inset between the track edge and the segments. |
 | `itemPadding` | `CoreEdgeInsets?` | Padding inside each segment — its uniform inset around `[icon][label box]`. |
 | `labelPadding` | `CoreEdgeInsets?` | Inset of the label box inside a segment (painted only when the item shows its label). |
+| `iconLabelGapStyle` | `CoreGapStyle?` | Gap between the icon and the label of a segment that shows both. |
 | `itemHeight` | `double?` | Fixed segment height (logical px); content centres vertically. |
 | `itemSpacing` | `double?` | Spacing between segments (logical px). |
 | `selectedFontWeight` | `int?` | Font weight of the chosen segment's label (CSS font-weight integer). |

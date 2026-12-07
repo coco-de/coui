@@ -4,6 +4,7 @@ library;
 import 'package:coui_core/src/color/core_color.dart';
 import 'package:coui_core/src/color/core_color_token.dart';
 import 'package:coui_core/src/component/contracts/clickable/clickable_style.dart';
+import 'package:coui_core/src/component/contracts/gap/gap_style.dart';
 import 'package:coui_core/src/component/contracts/icon/icon_style.dart';
 import 'package:coui_core/src/component/core_style.dart';
 import 'package:coui_core/src/effect/shadow_scale.dart';
@@ -59,6 +60,7 @@ class CoreToggleGroupStyle implements CoreStyle<CoreToggleGroupStyle> {
     this.padding,
     this.itemPadding,
     this.labelPadding,
+    this.iconLabelGapStyle,
     this.itemHeight,
     this.itemSpacing,
     this.selectedFontWeight,
@@ -143,6 +145,17 @@ class CoreToggleGroupStyle implements CoreStyle<CoreToggleGroupStyle> {
   /// horizontal). Painted only when the item shows its label.
   static const CoreEdgeInsets defaultLabelPadding = CoreEdgeInsets.symmetric(
     horizontal: CoreSpace.space8,
+  );
+
+  /// Default gap between the icon and the label of a segment that shows
+  /// both (6 logical px).
+  ///
+  /// Such a segment moves the label box's start inset in front of the
+  /// icon and puts this gap between the icon and the label, so its two
+  /// outer insets equal a label-only segment's — label start inset, icon,
+  /// gap, label, label end inset, all inside the segment padding.
+  static const CoreGapStyle defaultIconLabelGapStyle = CoreGapStyle(
+    size: CoreSpace.space6,
   );
 
   /// Default fixed segment height of the `md` row (32 logical px); content
@@ -309,6 +322,12 @@ class CoreToggleGroupStyle implements CoreStyle<CoreToggleGroupStyle> {
   /// shows its label).
   final CoreEdgeInsets? labelPadding;
 
+  /// Gap between the icon and the label of a segment that shows both.
+  ///
+  /// That segment draws the label box's start inset in front of the icon
+  /// instead of after it, so the segment's two outer insets stay equal.
+  final CoreGapStyle? iconLabelGapStyle;
+
   /// Fixed segment height (logical px); content centres vertically.
   final double? itemHeight;
 
@@ -369,6 +388,9 @@ class CoreToggleGroupStyle implements CoreStyle<CoreToggleGroupStyle> {
       padding: other.padding ?? padding,
       itemPadding: other.itemPadding ?? itemPadding,
       labelPadding: other.labelPadding ?? labelPadding,
+      iconLabelGapStyle:
+          iconLabelGapStyle?.merge(other.iconLabelGapStyle) ??
+          other.iconLabelGapStyle,
       itemHeight: other.itemHeight ?? itemHeight,
       itemSpacing: other.itemSpacing ?? itemSpacing,
       selectedFontWeight: other.selectedFontWeight ?? selectedFontWeight,
@@ -409,6 +431,7 @@ class CoreToggleGroupStyle implements CoreStyle<CoreToggleGroupStyle> {
     CoreEdgeInsets? padding,
     CoreEdgeInsets? itemPadding,
     CoreEdgeInsets? labelPadding,
+    CoreGapStyle? iconLabelGapStyle,
     double? itemHeight,
     double? itemSpacing,
     int? selectedFontWeight,
@@ -436,6 +459,7 @@ class CoreToggleGroupStyle implements CoreStyle<CoreToggleGroupStyle> {
       padding: padding ?? this.padding,
       itemPadding: itemPadding ?? this.itemPadding,
       labelPadding: labelPadding ?? this.labelPadding,
+      iconLabelGapStyle: iconLabelGapStyle ?? this.iconLabelGapStyle,
       itemHeight: itemHeight ?? this.itemHeight,
       itemSpacing: itemSpacing ?? this.itemSpacing,
       selectedFontWeight: selectedFontWeight ?? this.selectedFontWeight,
@@ -469,6 +493,7 @@ class CoreToggleGroupStyle implements CoreStyle<CoreToggleGroupStyle> {
           padding == other.padding &&
           itemPadding == other.itemPadding &&
           labelPadding == other.labelPadding &&
+          iconLabelGapStyle == other.iconLabelGapStyle &&
           itemHeight == other.itemHeight &&
           itemSpacing == other.itemSpacing &&
           selectedFontWeight == other.selectedFontWeight &&
@@ -495,6 +520,7 @@ class CoreToggleGroupStyle implements CoreStyle<CoreToggleGroupStyle> {
     padding,
     itemPadding,
     labelPadding,
+    iconLabelGapStyle,
     itemHeight,
     itemSpacing,
     selectedFontWeight,

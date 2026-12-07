@@ -22,10 +22,14 @@ import 'package:coui_flutter/coui_flutter.dart';
 ///                                        while hovered)
 ///                       └─ Semantics(checked, label)
 ///                            └─ Row (vertically centred)
-///                                 ├─ IconTheme.merge                 // * item.icon != null
-///                                 │    (selectedIconTheme | iconTheme)
-///                                 │    └─ item.icon
-///                                 └─ Padding (labelPadding)          // * item.showLabel
+///                                 ├─ Padding (iconLeadingPadding)    // * item.icon != null
+///                                 │    │                             //   (inset only with a label)
+///                                 │    └─ IconTheme.merge
+///                                 │         (selectedIconTheme | iconTheme)
+///                                 │         └─ item.icon
+///                                 ├─ Gap (iconLabelGapStyle)         // * icon and label
+///                                 └─ Padding (labelPadding |         // * item.showLabel
+///                                             labelPaddingAfterIcon)
 ///                                      └─ Text (selectedLabelTextStyle |
 ///                                               unselectedLabelTextStyle)
 ///        └─ trailing                                    // * trailing != null
@@ -47,6 +51,9 @@ class ResolvedToggleGroup {
     required this.itemBorderRadius,
     required this.itemPadding,
     required this.labelPadding,
+    required this.iconLeadingPadding,
+    required this.labelPaddingAfterIcon,
+    required this.iconLabelGapStyle,
     required this.itemHeight,
     required this.itemMinWidth,
     required this.itemSpacing,
@@ -93,8 +100,22 @@ class ResolvedToggleGroup {
   /// `[icon][label box]`.
   final EdgeInsets itemPadding;
 
-  /// Inset of the label box inside a segment (scaling pre-applied).
+  /// Inset of the label box inside a label-only segment (scaling
+  /// pre-applied).
   final EdgeInsets labelPadding;
+
+  /// Inset in front of the icon of a segment that also shows its label —
+  /// the label box's start inset, moved before the icon (scaling
+  /// pre-applied).
+  final EdgeInsetsGeometry iconLeadingPadding;
+
+  /// Inset of the label box after an icon — [labelPadding] without its
+  /// start side, which [iconLeadingPadding] carries (scaling pre-applied).
+  final EdgeInsetsGeometry labelPaddingAfterIcon;
+
+  /// Gap between the icon and the label of a segment that shows both,
+  /// raw-forwarded to `Gap` (which applies its own scaling).
+  final CoreGapStyle iconLabelGapStyle;
 
   /// Fixed segment height (logical px, scaling pre-applied).
   final double itemHeight;
@@ -221,11 +242,28 @@ ResolvedToggleGroup resolveToggleGroup(
               CoreToggleGroupStyle.defaultItemPadding)
           .toValue(geometry: theme.geometry) *
       scaling;
+  final labelPaddingValue =
+      merged.labelPadding ?? CoreToggleGroupStyle.defaultLabelPadding;
   final labelPadding =
-      (merged.labelPadding ?? CoreToggleGroupStyle.defaultLabelPadding).toValue(
-        geometry: theme.geometry,
-      ) *
+      labelPaddingValue.toValue(geometry: theme.geometry) * scaling;
+  // A segment showing an icon and a label moves the label box's start
+  // inset in front of the icon, so its two outer insets equal a
+  // label-only segment's; the icon → label distance is the gap.
+  final iconLeadingPadding =
+      CoreEdgeInsets.directional(
+        start: labelPaddingValue.left,
+      ).toGeometry(geometry: theme.geometry) *
       scaling;
+  final labelPaddingAfterIcon =
+      CoreEdgeInsets.directional(
+        top: labelPaddingValue.top,
+        end: labelPaddingValue.right,
+        bottom: labelPaddingValue.bottom,
+      ).toGeometry(geometry: theme.geometry) *
+      scaling;
+  final iconLabelGapStyle = CoreToggleGroupStyle.defaultIconLabelGapStyle.merge(
+    merged.iconLabelGapStyle,
+  );
   final itemHeight =
       (merged.itemHeight ??
           sizeRow.itemHeight ??
@@ -344,6 +382,9 @@ ResolvedToggleGroup resolveToggleGroup(
     itemBorderRadius: itemBorderRadius,
     itemPadding: itemPadding,
     labelPadding: labelPadding,
+    iconLeadingPadding: iconLeadingPadding,
+    labelPaddingAfterIcon: labelPaddingAfterIcon,
+    iconLabelGapStyle: iconLabelGapStyle,
     itemHeight: itemHeight,
     itemMinWidth: itemMinWidth,
     itemSpacing: itemSpacing,

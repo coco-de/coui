@@ -56,6 +56,34 @@ ToggleGroup<String> _group({
 
 void main() {
   group('ToggleGroup resolver (Web)', () {
+    testComponents(
+      'an icon and label segment moves the label start inset before the icon',
+      (tester) async {
+        final result = _resolve(_themedContext(tester));
+        for (final slot in [
+          result.iconSlotSelectedWithLabel,
+          result.iconSlotUnselectedWithLabel,
+        ]) {
+          expect(
+            slot.inlineStyles!.properties['padding-inline-start'],
+            spaceCss(CoreSpace.space8),
+          );
+        }
+        // An icon without a label keeps no inset (icon-only square).
+        expect(
+          result
+              .iconSlotSelected
+              .inlineStyles
+              ?.properties['padding-inline-start'],
+          isNull,
+        );
+        final after = result.labelBoxAfterIcon.inlineStyles!.properties;
+        expect(after['padding-inline-start'], spaceCss(0));
+        expect(after['padding-inline-end'], spaceCss(CoreSpace.space8));
+        expect(result.iconLabelGapStyle.size, CoreSpace.space6);
+      },
+    );
+
     testComponents('a disabled selected label keeps its chosen weight', (
       tester,
     ) async {

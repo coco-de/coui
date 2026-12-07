@@ -38,9 +38,14 @@ import 'package:jaspr/jaspr.dart' show BuildContext;
 ///                  ├─ <span>?                 // iconSlotSelected /
 ///                  │    │                     // iconSlotUnselected — only
 ///                  │    │                     // when item.icon != null
+///                  │    │                     // (…WithLabel: + the label
+///                  │    │                     // start inset in front)
 ///                  │    └─ IconTheme(size)    // caller icon (ambient size)
-///                  └─ <span>?                 // labelBox (labelPadding) —
-///                       │                     // only when item.showLabel
+///                  ├─ Gap?                    // iconLabelGapStyle — icon
+///                  │                          // and label both shown
+///                  └─ <span>?                 // labelBox (labelPadding) /
+///                       │                     // labelBoxAfterIcon — only
+///                       │                     // when item.showLabel
 ///                       └─ <span>             // labelStack (column overlay)
 ///                            ├─ label text
 ///                            └─ <span>        // labelGhost — invisible
@@ -63,7 +68,11 @@ class ResolvedToggleGroup implements WebResolvedChrome {
     required this.itemUnselected,
     required this.iconSlotSelected,
     required this.iconSlotUnselected,
+    required this.iconSlotSelectedWithLabel,
+    required this.iconSlotUnselectedWithLabel,
     required this.labelBox,
+    required this.labelBoxAfterIcon,
+    required this.iconLabelGapStyle,
     required this.labelStack,
     required this.labelGhost,
     required this.iconStyle,
@@ -97,10 +106,26 @@ class ResolvedToggleGroup implements WebResolvedChrome {
   /// Chrome for an unchosen segment's icon slot `<span>`.
   final WebElementChrome iconSlotUnselected;
 
+  /// [iconSlotSelected] for a segment that also shows its label — the
+  /// label box's start inset moves in front of the icon, so the segment's
+  /// two outer insets equal a label-only segment's.
+  final WebElementChrome iconSlotSelectedWithLabel;
+
+  /// [iconSlotUnselected] for a segment that also shows its label.
+  final WebElementChrome iconSlotUnselectedWithLabel;
+
   /// Chrome for the label box `<span>` — the label's own horizontal
   /// inset, rendered only with the label (an icon-only segment is a
   /// square by the segment's minimum width).
   final WebElementChrome labelBox;
+
+  /// Chrome for the label box after an icon — [labelBox] without its
+  /// start inset, which the `…WithLabel` icon slot carries.
+  final WebElementChrome labelBoxAfterIcon;
+
+  /// Gap between the icon and the label of a segment that shows both,
+  /// raw-forwarded to `Gap`.
+  final CoreGapStyle iconLabelGapStyle;
 
   /// Chrome for the label-stack `<span>` — overlays the visible label on
   /// the invisible chosen-weight twin so the segment width is the max of
@@ -267,6 +292,19 @@ ResolvedToggleGroup resolveToggleGroup(
   final padding = paddingValue.toValue();
   final itemPadding = itemPaddingValue.toValue();
   final labelPadding = labelPaddingValue.toValue();
+  // A segment showing an icon and a label moves the label box's start
+  // inset in front of the icon; the icon → label distance is the gap.
+  final iconLeadingInset = CoreEdgeInsets.directional(
+    start: labelPaddingValue.left,
+  ).toLogicalDeclarations('padding');
+  final labelPaddingAfterIcon = CoreEdgeInsets.directional(
+    top: labelPaddingValue.top,
+    end: labelPaddingValue.right,
+    bottom: labelPaddingValue.bottom,
+  ).toLogicalDeclarations('padding');
+  final iconLabelGapStyle = CoreToggleGroupStyle.defaultIconLabelGapStyle.merge(
+    merged.iconLabelGapStyle,
+  );
   final itemHeightRem = '${itemHeightValue / kRemDivisor}rem';
   final itemSpacingCss = spaceCss(itemSpacing);
 
@@ -426,16 +464,22 @@ ResolvedToggleGroup resolveToggleGroup(
     ].join(' ');
   }
 
-  Styles? buildIconSlotInlineStyles({required bool isSelected}) {
+  Styles? buildIconSlotInlineStyles({
+    required bool isSelected,
+    bool withLabel = false,
+  }) {
     final iconEmit = isSelected ? selectedIconEmit : unselectedIconEmit;
-    final inline = iconEmit.inline;
-    if (inline == null) return null;
+    final inline = {...?iconEmit.inline, if (withLabel) ...iconLeadingInset};
+    if (inline.isEmpty) return null;
     return Styles(raw: inline);
   }
 
   String buildLabelBoxClassName() => WebLayout.inlineFlexItemsCenter;
 
   Styles buildLabelBoxInlineStyles() => .new(raw: {'padding': labelPadding});
+
+  Styles buildLabelBoxAfterIconInlineStyles() =>
+      .new(raw: labelPaddingAfterIcon);
 
   /// An inline column overlaying the visible label on the invisible
   /// chosen-weight twin (centred like the Flutter `Stacks(alignment:
@@ -489,10 +533,29 @@ ResolvedToggleGroup resolveToggleGroup(
       className: buildIconSlotClassName(isSelected: false),
       inlineStyles: buildIconSlotInlineStyles(isSelected: false),
     ),
+    iconSlotSelectedWithLabel: WebElementChrome(
+      className: buildIconSlotClassName(isSelected: true),
+      inlineStyles: buildIconSlotInlineStyles(
+        isSelected: true,
+        withLabel: true,
+      ),
+    ),
+    iconSlotUnselectedWithLabel: WebElementChrome(
+      className: buildIconSlotClassName(isSelected: false),
+      inlineStyles: buildIconSlotInlineStyles(
+        isSelected: false,
+        withLabel: true,
+      ),
+    ),
     labelBox: WebElementChrome(
       className: buildLabelBoxClassName(),
       inlineStyles: buildLabelBoxInlineStyles(),
     ),
+    labelBoxAfterIcon: WebElementChrome(
+      className: buildLabelBoxClassName(),
+      inlineStyles: buildLabelBoxAfterIconInlineStyles(),
+    ),
+    iconLabelGapStyle: iconLabelGapStyle,
     labelStack: WebElementChrome(
       className: '',
       inlineStyles: buildLabelStackInlineStyles(),

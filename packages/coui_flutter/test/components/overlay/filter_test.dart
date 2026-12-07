@@ -454,6 +454,36 @@ void main() {
       expect(segment, const Size(32, 32));
     });
 
+    testWidgets(
+      'an icon and label segment has equal outer insets and a 6 gap',
+      (tester) async {
+        await tester.pumpWidget(
+          _buildApp(
+            Filter<String>(
+              groupValue: 'list',
+              items: const [
+                CoreFilterItem(
+                  value: 'list',
+                  label: 'List',
+                  icon: Icon(LucideIcons.list, key: _kListIconKey),
+                ),
+                CoreFilterItem(value: 'svelte', label: 'Svelte'),
+              ],
+              onValueChanged: (_) {},
+            ),
+          ),
+        );
+        final segment = tester.getRect(_segmentOf('List'));
+        final icon = tester.getRect(find.byKey(_kListIconKey));
+        final label = tester.getRect(_visibleLabel('List'));
+        // The composed ToggleGroup's `md` row: segment inset 2 + label
+        // inset 8 on both sides, icon → label 6.
+        expect(icon.left - segment.left, 10);
+        expect(segment.right - label.right, 10);
+        expect(label.left - icon.right, 6);
+      },
+    );
+
     testWidgets('icon colour follows the selection state', (tester) async {
       const items = [
         CoreFilterItem(
