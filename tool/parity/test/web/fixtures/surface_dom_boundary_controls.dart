@@ -121,6 +121,7 @@ Future<Map<String, Object?>> runSurfaceDomBoundaryControl(String command) async 
     'runAppCalls': 1,
     'singleNormalDomSlot': true,
     'callerAttributeObjectRetained': true,
+    'actualAutomaticRegistrationObserved': true,
     'originalChildObjectsAndOrderRetained': true,
     'originalEventsInvoked': true,
     'rootAttributesDoNotContainAnAddedMarker': true,
@@ -190,6 +191,35 @@ void _requireHealthy(
     }.contains(node.nodeValue)) boundaryComments++;
   }
   _check(boundaryComments == 2, 'Duplicate or missing actual boundary comments.');
+  // Setup above is healthy before the exact duplicate-registration probe.
+  // Unexpected acquisition is revoked and still fails this control.
+  void requireCurrent() {
+    _check(identical(mounted.owner.component, fixture.owner) &&
+        identical(mounted.owner.slot.target, mounted.element) &&
+        identical(mounted.element.component, declaration) &&
+        identical(mounted.element.renderObject.node, mounted.node) &&
+        mounted.node.isConnected,
+        'The retained normal owner declaration is no longer current.');
+  }
+  void Function()? unexpectedLease;
+  var rejectedDuplicate = false;
+  try {
+    unexpectedLease = owner_web.registerSurfaceDomComponent(
+      mounted.owner,
+      declaration,
+      requireCurrent,
+    );
+  } on Object catch (error) {
+    if (error is! StateError ||
+        error.message != 'Actual surface node already has a normal owner.') {
+      rethrow;
+    }
+    rejectedDuplicate = true;
+  } finally {
+    unexpectedLease?.call();
+  }
+  _check(rejectedDuplicate,
+      'Actual automatic normal owner registration was not observed.');
 }
 
 Element _unique(Element root, Component original) {
