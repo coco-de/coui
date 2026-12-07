@@ -12,7 +12,8 @@ import '../../../src/web/docs_measurement_frame.dart';
 import '../../../src/web/runtime_capture_entry.dart' show runtimeCaptureApp;
 
 const _kDeadline = Duration(seconds: 8);
-const _kLifetimeError = 'Bad state: DOCS_FRAME_CONTEXT_RUNTIME_LIFETIME_REBUILT';
+const _kLifetimeError =
+    'Bad state: DOCS_FRAME_CONTEXT_RUNTIME_LIFETIME_REBUILT';
 const _kHeadError = 'Bad state: DOCS_FRAME_CONTEXT_RUNTIME_HEAD_CHANGED';
 const _kMalformedError =
     'FormatException: Unknown or missing context exchange fields.';
