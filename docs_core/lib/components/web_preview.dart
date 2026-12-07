@@ -135,7 +135,7 @@ class WebPreviewContent extends StatelessComponent {
         // the preview surface so docs body markup is unaffected.
         CoUIWeb(
           theme: ThemeData.coui,
-          locale: const Locale(kDocsLanguageCode),
+          locale: Locale(docsLanguageCode),
           child: content,
         ),
       ],

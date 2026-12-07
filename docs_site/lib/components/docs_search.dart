@@ -17,10 +17,8 @@ import 'package:coui_web/coui_web.dart';
 import 'package:docs_core/shared/docs_search_index.dart';
 
 import '../web_navigation.dart';
+import '../i18n/site_strings.dart';
 import 'package:docs_core/shared/docs_locale.dart';
-
-/// 검색 트리거에 보이는 안내 — 트리거의 이름이기도 하다.
-const String kDocsSearchPlaceholder = '컴포넌트, 토큰 검색';
 
 /// 전역 검색 트리거 + 팔레트.
 @client
@@ -100,12 +98,12 @@ class _DocsSearchState extends State<DocsSearch> {
     // 맞춘다(`docs-shell.css` 의 `.site-tools > .coui-root`).
     return CoUIWeb(
       theme: ThemeData.coui,
-      locale: const Locale(kDocsLanguageCode),
+      locale: Locale(docsLanguageCode),
       child: Component.fragment([
         // 검색 입력처럼 보이는 트리거 — 킷의 `SidebarSearch` 다. 실제 입력은
         // 열린 팔레트 안에 있고, 이 상자는 그것을 여는 버튼이다.
         SidebarSearch(
-          placeholder: kDocsSearchPlaceholder,
+          placeholder: siteStrings.search,
           shortcut: const ['⌘K'],
           attributes: const {'aria-keyshortcuts': 'Meta+K Control+K'},
           sidebarSearchStyle: const CoreSidebarSearchStyle(
@@ -134,7 +132,7 @@ class _DocsSearchState extends State<DocsSearch> {
             onQueryChanged: handleQueryChanged,
             onSelect: handleSelect,
             groups: [
-              for (final group in buildDocsSearchIndex())
+              for (final group in buildDocsSearchIndex(english: docsLanguageCode == 'en'))
                 CoreCommandGroup<Component>(
                   heading: group.heading,
                   items: [

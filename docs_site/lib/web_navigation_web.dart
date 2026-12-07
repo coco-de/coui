@@ -8,4 +8,8 @@ library;
 import 'package:web/web.dart' as web;
 
 /// Navigates the whole page to [path] via `window.location.assign`.
-void navigateToPath(String path) => web.window.location.assign(path);
+void navigateToPath(String path) {
+  final language = Uri.base.pathSegments.firstOrNull;
+  final destination = language == 'en' || language == 'ko' ? '/$language$path' : path;
+  web.window.location.assign(destination);
+}

@@ -1,3 +1,4 @@
+import '../i18n/site_strings.dart';
 import 'package:coui_web/coui_web.dart';
 import 'package:docs_core/shared/chain_tier1.dart';
 
@@ -42,13 +43,13 @@ class _PreviewGalleryState extends State<PreviewGallery> {
     final isChain = variant == 'chain';
     return CoUIWeb(
       theme: ThemeData.coui,
-      locale: const Locale(kDocsLanguageCode),
+      locale: Locale(docsLanguageCode),
       child: div(classes: 'variant-gallery-wrap not-content', [
         div(classes: 'preview-variant-controls', [
           div(classes: 'preview-variant-tabs', [
             Tabs(
-              attributes: const {'aria-label': '예제 변형'},
-              tabs: [for (final value in component.variants) CoreTabItem(label: value == 'chain' ? '스타일 조합' : value)],
+              attributes: {'aria-label': siteStrings.variants},
+              tabs: [for (final value in component.variants) CoreTabItem(label: value == 'chain' ? siteStrings.styleCombination : value)],
               selectedIndex: _selected,
               onChanged: (index) => setState(() => _selected = index),
             ),
