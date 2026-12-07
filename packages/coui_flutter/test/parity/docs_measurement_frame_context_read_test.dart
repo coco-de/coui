@@ -288,7 +288,11 @@ void main() {
         padding.padding.resolve(read.padding.textDirection),
         isNot(before),
       );
-      expect(_stateCode(read.requireCurrent), 'DOCS_CAPTURE_PADDING_STALE');
+      // The consumed render value now differs from its mounted declaration.
+      expect(
+        _stateCode(read.requireCurrent),
+        'DOCS_CAPTURE_PADDING_RENDER_VALUE_CHANGED',
+      );
       expect(jsonEncode(read.record.sourceRecord.toJson()), oldRecord);
     },
   );
