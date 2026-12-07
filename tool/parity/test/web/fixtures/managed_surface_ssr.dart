@@ -56,7 +56,6 @@ Future<String> renderManagedSurfaceNormalHarnessDocument({
     bodyHtml: body,
     themeConfig: config,
     vendoredTailwindScript: loadVendoredTailwindScript(repoRoot: repoRoot),
-    theme: 'light',
     surfaceStyleId: 'liquidGlass',
     additionalHeadHtml: '<style>$fonts</style>\n$icons',
     // These controls exercise real finite transitions and effect lifecycle.
