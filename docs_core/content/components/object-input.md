@@ -38,10 +38,10 @@ ObjectInput 은 `fields` 에 적은 칸을 한 상자 안에 차례로 놓습니
 </AnatomyItem>
 <AnatomyItem part="leading" side="top" name="leading">
 
-첫 칸 앞의 위젯 슬롯입니다. ObjectInput 은 슬롯에 크기나 색을 따로 정하지 않습니다.
+첫 칸 앞의 위젯 슬롯입니다. 크기는 정하지 않습니다. 색을 따로 정하지 않은 아이콘과 글자는 `onSurfaceSubtle`(`affixColor`)로, 비활성일 때는 칸의 글자와 같은 `disabledContent`(`disabledAffixColor`)로 그립니다.
 
 </AnatomyItem>
-<AnatomyItem select="span" side="top" name="separator">
+<AnatomyItem select="div + span" side="top" name="separator">
 
 `separator` 로 준 글자를 칸 사이마다 그립니다. 13 크기(`bodySmall`), `onSurfaceSubtle` 색, 좌우 여백 2 입니다. 마지막 칸 뒤에는 그리지 않습니다.
 
@@ -53,7 +53,7 @@ ObjectInput 은 `fields` 에 적은 칸을 한 상자 안에 차례로 놓습니
 </AnatomyItem>
 <AnatomyItem select="[data-docs-part=trailing]" side="right" name="trailing">
 
-마지막 칸 뒤의 위젯 슬롯입니다. 단위나 짧은 글자, 버튼을 놓습니다.
+마지막 칸 뒤의 위젯 슬롯입니다. 단위나 짧은 글자, 버튼을 놓습니다. 색은 앞 슬롯과 같은 규칙을 따릅니다.
 
 </AnatomyItem>
 </Anatomy>
@@ -91,32 +91,30 @@ ObjectInput(
 
 ### 칸 폭
 
-칸 폭은 입력한 값과 상관없이 정해집니다. 글자 하나 폭 12(`charWidth`)에 `maxLength`(없으면 `placeholder` 글자 수)를 곱하고, `maxLength` 가 있으면 글자 수 구간의 상한으로 자릅니다.
+칸 폭은 입력한 값과 상관없이 정해집니다. 글자 하나 폭 14(`charWidth`)에 `maxLength`(없으면 `placeholder` 글자 수)를 곱하고, `maxLength` 가 있으면 글자 수 구간의 상한으로 자릅니다.
 
 | `maxLength` | 상한 | 기본 폭 |
 | --- | --- | --- |
-| 1 · 2 | `shortFieldMaxWidth` 28 | 12 · 24 |
-| 3 · 4 | `mediumFieldMaxWidth` 28 | 28 |
+| 1 · 2 | `shortFieldMaxWidth` 28 | 14 · 28 |
+| 3 · 4 | `mediumFieldMaxWidth` 48 | 42 · 48 |
 | 5 이상 | `longFieldMaxWidth` 48 | 48 |
-| 없음 | 상한 없음 | 12 × `placeholder` 글자 수 |
+| 없음 | 상한 없음 | 14 × `placeholder` 글자 수 |
 
 <Preview demo="object-input/widths" />
 
 위 그림은 폭을 견주려고 칸에 담기는 짧은 `placeholder` 를 썼습니다. 칸보다 넓은 글자는 잘립니다.
 
-- 구간의 경계는 `shortFieldMaxChars`(2)와 `mediumFieldMaxChars`(4)로 바꿉니다. 기본값은 앞의 두 상한이 모두 28 이라, `shortFieldMaxChars` 를 `mediumFieldMaxChars` 이하에서 바꾸는 것만으로는 폭이 달라지지 않습니다.
+- 구간의 경계는 `shortFieldMaxChars`(2)와 `mediumFieldMaxChars`(4)로 바꿉니다. 뒤의 두 상한이 모두 48 이라, `mediumFieldMaxChars` 를 4 보다 크게 바꾸는 것만으로는 폭이 달라지지 않습니다.
 - Flutter 는 폭에 화면 배율(`scaling`)을 곱하고, Jaspr Web 은 rem 으로 내보내 브라우저 글자 크기를 따릅니다.
 
 <Note>
 
-아래는 기본값 · 기본 배율로 계산한 것이고 화면에서 잰 값이 아닙니다. 값 글자(13 크기 Geist Mono)는 숫자 하나가 약 7.8 입니다. Jaspr Web 의 입력은 칸 폭을 다 쓰지만, Flutter 는 가운데 정렬 입력의 커서 자리로 6 을 빼서 스크롤 없이 담기는 폭이 `칸 폭 − 6` 입니다.
+아래는 기본값 · 기본 배율에서 Pretendard · Geist Mono 로 잰 것입니다. 값 글자(13 크기 Geist Mono)는 숫자 하나가 약 7.8 입니다. Jaspr Web 의 입력은 칸 폭을 다 쓰지만, Flutter 는 가운데 정렬 입력의 커서 자리로 6 을 빼서 스크롤 없이 담기는 폭이 `칸 폭 − 6` 입니다.
 
-- **네 자리 칸**(폭 28): 두 플랫폼 모두 숫자 네 개(약 31)와 15 크기 `YYYY` placeholder(약 37)가 잘려 보일 수 있습니다.
-- **Flutter 의 세 자리 · 한 자리 칸**(폭 28 · 12): 담기는 폭이 22 · 6 이라, 숫자 세 개(약 23)나 한 개(약 8)도 치는 동안 앞쪽이 조금 밀려 잘릴 수 있습니다.
-- **`MM` 같은 넓은 두 자리 placeholder**(약 25): 두 자리 칸의 폭 24 를 조금 넘습니다. 폭은 `charWidth × 글자 수` 와 상한 중 작은 쪽이라, `shortFieldMaxWidth` 만 늘려서는 24 를 넘지 않습니다.
+- **날짜 칸**(`YYYY / MM / DD`, 폭 48 · 28 · 28): 15 크기 placeholder `YYYY`(약 37) · `MM`(약 25) · `DD`(약 20)와 숫자 네 개(약 31) · 두 개(약 16)가 두 플랫폼 모두 칸 안에 들어갑니다.
+- **Flutter 의 한 자리 칸**(폭 14): 담기는 폭이 8 이라 숫자 하나(약 7.8)가 겨우 들어갑니다.
 - **긴 칸**(폭 48): 숫자는 Jaspr Web 에서 여섯 개, Flutter 에서 다섯 개까지 담깁니다. 더 긴 값은 `longFieldMaxWidth` 를 늘립니다.
-
-`mediumFieldMaxWidth` 를 48 로 늘리면 네 자리 칸은 48, 세 자리 칸은 36 이 됩니다. `charWidth` 를 14 로 늘리면 두 자리 칸은 28, 한 자리 칸은 14 가 되고, `maxLength` 가 없는 칸의 폭도 함께 넓어집니다.
+- 15 크기 placeholder 는 한 글자가 숫자보다 넓습니다. 칸 글자 수보다 긴 placeholder 나 `W` 처럼 넓은 글자는 잘릴 수 있습니다.
 
 </Note>
 
@@ -133,12 +131,12 @@ ObjectInput 에는 variant 가 없습니다. 포인터 · 포커스 · `enabled`
 
 | 항목 | 동작 |
 | --- | --- |
-| 쉴 때 | 상자 채움 `surface`, 테두리 `outlineVariant`. 칸에는 자기 테두리와 채움이 없습니다. 구분자는 `onSurfaceSubtle`, 빈 칸의 글자는 `placeholder` 색입니다. |
+| 쉴 때 | 상자 채움 `surface`, 테두리 `outlineVariant`. 칸에는 자기 테두리와 채움이 없습니다. 구분자와 앞뒤 슬롯은 `onSurfaceSubtle`, 빈 칸의 글자는 `placeholder` 색입니다. |
 | Hover | 상자 어디에 올려도(칸 위 포함) 테두리가 `outline` 으로 한 단 진해집니다(`hoverBorderColor`). |
 | Focus | 상자 안 어디든 포커스가 들어오면(앞뒤 슬롯의 버튼 포함) 테두리가 `primary` 로 바뀝니다. 굵기는 1 그대로이고 바깥 링은 없습니다. 키보드로 들어왔는지 눌러서 들어왔는지를 가리지 않습니다. 칸마다의 포커스 링은 꺼 두어, 어느 칸에 있는지는 커서가 보여 줍니다. |
-| 비활성 | `enabled: false`. 상자 채움 `disabledContainer`, 테두리 `disabledOutline`, 칸의 글자와 구분자 `disabledContent`. 불투명도로 흐리게 하지 않습니다. 칸에 입력할 수 없고 포커스 테두리도 그리지 않습니다. |
+| 비활성 | `enabled: false`. 상자 채움 `disabledContainer`, 테두리 `disabledOutline`, 칸의 글자 · 구분자 · 앞뒤 슬롯 `disabledContent`. 불투명도로 흐리게 하지 않습니다. 칸에 입력할 수 없고 포커스 테두리도 그리지 않습니다. |
 
-겹치면 비활성이 Focus 를, Focus 가 Hover 를 이깁니다. 비활성일 때는 `backgroundColor` · `borderColor` 대신 `disabledBackgroundColor` · `disabledBorderColor` · `disabledSeparatorColor` 가 쓰입니다. `enabled` 의 기본값은 `onChanged` 유무와 상관없이 `true` 입니다. `liquidGlass` 서페이스 스타일에서는 Hover · Focus 의 테두리 변화가 보이지 않습니다(접근성의 [알려진 제약](#알려진-제약)).
+겹치면 비활성이 Focus 를, Focus 가 Hover 를 이깁니다. 비활성일 때는 `backgroundColor` · `borderColor` · `affixColor` 대신 `disabledBackgroundColor` · `disabledBorderColor` · `disabledSeparatorColor` · `disabledAffixColor` 가 쓰입니다. 슬롯에 넣은 위젯이 색을 직접 정했으면 그 색이 이깁니다. `enabled` 의 기본값은 `onChanged` 유무와 상관없이 `true` 입니다. `liquidGlass` 서페이스 스타일에서는 Hover · Focus 의 테두리 변화가 보이지 않습니다(접근성의 [알려진 제약](#알려진-제약)).
 
 ObjectInput 에는 오류 모양이 없습니다. 오류 문구는 [FormField](/components/form-field) 의 `error` 로 보여 줍니다 — 상자 테두리는 오류 색으로 바뀌지 않습니다(접근성의 알려진 제약).
 
@@ -576,6 +574,8 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. `leading` · `trailing` 의 
 | `disabledBackgroundColor` | `CoreColor?` | Container background colour override while disabled. `null` → [defaultDisabledBackgroundColor]. |
 | `disabledBorderColor` | `CoreColor?` | Container border colour override while disabled. `null` → [defaultDisabledBorderColor]. |
 | `disabledSeparatorColor` | `CoreColor?` | Field separator text colour override while disabled. `null` → [defaultDisabledSeparatorColor]. |
+| `affixColor` | `CoreColor?` | Colour override of the `leading` / `trailing` slots — the colour an icon or text in a slot takes when it states none of its own. `null` → [defaultAffixColor]. |
+| `disabledAffixColor` | `CoreColor?` | Colour override of the `leading` / `trailing` slots while disabled. `null` → [defaultDisabledAffixColor]. |
 | `borderRadius` | `CoreBorderRadius?` | Container border radius override. |
 | `borderWidth` | `double?` | Container border width override (logical px). |
 | `padding` | `CoreEdgeInsets?` | Container padding override. |

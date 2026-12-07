@@ -249,12 +249,13 @@ void main() {
       expect(resolved.fieldInputStyle.borderWidth, 0);
     });
 
-    testComponents('the field width buckets are 28 / 28 / 48', (tester) async {
+    testComponents('the field width buckets are 28 / 48 / 48', (tester) async {
       final context = _themedContext(tester);
       final buckets = resolveObjectInputFieldBuckets(context);
 
+      expect(buckets.charWidth, CoreSpace.space14);
       expect(buckets.shortFieldMaxWidth, CoreSpace.space28);
-      expect(buckets.mediumFieldMaxWidth, CoreSpace.space28);
+      expect(buckets.mediumFieldMaxWidth, CoreSpace.space48);
       expect(buckets.longFieldMaxWidth, CoreSpace.space48);
     });
   });

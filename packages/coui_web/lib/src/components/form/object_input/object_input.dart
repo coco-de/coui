@@ -238,8 +238,16 @@ class _ObjectInputState extends State<ObjectInput>
       if (rules.css.isNotEmpty)
         Component.element(tag: 'style', children: [RawText(rules.css)]),
     ];
+    // A slot widget that states no colour of its own inherits the slot
+    // colour, which steps to the disabled token with the fields.
+    Component affix(Component child) => Component.element(
+      tag: 'span',
+      classes: resolved.affix.className,
+      styles: resolved.affix.inlineStyles,
+      children: [child],
+    );
     final leading = component.leading;
-    if (leading != null) children.add(leading);
+    if (leading != null) children.add(affix(leading));
 
     for (var i = 0; i < component.fields.length; i += 1) {
       final field = component.fields[i];
@@ -297,7 +305,7 @@ class _ObjectInputState extends State<ObjectInput>
     }
 
     final trailing = component.trailing;
-    if (trailing != null) children.add(trailing);
+    if (trailing != null) children.add(affix(trailing));
 
     return Component.element(
       tag: 'div',

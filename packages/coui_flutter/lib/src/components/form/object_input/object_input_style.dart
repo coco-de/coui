@@ -20,6 +20,8 @@ class ResolvedObjectInput {
     required this.charWidth,
     required this.separatorTextStyle,
     required this.disabledSeparatorTextStyle,
+    required this.affixColor,
+    required this.disabledAffixColor,
     required this.fieldInputVariant,
     required this.fieldInputSize,
     required this.fieldInputStyle,
@@ -73,6 +75,13 @@ class ResolvedObjectInput {
   /// Field separator text style while disabled — [separatorTextStyle] with
   /// the colour swapped to the disabled foreground.
   final TextStyle disabledSeparatorTextStyle;
+
+  /// Colour the `leading` / `trailing` slots take — the ambient icon and
+  /// text colour around a caller's widget that states none of its own.
+  final Color affixColor;
+
+  /// [affixColor] while disabled.
+  final Color disabledAffixColor;
 
   /// Variant of the composed per-field `TextField` (`plain`: the outer
   /// container owns the single boundary).
@@ -168,6 +177,11 @@ ResolvedObjectInput resolveObjectInput(
   final disabledSeparatorColorCore =
       merged.disabledSeparatorColor ??
       CoreObjectInputStyle.defaultDisabledSeparatorColor;
+  final affixColorCore =
+      merged.affixColor ?? CoreObjectInputStyle.defaultAffixColor;
+  final disabledAffixColorCore =
+      merged.disabledAffixColor ??
+      CoreObjectInputStyle.defaultDisabledAffixColor;
   // The box is a row of the control ladder (the lg rung, the row of the
   // text field beside it): it moves a rung under the theme density. A
   // caller's own height is a statement and stays as stated.
@@ -194,6 +208,11 @@ ResolvedObjectInput resolveObjectInput(
       .merge(merged.separatorTextStyle)
       .copyWith(color: disabledSeparatorColorCore)
       .toValue(theme: theme);
+  // ─── EMIT Stage 2 (Flutter) — slot colour ───
+  final affixColor = theme.colorScheme.resolve(affixColorCore).toValue();
+  final disabledAffixColor = theme.colorScheme
+      .resolve(disabledAffixColorCore)
+      .toValue();
   // ─── Field input style (nested child-component slot, raw-forwarded) ──
   // Chain the Core default (chromeless — the outer container owns the
   // boundary and the focus ring; centred, token-backed monospace value)
@@ -274,6 +293,8 @@ ResolvedObjectInput resolveObjectInput(
     charWidth: charWidth,
     separatorTextStyle: separatorTextStyle,
     disabledSeparatorTextStyle: disabledSeparatorTextStyle,
+    affixColor: affixColor,
+    disabledAffixColor: disabledAffixColor,
     fieldInputVariant: CoreObjectInputStyle.defaultFieldInputVariant,
     fieldInputSize: CoreObjectInputStyle.defaultFieldInputSize,
     fieldInputStyle: fieldInputStyle,
