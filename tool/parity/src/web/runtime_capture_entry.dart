@@ -12,6 +12,7 @@ import 'package:docs_core/site_head.dart' show docsContentTheme;
 import 'package:jaspr/client.dart' as client show runApp;
 
 import 'client_docs_measurement_frame.dart';
+import 'client_docs_measurement_frame_context.dart';
 import 'client_docs_playground_source.dart';
 import 'client_stage_callback_source.dart';
 import 'client_visual_value_source.dart';
@@ -21,7 +22,8 @@ import 'docs_measurement_frame_book_bootdata.dart';
 void main() {
   final config = (jsonDecode(Uri.decodeComponent(Uri.base.fragment)) as Map)
       .cast<String, Object?>();
-  if (hasDocsMeasurementFrameBookReference(config)) {
+  if (!config.containsKey('docsMeasurementFrameContext') &&
+      hasDocsMeasurementFrameBookReference(config)) {
     final resolved = resolveDocsMeasurementFrameBookBootdata(config);
     client.runApp(runtimeCaptureApp(resolved));
     return;
@@ -31,6 +33,16 @@ void main() {
 
 /// The exact client harness, also mountable by browser contract tests.
 Component runtimeCaptureApp(Map<String, Object?> config) {
+  final frameContext = ClientDocsMeasurementFrameContext.fromConfig(config);
+  if (frameContext != null) {
+    return Component.fragment([
+      Style(styles: docsContentTheme().styles),
+      CoUIWeb(
+        theme: .coui,
+        child: buildWebPlaygroundRoot(frameContext),
+      ),
+    ]);
+  }
   final measurementFrame = ClientDocsMeasurementFrame.fromConfig(config);
   if (measurementFrame != null) {
     return Component.fragment([

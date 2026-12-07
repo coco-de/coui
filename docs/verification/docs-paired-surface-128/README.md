@@ -25,3 +25,7 @@ Native follows the original preview receipt and declared frame children, separat
 This is a bounded foundation for #128. The witness is not wired into the production capture coordinator, and it does not establish all 17 measurement channels, corresponding cross-platform constraints or whole-paint crop bounds. Opaque named demos and unsupported scenes remain explicitly unproved. The existing 4,074-key reports, thresholds, failures and legacy quantities remain unchanged.
 
 Scoped verification and the actual Ego control outcomes are recorded in `owner-witness-verification.json`. Native runtime results refer to their retained pre-format snapshot; the final source has separately reviewed equivalent logic and passing scoped static checks.
+
+## Web frame-context collector
+
+The [Web companion progress](web-frame-context-companion-progress.md) and [verification record](web-frame-context-companion-verification.json) document the opt-in live collector and its controls. The actual full Button run retained all 280 rows and reported two liquidGlass declaration failures. It does not establish paired surfaces, source authentication or whole parity.

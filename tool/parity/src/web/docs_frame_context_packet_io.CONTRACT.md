@@ -1,0 +1,33 @@
+# Frame-context packet IO module — unqualified source only
+
+V2 preserves the original frozen V1 packet and corrects two source-review findings only: asynchronous path rebinding and nonterminal raw ownership failure. Two new `.mjs` files plus this contract are external drafts. No Node, SDK, browser, CLI, production worker, formatter or tests were executed. Root owns adoption, actual qualification and GO. There is no PNG stage, product API change or old RPC/DTO edit.
+
+## API
+
+`createFrameContextPacketWriter({outputDirectory, protectedPaths, roster})` requires absolute nonempty string paths, a wholly fresh output, a nonempty protected source/input path list and the complete model-approved ordered roster. Each row is exactly `{key, request, fieldOrder, unsupportedReason}`. `request` retains the original full declaration; `fieldOrder` is the caller's existing declared order of all 17 unique fields. The IO module checks count/uniqueness, not field semantics or source authenticity. No 280 acceptance count is hardcoded. Declared unsupported and unattempted rows remain in every ledger revision.
+
+The returned object exposes only `publishPacket(...)` and `snapshot()`. Implementation state/methods are private. Caller inputs and snapshots are defensively copied/frozen.
+
+`publishPacket({key, literalSnapshot, decodePacket, validateCurrentRead})` is serial and at most once per supported row. `literalSnapshot` MUST already be the exact result of **one browser `JSON.stringify` evaluation** of `{schemaVersion:1, sourceRecord, audit, error}`. Both records and the concurrent exchange error are acquired before any live validator, error handling or yield. A response may coexist with an error. The module does not perform or prove that browser acquisition; it copies the supplied string to immutable UTF-8 bytes before its first await. It does not accept separate records that could have been fetched in separate calls.
+
+The raw file is created exclusively, fully written, file-fsynced and closed before parsing or invoking either callback. Even malformed/invalid raw strings remain retained. The compact acquisition JSON contract rejects duplicate-property/alternate-serialization inputs after retaining them.
+
+`decodePacket(envelope, literalSnapshot)` is a REQUIRED semantic adapter. It must use the unchanged model/request/book decoders and return exactly `{sourceRecord,audit}` with the same historical values. The IO module checks equality, sampled status, context availability and false audit auth/pair flags; it does not implement or replace Dart model validation. **Until a genuine adapter is qualified, its `sourcePacketValidated` flag means only this callback accepted the unchanged packet.** The authored Node controls deliberately use synthetic records/decoder and give no DTO, browser, source-authentication or actual-read credit.
+
+The validated historical record is published before invoking `validateCurrentRead()`. That callback must return an actual boolean; it is never invoked for invalid/no-response packets or after a write failure. Currentness is separate from the historical record and is not authentication. The actual client error stays the primary failure if later decode/write/currentness errors also occur. Historically available context is not rewritten when a later validator rejects; initial post-source unavailable context stays unavailable.
+
+Any failed read/validation/publication throws `FrameContextPacketIOError`, retaining `literalSnapshot`, any accepted immutable `validatedRecord`, and a frozen `outcome` with separate source, context, client, decoder, live-validation and raw/validated/ledger write dimensions. A completed source can coexist with failure. There is no catch-to-success conversion. Every raw/ownership failure is terminal even if a failure ledger publishes. IO failure stops further publications; repeated rows never retry or overwrite.
+
+## Files and ownership
+
+- `raw/<ordered-index>-<key-hash-prefix>.json` stores the exact UTF-8 string with no added newline or re-encoding.
+- `records/<same-name>.json` stores the accepted original pair as a separate JSON publication.
+- `ledgers/ledger-000000.json`, etc. are full ordered immutable revisions. A revision includes the physical SHA/size/mode reference to its previous revision and rechecks it before publication. Prior ledger/record files are never overwritten.
+- A ledger is written/fsynced/closed at a fresh staging name, then linked exclusively to its new final name. POSIX hard-link creation is atomic and refuses an existing destination; there is no rename-overwrite fallback. An incomplete link/reference/staging cleanup is a failure with actual publication facts, not a complete-publication claim. Staging evidence is retained on failure.
+- Output and protection strings are validated/copied to frozen absolute strings synchronously before the first await; relative paths reject and no caller array is reread after an await. Paths resolve ordinary ancestor aliases and reject physical overlap with caller-protected paths in both directions. Existing final paths, including symlinks, reject. The parent must already exist. Root/subdirectory physical identities are checked before their writes. No external arbitrary-mutation/OS isolation or power-loss durability guarantee is claimed; this is file fsync/close and exclusive publication evidence only.
+
+## Authored controls — unexecuted
+
+Fourteen Node test invocations use real owned temporary filesystem paths. They cover raw-before-decode/live order; invalid and semantic-rejected raw retention; records-directory failure after raw; exclusive ledger collision after validated record; original client error plus later live failure; false live currentness preserving historical context; no response; existing/aliased protected output; prior ledger integrity change; no repeated-row overwrite including mode/mtime; defensive full-roster snapshots; caller protection-array mutation with real CWD drift/relative rejection; and real raw-directory replacement followed by terminal next-row rejection without a new ledger. FS failure controls manipulate only their test-owned temporary paths, not a fake filesystem or actual producer.
+
+Root can qualify with `node --test docs_frame_context_packet_io.test.mjs` under a bounded owned job after review. No execution authorization or actual pass count is supplied here. All future actual source/book/metadata, semantic adapter, compiler payload, browser, Node writer/CLI invocation and outputs remain pending. `sourceAuthenticated`, `pairEligible`, PNG/canonical/whole-frame/crop/measurement parity claims remain false/unproved.
