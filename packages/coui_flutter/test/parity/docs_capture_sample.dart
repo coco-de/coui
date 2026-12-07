@@ -400,7 +400,7 @@ _RawRead _read(
       'widthPx': surface.geometry.size.width,
       'heightPx': surface.geometry.size.height,
       'componentToCaptureTransform': surface.geometry
-          .getTransformTo(surface.receipt.captureRoot.findRenderObject())
+          .getTransformTo(surface.captureCoordinateRoot)
           .storage
           .toList(),
       'componentToPaintOpacity': _rawOpacity(surface.paint, surface.geometry),

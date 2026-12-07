@@ -148,6 +148,15 @@ void main() {
       final dpr = tester.view.devicePixelRatio;
 
       final surface = _bind(mounted);
+      expect(
+        surface.entryKind,
+        DocsCaptureSurfaceEntryKind.normalDocumentation,
+      );
+      expect(surface.receipt, same(mounted.receipt));
+      expect(
+        surface.captureCoordinateRoot,
+        same(mounted.receipt.captureRoot.findRenderObject()),
+      );
       expect(surface.componentElement.widget, same(declaredButton));
       expect(surface.button, same(declaredButton));
       expect(surface.button.child, isA<coui.Text>());

@@ -1,0 +1,496 @@
+{
+  "schemaVersion": 1,
+  "status": "local-verification-complete-PR-CI-required",
+  "issue": 128,
+  "artifactCollection": "issue128-original-return-owner-20261205",
+  "latestQualifiedSource": {
+    "codeSnapshotHead": "6d887a97b68449bc4d2d48ed567d80875a9fdef3",
+    "codeSnapshotTree": "a149ca6722dc7b761aab46ec0ce9517821043494",
+    "compilerGitHead": "e8208d4f7a32c2ec1ceb861d6ed15759ddb89ac3",
+    "compilerGitTree": "8a72298828f8c67d8252c1b63f9ece3a4fbcf15d",
+    "sameQualifiedPostformatBytes": true,
+    "formatterChangedFiles": [
+      "tool/parity/test/web/fixtures/docs_button_frame_owner_controls.dart"
+    ],
+    "normalIntegratedMain": "983d82c89652cfbb7fa245e4aad10cc1c93a72d8",
+    "receipt": "currentSourceCheckpoint"
+  },
+  "latestReadinessSource": {
+    "path": "tool/parity/src/web/capture_settling.dart",
+    "sha256": "30dc698d90198593d22861a09e06ef5a8d492949fac936e96dea73f69acf032f",
+    "bytes": 2624,
+    "mode": "0o644",
+    "initialSamplePrecondition": "Await actual finite animations under the named private default3s deadline",
+    "cachedGuardWaitOrRefreshAdded": false,
+    "forceFinishOrCancelForPositiveReadiness": false,
+    "expectedStylePublisher": false,
+    "strictGuardsRelaxed": false
+  },
+  "latestStaticAndCompileResult": {
+    "receipt": "currentQ2Quality",
+    "formatterScope": 4,
+    "fatalIssues": 0,
+    "fixtureJSCompiles": 2,
+    "officialExit": 0,
+    "elapsedSeconds": 59.63851025,
+    "bookendsExact": true,
+    "browserUnitRunnerExecuted": false,
+    "compiledNewJS": {
+      "sha256": "3ea57a0b895973eb9c79f35da98a66ea3ae321e51f29cee1d1e80dd1faa11088",
+      "bytes": 4797977,
+      "mode": "0o644"
+    },
+    "compiledOldJS": {
+      "sha256": "be7446b991f8ac3991cbac37fc26198733cd199bbeb2082876099dd17701a7da",
+      "bytes": 4633190,
+      "mode": "0o644"
+    }
+  },
+  "latestActualControls": {
+    "sourceCodeHead": "6d887a97b68449bc4d2d48ed567d80875a9fdef3",
+    "sourceCodeTree": "a149ca6722dc7b761aab46ec0ce9517821043494",
+    "helper4": {
+      "passed": 4,
+      "failed": 0,
+      "unattempted": 0,
+      "freshDocuments": 4,
+      "officialExit": 0,
+      "elapsedSeconds": 5.72049375,
+      "inputPins": 9510,
+      "receipt": "helper4",
+      "raw": "helper4Raw"
+    },
+    "original19": {
+      "passed": 19,
+      "failed": 0,
+      "unattempted": 0,
+      "freshDocuments": 19,
+      "newOwner10": 10,
+      "existingDocs9": 9,
+      "officialExit": 0,
+      "elapsedSeconds": 11.815286166000002,
+      "inputPins": 9511,
+      "receipt": "corrected19",
+      "raw": "corrected19Raw"
+    },
+    "separateProfilesAndCounts": true,
+    "viewport": {
+      "width": 800,
+      "height": 1200,
+      "DPR": 1
+    },
+    "helperCases": {
+      "noAnimation": "completed; zero active animations; no sentinel",
+      "finite": {
+        "durationMs": 120,
+        "timeoutMs": 1000,
+        "naturalFinished": true
+      },
+      "deadline": {
+        "finiteDurationMs": 2000,
+        "timeoutMs": 200,
+        "errorType": "TimeoutException",
+        "stillActiveBeforeCleanup": true
+      },
+      "infinite": {
+        "durationMs": 120,
+        "iterations": "Infinity",
+        "errorType": "StateError",
+        "errorCode": "DOCS_CAPTURE_SETTLING_NONFINITE_ANIMATION"
+      }
+    },
+    "sentinelCleanup": {
+      "cancelRequested": true,
+      "playStateAfterCancel": "idle",
+      "connectedAfterRemove": false,
+      "normalCacheAndFactoryUnchanged": true
+    },
+    "consumedPadding": {
+      "cachedTop": "10px",
+      "currentTop": "11px",
+      "cachedBottom": "10px",
+      "currentBottom": "9px",
+      "ownerCurrent": true,
+      "all13AncestorIdentitiesTrue": true
+    }
+  },
+  "finalDiffReview": "All 14 changed source files and 22 retained evidence references were independently rechecked. Source changes are confined to internal parity tools and tests.",
+  "scope": {
+    "originalNormalReturnAnchor": true,
+    "explicitDocumentationAndAuthoredFrameEntries": true,
+    "closedButtonRoles": true,
+    "publicConsumedObjectFactsOnly": true,
+    "factoryOrBuildReplay": false,
+    "componentPublicAPIChange": false,
+    "designOrTokenChange": false,
+    "canonicalThresholdBaselineOrDefaultProtocolChange": false,
+    "scopeIsIntendedPendingFinalDiffReview": false,
+    "sourceScopeBasis": "Retained qualified/source receipts plus Root reviewed scope; final PR diff/CI remain Root owned"
+  },
+  "gates": {
+    "sourceAuthenticated": false,
+    "pairEligible": false,
+    "sharedCaseProved": false,
+    "matchingConstraintsProved": false,
+    "cropCorrespondenceProved": false,
+    "wholePaintExtentProved": false,
+    "fullCorpusQualified": false,
+    "numericParityProved": false,
+    "immutableDiagnosticMapBrowserRuntimeProved": false
+  },
+  "historicalNative45": {
+    "sourceHead": "8c46b0d209aca465daa34f665a34f865e710a443",
+    "sourceTree": "15035766b809b219b0074bafb64b121b19ceb839",
+    "staticIssues": 0,
+    "visiblePassed": 45,
+    "visibleFailed": 0,
+    "visibleSkipped": 0,
+    "rawCompletions": 50,
+    "loaderCompletions": 5,
+    "fixtureJSCompiles": 2,
+    "officialExit": 0,
+    "bookendsExact": true,
+    "receipt": "native45Quality"
+  },
+  "original8cEgoFIRST": {
+    "sourceHead": "8c46b0d209aca465daa34f665a34f865e710a443",
+    "sourceTree": "15035766b809b219b0074bafb64b121b19ceb839",
+    "passed": 2,
+    "failed": 1,
+    "unattempted": 16,
+    "failedCase": "owner-same-valued-return",
+    "failureBeforeMutation": true,
+    "officialExit": 1,
+    "atThrowRawCaptured": false,
+    "changedChannelsProved": false,
+    "historicalAnimationCauseProved": false,
+    "reclassified": false,
+    "receipt": "original8cFailure"
+  },
+  "historicalQ4": {
+    "sourceHead": "e29a3ef6a4070274e691de21092fa98d901849e3",
+    "sourceTree": "95559bbd5e5b6431a777c8c5335af9c4bcc8ba7f",
+    "formatterDelta": false,
+    "fatalAnalysisIssues": 0,
+    "analyzedFiles": 4,
+    "fixtureJSCompiles": 2,
+    "officialExit": 0,
+    "bookendsExact": true,
+    "browserUnitRunnerExecuted": false,
+    "sourceSnapshots": [
+      {
+        "path": "tool/parity/src/web/docs_capture_sample.dart",
+        "sha256": "eac3888f2f15ca4a5603c016869dc29be215490e314472a7f39e5c30984f0c3a",
+        "bytes": 19684,
+        "mode": "0o644"
+      },
+      {
+        "path": "tool/parity/test/web/fixtures/docs_button_frame_owner_controls.dart",
+        "sha256": "f8aabc3d51fc4173bc95aefdd9c432df7c379dc6d95bdf30ae38cb753b16c5c1",
+        "bytes": 9455,
+        "mode": "0o644"
+      },
+      {
+        "path": "tool/parity/test/web/fixtures/docs_button_frame_owner_ego.dart",
+        "sha256": "f70024da6f28c0f734f46c0ff610c3c87e6a06b77193eb5f3606c627281f6b80",
+        "bytes": 1170,
+        "mode": "0o644"
+      },
+      {
+        "path": "tool/parity/test/web/docs_button_frame_owner_test.dart",
+        "sha256": "edc2bba459f3ed86bd3d90c320cb3a20e6947f1ae1d14fada4a7096503381874",
+        "bytes": 3201,
+        "mode": "0o644"
+      }
+    ],
+    "receipt": "q4Quality"
+  },
+  "e29DiagnosticFIRST": {
+    "sourceHead": "e29a3ef6a4070274e691de21092fa98d901849e3",
+    "passed": 1,
+    "failed": 1,
+    "unattempted": 17,
+    "officialExit": 1,
+    "failedCase": "owner-documentation-getters",
+    "failureBeforeMutation": true,
+    "expectedNegativePassCredited": false,
+    "cachedEqualsHealthyBaseline": true,
+    "ancestorIdentities": 13,
+    "allAncestorsIdentical": true,
+    "exactChangedChannels": [
+      "text/color",
+      "paint/background-color",
+      "paint/outline-color"
+    ],
+    "receipt": "e29Failure",
+    "raw": "e29FailedRaw"
+  },
+  "naturalTransitionObservation": {
+    "sourceHead": "e29a3ef6a4070274e691de21092fa98d901849e3",
+    "oneFreshDocument": true,
+    "viewport": {
+      "width": 800,
+      "height": 1200,
+      "DPR": 1
+    },
+    "readyPassed": true,
+    "factoryCalls": 1,
+    "activeTransitions": 3,
+    "animationType": "CSSTransition",
+    "targetTag": "BUTTON",
+    "durationMs": 150,
+    "iterations": 1,
+    "properties": [
+      "background-color",
+      "color",
+      "outline-color"
+    ],
+    "allFinishedFulfilled": true,
+    "activeAfter": 0,
+    "cachedRawRetained": true,
+    "cachedGuardRejectedAfterNaturalCompletion": true,
+    "exactChangedChannels": [
+      "text/color",
+      "paint/background-color",
+      "paint/outline-color"
+    ],
+    "all13AncestorIdentitiesTrue": true,
+    "atThrowCurrentEqualsFreshRead": true,
+    "CSSChanged": false,
+    "animationsForceFinishedOrCancelled": false,
+    "cacheReplaced": false,
+    "extraReadyCall": false,
+    "officialExit": 0,
+    "component19SuiteCompleted": false,
+    "original8cCauseEstablished": false,
+    "receipt": "transitionM2",
+    "raw": "transitionM2Raw"
+  },
+  "wrongViewportFirst": {
+    "processExit": 0,
+    "viewport": {
+      "width": 1668,
+      "height": 993,
+      "DPR": 2
+    },
+    "healthyReady": false,
+    "failure": "DOCS_MEASUREMENT_FRAME_ORIGINAL_VIEWPORT_REQUIRED",
+    "cachedBaselineEstablished": false,
+    "componentPASS": false,
+    "retained": true,
+    "receipt": "transitionFirstScopeLimit",
+    "raw": "transitionFirstRaw"
+  },
+  "cleanup": {
+    "diagnosticRecordedBookendsEqual": true,
+    "ownedJobsPIDPGAbsent": true,
+    "ownedJobDirectoriesRemaining": 0,
+    "serverStop": "Root exact owned leaf SIGTERM",
+    "serverOfficialExit": 0,
+    "forcedKill": false,
+    "receipt": "serverCleanup"
+  },
+  "pending": {
+    "CI": "Required separately on the PR commit; local results above do not establish CI or coverage success."
+  },
+  "evidence": {
+    "native45Quality": {
+      "artifact": "resume-20261207/quality-after-main-FIRST/handoff.ACTUAL-current-main-quality-PASS.json",
+      "sha256": "3c299a911c523b0b67fe70ddd158380dd760ed0572ea288fa3ef8ddaea4b73d5",
+      "bytes": 12131,
+      "mode": "0o644"
+    },
+    "original8cFailure": {
+      "artifact": "resume-20261207/Ego-owner19-FIRST/handoff.ACTUAL-FIRST-Ego-baseline-FAILED-corrected-raw-ref.json",
+      "sha256": "4179369a425b0deb5d9bc396503c4e5db4c59b7d753a0bd09500b0c57d0c7e6e",
+      "bytes": 2294,
+      "mode": "0o644"
+    },
+    "q4Quality": {
+      "artifact": "exact-failure-diagnostic-SOURCEONLY-20261207/quality-MANUAL4/handoff.ACTUAL-MANUAL4-static-bothJS-PASS.json",
+      "sha256": "110fcee2526c14b2e713911f3ebd1b345348e208565dd09ca7b3a346284f4dba",
+      "bytes": 4100,
+      "mode": "0o644"
+    },
+    "e29Failure": {
+      "artifact": "exact-failure-diagnostic-SOURCEONLY-20261207/next-runtime-prep/Ego-owner19-diagnostic-FIRST/handoff.ACTUAL-diagnostic19-FAILED-exact-raw-three-channels.json",
+      "sha256": "584c601b43edc4ad3324a4e67629ba58c89a15d7ba39595072df6e13d4f4a0df",
+      "bytes": 1445,
+      "mode": "0o644"
+    },
+    "e29FailedRaw": {
+      "artifact": "exact-failure-diagnostic-SOURCEONLY-20261207/next-runtime-prep/Ego-owner19-diagnostic-FIRST/results/owner-documentation-getters.FAILED.ACTUAL.json",
+      "sha256": "9d2c6c41b1b636abb98a85820a14cb610d9174fbab206d95d022aa0c5318d13d",
+      "bytes": 29427,
+      "mode": "0o644"
+    },
+    "transitionM2": {
+      "artifact": "exact-failure-diagnostic-SOURCEONLY-20261207/next-runtime-prep/transition-observation-MANUAL2/handoff.ACTUAL-healthy-ready-cached-during-finite-transitions.json",
+      "sha256": "cf0d5024f8c44096de5d16d035ee9172dcaca40d784bf10045e9df04b09ef989",
+      "bytes": 3942,
+      "mode": "0o644"
+    },
+    "transitionM2Raw": {
+      "artifact": "exact-failure-diagnostic-SOURCEONLY-20261207/next-runtime-prep/transition-observation-MANUAL2/results/diagnostic-result.ACTUAL.json",
+      "sha256": "3eb2169a8540eaf5007de3055cc800a7c5be74ea00897c3135bbe9b76a2c7cb1",
+      "bytes": 21528,
+      "mode": "0o644"
+    },
+    "transitionFirstScopeLimit": {
+      "artifact": "exact-failure-diagnostic-SOURCEONLY-20261207/next-runtime-prep/transition-observation-FIRST/scope-limit.ACTUAL.json",
+      "sha256": "83a13e8e76a6e2332956a4089fdc158a0ac3ee271267e173bea065bf745bf064",
+      "bytes": 321,
+      "mode": "0o644"
+    },
+    "transitionFirstRaw": {
+      "artifact": "exact-failure-diagnostic-SOURCEONLY-20261207/next-runtime-prep/transition-observation-FIRST/results/diagnostic-result.ACTUAL.json",
+      "sha256": "8b669c5697e1a368bc2f8448b880a2ff58e354b579fb6ffa4c3ecd5d8c2367b4",
+      "bytes": 3997,
+      "mode": "0o644"
+    },
+    "serverCleanup": {
+      "artifact": "exact-failure-diagnostic-SOURCEONLY-20261207/next-runtime-prep/owned-server-FIRST/EOF.official.json",
+      "sha256": "710d4a68eccd2a7965c741160cd39f869dc0d38cdd53110c68c2de891a568a5a",
+      "bytes": 313,
+      "mode": "0o644"
+    },
+    "currentSourceCheckpoint": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/source-current-POSTFORMAT-qualified-static.json",
+      "sha256": "9aa1f136889703b588cc3026d0013391c03973dc5bc35b3578cabd9e579a8961",
+      "bytes": 193,
+      "mode": "0o644"
+    },
+    "currentBootstrap": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/genuine-bootstrap-main983-FIRST/EOF.official.json",
+      "sha256": "65d7f6d3269b853ffb1817bf03fa20d020d4f28ab56b67c5cd18b5167060c4b0",
+      "bytes": 309,
+      "mode": "0o644"
+    },
+    "currentBootstrapBookends": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/genuine-bootstrap-main983-FIRST/EOF.runner.json",
+      "sha256": "29ba803ba2c4cb3c41cda6f7d84424a7bc29973b6ecb55f0c5a9e6f77bdcc893",
+      "bytes": 5765,
+      "mode": "0o644"
+    },
+    "currentStaticFirstFailure": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/quality-FIRST/handoff.ACTUAL-FIRST-static-16-FAILED.json",
+      "sha256": "e5bc3be6be4bcc27511c02b5e99851ae60c50b3322a989eb29f067d5acf2b4cb",
+      "bytes": 849,
+      "mode": "0o644"
+    },
+    "currentQ2Quality": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/quality-MANUAL2/handoff.ACTUAL-MANUAL2-static-bothJS-PASS.json",
+      "sha256": "969e9eff9472e592cedad888fe140be9c71e46da1eb3bcd9033a418d1e8b0bb2",
+      "bytes": 3770,
+      "mode": "0o644"
+    },
+    "currentAssets": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/normal-assets-FIRST/handoff.ACTUAL-current-normal-assets-PASS.json",
+      "sha256": "d7ace5c7362c3bed788402a8742d28cf53d6d036252414744dd5a7696168255b",
+      "bytes": 6207,
+      "mode": "0o644"
+    },
+    "helper4": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/helper4-driver-B/handoff.ACTUAL-helper4-PASS.json",
+      "sha256": "f5cfa7ac58b049289620acc4f220e15282269a3a8e2bad7f671224275a5305f9",
+      "bytes": 1114,
+      "mode": "0o644"
+    },
+    "helper4Raw": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/helper4-driver-B/results/progress.ACTUAL.json",
+      "sha256": "f2144f0da1ea9970b71b7c63f2df24e47916b94fbec8c0b1db2e89da78a2e2f5",
+      "bytes": 47532,
+      "mode": "0o644"
+    },
+    "corrected19": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/Ego-owner19-corrected-FIRST/handoff.ACTUAL-original19-corrected-PASS.json",
+      "sha256": "4311fa23a05155811c420734e84e19bdef8e6be3c01019e2458778d129499275",
+      "bytes": 1727,
+      "mode": "0o644"
+    },
+    "corrected19Raw": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/Ego-owner19-corrected-FIRST/results/progress.ACTUAL.json",
+      "sha256": "da792d2d9996861bb170b44c3baca6674fc63d659a86be5bbe9553d48698063c",
+      "bytes": 131893,
+      "mode": "0o644"
+    },
+    "currentServerStop": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/owned-server-FIRST/Root-stop-exact-leaf.ACTUAL.json",
+      "sha256": "ebf8e66e71904e830e8b43d0cb8d125add1b30b305dcd70f4201705c75873207",
+      "bytes": 588,
+      "mode": "0o644"
+    },
+    "currentServerEOF": {
+      "artifact": "finite-animation-settling-SOURCEONLY-20261207/owned-server-FIRST/EOF.official.json",
+      "sha256": "0444981bcc458be7915b45b25028143d3bd036c3ccd11daa54c3b734c2d0bab4",
+      "bytes": 313,
+      "mode": "0o644"
+    }
+  },
+  "currentMainBootstrap": {
+    "officialExit": 0,
+    "elapsedSeconds": 3.5296195,
+    "sourceBookendsExact": true,
+    "receipt": "currentBootstrap",
+    "bookends": "currentBootstrapBookends"
+  },
+  "currentNormalAssets": {
+    "officialExit": 0,
+    "elapsedSeconds": 19.590468708,
+    "inputPins": 9480,
+    "outputFiles": 14,
+    "bookendsExact": true,
+    "fixtureJSByteExact": true,
+    "handmadePositiveCSS": false,
+    "normalWriterUnchanged": true,
+    "manifestAllRows": 20370,
+    "manifestSourceHead": "0c833f6d7e6059d82b83c48d2eae82e253cae8db",
+    "receipt": "currentAssets"
+  },
+  "retainedCurrentStaticFirst": {
+    "conventionInfos": 16,
+    "compilesExecuted": 0,
+    "officialExit": 1,
+    "retained": true,
+    "receipt": "currentStaticFirstFailure"
+  },
+  "currentCleanup": {
+    "recordedBookendsExact": true,
+    "ownedPIDPGAbsent": true,
+    "remainingJobDirectories": 0,
+    "forcedKill": false,
+    "automaticRetry": false,
+    "serverExactLeaf": 64127,
+    "serverOfficialPID": 64100,
+    "serverStop": "Root-owned exact-leaf SIGTERM",
+    "serverOfficialExit": 0,
+    "serverElapsedSeconds": 149.091762125,
+    "stopReceipt": "currentServerStop",
+    "EOFReceipt": "currentServerEOF"
+  },
+  "currentCIGate": {
+    "status": "Pending exact PR checks and actual base/head coverage",
+    "native9AutomaticPackageSuite": true,
+    "native45LocalEpochStill": "8c46b0d209aca465daa34f665a34f865e710a443",
+    "native45CurrentEpochRerunClaim": false
+  },
+  "repositoryPaths": [
+    "docs/verification/docs-paired-surface-128/original-return-owner-progress.md",
+    "docs/verification/docs-paired-surface-128/original-return-owner-verification.json"
+  ],
+  "publicationMainIntegration": {
+    "main": "d56be0392d98dd9095a535c8a25626dc2e062f8d",
+    "mergedCommit": "823b5b58c780e08a8112e48f39959fd7d6188163",
+    "scope": "README/release metadata and package-version constraints only",
+    "parityOrComponentDartChanges": false,
+    "all14OwnCodeHashesUnchanged": true,
+    "genuineOfflineBootstrap": {
+      "officialExit": 0,
+      "elapsedSeconds": 5.241981584,
+      "sourceBookendsExact": true,
+      "lockfileChanged": false
+    },
+    "earlierQualificationEpochsRelabelled": false,
+    "CI": "Required on combined publication head"
+  }
+}
