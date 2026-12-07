@@ -217,6 +217,18 @@ class _CommandState extends State<Command> {
     }
   }
 
+  @override
+  void didUpdateComponent(Command oldComponent) {
+    super.didUpdateComponent(oldComponent);
+    if (oldComponent.query == component.query) return;
+
+    _highlightedIndex = 0;
+    scheduleNextFrame(() {
+      if (!mounted) return;
+      web.document.getElementById('$_rootId-listbox')?.scrollTop = 0;
+    });
+  }
+
   bool _inScope(CoreCommandGroup<Component> group) =>
       component.scope == null ||
       group.scope == null ||
@@ -248,11 +260,6 @@ class _CommandState extends State<Command> {
     return [
       for (final group in visible) ...group.items.where((item) => item.enabled),
     ];
-  }
-
-  void _handleQueryChanged(String value) {
-    setState(() => _highlightedIndex = 0);
-    component.onQueryChanged?.call(value);
   }
 
   void _moveHighlight(int delta, int navigableCount) {
@@ -383,7 +390,7 @@ class _CommandState extends State<Command> {
             FormFieldHandleScope.boundary(
               child: TextField(
                 textFieldStyle: resolved.searchFieldStyle,
-                onChanged: _handleQueryChanged,
+                onChanged: component.onQueryChanged,
                 attributes: {
                   'aria-autocomplete': 'list',
                   'aria-controls': '$_rootId-listbox',
