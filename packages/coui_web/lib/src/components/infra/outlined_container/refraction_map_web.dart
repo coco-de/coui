@@ -39,7 +39,6 @@ class SurfaceRefractionRuntime {
   final String elementId;
   late final SurfaceEffectDriver _driver;
 
-
   // Outside the constructor parameter scope, callbacks read the overridable
   // instance getter only when invoked, at the driver's original read points.
   SurfaceEffectDriver _createDriver() => SurfaceEffectDriver(
