@@ -246,6 +246,8 @@ jobs:
           tool/parity/test/web/chrome_shadow_visibility_test.dart
           tool/parity/test/web/ego_capture_backend_test.dart
           tool/parity/test/web/ego_capture_worker_lifecycle_test.dart
+          tool/parity/test/web/ego_frame_context_packet_decode_test.dart
+          tool/parity/test/web/ego_frame_context_semantic_lifecycle_test.dart
           tool/parity/test/web/ego_docs_measurement_frame_result_test.dart
           tool/parity/test/web/docs_anatomy_normal_source_test.dart
           tool/parity/test/web/docs_playground_client_protocol_test.dart
