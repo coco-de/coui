@@ -60,11 +60,12 @@ final class SurfaceDomOwnerLifecycle<
     int sequence,
   ) => isSource(epoch) && isDeclaration(declaration) && _sequence == sequence;
 
-  /// The owner calls this immediately before the unchanged platform read.
-  set acknowledgedSequence(int sequence) => _acknowledgedSequence = sequence;
-
-  /// Retains the actual platform result before normal registration callbacks.
-  set acknowledgment(Ack ack) => _ack = ack;
+  /// Marks the sequence before the actual synchronous read and retains its
+  /// successful result before registration. A failed read keeps the old ack.
+  void acknowledge(int sequence, Ack Function() read) {
+    _acknowledgedSequence = sequence;
+    _ack = read();
+  }
 
   /// Checks the cached protocol state and then its actual currentness guard.
   Ack readCurrent() {

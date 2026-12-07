@@ -75,39 +75,32 @@ void main() {
       declaration: declaration,
       requireCurrent: _healthy,
     );
-    lifecycle.acknowledgment = ack;
+    lifecycle.acknowledge(sequence + 1, () => ack);
     expect(
       lifecycle.readCurrent,
       _state('Normal surface declaration commit is pending.'),
     );
-    lifecycle.acknowledgedSequence = sequence;
+    lifecycle.acknowledge(sequence, () => ack);
     expect(lifecycle.readCurrent(), same(ack));
-    lifecycle.acknowledgedSequence = sequence + 1;
+    lifecycle.acknowledge(sequence, () => _Ack(
+      sequence: sequence + 1,
+      declaration: declaration,
+      requireCurrent: _healthy,
+    ));
     expect(
       lifecycle.readCurrent,
       _state('Normal surface declaration commit is pending.'),
     );
-    lifecycle
-      ..acknowledgedSequence = sequence
-      ..acknowledgment = _Ack(
-          sequence: sequence + 1,
-          declaration: declaration,
-          requireCurrent: _healthy,
-        );
+    lifecycle.acknowledge(sequence, () => _Ack(
+      sequence: sequence,
+      declaration: foreign,
+      requireCurrent: _healthy,
+    ));
     expect(
       lifecycle.readCurrent,
       _state('Normal surface declaration commit is pending.'),
     );
-    lifecycle.acknowledgment = _Ack(
-        sequence: sequence,
-        declaration: foreign,
-        requireCurrent: _healthy,
-      );
-    expect(
-      lifecycle.readCurrent,
-      _state('Normal surface declaration commit is pending.'),
-    );
-    lifecycle.acknowledgment = ack;
+    lifecycle.acknowledge(sequence, () => ack);
     expect(lifecycle.readCurrent(), same(ack));
   });
 
@@ -117,12 +110,11 @@ void main() {
     final sequence = lifecycle.declare(declaration);
     var reads = 0;
     lifecycle
-      ..acknowledgedSequence = sequence
-      ..acknowledgment = _Ack(
-          sequence: sequence,
-          declaration: declaration,
-          requireCurrent: () => reads++,
-        )
+      ..acknowledge(sequence, () => _Ack(
+        sequence: sequence,
+        declaration: declaration,
+        requireCurrent: () => reads++,
+      ))
       ..completePending();
     expect(reads, 1);
     lifecycle.readCurrent();
@@ -146,8 +138,7 @@ void main() {
       requireCurrent: _healthy,
     );
     lifecycle
-      ..acknowledgedSequence = sequence
-      ..acknowledgment = ack
+      ..acknowledge(sequence, () => ack)
       ..completePending();
     expect(completed, false);
     expect(await pending, same(ack));
@@ -187,13 +178,11 @@ void main() {
     const declaration = _Declaration('current');
     final sequence = lifecycle.declare(declaration);
     final failure = StateError('actual declaration guard rejected');
-    lifecycle
-      ..acknowledgedSequence = sequence
-      ..acknowledgment = _Ack(
-          sequence: sequence,
-          declaration: declaration,
-          requireCurrent: () => throw failure,
-        );
+    lifecycle.acknowledge(sequence, () => _Ack(
+        sequence: sequence,
+        declaration: declaration,
+        requireCurrent: () => throw failure,
+      ));
     final pending = lifecycle.beginCommit();
     final rejected = expectLater(pending, throwsA(same(failure)));
     expect(lifecycle.completePending, throwsA(same(failure)));
@@ -208,12 +197,11 @@ void main() {
     const declaration = _Declaration('before');
     final sequence = lifecycle.declare(declaration);
     lifecycle
-      ..acknowledgedSequence = sequence
-      ..acknowledgment = _Ack(
-          sequence: sequence,
-          declaration: declaration,
-          requireCurrent: _healthy,
-        )
+      ..acknowledge(sequence, () => _Ack(
+        sequence: sequence,
+        declaration: declaration,
+        requireCurrent: _healthy,
+      ))
       ..readCurrent();
     final pending = lifecycle.beginCommit();
     final rejected = expectLater(
@@ -272,17 +260,45 @@ void main() {
       declaration: old,
       requireCurrent: _healthy,
     );
-    lifecycle
-      ..acknowledgedSequence = sequence
-      ..acknowledgment = ack;
+    lifecycle.acknowledge(sequence, () => ack);
     expect(lifecycle.readCurrent(), same(ack));
     final next = lifecycle.declare(const _Declaration('new'));
-    lifecycle.acknowledgedSequence = next;
+    lifecycle.acknowledge(next, () => ack);
     expect(
       lifecycle.readCurrent,
       _state('Normal surface declaration commit is pending.'),
     );
     expect(ack.declaration, same(old));
+  });
+
+  test('failed reads retain old ack and the newly marked sequence', () {
+    final lifecycle = _lifecycle();
+    const declaration = _Declaration('actual');
+    final sequence = lifecycle.declare(declaration);
+    final ack = _Ack(
+      sequence: sequence,
+      declaration: declaration,
+      requireCurrent: _healthy,
+    );
+    lifecycle.acknowledge(sequence, () => ack);
+    expect(lifecycle.readCurrent(), same(ack));
+    final failure = StateError('actual synchronous read failed');
+    expect(() => lifecycle.acknowledge(sequence + 1, () {
+      // The sequence changed before this callback; the previous ack cannot
+      // pass while that sequence differs from the current declaration.
+      expect(lifecycle.readCurrent,
+          _state('Normal surface declaration commit is pending.'));
+      throw failure;
+    }), throwsA(same(failure)));
+    expect(lifecycle.readCurrent,
+        _state('Normal surface declaration commit is pending.'));
+    expect(() => lifecycle.acknowledge(sequence, () {
+      // Restoring only the sequence exposes the actual retained old payload
+      // before this second callback throws. No getter or private field reads.
+      expect(lifecycle.readCurrent(), same(ack));
+      throw failure;
+    }), throwsA(same(failure)));
+    expect(lifecycle.readCurrent(), same(ack));
   });
 
   test('retired live overlays remain readable for normal old/new diff', () {

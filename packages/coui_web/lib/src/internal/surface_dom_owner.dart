@@ -151,15 +151,17 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
             !_lifecycle.isCurrentDeclaration(epoch, declaration, sequence)) {
           return;
         }
-        _lifecycle.acknowledgedSequence = sequence;
         try {
-          _lifecycle.acknowledgment = platform.readSurfaceDomCommit(
+          _lifecycle.acknowledge(
+            sequence,
+            () => platform.readSurfaceDomCommit(
               context,
               declaration,
               epoch,
               sequence,
               () => _requireSource(epoch, base),
-            );
+            ),
+          );
           _revokeNode ??= platform.registerSurfaceDomComponent(
             context,
             declaration,
