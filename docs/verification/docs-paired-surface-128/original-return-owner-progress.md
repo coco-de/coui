@@ -16,6 +16,8 @@ Fixtures now await actual active finite animations before establishing the initi
 
 The adopted code snapshot is `6d887a97b68449bc4d2d48ed567d80875a9fdef3`, tree `a149ca6722dc7b761aab46ec0ce9517821043494`, after normal integration of main `983d82c89652cfbb7fa245e4aad10cc1c93a72d8` and genuine offline dependency resolution. Compilation ran at `e8208d4f7a32c2ec1ceb861d6ed15759ddb89ac3`; one formatter-only file was then committed with the same qualified postformat bytes. These epochs are retained separately.
 
+Publication subsequently integrated main `d56be0392d98dd9095a535c8a25626dc2e062f8d`: README/release metadata and package-version changes only. All parity and component Dart code remained unchanged. Genuine offline dependency resolution completed again with an unchanged lockfile. The local qualification epochs above remain literal; PR CI separately checks the combined publication commit.
+
 | Check | Actual result | Scope |
 |---|---|---|
 | Genuine offline bootstrap |CLI0,3.5296s |Current main adoption; source bookends matched |

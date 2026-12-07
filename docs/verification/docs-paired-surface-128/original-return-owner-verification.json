@@ -477,5 +477,20 @@
   "repositoryPaths": [
     "docs/verification/docs-paired-surface-128/original-return-owner-progress.md",
     "docs/verification/docs-paired-surface-128/original-return-owner-verification.json"
-  ]
+  ],
+  "publicationMainIntegration": {
+    "main": "d56be0392d98dd9095a535c8a25626dc2e062f8d",
+    "mergedCommit": "823b5b58c780e08a8112e48f39959fd7d6188163",
+    "scope": "README/release metadata and package-version constraints only",
+    "parityOrComponentDartChanges": false,
+    "all14OwnCodeHashesUnchanged": true,
+    "genuineOfflineBootstrap": {
+      "officialExit": 0,
+      "elapsedSeconds": 5.241981584,
+      "sourceBookendsExact": true,
+      "lockfileChanged": false
+    },
+    "earlierQualificationEpochsRelabelled": false,
+    "CI": "Required on combined publication head"
+  }
 }
