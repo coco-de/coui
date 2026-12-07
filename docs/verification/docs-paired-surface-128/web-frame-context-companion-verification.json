@@ -1,0 +1,581 @@
+{
+  "schemaVersion": 1,
+  "kind": "web-frame-context-companion-verification",
+  "partOfIssue": 128,
+  "status": "local-verification-record-complete-with-two-production-source-errors",
+  "artifactPathBase": "Retained verification artifact collection; evidence paths are relative to that collection.",
+  "source": {
+    "head": "65b96af2617a6fac936ed2590cb3504f8193bc4a",
+    "tree": "2568b558b8bee402a99e5d49be21e22e0e14d3e7",
+    "oneClientPrimitiveProjection": {
+      "repoPath": "tool/parity/src/web/client_docs_measurement_frame_context.dart",
+      "sha256": "8d4400ad799149720bb86f94adce65d527a5a8470f17e7fe593df559d7819875",
+      "bytes": 19555,
+      "mode": "0o644"
+    },
+    "currentFormatterDelta": false,
+    "priorExecutionEpochsRelabelled": false
+  },
+  "contract": {
+    "namespace": "docs-authored-frame-context-companion-v1",
+    "newOptInConfigurationKey": "docsMeasurementFrameContext",
+    "normalRuntimeEntryIsSeparateFromLegacyFrameRPC": true,
+    "legacyFrameRPC": [
+      "row",
+      "frame",
+      "validateCurrentRead"
+    ],
+    "legacyDefaultConfigOrReplyBehaviorChanged": false,
+    "wholeOriginalDescriptorOrderAnd17FieldsRetained": true,
+    "wholeManifestFrameBookCompanionBookByteLinks": true,
+    "supportedRecipe": "singleton original normal Button props with implemented plain Text role",
+    "unsupportedSourceFailuresAndUnattemptedAreDistinct": true,
+    "recordAuditConcurrentErrorRetainedBeforeSemanticDecode": true,
+    "laterErrorDoesNotRewriteHistoricalSourceRecord": true,
+    "noPNGAdded": true,
+    "termOnlySemanticWorker": "Incomplete tracked cleanup is a failure; no SIGKILL in the new semantic caller. Existing legacy escalation tests are synthetic and separate.",
+    "requestHashesOrLiveValidatorAreAuthentication": false,
+    "sharedCaseId": null,
+    "sharedCaseSha256": null,
+    "sourceAuthenticated": false,
+    "pairEligible": false,
+    "verificationPublicationUsesIndependentReadback": true
+  },
+  "actualChecks": {
+    "earlierHelper12": {
+      "head": "9096d9f8410e839b3d2701144a9be5f74a5cff30",
+      "tree": "fcde68c8f8da7e0e7f23537a08f02c32453f899f",
+      "newHelperControls": {
+        "passed": 7,
+        "failed": 0,
+        "unattempted": 0,
+        "officialExitCode": 0,
+        "elapsedSeconds": 8.971805167,
+        "cases": [
+          "frame-context-read-ready",
+          "frame-context-read-foreign-equal-witness",
+          "frame-context-read-unsupported-normal-return",
+          "frame-context-read-foreign-frame-case",
+          "frame-context-read-inherited-word-break",
+          "frame-context-read-consumed-padding",
+          "frame-context-read-stale-text-leaf"
+        ]
+      },
+      "adapterRegressions": {
+        "passed": 5,
+        "failed": 0,
+        "unattempted": 0,
+        "officialExitCode": 0,
+        "elapsedSeconds": 5.914717542,
+        "cases": [
+          "frame-context-ready",
+          "frame-context-inherited-word-break",
+          "frame-context-foreign-frame",
+          "frame-context-foreign-sample",
+          "frame-context-foreign-record"
+        ]
+      },
+      "all12HealthyBaselineAndPassed": true,
+      "all17ReferencesAndFalseProofGatesChecked": true,
+      "RootCombinedHandoff": {
+        "path": "issue128-web-frame-context-companion-20261207/handoff.ACTUAL-browser12-PASS-server143-cleaned.json",
+        "sha256": "c00013e41200ab4a153478592857c8153f358e4839a922200e2738c191d14d2a",
+        "bytes": 2134,
+        "mode": "0o644"
+      },
+      "independentHandoff": {
+        "path": "issue128-web-frame-context-companion-20261207/runtime-review-A/handoff.ACTUAL-independent-browser12-readback-PASS.json",
+        "sha256": "567ffe54c00e4973d3d486a4b10b1140c44bca575b533a408a6e06b421cc6b78",
+        "bytes": 914,
+        "mode": "0o644"
+      },
+      "selectedHelperByteContinuity": [
+        {
+          "repoPath": "tool/parity/src/web/docs_measurement_frame_context_read.dart",
+          "sha256": "997b21263d43fbda076bc19eea48b2bef47cf6183449dccbee2dcae924aeef5f",
+          "bytes": 5802,
+          "mode": "0o644",
+          "historical9096RecordedRefEqualsCurrent65bQualifiedRef": true,
+          "selectedCurrentPhysicalBytesEqual": true,
+          "scope": "Selected helper-byte continuity only; no current65b browser rerun."
+        },
+        {
+          "repoPath": "tool/parity/src/web/docs_capture_context.dart",
+          "sha256": "75389f3fbc63ecbe59960acece4bfa62aac88aeda8a3f6376b3d1ab62038ee1a",
+          "bytes": 15123,
+          "mode": "0o644",
+          "historical9096RecordedRefEqualsCurrent65bQualifiedRef": true,
+          "selectedCurrentPhysicalBytesEqual": true,
+          "scope": "Selected helper-byte continuity only; no current65b browser rerun."
+        }
+      ],
+      "serverOfficialExitCode": 143,
+      "serverDeadlineAfterAll12": true,
+      "serverTERMOnlyNoKILL": true,
+      "serverPIDAndPortGone": true,
+      "serverCleanupEvidence": {
+        "path": "issue128-web-frame-context-companion-20261207/owned-server-FIRST/cleanup.ACTUAL-deadline143-leafgone-portclosed-inputs-unchanged.json",
+        "sha256": "d8349db429626d1bea29f7a5656e95063bcce0ce6e662ca8b1cd0c9f05b0c3ec",
+        "bytes": 1686557,
+        "mode": "0o644"
+      },
+      "observableRestorationEvidence": {
+        "path": "issue128-web-frame-context-companion-20261207/browser-observable-restore.AFTER12.ACTUAL.json",
+        "sha256": "9a6be5d6baf4638ba446acf8f7b1341004e974515cf6f41d5c602c7d5f7189cc",
+        "bytes": 739,
+        "mode": "0o644"
+      },
+      "formalBrowserUnitRunnerExecuted": false,
+      "legacySevenExecuted": false,
+      "productionCollectorOrPNGExecuted": false,
+      "current65bRerunClaim": false,
+      "sourceAuthenticated": false,
+      "pairEligible": false,
+      "scope": "Direct helper/adapter normal-factory fixtures at historical9096; not the current65b runtime6 or actual producer. Server deadline143 remains a separate real outcome, not normalized to0."
+    },
+    "priorCombinedQualification": {
+      "head": "01c6a5111cb23144351aa279ccf0f74843b5c186",
+      "tree": "676efd5a105918f79ef73a60ba0427b87079e58d",
+      "retainedFormatterOutput": true,
+      "exitCode": 0,
+      "elapsedSeconds": 102.434732833,
+      "scopedDartFiles": 7,
+      "stages": 8,
+      "fatalAnalysisIssues": 0,
+      "VM": {
+        "passed": 81,
+        "failed": 0,
+        "skipped": 0,
+        "successfulLoadersExcluded": 5,
+        "scope": "69 retained regressions, 4 synthetic DTO controls and 8 semantic/lifecycle controls; actual blocked decoder isolate with synthetic tracked Process. No real OS SIGKILL/browser claim."
+      },
+      "Node": {
+        "passed": 14,
+        "failed": 0,
+        "scope": "Real temporary filesystem and synthetic literal packets/decoder. No production or authentication credit."
+      },
+      "independentHandoff": {
+        "path": "issue128-web-frame-context-companion-20261207/collector-runtime-review-B/MANUAL2/handoff.ACTUAL-MANUAL2-VM81-Node14-two-compiles-PASS.json",
+        "sha256": "fcfb8fadeb82832c8415263800d97f6bab9c37425ad3697ce6529b5a2e5380ea",
+        "bytes": 8595,
+        "mode": "0o644"
+      },
+      "rerunAtCurrent65b": false,
+      "selectedRelevantRegressionAndMetadataInputsRecheckedEqual": {
+        "path": "issue128-web-frame-context-companion-20261207/client-wire-qualification-FIRST/prior-VM81-Node14-inputs-current-UNCHANGED.READY.json",
+        "sha256": "4bdca27b632ed223885dcee720cd44e10bc8c3b7d4f3a7107fd6846a37644b72",
+        "bytes": 18565,
+        "mode": "0o644"
+      }
+    },
+    "currentClientWireQualification": {
+      "head": "65b96af2617a6fac936ed2590cb3504f8193bc4a",
+      "tree": "2568b558b8bee402a99e5d49be21e22e0e14d3e7",
+      "exitCode": 0,
+      "elapsedSeconds": 69.438312333,
+      "stages": [
+        "format one client",
+        "format check one client",
+        "fatal analysis one client",
+        "unchanged runtime fixture Ego O2 compile",
+        "actual normal public loader O1 compile once"
+      ],
+      "fatalAnalysisIssues": 0,
+      "formatterChangedFiles": 0,
+      "fixtureCompilerAndNormalCompilerOutputs": [
+        {
+          "path": "issue128-web-frame-context-companion-20261207/client-wire-qualification-FIRST/docs-frame-context-runtime.js",
+          "sha256": "e678e33abe3638edbba68c9ed36f9dac3a1bcb2799a1e30c716bbdab59dae64f",
+          "bytes": 4823205,
+          "mode": "0o644"
+        },
+        {
+          "path": "issue128-web-frame-context-companion-20261207/client-wire-qualification-FIRST/docs-frame-context-runtime.js.map",
+          "sha256": "8a0092a4e2873209ee91d4de1d402be1a18d94f6f4c66af76e9c90790d9ccaf7",
+          "bytes": 3405271,
+          "mode": "0o644"
+        },
+        {
+          "path": "issue128-web-frame-context-companion-20261207/client-wire-qualification-FIRST/compiler/entry.js",
+          "sha256": "614147cbe5adfdeed00d2355720424449863d56cc4ec65d1031dce3f2c99fff8",
+          "bytes": 13369845,
+          "mode": "0o644"
+        },
+        {
+          "path": "issue128-web-frame-context-companion-20261207/client-wire-qualification-FIRST/compiler/entry.js.map",
+          "sha256": "c6230eb639b8c3fb616e6af94d3c9eaadd46b13f369672626eecf21c3dc4f2fc",
+          "bytes": 4982968,
+          "mode": "0o644"
+        }
+      ],
+      "actualNormalLoaderCalls": 1,
+      "normalConsumedTextEqualsRetainedActualCompilerBytes": true,
+      "compilerOriginalTempOutputsGone": true,
+      "adjacentMapVersionAndFileDeclarationsVerified": true,
+      "mapSemanticAuthenticationProved": false,
+      "actualEmbeddedPayloadRelation": null,
+      "VMOrNodeRerun": false,
+      "browserExecution": false,
+      "independentHandoff": {
+        "path": "issue128-web-frame-context-companion-20261207/client-wire-runtime-review-B/FIRST/handoff.ACTUAL-client-wire-five-stage-two-compiles-PASS.json",
+        "sha256": "467754474af9a78d0e1b66fbb07822d90784bfd658ced1023284ca69c9508f76",
+        "bytes": 20799,
+        "mode": "0o644"
+      }
+    },
+    "currentWholeBooks": {
+      "head": "65b96af2617a6fac936ed2590cb3504f8193bc4a",
+      "tree": "2568b558b8bee402a99e5d49be21e22e0e14d3e7",
+      "exitCode": 0,
+      "elapsedSeconds": 59.879682459,
+      "fourAuthors": 4,
+      "ALL": 20370,
+      "completeOrderedButton": 280,
+      "themes": {
+        "light": 140,
+        "dark": 140
+      },
+      "styles": {
+        "defaultStyle": 56,
+        "liquidGlass": 56,
+        "neoBrutalism": 56,
+        "claymorphism": 56,
+        "neumorphism": 56
+      },
+      "all17AndOriginalProbeOrder": true,
+      "declaredSupported": 10,
+      "declaredUnsupported": 270,
+      "countsAreAcceptanceGates": false,
+      "allTypedRequestCaseRecipeCompanionLinksVerified": true,
+      "allSharedCaseIdsNull": true,
+      "allProofPairFlagsFalse": true,
+      "recordedInputSHAKeys": 7621,
+      "recordedBookendsEqual": true,
+      "independentPhysicalScope": "All five output files, actual Button MD, all 13 recipe-origin files and 10 selected author/parser/metadata refs; complete recorded map comparison, no 7,621-file independent physical rehash.",
+      "outputs": [
+        {
+          "path": "issue128-web-frame-context-companion-20261207/client-wire-books-FIRST/manifest-all.json",
+          "sha256": "9e30aad167f05c176ea213ba153cce394dc3738e93ba553b9f8ee87f950d2142",
+          "bytes": 45644300,
+          "mode": "0o644"
+        },
+        {
+          "path": "issue128-web-frame-context-companion-20261207/client-wire-books-FIRST/manifest-button-all-styles.json",
+          "sha256": "e78d171136512eb38a6b53f0d1a476f074eb5b11fee3064ab7a25bcd221a6a54",
+          "bytes": 620938,
+          "mode": "0o644"
+        },
+        {
+          "path": "issue128-web-frame-context-companion-20261207/client-wire-books-FIRST/request-book-button-all-styles.json",
+          "sha256": "d9baaebafbd9bd359029b57a3d4be3679df10001ebcf373bf197379046532aee",
+          "bytes": 1103299,
+          "mode": "0o644"
+        },
+        {
+          "path": "issue128-web-frame-context-companion-20261207/client-wire-books-FIRST/frame-book-button-all-styles.json",
+          "sha256": "5e9bf2442874238f922b997d854605d231d884dae91363f13cebad6b3e07214e",
+          "bytes": 2278537,
+          "mode": "0o644"
+        },
+        {
+          "path": "issue128-web-frame-context-companion-20261207/client-wire-books-FIRST/frame-context-book-button-all-styles.json",
+          "sha256": "d469c19f07e43e614b4cdf483432d50ff71dca24cd2cb04d7d22b98914a434b8",
+          "bytes": 2114590,
+          "mode": "0o644"
+        }
+      ],
+      "independentHandoff": {
+        "path": "issue128-web-frame-context-companion-20261207/client-wire-books-review-B/handoff.ACTUAL-current65b-four-books-independent-PASS.json",
+        "sha256": "b3b1185b2883e39863c3cb9a0d4f27157f9fc67a65bca92e400a3e4edad72831",
+        "bytes": 17228,
+        "mode": "0o644"
+      },
+      "literalALLComparedTo0a297": "Equal literal bytes only; current65b source/generation/book epochs stay distinct. No new M, capture, trend or parity credit."
+    },
+    "currentNormalAssets": {
+      "head": "65b96af2617a6fac936ed2590cb3504f8193bc4a",
+      "tree": "2568b558b8bee402a99e5d49be21e22e0e14d3e7",
+      "exitCode": 0,
+      "elapsedSeconds": 13.735923958,
+      "outputFiles": 8,
+      "newFixtureJSCopiedByteExact": true,
+      "wholeThreeInputFilesRetainedByteExact": true,
+      "normalScriptSource": "docs-button-sample.js",
+      "normalExternalScriptElements": 1,
+      "recordedFixedRows": 6018,
+      "recordedBookendsEqual": true,
+      "SDKCompileOrComponentFactoryInvokedByAssetEmitter": false,
+      "actualHandoff": {
+        "path": "issue128-web-frame-context-companion-20261207/runtime-fixture-assets-MANUAL2/handoff.ACTUAL-current65b-normal-eight-assets-MANUAL2-PASS.json",
+        "sha256": "9cb84b47372fd6067fb209d12cbd8b1974a0ac6138aa87724dbf86e1f0f943de",
+        "bytes": 9135,
+        "mode": "0o644"
+      }
+    },
+    "currentRuntimeFixtureSix": {
+      "head": "65b96af2617a6fac936ed2590cb3504f8193bc4a",
+      "tree": "2568b558b8bee402a99e5d49be21e22e0e14d3e7",
+      "actualInvocationOrdinal": 3,
+      "exitCode": 0,
+      "elapsedSeconds": 60.916016542,
+      "passed": 6,
+      "failed": 0,
+      "unattempted": 0,
+      "freshDocuments": 6,
+      "normalSelectionFactoryCallsEach": 1,
+      "fixtureMountCallsEach": 1,
+      "cases": [
+        "runtime-ready-repeat",
+        "runtime-rebuild-before-first-read",
+        "runtime-rebuild-during-readiness",
+        "runtime-rebuild-after-cache",
+        "runtime-head-clone-after-cache",
+        "runtime-malformed-event-after-cache"
+      ],
+      "rawBeforeParserAndAll17ReferencesVerified": true,
+      "wholeBooksAndCurrentE678JSServedByteExact": true,
+      "beforeCacheRebuildsInventARead": false,
+      "afterCacheMutationsRetainHistoricalSourceAndAudit": true,
+      "pendingOneRAFEvidenceObserved": true,
+      "privateReadinessPhaseProved": false,
+      "actualRuntimeCaptureAppFixture": true,
+      "actualRuntimeEntryMain": false,
+      "formalBrowserUnitRunnerExecuted": false,
+      "productionCohortExecutedByTheseControls": false,
+      "durableProducerPublicationProvedByFixture": false,
+      "recordedInputRows": 6083,
+      "allRecordedBookendsEqual": true,
+      "HTTPChildExitCode": 0,
+      "HTTPPortClosed": true,
+      "driverExitCode": 0,
+      "allTrackedChildrenExited": true,
+      "fullStreamDrainProved": false,
+      "independentHandoff": {
+        "path": "issue128-web-frame-context-companion-20261207/runtime6-review-B/MANUAL3/handoff.ACTUAL-six-runtime-controls-current65b-PASS.json",
+        "sha256": "583fc964dc32399d6851df672305858db1b0668e9fa97f96389bdc6c44324a01",
+        "bytes": 30636,
+        "mode": "0o644"
+      },
+      "RootHandoff": {
+        "path": "issue128-web-frame-context-companion-20261207/handoff.ACTUAL-current65b-browser6-PASS.json",
+        "sha256": "714389188583ef65732cb6ca62f5695fbcba5e0fe1f26e1baee5c5133c3a2900",
+        "bytes": 7291,
+        "mode": "0o644"
+      },
+      "runnerBrowserStateRestoredClaim": false,
+      "separateObservableRestoration": {
+        "evidence": {
+          "path": "issue128-web-frame-context-companion-20261207/browser-observable-restoration.MANUAL3.ACTUAL.json",
+          "sha256": "4ed772073a75ecd6d4d53a17a1f3e0ea97caed68e7ed106161ee2fa113237956",
+          "bytes": 1592,
+          "mode": "0o644"
+        },
+        "fullObservedEnvironmentEqual": true,
+        "steps": [],
+        "baseline": {
+          "width": 960,
+          "height": 891,
+          "DPR": 2,
+          "screenAndVisualViewportIncluded": true,
+          "offline": false,
+          "touchPoints": 0
+        },
+        "hiddenOverrideIdentityProved": false
+      }
+    },
+    "actualPermanentCollector": {
+      "kind": "ACTUAL-EXIT2-COMPLETED-WITH-SOURCE-ERRORS-BOUNDED-ARTIFACT-READBACK-CONSISTENT",
+      "UTC": "2026-12-07T10:27:21.716558+00:00",
+      "sourceEpoch": [
+        "65b96af2617a6fac936ed2590cb3504f8193bc4a",
+        "2568b558b8bee402a99e5d49be21e22e0e14d3e7"
+      ],
+      "actualMainStageExit": 2,
+      "actualOfficialExit": 2,
+      "actualOfficialSeconds": 118.287147667,
+      "terminalState": "completedWithSourceErrors",
+      "roster": 280,
+      "all17ReferenceCount": 4760,
+      "sourceReadStatusCounts": {
+        "sampled": 8,
+        "notCompleted": 2,
+        "unsupported": 270
+      },
+      "contextAvailabilityCounts": {
+        "available": 8,
+        "unavailable": 272
+      },
+      "sourceFieldStatusCounts": {
+        "observed": 112,
+        "unproved": 4648
+      },
+      "stylesSourceReadCounts": {
+        "defaultStyle": {
+          "sampled": 2,
+          "unsupported": 54
+        },
+        "liquidGlass": {
+          "notCompleted": 2,
+          "unsupported": 54
+        },
+        "neoBrutalism": {
+          "sampled": 2,
+          "unsupported": 54
+        },
+        "claymorphism": {
+          "sampled": 2,
+          "unsupported": 54
+        },
+        "neumorphism": {
+          "sampled": 2,
+          "unsupported": 54
+        }
+      },
+      "attempted": 10,
+      "operationSucceeded": 8,
+      "operationFailed": 2,
+      "failures": {
+        "button-docs-v2-a02c99c76cb05794257a49c7c156091b-light-liquidGlass": "Bad state: DOCS_CAPTURE_SURFACE_DOM_DECLARATION_CHANGED",
+        "button-docs-v2-a02c99c76cb05794257a49c7c156091b-dark-liquidGlass": "Bad state: DOCS_CAPTURE_SURFACE_DOM_DECLARATION_CHANGED"
+      },
+      "publicationFailures": {},
+      "actualRawPacketsPhysicallyVerified": 10,
+      "actualValidatedNodeIOAndParentRecordPairs": 8,
+      "actualReadPhases": {
+        "runtime-after-fonts-two-frames-finite-settlement": 8
+      },
+      "collectorLedgerRevisionsChecked": 22,
+      "allRecordedInputMapsEqual": true,
+      "requiredMapKeys": 6949,
+      "fixedRefs": 6950,
+      "separateSourceRefs": 8,
+      "selectedPhysicalRefsChecked": 23,
+      "normalO1Retention": {
+        "manifestRef": {
+          "path": "issue128-web-frame-context-companion-20261207/collector-production-FIRST/compiler/runtime-capture-artifacts.v1.json",
+          "sha256": "de22d8ab93d599f7101b6aaa0c004b43bf875e6b9f93864d7fb894c4245ff56a",
+          "bytes": 3757,
+          "mode": "0o644"
+        },
+        "javascript": {
+          "path": "issue128-web-frame-context-companion-20261207/collector-production-FIRST/compiler/entry.js",
+          "sha256": "614147cbe5adfdeed00d2355720424449863d56cc4ec65d1031dce3f2c99fff8",
+          "bytes": 13369845,
+          "mode": "0o644"
+        },
+        "sourceMap": {
+          "path": "issue128-web-frame-context-companion-20261207/collector-production-FIRST/compiler/entry.js.map",
+          "sha256": "c6230eb639b8c3fb616e6af94d3c9eaadd46b13f369672626eecf21c3dc4f2fc",
+          "bytes": 4982968,
+          "mode": "0o644"
+        },
+        "recordedCompilerExit": 0,
+        "inputSTARTEqualsEOF": true,
+        "temporaryCompilerInputsAbsent": true,
+        "oneActualMainStage": true,
+        "oneRetainedNormalLoaderBundle": true,
+        "actualEmbeddedPayloadRelation": null,
+        "HTMLInlineRelationIndependentlyChecked": false,
+        "mapSourcesRead": false,
+        "mappingSemanticsValidated": false,
+        "compilerSourceAuthenticated": false
+      },
+      "cleanup": {
+        "allWorkersCleanupAndLogsComplete": 10,
+        "allPortsShutdownAndPublicationSettled": 10,
+        "createdDecodersWithObservedExitAndPublication": 8,
+        "decodersNotStartedForSourceFailure": 2,
+        "outerPIDPGAbsent": true,
+        "jobs": [],
+        "TERM": false,
+        "KILL": false,
+        "automaticRetry": false,
+        "RootImmediateObservableRestorationRef": {
+          "path": "issue128-web-frame-context-companion-20261207/browser-observable-restoration.PRODUCTION-FIRST.ACTUAL.json",
+          "sha256": "732dc75cd5f55f7bfa7d8633d9e64129d590ef4f57fe070a27bedfe8b56460f0",
+          "bytes": 1592,
+          "mode": "0o644"
+        },
+        "fullObservedBaselineEqual": true,
+        "hiddenOverrideIdentityProved": false
+      },
+      "producerFileStatsBeforeEqualsAfter": true,
+      "producerRegularFiles": 189,
+      "readerErrorsPreserved": [
+        "Initial interactive inspection tried to JSON-decode an8-byte committed marker; corrected to literal marker check.",
+        "First scripted selection looked only in fixed refs; sourcePreFormat refs are separate. Corrected exact union preserves both recorded maps.",
+        "Expanded script assumed unused worker-result.validatedRecord mirrored durable records; it is null. Actual NodeIO records, parent semantic-response and aggregate audit are cross-checked instead. No production outcome was changed.",
+        "Bounded check initially assumed every attempt created a decoder; actual source failures correctly start none. Eight created/exited decoders and two not-started cases are now counted separately."
+      ],
+      "limits": [
+        "Artifact/reference consistency with actual main/official exit2; not collector zero-exit PASS, framework-test count or parity PASS.",
+        "Eight actual records used production unchanged Dart DTO decoding. This reader cross-checks serialized channels and refs, not a second Dart decode/custom typed-JSON digest recomputation.",
+        "Raw physical bytes and recorded writer created/flushed/closed flags checked. No new fault-injection durability test.",
+        "HTML payload relation left unproved/null; retained actual normal O1 files and adjacent V3 map declarations checked only.",
+        "No SDK, Node, browser, Git or checkout operation; Python artifact reads only.",
+        "No PNG, source authentication, shared case/frame, constraint correspondence, whole-paint/crop or numeric-pair credit."
+      ],
+      "sourceAuthenticated": false,
+      "pairEligible": false,
+      "status": "actual-exit2-completedWithSourceErrors-independently-reviewed",
+      "independentHandoff": {
+        "path": "issue128-web-frame-context-companion-20261207/collector-production-FIRST-independent-C/handoff.ACTUAL-collector-FIRST-exit2-bounded-independent-readback.json",
+        "sha256": "1106d0d268dd30989bfb8b962b0910a9c3fa926728acda538c4de0a012d44b03",
+        "bytes": 12086,
+        "mode": "0o644"
+      },
+      "rawExit2NormalizedToSuccess": false,
+      "fullCorpusOrAllStyleMeasurementPASS": false
+    },
+    "existingOutputRefusal": {
+      "status": "exact-existing-output-guard-verified",
+      "rawCLIExitCode": 2,
+      "runnerExitCode": 2,
+      "officialExitCode": 2,
+      "elapsedSeconds": 10.39243875,
+      "guardDiagnosticPrefix": "[capture_docs_measurement_frame_context]",
+      "guardException": "FileSystemException",
+      "guardMessage": "Docs surface output must be a new path.",
+      "exactPrefixedStderrMatched": true,
+      "stdoutEmpty": true,
+      "priorOutputFiles": 82,
+      "priorOutputDirectories": 43,
+      "allPriorFileSHABytesModesMtimeNsAndPathsetUnchanged": true,
+      "allPriorDirectoryModesMtimeNsAndPathsetUnchanged": true,
+      "newWorkOrCompilerCreated": false,
+      "productionRetried": false,
+      "rawExit2NormalizedToSuccess": false,
+      "prelaunchExpectationCorrection": "The disabled draft omitted the existing CLI diagnostic prefix. Root corrected only the expected literal before the first invocation; source, guards and operators were unchanged.",
+      "independentHandoff": {
+        "path": "issue128-web-frame-context-companion-20261207/collector-existing-output-negative-FIRST/handoff.ACTUAL-existing-output-REJECTED-prior82files43dirs-UNCHANGED.json",
+        "sha256": "5e62ffd9a0891df1b061b4463966b54d7a60590cf688ce1d125c91a828ff73cc",
+        "bytes": 10141,
+        "mode": "0o644"
+      }
+    }
+  },
+  "preservedFailures": {
+    "combinedFIRSTStatic": "32 infos and 4 warnings; no VM/Node/compiles attempted in that failed qualification.",
+    "browserFIRST": "Zero-case setup failure from missing Root GO space/page metadata; separate from component results.",
+    "browserMANUAL2": "One failed case and five unattempted; primitive request conversion introduced an identity-hash symbol. Original failed raw files remain preserved.",
+    "fixBoundary": "Strict closed JS own-key/symbol guards unchanged. Primitive wire projection is not an exemption and does not resolve material renderer id/style mutations.",
+    "lateMaterialDOMGuard": "Existing full-attribute DOCS_CAPTURE_SURFACE_DOM_DECLARATION_CHANGED remains strict; no id/style exemption, material disable or sampler fallback.",
+    "independentReaderOnly": "A reader assumed dependencies existed on the unproved union alternative; its failed assumption receipt is retained, corrected without producer/output changes."
+  },
+  "limits": {
+    "sourceAuthenticated": false,
+    "pairEligible": false,
+    "sharedCaseProved": false,
+    "sharedFrameProved": false,
+    "localeOrConstraintCorrespondenceProved": false,
+    "cropCorrespondenceProved": false,
+    "wholePaintExtentProved": false,
+    "pairedNumericParityPASS": false,
+    "fullIssue128Or8Complete": false,
+    "rendererCandidateImplemented": false,
+    "publicComponentAPIOrTokensOrVisualCriteriaChanged": false
+  },
+  "publicationPending": [],
+  "publicationReady": true,
+  "exactHeadCIAndCoverageClaimedByThisLocalRecord": false
+}
