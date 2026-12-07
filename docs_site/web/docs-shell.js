@@ -368,7 +368,11 @@
   // something. A run of text that draws no box is as wide as its words: a
   // title or description in a column that fills the row ends where its words
   // end, so its marker sits off its words, not off the empty end of its
-  // column. Tailwind builds the page's classes as it runs and the client
+  // column. The container's marker names an edge, so any spot along that
+  // edge names it: where it lands on another marker or another marker's line
+  // (a part near the component's edge, beside its middle), it slides along
+  // the edge to the nearest clear spot. The other markers name a part's
+  // middle and stay. Tailwind builds the page's classes as it runs and the client
   // hydrates after this script, so the markers are placed again whenever a
   // component changes size.
   // A component may write its scoped `<style>` (or a script) before its
@@ -445,6 +449,25 @@
       Math.abs(anatomyEdge(el.getBoundingClientRect(), side) - anatomyEdge(rr, side)));
     return gaps.length > 0 && Math.min(...gaps) > 8;
   };
+  // A placed marker is a 20 circle at (x, y) in the stage with a line toward
+  // its part; this is that line.
+  const anatomyLine = p => ({
+    left: [p.x + 10, p.y, p.x + 24 + p.push, p.y],
+    right: [p.x - 24 - p.push, p.y, p.x - 10, p.y],
+    top: [p.x, p.y + 10, p.x, p.y + 20 + p.push],
+    bottom: [p.x, p.y - 20 - p.push, p.x, p.y - 10],
+  })[p.side];
+  const anatomyLineGap = (p, [x1, y1, x2, y2]) => {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const t = Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.y - y1) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p.x - (x1 + t * dx), p.y - (y1 + t * dy));
+  };
+  // Clear of the others: 12 between circles, and no line through a circle.
+  const anatomyClearOf = (spot, others) => others.every(other =>
+    Math.hypot(other.x - spot.x, other.y - spot.y) >= 32 &&
+    anatomyLineGap(spot, anatomyLine(other)) >= 14 &&
+    anatomyLineGap(other, anatomyLine(spot)) >= 14);
   const anatomyWatched = new WeakSet();
   const anatomyResize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => placeAnatomy()) : null;
   const placeAnatomy = () => {
@@ -475,6 +498,7 @@
       const box = stage.getBoundingClientRect();
       const parts = specs.map(spec =>
         spec.what && spec.what !== 'container' ? anatomyPart(root, spec.what) : null);
+      const placed = [];
       for (const marker of stage.querySelectorAll('.docs-anatomy-marker')) {
         const spec = specs[Number(marker.dataset.index)];
         const el = anatomyPart(root, spec.what);
@@ -499,6 +523,26 @@
         }[side];
         marker.style.left = `${x - box.left}px`;
         marker.style.top = `${y - box.top}px`;
+        placed.push({ marker, container: spec.what === 'container', side, push, x: x - box.left, y: y - box.top });
+      }
+      const own = placed.find(p => p.container);
+      const others = placed.filter(p => p !== own);
+      if (own && !anatomyClearOf(own, others)) {
+        const rr = root.getBoundingClientRect();
+        const along = own.side === 'top' || own.side === 'bottom' ? 'x' : 'y';
+        const [lo, hi] = along === 'x'
+          ? [rr.left - box.left + 10, rr.right - box.left - 10]
+          : [rr.top - box.top + 10, rr.bottom - box.top - 10];
+        for (let step = 2; step <= hi - lo; step += 2) {
+          const spot = [own[along] - step, own[along] + step]
+            .map(at => ({ ...own, [along]: at }))
+            .find(at => at[along] >= lo && at[along] <= hi && anatomyClearOf(at, others));
+          if (spot) {
+            own.marker.style.left = `${spot.x}px`;
+            own.marker.style.top = `${spot.y}px`;
+            break;
+          }
+        }
       }
       const container = specs.find(spec => spec.what === 'container');
       let frame = stage.querySelector('.docs-anatomy-bounds');
