@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the MultiAnswerCard component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `multi-answer-card`, by variant.
 String multiAnswerCardCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _multiAnswerCardChainExample,
+    _ => _multiAnswerCardDefaultExample,
+  };
+}
+
+// multi_answer_card/multi_answer_card_chain_example.dart
+const _multiAnswerCardChainExample = '''
 class MultiAnswerCardChainExample extends StatefulComponent {
   const MultiAnswerCardChainExample({super.key});
 
@@ -53,19 +63,18 @@ class _MultiAnswerCardChainExampleState extends State<MultiAnswerCardChainExampl
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// multi_answer_card/multi_answer_card_default_example.dart
+const _multiAnswerCardDefaultExample = '''
 class MultiAnswerCardDefaultExample extends StatefulComponent {
   const MultiAnswerCardDefaultExample({super.key});
 
   @override
-  State<MultiAnswerCardDefaultExample> createState() =>
-      _MultiAnswerCardDefaultExampleState();
+  State<MultiAnswerCardDefaultExample> createState() => _MultiAnswerCardDefaultExampleState();
 }
 
-class _MultiAnswerCardDefaultExampleState
-    extends State<MultiAnswerCardDefaultExample> {
+class _MultiAnswerCardDefaultExampleState extends State<MultiAnswerCardDefaultExample> {
   final Set<String> _selected = {'a'};
 
   void _toggle(String value) {
@@ -100,6 +109,4 @@ class _MultiAnswerCardDefaultExampleState
       ],
     );
   }
-}''',
-  };
-}
+}''';

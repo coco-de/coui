@@ -1,33 +1,22 @@
-/// Code snippet for [Mask] Flutter examples.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `mask`, by variant.
 String maskCode(String? variant) {
   return switch (variant) {
-    'circle' => _circleCode,
-    'heart' => _heartCode,
-    'hexagon' => _hexagonCode,
-    'star' => _starCode,
-    'triangle' => _triangleCode,
-    _ => _defaultCode,
+    'circle' => _maskCircleExample,
+    'heart' => _maskHeartExample,
+    'hexagon' => _maskHexagonExample,
+    'star' => _maskStarExample,
+    'triangle' => _maskTriangleExample,
+    _ => _maskDefaultExample,
   };
 }
 
-const _defaultCode = '''
-class MaskDefaultExample extends StatelessWidget {
-  const MaskDefaultExample({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: CoreSpace.space64,
-      height: CoreSpace.space64,
-      child: Mask(
-        child: Container(color: Theme.of(context).colorScheme.primary.toValue()),
-      ),
-    );
-  }
-}
-''';
-
-const _circleCode = '''
+// mask/mask_circle_example.dart
+const _maskCircleExample = '''
 class MaskCircleExample extends StatelessWidget {
   const MaskCircleExample({super.key});
 
@@ -42,10 +31,10 @@ class MaskCircleExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';
 
-const _heartCode = '''
+// mask/mask_heart_example.dart
+const _maskHeartExample = '''
 class MaskHeartExample extends StatelessWidget {
   const MaskHeartExample({super.key});
 
@@ -60,10 +49,10 @@ class MaskHeartExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';
 
-const _hexagonCode = '''
+// mask/mask_hexagon_example.dart
+const _maskHexagonExample = '''
 class MaskHexagonExample extends StatelessWidget {
   const MaskHexagonExample({super.key});
 
@@ -78,10 +67,10 @@ class MaskHexagonExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';
 
-const _starCode = '''
+// mask/mask_star_example.dart
+const _maskStarExample = '''
 class MaskStarExample extends StatelessWidget {
   const MaskStarExample({super.key});
 
@@ -96,10 +85,10 @@ class MaskStarExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';
 
-const _triangleCode = '''
+// mask/mask_triangle_example.dart
+const _maskTriangleExample = '''
 class MaskTriangleExample extends StatelessWidget {
   const MaskTriangleExample({super.key});
 
@@ -114,5 +103,21 @@ class MaskTriangleExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';
+
+// mask/mask_default_example.dart
+const _maskDefaultExample = '''
+class MaskDefaultExample extends StatelessWidget {
+  const MaskDefaultExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: CoreSpace.space64,
+      height: CoreSpace.space64,
+      child: Mask(
+        child: Container(color: Theme.of(context).colorScheme.primary.toValue()),
+      ),
+    );
+  }
+}''';

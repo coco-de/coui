@@ -182,20 +182,31 @@ void main() {
       expect(changed, 'pm');
     });
 
-    testWidgets('Tab reaches a segment and Enter / Space choose it', (
-      tester,
-    ) async {
-      final changes = <String>[];
-      await _pump(tester, onChanged: changes.add);
+    // The group is one tab stop, the chosen segment. An arrow key moves
+    // focus to the next segment and chooses it; the whole keyboard is in
+    // `keyboard_traversal_test.dart`.
+    testWidgets(
+      'Tab reaches the chosen segment, Enter / Space choose it, and an '
+      'arrow chooses the next one',
+      (tester) async {
+        final changes = <String>[];
+        await _pump(tester, onChanged: changes.add);
 
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      await tester.pumpAndSettle(const Duration(seconds: 1));
-      expect(changes, ['pm', 'pm']);
-    });
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.space);
+        await tester.pump();
+        expect(changes, ['am', 'am']);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+        await tester.pumpAndSettle(const Duration(seconds: 1));
+        expect(changes, ['am', 'am', 'pm', 'pm']);
+      },
+    );
 
     testWidgets('a disabled group takes no focus and ignores keys', (
       tester,

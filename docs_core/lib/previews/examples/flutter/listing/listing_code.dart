@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the Listing component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `listing`, by variant.
 String listingCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _listingChainExample,
+    _ => _listingDefaultExample,
+  };
+}
+
+// listing/listing_chain_example.dart
+const _listingChainExample = '''
 class ListingChainExample extends StatelessWidget {
   const ListingChainExample({super.key});
 
@@ -51,9 +61,10 @@ class ListingChainExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// listing/listing_default_example.dart
+const _listingDefaultExample = '''
 class ListingDefaultExample extends StatelessWidget {
   const ListingDefaultExample({super.key});
 
@@ -93,6 +104,4 @@ class ListingDefaultExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  };
-}
+}''';

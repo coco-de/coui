@@ -1,12 +1,18 @@
-/// Code snippet for [ResponsiveContainer] Flutter examples.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `responsive-container`, by variant.
 String responsiveContainerCode(String? variant) {
   return switch (variant) {
-    'chain' => _chainCode,
-    _ => _defaultCode,
+    'chain' => _responsiveContainerChainExample,
+    _ => _responsiveContainerDefaultExample,
   };
 }
 
-const _chainCode = '''
+// responsive_container/responsive_container_chain_example.dart
+const _responsiveContainerChainExample = '''
 class ResponsiveContainerChainExample extends StatelessWidget {
   const ResponsiveContainerChainExample({super.key});
 
@@ -38,10 +44,10 @@ class ResponsiveContainerChainExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';
 
-const _defaultCode = '''
+// responsive_container/responsive_container_default_example.dart
+const _responsiveContainerDefaultExample = '''
 class ResponsiveContainerDefaultExample extends StatelessWidget {
   const ResponsiveContainerDefaultExample({super.key});
 
@@ -66,5 +72,4 @@ class ResponsiveContainerDefaultExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';

@@ -1,8 +1,64 @@
-/// Returns a Flutter code snippet string for the Stat component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `stat`, by variant.
 String statCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'outlined' => _statOutlinedExample,
+    'empty' => _statEmptyExample,
+    'chain' => _statChainExample,
+    _ => _statDefaultExample,
+  };
+}
+
+// stat/stat_outlined_example.dart
+const _statOutlinedExample = '''
+class StatOutlinedExample extends StatefulWidget {
+  const StatOutlinedExample({super.key});
+
+  @override
+  State<StatOutlinedExample> createState() => _StatOutlinedExampleState();
+}
+
+class _StatOutlinedExampleState extends State<StatOutlinedExample> {
+  @override
+  Widget build(BuildContext context) {
+    return const Stat(
+      label: '총매출',
+      value: '4,523만',
+      unit: '원',
+      variant: CoreStatVariant.outlined,
+      change: '+20.1%',
+      changeType: CoreStatChangeType.positive,
+      description: '환불 전 금액',
+    );
+  }
+}''';
+
+// stat/stat_empty_example.dart
+const _statEmptyExample = '''
+class StatEmptyExample extends StatefulWidget {
+  const StatEmptyExample({super.key});
+
+  @override
+  State<StatEmptyExample> createState() => _StatEmptyExampleState();
+}
+
+class _StatEmptyExampleState extends State<StatEmptyExample> {
+  @override
+  Widget build(BuildContext context) {
+    return const Stat(
+      label: '총매출',
+      unit: '원',
+      description: '아직 집계 전이에요',
+    );
+  }
+}''';
+
+// stat/stat_chain_example.dart
+const _statChainExample = '''
 class StatChainExample extends StatefulWidget {
   const StatChainExample({super.key});
 
@@ -44,51 +100,10 @@ class _StatChainExampleState extends State<StatChainExample> {
       ],
     );
   }
-}''',
-    'outlined' =>
-      '''
-class StatOutlinedExample extends StatefulWidget {
-  const StatOutlinedExample({super.key});
+}''';
 
-  @override
-  State<StatOutlinedExample> createState() => _StatOutlinedExampleState();
-}
-
-class _StatOutlinedExampleState extends State<StatOutlinedExample> {
-  @override
-  Widget build(BuildContext context) {
-    return const Stat(
-      label: '총매출',
-      value: '4,523만',
-      unit: '원',
-      variant: CoreStatVariant.outlined,
-      change: '+20.1%',
-      changeType: CoreStatChangeType.positive,
-      description: '환불 전 금액',
-    );
-  }
-}''',
-    'empty' =>
-      '''
-class StatEmptyExample extends StatefulWidget {
-  const StatEmptyExample({super.key});
-
-  @override
-  State<StatEmptyExample> createState() => _StatEmptyExampleState();
-}
-
-class _StatEmptyExampleState extends State<StatEmptyExample> {
-  @override
-  Widget build(BuildContext context) {
-    return const Stat(
-      label: '총매출',
-      unit: '원',
-      description: '아직 집계 전이에요',
-    );
-  }
-}''',
-    _ =>
-      '''
+// stat/stat_default_example.dart
+const _statDefaultExample = '''
 class StatDefaultExample extends StatefulWidget {
   const StatDefaultExample({super.key});
 
@@ -108,6 +123,4 @@ class _StatDefaultExampleState extends State<StatDefaultExample> {
       description: '환불 전 금액',
     );
   }
-}''',
-  };
-}
+}''';

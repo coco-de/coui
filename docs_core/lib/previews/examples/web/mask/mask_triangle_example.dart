@@ -2,7 +2,6 @@ import 'package:coui_web/coui_web.dart';
 
 /// Triangle-shaped [Mask].
 class MaskTriangleExample extends StatelessComponent {
-  /// Creates a [MaskTriangleExample].
   const MaskTriangleExample({super.key});
 
   @override

@@ -34,11 +34,17 @@ dependencies:
   url_launcher: ^6.3.2
 
 dev_dependencies:
+  # tool/code_samples_generator.dart 가 프리뷰 레지스트리와 예제 소스를
+  # 구문 트리로 읽는다 — 변형과 예제의 대응을 정규식으로 추측하지 않는다.
+  analyzer: ">=13.3.0 <15.0.0"
   # 프리뷰 geometry 회귀 테스트(menubar_preview_overflow_test)는 실제 예제
   # 위젯을 뷰 크기에 맞춰 펌프해 오버플로를 잡는다 — 순수 Dart `test` 로는
   # 렌더 트리를 세울 수 없다.
   flutter_test:
     sdk: flutter
+  # `FeatureSet.fromEnableFlags2` 가 `Version` 을 받는다 — 생성기는 예제가
+  # 쓰인 언어 버전을 고정해 읽는다.
+  pub_semver: any
   test: any
 
 # analysis_options.yaml 은 docs_site 와 동일한 완화 룰이다 — 이 패키지는

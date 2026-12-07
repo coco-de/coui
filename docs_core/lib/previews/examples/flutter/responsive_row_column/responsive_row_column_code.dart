@@ -1,9 +1,19 @@
-/// Returns a Flutter code snippet string for the ResponsiveRowColumn
-/// component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `responsive-row-column`, by variant.
 String responsiveRowColumnCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      r'''
+    'chain' => _responsiveRowColumnChainExample,
+    'desktop' => _responsiveRowColumnDesktopExample,
+    _ => _responsiveRowColumnDefaultExample,
+  };
+}
+
+// responsive_row_column/responsive_row_column_chain_example.dart
+const _responsiveRowColumnChainExample = '''
 class ResponsiveRowColumnChainExample extends StatelessWidget {
   const ResponsiveRowColumnChainExample({super.key});
 
@@ -47,9 +57,10 @@ class _StatCard extends StatelessWidget {
       ),
     );
   }
-}''',
-    'desktop' =>
-      r'''
+}''';
+
+// responsive_row_column/responsive_row_column_desktop_example.dart
+const _responsiveRowColumnDesktopExample = '''
 class ResponsiveRowColumnDesktopExample extends StatelessWidget {
   const ResponsiveRowColumnDesktopExample({super.key});
 
@@ -91,9 +102,10 @@ class _StatCard extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      r'''
+}''';
+
+// responsive_row_column/responsive_row_column_default_example.dart
+const _responsiveRowColumnDefaultExample = '''
 class ResponsiveRowColumnDefaultExample extends StatelessWidget {
   const ResponsiveRowColumnDefaultExample({super.key});
 
@@ -134,6 +146,4 @@ class _StatCard extends StatelessWidget {
       ),
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,41 +1,23 @@
-/// Returns a Flutter code snippet string for the Badge component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `badge`, by variant.
 String badgeCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
-class BadgeChainExample extends StatelessWidget {
-  const BadgeChainExample({super.key});
+    'tones' => _badgeTonesExample,
+    'variants' => _badgeVariantsExample,
+    'status' => _badgeStatusExample,
+    'count' => _badgeCountExample,
+    'dot' => _badgeDotExample,
+    'chain' => _badgeChainExample,
+    _ => _badgeDefaultExample,
+  };
+}
 
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // 팔레트 미리보기에서는 색을 직접 지정한다.
-        Badge(
-          tone: CoreBadgeTone.primary,
-          variant: CoreBadgeVariant.filled,
-          child: const Text('주요'),
-        ).radius16.backgroundColor(.primary),
-        const Gap.space12(),
-        // 여러 속성을 한 스타일로 지정합니다.
-        Badge(
-          child: const Text('직접 지정'),
-        ).withStyle(
-          const CoreBadgeStyle(
-            backgroundColor: .tertiaryContainer,
-            foregroundColor: .onTertiaryContainer,
-            borderRadius: CoreBorderRadius.all(CoreRadius.radius24),
-            padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
-          ),
-        ),
-      ],
-    );
-  }
-}''',
-    'tones' =>
-      '''
+// badge/badge_tones_example.dart
+const _badgeTonesExample = '''
 class BadgeTonesExample extends StatelessWidget {
   const BadgeTonesExample({super.key});
 
@@ -55,9 +37,10 @@ class BadgeTonesExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'variants' =>
-      '''
+}''';
+
+// badge/badge_variants_example.dart
+const _badgeVariantsExample = '''
 class BadgeVariantsExample extends StatelessWidget {
   const BadgeVariantsExample({super.key});
 
@@ -74,9 +57,10 @@ class BadgeVariantsExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'status' =>
-      '''
+}''';
+
+// badge/badge_status_example.dart
+const _badgeStatusExample = '''
 class BadgeStatusExample extends StatelessWidget {
   const BadgeStatusExample({super.key});
 
@@ -95,9 +79,10 @@ class BadgeStatusExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'count' =>
-      '''
+}''';
+
+// badge/badge_count_example.dart
+const _badgeCountExample = '''
 class BadgeCountExample extends StatelessWidget {
   const BadgeCountExample({super.key});
 
@@ -138,9 +123,10 @@ class BadgeCountExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'dot' =>
-      '''
+}''';
+
+// badge/badge_dot_example.dart
+const _badgeDotExample = '''
 class BadgeDotExample extends StatelessWidget {
   const BadgeDotExample({super.key});
 
@@ -161,9 +147,44 @@ class BadgeDotExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// badge/badge_chain_example.dart
+const _badgeChainExample = '''
+class BadgeChainExample extends StatelessWidget {
+  const BadgeChainExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // 팔레트 미리보기에서는 색을 직접 지정한다.
+        Badge(
+          tone: CoreBadgeTone.primary,
+          variant: CoreBadgeVariant.filled,
+          child: const Text('주요'),
+        ).radius16.backgroundColor(.primary),
+        const Gap.space12(),
+        // 여러 속성을 한 스타일로 지정합니다.
+        Badge(
+          child: const Text('직접 지정'),
+        ).withStyle(
+          const CoreBadgeStyle(
+            backgroundColor: .tertiaryContainer,
+            foregroundColor: .onTertiaryContainer,
+            borderRadius: CoreBorderRadius.all(CoreRadius.radius24),
+            padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
+          ),
+        ),
+      ],
+    );
+  }
+}''';
+
+// badge/badge_default_example.dart
+const _badgeDefaultExample = '''
 class BadgeDefaultExample extends StatelessWidget {
   const BadgeDefaultExample({super.key});
 
@@ -172,6 +193,4 @@ class BadgeDefaultExample extends StatelessWidget {
     // Every default — a neutral tone, tonal strength, a word, md.
     return const Badge(child: Text('신규'));
   }
-}''',
-  };
-}
+}''';

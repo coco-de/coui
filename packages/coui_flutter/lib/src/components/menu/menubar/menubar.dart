@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:coui_flutter/src/components/infra/roving_focus/roving_focus.dart';
+import 'package:flutter/services.dart';
 
 /// A unified cross-platform desktop-style application menubar.
 ///
@@ -8,7 +10,19 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// Activating a menu reveals its [CoreMenubarEntry] list as a dropdown
 /// panel anchored beneath its trigger. Selecting an enabled action
 /// entry invokes its `onSelect` callback and closes the panel; clicking
-/// outside the panel or pressing Escape also closes it.
+/// outside the panel also closes it.
+///
+/// The bar is one tab stop: the trigger that last held focus, and the
+/// first trigger until one has. Left and Right move focus between the
+/// triggers and wrap, in the reading direction, and Home and End go to the
+/// first and the last. With a menu open, the open menu follows the trigger
+/// these keys go to. Down opens the menu of the focused trigger with focus
+/// on its first row, and Up with focus on its last. In the open menu the
+/// rows have the keys of a [Menu]; Left and Right open the menu next to it
+/// on its first row, and Escape and Tab close it and give focus back to
+/// its trigger. Escape on the trigger of the open menu closes it too. A
+/// press on a trigger opens its menu and moves neither focus nor the stop,
+/// so Escape closes a menu only while focus is on the bar or in the menu.
 ///
 /// Once a menu is open the bar tracks the pointer: hovering a sibling
 /// trigger switches to that menu without a second click, as desktop
@@ -138,6 +152,18 @@ class _MenubarState extends State<Menubar> {
   /// Internally-tracked open index — used only in uncontrolled mode.
   int? _internalIndex;
 
+  /// The focus nodes of the triggers, owned by the roving group of the bar.
+  List<FocusNode> _triggerNodes = const [];
+
+  /// Sends focus to the first or the last row of the panel that is shown.
+  /// Every panel gets one of its own, so that a request made for one menu
+  /// is never answered by another.
+  RovingFocusController? _panelFocus;
+
+  /// The menu a key asked to open and the end of it that takes focus, until
+  /// its panel has opened.
+  ({int index, bool last})? _keyboardOpening;
+
   /// The effective open index — widget-controlled when [Menubar.activeIndex] is
   /// non-null, otherwise internally tracked. Mirrors `NavigationMenu`.
   int? get _openIndex => widget.activeIndex ?? _internalIndex;
@@ -155,6 +181,7 @@ class _MenubarState extends State<Menubar> {
         ? index
         : null;
     if (_openIndex == clamped) return;
+    if (clamped == null) _keyboardOpening = null;
     widget.onActiveIndexChanged?.call(clamped);
     if (widget.activeIndex == null) {
       setState(() => _internalIndex = clamped);
@@ -167,6 +194,104 @@ class _MenubarState extends State<Menubar> {
 
   void _handleMenuToggle(int index) {
     _setActiveIndex(_openIndex == index ? null : index);
+  }
+
+  /// Opens menu [index] from the keyboard and moves focus to its first row,
+  /// or to its last one with [last]. When the menu is open already, focus
+  /// moves into it.
+  void _openFromKeyboard(int index, {required bool last}) {
+    if (_openIndex == index && _shownIndex == index && _activeEntry != null) {
+      _panelFocus?.focusEnd(last: last);
+
+      return;
+    }
+    // The panel of the menu is not shown yet. Its rows take focus once it
+    // is.
+    _keyboardOpening = (index: index, last: last);
+    _setActiveIndex(index);
+  }
+
+  /// Closes the open menu and gives focus back to its trigger, the way
+  /// Escape does.
+  void _closeToTrigger() {
+    final open = _openIndex;
+    if (open == null) return;
+    if (open < _triggerNodes.length) _triggerNodes[open].requestFocus();
+    _setActiveIndex(null);
+  }
+
+  /// Whether a key that is part of a chord is pressed. A chord belongs to
+  /// the application.
+  static bool get _chordPressed {
+    final keyboard = HardwareKeyboard.instance;
+
+    return keyboard.isControlPressed ||
+        keyboard.isAltPressed ||
+        keyboard.isMetaPressed;
+  }
+
+  /// The keys of the bar that its roving group does not take: Down and Up
+  /// open the menu of the trigger that holds focus, and Escape closes the
+  /// open one.
+  KeyEventResult _handleBarKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || _chordPressed) return KeyEventResult.ignored;
+    final current = _triggerNodes.indexWhere((item) => item.hasPrimaryFocus);
+    if (current < 0) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    // With Shift or without it, as in the open menu.
+    if (key == LogicalKeyboardKey.escape) {
+      if (_openIndex == null) return KeyEventResult.ignored;
+      _closeToTrigger();
+
+      return KeyEventResult.handled;
+    }
+    if (HardwareKeyboard.instance.isShiftPressed) return KeyEventResult.ignored;
+    if (key == LogicalKeyboardKey.arrowDown) {
+      _openFromKeyboard(current, last: false);
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      _openFromKeyboard(current, last: true);
+    } else {
+      return KeyEventResult.ignored;
+    }
+
+    return KeyEventResult.handled;
+  }
+
+  /// The keys of an open menu that the menu itself does not take: Left and
+  /// Right open the menu next to it, and Tab and Escape close it and give
+  /// focus back to its trigger.
+  ///
+  /// The panel sits in the overlay, away from the bar in the order Tab
+  /// walks. Tab therefore does not go on to whatever comes next there.
+  KeyEventResult _handlePanelKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is KeyUpEvent || _chordPressed) return KeyEventResult.ignored;
+    final open = _openIndex;
+    if (open == null || !mounted) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.tab || key == LogicalKeyboardKey.escape) {
+      _closeToTrigger();
+
+      return KeyEventResult.handled;
+    }
+    if (HardwareKeyboard.instance.isShiftPressed) return KeyEventResult.ignored;
+    final forward = Directionality.of(context) == TextDirection.rtl ? -1 : 1;
+    final step = key == LogicalKeyboardKey.arrowRight
+        ? forward
+        : key == LogicalKeyboardKey.arrowLeft
+        ? -forward
+        : null;
+    if (step == null) return KeyEventResult.ignored;
+    final count = widget.menus.length;
+    // The menus can go while their panel is still closing.
+    if (count == 0) return KeyEventResult.ignored;
+    final next = ((open + step) % count + count) % count;
+    // The trigger takes focus first, as on Web, and the first row takes it
+    // from there. A menu without a row leaves focus on its trigger, and the
+    // stop of the bar goes along either way.
+    if (next < _triggerNodes.length) _triggerNodes[next].requestFocus();
+    _openFromKeyboard(next, last: false);
+
+    return KeyEventResult.handled;
   }
 
   /// Hover-switch — while a menu is **already open**, moving the pointer
@@ -199,6 +324,11 @@ class _MenubarState extends State<Menubar> {
     _setActiveIndex(index);
   }
 
+  /// A key of the bar went to trigger [index].
+  void _handleTriggerMove(int index) {
+    if (_openIndex != null) _setActiveIndex(index);
+  }
+
   /// Closes the open menu — fired by the panel's `Menu.onActivate` (close
   /// first) when an action row is selected; the entry's own `onSelect`
   /// runs after, inside `Menu`.
@@ -216,13 +346,32 @@ class _MenubarState extends State<Menubar> {
         (desired != null && desired >= 0 && desired < widget.menus.length)
         ? desired
         : null;
-    if (target == _shownIndex) return;
+    if (target == _shownIndex) {
+      // A key asked for the menu that is shown, in the frame in which
+      // another key had closed it.
+      if (target != null) _answerKeyboardOpening(target);
+
+      return;
+    }
     // Close the currently shown panel (entry-identity guard in its own
     // whenComplete prevents it from clobbering the freshly opened one).
     _activeEntry?.close();
     if (target != null) {
       _openMenuAt(target);
     }
+  }
+
+  /// Sends focus into the panel of menu [index] when a key asked to open
+  /// that menu, and forgets the request in any case.
+  ///
+  /// A menu can open long after the key, when the parent holds the open
+  /// index. Focus that has left the bar since then is not taken back.
+  void _answerKeyboardOpening(int index) {
+    final asked = _keyboardOpening;
+    _keyboardOpening = null;
+    if (asked == null || asked.index != index) return;
+    if (!_triggerNodes.any((node) => node.hasFocus)) return;
+    _panelFocus?.focusEnd(last: asked.last);
   }
 
   void _openMenuAt(int index) {
@@ -240,6 +389,7 @@ class _MenubarState extends State<Menubar> {
       context,
       popupStyle: resolved.menuPanelStyle,
     );
+    final panelFocus = RovingFocusController();
     final entry = _handler.show<void>(
       alignment: _placement.toPopoverAlignment(),
       context: triggerContext,
@@ -268,16 +418,29 @@ class _MenubarState extends State<Menubar> {
       // and `_syncEngine` closes a panel whose menu is gone only after this
       // frame.
       builder: (_) => index < widget.menus.length
-          ? _MenubarPanel(
-              menu: widget.menus[index],
-              variant: widget.variant,
-              menubarStyle: widget.menubarStyle,
-              onClose: _handleClose,
+          ? RovingFocusControllerScope(
+              controller: panelFocus,
+              // Listens for the keys the menu leaves alone. With its
+              // semantics it would put an empty node above the menu.
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                includeSemantics: false,
+                onKeyEvent: _handlePanelKeyEvent,
+                child: _MenubarPanel(
+                  menu: widget.menus[index],
+                  variant: widget.variant,
+                  menubarStyle: widget.menubarStyle,
+                  onClose: _handleClose,
+                ),
+              ),
             )
           : const SizedBox.shrink(),
     );
     _activeEntry = entry;
     _shownIndex = index;
+    _panelFocus = panelFocus;
+    _answerKeyboardOpening(index);
     unawaited(
       entry.future.whenComplete(() {
         if (!mounted) return;
@@ -293,7 +456,11 @@ class _MenubarState extends State<Menubar> {
     );
   }
 
-  Widget _buildTrigger(int index, ResolvedMenubar resolved) {
+  Widget _buildTrigger(
+    int index,
+    ResolvedMenubar resolved,
+    FocusNode focusNode,
+  ) {
     final menu = widget.menus[index];
     final isOpen = _openIndex == index;
 
@@ -318,6 +485,7 @@ class _MenubarState extends State<Menubar> {
         expanded: isOpen,
         child: Button(
           key: _triggerKeys[index],
+          focusNode: focusNode,
           onPressed: () => _handleMenuToggle(index),
           variant: .menubar,
           buttonStyle: isOpen
@@ -372,14 +540,31 @@ class _MenubarState extends State<Menubar> {
       if (mounted) _syncEngine();
     });
 
-    final triggers = <Widget>[];
-    for (var i = 0; i < widget.menus.length; i++) {
-      triggers.add(_buildTrigger(i, resolved));
-    }
+    // The bar is one tab stop, the trigger that last held focus. Left and
+    // Right move focus between the triggers and wrap at the ends, and Home
+    // and End go to the first and the last one. With a menu open, the open
+    // menu follows the trigger these keys go to, as it follows the pointer.
+    // The Web twin does the same with a roving `tabindex`.
+    Widget bar = Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onKeyEvent: _handleBarKeyEvent,
+      child: RovingFocusGroup(
+        count: widget.menus.length,
+        onMove: _handleTriggerMove,
+        builder: (context, focusNodes) {
+          _triggerNodes = focusNodes;
 
-    Widget bar = Row(
-      mainAxisSize: .min,
-      children: triggers,
+          return Row(
+            mainAxisSize: .min,
+            children: [
+              for (var i = 0; i < widget.menus.length; i++)
+                _buildTrigger(i, resolved, focusNodes[i]),
+            ],
+          );
+        },
+      ),
     );
 
     bar = Padding(padding: resolved.barPadding, child: bar);

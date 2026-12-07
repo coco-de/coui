@@ -1,7 +1,18 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `code-diff`, by variant.
 String codeDiffCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      r'''
+    'chain' => _codeDiffChainExample,
+    _ => _codeDiffDefaultExample,
+  };
+}
+
+// code_diff/code_diff_chain_example.dart
+const _codeDiffChainExample = '''
 class CodeDiffChainExample extends StatelessComponent {
   const CodeDiffChainExample({super.key});
 
@@ -71,9 +82,10 @@ class CodeDiffChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    _ =>
-      r'''
+}''';
+
+// code_diff/code_diff_default_example.dart
+const _codeDiffDefaultExample = '''
 class CodeDiffDefaultExample extends StatelessComponent {
   const CodeDiffDefaultExample({super.key});
 
@@ -129,6 +141,4 @@ class CodeDiffDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

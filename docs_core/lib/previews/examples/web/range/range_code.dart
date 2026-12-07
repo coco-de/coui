@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the Range component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `range`, by variant.
 String rangeCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _rangeChainExample,
+    _ => _rangeDefaultExample,
+  };
+}
+
+// range/range_chain_example.dart
+const _rangeChainExample = '''
 class RangeChainExample extends StatefulComponent {
   const RangeChainExample({super.key});
 
@@ -33,10 +43,10 @@ class _RangeChainExampleState extends State<RangeChainExample> {
         )
         .radius16;
   }
-}
-''',
-    _ =>
-      '''
+}''';
+
+// range/range_default_example.dart
+const _rangeDefaultExample = '''
 class RangeDefaultExample extends StatefulComponent {
   const RangeDefaultExample({super.key});
 
@@ -59,6 +69,4 @@ class _RangeDefaultExampleState extends State<RangeDefaultExample> {
       }),
     );
   }
-}''',
-  };
-}
+}''';

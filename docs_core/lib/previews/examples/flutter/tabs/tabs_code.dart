@@ -1,138 +1,21 @@
-/// Returns a Flutter code snippet string for the Tabs component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `tabs`, by variant.
 String tabsCode(String? variant) {
   return switch (variant) {
-    'badge' => _tabsBadgeCode,
-    'closable' => _tabsClosableCode,
-    'chain' => _tabsChainCode,
-    'line' => _tabsLineCode,
-    _ => _tabsDefaultCode,
+    'badge' => _tabsBadgeExample,
+    'closable' => _tabsClosableExample,
+    'chain' => _tabsChainExample,
+    'line' => _tabsLineExample,
+    _ => _tabsDefaultExample,
   };
 }
 
-const _tabsChainCode = '''
-class TabsChainExample extends StatefulWidget {
-  const TabsChainExample({super.key});
-
-  @override
-  State<TabsChainExample> createState() => _TabsChainExampleState();
-}
-
-class _TabsChainExampleState extends State<TabsChainExample> {
-  static const _contents = [
-    '계정 설정을 관리해요.',
-    '여기에서 비밀번호를 바꿔요.',
-  ];
-
-  int _index = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Tabs(
-              tabs: const [
-                CoreTabItem(label: '계정'),
-                CoreTabItem(label: '비밀번호'),
-              ],
-              selectedIndex: _index,
-              onChanged: (i) => setState(() => _index = i),
-            )
-            .withStyle(
-              const CoreTabsStyle(
-                tabPadding: CoreEdgeInsets.symmetric(
-                  horizontal: CoreSpace.space16,
-                  vertical: CoreSpace.space8,
-                ),
-                containerRadius: CoreBorderRadius.all(CoreRadius.radius24),
-                tabSpacing: CoreSpace.space8,
-              ),
-            )
-            .surfaceContainer,
-        const Gap.space16(),
-        Text(_contents[_index]).bodyMedium.onSurface,
-      ],
-    );
-  }
-}''';
-
-const _tabsDefaultCode = '''
-class TabsDefaultExample extends StatefulWidget {
-  const TabsDefaultExample({super.key});
-
-  @override
-  State<TabsDefaultExample> createState() => _TabsDefaultExampleState();
-}
-
-class _TabsDefaultExampleState extends State<TabsDefaultExample> {
-  static const _contents = [
-    '계정 설정을 관리해요.',
-    '여기에서 비밀번호를 바꿔요.',
-  ];
-
-  int _index = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Tabs(
-          tabs: const [
-            CoreTabItem(label: '계정'),
-            CoreTabItem(label: '비밀번호'),
-          ],
-          selectedIndex: _index,
-          onChanged: (i) => setState(() => _index = i),
-        ),
-        const Gap.space16(),
-        Text(_contents[_index]).bodyMedium.onSurface,
-      ],
-    );
-  }
-}''';
-
-const _tabsLineCode = '''
-class TabsLineExample extends StatefulWidget {
-  const TabsLineExample({super.key});
-
-  @override
-  State<TabsLineExample> createState() => _TabsLineExampleState();
-}
-
-class _TabsLineExampleState extends State<TabsLineExample> {
-  static const _contents = [
-    '계정 설정을 관리해요.',
-    '여기에서 비밀번호를 바꿔요.',
-  ];
-
-  int _index = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Tabs(
-          tabs: const [
-            CoreTabItem(label: '계정'),
-            CoreTabItem(label: '비밀번호'),
-          ],
-          selectedIndex: _index,
-          variant: CoreTabVariant.underline,
-          onChanged: (i) => setState(() => _index = i),
-        ),
-        const Gap.space16(),
-        Text(_contents[_index]).bodyMedium.onSurface,
-      ],
-    );
-  }
-}''';
-
-const _tabsBadgeCode = '''
+// tabs/tabs_badge_example.dart
+const _tabsBadgeExample = '''
 class TabsBadgeExample extends StatefulWidget {
   const TabsBadgeExample({super.key});
 
@@ -179,7 +62,8 @@ class _TabsBadgeExampleState extends State<TabsBadgeExample> {
   }
 }''';
 
-const _tabsClosableCode = r'''
+// tabs/tabs_closable_example.dart
+const _tabsClosableExample = r'''
 class TabsClosableExample extends StatefulWidget {
   const TabsClosableExample({super.key});
 
@@ -235,6 +119,132 @@ class _TabsClosableExampleState extends State<TabsClosableExample> {
         Text(
           _open.isEmpty ? '모든 파일을 닫았어요.' : '편집 중: ${_open[_index]}',
         ).bodyMedium.onSurface,
+      ],
+    );
+  }
+}''';
+
+// tabs/tabs_chain_example.dart
+const _tabsChainExample = '''
+class TabsChainExample extends StatefulWidget {
+  const TabsChainExample({super.key});
+
+  @override
+  State<TabsChainExample> createState() => _TabsChainExampleState();
+}
+
+class _TabsChainExampleState extends State<TabsChainExample> {
+  static const _contents = [
+    '계정 설정을 관리해요.',
+    '여기에서 비밀번호를 바꿔요.',
+  ];
+
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Tabs(
+              tabs: const [
+                CoreTabItem(label: '계정'),
+                CoreTabItem(label: '비밀번호'),
+              ],
+              selectedIndex: _index,
+              onChanged: (i) => setState(() => _index = i),
+            )
+            .withStyle(
+              const CoreTabsStyle(
+                tabPadding: CoreEdgeInsets.symmetric(
+                  horizontal: CoreSpace.space16,
+                  vertical: CoreSpace.space8,
+                ),
+                containerRadius: CoreBorderRadius.all(CoreRadius.radius24),
+                tabSpacing: CoreSpace.space8,
+              ),
+            )
+            .surfaceContainer,
+        const Gap.space16(),
+        Text(_contents[_index]).bodyMedium.onSurface,
+      ],
+    );
+  }
+}''';
+
+// tabs/tabs_line_example.dart
+const _tabsLineExample = '''
+class TabsLineExample extends StatefulWidget {
+  const TabsLineExample({super.key});
+
+  @override
+  State<TabsLineExample> createState() => _TabsLineExampleState();
+}
+
+class _TabsLineExampleState extends State<TabsLineExample> {
+  static const _contents = [
+    '계정 설정을 관리해요.',
+    '여기에서 비밀번호를 바꿔요.',
+  ];
+
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Tabs(
+          tabs: const [
+            CoreTabItem(label: '계정'),
+            CoreTabItem(label: '비밀번호'),
+          ],
+          selectedIndex: _index,
+          variant: CoreTabVariant.underline,
+          onChanged: (i) => setState(() => _index = i),
+        ),
+        const Gap.space16(),
+        Text(_contents[_index]).bodyMedium.onSurface,
+      ],
+    );
+  }
+}''';
+
+// tabs/tabs_default_example.dart
+const _tabsDefaultExample = '''
+class TabsDefaultExample extends StatefulWidget {
+  const TabsDefaultExample({super.key});
+
+  @override
+  State<TabsDefaultExample> createState() => _TabsDefaultExampleState();
+}
+
+class _TabsDefaultExampleState extends State<TabsDefaultExample> {
+  static const _contents = [
+    '계정 설정을 관리해요.',
+    '여기에서 비밀번호를 바꿔요.',
+  ];
+
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Tabs(
+          tabs: const [
+            CoreTabItem(label: '계정'),
+            CoreTabItem(label: '비밀번호'),
+          ],
+          selectedIndex: _index,
+          onChanged: (i) => setState(() => _index = i),
+        ),
+        const Gap.space16(),
+        Text(_contents[_index]).bodyMedium.onSurface,
       ],
     );
   }

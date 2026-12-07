@@ -1,8 +1,20 @@
-/// Returns a Flutter code snippet string for the DotIndicator component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `dot-indicator`, by variant.
 String dotIndicatorCode(String? variant) {
   return switch (variant) {
-    'vertical' =>
-      '''
+    'vertical' => _dotIndicatorVerticalExample,
+    'passive' => _dotIndicatorPassiveExample,
+    'chain' => _dotIndicatorChainExample,
+    _ => _dotIndicatorDefaultExample,
+  };
+}
+
+// dot_indicator/dot_indicator_vertical_example.dart
+const _dotIndicatorVerticalExample = '''
 class DotIndicatorVerticalExample extends StatefulWidget {
   const DotIndicatorVerticalExample({super.key});
 
@@ -22,17 +34,19 @@ class _DotIndicatorVerticalExampleState extends State<DotIndicatorVerticalExampl
       onChanged: (v) => setState(() => _index = v),
     );
   }
-}''',
-    'passive' =>
-      '''
+}''';
+
+// dot_indicator/dot_indicator_passive_example.dart
+const _dotIndicatorPassiveExample = '''
 class DotIndicatorPassiveExample extends StatelessWidget {
   const DotIndicatorPassiveExample({super.key});
 
   @override
   Widget build(BuildContext context) => const DotIndicator(index: 1, length: 3);
-}''',
-    'chain' =>
-      '''
+}''';
+
+// dot_indicator/dot_indicator_chain_example.dart
+const _dotIndicatorChainExample = '''
 class DotIndicatorChainExample extends StatefulWidget {
   const DotIndicatorChainExample({super.key});
 
@@ -59,19 +73,18 @@ class _DotIndicatorChainExampleState extends State<DotIndicatorChainExample> {
         )
         .radius16;
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// dot_indicator/dot_indicator_default_example.dart
+const _dotIndicatorDefaultExample = '''
 class DotIndicatorDefaultExample extends StatefulWidget {
   const DotIndicatorDefaultExample({super.key});
 
   @override
-  State<DotIndicatorDefaultExample> createState() =>
-      _DotIndicatorDefaultExampleState();
+  State<DotIndicatorDefaultExample> createState() => _DotIndicatorDefaultExampleState();
 }
 
-class _DotIndicatorDefaultExampleState
-    extends State<DotIndicatorDefaultExample> {
+class _DotIndicatorDefaultExampleState extends State<DotIndicatorDefaultExample> {
   int _index = 2;
 
   @override
@@ -82,6 +95,4 @@ class _DotIndicatorDefaultExampleState
       onChanged: (v) => setState(() => _index = v),
     );
   }
-}''',
-  };
-}
+}''';

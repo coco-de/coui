@@ -1,8 +1,20 @@
-/// Returns a Web code snippet string for the Skeleton component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `skeleton`, by variant.
 String skeletonCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _skeletonChainExample,
+    'circle' => _skeletonCircleExample,
+    'text' => _skeletonTextExample,
+    _ => _skeletonDefaultExample,
+  };
+}
+
+// skeleton/skeleton_chain_example.dart
+const _skeletonChainExample = '''
 class SkeletonChainExample extends StatefulComponent {
   const SkeletonChainExample({super.key});
 
@@ -30,9 +42,10 @@ class _SkeletonChainExampleState extends State<SkeletonChainExample> {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'circle' =>
-      '''
+}''';
+
+// skeleton/skeleton_circle_example.dart
+const _skeletonCircleExample = '''
 class SkeletonCircleExample extends StatefulComponent {
   const SkeletonCircleExample({super.key});
 
@@ -45,9 +58,10 @@ class _SkeletonCircleExampleState extends State<SkeletonCircleExample> {
   Component build(BuildContext context) {
     return Skeleton.circle(size: '48px');
   }
-}''',
-    'text' =>
-      '''
+}''';
+
+// skeleton/skeleton_text_example.dart
+const _skeletonTextExample = '''
 class SkeletonTextExample extends StatefulComponent {
   const SkeletonTextExample({super.key});
 
@@ -62,9 +76,10 @@ class _SkeletonTextExampleState extends State<SkeletonTextExample> {
       skeletonStyle: const CoreSkeletonStyle(lines: 3),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// skeleton/skeleton_default_example.dart
+const _skeletonDefaultExample = r'''
 class SkeletonDefaultExample extends StatefulComponent {
   const SkeletonDefaultExample({super.key});
 
@@ -75,12 +90,10 @@ class SkeletonDefaultExample extends StatefulComponent {
 class _SkeletonDefaultExampleState extends State<SkeletonDefaultExample> {
   @override
   Component build(BuildContext context) {
-    return div(classes: 'flex flex-col gap-\${CoreSpace.scale.space8}', [
+    return div(classes: 'flex flex-col gap-${CoreSpace.scale.space8}', [
       Skeleton(width: '200px', height: '20px'),
       Skeleton(width: '150px', height: '20px'),
       Skeleton(width: '180px', height: '20px'),
     ]);
   }
-}''',
-  };
-}
+}''';

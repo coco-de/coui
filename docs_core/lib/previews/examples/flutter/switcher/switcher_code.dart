@@ -1,12 +1,18 @@
-/// Returns a Flutter code snippet string for the Switcher component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `switcher`, by variant.
 String switcherCode(String? variant) {
   return switch (variant) {
-    'chain' => _chainCode,
-    _ => _defaultCode,
+    'chain' => _switcherChainExample,
+    _ => _switcherDefaultExample,
   };
 }
 
-const _chainCode = '''
+// switcher/switcher_chain_example.dart
+const _switcherChainExample = '''
 class SwitcherChainExample extends StatefulWidget {
   const SwitcherChainExample({super.key});
 
@@ -63,13 +69,13 @@ class _SwitcherChainExampleState extends State<SwitcherChainExample> {
   }
 }''';
 
-const _defaultCode = '''
+// switcher/switcher_default_example.dart
+const _switcherDefaultExample = '''
 class SwitcherDefaultExample extends StatefulWidget {
   const SwitcherDefaultExample({super.key});
 
   @override
-  State<SwitcherDefaultExample> createState() =>
-      _SwitcherDefaultExampleState();
+  State<SwitcherDefaultExample> createState() => _SwitcherDefaultExampleState();
 }
 
 class _SwitcherDefaultExampleState extends State<SwitcherDefaultExample> {
@@ -89,8 +95,7 @@ class _SwitcherDefaultExampleState extends State<SwitcherDefaultExample> {
             index: _index,
             onIndexChanged: (next) => setState(() => _index = next),
             items: [
-              for (final label in _labels)
-                Center(child: Text(label).titleMedium),
+              for (final label in _labels) Center(child: Text(label).titleMedium),
             ],
           ),
         ),
@@ -104,9 +109,7 @@ class _SwitcherDefaultExampleState extends State<SwitcherDefaultExample> {
                   horizontal: CoreSpace.space4,
                 ).toValue(geometry: Theme.of(context).geometry),
                 child: Button(
-                  variant: idx == _index
-                      ? CoreButtonVariant.primary
-                      : CoreButtonVariant.outline,
+                  variant: idx == _index ? CoreButtonVariant.primary : CoreButtonVariant.outline,
                   onPressed: () => setState(() => _index = idx),
                   child: Text(_labels[idx]),
                 ),

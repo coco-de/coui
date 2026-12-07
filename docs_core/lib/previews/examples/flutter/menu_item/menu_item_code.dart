@@ -1,8 +1,20 @@
-/// Returns a Flutter code snippet string for the MenuItem component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `menu-item`, by variant.
 String menuItemCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _menuItemChainExample,
+    'critical' => _menuItemCriticalExample,
+    'description' => _menuItemDescriptionExample,
+    _ => _menuItemDefaultExample,
+  };
+}
+
+// menu_item/menu_item_chain_example.dart
+const _menuItemChainExample = '''
 class MenuItemChainExample extends StatelessWidget {
   const MenuItemChainExample({super.key});
 
@@ -28,9 +40,10 @@ class MenuItemChainExample extends StatelessWidget {
           ),
     );
   }
-}''',
-    'critical' =>
-      '''
+}''';
+
+// menu_item/menu_item_critical_example.dart
+const _menuItemCriticalExample = '''
 class MenuItemCriticalExample extends StatelessWidget {
   const MenuItemCriticalExample({super.key});
 
@@ -46,9 +59,10 @@ class MenuItemCriticalExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    'description' =>
-      '''
+}''';
+
+// menu_item/menu_item_description_example.dart
+const _menuItemDescriptionExample = '''
 class MenuItemDescriptionExample extends StatelessWidget {
   const MenuItemDescriptionExample({super.key});
 
@@ -65,9 +79,10 @@ class MenuItemDescriptionExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// menu_item/menu_item_default_example.dart
+const _menuItemDefaultExample = '''
 class MenuItemDefaultExample extends StatelessWidget {
   const MenuItemDefaultExample({super.key});
 
@@ -85,6 +100,4 @@ class MenuItemDefaultExample extends StatelessWidget {
       ),
     );
   }
-}''',
-  };
-}
+}''';

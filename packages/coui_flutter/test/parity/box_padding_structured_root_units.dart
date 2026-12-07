@@ -1,4 +1,5 @@
 import 'package:coui_flutter/coui_flutter.dart' as coui;
+import 'package:coui_flutter/src/components/infra/roving_focus/roving_focus.dart';
 import 'package:docs_core/previews/examples/flutter/basic/basic_default_example.dart';
 import 'package:docs_core/previews/examples/flutter/category_breakdown/category_breakdown_default_example.dart';
 import 'package:docs_core/previews/examples/flutter/category_breakdown/category_breakdown_donut_example.dart';
@@ -28,6 +29,7 @@ import 'package:flutter/widgets.dart'
         Directionality,
         EdgeInsets,
         Element,
+        Focus,
         FocusTraversalGroup,
         IntrinsicHeight,
         IntrinsicWidth,
@@ -382,6 +384,12 @@ _Route _locate(
       }
     case _Kind.choices:
       final input = producer.widget as coui.MultipleChoice<String>;
+      // The options sit in a roving focus group. It builds one Focus that
+      // only listens for keys, and the Wrap is that Focus's child.
+      _concrete(field, RovingFocusGroup);
+      field = _only(field);
+      _concrete(field, Focus);
+      field = _identity(field, (field.widget as Focus).child);
       _concrete(field, Wrap);
       if ((field.widget as Wrap).children.length != input.options.length) {
         throw _changed('all current generated options');

@@ -3,7 +3,7 @@ title: Stacks
 description: 자식을 z 축으로 겹쳐 쌓는 레이아웃입니다. 좌표로 놓을 자식은 Position으로 감쌉니다.
 category: layout
 platforms: [flutter, web]
-related: [group, resizable]
+related: [resizable]
 tags: [stack, layout, layer, z-stack, positioned]
 template: v2
 source: layout/stacks

@@ -1,5 +1,11 @@
 # Blueprint Implementation for CoUI MCP
 
+> This note records the first implementation. The component data is now generated
+> from the component catalog of the documentation, and the category names and the
+> fields of a response differ from the samples below. For what the server does
+> today, read the [MCP guide](../../docs_core/content/guides/mcp.md) and the
+> [MCP data guide](../../docs/contributing/mcp-data.md).
+
 ## Overview
 
 This document describes the implementation of Blueprint-inspired architecture in CoUI MCP, achieving **70-85% token reduction** through granular, context-on-demand resource delivery.

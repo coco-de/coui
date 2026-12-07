@@ -2,7 +2,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 
 /// Default horizontal [OverflowMarquee].
 class OverflowMarqueeDefaultExample extends StatelessWidget {
-  /// Creates an [OverflowMarqueeDefaultExample].
   const OverflowMarqueeDefaultExample({super.key});
 
   @override

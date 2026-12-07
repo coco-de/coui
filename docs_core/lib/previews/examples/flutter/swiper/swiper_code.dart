@@ -1,8 +1,19 @@
-/// Returns a Flutter code snippet string for the Swiper component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `swiper`, by variant.
 String swiperCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _swiperChainExample,
+    'sheet' => _swiperSheetExample,
+    _ => _swiperDefaultExample,
+  };
+}
+
+// swiper/swiper_chain_example.dart
+const _swiperChainExample = '''
 class SwiperChainExample extends StatefulWidget {
   const SwiperChainExample({super.key});
 
@@ -98,15 +109,10 @@ class _SwiperChainExampleState extends State<SwiperChainExample> {
       ),
     );
   }
-}''',
-    'sheet' =>
-      '''
-/// Sheet-variant Swiper example — minimal edge-to-edge surface.
-///
-/// Mirrors the shadcn_flutter demo: pick the edge with the position
-/// buttons, then swipe the card toward the opposite direction (or tap
-/// Open) to reveal the drawer-style overlay. The open panel inherits
-/// the composed Drawer's slide animation and can be swiped shut.
+}''';
+
+// swiper/swiper_sheet_example.dart
+const _swiperSheetExample = '''
 class SwiperSheetExample extends StatefulWidget {
   const SwiperSheetExample({super.key});
 
@@ -194,16 +200,10 @@ class _SwiperSheetExampleState extends State<SwiperSheetExample> {
       ),
     );
   }
-}
-''',
-    _ =>
-      '''
-/// Default Swiper example for docs_site Flutter preview.
-///
-/// Mirrors the shadcn_flutter demo: pick the edge with the position
-/// buttons, then swipe the card toward the opposite direction (or tap
-/// Open) to reveal the drawer-style overlay. The open panel inherits
-/// the composed Drawer's slide animation and can be swiped shut.
+}''';
+
+// swiper/swiper_default_example.dart
+const _swiperDefaultExample = '''
 class SwiperDefaultExample extends StatefulWidget {
   const SwiperDefaultExample({super.key});
 
@@ -290,7 +290,4 @@ class _SwiperDefaultExampleState extends State<SwiperDefaultExample> {
       ),
     );
   }
-}
-''',
-  };
-}
+}''';

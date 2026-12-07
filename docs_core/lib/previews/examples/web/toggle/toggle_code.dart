@@ -1,8 +1,21 @@
-/// Returns a Web code snippet string for the Toggle component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `toggle`, by variant.
 String toggleCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''class ToggleChainExample extends StatefulComponent {
+    'chain' => _toggleChainExample,
+    'on' => _toggleOnExample,
+    'disabled' => _toggleDisabledExample,
+    _ => _toggleDefaultExample,
+  };
+}
+
+// toggle/toggle_chain_example.dart
+const _toggleChainExample = '''
+class ToggleChainExample extends StatefulComponent {
   const ToggleChainExample({super.key});
 
   @override
@@ -29,9 +42,10 @@ class _ToggleChainExampleState extends State<ToggleChainExample> {
       ),
     );
   }
-}''',
-    'on' =>
-      '''
+}''';
+
+// toggle/toggle_on_example.dart
+const _toggleOnExample = '''
 class ToggleOnExample extends StatefulComponent {
   const ToggleOnExample({super.key});
 
@@ -50,9 +64,10 @@ class _ToggleOnExampleState extends State<ToggleOnExample> {
       onChanged: (v) => setState(() => _value = v),
     );
   }
-}''',
-    'disabled' =>
-      '''
+}''';
+
+// toggle/toggle_disabled_example.dart
+const _toggleDisabledExample = '''
 class ToggleDisabledExample extends StatefulComponent {
   const ToggleDisabledExample({super.key});
 
@@ -76,9 +91,10 @@ class _ToggleDisabledExampleState extends State<ToggleDisabledExample> {
       },
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// toggle/toggle_default_example.dart
+const _toggleDefaultExample = '''
 class ToggleDefaultExample extends StatefulComponent {
   const ToggleDefaultExample({super.key});
 
@@ -97,6 +113,4 @@ class _ToggleDefaultExampleState extends State<ToggleDefaultExample> {
       onChanged: (v) => setState(() => _value = v),
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,8 +1,21 @@
-/// Code snippet for Drawer (Web).
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `drawer`, by variant.
 String drawerCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _drawerChainExample,
+    'sheet' => _drawerSheetExample,
+    'rubber-band' => _drawerRubberBandExample,
+    'footer' => _drawerFooterExample,
+    _ => _drawerDefaultExample,
+  };
+}
+
+// drawer/drawer_chain_example.dart
+const _drawerChainExample = r'''
 class DrawerChainExample extends StatelessComponent {
   const DrawerChainExample({super.key});
 
@@ -23,7 +36,7 @@ class DrawerChainExample extends StatelessComponent {
                     const Text('설정'),
                     const Text('프로필'),
                   ],
-                  classes: 'flex flex-col gap-\${CoreSpace.scale.space8}',
+                  classes: 'flex flex-col gap-${CoreSpace.scale.space8}',
                 ),
               ).withStyle(
                 const CoreDrawerStyle(
@@ -47,10 +60,11 @@ class DrawerChainExample extends StatelessComponent {
       child: const Text('패널 열기'),
     );
   }
-}
-''',
-    'sheet' =>
-      '''class DrawerSheetExample extends StatelessComponent {
+}''';
+
+// drawer/drawer_sheet_example.dart
+const _drawerSheetExample = r'''
+class DrawerSheetExample extends StatelessComponent {
   const DrawerSheetExample({super.key});
 
   @override
@@ -78,7 +92,7 @@ class DrawerChainExample extends StatelessComponent {
                 Text('USD · 미국 달러').bodyMedium,
                 Text('JPY · 일본 엔').bodyMedium,
               ],
-              classes: 'flex flex-col gap-\${CoreSpace.scale.space8}',
+              classes: 'flex flex-col gap-${CoreSpace.scale.space8}',
             ),
           ),
         );
@@ -86,9 +100,11 @@ class DrawerChainExample extends StatelessComponent {
       child: const Text('통화 선택'),
     );
   }
-}''',
-    'rubber-band' =>
-      '''class DrawerRubberBandExample extends StatelessComponent {
+}''';
+
+// drawer/drawer_rubber_band_example.dart
+const _drawerRubberBandExample = r'''
+class DrawerRubberBandExample extends StatelessComponent {
   const DrawerRubberBandExample({super.key});
 
   @override
@@ -124,13 +140,13 @@ class DrawerChainExample extends StatelessComponent {
                       child: const Text('완료'),
                     ),
                   ],
-                  classes: 'flex items-center gap-\${CoreSpace.scale.space8}',
+                  classes: 'flex items-center gap-${CoreSpace.scale.space8}',
                 ),
                 Text('오전 8:00').bodyMedium,
                 Text('오후 12:30').bodyMedium,
                 Text('오후 6:00').bodyMedium,
               ],
-              classes: 'flex flex-col gap-\${CoreSpace.scale.space16}',
+              classes: 'flex flex-col gap-${CoreSpace.scale.space16}',
             ),
           ),
         );
@@ -138,9 +154,11 @@ class DrawerChainExample extends StatelessComponent {
       child: const Text('고무줄 시트'),
     );
   }
-}''',
-    'footer' =>
-      '''class DrawerFooterExample extends StatelessComponent {
+}''';
+
+// drawer/drawer_footer_example.dart
+const _drawerFooterExample = r'''
+class DrawerFooterExample extends StatelessComponent {
   const DrawerFooterExample({super.key});
 
   @override
@@ -159,7 +177,7 @@ class DrawerChainExample extends StatelessComponent {
                 const Text('이름'),
                 const Text('이메일'),
               ],
-              classes: 'flex flex-col gap-\${CoreSpace.scale.space8}',
+              classes: 'flex flex-col gap-${CoreSpace.scale.space8}',
             ),
             footer: div(
               [
@@ -174,7 +192,7 @@ class DrawerChainExample extends StatelessComponent {
                   child: const Text('저장'),
                 ),
               ],
-              classes: 'flex gap-\${CoreSpace.scale.space8}',
+              classes: 'flex gap-${CoreSpace.scale.space8}',
             ),
           ),
         );
@@ -182,9 +200,11 @@ class DrawerChainExample extends StatelessComponent {
       child: const Text('푸터 있는 패널 열기'),
     );
   }
-}''',
-    _ =>
-      '''class DrawerDefaultExample extends StatelessComponent {
+}''';
+
+// drawer/drawer_default_example.dart
+const _drawerDefaultExample = r'''
+class DrawerDefaultExample extends StatelessComponent {
   const DrawerDefaultExample({super.key});
 
   @override
@@ -203,7 +223,7 @@ class DrawerChainExample extends StatelessComponent {
                 const Text('설정'),
                 const Text('프로필'),
               ],
-              classes: 'flex flex-col gap-\${CoreSpace.scale.space8}',
+              classes: 'flex flex-col gap-${CoreSpace.scale.space8}',
             ),
           ),
         );
@@ -211,6 +231,4 @@ class DrawerChainExample extends StatelessComponent {
       child: const Text('패널 열기'),
     );
   }
-}''',
-  };
-}
+}''';

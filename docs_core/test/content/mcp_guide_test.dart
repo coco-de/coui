@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'package:docs_core/shared/component_catalog.dart';
 import 'package:test/test.dart';
 
 /// Holds the MCP guide to what the server actually registers.
@@ -107,6 +108,37 @@ void main() {
         reason: 'the guide mentions $uri and no registration serves it',
       );
     }
+  });
+
+  test('the search limit the guide states is the one the server cuts at', () {
+    // The row of `search_components` says how many results come back
+    // ("앞의 10개까지"). The server cuts at a constant.
+    final names = File(
+      '../packages/coui_mcp/lib/src/resources/component_names.dart',
+    ).readAsStringSync();
+    final limit = RegExp(r'const int kSearchLimit = (\d+);').firstMatch(names);
+    expect(limit, isNotNull, reason: 'the limit is no longer where this test reads it');
+
+    final row = RegExp(r'^\|[^\n]*`search_components`[^\n]*$', multiLine: true).firstMatch(guide);
+    expect(row, isNotNull);
+    final stated = RegExp(r'앞의 (\d+)개까지').firstMatch(row!.group(0)!);
+    expect(stated, isNotNull, reason: 'the row no longer states a limit');
+    expect(stated!.group(1), limit!.group(1));
+  });
+
+  test('the categories the guide lists are the groups of the catalog', () {
+    // The generated data files a component under the id of its catalog
+    // group, and the server accepts those ids and `all`. A group added to
+    // the catalog is a category the guide does not name.
+    final line = RegExp(r'^\{category\}[^\n]*$', multiLine: true).firstMatch(guide);
+    expect(line, isNotNull, reason: 'the paragraph on {category} is gone');
+    final listed = RegExp(r'((?:[a-z]+, )+[a-z]+)을 받고').firstMatch(line!.group(0)!);
+    expect(listed, isNotNull, reason: 'the paragraph no longer lists the ids');
+
+    expect(listed!.group(1)!.split(', '), [
+      for (final group in kDocsComponentGroups) group.id,
+      'all',
+    ]);
   });
 }
 

@@ -1,8 +1,21 @@
-/// Returns a Web (jaspr) code snippet string for the Frame component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `frame`, by variant.
 String frameCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _frameChainExample,
+    'column' => _frameColumnExample,
+    'dashed' => _frameDashedExample,
+    'elevated' => _frameElevatedExample,
+    _ => _frameDefaultExample,
+  };
+}
+
+// frame/frame_chain_example.dart
+const _frameChainExample = '''
 class FrameChainExample extends StatelessComponent {
   const FrameChainExample({super.key});
 
@@ -50,9 +63,10 @@ class FrameChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'column' =>
-      '''
+}''';
+
+// frame/frame_column_example.dart
+const _frameColumnExample = '''
 class FrameColumnExample extends StatelessComponent {
   const FrameColumnExample({super.key});
 
@@ -72,9 +86,10 @@ class FrameColumnExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    'dashed' =>
-      '''
+}''';
+
+// frame/frame_dashed_example.dart
+const _frameDashedExample = '''
 class FrameDashedExample extends StatelessComponent {
   const FrameDashedExample({super.key});
 
@@ -93,9 +108,10 @@ class FrameDashedExample extends StatelessComponent {
       child: Text('점선 테두리 프레임'),
     );
   }
-}''',
-    'elevated' =>
-      '''
+}''';
+
+// frame/frame_elevated_example.dart
+const _frameElevatedExample = '''
 class FrameElevatedExample extends StatelessComponent {
   const FrameElevatedExample({super.key});
 
@@ -115,9 +131,10 @@ class FrameElevatedExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// frame/frame_default_example.dart
+const _frameDefaultExample = '''
 class FrameDefaultExample extends StatelessComponent {
   const FrameDefaultExample({super.key});
 
@@ -139,6 +156,4 @@ class FrameDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

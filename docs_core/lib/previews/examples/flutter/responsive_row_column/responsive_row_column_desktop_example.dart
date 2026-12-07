@@ -5,7 +5,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// the `tablet` tier and only lay out as a `Row` at the `desktop`
 /// tier and above.
 class ResponsiveRowColumnDesktopExample extends StatelessWidget {
-  /// Creates a [ResponsiveRowColumnDesktopExample].
   const ResponsiveRowColumnDesktopExample({super.key});
 
   @override

@@ -1,10 +1,19 @@
-/// Source snippet for the Flutter `Window` previews.
-///
-/// Must mirror the corresponding `*_example.dart` file verbatim (minus
-/// imports) so the docs site's "View code" tab stays in sync.
-String windowCode(String? variant) => switch (variant) {
-  'chain' =>
-    '''class WindowChainExample extends StatefulWidget {
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `window`, by variant.
+String windowCode(String? variant) {
+  return switch (variant) {
+    'chain' => _windowChainExample,
+    _ => _windowDefaultExample,
+  };
+}
+
+// window/window_chain_example.dart
+const _windowChainExample = r'''
+class WindowChainExample extends StatefulWidget {
   const WindowChainExample({super.key});
 
   @override
@@ -59,8 +68,8 @@ class _WindowChainExampleState extends State<WindowChainExample> {
             nav.pushWindow(
               Window(
                 bounds: const CoreWindowRect.fromLTWH(0, 0, 200, 200),
-                title: Text('창 \$index'),
-                content: Center(child: Text('창 \$index')),
+                title: Text('창 $index'),
+                content: Center(child: Text('창 $index')),
               ),
             );
           },
@@ -69,9 +78,10 @@ class _WindowChainExampleState extends State<WindowChainExample> {
       ],
     );
   }
-}''',
-  _ =>
-    '''
+}''';
+
+// window/window_default_example.dart
+const _windowDefaultExample = r'''
 class WindowDefaultExample extends StatefulWidget {
   const WindowDefaultExample({super.key});
 
@@ -115,8 +125,8 @@ class _WindowDefaultExampleState extends State<WindowDefaultExample> {
             nav.pushWindow(
               Window(
                 bounds: const CoreWindowRect.fromLTWH(0, 0, 200, 200),
-                title: Text('창 \$index'),
-                content: Center(child: Text('창 \$index')),
+                title: Text('창 $index'),
+                content: Center(child: Text('창 $index')),
               ),
             );
           },
@@ -125,5 +135,4 @@ class _WindowDefaultExampleState extends State<WindowDefaultExample> {
       ],
     );
   }
-}''',
-};
+}''';

@@ -3,7 +3,6 @@ import 'package:coui_web/coui_web.dart';
 /// Default [ResponsiveContainer] — centred, `maxWidth: md`, default
 /// horizontal padding.
 class ResponsiveContainerDefaultExample extends StatelessComponent {
-  /// Creates a [ResponsiveContainerDefaultExample].
   const ResponsiveContainerDefaultExample({super.key});
 
   @override

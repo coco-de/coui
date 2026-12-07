@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the Dock component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `dock`, by variant.
 String dockCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _dockChainExample,
+    _ => _dockDefaultExample,
+  };
+}
+
+// dock/dock_chain_example.dart
+const _dockChainExample = '''
 class DockChainExample extends StatefulWidget {
   const DockChainExample({super.key});
 
@@ -44,9 +54,10 @@ class _DockChainExampleState extends State<DockChainExample> {
         )
         .surfaceContainer;
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// dock/dock_default_example.dart
+const _dockDefaultExample = '''
 class DockDefaultExample extends StatefulWidget {
   const DockDefaultExample({super.key});
 
@@ -59,7 +70,11 @@ class _DockDefaultExampleState extends State<DockDefaultExample> {
 
   @override
   Widget build(BuildContext context) {
-    CoreDockItemData<Widget> item(int idx, IconName icon, String label) {
+    CoreDockItemData<Widget> item(
+      int idx,
+      IconName icon,
+      String label,
+    ) {
       return CoreDockItemData<Widget>(
         icon: Icon(icon),
         label: label,
@@ -76,6 +91,4 @@ class _DockDefaultExampleState extends State<DockDefaultExample> {
       ],
     );
   }
-}''',
-  };
-}
+}''';

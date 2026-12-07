@@ -1,8 +1,23 @@
-/// Returns a Web code snippet string for the DescriptionCard component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `description-card`, by variant.
 String descriptionCardCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _descriptionCardChainExample,
+    'filled' => _descriptionCardFilledExample,
+    'ghost' => _descriptionCardGhostExample,
+    'vertical' => _descriptionCardVerticalExample,
+    'space-between' => _descriptionCardSpaceBetweenExample,
+    'placeholder' => _descriptionCardPlaceholderExample,
+    _ => _descriptionCardDefaultExample,
+  };
+}
+
+// description_card/description_card_chain_example.dart
+const _descriptionCardChainExample = '''
 class DescriptionCardChainExample extends StatelessComponent {
   const DescriptionCardChainExample({super.key});
 
@@ -51,9 +66,10 @@ class DescriptionCardChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    'filled' =>
-      '''
+}''';
+
+// description_card/description_card_filled_example.dart
+const _descriptionCardFilledExample = '''
 class DescriptionCardFilledExample extends StatelessComponent {
   const DescriptionCardFilledExample({super.key});
 
@@ -69,9 +85,10 @@ class DescriptionCardFilledExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    'ghost' =>
-      '''
+}''';
+
+// description_card/description_card_ghost_example.dart
+const _descriptionCardGhostExample = '''
 class DescriptionCardGhostExample extends StatelessComponent {
   const DescriptionCardGhostExample({super.key});
 
@@ -86,9 +103,10 @@ class DescriptionCardGhostExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    'vertical' =>
-      '''
+}''';
+
+// description_card/description_card_vertical_example.dart
+const _descriptionCardVerticalExample = '''
 class DescriptionCardVerticalExample extends StatelessComponent {
   const DescriptionCardVerticalExample({super.key});
 
@@ -106,9 +124,10 @@ class DescriptionCardVerticalExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    'space-between' =>
-      '''
+}''';
+
+// description_card/description_card_space_between_example.dart
+const _descriptionCardSpaceBetweenExample = '''
 class DescriptionCardSpaceBetweenExample extends StatelessComponent {
   const DescriptionCardSpaceBetweenExample({super.key});
 
@@ -125,9 +144,10 @@ class DescriptionCardSpaceBetweenExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    'placeholder' =>
-      '''
+}''';
+
+// description_card/description_card_placeholder_example.dart
+const _descriptionCardPlaceholderExample = '''
 class DescriptionCardPlaceholderExample extends StatelessComponent {
   const DescriptionCardPlaceholderExample({super.key});
 
@@ -145,9 +165,10 @@ class DescriptionCardPlaceholderExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// description_card/description_card_default_example.dart
+const _descriptionCardDefaultExample = '''
 class DescriptionCardDefaultExample extends StatelessComponent {
   const DescriptionCardDefaultExample({super.key});
 
@@ -162,6 +183,4 @@ class DescriptionCardDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

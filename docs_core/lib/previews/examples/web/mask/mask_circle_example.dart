@@ -2,7 +2,6 @@ import 'package:coui_web/coui_web.dart';
 
 /// Circle-masked colored box.
 class MaskCircleExample extends StatelessComponent {
-  /// Creates a [MaskCircleExample].
   const MaskCircleExample({super.key});
 
   @override

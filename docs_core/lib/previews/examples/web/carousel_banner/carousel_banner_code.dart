@@ -1,10 +1,19 @@
-/// Web code snippets for the `CarouselBanner` docs page.
-library;
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
+/// The code shown beside the Web previews of `carousel-banner`, by variant.
 String carouselBannerWebCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _carouselBannerChainExample,
+    'md' => _carouselBannerMdExample,
+    _ => _carouselBannerDefaultExample,
+  };
+}
+
+// carousel_banner/carousel_banner_chain_example.dart
+const _carouselBannerChainExample = '''
 class CarouselBannerChainExample extends StatelessComponent {
   const CarouselBannerChainExample({super.key});
 
@@ -21,9 +30,10 @@ class CarouselBannerChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    'md' =>
-      '''
+}''';
+
+// carousel_banner/carousel_banner_md_example.dart
+const _carouselBannerMdExample = '''
 class CarouselBannerMdExample extends StatelessComponent {
   const CarouselBannerMdExample({super.key});
 
@@ -36,9 +46,10 @@ class CarouselBannerMdExample extends StatelessComponent {
       description: Text('4월 말까지 묶음 상품 20% 할인'),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// carousel_banner/carousel_banner_default_example.dart
+const _carouselBannerDefaultExample = '''
 class CarouselBannerDefaultExample extends StatelessComponent {
   const CarouselBannerDefaultExample({super.key});
 
@@ -50,6 +61,4 @@ class CarouselBannerDefaultExample extends StatelessComponent {
       description: Text('12월 31일까지 전 상품 20% 할인'),
     );
   }
-}''',
-  };
-}
+}''';

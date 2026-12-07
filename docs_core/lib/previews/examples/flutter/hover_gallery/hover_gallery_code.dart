@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the HoverGallery component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `hover-gallery`, by variant.
 String hoverGalleryCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _hoverGalleryChainExample,
+    _ => _hoverGalleryDefaultExample,
+  };
+}
+
+// hover_gallery/hover_gallery_chain_example.dart
+const _hoverGalleryChainExample = '''
 class HoverGalleryChainExample extends StatefulWidget {
   const HoverGalleryChainExample({super.key});
 
@@ -29,19 +39,18 @@ class _HoverGalleryChainExampleState extends State<HoverGalleryChainExample> {
         )
         .radius16;
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// hover_gallery/hover_gallery_default_example.dart
+const _hoverGalleryDefaultExample = '''
 class HoverGalleryDefaultExample extends StatefulWidget {
   const HoverGalleryDefaultExample({super.key});
 
   @override
-  State<HoverGalleryDefaultExample> createState() =>
-      _HoverGalleryDefaultExampleState();
+  State<HoverGalleryDefaultExample> createState() => _HoverGalleryDefaultExampleState();
 }
 
-class _HoverGalleryDefaultExampleState
-    extends State<HoverGalleryDefaultExample> {
+class _HoverGalleryDefaultExampleState extends State<HoverGalleryDefaultExample> {
   @override
   Widget build(BuildContext context) {
     return HoverGallery(
@@ -52,6 +61,4 @@ class _HoverGalleryDefaultExampleState
       ],
     );
   }
-}''',
-  };
-}
+}''';

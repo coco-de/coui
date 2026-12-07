@@ -1,10 +1,18 @@
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:coui_flutter/src/components/infra/roving_focus/roving_focus.dart';
 
 /// Unified cross-platform single-select option group.
 ///
 /// `MultipleChoice` renders a row of selectable options where exactly
 /// one option may be active at a time. When [allowUnselect] is true the
 /// active option may be cleared by tapping it again.
+///
+/// The group is one tab stop: the selected option, or the first option
+/// when nothing is selected. Each of the four arrow keys moves focus to the
+/// next or the previous option, wrapping at the ends, and selects it; Home
+/// and End select the first and the last option. These keys never clear
+/// the selection, also with [allowUnselect]: a press on the selected
+/// option does, and so do Enter and Space on it.
 ///
 /// Each option is a composed [Chip] (unselected = neutral · outlined,
 /// selected = primary), 32 tall, 8 apart. All chrome / dimensional
@@ -89,6 +97,13 @@ class MultipleChoice<T> extends StatelessWidget
     }
   }
 
+  /// Selects [optionValue] for a key that moved focus to it. Such a key
+  /// never clears the selection, also with [allowUnselect]: a press on the
+  /// selected option does, and so do Enter and Space on it.
+  void _handleMove(T optionValue) {
+    if (value != optionValue) onChanged?.call(optionValue);
+  }
+
   @override
   Widget build(BuildContext context) {
     final resolved = resolveMultipleChoice(
@@ -96,28 +111,38 @@ class MultipleChoice<T> extends StatelessWidget
       enabled: enabled,
       multipleChoiceStyle: multipleChoiceStyle,
     );
+    final chosen = options.indexWhere((option) => option.value == value);
 
-    final children = <Widget>[];
-    for (var i = 0; i < options.length; i += 1) {
-      final option = options[i];
-      final selected = value == option.value;
-      children.add(
-        _MultipleChoiceOption(
-          onSelected: () => _handleSelect(option.value),
-          label: option.label,
-          selected: selected,
-          enabled: enabled,
-          resolved: resolved,
-        ),
-      );
-    }
-
-    // 좁은 폭에서 옵션이 overflow 로 터지지 않게 줄바꿈한다 —
-    // 웹 root 도 flex-wrap 으로 동일 동작.
-    return Wrap(
-      spacing: resolved.optionSpacing,
-      runSpacing: resolved.optionSpacing,
-      children: children,
+    // The group is one tab stop: the selected option, or the first one when
+    // nothing is selected. Each of the four arrow keys moves focus and
+    // selects the option it lands on, wrapping at the ends, and Home and
+    // End select the first and the last option. This is the keyboard of a
+    // radio group, and what the Web twin does with a roving `tabindex`. A
+    // disabled group draws chips that take no focus, so it is no stop.
+    return RovingFocusGroup(
+      count: options.length,
+      tabStop: chosen < 0 ? 0 : chosen,
+      bothAxes: true,
+      onMove: (index) => _handleMove(options[index].value),
+      // 좁은 폭에서 옵션이 overflow 로 터지지 않게 줄바꿈한다 —
+      // 웹 root 도 flex-wrap 으로 동일 동작.
+      builder: (context, focusNodes) => Wrap(
+        spacing: resolved.optionSpacing,
+        runSpacing: resolved.optionSpacing,
+        children: [
+          for (final (index, option) in options.indexed)
+            RovingFocusNodeScope(
+              node: focusNodes[index],
+              child: _MultipleChoiceOption(
+                onSelected: () => _handleSelect(option.value),
+                label: option.label,
+                selected: value == option.value,
+                enabled: enabled,
+                resolved: resolved,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

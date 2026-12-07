@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the Sortable component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `sortable`, by variant.
 String sortableCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _sortableChainExample,
+    _ => _sortableDefaultExample,
+  };
+}
+
+// sortable/sortable_chain_example.dart
+const _sortableChainExample = '''
 class SortableChainExample extends StatefulWidget {
   const SortableChainExample({super.key});
 
@@ -49,9 +59,10 @@ class _SortableChainExampleState extends State<SortableChainExample> {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// sortable/sortable_default_example.dart
+const _sortableDefaultExample = '''
 class SortableDefaultExample extends StatefulWidget {
   const SortableDefaultExample({super.key});
 
@@ -88,6 +99,4 @@ class _SortableDefaultExampleState extends State<SortableDefaultExample> {
       },
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the Fab component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `fab`, by variant.
 String fabCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _fabChainExample,
+    _ => _fabDefaultExample,
+  };
+}
+
+// fab/fab_chain_example.dart
+const _fabChainExample = '''
 class FabChainExample extends StatelessWidget {
   const FabChainExample({super.key});
 
@@ -37,10 +47,10 @@ class FabChainExample extends StatelessWidget {
       ),
     );
   }
-}
-''',
-    _ =>
-      '''
+}''';
+
+// fab/fab_default_example.dart
+const _fabDefaultExample = '''
 class FabDefaultExample extends StatelessWidget {
   const FabDefaultExample({super.key});
 
@@ -62,6 +72,4 @@ class FabDefaultExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,12 +1,18 @@
-/// Code snippet for [ResponsiveContainer] Web examples.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `responsive-container`, by variant.
 String responsiveContainerCode(String? variant) {
   return switch (variant) {
-    'chain' => _chainCode,
-    _ => _defaultCode,
+    'chain' => _responsiveContainerChainExample,
+    _ => _responsiveContainerDefaultExample,
   };
 }
 
-const _chainCode = r'''
+// responsive_container/responsive_container_chain_example.dart
+const _responsiveContainerChainExample = r'''
 class ResponsiveContainerChainExample extends StatelessComponent {
   const ResponsiveContainerChainExample({super.key});
 
@@ -39,10 +45,10 @@ class ResponsiveContainerChainExample extends StatelessComponent {
       ),
     );
   }
-}
-''';
+}''';
 
-const _defaultCode = '''
+// responsive_container/responsive_container_default_example.dart
+const _responsiveContainerDefaultExample = r'''
 class ResponsiveContainerDefaultExample extends StatelessComponent {
   const ResponsiveContainerDefaultExample({super.key});
 
@@ -52,9 +58,11 @@ class ResponsiveContainerDefaultExample extends StatelessComponent {
     return ResponsiveContainer(
       maxWidth: CoreResponsiveContainerMaxWidth.sm,
       child: Card(
-        cardStyle: const CoreCardStyle(padding: CoreSpace.space16),
+        cardStyle: const CoreCardStyle(
+          padding: CoreEdgeInsets.all(CoreSpace.space16),
+        ),
         child: div(
-          classes: 'text-\${CoreTextStyles.bodyMedium.name} text-\${cs.onSurface}',
+          classes: 'text-${CoreTextStyles.bodyMedium.name} text-${cs.onSurface}',
           [
             Text(
               '이 내용은 가운데에 놓이고 "sm" 브레이크포인트(640 px)에서 '
@@ -66,5 +74,4 @@ class ResponsiveContainerDefaultExample extends StatelessComponent {
       ),
     );
   }
-}
-''';
+}''';

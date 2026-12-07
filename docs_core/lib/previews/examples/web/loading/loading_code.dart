@@ -1,8 +1,21 @@
-/// Returns a Web code snippet string for the Loading component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `loading`, by variant.
 String loadingCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _loadingChainExample,
+    'dots' => _loadingDotsExample,
+    'bar' => _loadingBarExample,
+    'pulse' => _loadingPulseExample,
+    _ => _loadingDefaultExample,
+  };
+}
+
+// loading/loading_chain_example.dart
+const _loadingChainExample = '''
 class LoadingChainExample extends StatelessComponent {
   const LoadingChainExample({super.key});
 
@@ -17,9 +30,10 @@ class LoadingChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    'dots' =>
-      '''
+}''';
+
+// loading/loading_dots_example.dart
+const _loadingDotsExample = '''
 class LoadingDotsExample extends StatelessComponent {
   const LoadingDotsExample({super.key});
 
@@ -27,9 +41,10 @@ class LoadingDotsExample extends StatelessComponent {
   Component build(BuildContext context) {
     return const Loading(variant: CoreLoadingVariant.dots);
   }
-}''',
-    'bar' =>
-      '''
+}''';
+
+// loading/loading_bar_example.dart
+const _loadingBarExample = '''
 class LoadingBarExample extends StatelessComponent {
   const LoadingBarExample({super.key});
 
@@ -37,9 +52,10 @@ class LoadingBarExample extends StatelessComponent {
   Component build(BuildContext context) {
     return const Loading(variant: CoreLoadingVariant.bar);
   }
-}''',
-    'pulse' =>
-      '''
+}''';
+
+// loading/loading_pulse_example.dart
+const _loadingPulseExample = '''
 class LoadingPulseExample extends StatelessComponent {
   const LoadingPulseExample({super.key});
 
@@ -47,9 +63,10 @@ class LoadingPulseExample extends StatelessComponent {
   Component build(BuildContext context) {
     return const Loading(variant: CoreLoadingVariant.pulse);
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// loading/loading_default_example.dart
+const _loadingDefaultExample = '''
 class LoadingDefaultExample extends StatelessComponent {
   const LoadingDefaultExample({super.key});
 
@@ -57,6 +74,4 @@ class LoadingDefaultExample extends StatelessComponent {
   Component build(BuildContext context) {
     return const Loading();
   }
-}''',
-  };
-}
+}''';

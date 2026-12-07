@@ -1,8 +1,20 @@
-/// Returns a Flutter code snippet string for the Table component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `table`, by variant.
 String tableCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _tableChainExample,
+    'resizable' => _tableResizableExample,
+    'scrollable' => _tableScrollableExample,
+    _ => _tableDefaultExample,
+  };
+}
+
+// table/table_chain_example.dart
+const _tableChainExample = '''
 class TableChainExample extends StatelessWidget {
   const TableChainExample({super.key});
 
@@ -94,9 +106,10 @@ class TableChainExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'resizable' =>
-      '''
+}''';
+
+// table/table_resizable_example.dart
+const _tableResizableExample = '''
 class TableResizableExample extends StatefulWidget {
   const TableResizableExample({super.key});
 
@@ -110,6 +123,9 @@ class _TableResizableExampleState extends State<TableResizableExample> {
   @override
   void initState() {
     super.initState();
+    // Column widths sum to ~container width so the table starts filling the
+    // preview area without gaps. Users can still reallocate space between
+    // neighbouring columns via the drag handles.
     _controller = ResizableTableController(
       defaultColumnWidth: 300,
       defaultRowHeight: 56,
@@ -128,12 +144,45 @@ class _TableResizableExampleState extends State<TableResizableExample> {
   Widget build(BuildContext context) {
     return ResizableTable(
       controller: _controller,
-      rows: [/* ... */],
+      rows: [
+        CoreTableRowData<Widget>.header(
+          cells: const [
+            CoreTableCellData<Widget>(child: Text('이름')),
+            CoreTableCellData<Widget>(child: Text('상태')),
+            CoreTableCellData<Widget>(child: Text('역할')),
+          ],
+        ),
+        CoreTableRowData<Widget>(
+          cells: [
+            const CoreTableCellData<Widget>(child: Text('김코드')),
+            CoreTableCellData<Widget>(
+              child: Badge(
+                tone: CoreBadgeTone.primary,
+                child: const Text('활성'),
+              ),
+            ),
+            const CoreTableCellData<Widget>(child: Text('관리자')),
+          ],
+        ),
+        CoreTableRowData<Widget>(
+          cells: [
+            const CoreTableCellData<Widget>(child: Text('이코드')),
+            CoreTableCellData<Widget>(
+              child: Badge(
+                tone: CoreBadgeTone.neutral,
+                child: const Text('비활성'),
+              ),
+            ),
+            const CoreTableCellData<Widget>(child: Text('사용자')),
+          ],
+        ),
+      ],
     );
   }
-}''',
-    'scrollable' =>
-      '''
+}''';
+
+// table/table_scrollable_example.dart
+const _tableScrollableExample = r'''
 class TableScrollableExample extends StatelessWidget {
   const TableScrollableExample({super.key});
 
@@ -157,15 +206,34 @@ class TableScrollableExample extends StatelessWidget {
               frozenRows: [CoreTableRef(0)],
               frozenColumns: [CoreTableRef(0)],
             ),
-            rows: [/* ... */],
+            rows: [
+              CoreTableRowData<Widget>.header(
+                cells: List.generate(
+                  6,
+                  (i) => CoreTableCellData<Widget>(
+                    child: Text('${i + 1}열'),
+                  ),
+                ),
+              ),
+              for (var r = 1; r <= 12; r++)
+                CoreTableRowData<Widget>(
+                  cells: List.generate(
+                    6,
+                    (c) => CoreTableCellData<Widget>(
+                      child: Text('$r행 · ${c + 1}열'),
+                    ),
+                  ),
+                ),
+            ],
           );
         },
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// table/table_default_example.dart
+const _tableDefaultExample = '''
 class TableDefaultExample extends StatelessWidget {
   const TableDefaultExample({super.key});
 
@@ -207,6 +275,4 @@ class TableDefaultExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  };
-}
+}''';

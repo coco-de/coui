@@ -1,8 +1,19 @@
-/// Returns a Web code snippet string for the ResponsiveGrid component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `responsive-grid`, by variant.
 String responsiveGridCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      r'''
+    'chain' => _responsiveGridChainExample,
+    'span' => _responsiveGridSpanExample,
+    _ => _responsiveGridDefaultExample,
+  };
+}
+
+// responsive_grid/responsive_grid_chain_example.dart
+const _responsiveGridChainExample = r'''
 class ResponsiveGridChainExample extends StatelessComponent {
   const ResponsiveGridChainExample({super.key});
 
@@ -28,9 +39,10 @@ class ResponsiveGridChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    'span' =>
-      r'''
+}''';
+
+// responsive_grid/responsive_grid_span_example.dart
+const _responsiveGridSpanExample = r'''
 class ResponsiveGridSpanExample extends StatelessComponent {
   const ResponsiveGridSpanExample({super.key});
 
@@ -89,9 +101,10 @@ class ResponsiveGridSpanExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    _ =>
-      r'''
+}''';
+
+// responsive_grid/responsive_grid_default_example.dart
+const _responsiveGridDefaultExample = r'''
 class ResponsiveGridDefaultExample extends StatelessComponent {
   const ResponsiveGridDefaultExample({super.key});
 
@@ -108,6 +121,4 @@ class ResponsiveGridDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

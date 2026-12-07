@@ -1,8 +1,20 @@
-/// Returns a Web code snippet string for the Join component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `join`, by variant.
 String joinCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _joinChainExample,
+    'input' => _joinInputExample,
+    'vertical' => _joinVerticalExample,
+    _ => _joinDefaultExample,
+  };
+}
+
+// join/join_chain_example.dart
+const _joinChainExample = '''
 class JoinChainExample extends StatelessComponent {
   const JoinChainExample({super.key});
 
@@ -34,9 +46,10 @@ class JoinChainExample extends StatelessComponent {
         )
         .radius16;
   }
-}''',
-    'input' =>
-      '''
+}''';
+
+// join/join_input_example.dart
+const _joinInputExample = '''
 // The field's width in the strip.
 const String _kFieldWidth = '200px';
 
@@ -55,9 +68,10 @@ class JoinInputExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    'vertical' =>
-      '''
+}''';
+
+// join/join_vertical_example.dart
+const _joinVerticalExample = '''
 class JoinVerticalExample extends StatelessComponent {
   const JoinVerticalExample({super.key});
 
@@ -84,9 +98,10 @@ class JoinVerticalExample extends StatelessComponent {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// join/join_default_example.dart
+const _joinDefaultExample = '''
 class JoinDefaultExample extends StatelessComponent {
   const JoinDefaultExample({super.key});
 
@@ -112,6 +127,4 @@ class JoinDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

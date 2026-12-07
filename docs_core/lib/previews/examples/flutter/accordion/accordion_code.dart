@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the Accordion component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `accordion`, by variant.
 String accordionCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _accordionChainExample,
+    _ => _accordionDefaultExample,
+  };
+}
+
+// accordion/accordion_chain_example.dart
+const _accordionChainExample = '''
 class AccordionChainExample extends StatelessWidget {
   const AccordionChainExample({super.key});
 
@@ -69,9 +79,10 @@ class AccordionChainExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// accordion/accordion_default_example.dart
+const _accordionDefaultExample = '''
 class AccordionDefaultExample extends StatelessWidget {
   const AccordionDefaultExample({super.key});
 
@@ -99,6 +110,4 @@ class AccordionDefaultExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  };
-}
+}''';

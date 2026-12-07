@@ -1,13 +1,21 @@
-/// Code snippet for Toast — variant-aware entry point.
-String toastCode(String? variant) => switch (variant) {
-  'chain' => toastChainCode(),
-  'destructive' => toastDestructiveCode(),
-  'no-icon' => toastNoIconCode(),
-  _ => toastDefaultCode(),
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-/// Code snippet for the `withStyle` chain Toast example (Web).
-String toastChainCode() => '''class ToastChainExample extends StatelessComponent {
+/// The code shown beside the Web previews of `toast`, by variant.
+String toastCode(String? variant) {
+  return switch (variant) {
+    'chain' => _toastChainExample,
+    'destructive' => _toastDestructiveExample,
+    'no-icon' => _toastNoIconExample,
+    _ => _toastDefaultExample,
+  };
+}
+
+// toast/toast_chain_example.dart
+const _toastChainExample = '''
+class ToastChainExample extends StatelessComponent {
   const ToastChainExample({super.key});
 
   @override
@@ -33,22 +41,9 @@ String toastChainCode() => '''class ToastChainExample extends StatelessComponent
   }
 }''';
 
-/// Code snippet for default Toast (Web).
-String toastDefaultCode() => '''class ToastDefaultExample extends StatelessComponent {
-  const ToastDefaultExample({super.key});
-
-  @override
-  Component build(BuildContext context) {
-    return Toast(
-      message: '저장했어요',
-      description: '변경 사항을 저장했어요.',
-      onDismiss: () {},
-    );
-  }
-}''';
-
-/// Code snippet for destructive Toast (Web).
-String toastDestructiveCode() => '''class ToastDestructiveExample extends StatelessComponent {
+// toast/toast_destructive_example.dart
+const _toastDestructiveExample = '''
+class ToastDestructiveExample extends StatelessComponent {
   const ToastDestructiveExample({super.key});
 
   @override
@@ -62,8 +57,9 @@ String toastDestructiveCode() => '''class ToastDestructiveExample extends Statel
   }
 }''';
 
-/// Code snippet for no-icon Toast (Web).
-String toastNoIconCode() => '''class ToastNoIconExample extends StatelessComponent {
+// toast/toast_no_icon_example.dart
+const _toastNoIconExample = '''
+class ToastNoIconExample extends StatelessComponent {
   const ToastNoIconExample({super.key});
 
   @override
@@ -73,6 +69,21 @@ String toastNoIconCode() => '''class ToastNoIconExample extends StatelessCompone
       description: '변경 사항을 저장했어요.',
       variant: CoreToastVariant.success,
       showIcon: false,
+      onDismiss: () {},
+    );
+  }
+}''';
+
+// toast/toast_default_example.dart
+const _toastDefaultExample = '''
+class ToastDefaultExample extends StatelessComponent {
+  const ToastDefaultExample({super.key});
+
+  @override
+  Component build(BuildContext context) {
+    return Toast(
+      message: '저장했어요',
+      description: '변경 사항을 저장했어요.',
       onDismiss: () {},
     );
   }

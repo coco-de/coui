@@ -2,7 +2,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 
 /// Horizontal [Divider] with a centered label.
 class DividerWithChildExample extends StatelessWidget {
-  /// Creates a [DividerWithChildExample].
   const DividerWithChildExample({super.key});
 
   @override

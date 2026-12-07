@@ -1,7 +1,13 @@
-/// Code snippet for [MediaQueryVisibility] Flutter examples.
-String mediaQueryCode(String? variant) => _defaultCode;
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-const _defaultCode = '''
+/// The code shown beside the Flutter previews of `media-query`, by variant.
+String mediaQueryCode(String? variant) => _mediaQueryDefaultExample;
+
+// media_query/media_query_default_example.dart
+const _mediaQueryDefaultExample = '''
 class MediaQueryDefaultExample extends StatelessWidget {
   const MediaQueryDefaultExample({super.key});
 
@@ -32,5 +38,4 @@ class MediaQueryDefaultExample extends StatelessWidget {
       ),
     );
   }
-}
-''';
+}''';

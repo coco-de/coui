@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the DropdownMenu component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `dropdown-menu`, by variant.
 String dropdownMenuCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _dropdownMenuChainExample,
+    _ => _dropdownMenuDefaultExample,
+  };
+}
+
+// dropdown_menu/dropdown_menu_chain_example.dart
+const _dropdownMenuChainExample = '''
 class DropdownMenuChainExample extends StatelessComponent {
   const DropdownMenuChainExample({super.key});
 
@@ -38,10 +48,10 @@ class DropdownMenuChainExample extends StatelessComponent {
       ),
     );
   }
-}
-''',
-    _ =>
-      '''
+}''';
+
+// dropdown_menu/dropdown_menu_default_example.dart
+const _dropdownMenuDefaultExample = '''
 class DropdownMenuDefaultExample extends StatelessComponent {
   const DropdownMenuDefaultExample({super.key});
 
@@ -61,6 +71,4 @@ class DropdownMenuDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

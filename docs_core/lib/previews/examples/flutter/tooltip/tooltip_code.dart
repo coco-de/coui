@@ -1,8 +1,19 @@
-/// Returns a Flutter code snippet string for the Tooltip component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `tooltip`, by variant.
 String tooltipCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''class TooltipChainExample extends StatelessWidget {
+    'chain' => _tooltipChainExample,
+    _ => _tooltipDefaultExample,
+  };
+}
+
+// tooltip/tooltip_chain_example.dart
+const _tooltipChainExample = '''
+class TooltipChainExample extends StatelessWidget {
   const TooltipChainExample({super.key});
 
   @override
@@ -30,9 +41,10 @@ String tooltipCode(String? variant) {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// tooltip/tooltip_default_example.dart
+const _tooltipDefaultExample = '''
 class TooltipDefaultExample extends StatefulWidget {
   const TooltipDefaultExample({super.key});
 
@@ -53,6 +65,4 @@ class _TooltipDefaultExampleState extends State<TooltipDefaultExample> {
       ),
     );
   }
-}''',
-  };
-}
+}''';

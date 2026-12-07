@@ -1,8 +1,19 @@
-/// Returns a Flutter code snippet string for the Tracker component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `tracker`, by variant.
 String trackerCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''class TrackerChainExample extends StatefulWidget {
+    'chain' => _trackerChainExample,
+    _ => _trackerDefaultExample,
+  };
+}
+
+// tracker/tracker_chain_example.dart
+const _trackerChainExample = '''
+class TrackerChainExample extends StatefulWidget {
   const TrackerChainExample({super.key});
 
   @override
@@ -37,9 +48,10 @@ class _TrackerChainExampleState extends State<TrackerChainExample> {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// tracker/tracker_default_example.dart
+const _trackerDefaultExample = '''
 class TrackerDefaultExample extends StatefulWidget {
   const TrackerDefaultExample({super.key});
 
@@ -69,6 +81,4 @@ class _TrackerDefaultExampleState extends State<TrackerDefaultExample> {
       ],
     );
   }
-}''',
-  };
-}
+}''';

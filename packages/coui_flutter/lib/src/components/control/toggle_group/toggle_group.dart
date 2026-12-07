@@ -1,4 +1,5 @@
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:coui_flutter/src/components/infra/roving_focus/roving_focus.dart';
 
 /// Unified cross-platform grouped toggle for CoUI Flutter with
 /// token-based rendering.
@@ -10,6 +11,11 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// the chosen value via [value] and reacts through [onChanged]. With no
 /// [onChanged] (or `enabled: false`) the group is inert and paints its
 /// flat disabled look.
+///
+/// For the keyboard the group is one tab stop: the chosen item, or the
+/// first one when nothing is chosen. Each of the four arrow keys moves
+/// focus and chooses the item it lands on, wrapping at the ends, and Home
+/// and End choose the first and the last item.
 ///
 /// Every chrome / dimensional / nested-slot override flows through the
 /// single [toggleGroupStyle] (a [CoreToggleGroupStyle]). Behaviour fields
@@ -123,14 +129,46 @@ class ToggleGroup<T> extends StatelessWidget
       toggleGroupStyle: toggleGroupStyle,
     );
     final handleChanged = onChanged;
-    final trailingContent = trailing;
 
     // The track is a composed `OutlinedContainer` (the actual surface —
     // the per-item chosen face is not), so a material preset reaches it
     // the same way it reaches a `Card`.
     final vertical = direction == CoreAxis.vertical;
+    final chosen = items.indexWhere((item) => item.value == value);
+
+    // The group is one tab stop: the chosen item, or the first one when
+    // nothing is chosen. Each of the four arrow keys moves focus and
+    // chooses the item it lands on, wrapping at the ends, and Home and End
+    // choose the first and the last item. This is the keyboard of a radio
+    // group, and what the Web twin does with a roving `tabindex`.
+    return OutlinedContainer(
+      containerStyle: resolved.trackContainerStyle,
+      child: RovingFocusGroup(
+        count: items.length,
+        tabStop: chosen < 0 ? 0 : chosen,
+        bothAxes: true,
+        isEnabled: (_) => isEnabled && handleChanged != null,
+        onMove: (index) => handleChanged?.call(items[index].value),
+        builder: (context, focusNodes) => _buildTrack(
+          resolved,
+          focusNodes,
+          vertical: vertical,
+          isEnabled: isEnabled,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTrack(
+    ResolvedToggleGroup resolved,
+    List<FocusNode> focusNodes, {
+    required bool vertical,
+    required bool isEnabled,
+  }) {
+    final handleChanged = onChanged;
+    final trailingContent = trailing;
     final segments = [
-      for (final item in items)
+      for (final (index, item) in items.indexed)
         // A horizontal `fillWidth` track splits its width (each segment
         // `Expanded`); a vertical track stacks segments that stretch to
         // the track's width instead.
@@ -139,6 +177,7 @@ class ToggleGroup<T> extends StatelessWidget
             child: _ToggleGroupItem<T>(
               isSelected: item.value == value,
               item: item,
+              focusNode: focusNodes[index],
               onSelect: isEnabled ? handleChanged : null,
               resolved: resolved,
             ),
@@ -147,6 +186,7 @@ class ToggleGroup<T> extends StatelessWidget
           _ToggleGroupItem<T>(
             isSelected: item.value == value,
             item: item,
+            focusNode: focusNodes[index],
             onSelect: isEnabled ? handleChanged : null,
             resolved: resolved,
           ),
@@ -174,10 +214,7 @@ class ToggleGroup<T> extends StatelessWidget
       );
     }
 
-    return OutlinedContainer(
-      containerStyle: resolved.trackContainerStyle,
-      child: content,
-    );
+    return content;
   }
 }
 
@@ -220,12 +257,16 @@ class _ToggleGroupItem<T> extends StatefulWidget {
   const _ToggleGroupItem({
     required this.isSelected,
     required this.item,
+    required this.focusNode,
     required this.onSelect,
     required this.resolved,
   });
 
   final bool isSelected;
   final CoreToggleGroupItem<T, Widget> item;
+
+  /// The node of the segment, owned by the roving group of the track.
+  final FocusNode focusNode;
 
   /// `null` when the group is disabled — the `Clickable` then ignores
   /// taps and drops out of the focus order.
@@ -275,6 +316,7 @@ class _ToggleGroupItemState<T> extends State<_ToggleGroupItem<T>> {
     // of `itemHeight` by the minimum width. `Semantics.label` keeps the
     // label as the accessible name even when it is not painted.
     return Clickable(
+      focusNode: widget.focusNode,
       onPressed: enabled ? handleTap : null,
       onHover: (hovered) {
         if (_hovered != hovered) setState(() => _hovered = hovered);

@@ -2,7 +2,6 @@ import 'package:coui_flutter/coui_flutter.dart';
 
 /// Star-shaped [Mask].
 class MaskStarExample extends StatelessWidget {
-  /// Creates a [MaskStarExample].
   const MaskStarExample({super.key});
 
   @override

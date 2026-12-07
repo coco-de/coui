@@ -1,8 +1,18 @@
-/// Code snippet for default RefreshTrigger (Flutter).
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `refresh-trigger`, by variant.
 String refreshTriggerCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _refreshTriggerChainExample,
+    _ => _refreshTriggerDefaultExample,
+  };
+}
+
+// refresh_trigger/refresh_trigger_chain_example.dart
+const _refreshTriggerChainExample = '''
 class RefreshTriggerChainExample extends StatefulWidget {
   const RefreshTriggerChainExample({super.key});
 
@@ -62,18 +72,18 @@ class _RefreshTriggerChainExampleState extends State<RefreshTriggerChainExample>
       ),
     );
   }
-}''',
-    _ =>
-      '''class RefreshTriggerDefaultExample extends StatefulWidget {
+}''';
+
+// refresh_trigger/refresh_trigger_default_example.dart
+const _refreshTriggerDefaultExample = '''
+class RefreshTriggerDefaultExample extends StatefulWidget {
   const RefreshTriggerDefaultExample({super.key});
 
   @override
-  State<RefreshTriggerDefaultExample> createState() =>
-      _RefreshTriggerDefaultExampleState();
+  State<RefreshTriggerDefaultExample> createState() => _RefreshTriggerDefaultExampleState();
 }
 
-class _RefreshTriggerDefaultExampleState
-    extends State<RefreshTriggerDefaultExample> {
+class _RefreshTriggerDefaultExampleState extends State<RefreshTriggerDefaultExample> {
   // A GlobalKey lets us access the RefreshTrigger's state so we can
   // trigger a programmatic refresh (via the button) in addition to the
   // pull gesture.
@@ -100,8 +110,7 @@ class _RefreshTriggerDefaultExampleState
                   const Text('당겨 보세요'),
                   const Gap.space16(),
                   Button(
-                    onPressed: () =>
-                        _refreshTriggerKey.currentState?.refresh(),
+                    onPressed: () => _refreshTriggerKey.currentState?.refresh(),
                     variant: .primary,
                     child: const Text('새로고침'),
                   ),
@@ -113,6 +122,4 @@ class _RefreshTriggerDefaultExampleState
       ),
     );
   }
-}''',
-  };
-}
+}''';

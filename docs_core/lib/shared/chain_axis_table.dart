@@ -7134,6 +7134,7 @@ const Set<String> kChainExcludedComponents = {
   'inset-shadow',
   'loading-region',
   'mask',
+  'mockup',
   'overlay',
   'rich-editor',
   'scrollable-client',

@@ -32,16 +32,30 @@ import 'docs_navigation.dart';
 /// 파일을 사이트 밖에서 읽는다).
 const String kDocsSiteOrigin = 'https://coui.cocode.im';
 
+/// CoUI 를 한 문장으로. `llms.txt` 의 인용 요약이고, 에이전트 스킬
+/// (`agent_skills.dart`)의 머리말이다 — 두 AI 표면이 같은 문장으로 시작한다.
+const String kCouiSummary =
+    'CoUI is a cross-platform UI component library for Dart: the same '
+    'components, with the same named-properties API and the same design '
+    'tokens, render on Flutter (mobile/desktop) and on the web via Jaspr.';
+
+/// 모든 컴포넌트에 걸친 API 규칙 한 줄.
+const String kCouiStyleRule =
+    'Visual overrides go through a single `xxxStyle: CoreXxxStyle?` '
+    'parameter per component; semantic choices such as `variant` and '
+    '`size` are plain parameters.';
+
+/// 링크한 문서 페이지의 언어 안내 한 줄.
+const String kCouiPagesLanguageNote =
+    'The linked documentation pages are written in Korean; component '
+    'names, parameters and code samples are English.';
+
 /// `llms.txt` 전체 본문을 만든다. 같은 카탈로그면 항상 같은 바이트를 낸다.
 String renderLlmsTxt() {
   final buffer = StringBuffer()
     ..writeln('# CoUI')
     ..writeln()
-    ..writeln(
-      '> CoUI is a cross-platform UI component library for Dart: the same '
-      'components, with the same named-properties API and the same design '
-      'tokens, render on Flutter (mobile/desktop) and on the web via Jaspr.',
-    )
+    ..writeln('> $kCouiSummary')
     ..writeln()
     ..writeln(
       '- Packages: `coui_flutter` (Flutter widgets), `coui_web` (Jaspr '
@@ -53,15 +67,8 @@ String renderLlmsTxt() {
       '`package:coui_flutter/coui_flutter.dart` or '
       '`package:coui_web/coui_web.dart`.',
     )
-    ..writeln(
-      '- Visual overrides go through a single `xxxStyle: CoreXxxStyle?` '
-      'parameter per component; semantic choices such as `variant` and '
-      '`size` are plain parameters.',
-    )
-    ..writeln(
-      '- The linked documentation pages are written in Korean; component '
-      'names, parameters and code samples are English.',
-    )
+    ..writeln('- $kCouiStyleRule')
+    ..writeln('- $kCouiPagesLanguageNote')
     ..writeln();
 
   for (final tab in kDocsNavTabs) {

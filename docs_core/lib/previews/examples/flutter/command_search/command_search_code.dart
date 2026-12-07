@@ -1,8 +1,18 @@
-/// Returns a Flutter code snippet string for the CommandSearch component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `command-search`, by variant.
 String commandSearchCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _commandSearchChainExample,
+    _ => _commandSearchDefaultExample,
+  };
+}
+
+// command_search/command_search_chain_example.dart
+const _commandSearchChainExample = '''
 class CommandSearchChainExample extends StatelessWidget {
   const CommandSearchChainExample({super.key});
 
@@ -25,9 +35,10 @@ class CommandSearchChainExample extends StatelessWidget {
           ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// command_search/command_search_default_example.dart
+const _commandSearchDefaultExample = '''
 class CommandSearchDefaultExample extends StatelessWidget {
   const CommandSearchDefaultExample({super.key});
 
@@ -43,6 +54,4 @@ class CommandSearchDefaultExample extends StatelessWidget {
       ),
     );
   }
-}''',
-  };
-}
+}''';

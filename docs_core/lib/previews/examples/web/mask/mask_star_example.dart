@@ -2,7 +2,6 @@ import 'package:coui_web/coui_web.dart';
 
 /// Star-shaped [Mask].
 class MaskStarExample extends StatelessComponent {
-  /// Creates a [MaskStarExample].
   const MaskStarExample({super.key});
 
   @override

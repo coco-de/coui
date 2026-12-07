@@ -1,8 +1,22 @@
-/// Returns a Flutter code snippet string for the FormattedInput component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `formatted-input`, by variant.
 String formattedInputCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _formattedInputChainExample,
+    'credit-card' => _formattedInputCreditCardExample,
+    'date' => _formattedInputDateExample,
+    'korean-phone' => _formattedInputKoreanPhoneExample,
+    'verify' => _formattedInputVerifyExample,
+    _ => _formattedInputDefaultExample,
+  };
+}
+
+// formatted_input/formatted_input_chain_example.dart
+const _formattedInputChainExample = r'''
 class FormattedInputChainExample extends StatelessWidget {
   const FormattedInputChainExample({super.key});
 
@@ -14,12 +28,12 @@ class FormattedInputChainExample extends StatelessWidget {
       children: [
         // 토큰-정확 getter combo — 이름이 곧 값 (getter 이름 = Core 토큰 상수 1:1).
         FormattedInput.phone(
-          onChanged: (value) => debugPrint('Phone: \$value'),
+          onChanged: (value) => debugPrint('Phone: $value'),
         ).radius16.primary,
         const Gap.space12(),
         // withStyle full-control — getter 가 없는 필드(borderColor·borderWidth)까지 한 번에.
         FormattedInput.phone(
-          onChanged: (value) => debugPrint('Phone: \$value'),
+          onChanged: (value) => debugPrint('Phone: $value'),
         ).withStyle(
           const CoreFormattedInputStyle(
             backgroundColor: CoreColor.token(CoreColors.surfaceContainer),
@@ -31,52 +45,56 @@ class FormattedInputChainExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'credit-card' =>
-      '''
+}''';
+
+// formatted_input/formatted_input_credit_card_example.dart
+const _formattedInputCreditCardExample = r'''
 class FormattedInputCreditCardExample extends StatelessWidget {
   const FormattedInputCreditCardExample({super.key});
 
   @override
   Widget build(BuildContext context) {
     return FormattedInput.creditCard(
-      onChanged: (value) => debugPrint('Card: \$value'),
+      onChanged: (value) => debugPrint('Card: $value'),
     );
   }
-}''',
-    'date' =>
-      '''
+}''';
+
+// formatted_input/formatted_input_date_example.dart
+const _formattedInputDateExample = r'''
 class FormattedInputDateExample extends StatelessWidget {
   const FormattedInputDateExample({super.key});
 
   @override
   Widget build(BuildContext context) {
     return FormattedInput.date(
-      onChanged: (value) => debugPrint('Date: \$value'),
+      onChanged: (value) => debugPrint('Date: $value'),
     );
   }
-}''',
-    'korean-phone' =>
-      '''
+}''';
+
+// formatted_input/formatted_input_korean_phone_example.dart
+const _formattedInputKoreanPhoneExample = r'''
 class FormattedInputKoreanPhoneExample extends StatelessWidget {
   const FormattedInputKoreanPhoneExample({super.key});
 
   @override
   Widget build(BuildContext context) {
     return FormattedInput.koreanPhone(
-      onChanged: (value) => debugPrint('Phone: \$value'),
+      onChanged: (value) => debugPrint('Phone: $value'),
     );
   }
-}''',
-    'verify' =>
-      '''
+}''';
+
+// formatted_input/formatted_input_verify_example.dart
+const _formattedInputVerifyExample = r'''
 class FormattedInputVerifyExample extends StatelessWidget {
   const FormattedInputVerifyExample({super.key});
 
   @override
   Widget build(BuildContext context) {
     return FormattedInput.koreanPhone(
-      onChanged: (value) => debugPrint('Phone: \$value'),
+      onChanged: (value) => debugPrint('Phone: $value'),
       trailing: Button(
         onPressed: () => debugPrint('Send verification code'),
         variant: .plain,
@@ -85,18 +103,17 @@ class FormattedInputVerifyExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// formatted_input/formatted_input_default_example.dart
+const _formattedInputDefaultExample = r'''
 class FormattedInputDefaultExample extends StatelessWidget {
   const FormattedInputDefaultExample({super.key});
 
   @override
   Widget build(BuildContext context) {
     return FormattedInput.phone(
-      onChanged: (value) => debugPrint('Phone: \$value'),
+      onChanged: (value) => debugPrint('Phone: $value'),
     );
   }
-}''',
-  };
-}
+}''';

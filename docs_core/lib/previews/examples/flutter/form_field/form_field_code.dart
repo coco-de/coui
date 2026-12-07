@@ -1,7 +1,18 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `form-field`, by variant.
 String formFieldCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _formFieldChainExample,
+    _ => _formFieldDefaultExample,
+  };
+}
+
+// form_field/form_field_chain_example.dart
+const _formFieldChainExample = '''
 class FormFieldChainExample extends StatelessWidget {
   const FormFieldChainExample({super.key});
 
@@ -39,10 +50,10 @@ class FormFieldChainExample extends StatelessWidget {
           ),
     );
   }
-}
-''',
-    _ =>
-      '''
+}''';
+
+// form_field/form_field_default_example.dart
+const _formFieldDefaultExample = '''
 class FormFieldDefaultExample extends StatelessWidget {
   const FormFieldDefaultExample({super.key});
 
@@ -55,12 +66,10 @@ class FormFieldDefaultExample extends StatelessWidget {
         description: '회사 이메일을 입력하세요.',
         required: true,
         child: TextField(
-            autofillHints: const [AutofillHints.email],
-            placeholder: const Text('you@company.com'),
-          ),
+          autofillHints: const [AutofillHints.email],
+          placeholder: const Text('you@company.com'),
+        ),
       ),
     );
   }
-}''',
-  };
-}
+}''';

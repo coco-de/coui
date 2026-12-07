@@ -1,8 +1,20 @@
-/// Returns a Flutter code snippet string for the Steps component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `steps`, by variant.
 String stepsCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _stepsChainExample,
+    'horizontal' => _stepsHorizontalExample,
+    'list' => _stepsListExample,
+    _ => _stepsDefaultExample,
+  };
+}
+
+// steps/steps_chain_example.dart
+const _stepsChainExample = '''
 class StepsChainExample extends StatelessWidget {
   const StepsChainExample({super.key});
 
@@ -37,9 +49,10 @@ class StepsChainExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    'horizontal' =>
-      '''
+}''';
+
+// steps/steps_horizontal_example.dart
+const _stepsHorizontalExample = '''
 class StepsHorizontalExample extends StatelessWidget {
   const StepsHorizontalExample({super.key});
 
@@ -56,9 +69,10 @@ class StepsHorizontalExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    'list' =>
-      '''
+}''';
+
+// steps/steps_list_example.dart
+const _stepsListExample = '''
 class StepsListExample extends StatelessWidget {
   const StepsListExample({super.key});
 
@@ -84,9 +98,10 @@ class StepsListExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// steps/steps_default_example.dart
+const _stepsDefaultExample = '''
 class StepsDefaultExample extends StatelessWidget {
   const StepsDefaultExample({super.key});
 
@@ -114,6 +129,4 @@ class StepsDefaultExample extends StatelessWidget {
       ],
     );
   }
-}''',
-  };
-}
+}''';

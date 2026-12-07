@@ -1,8 +1,19 @@
-/// Returns a Flutter code snippet string for the Carousel component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `carousel`, by variant.
 String carouselCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _carouselChainExample,
+    'banner' => _carouselBannerExample,
+    _ => _carouselDefaultExample,
+  };
+}
+
+// carousel/carousel_chain_example.dart
+const _carouselChainExample = '''
 class CarouselChainExample extends StatefulWidget {
   const CarouselChainExample({super.key});
 
@@ -54,9 +65,10 @@ class _CarouselChainExampleState extends State<CarouselChainExample> {
         )
         .radius16;
   }
-}''',
-    'banner' =>
-      '''
+}''';
+
+// carousel/carousel_banner_example.dart
+const _carouselBannerExample = '''
 class CarouselBannerExample extends StatelessWidget {
   const CarouselBannerExample({super.key});
 
@@ -79,15 +91,15 @@ class CarouselBannerExample extends StatelessWidget {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// carousel/carousel_default_example.dart
+const _carouselDefaultExample = '''
 class CarouselDefaultExample extends StatefulWidget {
   const CarouselDefaultExample({super.key});
 
   @override
-  State<CarouselDefaultExample> createState() =>
-      _CarouselDefaultExampleState();
+  State<CarouselDefaultExample> createState() => _CarouselDefaultExampleState();
 }
 
 class _CarouselDefaultExampleState extends State<CarouselDefaultExample> {
@@ -100,26 +112,30 @@ class _CarouselDefaultExampleState extends State<CarouselDefaultExample> {
           alignment: Alignment.center,
           color: const Color(0xFF3B82F6),
           padding: const CoreEdgeInsets.all(CoreSpace.space64).toValue(geometry: Theme.of(context).geometry),
-          child: const Text('슬라이드 1',
-              style: TextStyle(color: Colors.white, fontSize: 18)),
+          child: const Text(
+            '슬라이드 1',
+            style: TextStyle(color: Colors.white, fontSize: 18),
+          ),
         ),
         Container(
           alignment: Alignment.center,
           color: const Color(0xFF22C55E),
           padding: const CoreEdgeInsets.all(CoreSpace.space64).toValue(geometry: Theme.of(context).geometry),
-          child: const Text('슬라이드 2',
-              style: TextStyle(color: Colors.white, fontSize: 18)),
+          child: const Text(
+            '슬라이드 2',
+            style: TextStyle(color: Colors.white, fontSize: 18),
+          ),
         ),
         Container(
           alignment: Alignment.center,
           color: const Color(0xFFF97316),
           padding: const CoreEdgeInsets.all(CoreSpace.space64).toValue(geometry: Theme.of(context).geometry),
-          child: const Text('슬라이드 3',
-              style: TextStyle(color: Colors.white, fontSize: 18)),
+          child: const Text(
+            '슬라이드 3',
+            style: TextStyle(color: Colors.white, fontSize: 18),
+          ),
         ),
       ],
     );
   }
-}''',
-  };
-}
+}''';

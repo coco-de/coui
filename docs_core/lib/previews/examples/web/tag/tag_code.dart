@@ -1,27 +1,21 @@
-/// Returns a Web code snippet string for the Tag component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `tag`, by variant.
 String tagCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
-class TagChainExample extends StatelessComponent {
-  const TagChainExample({super.key});
+    'colors' => _tagColorsExample,
+    'bold' => _tagBoldExample,
+    'sizes' => _tagSizesExample,
+    'chain' => _tagChainExample,
+    _ => _tagDefaultExample,
+  };
+}
 
-  @override
-  Component build(BuildContext context) {
-    // withStyle full-control — a tweak laid over the hue's colours.
-    return Tag(
-      color: CoreCategoryColor.purple,
-      child: Text('둥근 모양'),
-    ).withStyle(
-      const CoreTagStyle(
-        borderRadius: CoreBorderRadius.all(CoreRadius.radius9999),
-        padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
-      ),
-    );
-  }
-}''',
-    'colors' =>
-      '''
+// tag/tag_colors_example.dart
+const _tagColorsExample = r'''
 class TagColorsExample extends StatelessComponent {
   const TagColorsExample({super.key});
 
@@ -38,11 +32,12 @@ class TagColorsExample extends StatelessComponent {
       Tag(color: CoreCategoryColor.pink, child: Text('분홍')),
       Tag(color: CoreCategoryColor.brown, child: Text('갈색')),
       Tag(child: Text('회색')),
-    ], classes: 'flex flex-wrap items-center gap-\${CoreSpace.scale.space8}');
+    ], classes: 'flex flex-wrap items-center gap-${CoreSpace.scale.space8}');
   }
-}''',
-    'bold' =>
-      '''
+}''';
+
+// tag/tag_bold_example.dart
+const _tagBoldExample = r'''
 class TagBoldExample extends StatelessComponent {
   const TagBoldExample({super.key});
 
@@ -91,11 +86,12 @@ class TagBoldExample extends StatelessComponent {
         child: Text('갈색'),
       ),
       Tag(emphasis: CoreTagEmphasis.bold, child: Text('회색')),
-    ], classes: 'flex flex-wrap items-center gap-\${CoreSpace.scale.space8}');
+    ], classes: 'flex flex-wrap items-center gap-${CoreSpace.scale.space8}');
   }
-}''',
-    'sizes' =>
-      '''
+}''';
+
+// tag/tag_sizes_example.dart
+const _tagSizesExample = r'''
 class TagSizesExample extends StatelessComponent {
   const TagSizesExample({super.key});
 
@@ -120,11 +116,32 @@ class TagSizesExample extends StatelessComponent {
         size: CoreTagSize.sm,
         child: Text('작음'),
       ),
-    ], classes: 'flex items-center gap-\${CoreSpace.scale.space8}');
+    ], classes: 'flex items-center gap-${CoreSpace.scale.space8}');
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// tag/tag_chain_example.dart
+const _tagChainExample = '''
+class TagChainExample extends StatelessComponent {
+  const TagChainExample({super.key});
+
+  @override
+  Component build(BuildContext context) {
+    // withStyle full-control — a tweak laid over the hue's colours.
+    return Tag(
+      color: CoreCategoryColor.purple,
+      child: Text('둥근 모양'),
+    ).withStyle(
+      const CoreTagStyle(
+        borderRadius: CoreBorderRadius.all(CoreRadius.radius9999),
+        padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
+      ),
+    );
+  }
+}''';
+
+// tag/tag_default_example.dart
+const _tagDefaultExample = '''
 class TagDefaultExample extends StatelessComponent {
   const TagDefaultExample({super.key});
 
@@ -133,6 +150,4 @@ class TagDefaultExample extends StatelessComponent {
     // Every default — gray, subtle, md.
     return Tag(child: Text('디자인'));
   }
-}''',
-  };
-}
+}''';

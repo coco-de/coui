@@ -1,10 +1,10 @@
 import 'package:coui_web/coui_web.dart';
 
-/// A two-column board built from drag primitives alone.
-///
-/// There is no board component: `DropZone` measures the columns,
-/// `DragItem` measures the cards, and `CoreSortableAcross` reads both out
-/// of the shared registry to say where a card would land.
+// A two-column board built from drag primitives alone.
+//
+// There is no board component: `DropZone` measures the columns,
+// `DragItem` measures the cards, and `CoreSortableAcross` reads both out
+// of the shared registry to say where a card would land.
 class DragBoardExample extends StatefulComponent {
   const DragBoardExample({super.key});
 

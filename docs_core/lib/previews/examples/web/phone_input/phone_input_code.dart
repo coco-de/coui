@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the PhoneInput component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `phone-input`, by variant.
 String phoneInputCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _phoneInputChainExample,
+    _ => _phoneInputDefaultExample,
+  };
+}
+
+// phone_input/phone_input_chain_example.dart
+const _phoneInputChainExample = '''
 class PhoneInputChainExample extends StatelessComponent {
   const PhoneInputChainExample({super.key});
 
@@ -26,9 +36,10 @@ class PhoneInputChainExample extends StatelessComponent {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// phone_input/phone_input_default_example.dart
+const _phoneInputDefaultExample = '''
 class PhoneInputDefaultExample extends StatelessComponent {
   const PhoneInputDefaultExample({super.key});
 
@@ -36,6 +47,4 @@ class PhoneInputDefaultExample extends StatelessComponent {
   Component build(BuildContext context) {
     return const PhoneInput(placeholder: '전화번호를 입력해 주세요');
   }
-}''',
-  };
-}
+}''';

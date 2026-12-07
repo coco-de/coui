@@ -1,8 +1,22 @@
-/// Returns a Web code snippet string for the Calendar component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `calendar`, by variant.
 String calendarCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _calendarChainExample,
+    'markers' => _calendarMarkersExample,
+    'range' => _calendarRangeExample,
+    'multi' => _calendarMultiExample,
+    'none' => _calendarNoneExample,
+    _ => _calendarDefaultExample,
+  };
+}
+
+// calendar/calendar_chain_example.dart
+const _calendarChainExample = '''
 class CalendarChainExample extends StatelessComponent {
   const CalendarChainExample({super.key});
 
@@ -20,9 +34,10 @@ class CalendarChainExample extends StatelessComponent {
       ),
     );
   }
-}''',
-    'markers' =>
-      '''
+}''';
+
+// calendar/calendar_markers_example.dart
+const _calendarMarkersExample = '''
 class CalendarMarkersExample extends StatelessComponent {
   const CalendarMarkersExample({super.key});
 
@@ -33,9 +48,10 @@ class CalendarMarkersExample extends StatelessComponent {
   Component build(BuildContext context) {
     return const Calendar.range(markerBuilder: _markerFor);
   }
-}''',
-    'range' =>
-      '''
+}''';
+
+// calendar/calendar_range_example.dart
+const _calendarRangeExample = '''
 class CalendarRangeExample extends StatefulComponent {
   const CalendarRangeExample({super.key});
 
@@ -48,9 +64,10 @@ class _CalendarRangeExampleState extends State<CalendarRangeExample> {
   Component build(BuildContext context) {
     return Calendar.range();
   }
-}''',
-    'multi' =>
-      '''
+}''';
+
+// calendar/calendar_multi_example.dart
+const _calendarMultiExample = '''
 class CalendarMultiExample extends StatefulComponent {
   const CalendarMultiExample({super.key});
 
@@ -63,9 +80,10 @@ class _CalendarMultiExampleState extends State<CalendarMultiExample> {
   Component build(BuildContext context) {
     return Calendar.multi();
   }
-}''',
-    'none' =>
-      '''
+}''';
+
+// calendar/calendar_none_example.dart
+const _calendarNoneExample = '''
 class CalendarNoneExample extends StatefulComponent {
   const CalendarNoneExample({super.key});
 
@@ -80,9 +98,10 @@ class _CalendarNoneExampleState extends State<CalendarNoneExample> {
       selectionMode: CoreCalendarSelectionMode.none,
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// calendar/calendar_default_example.dart
+const _calendarDefaultExample = '''
 class CalendarDefaultExample extends StatefulComponent {
   const CalendarDefaultExample({super.key});
 
@@ -95,6 +114,4 @@ class _CalendarDefaultExampleState extends State<CalendarDefaultExample> {
   Component build(BuildContext context) {
     return Calendar.single();
   }
-}''',
-  };
-}
+}''';

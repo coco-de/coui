@@ -1,8 +1,20 @@
-/// Returns a Flutter code snippet string for the Stepper component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `stepper`, by variant.
 String stepperCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _stepperChainExample,
+    'vertical' => _stepperVerticalExample,
+    'disabled' => _stepperDisabledExample,
+    _ => _stepperDefaultExample,
+  };
+}
+
+// stepper/stepper_chain_example.dart
+const _stepperChainExample = '''
 class StepperChainExample extends StatefulWidget {
   const StepperChainExample({super.key});
 
@@ -38,28 +50,10 @@ class _StepperChainExampleState extends State<StepperChainExample> {
       ),
     );
   }
-}''',
-    'disabled' =>
-      '''
-class StepperDisabledExample extends StatelessWidget {
-  const StepperDisabledExample({super.key});
+}''';
 
-  @override
-  Widget build(BuildContext context) {
-    return const Stepper(
-      currentStep: 1,
-      enabled: false,
-      steps: [
-        CoreStepItem(label: '계정', description: '계정 만들기'),
-        CoreStepItem(label: '프로필', description: '프로필 설정'),
-        CoreStepItem(label: '완료', description: '모두 끝났어요'),
-      ],
-    );
-  }
-}
-''',
-    'vertical' =>
-      '''
+// stepper/stepper_vertical_example.dart
+const _stepperVerticalExample = '''
 class StepperVerticalExample extends StatefulWidget {
   const StepperVerticalExample({super.key});
 
@@ -89,9 +83,29 @@ class _StepperVerticalExampleState extends State<StepperVerticalExample> {
       ],
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// stepper/stepper_disabled_example.dart
+const _stepperDisabledExample = '''
+class StepperDisabledExample extends StatelessWidget {
+  const StepperDisabledExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Stepper(
+      currentStep: 1,
+      enabled: false,
+      steps: [
+        CoreStepItem(label: '계정', description: '계정 만들기'),
+        CoreStepItem(label: '프로필', description: '프로필 설정'),
+        CoreStepItem(label: '완료', description: '모두 끝났어요'),
+      ],
+    );
+  }
+}''';
+
+// stepper/stepper_default_example.dart
+const _stepperDefaultExample = '''
 class StepperDefaultExample extends StatefulWidget {
   const StepperDefaultExample({super.key});
 
@@ -120,6 +134,4 @@ class _StepperDefaultExampleState extends State<StepperDefaultExample> {
       ],
     );
   }
-}''',
-  };
-}
+}''';

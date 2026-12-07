@@ -1,16 +1,22 @@
-/// Returns a Flutter code snippet string for the DatePicker
-/// component, switched on the `variant` slug used by the registry.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `date-picker`, by variant.
 String datePickerCode(String? variant) {
   return switch (variant) {
-    'chain' => _chain,
-    'dialog' => _dialog,
-    'range' => _range,
-    'range_dialog' => _rangeDialog,
-    _ => _default,
+    'chain' => _datePickerChainExample,
+    'dialog' => _datePickerDialogExample,
+    'range' => _datePickerRangeExample,
+    'range_dialog' => _datePickerRangeDialogExample,
+    _ => _datePickerDefaultExample,
   };
 }
 
-const String _chain = '''class DatePickerChainExample extends StatefulWidget {
+// date_picker/date_picker_chain_example.dart
+const _datePickerChainExample = '''
+class DatePickerChainExample extends StatefulWidget {
   const DatePickerChainExample({super.key});
 
   @override
@@ -41,33 +47,13 @@ class _DatePickerChainExampleState extends State<DatePickerChainExample> {
   }
 }''';
 
-const String _default = '''class DatePickerDefaultExample extends StatefulWidget {
-  const DatePickerDefaultExample({super.key});
-
-  @override
-  State<DatePickerDefaultExample> createState() =>
-      _DatePickerDefaultExampleState();
-}
-
-class _DatePickerDefaultExampleState extends State<DatePickerDefaultExample> {
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: CoreSpace.space256,
-      child: DatePicker.simple(
-        placeholder: '날짜를 선택해 주세요',
-        onChanged: (_) {},
-      ),
-    );
-  }
-}''';
-
-const String _dialog = '''class DatePickerDialogExample extends StatefulWidget {
+// date_picker/date_picker_dialog_example.dart
+const _datePickerDialogExample = '''
+class DatePickerDialogExample extends StatefulWidget {
   const DatePickerDialogExample({super.key});
 
   @override
-  State<DatePickerDialogExample> createState() =>
-      _DatePickerDialogExampleState();
+  State<DatePickerDialogExample> createState() => _DatePickerDialogExampleState();
 }
 
 class _DatePickerDialogExampleState extends State<DatePickerDialogExample> {
@@ -88,12 +74,13 @@ class _DatePickerDialogExampleState extends State<DatePickerDialogExample> {
   }
 }''';
 
-const String _range = '''class DatePickerRangeExample extends StatefulWidget {
+// date_picker/date_picker_range_example.dart
+const _datePickerRangeExample = '''
+class DatePickerRangeExample extends StatefulWidget {
   const DatePickerRangeExample({super.key});
 
   @override
-  State<DatePickerRangeExample> createState() =>
-      _DatePickerRangeExampleState();
+  State<DatePickerRangeExample> createState() => _DatePickerRangeExampleState();
 }
 
 class _DatePickerRangeExampleState extends State<DatePickerRangeExample> {
@@ -113,16 +100,16 @@ class _DatePickerRangeExampleState extends State<DatePickerRangeExample> {
   }
 }''';
 
-const String _rangeDialog = '''class DatePickerRangeDialogExample extends StatefulWidget {
+// date_picker/date_picker_range_dialog_example.dart
+const _datePickerRangeDialogExample = '''
+class DatePickerRangeDialogExample extends StatefulWidget {
   const DatePickerRangeDialogExample({super.key});
 
   @override
-  State<DatePickerRangeDialogExample> createState() =>
-      _DatePickerRangeDialogExampleState();
+  State<DatePickerRangeDialogExample> createState() => _DatePickerRangeDialogExampleState();
 }
 
-class _DatePickerRangeDialogExampleState
-    extends State<DatePickerRangeDialogExample> {
+class _DatePickerRangeDialogExampleState extends State<DatePickerRangeDialogExample> {
   DateTimeRange? _value;
 
   @override
@@ -134,6 +121,28 @@ class _DatePickerRangeDialogExampleState
         value: _value,
         placeholder: const Text('기간을 선택해 주세요'),
         dialogTitle: const Text('기간 선택'),
+      ),
+    );
+  }
+}''';
+
+// date_picker/date_picker_default_example.dart
+const _datePickerDefaultExample = '''
+class DatePickerDefaultExample extends StatefulWidget {
+  const DatePickerDefaultExample({super.key});
+
+  @override
+  State<DatePickerDefaultExample> createState() => _DatePickerDefaultExampleState();
+}
+
+class _DatePickerDefaultExampleState extends State<DatePickerDefaultExample> {
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: CoreSpace.space256,
+      child: DatePicker.simple(
+        placeholder: '날짜를 선택해 주세요',
+        onChanged: (_) {},
       ),
     );
   }

@@ -1,8 +1,44 @@
-/// Returns a Flutter code snippet string for the NavigationBarItem component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Flutter previews of `navigation-bar-item`, by variant.
 String navigationBarItemCode(String? variant) {
   return switch (variant) {
-    'drawer' =>
-      '''
+    'chain' => _navigationBarItemChainExample,
+    'drawer' => _navigationBarItemDrawerExample,
+    _ => _navigationBarItemDefaultExample,
+  };
+}
+
+// navigation_bar_item/navigation_bar_item_chain_example.dart
+const _navigationBarItemChainExample = '''
+class NavigationBarItemChainExample extends StatelessWidget {
+  const NavigationBarItemChainExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: CoreLayout.layout240),
+      child:
+          NavigationBarItem(
+            icon: const Icon(LucideIcons.inbox),
+            label: '받은편지함',
+            selected: true,
+            onPressed: () {},
+          ).withStyle(
+            const CoreNavigationBarStyle(
+              selectedBackgroundColor: CoreColor.token(CoreColors.primaryContainer),
+              itemRadius: CoreBorderRadius.all(CoreRadiusRole.panel),
+            ),
+          ),
+    );
+  }
+}''';
+
+// navigation_bar_item/navigation_bar_item_drawer_example.dart
+const _navigationBarItemDrawerExample = '''
 class NavigationBarItemDrawerExample extends StatefulWidget {
   const NavigationBarItemDrawerExample({super.key});
 
@@ -70,33 +106,10 @@ class _NavigationBarItemDrawerExampleState extends State<NavigationBarItemDrawer
       child: const Text('사이드바 열기'),
     );
   }
-}''',
-    'chain' =>
-      '''
-class NavigationBarItemChainExample extends StatelessWidget {
-  const NavigationBarItemChainExample({super.key});
+}''';
 
-  @override
-  Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: CoreLayout.layout240),
-      child:
-          NavigationBarItem(
-            icon: const Icon(LucideIcons.inbox),
-            label: '받은편지함',
-            selected: true,
-            onPressed: () {},
-          ).withStyle(
-            const CoreNavigationBarStyle(
-              selectedBackgroundColor: CoreColor.token(CoreColors.primaryContainer),
-              itemRadius: CoreBorderRadius.all(CoreRadiusRole.panel),
-            ),
-          ),
-    );
-  }
-}''',
-    _ =>
-      '''
+// navigation_bar_item/navigation_bar_item_default_example.dart
+const _navigationBarItemDefaultExample = '''
 class NavigationBarItemDefaultExample extends StatefulWidget {
   const NavigationBarItemDefaultExample({super.key});
 
@@ -150,6 +163,4 @@ class _NavigationBarItemDefaultExampleState extends State<NavigationBarItemDefau
       ),
     );
   }
-}''',
-  };
-}
+}''';

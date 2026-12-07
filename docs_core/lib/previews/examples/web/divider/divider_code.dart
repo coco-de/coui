@@ -1,14 +1,20 @@
-/// Code snippet for [Divider] Web examples.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `divider`, by variant.
 String dividerCode(String? variant) {
   return switch (variant) {
-    'chain' => _chainCode,
-    'vertical' => _verticalCode,
-    'with-child' => _withChildCode,
-    _ => _defaultCode,
+    'chain' => _dividerChainExample,
+    'vertical' => _dividerVerticalExample,
+    'with-child' => _dividerWithChildExample,
+    _ => _dividerDefaultExample,
   };
 }
 
-const _chainCode = '''
+// divider/divider_chain_example.dart
+const _dividerChainExample = '''
 class DividerChainExample extends StatelessComponent {
   const DividerChainExample({super.key});
 
@@ -23,21 +29,10 @@ class DividerChainExample extends StatelessComponent {
       ),
     );
   }
-}
-''';
+}''';
 
-const _defaultCode = '''
-class DividerDefaultExample extends StatelessComponent {
-  const DividerDefaultExample({super.key});
-
-  @override
-  Component build(BuildContext context) {
-    return const Divider();
-  }
-}
-''';
-
-const _verticalCode = '''
+// divider/divider_vertical_example.dart
+const _dividerVerticalExample = r'''
 class DividerVerticalExample extends StatelessComponent {
   const DividerVerticalExample({super.key});
 
@@ -45,13 +40,13 @@ class DividerVerticalExample extends StatelessComponent {
   Component build(BuildContext context) {
     return div(
       [const Divider(orientation: .vertical)],
-      styles: Styles(raw: {'height': '\${CoreSpace.space32}px'}),
+      styles: Styles(raw: {'height': '${CoreSpace.space32}px'}),
     );
   }
-}
-''';
+}''';
 
-const _withChildCode = '''
+// divider/divider_with_child_example.dart
+const _dividerWithChildExample = r'''
 class DividerWithChildExample extends StatelessComponent {
   const DividerWithChildExample({super.key});
 
@@ -61,9 +56,19 @@ class DividerWithChildExample extends StatelessComponent {
     return Divider(
       child: div(
         [Text('또는')],
-        classes: 'text-\${CoreTextStyles.labelMedium.name} text-\${cs.onSurfaceVariant}',
+        classes: 'text-${CoreTextStyles.labelMedium.name} text-${cs.onSurfaceVariant}',
       ),
     );
   }
-}
-''';
+}''';
+
+// divider/divider_default_example.dart
+const _dividerDefaultExample = '''
+class DividerDefaultExample extends StatelessComponent {
+  const DividerDefaultExample({super.key});
+
+  @override
+  Component build(BuildContext context) {
+    return const Divider();
+  }
+}''';

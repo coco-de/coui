@@ -1,8 +1,20 @@
-/// Returns a Web code snippet string for the Tree component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `tree`, by variant.
 String treeCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _treeChainExample,
+    'selected' => _treeSelectedExample,
+    'trailing' => _treeTrailingExample,
+    _ => _treeDefaultExample,
+  };
+}
+
+// tree/tree_chain_example.dart
+const _treeChainExample = '''
 class TreeChainExample extends StatelessComponent {
   const TreeChainExample({super.key});
 
@@ -40,10 +52,38 @@ class TreeChainExample extends StatelessComponent {
         )
         .radius16;
   }
-}
-''',
-    'trailing' =>
-      '''
+}''';
+
+// tree/tree_selected_example.dart
+const _treeSelectedExample = '''
+class TreeSelectedExample extends StatelessComponent {
+  const TreeSelectedExample({super.key});
+
+  @override
+  Component build(BuildContext context) {
+    return const Tree(
+      nodes: [
+        CoreTreeNode(
+          label: '문서',
+          expanded: true,
+          children: [
+            CoreTreeNode(label: '이력서.pdf', selected: true),
+            CoreTreeNode(label: '자기소개서.pdf'),
+          ],
+        ),
+        CoreTreeNode(
+          label: '이미지',
+          children: [
+            CoreTreeNode(label: '사진.png'),
+          ],
+        ),
+      ],
+    );
+  }
+}''';
+
+// tree/tree_trailing_example.dart
+const _treeTrailingExample = '''
 class TreeTrailingExample extends StatelessComponent {
   const TreeTrailingExample({super.key});
 
@@ -71,43 +111,17 @@ class TreeTrailingExample extends StatelessComponent {
       },
     );
   }
-}''',
-    'selected' =>
-      '''
-class TreeSelectedExample extends StatelessComponent {
-  const TreeSelectedExample({super.key});
+}''';
 
-  @override
-  Component build(BuildContext context) {
-    return const Tree(
-      nodes: [
-        CoreTreeNode(
-          label: '문서',
-          expanded: true,
-          children: [
-            CoreTreeNode(label: '이력서.pdf', selected: true),
-            CoreTreeNode(label: '자기소개서.pdf'),
-          ],
-        ),
-        CoreTreeNode(
-          label: '이미지',
-          children: [
-            CoreTreeNode(label: '사진.png'),
-          ],
-        ),
-      ],
-    );
-  }
-}''',
-    _ =>
-      '''
+// tree/tree_default_example.dart
+const _treeDefaultExample = '''
 class TreeDefaultExample extends StatelessComponent {
   const TreeDefaultExample({super.key});
 
   @override
   Component build(BuildContext context) {
-    return const Tree(
-      nodes: [
+    return Tree(
+      nodes: const [
         CoreTreeNode(
           label: '문서',
           expanded: true,
@@ -127,6 +141,4 @@ class TreeDefaultExample extends StatelessComponent {
       ],
     );
   }
-}''',
-  };
-}
+}''';

@@ -1,7 +1,19 @@
-/// Code snippet for default HoverCard (Web).
-String hoverCardCode(String? variant) => switch (variant) {
-  'chain' =>
-    '''class HoverCardChainExample extends StatelessComponent {
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `hover-card`, by variant.
+String hoverCardCode(String? variant) {
+  return switch (variant) {
+    'chain' => _hoverCardChainExample,
+    _ => _hoverCardDefaultExample,
+  };
+}
+
+// hover_card/hover_card_chain_example.dart
+const _hoverCardChainExample = '''
+class HoverCardChainExample extends StatelessComponent {
   const HoverCardChainExample({super.key});
 
   @override
@@ -37,9 +49,11 @@ String hoverCardCode(String? variant) => switch (variant) {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-  _ =>
-    '''class HoverCardDefaultExample extends StatelessComponent {
+}''';
+
+// hover_card/hover_card_default_example.dart
+const _hoverCardDefaultExample = '''
+class HoverCardDefaultExample extends StatelessComponent {
   const HoverCardDefaultExample({super.key});
 
   @override
@@ -50,5 +64,4 @@ String hoverCardCode(String? variant) => switch (variant) {
       placement: CorePopoverPlacement.bottom,
     );
   }
-}''',
-};
+}''';

@@ -1,11 +1,45 @@
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
 import '../../mockup_inspection.dart';
 
-/// Returns a Flutter code snippet string for the Mockup component.
+/// The code shown beside the Flutter previews of `mockup`, by variant.
 String mockupCode(String? variant) {
   return switch (variant) {
     'inspector' => MockupInspection().code,
-    'chain' =>
-      '''
+    'chain' => _mockupChainExample,
+    'browser' => _mockupBrowserExample,
+    'app' => _mockupAppExample,
+    'tablet' => _mockupDeviceTabletExample,
+    'landscape' => _mockupDeviceLandscapeExample,
+    _ => _mockupDeviceExample,
+  };
+}
+
+/// The code shown beside the Flutter previews of `mockup-browser`, by variant.
+String mockupBrowserCode(String? variant) => _mockupBrowserExample;
+
+/// The code shown beside the Flutter previews of `mockup-code`, by variant.
+String mockupCodePageCode(String? variant) {
+  return switch (variant) {
+    'tones' => _mockupCodeTonesExample,
+    _ => _mockupCodeExample,
+  };
+}
+
+/// The code shown beside the Flutter previews of `mockup-device`, by variant.
+String mockupDeviceCode(String? variant) {
+  return switch (variant) {
+    'flat' => _mockupDeviceFlatExample,
+    'screen-brightness' => _mockupDeviceScreenBrightnessExample,
+    _ => _mockupDeviceExample,
+  };
+}
+
+// mockup/mockup_chain_example.dart
+const _mockupChainExample = '''
 class MockupChainExample extends StatefulWidget {
   const MockupChainExample({super.key});
 
@@ -17,13 +51,14 @@ class _MockupChainExampleState extends State<MockupChainExample> {
   @override
   Widget build(BuildContext context) {
     return MockupBrowser(
-      addressBar: 'https://dev',
+      addressBar: 'https://coui.dev',
       child: const Text('페이지 콘텐츠'),
     ).radius8.primary;
   }
-}''',
-    'browser' =>
-      '''
+}''';
+
+// mockup/mockup_browser_example.dart
+const _mockupBrowserExample = '''
 class MockupBrowserExample extends StatefulWidget {
   const MockupBrowserExample({super.key});
 
@@ -43,9 +78,10 @@ class _MockupBrowserExampleState extends State<MockupBrowserExample> {
       ),
     );
   }
-}''',
-    'app' =>
-      '''
+}''';
+
+// mockup/mockup_app_example.dart
+const _mockupAppExample = '''
 class MockupAppExample extends StatefulWidget {
   const MockupAppExample({super.key});
 
@@ -61,9 +97,10 @@ class _MockupAppExampleState extends State<MockupAppExample> {
       child: Text('앱 콘텐츠').bodyMedium.onSurface,
     );
   }
-}''',
-    'tablet' =>
-      '''
+}''';
+
+// mockup/mockup_device_tablet_example.dart
+const _mockupDeviceTabletExample = '''
 class MockupDeviceTabletExample extends StatefulWidget {
   const MockupDeviceTabletExample({super.key});
 
@@ -79,9 +116,10 @@ class _MockupDeviceTabletExampleState extends State<MockupDeviceTabletExample> {
       child: Text('앱 화면').bodyMedium.onSurface,
     );
   }
-}''',
-    'landscape' =>
-      '''
+}''';
+
+// mockup/mockup_device_landscape_example.dart
+const _mockupDeviceLandscapeExample = '''
 class MockupDeviceLandscapeExample extends StatefulWidget {
   const MockupDeviceLandscapeExample({super.key});
 
@@ -97,9 +135,10 @@ class _MockupDeviceLandscapeExampleState extends State<MockupDeviceLandscapeExam
       child: Text('앱 화면').bodyMedium.onSurface,
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// mockup/mockup_device_example.dart
+const _mockupDeviceExample = '''
 class MockupDeviceExample extends StatefulWidget {
   const MockupDeviceExample({super.key});
 
@@ -117,22 +156,10 @@ class _MockupDeviceExampleState extends State<MockupDeviceExample> {
       child: Text('앱 화면').bodyMedium.onSurface,
     );
   }
-}''',
-  };
-}
+}''';
 
-/// Snippet for the MockupBrowser docs page — the parent `browser` example.
-String mockupBrowserCode(String? variant) {
-  return switch (variant) {
-    _ => mockupCode('browser'),
-  };
-}
-
-/// Snippet for the MockupCode docs page — `MockupCodeExample`.
-String mockupCodePageCode(String? variant) {
-  return switch (variant) {
-    'tones' =>
-      '''
+// mockup/mockup_code_tones_example.dart
+const _mockupCodeTonesExample = '''
 class MockupCodeTonesExample extends StatelessWidget {
   const MockupCodeTonesExample({super.key});
 
@@ -147,9 +174,10 @@ class MockupCodeTonesExample extends StatelessWidget {
       CoreCodeLine(text: 'lib/main.dart:12 failed', prefix: '6', tone: .error),
     ]);
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// mockup/mockup_code_example.dart
+const _mockupCodeExample = r'''
 class MockupCodeExample extends StatefulWidget {
   const MockupCodeExample({super.key});
 
@@ -161,19 +189,14 @@ class _MockupCodeExampleState extends State<MockupCodeExample> {
   @override
   Widget build(BuildContext context) {
     return MockupCode.fromString(
-      "void main() {\\n  print('Hello!');\\n}",
+      "void main() {\n  print('Hello!');\n}",
       showLineNumbers: true,
     );
   }
-}''',
-  };
-}
+}''';
 
-/// Snippet for the MockupDevice docs page — the parent phone example.
-String mockupDeviceCode(String? variant) {
-  return switch (variant) {
-    'flat' =>
-      '''
+// mockup/mockup_device_flat_example.dart
+const _mockupDeviceFlatExample = '''
 class MockupDeviceFlatExample extends StatefulWidget {
   const MockupDeviceFlatExample({super.key});
 
@@ -189,9 +212,10 @@ class _MockupDeviceFlatExampleState extends State<MockupDeviceFlatExample> {
       child: Text('앱 화면').bodyMedium.onSurface,
     );
   }
-}''',
-    'screen-brightness' =>
-      '''
+}''';
+
+// mockup/mockup_device_screen_brightness_example.dart
+const _mockupDeviceScreenBrightnessExample = '''
 class MockupDeviceScreenBrightnessExample extends StatelessWidget {
   const MockupDeviceScreenBrightnessExample({super.key});
 
@@ -219,7 +243,4 @@ class MockupDeviceScreenBrightnessExample extends StatelessWidget {
       ),
     );
   }
-}''',
-    _ => mockupCode(null),
-  };
-}
+}''';

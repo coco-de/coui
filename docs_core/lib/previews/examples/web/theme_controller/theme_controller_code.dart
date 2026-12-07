@@ -1,10 +1,18 @@
-/// Returns a Web code snippet string for the ThemeController component.
-String themeControllerCode(String? variant) => switch (variant) {
-  'chain' => _chainCode,
-  _ => _defaultCode,
-};
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
 
-const String _chainCode = '''
+/// The code shown beside the Web previews of `theme-controller`, by variant.
+String themeControllerCode(String? variant) {
+  return switch (variant) {
+    'chain' => _themeControllerChainExample,
+    _ => _themeControllerDefaultExample,
+  };
+}
+
+// theme_controller/theme_controller_chain_example.dart
+const _themeControllerChainExample = '''
 class ThemeControllerChainExample extends StatefulComponent {
   const ThemeControllerChainExample({super.key});
 
@@ -48,17 +56,16 @@ class _ThemeControllerChainExampleState extends State<ThemeControllerChainExampl
   }
 }''';
 
-const String _defaultCode = '''
+// theme_controller/theme_controller_default_example.dart
+const _themeControllerDefaultExample = '''
 class ThemeControllerDefaultExample extends StatefulComponent {
   const ThemeControllerDefaultExample({super.key});
 
   @override
-  State<ThemeControllerDefaultExample> createState() =>
-      _ThemeControllerDefaultExampleState();
+  State<ThemeControllerDefaultExample> createState() => _ThemeControllerDefaultExampleState();
 }
 
-class _ThemeControllerDefaultExampleState
-    extends State<ThemeControllerDefaultExample> {
+class _ThemeControllerDefaultExampleState extends State<ThemeControllerDefaultExample> {
   String _selected = '모노';
 
   @override
@@ -90,5 +97,4 @@ class _ThemeControllerDefaultExampleState
       ],
     );
   }
-}
-''';
+}''';

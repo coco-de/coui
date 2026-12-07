@@ -1,8 +1,18 @@
-/// Returns a Web code snippet string for the ChipInput component.
+// GENERATED — cd docs_core && dart run tool/gen_code_samples.dart
+// Do not hand-edit: each string is cut from the example its preview runs.
+// Edit the example, then regenerate.
+// dart format off
+
+/// The code shown beside the Web previews of `chip-input`, by variant.
 String chipInputCode(String? variant) {
   return switch (variant) {
-    'chain' =>
-      '''
+    'chain' => _chipInputChainExample,
+    _ => _chipInputDefaultExample,
+  };
+}
+
+// chip_input/chip_input_chain_example.dart
+const _chipInputChainExample = '''
 class ChipInputChainExample extends StatefulComponent {
   const ChipInputChainExample({super.key});
 
@@ -58,15 +68,15 @@ class _ChipInputChainExampleState extends State<ChipInputChainExample> {
       classes: 'flex flex-col items-start',
     );
   }
-}''',
-    _ =>
-      '''
+}''';
+
+// chip_input/chip_input_default_example.dart
+const _chipInputDefaultExample = '''
 class ChipInputDefaultExample extends StatefulComponent {
   const ChipInputDefaultExample({super.key});
 
   @override
-  State<ChipInputDefaultExample> createState() =>
-      _ChipInputDefaultExampleState();
+  State<ChipInputDefaultExample> createState() => _ChipInputDefaultExampleState();
 }
 
 class _ChipInputDefaultExampleState extends State<ChipInputDefaultExample> {
@@ -93,6 +103,4 @@ class _ChipInputDefaultExampleState extends State<ChipInputDefaultExample> {
       onSubmitted: handleSubmitted,
     );
   }
-}''',
-  };
-}
+}''';

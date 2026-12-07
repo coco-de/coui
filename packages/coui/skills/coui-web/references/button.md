@@ -1,0 +1,297 @@
+# Button
+
+Clickable button
+
+- Package: `coui_web`
+- Group: Control
+- Documentation: https://coui.cocode.im/components/button
+- Related: [FAB](fab.md), [Toggle](toggle.md), [Menu](menu.md)
+
+## Examples
+
+Each example is the code of a preview on the documentation page, with the imports of its file.
+
+### Default (`primary`)
+
+```dart
+import 'package:coui_web/coui_web.dart';
+
+class ButtonPrimaryExample extends StatefulComponent {
+  const ButtonPrimaryExample({super.key});
+
+  @override
+  State<ButtonPrimaryExample> createState() => _ButtonPrimaryExampleState();
+}
+
+class _ButtonPrimaryExampleState extends State<ButtonPrimaryExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.primary,
+      onPressed: () {},
+      child: Text('기본').lineLimit(1).ellipsis,
+    );
+  }
+}
+```
+
+### `chain`
+
+```dart
+import 'package:coui_web/coui_web.dart';
+
+class ButtonChainExample extends StatelessComponent {
+  const ButtonChainExample({super.key});
+
+  @override
+  Component build(BuildContext context) {
+    return div(
+      [
+        // 팔레트 미리보기에서는 색을 직접 지정한다.
+        Button(
+          variant: CoreButtonVariant.primary,
+          onPressed: () {},
+          child: Text('기본').lineLimit(1).ellipsis,
+        ).radius16.backgroundColor(.primary),
+        const Gap.space12(),
+        // 여러 속성을 한 스타일로 지정합니다.
+        Button(
+          variant: CoreButtonVariant.primary,
+          onPressed: () {},
+          child: Text('직접 지정').lineLimit(1).ellipsis,
+        ).withStyle(
+          const CoreButtonStyle(
+            backgroundColor: .tertiary,
+            borderRadius: CoreBorderRadius.all(CoreRadius.radius24),
+            padding: CoreEdgeInsets.symmetric(
+              horizontal: CoreSpace.space24,
+              vertical: CoreSpace.space8,
+            ),
+          ),
+        ),
+      ],
+      classes: 'flex flex-col items-start',
+    );
+  }
+}
+```
+
+### `secondary`
+
+```dart
+import 'package:coui_web/coui_web.dart';
+
+class ButtonSecondaryExample extends StatefulComponent {
+  const ButtonSecondaryExample({super.key});
+
+  @override
+  State<ButtonSecondaryExample> createState() => _ButtonSecondaryExampleState();
+}
+
+class _ButtonSecondaryExampleState extends State<ButtonSecondaryExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.secondary,
+      onPressed: () {},
+      child: Text('보조').lineLimit(1).ellipsis,
+    );
+  }
+}
+```
+
+### `tonal`
+
+```dart
+import 'package:coui_web/coui_web.dart';
+
+class ButtonTonalExample extends StatefulComponent {
+  const ButtonTonalExample({super.key});
+
+  @override
+  State<ButtonTonalExample> createState() => _ButtonTonalExampleState();
+}
+
+class _ButtonTonalExampleState extends State<ButtonTonalExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.tonal,
+      onPressed: () {},
+      child: Text('톤').lineLimit(1).ellipsis,
+    );
+  }
+}
+```
+
+### `outline`
+
+```dart
+import 'package:coui_web/coui_web.dart';
+
+class ButtonOutlineExample extends StatefulComponent {
+  const ButtonOutlineExample({super.key});
+
+  @override
+  State<ButtonOutlineExample> createState() => _ButtonOutlineExampleState();
+}
+
+class _ButtonOutlineExampleState extends State<ButtonOutlineExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.outline,
+      onPressed: () {},
+      child: Text('외곽선').lineLimit(1).ellipsis,
+    );
+  }
+}
+```
+
+### `ghost`
+
+```dart
+import 'package:coui_web/coui_web.dart';
+
+class ButtonGhostExample extends StatefulComponent {
+  const ButtonGhostExample({super.key});
+
+  @override
+  State<ButtonGhostExample> createState() => _ButtonGhostExampleState();
+}
+
+class _ButtonGhostExampleState extends State<ButtonGhostExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.ghost,
+      onPressed: () {},
+      child: Text('고스트').lineLimit(1).ellipsis,
+    );
+  }
+}
+```
+
+### `destructive`
+
+```dart
+import 'package:coui_web/coui_web.dart';
+
+class ButtonDestructiveExample extends StatefulComponent {
+  const ButtonDestructiveExample({super.key});
+
+  @override
+  State<ButtonDestructiveExample> createState() => _ButtonDestructiveExampleState();
+}
+
+class _ButtonDestructiveExampleState extends State<ButtonDestructiveExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.destructive,
+      onPressed: () {},
+      child: Text('삭제').lineLimit(1).ellipsis,
+    );
+  }
+}
+```
+
+### `plain`
+
+```dart
+import 'package:coui_web/coui_web.dart';
+
+class ButtonPlainExample extends StatefulComponent {
+  const ButtonPlainExample({super.key});
+
+  @override
+  State<ButtonPlainExample> createState() => _ButtonPlainExampleState();
+}
+
+class _ButtonPlainExampleState extends State<ButtonPlainExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.plain,
+      onPressed: () {},
+      child: Text('플레인').lineLimit(1).ellipsis,
+    );
+  }
+}
+```
+
+### `card`
+
+```dart
+import 'package:coui_web/coui_web.dart';
+
+class ButtonCardExample extends StatefulComponent {
+  const ButtonCardExample({super.key});
+
+  @override
+  State<ButtonCardExample> createState() => _ButtonCardExampleState();
+}
+
+class _ButtonCardExampleState extends State<ButtonCardExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.outline,
+      onPressed: () {},
+      child: Text('카드').lineLimit(1).ellipsis,
+    ).withStyle(
+      const CoreButtonStyle(
+        borderRadius: CoreBorderRadius.all(CoreRadius.radius16),
+      ),
+    );
+  }
+}
+```
+
+### `cast-motion`
+
+```dart
+import 'package:coui_web/coui_web.dart';
+
+class ButtonCastMotionExample extends StatefulComponent {
+  const ButtonCastMotionExample({super.key});
+
+  @override
+  State<ButtonCastMotionExample> createState() => _ButtonCastMotionExampleState();
+}
+
+class _ButtonCastMotionExampleState extends State<ButtonCastMotionExample> {
+  @override
+  Component build(BuildContext context) {
+    return div(
+      [
+        Button(
+          variant: CoreButtonVariant.primary,
+          buttonStyle: const CoreButtonStyle(
+            castMotion: CoreCastMotion.defaultMotion,
+          ),
+          onPressed: () {},
+          child: Text('기본').lineLimit(1).ellipsis,
+        ),
+        const Gap.space12(),
+        Button(
+          variant: CoreButtonVariant.primary,
+          buttonStyle: const CoreButtonStyle(
+            castMotion: CoreCastMotion.noShadow,
+          ),
+          onPressed: () {},
+          child: Text('그림자 없음').lineLimit(1).ellipsis,
+        ),
+        const Gap.space12(),
+        Button(
+          variant: CoreButtonVariant.primary,
+          buttonStyle: const CoreButtonStyle(castMotion: CoreCastMotion.reverse),
+          onPressed: () {},
+          child: Text('반대로').lineLimit(1).ellipsis,
+        ),
+      ],
+      classes: 'flex flex-row items-center',
+    );
+  }
+}
+```
