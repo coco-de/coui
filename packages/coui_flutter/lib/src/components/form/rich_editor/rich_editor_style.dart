@@ -153,7 +153,8 @@ class ResolvedRichEditor {
   /// (scaled) — the Web twin's `padding-inline-start` on each list.
   final double listIndent;
 
-  /// Link text and underline colour.
+  /// Link text and underline colour — the disabled text colour while the
+  /// editor is disabled, unless the style states one.
   final Color linkColor;
 
   /// Inline code and literal block text (colour left to the text).
@@ -165,7 +166,8 @@ class ResolvedRichEditor {
   /// Inset of a literal block's text inside its box.
   final EdgeInsets codePadding;
 
-  /// The bar beside a quote.
+  /// The bar beside a quote — the disabled outline while the editor is
+  /// disabled, unless the style states a colour.
   final Color quoteBarColor;
 
   /// Width of the quote bar (scaled).
@@ -178,13 +180,16 @@ class ResolvedRichEditor {
   @Deprecated('Renamed to quoteSpacing (since 0.177) — same value.')
   double get quoteGap => quoteSpacing;
 
-  /// Quoted text colour.
+  /// Quoted text colour — the disabled text colour while the editor is
+  /// disabled, unless the style states one.
   final Color quoteTextColor;
 
-  /// Horizontal rule colour.
+  /// Horizontal rule colour — the disabled outline while the editor is
+  /// disabled, unless the style states one.
   final Color ruleColor;
 
-  /// A checked task's text colour.
+  /// A checked task's text colour — the disabled text colour while the
+  /// editor is disabled, unless the style states one.
   final Color completedTaskColor;
 
   /// A level-1 heading's text (colour left to the text).
@@ -214,7 +219,9 @@ class ResolvedRichEditor {
 
 /// Resolves the chrome of a `RichEditor` — the single entry point both the
 /// widget and its tests read. [enabled] picks the colours that differ in the
-/// disabled state: the toolbar strip's fill (none) and its rules.
+/// disabled state: the toolbar strip's fill (none) and its rules, and the
+/// document's own colours — quoted and linked text take the text's disabled
+/// colour, the quote bar and the horizontal rule the disabled outline.
 ResolvedRichEditor resolveRichEditor(
   BuildContext context, {
   CoreRichEditorStyle? richEditorStyle,
@@ -261,6 +268,37 @@ ResolvedRichEditor resolveRichEditor(
     merged.uploadAlertStyle,
   );
 
+  final textAreaStyle = CoreRichEditorStyle.defaultTextAreaStyle.merge(
+    merged.textAreaStyle,
+  );
+
+  // A disabled editor is drawn in the text area's disabled row: its text in
+  // the colour the text area gives its disabled text — the body's — and its
+  // lines in the disabled outline its border takes. The document's own
+  // colours follow: quoted and linked text take the disabled text colour,
+  // the quote bar and the horizontal rule the disabled outline. A colour the
+  // style states is kept in every state.
+  final disabledRow =
+      CoreTextAreaStyle.defaultsByVariant[CoreTextAreaVariant.of(
+        hasError: false,
+        enabled: false,
+      )]!;
+  final disabledTextColor = enabled
+      ? null
+      : resolveTextArea(
+          context,
+          hasError: false,
+          size: CoreComponentSize.md,
+          enabled: false,
+          textAreaStyle: textAreaStyle,
+        ).valueTextStyle.resolve(const {WidgetState.disabled}).color;
+  Color markText(CoreColor? stated, CoreColor fallback) =>
+      stated == null && disabledTextColor != null
+      ? disabledTextColor
+      : color(stated, fallback);
+  Color markLine(CoreColor? stated, CoreColor fallback) =>
+      color(stated, enabled ? fallback : disabledRow.disabledBorderColor);
+
   // The toolbar's rules state their colour: a disabled editor draws them in
   // `disabled-outline`, under any colour the style states itself.
   final toolbarDividerStyle = CoreRichEditorStyle.defaultToolbarDividerStyle
@@ -284,9 +322,7 @@ ResolvedRichEditor resolveRichEditor(
       scaling;
 
   return ResolvedRichEditor(
-    textAreaStyle: CoreRichEditorStyle.defaultTextAreaStyle.merge(
-      merged.textAreaStyle,
-    ),
+    textAreaStyle: textAreaStyle,
     minHeight:
         (merged.minHeight ?? CoreRichEditorStyle.defaultMinHeight) * scaling,
     maxHeight:
@@ -319,9 +355,9 @@ ResolvedRichEditor resolveRichEditor(
       CoreDividerStyle(
         color:
             statedDividerColor ??
-            CoreColor.token(
-              enabled ? CoreColors.outlineVariant : CoreColors.disabledOutline,
-            ),
+            (enabled
+                ? CoreColor.outlineVariant
+                : disabledRow.disabledBorderColor),
       ),
     ),
     toolbarGroupDividerStyle: toolbarDividerStyle,
@@ -352,7 +388,10 @@ ResolvedRichEditor resolveRichEditor(
       CoreRichEditorStyle.defaultBlockSpacing,
     ),
     listIndent: space(merged.listIndent, CoreRichEditorStyle.defaultListIndent),
-    linkColor: color(merged.linkColor, CoreRichEditorStyle.defaultLinkColor),
+    linkColor: markText(
+      merged.linkColor,
+      CoreRichEditorStyle.defaultLinkColor,
+    ),
     codeTextStyle: CoreRichEditorStyle.defaultCodeTextStyle
         .merge(merged.codeTextStyle)
         .toValue(theme: theme),
@@ -362,7 +401,7 @@ ResolvedRichEditor resolveRichEditor(
     ),
     codePadding: (merged.codePadding ?? CoreRichEditorStyle.defaultCodePadding)
         .toValue(geometry: theme.geometry),
-    quoteBarColor: color(
+    quoteBarColor: markLine(
       merged.quoteBarColor,
       CoreRichEditorStyle.defaultQuoteBarColor,
     ),
@@ -373,12 +412,12 @@ ResolvedRichEditor resolveRichEditor(
       merged.quoteSpacing,
       CoreRichEditorStyle.defaultQuoteSpacing,
     ),
-    quoteTextColor: color(
+    quoteTextColor: markText(
       merged.quoteTextColor,
       CoreRichEditorStyle.defaultQuoteTextColor,
     ),
-    ruleColor: color(merged.ruleColor, CoreRichEditorStyle.defaultRuleColor),
-    completedTaskColor: color(
+    ruleColor: markLine(merged.ruleColor, CoreRichEditorStyle.defaultRuleColor),
+    completedTaskColor: markText(
       merged.completedTaskColor,
       CoreRichEditorStyle.defaultCompletedTaskColor,
     ),

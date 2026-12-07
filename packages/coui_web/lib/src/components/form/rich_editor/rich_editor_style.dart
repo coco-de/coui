@@ -801,23 +801,47 @@ resolveRichEditorSelectionToolbarConfig(
 /// the three headings, link / code / quote / rule / checked-task / image
 /// chrome) or from the forwarded `textAreaStyle` (the placeholder colour),
 /// emitted theme-free so the rules track the theme at runtime.
+///
+/// [enabled] false draws the document in the text area's disabled row, as
+/// [resolveRichEditor] draws the box and the surface: quoted, linked and
+/// checked-task text leave their colour to the surface's disabled text, the
+/// quote bar and the horizontal rule take the disabled outline, and the
+/// placeholder the disabled text colour. A colour the style states is kept
+/// in every state.
 ResolvedRichEditorRules resolveRichEditorRules(
   BuildContext context, {
   required String scopeId,
+  bool enabled = true,
   CoreRichEditorStyle? richEditorStyle,
 }) {
   final merged = _mergeChain(context, richEditorStyle);
   final textAreaStyle = CoreRichEditorStyle.defaultTextAreaStyle.merge(
     merged.textAreaStyle,
   );
-  final normalRow =
-      CoreTextAreaStyle.defaultsByVariant[CoreTextAreaVariant.defaultVariant]!;
+  // The text area's row — its resting colours and its disabled ones.
+  final row =
+      CoreTextAreaStyle.defaultsByVariant[CoreTextAreaVariant.of(
+        hasError: false,
+        enabled: enabled,
+      )]!;
+
+  /// A mark's text colour; none while the editor is disabled unless the
+  /// style states one — the text is then the surface's disabled text.
+  String? markText(CoreColor? stated, CoreColor fallback) =>
+      stated == null && !enabled ? null : (stated ?? fallback).toValue();
+
+  /// A line's colour: the disabled outline while the editor is disabled,
+  /// unless the style states one.
+  String markLine(CoreColor? stated, CoreColor fallback) =>
+      (stated ?? (enabled ? fallback : row.disabledBorderColor)).toValue();
 
   final blockSpacing = spaceCss(
     merged.blockSpacing ?? CoreRichEditorStyle.defaultBlockSpacing,
   );
-  final linkColor = (merged.linkColor ?? CoreRichEditorStyle.defaultLinkColor)
-      .toValue();
+  final linkColor = markText(
+    merged.linkColor,
+    CoreRichEditorStyle.defaultLinkColor,
+  );
   final codeTextStyle = CoreRichEditorStyle.defaultCodeTextStyle.merge(
     merged.codeTextStyle,
   );
@@ -846,9 +870,10 @@ ResolvedRichEditorRules resolveRichEditorRules(
           .toValue();
   final codePadding =
       (merged.codePadding ?? CoreRichEditorStyle.defaultCodePadding).toValue();
-  final quoteBarColor =
-      (merged.quoteBarColor ?? CoreRichEditorStyle.defaultQuoteBarColor)
-          .toValue();
+  final quoteBarColor = markLine(
+    merged.quoteBarColor,
+    CoreRichEditorStyle.defaultQuoteBarColor,
+  );
   final quoteBarWidth = strokeWidthCss(
     merged.quoteBarWidth ?? CoreRichEditorStyle.defaultQuoteBarWidth,
   );
@@ -858,17 +883,23 @@ ResolvedRichEditorRules resolveRichEditorRules(
   final listIndent = spaceCss(
     merged.listIndent ?? CoreRichEditorStyle.defaultListIndent,
   );
-  final quoteTextColor =
-      (merged.quoteTextColor ?? CoreRichEditorStyle.defaultQuoteTextColor)
-          .toValue();
-  final ruleColor = (merged.ruleColor ?? CoreRichEditorStyle.defaultRuleColor)
-      .toValue();
-  final completedTaskColor =
-      (merged.completedTaskColor ??
-              CoreRichEditorStyle.defaultCompletedTaskColor)
-          .toValue();
+  final quoteTextColor = markText(
+    merged.quoteTextColor,
+    CoreRichEditorStyle.defaultQuoteTextColor,
+  );
+  final ruleColor = markLine(
+    merged.ruleColor,
+    CoreRichEditorStyle.defaultRuleColor,
+  );
+  final completedTaskColor = markText(
+    merged.completedTaskColor,
+    CoreRichEditorStyle.defaultCompletedTaskColor,
+  );
+  // A disabled area's placeholder takes the disabled text colour, as the
+  // text area's own does.
   final placeholderColor =
-      (textAreaStyle.placeholderStyle?.color ?? normalRow.placeholderColor)
+      (textAreaStyle.placeholderStyle?.color ??
+              (enabled ? row.placeholderColor : row.disabledForegroundColor))
           .toValue();
   // The document geometry the style contract leaves to the platform — a
   // literal block's corner, the space after a task's checkbox, inline
@@ -928,13 +959,16 @@ ResolvedRichEditorRules resolveRichEditorRules(
     'margin-inline-start:calc(-1 * $listIndent)}',
     '$s $task{margin:0;margin-inline-end:$markerGap;',
     'vertical-align:middle;cursor:pointer}',
-    '$s li:has(>input[type=checkbox]:first-child:checked)',
-    '{color:$completedTaskColor;text-decoration:line-through}',
+    '$s li:has(>input[type=checkbox]:first-child:checked){',
+    if (completedTaskColor != null) 'color:$completedTaskColor;',
+    'text-decoration:line-through}',
     '$s[contenteditable=false] input[type=checkbox]{pointer-events:none}',
     // Quotes.
     '$s blockquote{',
     'border-inline-start:$quoteBarWidth solid $quoteBarColor;',
-    'padding-inline-start:$quoteSpacing;color:$quoteTextColor}',
+    'padding-inline-start:$quoteSpacing',
+    if (quoteTextColor != null) ';color:$quoteTextColor',
+    '}',
     // Literal code, inline and as a block.
     '$s code{${typographyCss(codeTextStyle)};',
     'font-family:var(--coui-text-$codeRole-family);',
@@ -954,8 +988,11 @@ ResolvedRichEditorRules resolveRichEditorRules(
     '$s img[data-unavailable]{min-width:${imageMaxHeight}rem;',
     'min-height:${imageMaxHeight / 2}rem}',
     // Links and rules.
-    '$s a{color:$linkColor;text-decoration:underline;',
-    'text-decoration-color:$linkColor}',
+    '$s a{',
+    if (linkColor != null) 'color:$linkColor;',
+    'text-decoration:underline',
+    if (linkColor != null) ';text-decoration-color:$linkColor',
+    '}',
     '$s hr{border:0;border-top:$ruleWidth solid $ruleColor}',
     // Marks a browser spells its own way.
     '$s strong,$s b{font-weight:bold}$s em,$s i{font-style:italic}',

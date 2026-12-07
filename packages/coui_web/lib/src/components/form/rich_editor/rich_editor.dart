@@ -1171,6 +1171,7 @@ class _RichEditorState extends State<RichEditor> {
     final rules = resolveRichEditorRules(
       context,
       scopeId: _surfaceId,
+      enabled: component.enabled,
       richEditorStyle: component.richEditorStyle,
     );
 
