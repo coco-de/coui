@@ -108,7 +108,8 @@ final class DocsButtonFrameOwnerFixture {
           for (var i = 0; i < _sampleAncestors.length; i++)
             {
               'index': i,
-              'identical': i < currentAncestors.length &&
+              'identical':
+                  i < currentAncestors.length &&
                   identical(_sampleAncestors[i], currentAncestors[i]),
               'cachedLocalName': _sampleAncestors[i].localName,
               'currentLocalName': i < currentAncestors.length
