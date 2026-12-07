@@ -20,6 +20,7 @@ import '../../../src/model/parity_tier.dart';
 import '../../../src/model/probe_spec.dart';
 import '../../../src/model/property_field.dart';
 import '../../../src/source/docs_capture_surface.dart';
+import '../../../src/web/capture_settling.dart';
 import '../../../src/web/client_docs_measurement_frame.dart';
 import '../../../src/web/docs_measurement_frame.dart';
 import '../../../src/web/runtime_capture_entry.dart' show runtimeCaptureApp;
@@ -90,7 +91,8 @@ final class DocsMeasurementFrameFixture {
         style: 'defaultStyle',
         interactionCase: 'original-initial-props',
         semanticCheckpoint: 'synthetic-inputs-genuine-client-mount',
-        settlingPolicy: 'original-web-fonts-and-two-frames',
+        settlingPolicy:
+            'normal-web-fonts-two-frames-and-finite-animation-completion',
         constraintPolicyId: 'new-declared-frame',
         constraintParameters: {},
       ),
@@ -166,9 +168,11 @@ final class DocsMeasurementFrameFixture {
   ]);
 
   Future<Map<String, Object?>> ready() async {
-    // Same normal font readiness policy as the original producer.
+    // Keep normal font/two-frame readiness, then settle actual finite motion
+    // before the first fixture read. The canonical producer is unchanged.
     await web.document.fonts.ready.toDart;
     await _frames();
+    await settleFiniteCaptureAnimations(timeout: const Duration(seconds: 3));
     if (runtimeBranch) {
       final adapters = <ClientDocsMeasurementFrame>[];
       void visit(Element element) {

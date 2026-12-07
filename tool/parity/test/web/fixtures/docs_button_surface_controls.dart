@@ -8,8 +8,10 @@ import 'package:docs_core/internal/preview/web_scene.dart';
 import 'package:docs_core/site_head.dart' show docsContentTheme;
 import 'package:jaspr/client.dart';
 import 'package:jaspr/dom.dart' show Style, Styles, div;
+import 'package:universal_web/web.dart' as web;
 
 import '../../../src/source/docs_capture_surface.dart';
+import '../../../src/web/capture_settling.dart';
 import '../../../src/web/docs_capture_surface.dart';
 import '../../../src/web/docs_playground_current_route.dart';
 
@@ -68,11 +70,13 @@ class DocsButtonSurfaceFixture {
   }
 
   Future<Map<String, Object?>> ready() async {
+    await web.document.fonts.ready.toDart;
     for (var i = 0; i < 2; i++) {
       final done = Completer<void>();
       _frame(((JSNumber _) => done.complete()).toJS);
       await done.future;
     }
+    await settleFiniteCaptureAnimations(timeout: const Duration(seconds: 3));
     final mountedBinding = binding;
     if (mountedBinding.rootElement == null) {
       throw StateError('Mounted fixture binding required');

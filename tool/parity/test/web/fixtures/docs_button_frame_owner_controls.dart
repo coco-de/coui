@@ -7,6 +7,7 @@ import 'package:universal_web/web.dart' as web;
 
 import '../../../src/model/property_field.dart';
 import '../../../src/source/docs_capture_surface.dart';
+import '../../../src/web/capture_settling.dart';
 import '../../../src/web/docs_capture_sample.dart';
 import '../../../src/web/docs_capture_surface.dart';
 import 'docs_measurement_frame_controls.dart';
@@ -183,6 +184,7 @@ final class DocsButtonFrameOwnerFixture {
       web.document.head!.appendChild(style);
       try {
         await _frames();
+        await settleFiniteCaptureAnimations(timeout: const Duration(seconds: 3));
         surface.requireCurrent();
         if (node.outerHTML != originalAttributes ||
             double.parse(
@@ -211,6 +213,7 @@ final class DocsButtonFrameOwnerFixture {
       } finally {
         style.parentNode!.removeChild(style);
         await _frames();
+        await settleFiniteCaptureAnimations(timeout: const Duration(seconds: 3));
         surface.requireCurrent();
         sample.requireCurrent();
       }
