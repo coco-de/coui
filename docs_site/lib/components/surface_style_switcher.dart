@@ -175,6 +175,7 @@ class SurfaceStyleSwitcher extends StatelessComponent {
                 },
                 children: [Component.text(option.label)],
               ),
+            a(href: '/theme-generator/', classes: 'site-theme-editor-link', [Component.text('테마 편집기')]),
           ],
         ),
       ],

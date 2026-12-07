@@ -35,3 +35,14 @@ The output will be located inside the `build/jaspr/` directory.
 문장이 오래된 번역과 연결되지 않습니다. 문장 안의 링크나 인라인 코드는
 `⟦0:…⟧` 표지를 보존하면서 위치를 옮길 수 있습니다. 발행 도구는 Slang으로
 영어 문구를 읽고 누락된 번역이나 잘못된 표지를 검사합니다.
+
+## 테마 편집기
+
+`/theme-generator/`에서 CoUI 색상과 치수 토큰을 조절할 수 있습니다. CoUI 프리셋은
+`PrimitiveCssGenerator`와 사이트의 브랜드 팔레트로 생성합니다. 추가 프리셋은
+daisyUI 5.8.3의 색상과 모서리·테두리·깊이를 CoUI 역할에 맞춰 변환한 값입니다.
+원본 라이선스는 `web/theme-generator/daisyui-LICENSE.txt`에 포함합니다.
+
+복사한 CSS는 CoUI 기본 테마 CSS 뒤에 추가하고, 테마를 적용할 컨테이너에
+`coui-custom-theme` 클래스를 붙이세요. 공유 링크에는 프리셋 이름과 수정한 토큰만
+담기며, 미리보기에 입력한 프로젝트 이름은 포함되지 않습니다.
