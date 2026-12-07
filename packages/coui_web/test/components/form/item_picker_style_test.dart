@@ -330,7 +330,7 @@ void main() {
     ) async {
       final context = _themedContext(tester);
       const style = CoreItemPickerStyle(
-        hoverBorderColor: CoreColor.token(CoreColors.error),
+        hoverBorderColor: CoreColor.error,
       );
       final classes = _frameClasses(context, style: style);
 
@@ -345,7 +345,7 @@ void main() {
         coreComponentTheme: const CoreComponentTheme(
           itemPicker: CoreItemPickerTheme(
             style: CoreItemPickerStyle(
-              hoverBorderColor: CoreColor.token(CoreColors.success),
+              hoverBorderColor: CoreColor.success,
             ),
           ),
         ),
@@ -563,7 +563,7 @@ void main() {
       expect(resolved.searchIconStyle.size, 16);
       expect(
         resolved.searchIconStyle.color,
-        const CoreColor.token(CoreColors.onSurfaceSubtle),
+        CoreColor.onSurfaceSubtle,
       );
       expect(resolved.searchDividerStyle, const CoreDividerStyle());
       expect(
@@ -585,7 +585,7 @@ void main() {
 
       expect(
         resolved.searchIconStyle.color,
-        const CoreColor.token(CoreColors.disabledContent),
+        CoreColor.disabledContent,
       );
     });
 
@@ -650,8 +650,115 @@ void main() {
       expect(option.root.className, isNot(contains('bg-surface-container')));
       expect(
         option.checkIconStyle.color,
-        const CoreColor.token(CoreColors.primary),
+        CoreColor.primary,
       );
+    });
+  });
+
+  group('ItemPicker grid — the selected cell is filled, not checked', () {
+    Set<String> classesOf(
+      BuildContext context, {
+      bool selected = true,
+      bool enabled = true,
+      CoreItemPickerLayout layout = CoreItemPickerLayout.grid,
+      CoreItemPickerStyle? style,
+    }) => resolveItemPickerOption(
+      context,
+      selected: selected,
+      enabled: enabled,
+      scopeId: 'co-item-picker-test',
+      layout: layout,
+      itemPickerStyle: style,
+    ).root.className.split(' ').where((c) => c.isNotEmpty).toSet();
+
+    String bg(CoreColor color) => 'bg-${color.tailwindColor}';
+    String text(CoreColor color) => 'text-${color.tailwindColor}';
+
+    testComponents('fills the selected cell in primary, its label onPrimary', (
+      tester,
+    ) async {
+      final classes = classesOf(_themedContext(tester));
+      expect(
+        classes,
+        contains(bg(CoreItemPickerStyle.defaultGridSelectedColor)),
+      );
+      expect(
+        classes,
+        contains(text(CoreItemPickerStyle.defaultGridSelectedTextStyle.color!)),
+      );
+    });
+
+    testComponents('centres every label and fills the cell height', (
+      tester,
+    ) async {
+      final context = _themedContext(tester);
+      for (final selected in [true, false]) {
+        expect(
+          classesOf(context, selected: selected),
+          containsAll(['justify-center', 'h-full', 'text-center']),
+          reason: selected ? 'selected cell' : 'resting cell',
+        );
+      }
+    });
+
+    testComponents('a disabled grid fills its selected cell in '
+        'disabledContainer', (tester) async {
+      final classes = classesOf(
+        _themedContext(tester),
+        enabled: false,
+        style: const CoreItemPickerStyle(selectedColor: CoreColor.success),
+      );
+      expect(
+        classes,
+        contains(bg(CoreItemPickerStyle.defaultGridDisabledSelectedColor)),
+      );
+      expect(classes, isNot(contains(bg(CoreColor.success))));
+    });
+
+    testComponents('a selected colour the style states fills the cell', (
+      tester,
+    ) async {
+      final classes = classesOf(
+        _themedContext(tester),
+        style: const CoreItemPickerStyle(selectedColor: CoreColor.success),
+      );
+      expect(classes, contains(bg(CoreColor.success)));
+    });
+
+    testComponents('the list keeps its unfilled, start-aligned rows', (
+      tester,
+    ) async {
+      final classes = classesOf(
+        _themedContext(tester),
+        layout: CoreItemPickerLayout.list,
+      );
+      expect(
+        classes,
+        isNot(contains(bg(CoreItemPickerStyle.defaultGridSelectedColor))),
+      );
+      expect(classes, isNot(contains('justify-center')));
+    });
+
+    testComponents('draws the check in the list only', (tester) async {
+      bool hasCheck(CoreItemPickerLayout layout) {
+        pumpWithTheme(
+          tester,
+          ItemPicker(
+            items: const ['서울', '부산'],
+            selectedValue: '부산',
+            layout: layout,
+          ),
+        );
+        return find
+            .byComponentPredicate(
+              (c) => c is Icon && c.icon == LucideIcons.check,
+            )
+            .evaluate()
+            .isNotEmpty;
+      }
+
+      expect(hasCheck(CoreItemPickerLayout.list), isTrue);
+      expect(hasCheck(CoreItemPickerLayout.grid), isFalse);
     });
   });
 }

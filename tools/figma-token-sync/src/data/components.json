@@ -35819,6 +35819,27 @@
         }
       },
       "constants": {
+        "gridSelectedColor": {
+          "ref": "Semantic/color/primary",
+          "argb": 4280953644,
+          "opacity": 1.0,
+          "fallbacks": []
+        },
+        "gridSelectedTextStyle": {
+          "role": "bodyMedium",
+          "color": {
+            "ref": "Semantic/color/on-primary",
+            "argb": 4294967295,
+            "opacity": 1.0,
+            "fallbacks": []
+          }
+        },
+        "gridDisabledSelectedColor": {
+          "ref": "Semantic/color/disabled-container",
+          "argb": 4294243830,
+          "opacity": 1.0,
+          "fallbacks": []
+        },
         "disabledSearchIconColor": {
           "ref": "Semantic/color/disabled-content",
           "argb": 4290033078,
