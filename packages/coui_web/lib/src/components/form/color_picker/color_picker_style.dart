@@ -211,8 +211,8 @@ class ResolvedColorPicker implements WebResolvedChrome {
   final WebElementChrome recentColorsGrid;
 
   /// Paint-ready chrome for an unselected recent-color swatch's inner
-  /// `<div>` (composed inside a `Clickable`) — `transition-shadow ...
-  /// hover:ring-1 ...` className plus per-swatch `width` / `height` /
+  /// `<div>` (composed inside a `Clickable`) — the `border` className
+  /// plus per-swatch `width` / `height` /
   /// `border-radius` inline-CSS. `co_color_picker` merges the
   /// per-instance `background-color` into `inlineStyles` at the call site;
   /// the interactive chrome (tap / cursor / focus ring) is owned by the
@@ -354,17 +354,18 @@ class ResolvedColorPicker implements WebResolvedChrome {
   final CoreTextStyle? errorStyle;
 }
 
-/// Scoped CSS text for the `<style>` block in `ColorPicker`.
-///
-/// Non-empty only when a raw (token-less) `borderColor` override moves the
-/// recent-swatch hover ring off the Tailwind `ring-*` scale — the recent
-/// swatches then carry a `.co-color-picker-sw-<id>` scope class and
-/// `resolveColorPicker` drops the `hover:ring-1 hover:ring-*` utility
-/// classes (class XOR rule). The scoped rule reproduces the 1px outset
-/// hover ring as a `box-shadow`:
-/// * `.co-color-picker-sw-<id>:hover{box-shadow: 0 0 0 …rem …}`.
+/// Scoped CSS text for the `<style>` block in `ColorPicker` — always
+/// empty: the recent swatches draw no hover ring, the one thing it carried.
+@Deprecated(
+  'Always empty — the recent swatches draw no hover ring any more '
+  '(since 0.197). ColorPicker emits no scoped rules.',
+)
 class ResolvedColorPickerRules {
   /// Creates a [ResolvedColorPickerRules].
+  @Deprecated(
+    'Always empty — the recent swatches draw no hover ring any more '
+    '(since 0.197). ColorPicker emits no scoped rules.',
+  )
   const ResolvedColorPickerRules({required this.css});
 
   /// Raw CSS rule text — empty on the default path (pure utility classes).
@@ -891,14 +892,11 @@ ResolvedColorPicker resolveColorPicker(
   /// The corner radius is emitted inline (see
   /// [buildRecentSwatchInlineStyles]) — same for the resting-boundary
   /// `border` colour class (the swatch's own stroke, distinct from the
-  /// persistent selected-state ring below).
+  /// selected swatch's edge).
   ///
-  /// Hover ring — a design-system token rides the `hover:ring-1
-  /// hover:ring-<token>` utility classes; a raw (token-less) override
-  /// can't, so the swatch carries a `co-color-picker-sw-<id>` scope class
-  /// targeted by the scoped `.co-color-picker-sw-<id>:hover` box-shadow
-  /// rule from [resolveColorPickerRules] instead (recent swatches are
-  /// repeated → class scoping: one class + one rule).
+  /// No hover ring: the Flutter swatch draws none, and a ring outside the
+  /// swatch is clipped by the recent-colours row. Hover feedback is the
+  /// composed `Clickable`'s own.
   ///
   /// The selected swatch swaps the resting edge colour for the selected
   /// one ([selected]); the rest of the chrome is shared.
@@ -906,14 +904,7 @@ ResolvedColorPicker resolveColorPicker(
     final edgeClass = selected
         ? selectedBorderEmit.className
         : borderColorEmit.className;
-    if (borderColor.token == null) {
-      return '${WebLayout.shrinkZero} transition-shadow '
-          'border $edgeClass '
-          'co-color-picker-sw-$scopeId';
-    }
-    return '${WebLayout.shrinkZero} transition-shadow '
-        'border $edgeClass '
-        'hover:ring-1 hover:ring-${borderColor.tailwindColor}';
+    return '${WebLayout.shrinkZero} border $edgeClass'.trimRight();
   }
 
   /// Recent swatch inline styles — width / height + the inline corner
@@ -1217,41 +1208,15 @@ ResolvedColorPicker resolveColorPicker(
   );
 }
 
-/// Resolves the scoped `<style>` rules for a `ColorPicker` whose raw
-/// (token-less) `borderColor` override moves the recent-swatch hover ring
-/// off the Tailwind `ring-*` scale — see [ResolvedColorPickerRules].
-/// Returns empty CSS on the default path (`resolveColorPicker` keeps the
-/// `hover:ring-1 hover:ring-*` utility classes: class XOR rule).
-///
-/// The merge chain mirrors [resolveColorPicker] exactly so the class-drop
-/// condition and the scoped rule always see the same resolved border
-/// colour.
+/// Resolves the scoped `<style>` rules for a `ColorPicker` — always empty.
+@Deprecated(
+  'Always empty — the recent swatches draw no hover ring any more '
+  '(since 0.197). ColorPicker emits no scoped rules.',
+)
 ResolvedColorPickerRules resolveColorPickerRules(
   BuildContext context, {
   required String scopeId,
   CoreColorPickerStyle? colorPickerStyle,
 }) {
-  final colorPickerTheme = context.theme.coreComponentTheme?.colorPicker;
-  final merged = resolveStyleChain(const CoreColorPickerStyle(), [
-    colorPickerTheme?.style,
-    colorPickerStyle,
-  ]);
-
-  final buffer = StringBuffer();
-
-  // Recent-swatch hover ring — a raw (token-less) border colour cannot
-  // ride `hover:ring-1 hover:ring-<token>`, so it paints via the scoped
-  // `.co-color-picker-sw-<id>:hover` box-shadow rule (all swatches share
-  // the one colour). `ring-1` = 1px, emitted as an outset box-shadow to
-  // mirror Tailwind's `ring` utility (matching the class path it replaces).
-  final borderColor =
-      merged.borderColor ?? CoreColorPickerStyle.defaultBorderColor;
-  if (borderColor.token == null) {
-    buffer.write(
-      '.co-color-picker-sw-$scopeId:hover'
-      '{box-shadow: 0 0 0 ${1 / kRemDivisor}rem ${borderColor.toValue()};}',
-    );
-  }
-
-  return ResolvedColorPickerRules(css: buffer.toString());
+  return const ResolvedColorPickerRules(css: '');
 }
