@@ -3,6 +3,7 @@ import 'package:coui_web/src/base/ui_component.dart';
 import 'package:coui_web/src/base/ui_component_attributes.dart';
 import 'package:coui_web/src/components/control/button/button_style.dart';
 import 'package:coui_web/src/components/layout/gap/gap.dart';
+import 'package:coui_web/src/internal/surface_dom_owner.dart';
 import 'package:coui_web/src/theme/icon_theme.dart';
 import 'package:coui_web/src/util/element_scope.dart';
 import 'package:jaspr/dom.dart' hide Gap, Position;
@@ -457,7 +458,7 @@ class Button extends UiComponent
         ? resolved.root.className
         : '${resolved.root.className} $userClasses';
 
-    return Component.element(
+    final root = Component.element(
       tag: tag,
       // The id is only needed when scoped pseudo rules are present (or the
       // caller passed one) — default-path buttons stay id-less so SSR
@@ -500,6 +501,7 @@ class Button extends UiComponent
         ),
       ],
     );
+    return ownSurfaceDomComponent(root as DomComponent);
   }
 
   Component _buildContent({required ResolvedButton resolved}) {
