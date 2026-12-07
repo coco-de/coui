@@ -33,6 +33,7 @@ library;
 import '../i18n/site_strings.dart';
 import 'package:coui_web/coui_web.dart';
 import 'package:docs_core/shared/docs_locale.dart';
+import 'package:docs_core/shared/docs_language_listener.dart';
 
 import 'site_theme_dom.dart';
 
@@ -57,7 +58,7 @@ class SiteThemeToggle extends StatefulComponent {
   State<SiteThemeToggle> createState() => _SiteThemeToggleState();
 }
 
-class _SiteThemeToggleState extends State<SiteThemeToggle> {
+class _SiteThemeToggleState extends State<SiteThemeToggle> with DocsLanguageListener<SiteThemeToggle> {
   bool _dark = false;
   void Function()? _stopListening;
 

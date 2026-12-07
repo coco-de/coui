@@ -20,6 +20,7 @@ library;
 import '../i18n/site_strings.dart';
 import 'package:coui_web/coui_web.dart';
 import 'package:docs_core/shared/docs_locale.dart';
+import 'package:docs_core/shared/docs_language_listener.dart';
 
 import 'site_theme_dom.dart';
 
@@ -69,7 +70,7 @@ class SiteThemeControls extends StatefulComponent {
   State<SiteThemeControls> createState() => _SiteThemeControlsState();
 }
 
-class _SiteThemeControlsState extends State<SiteThemeControls> {
+class _SiteThemeControlsState extends State<SiteThemeControls> with DocsLanguageListener<SiteThemeControls> {
   bool _dark = false;
   bool _contrastPreview = false;
   bool _motionPreview = false;

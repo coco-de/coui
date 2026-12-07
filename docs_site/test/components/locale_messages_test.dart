@@ -6,6 +6,12 @@ import '../../tool/i18n/messages.dart';
 void main() {
   test('English prose can move inline code and links without changing destinations or code', () {
     final doc = parse('<p><code>run()</code>을 쓰려면 <a href="/guide#설치">설치 안내</a>를 보세요.</p>');
+    var nextId = 0;
+    visitMessages(
+      doc.body!,
+      (value) => value,
+      mark: (el) => el.attributes.putIfAbsent('data-lang-node', () => '${nextId++}'),
+    );
     visitMessages(
       doc.body!,
       (source) => switch (source) {
@@ -16,6 +22,8 @@ void main() {
     );
     final p = doc.querySelector('p')!;
     expect(p.text, 'See the installation guide before using run().');
+    expect(p.attributes.containsKey('data-lang-inline'), isTrue);
+    expect(p.children.map((child) => child.attributes['data-lang-slot']), ['1', '0']);
     expect(p.querySelector('a')!.attributes['href'], '/guide#설치');
     expect(p.querySelector('code')!.text, 'run()');
   });

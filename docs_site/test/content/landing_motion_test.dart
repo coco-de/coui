@@ -115,7 +115,7 @@ void main() {
       // 바뀌면 여기서 갈린다.
       final shell = File('web/docs-shell.css').readAsStringSync();
       final values = [
-        for (final m in RegExp(r'--site-accent:\s*(\d+) (\d+) (\d+);').allMatches(shell))
+        for (final m in RegExp(r'--site-accent:\s*var\(--site-brand-accent, (\d+) (\d+) (\d+)\);').allMatches(shell))
           0xFF000000 | int.parse(m[1]!) << 16 | int.parse(m[2]!) << 8 | int.parse(m[3]!),
       ];
 

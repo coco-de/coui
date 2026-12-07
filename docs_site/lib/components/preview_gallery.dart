@@ -6,6 +6,7 @@ import 'chain_shuffle_control.dart';
 import 'chain_code_dom.dart';
 import 'live_preview_panel.dart';
 import 'package:docs_core/shared/docs_locale.dart';
+import 'package:docs_core/shared/docs_language_listener.dart';
 
 /// One live example at a time, including its paired Web and Flutter views.
 @client
@@ -20,7 +21,7 @@ class PreviewGallery extends StatefulComponent {
   State<PreviewGallery> createState() => _PreviewGalleryState();
 }
 
-class _PreviewGalleryState extends State<PreviewGallery> {
+class _PreviewGalleryState extends State<PreviewGallery> with DocsLanguageListener<PreviewGallery> {
   int _selected = 0;
 
   @override

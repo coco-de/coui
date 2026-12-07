@@ -56,17 +56,25 @@ class SiteThemeTools extends StatelessComponent {
           for (final option in SurfaceStyleSwitcher.offered)
             for (final mode in ['light', 'dark'])
               for (final platform in ['flutter', 'web'])
-                Component.element(
-                  tag: 'template',
-                  attributes: {'data-theme-snippet': '${option.id.name}|$mode|$platform'},
-                  children: [
-                    pre([
-                      Component.text(
-                        surfaceSetupCode(style: option.id, dark: mode == 'dark', forFlutter: platform == 'flutter'),
-                      ),
-                    ]),
-                  ],
-                ),
+                for (final branded in [false, true])
+                  Component.element(
+                    tag: 'template',
+                    attributes: {
+                      (branded ? 'data-brand-snippet' : 'data-theme-snippet'): '${option.id.name}|$mode|$platform',
+                    },
+                    children: [
+                      pre([
+                        Component.text(
+                          surfaceSetupCode(
+                            style: option.id,
+                            dark: mode == 'dark',
+                            forFlutter: platform == 'flutter',
+                            branded: branded,
+                          ),
+                        ),
+                      ]),
+                    ],
+                  ),
         ]),
       ),
     ]);
