@@ -1,11 +1,10 @@
 import 'package:coui_web/coui_web.dart' as coui;
 import 'package:coui_web/src/internal/surface_dom_owner.dart';
-import 'package:jaspr/jaspr.dart';
 
 /// Shared normal server/client fixture construction; not serialized test HTML.
 class SurfaceDomBoundaryFixture {
   SurfaceDomBoundaryFixture() {
-    normalLabel = coui.Text('Normal Button');
+    normalLabel = const coui.Text('Normal Button');
     normalButton = coui.Button(
       id: 'boundary-normal-button',
       child: normalLabel,
@@ -16,10 +15,10 @@ class SurfaceDomBoundaryFixture {
       theme: coui.ThemeData.light,
       darkTheme: coui.ThemeData.dark,
       themeMode: coui.CoreThemeMode.light,
-      child: StatefulBuilder(
+      child: coui.StatefulBuilder(
         builder: (context, setter) {
           _setState = setter;
-          return Component.fragment([
+          return coui.Component.fragment([
             if (showOwner) owner,
             normalButton,
           ]);
@@ -33,41 +32,45 @@ class SurfaceDomBoundaryFixture {
     'data-coui-surface-owner': 'caller-value',
     'type': 'button',
   };
-  final children = <Component>[
-    const Component.text('Original first'),
-    const Component.element(
+  // Deliberately authored CoUI text inputs. These exact original objects are
+  // retained across normal SSR/client mount and subsequent owner updates.
+  final children = <coui.Component>[
+    const coui.Text('Original first'),
+    const coui.Component.element(
       tag: 'span',
-      children: [Component.text('Original last')],
+      children: [coui.Text('Original last')],
     ),
   ];
-  final events = <String, EventCallback>{};
+  final events = <String, coui.EventCallback>{};
   late final coui.Text normalLabel;
   late final coui.Button normalButton;
-  late final Component app;
-  late Component owner;
-  late DomComponent base;
-  StateSetter? _setState;
+  late final coui.Component app;
+  late coui.Component owner;
+  late coui.DomComponent base;
+  late coui.StateSetter _setState;
   int clicks = 0;
   int normalClicks = 0;
   bool showOwner = true;
 
-  Component _owner() {
+  coui.Component _owner() {
     events['click'] = (_) => clicks++;
-    base = Component.element(
-      tag: 'button',
-      id: 'boundary-dedicated-id',
-      attributes: attributes,
-      events: events,
-      children: children,
-    ) as DomComponent;
+    base =
+        coui.Component.element(
+              tag: 'button',
+              id: 'boundary-dedicated-id',
+              attributes: attributes,
+              events: events,
+              children: children,
+            )
+            as coui.DomComponent;
     return ownSurfaceDomComponent(base);
   }
 
-  void updateOwner() => _setState!(() => owner = _owner());
+  void updateOwner() => _setState(() => owner = _owner());
 
-  void hideOwner() => _setState!(() => showOwner = false);
+  void hideOwner() => _setState(() => showOwner = false);
 
-  void showNewOwner() => _setState!(() {
+  void showNewOwner() => _setState(() {
     owner = _owner();
     showOwner = true;
   });

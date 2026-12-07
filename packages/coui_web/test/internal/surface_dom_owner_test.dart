@@ -85,10 +85,14 @@ void main() {
     expect(actualChildren, hasLength(4));
     expect(actualChildren[1].component, same(children[0]));
     expect(actualChildren[2].component, same(children[1]));
-    expect((declaration.children!.first as RawText).text,
-        '<!--coui-surface-owner:start:v1-->');
-    expect((declaration.children!.last as RawText).text,
-        '<!--coui-surface-owner:end:v1-->');
+    expect(
+      (declaration.children!.first as RawText).text,
+      '<!--coui-surface-owner:start:v1-->',
+    );
+    expect(
+      (declaration.children!.last as RawText).text,
+      '<!--coui-surface-owner:end:v1-->',
+    );
     expect(attributes, {'id': 'raw-id', 'type': 'button'});
 
     await tester.click(find.byComponent(declaration));
@@ -151,7 +155,9 @@ void main() {
   ) async {
     final harness = _OwnerHarness(tester);
     final attributes = _EqualAttributes('group', const {'data-value': 'one'});
-    final equalAttributes = _EqualAttributes('group', const {'data-value': 'one'});
+    final equalAttributes = _EqualAttributes('group', const {
+      'data-value': 'one',
+    });
     expect(attributes, equalAttributes);
     final first = await harness.mount(_base(attributes: attributes));
     final render = first.element.renderObject as TestRenderElement;
@@ -243,9 +249,12 @@ void main() {
     const first = Component.text('first');
     const second = Component.text('second');
     final children = <Component>[first];
-    DomComponent base() => Component.element(
-      tag: 'button', children: children,
-    ) as DomComponent;
+    DomComponent base() =>
+        Component.element(
+              tag: 'button',
+              children: children,
+            )
+            as DomComponent;
     final mounted = await harness.mount(base());
     final retained = mounted.element.component.children!;
     children.add(second);
@@ -294,9 +303,13 @@ void main() {
     for (final tag in ['input', 'img', 'INPUT', 'br']) {
       final children = <Component>[const Component.text('Original child')];
       final attributes = <String, String>{_kOwnerAttribute: 'caller-value'};
-      final base = Component.element(
-        tag: tag, attributes: attributes, children: children,
-      ) as DomComponent;
+      final base =
+          Component.element(
+                tag: tag,
+                attributes: attributes,
+                children: children,
+              )
+              as DomComponent;
       final result = ownSurfaceDomComponent(base);
       expect(result, same(base));
       expect(base.attributes, same(attributes));
@@ -306,10 +319,12 @@ void main() {
 
   test('other public tags retain their unchanged content model', () {
     for (final tag in ['textarea', 'script', 'div', 'custom-surface']) {
-      final base = Component.element(
-        tag: tag,
-        children: const [Component.text('Original child')],
-      ) as DomComponent;
+      final base =
+          Component.element(
+                tag: tag,
+                children: const [Component.text('Original child')],
+              )
+              as DomComponent;
       expect(ownSurfaceDomComponent(base), same(base));
     }
   });
