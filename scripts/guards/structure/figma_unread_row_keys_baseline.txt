@@ -35,6 +35,7 @@ description_card.borderColor
 description_card.borderWidth
 description_card.columnGapStyle
 description_card.labelValueGapStyle
+description_card.rowIconStyle
 dock.height
 input_otp.focusBorderColor
 navigation_menu.backgroundColor

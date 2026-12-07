@@ -316,7 +316,7 @@ class DescriptionCard extends StatelessWidget
         crossAxisAlignment: .start,
         children: [
           if (row.leading != null) ...[
-            row.leading!,
+            IconTheme.merge(data: resolved.rowIconTheme, child: row.leading!),
             Gap(gapStyle: resolved.rowLeadingGapStyle),
           ],
           Expanded(
@@ -331,7 +331,7 @@ class DescriptionCard extends StatelessWidget
           ),
           if (row.trailing != null) ...[
             Gap(gapStyle: resolved.iconLabelGapStyle),
-            row.trailing!,
+            IconTheme.merge(data: resolved.rowIconTheme, child: row.trailing!),
           ],
         ],
       );
@@ -339,7 +339,7 @@ class DescriptionCard extends StatelessWidget
       rowContent = Row(
         children: [
           if (row.leading != null) ...[
-            row.leading!,
+            IconTheme.merge(data: resolved.rowIconTheme, child: row.leading!),
             Gap(gapStyle: resolved.iconLabelGapStyle),
           ],
           labelWidget,
@@ -348,7 +348,7 @@ class DescriptionCard extends StatelessWidget
           valueContent,
           if (row.trailing != null) ...[
             Gap(gapStyle: resolved.iconLabelGapStyle),
-            row.trailing!,
+            IconTheme.merge(data: resolved.rowIconTheme, child: row.trailing!),
           ],
         ],
       );
@@ -356,7 +356,7 @@ class DescriptionCard extends StatelessWidget
       rowContent = Row(
         children: [
           if (row.leading != null) ...[
-            row.leading!,
+            IconTheme.merge(data: resolved.rowIconTheme, child: row.leading!),
             Gap(gapStyle: resolved.iconLabelGapStyle),
           ],
           labelWidget,
@@ -364,7 +364,7 @@ class DescriptionCard extends StatelessWidget
           Expanded(child: valueContent),
           if (row.trailing != null) ...[
             Gap(gapStyle: resolved.iconLabelGapStyle),
-            row.trailing!,
+            IconTheme.merge(data: resolved.rowIconTheme, child: row.trailing!),
           ],
         ],
       );

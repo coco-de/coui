@@ -75,6 +75,7 @@ class ResolvedDescriptionCard {
     required this.boxShadowOverride,
     required this.titleTextStyle,
     required this.titleLeadingIconTheme,
+    required this.rowIconTheme,
     required this.labelValueTextStyle,
     required this.labelTextStyle,
     required this.valueTextStyle,
@@ -141,6 +142,13 @@ class ResolvedDescriptionCard {
   /// so an `Icon` handed there without its own size / colour takes these
   /// (the `Icon` self-scales from the token size).
   final IconThemeData titleLeadingIconTheme;
+
+  /// Paint-ready ambient icon theme for a row's `leading` / `trailing`
+  /// slots — the per-size `rowIconStyle` merged with the caller's
+  /// override. The widget wraps each slot in `IconTheme.merge`, so an
+  /// `Icon` there without its own size takes this one and keeps the colour
+  /// it inherits (the style states no colour by default).
+  final IconThemeData rowIconTheme;
 
   /// Paint-ready base [TextStyle] for the label / value slots — the
   /// per-size typography role (no colour; the widget applies the
@@ -375,6 +383,12 @@ ResolvedDescriptionCard resolveDescriptionCard(
     size: titleLeadingIconSlot.size,
     color: scheme.resolve(titleLeadingIconSlot.color!).toValue(),
   );
+  final rowIconSlot = sizeDefaults.rowIconStyle!.merge(merged.rowIconStyle);
+  final rowIconColor = rowIconSlot.color;
+  final rowIconTheme = IconThemeData(
+    size: rowIconSlot.size,
+    color: rowIconColor == null ? null : scheme.resolve(rowIconColor).toValue(),
+  );
   final valueTextAlign =
       (merged.valueTextAlign ?? CoreDescriptionCardStyle.defaultValueTextAlign)
           .toValue();
@@ -441,6 +455,7 @@ ResolvedDescriptionCard resolveDescriptionCard(
     boxShadowOverride: boxShadowOverride,
     titleTextStyle: titleTextStyle,
     titleLeadingIconTheme: titleLeadingIconTheme,
+    rowIconTheme: rowIconTheme,
     labelValueTextStyle: labelValueTextStyle,
     labelTextStyle: merged.labelTextStyle,
     valueTextStyle: valueTextStyle,

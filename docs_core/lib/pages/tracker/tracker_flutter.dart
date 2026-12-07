@@ -19,7 +19,6 @@ final Map<String, Widget Function()> demos = {
   'tracker/anatomy': () => _box(
     Tracker(
       segments: page.trackerSegments(page.trackerAnatomyHistory),
-      trackerStyle: page.trackerAnatomyStyle,
     ),
   ),
   'tracker/statuses': () => _box(

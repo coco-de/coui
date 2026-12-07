@@ -21,7 +21,6 @@ final Map<String, Widget Function()> demos = {
   'status/anatomy': () => Status(
     variant: CoreStatusVariant.busy,
     size: CoreStatusSize.xl,
-    statusStyle: page.statusAnatomyStyle,
     label: Text(page.statusVariantWords[CoreStatusVariant.busy]!),
   ),
   'status/colors': () => _spaced([

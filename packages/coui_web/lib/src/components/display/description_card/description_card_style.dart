@@ -67,6 +67,7 @@ class ResolvedDescriptionCard implements WebResolvedChrome {
     required this.titleContentGapStyle,
     required this.iconLabelGapStyle,
     required this.titleLeadingIconStyle,
+    required this.rowIconStyle,
     required this.clickableStyle,
   });
 
@@ -151,6 +152,11 @@ class ResolvedDescriptionCard implements WebResolvedChrome {
   /// handed to the `titleLeading` slot as its ambient `IconTheme`, so an
   /// `Icon` passed there without its own size / colour takes these.
   final CoreIconStyle titleLeadingIconStyle;
+
+  /// Per-size `rowIconStyle` merged with the caller's override — the
+  /// ambient icon size of a row's `leading` / `trailing` slots. It states
+  /// no colour by default, so the slot keeps the colour it inherits.
+  final CoreIconStyle rowIconStyle;
 }
 
 /// Paint-ready chrome for a single row of `DescriptionCard` (Web).
@@ -343,6 +349,7 @@ ResolvedDescriptionCard resolveDescriptionCard(
       CoreDescriptionCardStyle.defaultDisabledContentOpacity;
   // Ambient icon style for the `titleLeading` slot — composite merge so a
   // colour-only override keeps the per-size glyph size.
+  final rowIconStyle = sizeChrome.rowIconStyle!.merge(merged.rowIconStyle);
   final titleLeadingIconStyle = sizeChrome.titleLeadingIconStyle!.merge(
     merged.titleLeadingIconStyle,
   );
@@ -529,6 +536,7 @@ ResolvedDescriptionCard resolveDescriptionCard(
     titleContentGapStyle: titleContentGapStyle,
     iconLabelGapStyle: iconLabelGapStyle,
     titleLeadingIconStyle: titleLeadingIconStyle,
+    rowIconStyle: rowIconStyle,
     clickableStyle: clickableStyle,
   );
 }
