@@ -4,7 +4,7 @@ Build web pages in Dart with CoUI's component library for Jaspr. The Web package
 
 ## Built with CoUI
 
-Miracle Alarm lets people wake up to a favorite YouTube video and follow a morning routine. The Cocode team used CoUI to design, build and launch the website and mobile app in one week. [Visit Miracle Alarm](https://www.miraclealarm.com/) · [View on the App Store](https://apps.apple.com/kr/app/id6835267597)
+Miracle Alarm lets people wake up to a favorite YouTube video and follow a morning routine. The Cocode team used CoUI to design, build and launch the website and mobile app in one week. [Visit Miracle Alarm](https://www.miraclealarm.com/) · [View on the App Store](https://apps.apple.com/us/app/id6835267597)
 
 ## Get started
 
