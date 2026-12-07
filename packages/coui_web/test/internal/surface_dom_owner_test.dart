@@ -147,7 +147,9 @@ void main() {
   ) async {
     final harness = _OwnerHarness(tester);
     final attributes = _EqualAttributes('group', const {'data-value': 'one'});
-    final equalAttributes = _EqualAttributes('group', const {'data-value': 'one'});
+    final equalAttributes = _EqualAttributes('group', const {
+      'data-value': 'one',
+    });
     expect(attributes, equalAttributes);
     final first = await harness.mount(_base(attributes: attributes));
     final render = first.element.renderObject as TestRenderElement;
