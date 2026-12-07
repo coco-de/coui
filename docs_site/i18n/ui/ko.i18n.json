@@ -26,8 +26,23 @@
     "copyFailed": "복사 실패"
   },
   "appearance": "테마 설정",
-  "colorPalette": "색상 테마",
+  "previewGallery(map)": {
+    "visits": "문서 방문 수",
+    "week": "최근 7일",
+    "month": "최근 4주",
+    "release": "릴리스 체크리스트",
+    "review": "디자인 검토",
+    "keyboard": "키보드 탐색 확인",
+    "translate": "번역 확인",
+    "publish": "릴리스 노트 발행"
+  },
+  "themePresets": "테마 프리셋",
   "surfaceStyle": "서페이스 스타일",
+  "quickThemes(map)": {
+    "ocean-breeze": "오션",
+    "woodland": "숲",
+    "golden-sunset": "선셋"
+  },
   "palettes(map)": {
     "neutral": "기본",
     "ocean": "오션",

@@ -64,8 +64,23 @@ class TranslationsEn with BaseTranslations<DocsLocale, Translations> implements 
 		'copyFailed': 'Copy failed',
 	};
 	@override String get appearance => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? 'Appearance';
-	@override String get colorPalette => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? 'Color theme';
+	@override Map<String, String> get previewGallery => TranslationOverrides.map(_root.$meta, 'previewGallery') ?? {
+		'visits': 'Documentation visits',
+		'week': 'Last 7 days',
+		'month': 'Last 4 weeks',
+		'release': 'Release checklist',
+		'review': 'Review the design',
+		'keyboard': 'Check keyboard navigation',
+		'translate': 'Check translations',
+		'publish': 'Publish release notes',
+	};
+	@override String get themePresets => TranslationOverrides.string(_root.$meta, 'themePresets', {}) ?? 'Theme presets';
 	@override String get surfaceStyle => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? 'Surface style';
+	@override Map<String, String> get quickThemes => TranslationOverrides.map(_root.$meta, 'quickThemes') ?? {
+		'ocean-breeze': 'Ocean',
+		'woodland': 'Forest',
+		'golden-sunset': 'Sunset',
+	};
 	@override Map<String, String> get palettes => TranslationOverrides.map(_root.$meta, 'palettes') ?? {
 		'neutral': 'Default',
 		'ocean': 'Ocean',
@@ -106,8 +121,19 @@ extension on TranslationsEn {
 			'shell.copied' => TranslationOverrides.string(_root.$meta, 'shell.copied', {}) ?? 'Copied',
 			'shell.copyFailed' => TranslationOverrides.string(_root.$meta, 'shell.copyFailed', {}) ?? 'Copy failed',
 			'appearance' => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? 'Appearance',
-			'colorPalette' => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? 'Color theme',
+			'previewGallery.visits' => TranslationOverrides.string(_root.$meta, 'previewGallery.visits', {}) ?? 'Documentation visits',
+			'previewGallery.week' => TranslationOverrides.string(_root.$meta, 'previewGallery.week', {}) ?? 'Last 7 days',
+			'previewGallery.month' => TranslationOverrides.string(_root.$meta, 'previewGallery.month', {}) ?? 'Last 4 weeks',
+			'previewGallery.release' => TranslationOverrides.string(_root.$meta, 'previewGallery.release', {}) ?? 'Release checklist',
+			'previewGallery.review' => TranslationOverrides.string(_root.$meta, 'previewGallery.review', {}) ?? 'Review the design',
+			'previewGallery.keyboard' => TranslationOverrides.string(_root.$meta, 'previewGallery.keyboard', {}) ?? 'Check keyboard navigation',
+			'previewGallery.translate' => TranslationOverrides.string(_root.$meta, 'previewGallery.translate', {}) ?? 'Check translations',
+			'previewGallery.publish' => TranslationOverrides.string(_root.$meta, 'previewGallery.publish', {}) ?? 'Publish release notes',
+			'themePresets' => TranslationOverrides.string(_root.$meta, 'themePresets', {}) ?? 'Theme presets',
 			'surfaceStyle' => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? 'Surface style',
+			'quickThemes.ocean-breeze' => TranslationOverrides.string(_root.$meta, 'quickThemes.ocean-breeze', {}) ?? 'Ocean',
+			'quickThemes.woodland' => TranslationOverrides.string(_root.$meta, 'quickThemes.woodland', {}) ?? 'Forest',
+			'quickThemes.golden-sunset' => TranslationOverrides.string(_root.$meta, 'quickThemes.golden-sunset', {}) ?? 'Sunset',
 			'palettes.neutral' => TranslationOverrides.string(_root.$meta, 'palettes.neutral', {}) ?? 'Default',
 			'palettes.ocean' => TranslationOverrides.string(_root.$meta, 'palettes.ocean', {}) ?? 'Ocean',
 			'palettes.forest' => TranslationOverrides.string(_root.$meta, 'palettes.forest', {}) ?? 'Forest',

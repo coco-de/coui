@@ -8,5 +8,9 @@ const String kSiteThemeAttribute = 'data-theme';
 /// The storage key the reader's choice is remembered under.
 const String kSiteThemeStorageKey = 'jaspr:theme';
 
-/// The class of the header's brightness control.
-const String kSiteThemeToggleClass = 'theme-toggle';
+const String kSiteThemeRestoreScript =
+    '(function(){var d=document.documentElement,t=null;'
+    'try{t=localStorage.getItem("$kSiteThemeStorageKey")}catch(e){}'
+    'if(t!=="dark"&&t!=="light")'
+    't=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";'
+    'd.setAttribute("$kSiteThemeAttribute",t)})()';

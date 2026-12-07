@@ -29,7 +29,8 @@ import 'package:jaspr/server.dart';
 import '../components/component_grid.dart';
 import '../components/site_motion.dart';
 import '../components/site_palette.dart';
-import '../components/site_theme_toggle.dart';
+import '../components/site_theme_names.dart';
+import '../components/theme_editor_tokens.dart';
 import '../components/surface_style_switcher.dart';
 
 /// 문서 셸의 시트 — 헤더 · 사이드바 · 본문 · 문서 블록.
@@ -73,9 +74,15 @@ Iterable<Component> _children() sync* {
   // 모션 어휘. 시트보다 먼저 온다 — 시트의 전환이 읽는 변수다.
   yield Component.element(tag: 'style', children: [RawText(siteMotionRootCss)]);
   yield Component.element(tag: 'style', children: [RawText(sitePaletteCss)]);
+  yield script(src: '/docs-theme-presets.js');
   yield script(
     src: '/docs-appearance.js',
-    attributes: {'id': 'docs-appearance', 'data-palettes': SitePalette.values.map((palette) => palette.name).join(' ')},
+    attributes: {
+      'id': 'docs-appearance',
+      'data-native': jsonEncode(sitePaletteSwatches),
+      'data-quick': jsonEncode(siteQuickSwatches),
+      'data-fields': jsonEncode(editorFieldLimits),
+    },
   );
   yield link(rel: 'stylesheet', href: kDocsShellStylesheet);
   yield Component.element(

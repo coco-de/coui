@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:coui_core/coui_core.dart';
+import 'package:coui_web/coui_web.dart' show Avatar;
 import 'package:docs_core/site_head.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/server.dart';
@@ -9,56 +10,13 @@ import '../layouts/site_chrome.dart';
 import 'site_drawer.dart';
 import 'site_header.dart';
 import 'site_palette.dart';
+import 'site_preset_swatches.dart';
+import 'theme_editor_tokens.dart';
+import 'theme_preview_activity.dart';
 
 const themeEditorPath = '/theme-generator';
 const _title = '테마 편집기';
 const _description = '프리셋을 고르고 CoUI 토큰을 조절해 나만의 테마를 만드세요.';
-
-const _colors = {
-  '표면과 텍스트': {
-    'surface': '기본 표면',
-    'surface-container': '컨테이너',
-    'surface-container-high': '강조 컨테이너',
-    'on-surface': '본문',
-    'on-surface-variant': '보조 텍스트',
-    'outline-variant': '윤곽선',
-    'inverse-surface': '반전 표면',
-    'inverse-on-surface': '반전 텍스트',
-  },
-  '브랜드와 상호작용': {
-    'primary': '기본 강조색',
-    'on-primary': '강조색 위 텍스트',
-    'primary-hover': '호버',
-    'primary-pressed': '눌림',
-    'focus-ring': '포커스 링',
-    'secondary': '보조 강조색',
-    'on-secondary': '보조색 위 텍스트',
-    'tertiary': '세 번째 강조색',
-    'on-tertiary': '세 번째 색 위 텍스트',
-  },
-  '상태 색상': {
-    'info': '정보',
-    'on-info': '정보 텍스트',
-    'success': '성공',
-    'on-success': '성공 텍스트',
-    'warning': '경고',
-    'on-warning': '경고 텍스트',
-    'error': '오류',
-    'on-error': '오류 텍스트',
-  },
-};
-
-typedef _Measure = ({String label, int min, int max, num step, String unit});
-const Map<String, _Measure> _measures = {
-  'radius-6': (label: '배지 모서리', min: 0, max: 40, step: 1, unit: 'px'),
-  'radius-10': (label: '입력·버튼 모서리', min: 0, max: 40, step: 1, unit: 'px'),
-  'radius-16': (label: '카드 모서리', min: 0, max: 48, step: 1, unit: 'px'),
-  'stroke-width-1': (label: '테두리 두께', min: 0, max: 6, step: 1, unit: 'px'),
-  'size-40': (label: '컨트롤 높이', min: 24, max: 64, step: 1, unit: 'px'),
-  'space-16': (label: '카드 안쪽 여백', min: 4, max: 40, step: 1, unit: 'px'),
-  'text-body-medium-size': (label: '본문 크기', min: 12, max: 24, step: 1, unit: 'px'),
-  'shadow-strength': (label: '그림자 강도', min: 0, max: 2, step: 0.1, unit: ''),
-};
 
 Component _tag(String tag, Map<String, String> attrs, [List<Component> children = const []]) =>
     Component.element(tag: tag, attributes: attrs, children: children);
@@ -76,7 +34,7 @@ final _nativePresets = {
 Map<String, String> _nativeColors(SitePalette palette, CoreBrightness mode) {
   final vars = PrimitiveCssGenerator.semanticVarsFor(palette.source ?? CouiColorPresets.source, mode);
   return {
-    for (final group in _colors.values)
+    for (final group in editorColors.values)
       for (final key in group.keys)
         key:
             '#${vars['--coui-$key']!.trim().split(RegExp(r'\s+')).map((v) => int.parse(v).toRadixString(16).padLeft(2, '0')).join()}',
@@ -132,21 +90,14 @@ class ThemeEditorPage extends StatelessComponent {
                     summary(
                       attributes: {'aria-label': '테마 프리셋 선택'},
                       [
-                        span(classes: 'te-palette-mark', attributes: {'data-current-mark': ''}, []),
-                        span(attributes: {'data-current-preset': ''}, [_text('CoUI Light')]),
+                        span(
+                          attributes: {'inert': '', 'aria-hidden': 'true'},
+                          [const SitePresetSwatches(compact: true, showName: true)],
+                        ),
                         span(attributes: {'aria-hidden': 'true'}, [_text('⌄')]),
                       ],
                     ),
-                    div(classes: 'te-preset-list', [
-                      for (final group in ['CoUI', 'daisyUI'])
-                        div(
-                          attributes: {'role': 'group', 'aria-label': group},
-                          [
-                            h3([_text(group)]),
-                            div(attributes: {'data-preset-group': group}, []),
-                          ],
-                        ),
-                    ]),
+                    div(classes: 'te-preset-list', [const SitePresetSwatches()]),
                   ]),
                 ]),
                 _preview(),
@@ -178,17 +129,17 @@ class ThemeEditorPage extends StatelessComponent {
                   h2([_text('디자인 토큰')]),
                   _action('reset', '프리셋으로 복원'),
                 ]),
-                for (final group in _colors.entries)
+                for (final group in editorColors.entries)
                   details(
-                    attributes: {if (group.key == _colors.keys.first) 'open': ''},
+                    attributes: {if (group.key == editorColors.keys.first) 'open': ''},
                     [
                       summary([_text(group.key)]),
                       for (final entry in group.value.entries) _field(entry.key, entry.value),
                     ],
                   ),
                 details([
-                  summary([_text('모서리·크기·효과')]),
-                  for (final entry in _measures.entries) _field(entry.key, entry.value.label, entry.value),
+                  summary([_text('모서리·크기·모션')]),
+                  for (final entry in editorMeasures.entries) _field(entry.key, entry.value.label, entry.value),
                 ]),
               ]),
             ]),
@@ -222,7 +173,7 @@ class ThemeEditorPage extends StatelessComponent {
   Component _action(String action, String label) =>
       button(attributes: {'type': 'button', 'data-editor-action': action}, [_text(label)]);
 
-  Component _field(String key, String label, [_Measure? measure]) {
+  Component _field(String key, String label, [EditorMeasure? measure]) {
     final attrs = {'aria-labelledby': 'label-$key', 'aria-describedby': 'token-$key'};
     return div(
       classes: 'te-field',
@@ -257,44 +208,87 @@ class ThemeEditorPage extends StatelessComponent {
     classes: 'te-stage',
     attributes: {'data-theme-preview': ''},
     [
-      div(classes: 'te-example', [
-        div(classes: 'te-example-head', [
-          span(classes: 'te-avatar', [_text('C')]),
-          div([
-            h3([_text('프로젝트 설정')]),
-            p([_text('워크스페이스 기본 설정을 관리합니다.')]),
-          ]),
-          span(classes: 'te-team', [_text('팀')]),
-        ]),
-        _tag('label', {'for': 'te-project'}, [_text('프로젝트 이름')]),
-        _tag('input', {'id': 'te-project', 'value': 'CoUI Studio', 'maxlength': '80'}),
-        div(classes: 'te-chips', [
-          for (final pair in [('te-primary', '기본'), ('te-secondary', '보조'), ('te-tertiary', '강조')])
-            span(classes: pair.$1, [_text(pair.$2)]),
-        ]),
-        div(classes: 'te-example-foot', [
-          _tag(
-            'label',
-            {'class': 'te-notifications'},
-            [
-              _tag('input', {'type': 'checkbox', 'checked': ''}),
-              _text('알림 받기'),
-            ],
-          ),
-          button(
-            classes: 'te-save',
-            attributes: {'type': 'button', 'data-editor-action': 'save'},
-            [
-              span(attributes: {'data-save-label': ''}, [_text('변경 저장')]),
-              span(attributes: {'data-saved-label': '', 'hidden': ''}, [_text('저장됨')]),
-            ],
-          ),
-        ]),
-      ]),
+      const ThemePreviewActivity(),
+      div(classes: 'te-gallery-row', [_projectCard(), _membersCard()]),
       div(classes: 'te-statuses', [
         for (final pair in [('info', '정보'), ('success', '성공'), ('warning', '경고'), ('error', '오류')])
           span(classes: 'te-status-${pair.$1}', [_text(pair.$2)]),
       ]),
     ],
   );
+
+  Component _projectCard() => div(classes: 'te-preview-card te-example', [
+    div(classes: 'te-example-head', [
+      span(classes: 'te-avatar', [_text('C')]),
+      div([
+        h3([_text('프로젝트 설정')]),
+        p([_text('워크스페이스 기본 설정을 관리합니다.')]),
+      ]),
+      span(classes: 'te-team', [_text('팀')]),
+    ]),
+    _tag('label', {'for': 'te-project'}, [_text('프로젝트 이름')]),
+    _tag('input', {'id': 'te-project', 'value': 'CoUI Studio', 'maxlength': '80'}),
+    div(classes: 'te-chips', [
+      for (final pair in [('te-primary', '기본'), ('te-secondary', '보조'), ('te-tertiary', '강조')])
+        span(classes: pair.$1, [_text(pair.$2)]),
+    ]),
+    div(classes: 'te-example-foot', [
+      _tag(
+        'label',
+        {'class': 'te-notifications'},
+        [
+          _tag('input', {'type': 'checkbox', 'checked': ''}),
+          _text('알림 받기'),
+        ],
+      ),
+      button(
+        classes: 'te-save',
+        attributes: {'type': 'button', 'data-editor-action': 'save'},
+        [
+          span(attributes: {'data-save-label': ''}, [_text('변경 저장')]),
+          span(attributes: {'data-saved-label': '', 'hidden': ''}, [_text('저장됨')]),
+        ],
+      ),
+    ]),
+  ]);
+
+  Component _membersCard() => section(classes: 'te-preview-card te-members', [
+    h3(id: 'te-members-title', [_text('팀 멤버')]),
+    table(
+      attributes: const {'aria-labelledby': 'te-members-title'},
+      [
+        thead([
+          tr([
+            th(attributes: const {'scope': 'col'}, [_text('멤버')]),
+            th(id: 'te-role', attributes: const {'scope': 'col'}, [_text('프로젝트 권한')]),
+          ]),
+        ]),
+        tbody([
+          for (final person in [('Jin Kim', 'JK', 'admin'), ('Alex Lee', 'AL', 'edit'), ('Sam Park', 'SP', 'view')])
+            tr([
+              th(
+                id: 'te-member-${person.$2}',
+                attributes: const {'scope': 'row'},
+                [
+                  div(classes: 'te-person', [
+                    Avatar(initials: person.$2, size: CoreComponentSize.sm, attributes: const {'aria-hidden': 'true'}),
+                    span([_text(person.$1)]),
+                  ]),
+                ],
+              ),
+              td([
+                _tag(
+                  'select',
+                  {'aria-labelledby': 'te-member-${person.$2} te-role'},
+                  [
+                    for (final role in [('admin', '관리자'), ('edit', '편집자'), ('view', '뷰어')])
+                      _tag('option', {'value': role.$1, if (role.$1 == person.$3) 'selected': ''}, [_text(role.$2)]),
+                  ],
+                ),
+              ]),
+            ]),
+        ]),
+      ],
+    ),
+  ]);
 }

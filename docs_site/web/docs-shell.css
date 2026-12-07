@@ -170,7 +170,6 @@ a:is(:hover, :focus-visible) > .site-arrow { transform: translateX(var(--coui-sp
 .site-tools > .coui-root { flex: 0 0 auto; width: auto; min-width: 0; }
 /* 킷의 검색 상자는 자기 폭을 클래스(`w-full`)로 갖는다 — 한 단 더 짚어 이긴다. */
 .site-tools .docs-search-trigger { width: 15rem; }
-.site-tools .theme-toggle { flex: 0 0 auto; }
 /* The search component writes the glyph display inline. */
 @media (min-width: 1152px) {
   .site-tools .docs-search-trigger > :is(svg, iconify-icon) { display: none !important; }
@@ -185,7 +184,7 @@ a:is(:hover, :focus-visible) > .site-arrow { transform: translateX(var(--coui-sp
    `outline-subtle` 이다 — 프리셋이 그 색을 바꾸지만, 바뀌는 것은 선의
    색뿐이라 도구는 여전히 알아볼 수 있다.
 
-   값은 옆의 킷 컴포넌트와 같다: 트리거는 outline 버튼의 상태 층(hover 3 ·
+   값은 옆의 킷 컴포넌트와 같다: 트리거는 버튼의 상태 층(hover 3 ·
    눌림 12, `CoreStateLayer.subtle`), 판은 `Popup`(surface-bright · 모서리
    12 · 안쪽 여백 6), 항목은 메뉴 항목의 hover 8 이다. */
 .surface-style-switcher { position: relative; display: inline-flex; min-width: 0; }
@@ -208,23 +207,16 @@ a:is(:hover, :focus-visible) > .site-arrow { transform: translateX(var(--coui-sp
   gap: var(--coui-space-8);
   height: var(--coui-size-36);
   padding-inline: var(--coui-space-12) var(--coui-space-10);
-  border: var(--coui-stroke-width-1) solid rgb(var(--coui-outline-subtle));
   border-radius: 0.625rem;
   max-width: 100%;
-  background: rgb(var(--coui-surface));
 }
 .surface-style-switcher [data-style-trigger]:hover {
-  background:
-    linear-gradient(rgb(var(--coui-on-surface) / 3%), rgb(var(--coui-on-surface) / 3%)),
-    rgb(var(--coui-surface));
+  background: rgb(var(--coui-on-surface) / 3%);
   color: rgb(var(--coui-on-surface));
 }
 .surface-style-switcher [data-style-trigger]:active {
-  background:
-    linear-gradient(rgb(var(--coui-on-surface) / 12%), rgb(var(--coui-on-surface) / 12%)),
-    rgb(var(--coui-surface));
+  background: rgb(var(--coui-on-surface) / 12%);
 }
-.surface-style-switcher [data-style-current] { overflow: hidden; text-overflow: ellipsis; }
 .surface-style-caret { flex-shrink: 0; color: rgb(var(--coui-on-surface-subtle)); font-size: var(--coui-text-label-xs-size); line-height: 1; }
 .surface-style-panel {
   position: absolute;
@@ -1404,18 +1396,7 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
 .site-repository { font-variant-numeric: tabular-nums; text-decoration: none; }
 @media (max-width: 540px) {
   .site-gnb-inner, .site-tools { gap: var(--coui-space-2); }
-  .site-tools .surface-style-switcher [data-style-current] { display: none; }
   .surface-style-switcher [data-style-trigger] { gap: var(--coui-space-4); padding-inline: var(--coui-space-6); }
-  .surface-style-switcher [data-style-trigger]::before {
-    content: '';
-    width: 1rem;
-    height: 1rem;
-    background:
-      radial-gradient(circle at 25% 25%, currentColor 20%, transparent 24%),
-      radial-gradient(circle at 75% 25%, rgb(var(--coui-primary)) 20%, transparent 24%),
-      radial-gradient(circle at 25% 75%, rgb(var(--coui-error)) 20%, transparent 24%),
-      radial-gradient(circle at 75% 75%, rgb(var(--coui-on-surface-variant)) 20%, transparent 24%);
-  }
   .site-language-chevron { display: none; }
   .site-language > summary, .site-repository { padding-inline: var(--coui-space-4); }
 }
@@ -1429,27 +1410,25 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
   font-size: var(--coui-text-label-xs-size);
   color: rgb(var(--coui-on-surface-variant));
 }
-.site-palette-options { display: grid; grid-template-columns: 1fr 1fr; gap: var(--coui-space-2); padding: 0 var(--coui-space-2) var(--coui-space-6); }
-.site-palette-options button {
-  display: flex; align-items: center; gap: var(--coui-space-6); min-height: 2rem;
-  padding-inline: var(--coui-space-6);
+.surface-style-switcher [data-style-trigger] {
+  padding-inline: .25rem; gap: .1rem;
 }
-.site-palette-options button::before {
-  content: ''; width: .95rem; height: .95rem; border-radius: 50%;
-  background: var(--swatch); border: 1px solid rgb(var(--coui-on-surface) / 24%);
+.site-current-swatch > div { min-width: 0 !important; }
+.site-current-swatch > div > :not([role="button"]) { display: none; }
+.site-current-swatch { pointer-events: none; }
+.surface-style-panel { width: min(18rem, calc(100vw - 1rem)); overscroll-behavior: contain; }
+.site-preset-groups .site-quick-swatches, .site-preset-groups .site-all-swatches {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .3rem; padding-block: .35rem;
 }
-.site-palette-options button[aria-pressed='true'] {
-  background: rgb(var(--coui-surface-container)); color: rgb(var(--coui-on-surface));
-  box-shadow: inset 0 0 0 1px rgb(var(--coui-on-surface));
+.site-preset-groups .site-all-swatches {
+  max-height: min(16rem, 35dvh); overflow-y: auto;
+  border-block: 1px solid rgb(var(--coui-outline-subtle));
 }
-html:has(#docs-appearance[data-palette]) .docs { --site-brand-accent: var(--coui-primary); }
-html:has(#docs-appearance[data-palette]) .docs, html:has(#docs-appearance[data-palette]) .site-gnb {
+.site-preset-groups [role="button"]:focus-visible { outline: 2px solid rgb(var(--coui-focus-ring)); }
+html:has(#docs-appearance:is([data-palette], [data-preset])) .docs { --site-brand-accent: var(--coui-primary); }
+html:has(#docs-appearance[data-palette]) :is(.docs,.site-gnb) {
   background-color: color-mix(in srgb, rgb(var(--site-page)), rgb(var(--coui-primary)) 4%);
-}
-@media (min-width: 541px) {
-  html:has(#docs-appearance[data-palette]) [data-style-trigger]::before {
-    content: ''; width: .7rem; height: .7rem; border-radius: 50%; background: rgb(var(--coui-primary));
-  }
 }
 @media (max-width: 540px) {
   .surface-style-panel { right: auto; left: 50%; transform: translateX(-50%); }

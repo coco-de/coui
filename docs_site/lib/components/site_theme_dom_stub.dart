@@ -6,9 +6,6 @@ export 'site_theme_names.dart';
 /// Whether the document is in dark mode — never, on the server.
 bool readDarkTheme() => false;
 
-/// Remembers the brightness choice — a no-op on the server.
-void rememberSiteTheme({required bool dark}) {}
-
 /// Flips the site's brightness — a no-op on the server.
 void toggleSiteTheme() {}
 
@@ -25,3 +22,7 @@ void Function() observeTheme(void Function() onChange) => () {};
 /// Calls [onChange] when the OS turns [feature] on or off. Returns the
 /// function that stops listening.
 void Function() observeMediaFeature(String feature, void Function() onChange) => () {};
+
+String? readSiteAppearance(String attribute) => null;
+void selectSitePreset(String id) {}
+void Function() observeSitePreset(void Function() update) => () {};

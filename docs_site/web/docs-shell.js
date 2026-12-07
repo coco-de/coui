@@ -268,13 +268,24 @@
     const mode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
     const platform = themeTools.dataset.themePlatform;
     const key = `${style}|${mode}|${platform}`;
-    const palette = document.getElementById('docs-appearance')?.dataset.palette;
-    const option = Array.from(document.querySelectorAll('[data-palette-option]')).find(button => button.dataset.paletteOption === palette);
+    const appearance = document.getElementById('docs-appearance');
+    const custom = appearance?.dataset.preset;
+    const rgb = custom ? null : appearance?.dataset.seed?.slice(1).toUpperCase();
     const template = Array.from(themeTools.querySelectorAll('template')).find(item =>
-      (option ? item.dataset.brandSnippet : item.dataset.themeSnippet) === key);
+      (rgb ? item.dataset.brandSnippet : item.dataset.themeSnippet) === key);
     if (template) {
-      const snippet = template.content.querySelector('pre').textContent;
-      const rgb = option?.style.getPropertyValue('--swatch').trim().slice(1).toUpperCase();
+      let snippet = template.content.querySelector('pre').textContent;
+      if (custom && platform === 'web') {
+        snippet = '/* data-theme="' + mode + '", data-coui-style="' + style + '" */\n' +
+          document.getElementById('docs-preset-css').textContent;
+      } else if (custom) {
+        const colors = JSON.parse(appearance.dataset.colors);
+        const overrides = Object.entries(colors).map(([key, value]) => "      '" + key + "': '" + value + "',").join('\n');
+        const base = 'CoreThemePresets.' + mode;
+        snippet = snippet.replace('ThemeData.fromCore(' + base + ')',
+          'ThemeData.fromCore(' + base + '.copyWith(\n    colorScheme: CoreColorScheme.fromMap({\n      ...' +
+          base + '.colorScheme.toMap(),\n' + overrides + '\n    }),\n  ))');
+      }
       themeTools.querySelector('[data-theme-code]').textContent = rgb ? snippet.replace('__RGB__', rgb) : snippet;
     }
     themeTools.querySelectorAll('[data-theme-platform-option]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themePlatformOption === platform)));
@@ -282,7 +293,7 @@
   if (themeTools) {
     new MutationObserver(updateThemeCode).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-coui-style'] });
     const appearance = document.getElementById('docs-appearance');
-    if (appearance) new MutationObserver(updateThemeCode).observe(appearance, {attributes: true, attributeFilter: ['data-palette']});
+    if (appearance) new MutationObserver(updateThemeCode).observe(appearance, {attributes: true, attributeFilter: ['data-selected']});
     updateThemeCode();
   }
   const copyTheme = async (value, success) => {
@@ -316,7 +327,8 @@
     if (target.closest('[data-theme-share]')) {
       const url = new URL(location.href);
       url.searchParams.set('style', document.documentElement.getAttribute('data-coui-style') || 'defaultStyle');
-      url.searchParams.set('palette', document.getElementById('docs-appearance')?.dataset.palette || 'neutral');
+      const appearance = document.getElementById('docs-appearance');
+      url.searchParams.set('palette', appearance?.dataset.preset ? 'preset:' + appearance.dataset.preset : appearance?.dataset.palette || 'neutral');
       url.searchParams.set('theme', document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
       copyTheme(url.href, copy.themeLinkCopied);
     }

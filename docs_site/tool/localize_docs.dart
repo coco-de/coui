@@ -44,7 +44,9 @@ void main() {
   final uiCopy = {
     ui.language: english.language,
     ui.appearance: english.appearance,
-    ui.colorPalette: english.colorPalette,
+    ui.themePresets: english.themePresets,
+    for (final key in ui.previewGallery.keys) ui.previewGallery[key]!: english.previewGallery[key]!,
+    for (final name in ui.quickThemes.keys) ui.quickThemes[name]!: english.quickThemes[name]!,
     ui.surfaceStyle: english.surfaceStyle,
     for (final key in ui.palettes.keys) ui.palettes[key]!: english.palettes[key]!,
     ui.repository: english.repository,

@@ -17,10 +17,12 @@ import 'package:docs_site/components/flutter_preview.dart'
     deferred as _flutter_preview;
 import 'package:docs_site/components/preview_gallery.dart'
     deferred as _preview_gallery;
+import 'package:docs_site/components/site_preset_swatches.dart'
+    deferred as _site_preset_swatches;
 import 'package:docs_site/components/site_theme_controls.dart'
     deferred as _site_theme_controls;
-import 'package:docs_site/components/site_theme_toggle.dart'
-    deferred as _site_theme_toggle;
+import 'package:docs_site/components/theme_preview_activity.dart'
+    deferred as _theme_preview_activity;
 import 'package:file_drop/file_drop_web.dart' as _file_drop_web;
 import 'package:file_saver_ffi/file_saver_ffi.dart' as _file_saver_ffi;
 import 'package:flutter_keyboard_visibility_temp_fork/flutter_keyboard_visibility_web.dart'
@@ -103,13 +105,20 @@ ClientOptions get defaultClientOptions => ClientOptions(
       ),
       loader: _preview_gallery.loadLibrary,
     ),
+    'site_preset_swatches': ClientLoader(
+      (p) => _site_preset_swatches.SitePresetSwatches(
+        compact: p.get<bool>('compact'),
+        showName: p.get<bool>('showName'),
+      ),
+      loader: _site_preset_swatches.loadLibrary,
+    ),
     'site_theme_controls': ClientLoader(
       (p) => _site_theme_controls.SiteThemeControls(),
       loader: _site_theme_controls.loadLibrary,
     ),
-    'site_theme_toggle': ClientLoader(
-      (p) => _site_theme_toggle.SiteThemeToggle(),
-      loader: _site_theme_toggle.loadLibrary,
+    'theme_preview_activity': ClientLoader(
+      (p) => _theme_preview_activity.ThemePreviewActivity(),
+      loader: _theme_preview_activity.loadLibrary,
     ),
     'jaspr_content:zoomable_image': ClientLoader(
       (p) => _zoomable_image.ZoomableImage(

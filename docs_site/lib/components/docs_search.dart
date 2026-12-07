@@ -129,6 +129,9 @@ class _DocsSearchState extends State<DocsSearch> with DocsLanguageListener<DocsS
           open: _open,
           onClose: handleClose,
           content: Command(
+            commandStyle: const CoreCommandStyle(
+              itemHighlightColor: CoreColor.token(CoreColors.surfaceContainerHighest),
+            ),
             query: _query,
             onQueryChanged: handleQueryChanged,
             onSelect: handleSelect,

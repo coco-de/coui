@@ -2,7 +2,7 @@ import 'package:coui_web/coui_web.dart';
 
 import 'site_theme_names.dart';
 import '../i18n/translations.g.dart';
-import 'site_palette.dart';
+import 'site_preset_swatches.dart';
 
 /// Names shown in the header, in the order they are offered.
 ///
@@ -17,51 +17,10 @@ const _kOptions = <({CoreSurfaceStyleId id, String label})>[
   (id: CoreSurfaceStyleId.claymorphism, label: 'Claymorphism'),
 ];
 
-/// Header control that switches the whole page's surface style.
+/// A compact header popover with a CoUI theme swatch as its trigger.
 ///
-/// Renders a trigger plus a hidden panel of options, and nothing else.
-/// The behaviour — restoring the stored choice before first paint,
-/// opening and closing the panel, writing the document attribute on
-/// click, and marking which option is current — lives in the page's
-/// inline script, next to the sidebar-scroll and preview-tab handlers
-/// that work the same way.
-///
-/// It is there rather than here because this site renders statically:
-/// a component's `events:` map is a server-side closure and never
-/// reaches the browser, so a handler written here would compile, ship
-/// its markup, and silently do nothing. Making this a `@client` island
-/// would attach the handler, but only once the client bundle has
-/// loaded — and the *restore* has to happen before first paint or every
-/// navigation flashes the default style before snapping to the chosen
-/// one. The theme toggle already carries that split for the same
-/// reason: an island for the click, a pre-paint inline script for the
-/// initial value.
-///
-/// ## Why a panel rather than five buttons in a row
-///
-/// Five labelled buttons were ~370px of the header — the widest thing
-/// in it, and the reason the section navigation had no room. Collapsed
-/// to a trigger the same control costs one button's width, and the
-/// current style is still readable without opening it because the
-/// trigger shows its name.
-///
-/// ## Why this is not a CoUI `Popover`
-///
-/// Two reasons, and the first is the same one the whole control
-/// already carries: `Popover` is stateful, so it would only work once
-/// the client bundle loads. The second is recorded below — this
-/// control is deliberately drawn in the site's own chrome rather than
-/// CoUI tokens, and a CoUI panel would restyle itself with the very
-/// preset the panel exists to choose.
-///
-/// Sized and coloured like the site's own chrome rather than through
-/// CoUI tokens: the presets rewrite those tokens, and a control that
-/// restyles itself as you switch is hard to aim at. It is the one
-/// element on the page that has to stay recognisable across all five.
-///
-/// Each option carries its own value in `data-style-option`, so the
-/// script reads the clicked button's attribute rather than holding a
-/// second copy of the option list.
+/// Preset swatches hydrate independently. The static trigger and surface
+/// style controls also work while the client bundle is loading.
 class SurfaceStyleSwitcher extends StatelessComponent {
   /// Creates the switcher.
   const SurfaceStyleSwitcher({super.key});
@@ -82,13 +41,6 @@ class SurfaceStyleSwitcher extends StatelessComponent {
             CoreSurfaceRecipe.of(o.id).surface != null,
       )
       .toList();
-
-  /// The label the trigger shows before the script runs.
-  ///
-  /// The script replaces it with the restored choice on load. Spelling
-  /// the default here means the trigger is answerable in the frame
-  /// before that, rather than reading as an empty control.
-  static String get defaultLabel => _kOptions.firstWhere((o) => o.id == CoreSurfaceStyleId.defaultId).label;
 
   @override
   Component build(BuildContext context) {
@@ -112,8 +64,8 @@ class SurfaceStyleSwitcher extends StatelessComponent {
           children: [
             Component.element(
               tag: 'span',
-              attributes: const {'data-style-current': ''},
-              children: [Component.text(defaultLabel)],
+              attributes: const {'inert': '', 'aria-hidden': 'true'},
+              children: [const SitePresetSwatches(compact: true)],
             ),
             // An inline glyph rather than `Icon`: that renders an
             // `<iconify-icon>` which needs its script to have loaded,
@@ -138,25 +90,8 @@ class SurfaceStyleSwitcher extends StatelessComponent {
             'hidden': '',
           },
           children: [
-            span(classes: 'site-theme-group-label', [Component.text(labels.colorPalette)]),
-            div(
-              classes: 'site-palette-options',
-              attributes: {'role': 'group', 'aria-label': labels.colorPalette},
-              [
-                for (final palette in SitePalette.values)
-                  button(
-                    attributes: {
-                      'type': 'button',
-                      'data-palette-option': palette.name,
-                      'style': '--swatch:${palette.swatch}',
-                      'aria-label': labels.palettes[palette.name]!,
-                      'title': labels.palettes[palette.name]!,
-                      'aria-pressed': '${palette == SitePalette.neutral}',
-                    },
-                    [Component.text(labels.palettes[palette.name]!)],
-                  ),
-              ],
-            ),
+            span(classes: 'site-theme-group-label', [Component.text(labels.themePresets)]),
+            const SitePresetSwatches(),
             span(classes: 'site-theme-group-label', [Component.text(labels.surfaceStyle)]),
             for (final option in options)
               Component.element(
@@ -164,7 +99,6 @@ class SurfaceStyleSwitcher extends StatelessComponent {
                 attributes: {
                   'type': 'button',
                   'data-style-option': option.id.name,
-                  'data-style-label': option.label,
                   // Which one is current is a pressed state, not a
                   // selection within a list: each button toggles the
                   // whole document rather than picking an item out of
@@ -216,15 +150,10 @@ String get kSurfaceStyleScript =>
     't.setAttribute("aria-expanded",String(o))}'
     'function mark(){'
     'var v=document.documentElement.getAttribute(A)||D,'
-    'b=document.querySelectorAll("[data-style-option]"),cur=null;'
+    'b=document.querySelectorAll("[data-style-option]");'
     'for(var i=0;i<b.length;i++){'
     'var on=b[i].getAttribute("data-style-option")===v;'
-    'b[i].setAttribute("aria-pressed",String(on));'
-    'if(on)cur=b[i].getAttribute("data-style-label")}'
-    // 트리거 라벨은 옵션 버튼에서 읽는다. 스크립트가 라벨 목록을 따로 들면
-    // 그게 두 번째 사본이 되고, 이름을 고칠 때 한쪽만 바뀐다.
-    'var l=document.querySelector("[data-style-current]");'
-    'if(l&&cur)l.textContent=cur}'
+    'b[i].setAttribute("aria-pressed",String(on))}}'
     'try{var s=localStorage.getItem(K);if(s)write(s);'
     'var q=new URL(location.href).searchParams,r=q.get("style"),m=q.get("theme");'
     'if(r&&V[r]){write(r);localStorage.setItem(K,r)}'
