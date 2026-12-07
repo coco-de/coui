@@ -45,6 +45,7 @@ void main() {
     ui.language: english.language,
     ui.appearance: english.appearance,
     ui.colorPalette: english.colorPalette,
+    for (final name in ui.quickThemes.keys) ui.quickThemes[name]!: english.quickThemes[name]!,
     ui.surfaceStyle: english.surfaceStyle,
     for (final key in ui.palettes.keys) ui.palettes[key]!: english.palettes[key]!,
     ui.repository: english.repository,

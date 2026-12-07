@@ -1,5 +1,5 @@
 // Color and shape presets adapted from daisyUI 5.8.3 (MIT). See daisyui-LICENSE.txt.
-export const presets = {
+window.couiDocsPresets = {
   "light": {
     "mode": "light",
     "values": {

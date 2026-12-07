@@ -102,6 +102,11 @@ class Translations with BaseTranslations<DocsLocale, Translations> {
 	/// ko: '서페이스 스타일'
 	String get surfaceStyle => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? '서페이스 스타일';
 
+	Map<String, String> get quickThemes => TranslationOverrides.map(_root.$meta, 'quickThemes') ?? {
+		'ocean-breeze': '오션',
+		'woodland': '숲',
+		'golden-sunset': '선셋',
+	};
 	Map<String, String> get palettes => TranslationOverrides.map(_root.$meta, 'palettes') ?? {
 		'neutral': '기본',
 		'ocean': '오션',
@@ -144,6 +149,9 @@ extension on Translations {
 			'appearance' => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? '테마 설정',
 			'colorPalette' => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? '색상 테마',
 			'surfaceStyle' => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? '서페이스 스타일',
+			'quickThemes.ocean-breeze' => TranslationOverrides.string(_root.$meta, 'quickThemes.ocean-breeze', {}) ?? '오션',
+			'quickThemes.woodland' => TranslationOverrides.string(_root.$meta, 'quickThemes.woodland', {}) ?? '숲',
+			'quickThemes.golden-sunset' => TranslationOverrides.string(_root.$meta, 'quickThemes.golden-sunset', {}) ?? '선셋',
 			'palettes.neutral' => TranslationOverrides.string(_root.$meta, 'palettes.neutral', {}) ?? '기본',
 			'palettes.ocean' => TranslationOverrides.string(_root.$meta, 'palettes.ocean', {}) ?? '오션',
 			'palettes.forest' => TranslationOverrides.string(_root.$meta, 'palettes.forest', {}) ?? '포레스트',

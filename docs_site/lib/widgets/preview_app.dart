@@ -2,6 +2,7 @@
 @JS()
 library;
 
+import 'dart:convert';
 import 'dart:js_interop';
 import '../components/site_palette.dart';
 
@@ -122,6 +123,9 @@ class _PreviewAppState extends State<PreviewApp> {
             SitePalette.neutral
       : SitePalette.neutral;
   SitePalette _palette = SitePalette.neutral;
+  String get _selectedColors =>
+      kIsWeb ? _jsEvalString("document.getElementById('docs-appearance')?.dataset.colors") ?? '{}' : '{}';
+  String _colors = '{}';
   CoreSurfaceStyleId _surfaceStyle = CoreSurfaceStyleId.defaultId;
 
   @override
@@ -129,6 +133,7 @@ class _PreviewAppState extends State<PreviewApp> {
     super.initState();
     _isDark = _isDarkMode();
     _palette = _selectedPalette;
+    _colors = _selectedColors;
     _surfaceStyle = _selectedSurfaceStyle();
     if (kIsWeb) {
       _observeThemeChanges();
@@ -188,12 +193,18 @@ class _PreviewAppState extends State<PreviewApp> {
       final dark = _isDarkMode();
       final style = _selectedSurfaceStyle();
       final palette = _selectedPalette;
+      final colors = _selectedColors;
       final language = docsLanguageCode;
-      if (dark != _isDark || style != _surfaceStyle || palette != _palette || language != _language) {
+      if (dark != _isDark ||
+          style != _surfaceStyle ||
+          palette != _palette ||
+          colors != _colors ||
+          language != _language) {
         setState(() {
           _isDark = dark;
           _surfaceStyle = style;
           _palette = palette;
+          _colors = colors;
           _language = language;
         });
       }
@@ -246,9 +257,16 @@ class _PreviewAppState extends State<PreviewApp> {
   Widget _app() {
     final coreTheme = _isDark ? CoreThemePresets.previewDark : CoreThemePresets.previewLight;
 
+    final baseScheme = (_isDark ? _palette.source?.dark() : _palette.source?.light()) ?? coreTheme.colorScheme;
+    final scheme = _colors == '{}'
+        ? baseScheme
+        : CoreColorScheme.fromMap({
+            ...baseScheme.toMap(),
+            ...jsonDecode(_colors) as Map<String, dynamic>,
+          });
     final couiThemeData = coui.ThemeData.fromCore(
       coreTheme.copyWith(
-        colorScheme: _isDark ? _palette.source?.dark() : _palette.source?.light(),
+        colorScheme: scheme,
         sizeScaling: 1.0,
         textScaling: 1.0,
         radiusScaling: 1.0,

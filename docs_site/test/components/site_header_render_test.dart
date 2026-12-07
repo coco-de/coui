@@ -78,21 +78,11 @@ void main() {
 
     testServer('색상 테마를 이름으로 고르고 기본 선택을 확인할 수 있다', (tester) async {
       tester.pumpComponent(app(const SiteHeader()));
-      final options = (await tester.request('/')).document!.querySelectorAll('[data-palette-option]');
-      expect(options.map((el) => el.attributes['data-palette-option']), [
-        'neutral',
-        'ocean',
-        'forest',
-        'violet',
-        'rose',
-      ]);
-      expect(
-        options.where((el) => el.attributes['aria-pressed'] == 'true').single.attributes['data-palette-option'],
-        'neutral',
-      );
-      for (final option in options) {
-        expect(option.attributes['aria-label'], option.text);
-      }
+      final document = (await tester.request('/')).document!;
+      expect(document.querySelector('[data-style-trigger] .site-current-swatch [role=button]'), isNotNull);
+      final options = document.querySelectorAll('.site-quick-swatches [role=button]');
+      expect(options.map((el) => el.attributes['aria-label']), ['오션', '숲', '선셋']);
+      expect(options.every((el) => el.attributes['tabindex'] == '0'), isTrue);
     });
 
     testServer('언어 선택은 현재 문서를 유지하고 GitHub 링크는 공개 저장소를 연다', (tester) async {

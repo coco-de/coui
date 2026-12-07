@@ -1,4 +1,4 @@
-import { presets as adapted } from './presets.js';
+const adapted = window.couiDocsPresets;
 
 const page = document.querySelector('.te-main');
 const stage = page.querySelector('[data-theme-preview]');
@@ -50,7 +50,7 @@ const linked = url.searchParams.get('preset');
 const activePalette = document.getElementById('docs-appearance')?.dataset.palette || 'coui';
 const currentMode = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
 let selected = Object.hasOwn(presets, linked) ? linked :
-  Object.hasOwn(presets, saved?.selected) ? saved.selected : activePalette + '-' + currentMode;
+  Object.hasOwn(presets, saved?.selected) ? saved.selected : (document.getElementById('docs-appearance')?.dataset.preset || activePalette + '-' + currentMode);
 if (!Object.hasOwn(presets, selected)) selected = 'coui-' + currentMode;
 if (selected === linked) drafts[selected] = safeValues(readJson(url.searchParams.get('tokens')));
 

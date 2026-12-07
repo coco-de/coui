@@ -12,6 +12,8 @@ import 'package:docs_site/components/docs_playground.dart' as _docs_playground;
 import 'package:docs_site/components/docs_search.dart' as _docs_search;
 import 'package:docs_site/components/flutter_preview.dart' as _flutter_preview;
 import 'package:docs_site/components/preview_gallery.dart' as _preview_gallery;
+import 'package:docs_site/components/site_preset_swatches.dart'
+    as _site_preset_swatches;
 import 'package:docs_site/components/site_theme_controls.dart'
     as _site_theme_controls;
 import 'package:docs_site/components/site_theme_toggle.dart'
@@ -68,6 +70,11 @@ ServerOptions get defaultServerOptions => ServerOptions(
           'preview_gallery',
           params: __preview_galleryPreviewGallery,
         ),
+    _site_preset_swatches.SitePresetSwatches:
+        ClientTarget<_site_preset_swatches.SitePresetSwatches>(
+          'site_preset_swatches',
+          params: __site_preset_swatchesSitePresetSwatches,
+        ),
     _site_theme_controls.SiteThemeControls:
         ClientTarget<_site_theme_controls.SiteThemeControls>(
           'site_theme_controls',
@@ -109,6 +116,9 @@ Map<String, Object?> __preview_galleryPreviewGallery(
   'variants': c.variants,
   'panelId': c.panelId,
 };
+Map<String, Object?> __site_preset_swatchesSitePresetSwatches(
+  _site_preset_swatches.SitePresetSwatches c,
+) => {'compact': c.compact};
 Map<String, Object?> __zoomable_imageZoomableImage(
   _zoomable_image.ZoomableImage c,
 ) => {'src': c.src, 'alt': c.alt, 'caption': c.caption};

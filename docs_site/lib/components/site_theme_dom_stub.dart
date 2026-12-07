@@ -25,3 +25,7 @@ void Function() observeTheme(void Function() onChange) => () {};
 /// Calls [onChange] when the OS turns [feature] on or off. Returns the
 /// function that stops listening.
 void Function() observeMediaFeature(String feature, void Function() onChange) => () {};
+
+String? readSiteAppearance(String attribute) => null;
+void selectSitePreset(String id) {}
+void Function() observeSitePreset(void Function() update) => () {};
