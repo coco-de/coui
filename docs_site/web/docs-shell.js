@@ -12,8 +12,6 @@
 // server rendered, and the drawer is a `popover` its button opens natively.
 (() => {
   const root = document.documentElement;
-  const copy = JSON.parse(document.querySelector('#docs-shell-messages')?.textContent || '{}');
-  document.addEventListener('docs-language-change', event => Object.assign(copy, event.detail.shell));
 
   // Read on every use rather than once: the motion variables change while
   // the page is open (the OS reduced-motion setting, the landing's preview).
@@ -221,6 +219,7 @@
 })();
 
 (() => {
+  const copy = JSON.parse(document.querySelector('#docs-shell-messages')?.textContent || '{}');
   const catalog = document.querySelector('.showcase');
   const queryControl = catalog?.querySelector('[data-catalog-query]');
   const queryInput = queryControl?.matches('input') ? queryControl : queryControl?.querySelector('input');
@@ -258,6 +257,10 @@
     catalog.querySelector('[data-catalog-empty]').hidden = total !== 0;
   };
   queryInput?.addEventListener('input', filterCatalog);
+  document.addEventListener('docs-language-change', event => {
+    Object.assign(copy, event.detail.shell);
+    filterCatalog();
+  });
   const themeTools = document.querySelector('[data-theme-tools]');
   const updateThemeCode = () => {
     if (!themeTools) return;
