@@ -141,7 +141,7 @@ class _AnalyticsState extends State<ThemePreviewAnalytics> {
                   'vector-effect': 'non-scaling-stroke',
                 }),
               _series('te-fill-current', 'rgb(var(--coui-primary))', _curve(years.first, 0, 50)),
-              _series('te-fill-prior', 'rgb(var(--coui-tertiary))', _curve(years.last, 0, 50), dashed: true),
+              _series('te-fill-prior', 'var(--te-prior-ink)', _curve(years.last, 0, 50), dashed: true),
             ]),
             div(classes: 'te-x-axis', [
               for (var i = start; i < 12; i++) span([_text('${i + 1}'.padLeft(2, '0'))]),
