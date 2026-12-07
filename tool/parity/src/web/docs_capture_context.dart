@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:jaspr/client.dart';
 import 'package:universal_web/web.dart' as web;
 
+import '../source/docs_capture_surface.dart';
 import 'docs_capture_sample.dart';
+import 'docs_measurement_frame.dart';
 import 'docs_text_role_output.dart';
 
 /// Actual browser context around the existing normal Button scalar sample.
@@ -16,6 +18,7 @@ final class WebDocsCaptureContext {
     this.observerGeneration,
     this._generationCurrent,
     this._snapshot,
+    this._frameWitness,
   ) : _stableBytes = jsonEncode(_snapshot.facts);
 
   factory WebDocsCaptureContext.read({
@@ -40,6 +43,27 @@ final class WebDocsCaptureContext {
       observerGeneration,
       isObserverGenerationCurrent,
       snapshot,
+      null,
+    )..requireCurrent();
+  }
+
+  /// Observes an authored frame without borrowing a documentation receipt.
+  /// The supplied sample must belong to this actual retained return/mount.
+  factory WebDocsCaptureContext.readMeasurementFrame({
+    required WebDocsCaptureSample sample,
+    required WebDocsMeasurementFrameWitness witness,
+  }) {
+    sample.requireCurrent();
+    _requireFrameBinding(sample, witness);
+    final snapshot = _readContext(sample, frameWitness: witness);
+    sample.requireCurrent();
+    witness.requireCurrent();
+    return WebDocsCaptureContext._(
+      sample,
+      null,
+      null,
+      snapshot,
+      witness,
     )..requireCurrent();
   }
 
@@ -47,6 +71,7 @@ final class WebDocsCaptureContext {
   final int? observerGeneration;
   final bool Function()? _generationCurrent;
   final _ContextSnapshot _snapshot;
+  final WebDocsMeasurementFrameWitness? _frameWitness;
   final String _stableBytes;
 
   /// Defensive data copies; serialized facts are never live proof objects.
@@ -95,8 +120,9 @@ final class WebDocsCaptureContext {
     if (_generationCurrent?.call() == false) {
       throw StateError('DOCS_CAPTURE_CONTEXT_GENERATION_CHANGED');
     }
-    final current = _readContext(sample);
+    final current = _readContext(sample, frameWitness: _frameWitness);
     sample.requireCurrent();
+    _frameWitness?.requireCurrent();
     if (!_sameObjects(_snapshot.nodes, current.nodes) ||
         !_sameObjects(_snapshot.parents, current.parents) ||
         !_sameObjects(_snapshot.routeHeld, current.routeHeld) ||
@@ -106,6 +132,14 @@ final class WebDocsCaptureContext {
         jsonEncode(current.facts) != _stableBytes) {
       throw StateError('DOCS_CAPTURE_CONTEXT_CHANGED');
     }
+  }
+
+  /// A serialized diagnostic cannot establish this live sample identity.
+  void requireFor(WebDocsCaptureSample expectedSample) {
+    if (!identical(sample, expectedSample)) {
+      throw StateError('DOCS_CAPTURE_CONTEXT_FOREIGN_SAMPLE');
+    }
+    requireCurrent();
   }
 }
 
@@ -130,9 +164,17 @@ final class _ContextSnapshot {
   final web.Document document;
 }
 
-_ContextSnapshot _readContext(WebDocsCaptureSample sample) {
+_ContextSnapshot _readContext(
+  WebDocsCaptureSample sample, {
+  WebDocsMeasurementFrameWitness? frameWitness,
+}) {
   final surface = sample.surface;
-  final route = surface.input.read(surface.captureElement);
+  final route = frameWitness == null
+      ? surface.input.read(surface.captureElement)
+      : null;
+  if (frameWitness != null) {
+    _requireFrameBinding(sample, frameWitness);
+  }
   final document = web.document;
   final documentElement = document.documentElement;
   if (documentElement == null) {
@@ -184,14 +226,66 @@ _ContextSnapshot _readContext(WebDocsCaptureSample sample) {
   final geometryChain = chain(surface.geometry.node);
   final paintChain = chain(surface.paint.node);
   final textChain = chain(surface.text.node);
-  final pane = route.previewPaneElement.slot.target?.renderObject;
-  if (pane is! DomRenderElement) {
-    throw StateError('DOCS_CAPTURE_CONTEXT_PANE_CHANGED');
+  final Map<String, DomRenderElement> boundaries;
+  final List<Object?> entryHeld;
+  final Object entryParameters;
+  final Object entryRaw;
+  if (route != null) {
+    final pane = route.previewPaneElement.slot.target?.renderObject;
+    if (pane is! DomRenderElement) {
+      throw StateError('DOCS_CAPTURE_CONTEXT_PANE_CHANGED');
+    }
+    boundaries = {
+      'capture': route.capture,
+      'registry': route.registry,
+      'stage': route.stage,
+      'previewPane': pane,
+    };
+    entryHeld = List.of(route.held);
+    entryParameters = route.parameters;
+    entryRaw = route.raw;
+  } else {
+    final witness = frameWitness;
+    if (witness == null) {
+      throw StateError('DOCS_CAPTURE_CONTEXT_FRAME_REQUIRED');
+    }
+    boundaries = {
+      'frame': witness.frame,
+      'seat': witness.seat,
+      'originalReturn': surface.geometry,
+    };
+    entryHeld = [
+      witness,
+      witness.input,
+      witness.frameElement,
+      witness.frameWrapperElement,
+      witness.frameDomElement,
+      witness.seatWrapperElement,
+      witness.seatDomElement,
+      witness.actionElement,
+      witness.returnElement,
+      witness.frame,
+      witness.seat,
+    ];
+    entryParameters = {
+      'caseId': witness.input.frameCase.caseId,
+      'originalRequestValueSha256':
+          witness.input.frameCase.originalRequest.sha256,
+    };
+    entryRaw = {
+      'sceneIdentity': witness.input.scene.identity,
+      'selection': witness.input.scene.selections.single.toJson(),
+      'normalSelectionFactoryCalls': witness.input.normalSelectionFactoryCalls,
+    };
   }
   int boundary(DomRenderElement render) {
     final index = nodes.indexWhere((n) => identical(n, render.node));
     if (index < 0 || !geometryChain.contains(index)) {
-      throw StateError('DOCS_CAPTURE_CONTEXT_ROUTE_BOUNDARY_CHANGED');
+      throw StateError(
+        route == null
+            ? 'DOCS_CAPTURE_CONTEXT_FRAME_BOUNDARY_CHANGED'
+            : 'DOCS_CAPTURE_CONTEXT_ROUTE_BOUNDARY_CHANGED',
+      );
     }
     return index;
   }
@@ -203,12 +297,24 @@ _ContextSnapshot _readContext(WebDocsCaptureSample sample) {
       'paint': paintChain,
       'text': textChain,
     },
-    'routeBoundaries': {
-      'capture': boundary(route.capture),
-      'registry': boundary(route.registry),
-      'stage': boundary(route.stage),
-      'previewPane': boundary(pane),
-    },
+    if (route != null)
+      'routeBoundaries': {
+        for (final entry in boundaries.entries)
+          entry.key: boundary(entry.value),
+      },
+    if (frameWitness != null)
+      'frameBoundaries': {
+        for (final entry in boundaries.entries)
+          entry.key: boundary(entry.value),
+      },
+    if (frameWitness != null)
+      'frameEntry': {
+        'kind': surface.entryKind.name,
+        'caseId': frameWitness.input.frameCase.caseId,
+        'originalRequestValueSha256':
+            frameWitness.input.frameCase.originalRequest.sha256,
+        'sceneIdentity': frameWitness.input.scene.identity,
+      },
     'nodes': serializedNodes,
     'viewport': {
       'innerWidthPx': _finite(web.window.innerWidth, nonnegative: true),
@@ -241,11 +347,28 @@ _ContextSnapshot _readContext(WebDocsCaptureSample sample) {
     clock: _clock(),
     nodes: nodes,
     parents: parents,
-    routeHeld: List.of(route.held),
-    routeParameters: jsonEncode(route.parameters),
-    routeRaw: jsonEncode(route.raw),
+    routeHeld: entryHeld,
+    routeParameters: jsonEncode(entryParameters),
+    routeRaw: jsonEncode(entryRaw),
     document: document,
   );
+}
+
+void _requireFrameBinding(
+  WebDocsCaptureSample sample,
+  WebDocsMeasurementFrameWitness witness,
+) {
+  witness.requireCurrent();
+  final surface = sample.surface;
+  if (surface.entryKind !=
+          DocsCaptureSurfaceEntryKind.authoredMeasurementFrame ||
+      !identical(surface.componentElement, witness.returnElement) ||
+      !identical(surface.button, witness.input.originalReturn) ||
+      !identical(surface.contract.scene, witness.input.scene) ||
+      surface.contract.sourceComponent !=
+          witness.input.frameCase.originalRequest.descriptor['component']) {
+    throw StateError('DOCS_CAPTURE_CONTEXT_FOREIGN_FRAME');
+  }
 }
 
 Map<String, Object> _finite(
