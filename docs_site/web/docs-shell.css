@@ -278,7 +278,7 @@ a:is(:hover, :focus-visible) > .site-arrow { transform: translateX(var(--coui-sp
   cursor: pointer;
 }
 .version-switcher > summary::-webkit-details-marker { display: none; }
-.version-switcher > nav {
+.version-switcher > nav, .site-language > [role='group'] {
   position: absolute;
   top: calc(100% + var(--coui-space-4));
   right: 0;
@@ -1376,4 +1376,46 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
 @media (forced-colors: active) {
   .site-mark { forced-color-adjust: none; background-color: CanvasText; }
   .site-brand .site-mark { background-color: LinkText; }
+}
+
+/* Compact language and repository controls in the shared header. */
+.site-language > summary, .site-repository {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--coui-space-4);
+  height: var(--coui-size-36);
+  padding-inline: var(--coui-space-6);
+  border: 0;
+  border-radius: var(--coui-radius-8);
+  color: rgb(var(--site-ink));
+  white-space: nowrap;
+}
+.site-language > summary:hover, .site-repository:hover { background: rgb(var(--site-tile)); }
+.site-language > summary:focus-visible, .site-repository:focus-visible {
+  outline: var(--coui-ring-width) solid rgb(var(--coui-focus-ring));
+}
+.site-language [aria-current] { font-weight: 650; }
+.site-language [aria-current]::after { content: '✓'; }
+.site-language-chevron { width: var(--coui-size-16); }
+.site-repository { font-variant-numeric: tabular-nums; text-decoration: none; }
+@media (max-width: 540px) {
+  .site-gnb-inner, .site-tools { gap: var(--coui-space-2); }
+  .site-tools .surface-style-switcher [data-style-current] { display: none; }
+  .surface-style-switcher [data-style-trigger] { gap: var(--coui-space-4); padding-inline: var(--coui-space-6); }
+  .surface-style-switcher [data-style-trigger]::before {
+    content: '';
+    width: 1rem;
+    height: 1rem;
+    background:
+      radial-gradient(circle at 25% 25%, currentColor 20%, transparent 24%),
+      radial-gradient(circle at 75% 25%, rgb(var(--coui-primary)) 20%, transparent 24%),
+      radial-gradient(circle at 25% 75%, rgb(var(--coui-error)) 20%, transparent 24%),
+      radial-gradient(circle at 75% 75%, rgb(var(--coui-on-surface-variant)) 20%, transparent 24%);
+  }
+  .site-language-chevron { display: none; }
+  .site-language > summary, .site-repository { padding-inline: var(--coui-space-4); }
+}
+@media (max-width: 360px) {
+  .site-brand .site-mark { display: none; }
 }

@@ -115,7 +115,7 @@ Component buildWebPlaygroundRoot(Component body) {
     [
       CoUIWeb(
         theme: ThemeData.coui,
-        locale: const Locale(kDocsLanguageCode),
+        locale: Locale(docsLanguageCode),
         child: body,
       ),
     ],

@@ -275,8 +275,8 @@ class _PreviewAppState extends State<PreviewApp> {
       // resolves to English in this pane only. `supportedLocales` has to
       // name it too: a locale outside that list falls back to its first
       // entry, which defaults to en-US.
-      locale: const Locale(kDocsLanguageCode),
-      supportedLocales: const [Locale(kDocsLanguageCode)],
+      locale: Locale(docsLanguageCode),
+      supportedLocales: const [Locale('ko'), Locale('en')],
       debugShowCheckedModeBanner: false,
       // jaspr embed has no platform channel for browser context menu —
       // skip the call to avoid an init-time throw inside CoUIApp.

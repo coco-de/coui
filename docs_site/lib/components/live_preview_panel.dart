@@ -1,3 +1,5 @@
+import '../i18n/site_strings.dart';
+
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:docs_core/previews/code_registry.dart';
@@ -63,11 +65,11 @@ class LivePreviewPanel extends StatelessComponent {
       ),
       // Code snippet with Web / Flutter tabs.
       details(classes: 'preview-code', [
-        summary(classes: 'preview-code-summary', [Component.text('코드 보기')]),
+        summary(classes: 'preview-code-summary', [Component.text(siteStrings.viewCode)]),
         div(classes: 'preview-code-header', [
           div(
             classes: 'preview-code-tabs',
-            attributes: const {'role': 'group', 'aria-label': '코드 플랫폼'},
+            attributes: {'role': 'group', 'aria-label': siteStrings.codePlatform},
             [
               button(
                 classes: 'preview-code-tab preview-code-tab--active',

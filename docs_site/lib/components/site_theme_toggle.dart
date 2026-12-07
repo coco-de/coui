@@ -30,6 +30,7 @@
 /// 어두운 사람에게 밝은 면이 먼저 간다.
 library;
 
+import '../i18n/site_strings.dart';
 import 'package:coui_web/coui_web.dart';
 import 'package:docs_core/shared/docs_locale.dart';
 
@@ -106,7 +107,7 @@ class _SiteThemeToggleState extends State<SiteThemeToggle> {
   Component _button() {
     return CoUIWeb(
       theme: ThemeData.coui,
-      locale: const Locale(kDocsLanguageCode),
+      locale: Locale(docsLanguageCode),
       child: Button(
         variant: CoreButtonVariant.outline,
         size: CoreComponentSize.sm,
@@ -123,7 +124,7 @@ class _SiteThemeToggleState extends State<SiteThemeToggle> {
         classes: kSiteThemeToggleClass,
         // 서버가 그린 값은 아는 값이 아니다 — 브라우저에서 읽은 뒤에 보인다.
         css: kIsWeb ? null : const Styles(raw: {'visibility': 'hidden'}),
-        attributes: {'aria-label': _dark ? '밝은 테마로 전환' : '어두운 테마로 전환'},
+        attributes: {'aria-label': _dark ? siteStrings.lightTheme : siteStrings.darkTheme},
         onPressed: _handlePressed,
         child: Icon(
           _dark ? LucideIcons.sun : LucideIcons.moon,

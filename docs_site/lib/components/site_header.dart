@@ -26,6 +26,7 @@ import 'package:coui_web/coui_web.dart' hide Document, Style, css;
 import 'package:docs_core/shared/docs_navigation.dart';
 
 import 'docs_search.dart';
+import 'site_links.dart';
 import 'site_theme_toggle.dart';
 import 'surface_style_switcher.dart';
 import 'version_switcher.dart';
@@ -104,6 +105,8 @@ class SiteHeader extends StatelessComponent {
           const VersionSwitcher(),
           const SurfaceStyleSwitcher(),
           const SiteThemeToggle(),
+          siteLanguagePicker(path ?? '/'),
+          siteRepositoryLink(),
         ]),
       ]),
     ]);
