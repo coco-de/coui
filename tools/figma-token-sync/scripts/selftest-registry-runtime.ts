@@ -13361,8 +13361,11 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
       errorTextColor: Tone;
       requiredMarkColor: Tone;
     }>('text_area');
-    const affix = semName(f.affixColor, 'text_area.affixColor');
+    const enabledAffix = semName(f.affixColor, 'text_area.affixColor');
     const labelDisabled = semName(f.labelDisabledColor, 'text_area.labelDisabledColor');
+    const areaRows = (comp.text_area.variants as {
+      defaultsByVariant: Record<string, { disabledForegroundColor: Tone }>;
+    }).defaultsByVariant;
     const formLabelRows = comp.form_label.sizes as { defaultsBySize: Record<string, { labelStyle: { color: Tone } }> };
     const labelEnabled = (size: string): string =>
       semName(formLabelRows.defaultsBySize[size]?.labelStyle.color, `form_label ${size}`);
@@ -13371,12 +13374,20 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
     for (const member of membersOf('TextArea')) {
       const owner = `TextArea ${member.name}`;
       const axes = parseVariantKey(member.name);
+      // A disabled area dims its affix glyphs with the value.
+      const disabledPose = axes['State'] === 'disabled' || axes['Enabled'] === 'false';
+      const affix = disabledPose
+        ? semName(
+            areaRows[axes['Variant'] === 'error' ? 'error' : 'default']?.disabledForegroundColor,
+            `${owner} disabledForegroundColor`,
+          )
+        : enabledAffix;
       for (const slot of ['prefix', 'suffix']) {
         const leaves = glyphLeaves(member, slot, owner);
         if (leaves.length === 0) fail(`${owner}: the ${slot} glyph wears no stroke to read`);
         for (const leaf of leaves) {
           if (strokeSem(leaf) !== affix) {
-            fail(`${owner}: the ${slot} glyph is painted ${String(strokeSem(leaf))}, not affixColor ${affix}`);
+            fail(`${owner}: the ${slot} glyph is painted ${String(strokeSem(leaf))}, not ${disabledPose ? 'disabledForegroundColor' : 'affixColor'} ${affix}`);
           }
         }
         glyphs += 1;
@@ -13428,18 +13439,33 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
       descriptionColor: Tone;
       errorColor: Tone;
     }>('text_field');
-    const affix = semName(f.affixColor, 'text_field.affixColor');
+    const enabledAffix = semName(f.affixColor, 'text_field.affixColor');
     const labelDisabled = semName(f.labelDisabledColor, 'text_field.labelDisabledColor');
+    const fieldRows = (comp.text_field.variants as {
+      defaultsByVariant: Record<string, { disabledForegroundColor: Tone }>;
+    }).defaultsByVariant;
     let glyphs = 0;
+    let dimmed = 0;
     for (const member of membersOf('TextField')) {
       const owner = `TextField ${member.name}`;
       const axes = parseVariantKey(member.name);
+      // A disabled field dims its affix glyphs and text with the value: the
+      // variant's disabled foreground. Every other pose wears affixColor.
+      const disabledPose = axes['State'] === 'disabled';
+      const affix = disabledPose
+        ? semName(
+            fieldRows[axes['Variant'] === 'error' ? 'error' : 'default']?.disabledForegroundColor,
+            `${owner} disabledForegroundColor`,
+          )
+        : enabledAffix;
+      const affixName = disabledPose ? 'disabledForegroundColor' : 'affixColor';
+      if (disabledPose) dimmed += 1;
       for (const slot of ['prefix', 'suffix']) {
         const leaves = glyphLeaves(member, slot, owner);
         if (leaves.length === 0) fail(`${owner}: the ${slot} glyph wears no stroke to read`);
         for (const leaf of leaves) {
           if (strokeSem(leaf) !== affix) {
-            fail(`${owner}: the ${slot} glyph is painted ${String(strokeSem(leaf))}, not affixColor ${affix}`);
+            fail(`${owner}: the ${slot} glyph is painted ${String(strokeSem(leaf))}, not ${affixName} ${affix}`);
           }
         }
         glyphs += 1;
@@ -13447,7 +13473,7 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
       const suffixText = findAllIn(oneNamed(member, 'FRAME', 'suffix text', owner), (n) => n.type === 'TEXT')[0] ??
         fail(`${owner}: the suffix text slot holds no text`);
       if (fillSem(suffixText) !== affix) {
-        fail(`${owner}: the suffix text is painted ${String(fillSem(suffixText))}, not affixColor ${affix}`);
+        fail(`${owner}: the suffix text is painted ${String(fillSem(suffixText))}, not ${affixName} ${affix}`);
       }
       const helperText = findAllIn(oneNamed(member, 'FRAME', 'description', owner), (n) => n.type === 'TEXT')[0] ??
         fail(`${owner}: the helper row holds no text`);
@@ -13467,7 +13493,8 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
         }
       }
     }
-    notes.push(`TextField ${glyphs} glyph slot(s) on affixColor, helper on descriptionColor / errorColor`);
+    if (dimmed === 0) fail('TextField: no disabled member, so the dimmed affix tone went unverified');
+    notes.push(`TextField ${glyphs} glyph slot(s) on affixColor (${dimmed} disabled member(s) on disabledForegroundColor), helper on descriptionColor / errorColor`);
   }
 
   // 4 — FormLabel and FormField.

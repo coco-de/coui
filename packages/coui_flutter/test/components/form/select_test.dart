@@ -328,6 +328,32 @@ void main() {
       expect(find.text('Banana'), findsNothing);
       expect(changes, isEmpty);
     });
+    testWidgets("a disabled select's chevron takes the disabled tone", (
+      tester,
+    ) async {
+      Future<Color?> chevronColor({required bool enabled}) async {
+        await tester.pumpWidget(
+          _buildApp(Select<String>(items: _kItems, enabled: enabled)),
+        );
+        final chevron = find.byWidgetPredicate(
+          (widget) => widget is Icon && widget.icon == LucideIcons.chevronDown,
+        );
+        return IconTheme.of(tester.element(chevron)).color;
+      }
+
+      final disabled = await chevronColor(enabled: false);
+      final scheme = Theme.of(
+        tester.element(find.byType(Select<String>)),
+      ).colorScheme;
+      expect(
+        disabled,
+        scheme
+            .resolve(const CoreColor.token(CoreColors.disabledContent))
+            .toValue(),
+      );
+      expect(await chevronColor(enabled: true), isNot(disabled));
+    });
+
     testWidgets('omitting suffix preserves the default chevron', (
       tester,
     ) async {

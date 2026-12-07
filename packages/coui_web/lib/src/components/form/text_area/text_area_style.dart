@@ -644,11 +644,12 @@ ResolvedTextArea resolveTextArea(
     CoreTextAreaStyle.defaultHelperTextColor,
     .text,
   );
-  final affixColor = emitColor(
-    merged.affixColor,
-    CoreTextAreaStyle.defaultAffixColor,
-    .text,
-  );
+  // A disabled area dims its affix glyphs with the value — the variant's
+  // disabled foreground, settled here because a `disabled:` variant
+  // reaches only the `<textarea>`, not the sibling affix span.
+  final affixColor = enabled
+      ? emitColor(merged.affixColor, CoreTextAreaStyle.defaultAffixColor, .text)
+      : emitColor(null, vs.disabledForegroundColor, .text);
   final errorTextColor = emitColor(
     merged.errorTextColor,
     CoreTextAreaStyle.defaultErrorTextColor,

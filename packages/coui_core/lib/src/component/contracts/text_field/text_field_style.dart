@@ -788,6 +788,10 @@ class CoreTextFieldStyle implements CoreStyle<CoreTextFieldStyle> {
 
   /// Prefix / suffix affix glyph colour override.
   /// `null` → [defaultAffixColor].
+  ///
+  /// Applies to an enabled field. A disabled field paints its affix icons
+  /// and text in the variant's disabled foreground, the tone of its
+  /// disabled value and placeholder.
   final CoreColor? affixColor;
 
   /// Error helper-text colour override. `null` → [defaultErrorColor].

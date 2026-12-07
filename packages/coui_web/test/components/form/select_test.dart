@@ -324,6 +324,25 @@ void main() {
       );
     });
 
+    testComponents(
+      "a disabled select's chevron dims with the field's affix slot",
+      (tester) async {
+        final context = _themedContext(tester);
+        final disabled = _trigger(context, hasError: false, enabled: false);
+        final enabled = _trigger(context, hasError: false, enabled: true);
+        for (final slot in [disabled.leadingSlot, disabled.trailingSlot]) {
+          expect(
+            _classesOf(slot.className),
+            containsAll(['text-disabled-content']),
+          );
+        }
+        expect(
+          _classesOf(enabled.trailingSlot.className),
+          isNot(contains('text-disabled-content')),
+        );
+      },
+    );
+
     testComponents('the wash is pressed-only — no hover or focus rule', (
       tester,
     ) async {

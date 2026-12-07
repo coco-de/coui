@@ -646,4 +646,37 @@ void main() {
       }
     },
   );
+
+  testComponents('a disabled area dims its affix slot with the value', (
+    tester,
+  ) async {
+    late BuildContext context;
+    pumpWithTheme(
+      tester,
+      Builder(
+        builder: (c) {
+          context = c;
+          return const Component.element(tag: 'div', children: []);
+        },
+      ),
+    );
+    ResolvedTextArea resolve({required bool enabled}) => resolveTextArea(
+      context,
+      size: CoreComponentSize.md,
+      expandableHeight: false,
+      expandableWidth: false,
+      hasError: false,
+      enabled: enabled,
+      obscureText: false,
+      obscuringCharacter: CoreTextAreaContract.defaultObscuringCharacter,
+    );
+    expect(
+      resolve(enabled: false).affixSlot.className.split(' '),
+      contains('text-disabled-content'),
+    );
+    expect(
+      resolve(enabled: true).affixSlot.className.split(' '),
+      isNot(contains('text-disabled-content')),
+    );
+  });
 }
