@@ -84,10 +84,12 @@ final class ClientDocsMeasurementFrameContext extends StatefulComponent {
   final _HeldBooks _head;
 
   @override
-  State<ClientDocsMeasurementFrameContext> createState() => _ClientContextState();
+  State<ClientDocsMeasurementFrameContext> createState() =>
+      _ClientContextState();
 }
 
-final class _ClientContextState extends State<ClientDocsMeasurementFrameContext> {
+final class _ClientContextState
+    extends State<ClientDocsMeasurementFrameContext> {
   late final ClientDocsMeasurementFrameContext _owner;
   WebDocsMeasurementFrame? _frame;
   void Function()? _remove;
@@ -108,7 +110,7 @@ final class _ClientContextState extends State<ClientDocsMeasurementFrameContext>
   String? _sourceBytes;
   String? _auditBytes;
   Object? _initialFailure;
-  StackTrace? _initialFailureStack;
+  late StackTrace _initialFailureStack;
 
   @override
   void initState() {
@@ -132,9 +134,12 @@ final class _ClientContextState extends State<ClientDocsMeasurementFrameContext>
       [frame],
       attributes: {
         'data-parity-key': _owner.transport.request.key,
-        'data-docs-frame-context-quantity': DocsMeasurementFrameContextBook.quantity,
+        'data-docs-frame-context-quantity':
+            DocsMeasurementFrameContextBook.quantity,
       },
-      styles: const Styles(raw: {'display': 'flex', 'width': kCaptureAvailableWidthCss}),
+      styles: const Styles(
+        raw: {'display': 'flex', 'width': kCaptureAvailableWidthCss},
+      ),
     );
     final generation = ++_generation;
     context.binding.addPostFrameCallback(() {
@@ -178,16 +183,34 @@ final class _ClientContextState extends State<ClientDocsMeasurementFrameContext>
     final node = frameRender.node;
     final url = web.window.location.href;
     final captureAttributes = _attributes(captureRender.node);
-    final declarationValue = docsSurfaceJsonSha256(owner.transport.companionBook.toJson());
+    final declarationValue = docsSurfaceJsonSha256(
+      owner.transport.companionBook.toJson(),
+    );
     List<Object?> edges() => [
-      stage.parent, stage.slot, stage.slot.target,
-      wrapper.parent, wrapper.slot, wrapper.slot.target,
-      output.parent, output.slot, output.slot.target, output.renderObject,
-      captureRender.parent, captureRender.node.parentNode,
-      frameElement.parent, frameElement.slot, frameElement.slot.target,
-      frameWrapper.parent, frameWrapper.slot, frameWrapper.slot.target,
-      frameOutput.parent, frameOutput.slot, frameOutput.slot.target,
-      frameOutput.renderObject, frameRender.parent, node.parentNode,
+      stage.parent,
+      stage.slot,
+      stage.slot.target,
+      wrapper.parent,
+      wrapper.slot,
+      wrapper.slot.target,
+      output.parent,
+      output.slot,
+      output.slot.target,
+      output.renderObject,
+      captureRender.parent,
+      captureRender.node.parentNode,
+      frameElement.parent,
+      frameElement.slot,
+      frameElement.slot.target,
+      frameWrapper.parent,
+      frameWrapper.slot,
+      frameWrapper.slot.target,
+      frameOutput.parent,
+      frameOutput.slot,
+      frameOutput.slot.target,
+      frameOutput.renderObject,
+      frameRender.parent,
+      node.parentNode,
     ];
     final heldEdges = edges();
 
@@ -195,28 +218,38 @@ final class _ClientContextState extends State<ClientDocsMeasurementFrameContext>
       if (_lifecycleFailure != null) {
         Error.throwWithStackTrace(_lifecycleFailure!, _lifecycleFailureStack!);
       }
-      if (!mounted || generation != _generation ||
-          !identical(component, owner) || !identical(stage.component, owner) ||
-          web.window.location.href != url || !node.isConnected) {
+      if (!mounted ||
+          generation != _generation ||
+          !identical(component, owner) ||
+          !identical(stage.component, owner) ||
+          web.window.location.href != url ||
+          !node.isConnected) {
         throw StateError('DOCS_FRAME_CONTEXT_RUNTIME_STALE');
       }
       owner._head.requireCurrent();
       final current = edges();
       if (!identical(_single(stage), wrapper) ||
           !identical(wrapper.component, declaration) ||
-          !identical(requireWebMeasurementDivOutput(wrapper, declaration), output) ||
+          !identical(
+            requireWebMeasurementDivOutput(wrapper, declaration),
+            output,
+          ) ||
           !identical(output.component, captureOutputDeclaration) ||
           !identical(_single(output), frameElement) ||
           !identical(frameElement.component, _frame) ||
           !identical(_single(frameElement), frameWrapper) ||
-          !identical(requireWebMeasurementDivOutput(frameWrapper, frameDeclaration), frameOutput) ||
+          !identical(
+            requireWebMeasurementDivOutput(frameWrapper, frameDeclaration),
+            frameOutput,
+          ) ||
           !identical(node.parentNode, captureRender.node) ||
           _attributes(captureRender.node) != captureAttributes ||
           captureRender.node.childNodes.length != 1 ||
           !identical(captureRender.node.childNodes.item(0), node) ||
           current.length != heldEdges.length ||
           current.indexed.any((p) => !identical(p.$2, heldEdges[p.$1])) ||
-          docsSurfaceJsonSha256(owner.transport.companionBook.toJson()) != declarationValue) {
+          docsSurfaceJsonSha256(owner.transport.companionBook.toJson()) !=
+              declarationValue) {
         throw StateError('DOCS_FRAME_CONTEXT_RUNTIME_CAPTURE_CHANGED');
       }
     }
@@ -226,7 +259,10 @@ final class _ClientContextState extends State<ClientDocsMeasurementFrameContext>
       Duration remaining() {
         final left = _kReadinessDeadline - clock.elapsed;
         if (left <= Duration.zero) {
-          throw TimeoutException('DOCS_FRAME_CONTEXT_READINESS_TIMED_OUT', _kReadinessDeadline);
+          throw TimeoutException(
+            'DOCS_FRAME_CONTEXT_READINESS_TIMED_OUT',
+            _kReadinessDeadline,
+          );
         }
         return left;
       }
@@ -287,7 +323,8 @@ final class _ClientContextState extends State<ClientDocsMeasurementFrameContext>
       _auditBytes = jsonEncode(_heldAudit.dartify());
       _heldValidator = validateCurrentRead.toJS;
       _cached = _Reply(
-        sourceRecord: _heldSource!, audit: _heldAudit!,
+        sourceRecord: _heldSource!,
+        audit: _heldAudit!,
         validateCurrentRead: _heldValidator!,
       );
     }
@@ -302,15 +339,20 @@ final class _ClientContextState extends State<ClientDocsMeasurementFrameContext>
         JSObject checkExchange() {
           _closedJS(exchange, {'request', 'response', 'error'});
           final request = exchange.request;
-          if (exchange.response != null || exchange.error != null ||
-              !identical(event.target, node) || request == null ||
+          if (exchange.response != null ||
+              exchange.error != null ||
+              !identical(event.target, node) ||
+              request == null ||
               !request.isA<JSObject>()) {
             throw StateError('DOCS_FRAME_CONTEXT_RUNTIME_EXCHANGE_CHANGED');
           }
           final object = request as JSObject;
           _closedJS(object, {
-            'schemaVersion', 'quantityId', 'key',
-            'companionBookValueSha256', 'companionRequestValueSha256',
+            'schemaVersion',
+            'quantityId',
+            'key',
+            'companionBookValueSha256',
+            'companionRequestValueSha256',
           });
           owner.transport.requireEventRequest(object.dartify());
           return object;
@@ -323,14 +365,18 @@ final class _ClientContextState extends State<ClientDocsMeasurementFrameContext>
         }
         boundRequest = true;
         if (readinessFailure != null) {
-          Error.throwWithStackTrace(readinessFailure.error, readinessFailure.stack);
+          Error.throwWithStackTrace(
+            readinessFailure.error,
+            readinessFailure.stack,
+          );
         }
         requireStage();
         if (!_attempted) {
           _attempted = true;
           try {
             final witness = WebDocsMeasurementFrameWitness.bind(
-              input: owner.input, frameElement: frameElement,
+              input: owner.input,
+              frameElement: frameElement,
             );
             _heldRead = WebDocsMeasurementFrameContextRead.read(
               request: owner.transport.request,
@@ -351,7 +397,7 @@ final class _ClientContextState extends State<ClientDocsMeasurementFrameContext>
         // A future worker must snapshot both before checking error/validator.
         exchange.response = _cached;
         if (_initialFailure != null) {
-          Error.throwWithStackTrace(_initialFailure!, _initialFailureStack!);
+          Error.throwWithStackTrace(_initialFailure!, _initialFailureStack);
         }
         requireCachedRead();
       } on Object catch (error) {
@@ -364,11 +410,14 @@ final class _ClientContextState extends State<ClientDocsMeasurementFrameContext>
       unawaited(complete(event));
     }).toJS;
     node.addEventListener(kDocsFrameContextCompanionEvent, listener);
-    _remove = () => node.removeEventListener(kDocsFrameContextCompanionEvent, listener);
+    _remove = () =>
+        node.removeEventListener(kDocsFrameContextCompanionEvent, listener);
   }
 
   @override
-  void didUpdateComponent(covariant ClientDocsMeasurementFrameContext oldComponent) {
+  void didUpdateComponent(
+    covariant ClientDocsMeasurementFrameContext oldComponent,
+  ) {
     super.didUpdateComponent(oldComponent);
     _invalidate('DOCS_FRAME_CONTEXT_RUNTIME_LIFETIME_UPDATED');
     _remove?.call();
@@ -387,17 +436,30 @@ final class _ClientContextState extends State<ClientDocsMeasurementFrameContext>
 }
 
 final class _HeldBooks {
-  _HeldBooks._(this.element, this.textNode, this.text, this.document, this.head);
+  _HeldBooks._(
+    this.element,
+    this.textNode,
+    this.text,
+    this.document,
+    this.head,
+  );
 
   factory _HeldBooks.read() {
     final element = _oneHead();
     final text = element.textContent;
-    const maximumCharacters = 3 * 4 * ((kDocsFrameContextMaximumFileBytes + 2) ~/ 3) + 256;
+    const maximumCharacters =
+        3 * 4 * ((kDocsFrameContextMaximumFileBytes + 2) ~/ 3) + 256;
     if (text == null || text.length > maximumCharacters) {
-      throw const FormatException('Bounded whole context-book HEAD text required.');
+      throw const FormatException(
+        'Bounded whole context-book HEAD text required.',
+      );
     }
     return _HeldBooks._(
-      element, element.childNodes.item(0)!, text, web.document, web.document.head,
+      element,
+      element.childNodes.item(0)!,
+      text,
+      web.document,
+      web.document.head,
     );
   }
 
@@ -410,34 +472,50 @@ final class _HeldBooks {
   void requireCurrent() {
     final current = _oneHead();
     if (!identical(web.document, document) ||
-        !identical(web.document.head, head) || !identical(current, element) ||
-        !identical(element.childNodes.item(0), textNode) || element.textContent != text) {
+        !identical(web.document.head, head) ||
+        !identical(current, element) ||
+        !identical(element.childNodes.item(0), textNode) ||
+        element.textContent != text) {
       throw StateError('DOCS_FRAME_CONTEXT_RUNTIME_HEAD_CHANGED');
     }
   }
 }
 
 web.Element _oneHead() {
-  final byId = web.document.querySelectorAll('[id="$kDocsFrameContextBooksElementId"]');
-  final byType = web.document.querySelectorAll('script[type="$kDocsFrameContextBooksPayloadType"]');
+  final byId = web.document.querySelectorAll(
+    '[id="$kDocsFrameContextBooksElementId"]',
+  );
+  final byType = web.document.querySelectorAll(
+    'script[type="$kDocsFrameContextBooksPayloadType"]',
+  );
   final element = web.document.getElementById(kDocsFrameContextBooksElementId);
-  if (byId.length != 1 || byType.length != 1 || element == null ||
-      !identical(byId.item(0), element) || !identical(byType.item(0), element) ||
+  if (byId.length != 1 ||
+      byType.length != 1 ||
+      element == null ||
+      !identical(byId.item(0), element) ||
+      !identical(byType.item(0), element) ||
       !identical(element.parentNode, web.document.head) ||
       !identical(element.ownerDocument, web.document) ||
       element.namespaceURI != 'http://www.w3.org/1999/xhtml' ||
-      element.localName != 'script' || element.attributes.length != 2 ||
+      element.localName != 'script' ||
+      element.attributes.length != 2 ||
       element.getAttribute('id') != kDocsFrameContextBooksElementId ||
       element.getAttribute('type') != kDocsFrameContextBooksPayloadType ||
-      element.childNodes.length != 1 || element.childNodes.item(0)?.nodeType != 3) {
-    throw const FormatException('One exact non-executable context-books HEAD required.');
+      element.childNodes.length != 1 ||
+      element.childNodes.item(0)?.nodeType != 3) {
+    throw const FormatException(
+      'One exact non-executable context-books HEAD required.',
+    );
   }
   return element;
 }
 
 void _closedJS(JSObject object, Set<String> expected) {
-  final names = _propertyNames(object).toDart.map((name) => name.toDart).toSet();
-  if (_propertySymbols(object).length != 0 || names.length != expected.length ||
+  final names = _propertyNames(
+    object,
+  ).toDart.map((name) => name.toDart).toSet();
+  if (_propertySymbols(object).length != 0 ||
+      names.length != expected.length ||
       !names.containsAll(expected)) {
     throw const FormatException('Unknown or missing context exchange fields.');
   }

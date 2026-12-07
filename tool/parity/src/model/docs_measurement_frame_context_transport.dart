@@ -57,13 +57,17 @@ final class DocsMeasurementFrameContextTransport {
           encoded is! String ||
           encoded.length != 4 * ((length + 2) ~/ 3) ||
           !RegExp(r'^[A-Za-z0-9+/]*={0,2}$').hasMatch(encoded)) {
-        throw const FormatException('Invalid bounded whole context-book input.');
+        throw const FormatException(
+          'Invalid bounded whole context-book input.',
+        );
       }
       final decoded = base64.decode(encoded);
       if (decoded.length != length ||
           base64.encode(decoded) != encoded ||
           docsSurfaceBytesSha256(decoded) != sha) {
-        throw FormatException('Literal context input length/SHA changed: $name');
+        throw FormatException(
+          'Literal context input length/SHA changed: $name',
+        );
       }
       bytes[name] = List<int>.unmodifiable(decoded);
     }
@@ -80,7 +84,11 @@ final class DocsMeasurementFrameContextTransport {
     );
     final descriptor = _map(declaration['descriptor']);
     final entry = MatrixEntry.fromJson(descriptor);
-    _same(descriptor, entry.toJson(), 'Original descriptor round trip changed.');
+    _same(
+      descriptor,
+      entry.toJson(),
+      'Original descriptor round trip changed.',
+    );
     final request = companion.requestFor(entry);
     request.frameCase.requireScene(request.scene);
     return DocsMeasurementFrameContextTransport._(
@@ -177,7 +185,9 @@ List<MatrixEntry> _manifest(List<int> bytes) {
   _closed(envelope, {'entries'});
   final rows = envelope['entries'];
   if (rows is! List || rows.isEmpty) {
-    throw const FormatException('A nonempty whole original manifest is required.');
+    throw const FormatException(
+      'A nonempty whole original manifest is required.',
+    );
   }
   final entries = <MatrixEntry>[];
   final keys = <String>{};
