@@ -365,7 +365,14 @@
   // A component that draws no box of its own and keeps its content off the
   // container marker's edge (an EmptyState centres its content on the page)
   // gets a dashed frame over its range, so that marker's line ends on
-  // something. Tailwind builds the page's classes as it runs and the client
+  // something. A run of text that draws no box is as wide as its words: a
+  // title or description in a column that fills the row ends where its words
+  // end, so its marker sits off its words, not off the empty end of its
+  // column. The container's marker names an edge, so any spot along that
+  // edge names it: where it lands on another marker or another marker's line
+  // (a part near the component's edge, beside its middle), it slides along
+  // the edge to the nearest clear spot. The other markers name a part's
+  // middle and stay. Tailwind builds the page's classes as it runs and the client
   // hydrates after this script, so the markers are placed again whenever a
   // component changes size.
   // A component may write its scoped `<style>` (or a script) before its
@@ -413,6 +420,20 @@
     (el.tagName === 'svg' || ['IMG', 'INPUT', 'TEXTAREA', 'CANVAS', 'HR'].includes(el.tagName) ||
       (el.children.length === 0 && el.textContent.trim()) || anatomyDrawsBox(el));
   const anatomyEdge = (r, side) => ({ top: r.top, bottom: r.bottom, left: r.left, right: r.right })[side];
+  // The extent a marker points at: a part's box, except a run of text that
+  // draws no box — an element holding only text and inline elements, about
+  // as tall as its lines, as a title or description is — which is as wide as
+  // its words. A part that lays out other blocks (a row of actions) or is a
+  // region taller than its text (a window's body) keeps its box.
+  const anatomyRect = el => {
+    const box = el.getBoundingClientRect();
+    if (el.tagName === 'svg' || anatomyDrawsBox(el) || !el.textContent.trim()) return box;
+    if (![...el.querySelectorAll('*')].every(child => getComputedStyle(child).display === 'inline')) return box;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect();
+    return text.width > 0 && text.height > 0 && box.height - text.height <= 8 ? text : box;
+  };
   // Whether the container's marker would point at bare page: the component
   // draws no box (nor does anything inside over its whole range) and its
   // nearest content is more than 8 off the marker's edge.
@@ -428,6 +449,25 @@
       Math.abs(anatomyEdge(el.getBoundingClientRect(), side) - anatomyEdge(rr, side)));
     return gaps.length > 0 && Math.min(...gaps) > 8;
   };
+  // A placed marker is a 20 circle at (x, y) in the stage with a line toward
+  // its part; this is that line.
+  const anatomyLine = p => ({
+    left: [p.x + 10, p.y, p.x + 24 + p.push, p.y],
+    right: [p.x - 24 - p.push, p.y, p.x - 10, p.y],
+    top: [p.x, p.y + 10, p.x, p.y + 20 + p.push],
+    bottom: [p.x, p.y - 20 - p.push, p.x, p.y - 10],
+  })[p.side];
+  const anatomyLineGap = (p, [x1, y1, x2, y2]) => {
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const t = Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.y - y1) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p.x - (x1 + t * dx), p.y - (y1 + t * dy));
+  };
+  // Clear of the others: 12 between circles, and no line through a circle.
+  const anatomyClearOf = (spot, others) => others.every(other =>
+    Math.hypot(other.x - spot.x, other.y - spot.y) >= 32 &&
+    anatomyLineGap(spot, anatomyLine(other)) >= 14 &&
+    anatomyLineGap(other, anatomyLine(spot)) >= 14);
   const anatomyWatched = new WeakSet();
   const anatomyResize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => placeAnatomy()) : null;
   const placeAnatomy = () => {
@@ -458,12 +498,13 @@
       const box = stage.getBoundingClientRect();
       const parts = specs.map(spec =>
         spec.what && spec.what !== 'container' ? anatomyPart(root, spec.what) : null);
+      const placed = [];
       for (const marker of stage.querySelectorAll('.docs-anatomy-marker')) {
         const spec = specs[Number(marker.dataset.index)];
         const el = anatomyPart(root, spec.what);
         marker.hidden = !el;
         if (!el) continue;
-        const r = el.getBoundingClientRect();
+        const r = el === root ? el.getBoundingClientRect() : anatomyRect(el);
         const side = ['top', 'bottom', 'left', 'right'].includes(spec.side) ? spec.side : 'top';
         let push = 0;
         for (const holder of parts) {
@@ -482,6 +523,26 @@
         }[side];
         marker.style.left = `${x - box.left}px`;
         marker.style.top = `${y - box.top}px`;
+        placed.push({ marker, container: spec.what === 'container', side, push, x: x - box.left, y: y - box.top });
+      }
+      const own = placed.find(p => p.container);
+      const others = placed.filter(p => p !== own);
+      if (own && !anatomyClearOf(own, others)) {
+        const rr = root.getBoundingClientRect();
+        const along = own.side === 'top' || own.side === 'bottom' ? 'x' : 'y';
+        const [lo, hi] = along === 'x'
+          ? [rr.left - box.left + 10, rr.right - box.left - 10]
+          : [rr.top - box.top + 10, rr.bottom - box.top - 10];
+        for (let step = 2; step <= hi - lo; step += 2) {
+          const spot = [own[along] - step, own[along] + step]
+            .map(at => ({ ...own, [along]: at }))
+            .find(at => at[along] >= lo && at[along] <= hi && anatomyClearOf(at, others));
+          if (spot) {
+            own.marker.style.left = `${spot.x}px`;
+            own.marker.style.top = `${spot.y}px`;
+            break;
+          }
+        }
       }
       const container = specs.find(spec => spec.what === 'container');
       let frame = stage.querySelector('.docs-anatomy-bounds');
