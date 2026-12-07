@@ -128,6 +128,222 @@ final class DocsButtonFrameOwnerFixture {
     };
   }
 
+  /// Separate synthetic helper controls; the original 19 roster is unchanged.
+  Future<Map<String, Object?>> _readinessControl(String control) async {
+    final surface = _surface;
+    final sample = _sample;
+    if (surface == null || sample == null) throw StateError('Ready required');
+    // Setup failures cannot count as expected helper rejection.
+    surface.requireCurrent();
+    sample.requireCurrent();
+    final callsBefore = frame.input.normalSelectionFactoryCalls;
+    if (callsBefore != 1) throw StateError('One original factory call required');
+    const ordinaryBudget = Duration(seconds: 1);
+    const deadlineBudget = Duration(milliseconds: 200);
+    const shortFinite = Duration(milliseconds: 120);
+    const longFinite = Duration(seconds: 2);
+    final deadline = control == 'readiness-deadline';
+    final infinite = control == 'readiness-infinite';
+    final noAnimation = control == 'readiness-no-animation';
+    final budget = deadline ? deadlineBudget : ordinaryBudget;
+    final duration = deadline ? longFinite : shortFinite;
+    double? preflightMilliseconds;
+    if (deadline) {
+      // A throttled two-RAF setup must not masquerade as animation timeout.
+      final preflight = Stopwatch()..start();
+      await _frames();
+      preflightMilliseconds = _readinessElapsed(preflight);
+      if (preflight.elapsed >= deadlineBudget) {
+        throw StateError('Two-frame deadline-control setup was too slow');
+      }
+      surface.requireCurrent();
+      sample.requireCurrent();
+    }
+    web.Element? sentinel;
+    web.Animation? animation;
+    Map<String, Object?>? beforeWait;
+    Map<String, Object?>? afterWait;
+    Map<String, Object?>? cleanup;
+    bool? connectedBeforeWait;
+    num? remainingBefore;
+    bool? naturalFinished;
+    bool? stillActiveAfterTimeout;
+    String? helperError;
+    String? helperErrorType;
+    String? helperErrorCode;
+    var outcome = 'completed';
+    var activeBefore = 0;
+    var activeAfter = 0;
+    final helperClock = Stopwatch();
+    try {
+      if (!noAnimation) {
+        final body = web.document.body;
+        if (body == null) throw StateError('Actual document body required');
+        final node = web.document.createElement('div');
+        sentinel = node;
+        body.appendChild(node);
+        final effect = node.animate(
+          <JSObject>[
+            {'opacity': 0}.jsify() as JSObject,
+            {'opacity': 1}.jsify() as JSObject,
+          ].toJS,
+          web.KeyframeAnimationOptions(
+            duration: duration.inMilliseconds.toJS,
+            iterations: infinite ? double.infinity : 1,
+          ),
+        );
+        animation = effect;
+        // This is only the sentinel's actual native ready promise.
+        await effect.ready.toDart.timeout(ordinaryBudget);
+        connectedBeforeWait = node.isConnected;
+        beforeWait = _readinessAnimationFacts(effect);
+        if (!connectedBeforeWait ||
+            beforeWait['documentTimeline'] != true ||
+            !_readinessActive(beforeWait)) {
+          throw StateError('Actual active connected sentinel required');
+        }
+        if (infinite) {
+          if (beforeWait['endTime'] != 'Infinity' ||
+              beforeWait['endTimeFinite'] != false) {
+            throw StateError('Actual infinite sentinel endTime required');
+          }
+        } else {
+          final end = _readinessFiniteTime(beforeWait, 'endTime');
+          final current = _readinessFiniteTime(beforeWait, 'currentTime');
+          remainingBefore = end - current;
+          if (remainingBefore <= 0 ||
+              deadline && remainingBefore <= budget.inMilliseconds) {
+            throw StateError('Actual remaining finite duration required');
+          }
+        }
+      }
+      activeBefore = _readinessActiveAnimationCount();
+      if (noAnimation && activeBefore != 0 ||
+          !noAnimation && activeBefore == 0) {
+        throw StateError('Actual animation precondition was not established');
+      }
+      // All setup/currentness checks above remain outside expected catches.
+      helperClock.start();
+      if (deadline) {
+        try {
+          await settleFiniteCaptureAnimations(timeout: budget);
+        } on TimeoutException catch (error) {
+          outcome = 'deadlineRejected';
+          helperError = '$error';
+          helperErrorType = 'TimeoutException';
+        }
+        if (outcome != 'deadlineRejected') {
+          throw StateError('Finite sentinel did not exercise the deadline');
+        }
+      } else if (infinite) {
+        try {
+          await settleFiniteCaptureAnimations(timeout: budget);
+        } on Object catch (error) {
+          if (error is! StateError ||
+              error.message !=
+                  'DOCS_CAPTURE_SETTLING_NONFINITE_ANIMATION') {
+            rethrow;
+          }
+          outcome = 'infiniteRejected';
+          helperError = '$error';
+          helperErrorType = 'StateError';
+          helperErrorCode = error.message;
+        }
+        if (outcome != 'infiniteRejected') {
+          throw StateError('Infinite sentinel was not explicitly rejected');
+        }
+      } else {
+        await settleFiniteCaptureAnimations(timeout: budget);
+      }
+      helperClock.stop();
+      activeAfter = _readinessActiveAnimationCount();
+      final effect = animation;
+      if (effect != null) {
+        afterWait = _readinessAnimationFacts(effect);
+        if (deadline) {
+          stillActiveAfterTimeout =
+              _readinessActive(afterWait) &&
+              _readinessFiniteTime(afterWait, 'currentTime') <
+                  _readinessFiniteTime(afterWait, 'endTime');
+          if (!stillActiveAfterTimeout) {
+            throw StateError('Deadline sentinel finished or was canceled');
+          }
+        } else if (!infinite) {
+          naturalFinished =
+              afterWait['playState'] == 'finished' &&
+              afterWait['pending'] == false &&
+              _readinessFiniteTime(afterWait, 'currentTime') >=
+                  _readinessFiniteTime(afterWait, 'endTime') &&
+              _readinessElapsed(helperClock) >= remainingBefore!;
+          if (!naturalFinished || activeAfter != 0) {
+            throw StateError('Actual natural finite completion required');
+          }
+        } else if (!_readinessActive(afterWait)) {
+          throw StateError('Infinite sentinel changed before test cleanup');
+        }
+      } else if (activeAfter != 0) {
+        throw StateError('No-animation helper returned with active effects');
+      }
+    } finally {
+      helperClock.stop();
+      final effect = animation;
+      final node = sentinel;
+      if (effect != null) {
+        // Consume only our cleanup cancellation; helper outcome was separate.
+        effect.finished.toDart.ignore();
+        effect.cancel();
+      }
+      if (node != null) {
+        node.parentNode?.removeChild(node);
+        cleanup = {
+          'cancelRequested': effect != null,
+          'playStateAfterCancel': effect?.playState,
+          'connectedAfterRemove': node.isConnected,
+        };
+        if (node.isConnected) throw StateError('Sentinel cleanup incomplete');
+      }
+      if (!identical(_surface, surface) || !identical(_sample, sample)) {
+        throw StateError('Readiness control replaced the original cache');
+      }
+      surface.requireCurrent();
+      sample.requireCurrent();
+      if (frame.input.normalSelectionFactoryCalls != callsBefore) {
+        throw StateError('Readiness control replayed the normal factory');
+      }
+    }
+    return {
+      'readinessControl': control,
+      'helperOutcome': outcome,
+      'helperError': helperError,
+      'helperErrorType': helperErrorType,
+      'helperErrorCode': helperErrorCode,
+      'helperElapsedMilliseconds': _readinessElapsed(helperClock),
+      'timeoutMilliseconds': budget.inMilliseconds,
+      'activeAnimationCountBeforeWait': activeBefore,
+      'activeAnimationCountAfterWait': activeAfter,
+      'remainingFiniteBeforeWaitMilliseconds': remainingBefore,
+      'naturalFinished': naturalFinished,
+      'sentinelStillActiveAfterTimeout': stillActiveAfterTimeout,
+      'twoFramePreflightElapsedMilliseconds': preflightMilliseconds,
+      'sentinel': {
+        'created': sentinel != null,
+        'durationMilliseconds': noAnimation ? null : duration.inMilliseconds,
+        'iterations': noAnimation ? null : (infinite ? 'Infinity' : 1),
+        'connectedBeforeWait': connectedBeforeWait,
+        'beforeWait': beforeWait,
+        'afterWait': afterWait,
+        'cleanup': cleanup,
+      },
+      'healthyCachedBaselineBeforeControl': true,
+      'cachedSurfaceReferenceRetained': identical(_surface, surface),
+      'cachedSampleReferenceRetained': identical(_sample, sample),
+      'cachedSampleHealthyAfterCleanup': true,
+      'normalSelectionFactoryCalls': frame.input.normalSelectionFactoryCalls,
+      'sourceAuthenticated': false,
+      'pairEligible': false,
+    };
+  }
+
   String _reject(
     void Function() action, {
     void Function(WebDocsCaptureSampleChangedError error)? onSampleChanged,
@@ -150,6 +366,14 @@ final class DocsButtonFrameOwnerFixture {
   }
 
   Future<Map<String, Object?>> mutateAndReject(String mutation) async {
+    if (const {
+      'readiness-no-animation',
+      'readiness-finite',
+      'readiness-deadline',
+      'readiness-infinite',
+    }.contains(mutation)) {
+      return _readinessControl(mutation);
+    }
     final surface = _surface;
     final sample = _sample;
     if (surface == null || sample == null) throw StateError('Ready required');
@@ -267,3 +491,52 @@ List<web.Element> _ancestorChain(web.Element first) {
   }
   return List.unmodifiable(nodes);
 }
+
+// These facts belong only to synthetic test-owned public animations.
+Map<String, Object?> _readinessAnimationFacts(web.Animation animation) {
+  final effect = animation.effect;
+  if (effect == null) throw StateError('Actual sentinel effect required');
+  final endTime = _readinessTime(effect.getComputedTiming().endTime);
+  return {
+    'playState': animation.playState,
+    'pending': animation.pending,
+    'currentTime': _readinessTime(animation.currentTime),
+    'endTime': endTime,
+    'endTimeFinite': endTime is num && endTime.isFinite,
+    'documentTimeline': identical(animation.timeline, web.document.timeline),
+  };
+}
+
+Object? _readinessTime(JSAny? value) {
+  if (value == null) return null;
+  if (!value.isA<JSNumber>()) throw StateError('Numeric animation time required');
+  final number = (value as JSNumber).toDartDouble;
+  if (number.isFinite) return number;
+  if (number == double.infinity) return 'Infinity';
+  if (number == double.negativeInfinity) return '-Infinity';
+  return 'NaN';
+}
+
+num _readinessFiniteTime(Map<String, Object?> facts, String name) {
+  final value = facts[name];
+  if (value is! num || !value.isFinite) {
+    throw StateError('Actual finite sentinel $name required');
+  }
+  return value;
+}
+
+bool _readinessActive(Map<String, Object?> facts) =>
+    facts['pending'] == true || facts['playState'] == 'running';
+
+int _readinessActiveAnimationCount() => web.document
+    .getAnimations()
+    .toDart
+    .where(
+      (animation) =>
+          animation.pending ||
+          animation.playState != 'idle' && animation.playState != 'finished',
+    )
+    .length;
+
+double _readinessElapsed(Stopwatch clock) =>
+    clock.elapsedMicroseconds / Duration.microsecondsPerMillisecond;
