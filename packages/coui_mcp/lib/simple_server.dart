@@ -131,7 +131,8 @@ class SimpleCouiServer {
             {
               'uri': 'coui://component/{name}/overview',
               'name': 'Component Overview',
-              'description': 'Basic component info (~50 lines vs 1,372)',
+              'description':
+                  'Name, summary, category and the class on each platform',
               'mimeType': 'application/json',
             },
             {
@@ -199,23 +200,26 @@ class SimpleCouiServer {
               'description': 'Every category with the names of its components',
               'mimeType': 'application/json',
             },
-            // Legacy Resources (for backward compatibility)
+            // Whole documents, generated from the documentation
             {
               'uri': 'coui://docs/llm-guide',
-              'name': 'CoUI Flutter LLM Guide (Legacy)',
-              'description': 'Complete reference guide (1,372 lines)',
+              'name': 'CoUI Guide for Coding Agents',
+              'description':
+                  'Setup for both platforms and a line for every component',
               'mimeType': 'text/markdown',
             },
             {
               'uri': 'coui://docs/quick-reference',
               'name': 'Quick Reference',
-              'description': 'Quick reference cheat sheet (381 lines)',
+              'description': 'Every component with its class on each platform',
               'mimeType': 'text/markdown',
             },
             {
               'uri': 'coui://docs/common-patterns',
               'name': 'Common UI Patterns',
-              'description': '8 common screen patterns (960 lines)',
+              'description':
+                  'Default examples of the components common screens are '
+                  'built from',
               'mimeType': 'text/markdown',
             },
             {

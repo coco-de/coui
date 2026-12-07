@@ -25,7 +25,7 @@ CoUIWeb(
   theme: ThemeData.light,      // CoreThemePresets.light 에서 파생
   darkTheme: ThemeData.dark,   // CoreThemePresets.dark 에서 파생
   themeMode: CoreThemeMode.system,
-  child: MyApp(),
+  child: const HomePage(),
 )
 ```
 

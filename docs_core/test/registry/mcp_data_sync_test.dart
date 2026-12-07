@@ -665,15 +665,17 @@ void main() {
     final text = File('../docs/contributing/mcp-data.md').readAsStringSync();
 
     // `dart run tool/x.dart` · `dart test test/x_test.dart` — docs_core 나 저장소
-    // 루트에서 실행한다고 적는다. 둘 중 한 곳에 그 파일이 있어야 한다.
+    // 루트, MCP 서버의 패키지에서 실행한다고 적는다. 셋 중 한 곳에 그 파일이
+    // 있어야 한다.
+    const roots = ['.', kRepositoryRootPath, '$kRepositoryRootPath/packages/coui_mcp'];
     final commands = RegExp(r'dart (?:run|test) ([A-Za-z0-9_./-]+\.dart)').allMatches(text).toList();
     expect(commands, hasLength(greaterThan(3)));
     for (final match in commands) {
       final path = match.group(1)!;
       expect(
-        File(path).existsSync() || File('$kRepositoryRootPath/$path').existsSync(),
+        roots.any((root) => File('$root/$path').existsSync()),
         isTrue,
-        reason: '가이드가 `${match.group(0)}` 를 적는데 `$path` 가 docs_core 에도 저장소 루트에도 없다',
+        reason: '가이드가 `${match.group(0)}` 를 적는데 `$path` 가 docs_core 에도 저장소 루트에도 packages/coui_mcp 에도 없다',
       );
     }
 

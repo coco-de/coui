@@ -323,7 +323,7 @@ class CouiMcpServer {
         listCallback: null,
       ),
       (
-        description: 'Basic component info (~50 lines vs 1,372)',
+        description: 'Name, summary, category and the class on each platform',
         mimeType: null,
       ),
       _handleComponentOverviewResource,
@@ -406,25 +406,36 @@ class CouiMcpServer {
       _handleCategoryResource,
     );
 
-    // Legacy documentation resources
+    // Whole documents. They are generated from the documentation, like the
+    // component data: see docs/contributing/mcp-data.md.
     _server.registerResource(
-      'CoUI Flutter LLM Guide (Legacy)',
+      'CoUI Guide for Coding Agents',
       'coui://docs/llm-guide',
-      (description: 'Complete reference guide (1,372 lines)', mimeType: null),
+      (
+        description: 'Setup for both platforms and a line for every component',
+        mimeType: null,
+      ),
       _handleLlmGuideResource,
     );
 
     _server.registerResource(
       'Quick Reference',
       'coui://docs/quick-reference',
-      (description: 'Quick reference cheat sheet (381 lines)', mimeType: null),
+      (
+        description: 'Every component with its class on each platform',
+        mimeType: null,
+      ),
       _handleQuickReferenceResource,
     );
 
     _server.registerResource(
       'Common UI Patterns',
       'coui://docs/common-patterns',
-      (description: '8 common screen patterns (960 lines)', mimeType: null),
+      (
+        description:
+            'Default examples of the components common screens are built from',
+        mimeType: null,
+      ),
       _handleCommonPatternsResource,
     );
 

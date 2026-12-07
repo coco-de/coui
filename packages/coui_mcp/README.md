@@ -6,7 +6,7 @@ Dart 기반 MCP(Model Context Protocol) 서버로, CoUI Flutter 컴포넌트 문
 
 **70-85% 토큰 감소** 달성! Context-on-demand 아키텍처로 전환:
 
-- **Before**: `coui://docs/llm-guide` → 1,372 라인 (모든 것)
+- **Before**: 컴포넌트 하나를 쓰려고 문서 전체를 읽음
 - **After**: `coui://component/button/overview` → ~50 라인 (필요한 것만)
 
 ### 새로운 리소스 타입
@@ -31,6 +31,8 @@ Dart 기반 MCP(Model Context Protocol) 서버로, CoUI Flutter 컴포넌트 문
 - `coui://category/all` - 모든 그룹과 그 컴포넌트 이름
 
 📖 **상세 문서**: [BLUEPRINT_IMPLEMENTATION.md](./BLUEPRINT_IMPLEMENTATION.md)
+
+📋 **요청과 응답 예시**: [EXAMPLES.md](./EXAMPLES.md). 서버의 실제 응답에서 생성한 파일입니다.
 
 ## 🚀 주요 기능
 
@@ -517,7 +519,8 @@ dart run tool/gen_mcp_data.dart
 ```
 
 원본과 실패 메시지는 [MCP 데이터 가이드](../../docs/contributing/mcp-data.md)에
-있습니다. `data/docs/`, `data/tokens/`, `data/icons/`는 생성하지 않는 파일입니다.
+있습니다. 같은 명령이 `data/docs/`의 안내서 셋도 만듭니다.
+`data/tokens/`와 `data/icons/`는 생성하지 않는 파일입니다.
 
 ## 🧪 테스트
 
