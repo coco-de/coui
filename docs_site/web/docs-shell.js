@@ -365,7 +365,10 @@
   // A component that draws no box of its own and keeps its content off the
   // container marker's edge (an EmptyState centres its content on the page)
   // gets a dashed frame over its range, so that marker's line ends on
-  // something. Tailwind builds the page's classes as it runs and the client
+  // something. A run of text that draws no box is as wide as its words: a
+  // title or description in a column that fills the row ends where its words
+  // end, so its marker sits off its words, not off the empty end of its
+  // column. Tailwind builds the page's classes as it runs and the client
   // hydrates after this script, so the markers are placed again whenever a
   // component changes size.
   // A component may write its scoped `<style>` (or a script) before its
@@ -413,6 +416,20 @@
     (el.tagName === 'svg' || ['IMG', 'INPUT', 'TEXTAREA', 'CANVAS', 'HR'].includes(el.tagName) ||
       (el.children.length === 0 && el.textContent.trim()) || anatomyDrawsBox(el));
   const anatomyEdge = (r, side) => ({ top: r.top, bottom: r.bottom, left: r.left, right: r.right })[side];
+  // The extent a marker points at: a part's box, except a run of text that
+  // draws no box — an element holding only text and inline elements, about
+  // as tall as its lines, as a title or description is — which is as wide as
+  // its words. A part that lays out other blocks (a row of actions) or is a
+  // region taller than its text (a window's body) keeps its box.
+  const anatomyRect = el => {
+    const box = el.getBoundingClientRect();
+    if (el.tagName === 'svg' || anatomyDrawsBox(el) || !el.textContent.trim()) return box;
+    if (![...el.querySelectorAll('*')].every(child => getComputedStyle(child).display === 'inline')) return box;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const text = range.getBoundingClientRect();
+    return text.width > 0 && text.height > 0 && box.height - text.height <= 8 ? text : box;
+  };
   // Whether the container's marker would point at bare page: the component
   // draws no box (nor does anything inside over its whole range) and its
   // nearest content is more than 8 off the marker's edge.
@@ -463,7 +480,7 @@
         const el = anatomyPart(root, spec.what);
         marker.hidden = !el;
         if (!el) continue;
-        const r = el.getBoundingClientRect();
+        const r = el === root ? el.getBoundingClientRect() : anatomyRect(el);
         const side = ['top', 'bottom', 'left', 'right'].includes(spec.side) ? spec.side : 'top';
         let push = 0;
         for (const holder of parts) {
