@@ -85,7 +85,7 @@ class SurfaceRefractionHost {
   static bool _shutdownPending = false;
   static Object? _shutdownToken;
   static Object? _shutdownError;
-  static StackTrace? _shutdownStack;
+  static late StackTrace _shutdownStack;
 
   /// Installs the host, once per document.
   ///
@@ -130,8 +130,9 @@ class SurfaceRefractionHost {
                   final target = record.target;
                   if (target.isA<web.Element>()) {
                     final managed = host._managed[target as web.Element];
-                    if (managed?.matchesLastNormalAttributes ?? false)
+                    if (managed?.matchesLastNormalAttributes ?? false) {
                       return false;
+                    }
                   }
                   return record.attributeName != 'style' ||
                       host._runtimes.containsKey(record.target);
@@ -200,7 +201,7 @@ class SurfaceRefractionHost {
     final managedStops = host._managed.values.map((owner) => owner.stop());
     _shutdown =
         Future.wait<void>([
-              if (previousShutdown != null) previousShutdown,
+              ?previousShutdown,
               ...managedStops,
             ])
             .then<void>((_) {
@@ -268,14 +269,16 @@ class SurfaceRefractionHost {
       if (record.attributeName != null &&
           _managed.keys.any(
             (surface) => identical(node, surface) || node.contains(surface),
-          ))
+          )) {
         return true;
+      }
       if (node.localName == 'style') return true;
       for (var index = 0; index < record.addedNodes.length; index++) {
         final added = record.addedNodes.item(index)!;
         if (added.isA<web.Element>() &&
-            (added as web.Element).localName == 'style')
+            (added as web.Element).localName == 'style') {
           return true;
+        }
       }
     }
     return false;
@@ -305,7 +308,7 @@ class SurfaceRefractionHost {
     }
     final shutdownError = _shutdownError;
     if (shutdownError != null) {
-      Error.throwWithStackTrace(shutdownError, _shutdownStack!);
+      Error.throwWithStackTrace(shutdownError, _shutdownStack);
     }
     final host = _installed;
     if (host == null) {
@@ -373,14 +376,15 @@ class SurfaceRefractionHost {
   static bool isCurrentSettlement(Object checkpoint) {
     final shutdownError = _shutdownError;
     if (shutdownError != null) {
-      Error.throwWithStackTrace(shutdownError, _shutdownStack!);
+      Error.throwWithStackTrace(shutdownError, _shutdownStack);
     }
     if (checkpoint is! _SurfaceHostSettlement ||
         !identical(checkpoint.lifetime, _hostLifetime) ||
         _shutdownPending ||
         !identical(checkpoint.shutdown, _shutdown) ||
-        hasPendingManagedSurfaceRetirement)
+        hasPendingManagedSurfaceRetirement) {
       return false;
+    }
     final host = checkpoint.host;
     if (host == null) return _installed == null;
     if (!identical(_installed, host) || host._managedClosed) return false;
@@ -392,12 +396,14 @@ class SurfaceRefractionHost {
         host._stopping.isNotEmpty ||
         host._retiringLegacy.isNotEmpty ||
         host._hasPendingNormalOwner() ||
-        host._managed.length != checkpoint.controllers.length)
+        host._managed.length != checkpoint.controllers.length) {
       return false;
+    }
     for (final entry in checkpoint.controllers.entries) {
       if (!host._managed.values.contains(entry.key) ||
-          !entry.key.isSettlementCurrent(entry.value))
+          !entry.key.isSettlementCurrent(entry.value)) {
         return false;
+      }
     }
     return true;
   }
@@ -451,8 +457,9 @@ class SurfaceRefractionHost {
         if (referencesManagedSurfaceFilter(normal, attachment.id)) return false;
       }
       if (original.isConnected &&
-          referencesManagedSurfaceFilter(original, attachment.id))
+          referencesManagedSurfaceFilter(original, attachment.id)) {
         return false;
+      }
       attachment.runtime.dispose();
       return true;
     });
@@ -476,7 +483,7 @@ class SurfaceRefractionHost {
     _stopping.add(stop);
     // The original failure remains in the lifecycle state and tracked future.
     // This listener only avoids an unhandled-future diagnostic in ordinary UI.
-    stop.then<void>((_) {}, onError: (Object error, StackTrace stack) {});
+    unawaited(stop.then<void>((_) {}, onError: (Object error, StackTrace stack) {}));
   }
 
   void _sync({bool refreshManaged = false}) {
@@ -522,8 +529,9 @@ class SurfaceRefractionHost {
     }
 
     for (var i = 0; i < marked.length; i++) {
-      final Object? node = marked.item(i);
-      if (node is! web.Element) continue;
+      final rawNode = marked.item(i);
+      if (rawNode == null || !rawNode.isA<web.Element>()) continue;
+      final node = rawNode as web.Element;
 
       present.add(node);
       final localStyles = CoreSurfaceStyleId.values.where(
@@ -611,8 +619,9 @@ class SurfaceRefractionHost {
             tracked.bendWithheld == bendWithheld &&
             tracked.plain == plain &&
             keepsBend &&
-            keepsRim)
+            keepsRim) {
           continue;
+        }
 
         // Framework style updates can remove our filter without changing the
         // id or material. Rebind against the newly authored base, preserving

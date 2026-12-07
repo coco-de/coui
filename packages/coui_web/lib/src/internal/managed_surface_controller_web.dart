@@ -5,10 +5,13 @@ import 'package:coui_web/src/components/infra/outlined_container/refraction_map.
 import 'package:coui_web/src/internal/surface_dom_owner_contract.dart';
 import 'package:coui_web/src/internal/surface_dom_owner_web.dart';
 import 'package:coui_web/src/internal/surface_effect_driver_web.dart';
+import 'package:meta/meta.dart';
 import 'package:web/web.dart' as web;
 
 /// Source recipe inputs retained independently from actual CSS/base reads.
+@immutable
 class ManagedSurfaceConfiguration {
+  /// Retains the production recipe inputs used for one synchronization.
   const ManagedSurfaceConfiguration({
     required this.style,
     required this.mode,
@@ -17,10 +20,15 @@ class ManagedSurfaceConfiguration {
     required this.plain,
   });
 
+  /// The actual selected material preset.
   final CoreSurfaceStyleId style;
+  /// The actual palette used when resolving the surface.
   final CoreBrightness mode;
+  /// The actual surface role used by the recipe.
   final CoreSurfaceRole role;
+  /// Whether the current quality policy withholds refraction.
   final bool bendWithheld;
+  /// Whether current user preferences request plain surfaces.
   final bool plain;
 
   @override
@@ -38,10 +46,14 @@ class ManagedSurfaceConfiguration {
 
 /// Actual recipe/tuning resolution performed after the normal base ack.
 class ManagedSurfaceEffects {
+  /// Retains actual recipe and stylesheet tuning results for the driver.
   const ManagedSurfaceEffects({this.bend, this.rim, this.darkRim});
 
+  /// The actual eligible refraction request, if any.
   final CoreSurfaceRefraction? bend;
+  /// The actual light-palette rim request, if any.
   final CoreSurfaceEdgeBevel? rim;
+  /// The actual alternate dark-palette rim request, if any.
   final CoreSurfaceEdgeBevel? darkRim;
 }
 
@@ -59,6 +71,7 @@ void retireUnusedManagedSurfaceResources() {
   });
 }
 
+/// Whether managed resource retirement records remain unresolved.
 bool get hasPendingManagedSurfaceRetirement => _retired.isNotEmpty;
 
 /// Exact local resource references, not substring matching of caller IDs.
@@ -81,7 +94,7 @@ bool referencesManagedSurfaceFilter(web.Element node, String id) {
       final encoded = url.hash
           .substring(1)
           .replaceAllMapped(
-            RegExp(r'%(?![0-9a-fA-F]{2})'),
+            RegExp('%(?![0-9a-fA-F]{2})'),
             (_) => '%25',
           );
       if (Uri.decodeComponent(encoded) == filterId) return true;
@@ -99,7 +112,9 @@ Iterable<String> _cssFilterURLs(String css) sync* {
     final match = functions.firstMatch(css.substring(offset));
     if (match == null) return;
     var index = offset + match.end;
-    while (index < css.length && _cssSpace(css.codeUnitAt(index))) index++;
+    while (index < css.length && _cssSpace(css.codeUnitAt(index))) {
+      index++;
+    }
     final quote =
         index < css.length &&
             (css.codeUnitAt(index) == 34 || css.codeUnitAt(index) == 39)
@@ -115,8 +130,9 @@ Iterable<String> _cssFilterURLs(String css) sync* {
       }
       if (code != 92) {
         if (quote == null && _cssSpace(code)) {
-          while (index < css.length && _cssSpace(css.codeUnitAt(index)))
+          while (index < css.length && _cssSpace(css.codeUnitAt(index))) {
             index++;
+          }
           if (index >= css.length || css.codeUnitAt(index++) != 41) {
             throw const FormatException('Unresolved actual CSS filter URL.');
           }
@@ -134,8 +150,9 @@ Iterable<String> _cssFilterURLs(String css) sync* {
         final start = index;
         while (index < css.length &&
             index - start < 6 &&
-            _cssHex(css.codeUnitAt(index)))
+            _cssHex(css.codeUnitAt(index))) {
           index++;
+        }
         final scalar = int.parse(css.substring(start, index), radix: 16);
         value.writeCharCode(
           scalar == 0 ||
@@ -147,17 +164,21 @@ Iterable<String> _cssFilterURLs(String css) sync* {
         if (index < css.length && _cssSpace(css.codeUnitAt(index))) index++;
       } else if (next == 10 || next == 12 || next == 13) {
         index++;
-        if (next == 13 && index < css.length && css.codeUnitAt(index) == 10)
+        if (next == 13 && index < css.length && css.codeUnitAt(index) == 10) {
           index++;
+        }
       } else {
         value.writeCharCode(next);
         index++;
       }
     }
-    if (!closed)
+    if (!closed) {
       throw const FormatException('Unterminated actual CSS filter URL.');
+    }
     if (quote != null) {
-      while (index < css.length && _cssSpace(css.codeUnitAt(index))) index++;
+      while (index < css.length && _cssSpace(css.codeUnitAt(index))) {
+        index++;
+      }
       if (index >= css.length || css.codeUnitAt(index++) != 41) {
         throw const FormatException('Unterminated actual CSS filter URL.');
       }
@@ -185,6 +206,7 @@ class _RetiredDriver {
 
 /// The first normal Button path. It never writes the named root's DOM/CSSOM.
 class ManagedSurfaceController {
+  /// Creates a controller for the exact registered normal owner.
   ManagedSurfaceController({
     required this.owner,
     required this.allocateId,
@@ -196,11 +218,17 @@ class ManagedSurfaceController {
     _stopListening = owner.onRevoke(_revoke);
   }
 
+  /// The exact actual owner supplying normal declaration commits.
   final SurfaceDomOwnerHandle owner;
+  /// Allocates a private ID only when the actual effective base ID is empty.
   final String Function() allocateId;
+  /// Reads the private allocation retained for this exact node.
   final String? Function() retainedAllocatedId;
+  /// Retains a new private allocation for this exact node.
   final void Function(String id) rememberAllocatedId;
+  /// Reports the retained actual transaction failure.
   final void Function(Object error, StackTrace stack) onFailure;
+  /// Retires prior resources after a real normal clear acknowledgment.
   final void Function() retireOtherResources;
   late final void Function() _stopListening;
   Future<void> _tail = Future<void>.value();
@@ -212,15 +240,17 @@ class ManagedSurfaceController {
   String? _publishedStyle;
   String? _publishedGeneratedId;
   Object? _failure;
-  StackTrace? _failureStack;
+  late StackTrace _failureStack;
   int _request = 0;
   int _pendingOperations = 0;
   bool _closed = false;
   bool _attaching = false;
   final Set<SurfaceEffectDriver> _queuedOverlays = Set.identity();
 
+  /// Whether this controller and its actual source owner remain active.
   bool get active => !_closed && owner.active;
 
+  /// The actual requested transaction generation, never a browser frame ID.
   int get revision => _request;
 
   /// This is a local normal-commit condition, never a source/auth receipt.
@@ -240,6 +270,7 @@ class ManagedSurfaceController {
     return true;
   }
 
+  /// Completes after queued actual work, rethrowing its retained failure.
   Future<void> get settled async {
     while (true) {
       final pending = _tail;
@@ -249,7 +280,7 @@ class ManagedSurfaceController {
     if (active) owner.readCurrent().requireCurrent();
     final failure = _failure;
     if (failure != null) {
-      Error.throwWithStackTrace(failure, _failureStack!);
+      Error.throwWithStackTrace(failure, _failureStack);
     }
   }
 
@@ -265,9 +296,10 @@ class ManagedSurfaceController {
     );
   }
 
+  /// Revalidates the exact owner/commit and actual pending-work condition.
   bool isSettlementCurrent(Object checkpoint) {
     final failure = _failure;
-    if (failure != null) Error.throwWithStackTrace(failure, _failureStack!);
+    if (failure != null) Error.throwWithStackTrace(failure, _failureStack);
     if (checkpoint is! _ManagedSurfaceSettlement ||
         !identical(checkpoint.controller, this) ||
         !active ||
@@ -276,8 +308,9 @@ class ManagedSurfaceController {
         _queuedOverlays.isNotEmpty ||
         checkpoint.request != _request ||
         !identical(checkpoint.driver, _driver) ||
-        !identical(checkpoint.target, _target))
+        !identical(checkpoint.target, _target)) {
       return false;
+    }
     final current = owner.readCurrent();
     final held = checkpoint.ack;
     current.requireCurrent();
@@ -291,7 +324,7 @@ class ManagedSurfaceController {
 
   void _requireSettlementState() {
     final failure = _failure;
-    if (failure != null) Error.throwWithStackTrace(failure, _failureStack!);
+    if (failure != null) Error.throwWithStackTrace(failure, _failureStack);
     if (!active ||
         _pendingOperations != 0 ||
         _attaching ||
@@ -301,6 +334,7 @@ class ManagedSurfaceController {
     owner.readCurrent().requireCurrent();
   }
 
+  /// Queues actual changed recipe inputs or an explicit CSS-context refresh.
   void synchronize(
     ManagedSurfaceConfiguration configuration,
     ManagedSurfaceEffects Function(web.Element node) resolve, {
@@ -449,8 +483,9 @@ class ManagedSurfaceController {
         _attaching ||
         !identical(_driver, driver) ||
         !identical(_target, target) ||
-        _queuedOverlays.contains(driver))
+        _queuedOverlays.contains(driver)) {
       return;
+    }
     final request = _request;
     _queuedOverlays.add(driver);
     _schedule(() async {

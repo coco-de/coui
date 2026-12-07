@@ -12,8 +12,8 @@ Future<String> renderManagedSurfaceFixtureDocument() {
       title: 'Normal managed surface controls',
       lang: 'en',
       body: Component.fragment([
-        Document.html(
-          attributes: const {
+        const Document.html(
+          attributes: {
             'data-theme': 'light',
             'data-coui-style': 'liquidGlass',
           },

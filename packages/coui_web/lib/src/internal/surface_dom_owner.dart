@@ -92,16 +92,18 @@ class _SurfaceAuthoredInputs {
         rawId != base.attributes?['id'] ||
         hasRawStyle != (base.attributes?.containsKey('style') ?? false) ||
         rawStyle != base.attributes?['style'] ||
-        hasStyles != (base.styles != null))
+        hasStyles != (base.styles != null)) {
       return false;
+    }
     final current =
         base.styles?.properties.entries.toList() ??
         const <MapEntry<String, String>>[];
     if (current.length != properties.length) return false;
     for (var index = 0; index < current.length; index++) {
       if (current[index].key != properties[index].key ||
-          current[index].value != properties[index].value)
+          current[index].value != properties[index].value) {
         return false;
+      }
     }
     return true;
   }
@@ -138,8 +140,9 @@ class _SurfacePatchedAttributes extends MapBase<String, String> {
     requireCurrentAuthoredInputs();
     yield* source?.keys ?? const <String>[];
     if (id != null && !(source?.containsKey('id') ?? false)) yield 'id';
-    if (style != null && !(source?.containsKey('style') ?? false))
+    if (style != null && !(source?.containsKey('style') ?? false)) {
       yield 'style';
+    }
   }
 
   @override
@@ -239,8 +242,9 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
       // Retired views remain readable for Jaspr's ordinary old/new diff. The
       // unchanged cached declaration identity guard rejects them after update.
       if (identical(_sourceEpoch, epoch) &&
-          identical(_declaration, declaration))
+          identical(_declaration, declaration)) {
         _requireSource(epoch, base);
+      }
     }
 
     final hasPatch = patch?.generatedId != null || patch?.styleText != null;
@@ -257,8 +261,8 @@ class _SurfaceDomOwnerState extends State<_SurfaceDomOwner> {
               tag: base.tag,
               id: patch?.generatedId ?? base.id,
               classes: base.classes,
-              // Owned id/style changes are real renderer changes even when a caller
-              // map has custom equality. The authored property values remain live.
+              // Owned id/style changes are real renderer changes even when a
+              // caller map has custom equality. Authored values remain live.
               styles: hasPatch ? Styles.combine([?base.styles]) : base.styles,
               attributes: attributes,
               events: base.events,

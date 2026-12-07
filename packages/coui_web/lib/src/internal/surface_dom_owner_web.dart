@@ -21,8 +21,10 @@ Completer<void> _changed = Completer<void>();
 /// Exact normal registration only; boundary markup alone supplies no lease.
 SurfaceDomOwnerHandle? surfaceDomOwnerFor(web.Element node) => _owners[node];
 
+/// Completes when the current owner registry next changes.
 Future<void> get surfaceDomOwnersChanged => _changed.future;
 
+/// Listens for normal owner registration or revocation until unsubscribed.
 void Function() listenSurfaceDomOwners(void Function() listener) {
   _listeners.add(listener);
   return () => _listeners.remove(listener);
@@ -45,14 +47,17 @@ class SurfaceDomOwnerHandle {
     this._commitPatch,
   );
 
+  /// The exact client DOM element registered by the normal renderer.
   final web.Element node;
   final SurfaceDomCommitAck Function() _readCommit;
   final SurfaceDomCommitter? _commitPatch;
   final List<void Function()> _revoked = [];
   bool _active = true;
 
+  /// Whether this handle has not yet been revoked.
   bool get active => _active;
 
+  /// Reads the retained commit only while its source and mount remain current.
   SurfaceDomCommitAck readCurrent() {
     if (!_active || !identical(_owners[node], this)) {
       throw StateError('Normal surface source lifetime changed.');
@@ -65,6 +70,7 @@ class SurfaceDomOwnerHandle {
     return ack;
   }
 
+  /// Applies a patch only to this handle's current owner source lifetime.
   Future<SurfaceDomCommitAck> commit(SurfaceDomPatch patch) async {
     final before = readCurrent();
     if (!identical(patch.sourceEpoch, before.sourceEpoch)) {
@@ -83,6 +89,7 @@ class SurfaceDomOwnerHandle {
     return ack;
   }
 
+  /// Registers a revocation listener and returns its unsubscribe callback.
   void Function() onRevoke(void Function() listener) {
     if (!_active) throw StateError('Normal surface source lifetime changed.');
     _revoked.add(listener);
@@ -189,7 +196,7 @@ void Function() registerSurfaceDomComponent(
     0,
     requireCommitCurrent,
   );
-  final node = initial.render.node as web.Element;
+  final node = initial.render.node! as web.Element;
   if (_owners.containsKey(node)) {
     throw StateError('Actual surface node already has a normal owner.');
   }

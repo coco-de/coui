@@ -1,8 +1,9 @@
 import 'package:coui_web/coui_web.dart' as coui;
 import 'package:coui_web/src/internal/surface_dom_owner.dart';
 import 'package:coui_web/src/util/web_constants.dart';
-import 'package:jaspr/dom.dart' show Styles;
-import 'package:jaspr/jaspr.dart';
+import 'package:jaspr/dom.dart' show RawText, Styles;
+import 'package:jaspr/jaspr.dart'
+    show Component, DomComponent, Element, StateSetter, StatefulBuilder;
 
 const kManagedSurfaceHarnessId = 'managed-surface-harness';
 
@@ -11,7 +12,7 @@ const kManagedSurfaceHarnessId = 'managed-surface-harness';
 class ManagedSurfaceFixture {
   ManagedSurfaceFixture() {
     textConstructors++;
-    label = coui.Text('Managed normal Button');
+    label = const coui.Text('Managed normal Button');
     buttonConstructors++;
     button = coui.Button(
       child: label,
@@ -54,15 +55,17 @@ class ManagedSurfaceFixture {
     'data-coui-surface-owner': 'caller-value',
     'type': 'button',
   };
+  // Fixed trusted plain content for this intentional primitive DOM seat.
+  // The original library Button above retains its one real CoUI Text label.
   final List<Component> directChildren = const [
-    Component.text('Mutable authored normal DOM seat'),
+    RawText('Mutable authored normal DOM seat'),
   ];
   late final coui.Text label;
   late final coui.Button button;
   late final Component app;
   late Component directOwner;
   late DomComponent directBase;
-  StateSetter? _setState;
+  late StateSetter _setState;
   coui.CoreSurfaceStyleId style = coui.CoreSurfaceStyleId.liquidGlass;
   String parentWidth = '240px';
   int textConstructors = 0;
@@ -87,18 +90,18 @@ class ManagedSurfaceFixture {
     return ownSurfaceDomComponent(directBase);
   }
 
-  void rebuildDirect() => _setState!(() => directOwner = _newDirectOwner());
+  void rebuildDirect() => _setState(() => directOwner = _newDirectOwner());
 
   /// Normal public invalidation in the actual StatefulBuilder event update.
   /// The original Button object is retained; its normal build runs normally.
   void rebuildButton(Element originalButtonElement) =>
-      _setState!(originalButtonElement.markNeedsBuild);
+      _setState(originalButtonElement.markNeedsBuild);
 
-  void resizeParent() => _setState!(() => parentWidth = '320px');
+  void resizeParent() => _setState(() => parentWidth = '320px');
 
   void changeStyle(coui.CoreSurfaceStyleId next) {
     coui.SurfaceStyleScope.setSurfaceStyle(next);
-    _setState!(() {
+    _setState(() {
       style = next;
       directOwner = _newDirectOwner();
     });
