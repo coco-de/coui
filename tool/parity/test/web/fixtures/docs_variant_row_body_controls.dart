@@ -245,11 +245,20 @@ final class DocsVariantRowBodyFixture {
         originalElement.update(foreignInput.originalReturn);
         await _frames();
       case 'foreign-body':
-        expected = 'DOCS_VARIANT_BODY_SINGLE_MOUNT_REQUIRED';
+        expected = 'DOCS_VARIANT_BODY_NORMAL_MOUNT_REQUIRED';
         _setState(() {
           _replaceHost = true;
         });
         await _frames();
+        if (!binding.isClient ||
+            !identical(witness.hostElement.component, foreignInput.host) ||
+            [input.host, input.body, input.originalReturn].any(
+              (declaration) => _elements(declaration).isNotEmpty,
+            ) ||
+            [foreignInput.host, foreignInput.body, foreignInput.originalReturn]
+                .any((declaration) => _elements(declaration).length != 2)) {
+          throw StateError('Foreign body must replace the original normal mount');
+        }
       case 'clone-render-node':
         expected = 'DOCS_VARIANT_BODY_CONNECTED_DOM_REQUIRED';
         final node = witness.returnRender.node;
@@ -490,6 +499,14 @@ final class DocsVariantRowBodyFixture {
   }
 
   Element _element(Component declaration) {
+    final found = _elements(declaration);
+    if (found.length != 1) {
+      throw StateError('Exactly one normal declaration mount required');
+    }
+    return found.single;
+  }
+
+  List<Element> _elements(Component declaration) {
     final found = <Element>[];
     void visit(Element e) {
       if (identical(e.component, declaration)) {
@@ -503,10 +520,7 @@ final class DocsVariantRowBodyFixture {
       throw StateError('Actual client root required');
     }
     visit(root);
-    if (found.length != 1) {
-      throw StateError('Exactly one normal declaration mount required');
-    }
-    return found.single;
+    return found;
   }
 }
 
