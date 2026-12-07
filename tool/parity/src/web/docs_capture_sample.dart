@@ -18,6 +18,32 @@ sealed class WebDocsSurfaceSample {
   void requireCurrent();
 }
 
+/// The unchanged rejection with evidence from its exact failed comparison.
+/// This payload adds no read, currentness repair, or corresponding field proof.
+final class WebDocsCaptureSampleChangedError extends StateError {
+  WebDocsCaptureSampleChangedError._({
+    required String cachedRawJson,
+    required String currentRawJson,
+    required int cachedAncestorLength,
+    required int currentAncestorLength,
+    required List<bool> ancestorIdenticalByIndex,
+  }) : diagnostics = Map<String, Object?>.unmodifiable({
+         'schemaVersion': 1,
+         'kind': 'docs-capture-sample-changed-diagnostics',
+         'cachedRawJson': cachedRawJson,
+         'currentRawJson': currentRawJson,
+         'cachedAncestorLength': cachedAncestorLength,
+         'currentAncestorLength': currentAncestorLength,
+         'ancestorIdenticalByIndex': List<bool>.unmodifiable(
+           ancestorIdenticalByIndex,
+         ),
+       }),
+       super('DOCS_CAPTURE_SAMPLE_CHANGED');
+
+  /// Immutable strings and identity results from the already acquired read.
+  final Map<String, Object?> diagnostics;
+}
+
 final class WebDocsCaptureSample extends WebDocsSurfaceSample {
   WebDocsCaptureSample._(
     this.surface,
@@ -167,12 +193,25 @@ final class WebDocsCaptureSample extends WebDocsSurfaceSample {
     surface.requireCurrent();
     final current = _read(surface);
     surface.requireCurrent();
+    final ancestorIdenticalByIndex = <bool>[
+      for (
+        var i = 0;
+        i < current.ancestors.length && i < _ancestors.length;
+        i++
+      )
+        identical(current.ancestors[i], _ancestors[i]),
+    ];
+    final currentRawJson = jsonEncode(current.toJson());
     if (current.ancestors.length != _ancestors.length ||
-        current.ancestors.indexed.any(
-          (entry) => !identical(entry.$2, _ancestors[entry.$1]),
-        ) ||
-        jsonEncode(current.toJson()) != _rawJson) {
-      throw StateError('DOCS_CAPTURE_SAMPLE_CHANGED');
+        ancestorIdenticalByIndex.any((same) => !same) ||
+        currentRawJson != _rawJson) {
+      throw WebDocsCaptureSampleChangedError._(
+        cachedRawJson: _rawJson,
+        currentRawJson: currentRawJson,
+        cachedAncestorLength: _ancestors.length,
+        currentAncestorLength: current.ancestors.length,
+        ancestorIdenticalByIndex: ancestorIdenticalByIndex,
+      );
     }
   }
 }

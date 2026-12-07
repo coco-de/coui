@@ -1,6 +1,8 @@
 @TestOn('browser')
 library;
 
+import 'dart:convert';
+
 import 'package:jaspr_test/client_test.dart';
 
 import 'fixtures/docs_button_frame_owner_controls.dart';
@@ -45,6 +47,43 @@ void main() {
       await fixture.ready();
       final result = await fixture.mutateAndReject(mutation);
       expect(result['mutation'], mutation);
+      if (mutation == 'consumed-padding') {
+        expect(result['reason'], 'DOCS_CAPTURE_SAMPLE_CHANGED');
+        final diagnostic =
+            result['sampleChangeDiagnostics']! as Map<String, Object?>;
+        expect(
+          diagnostic['kind'],
+          'docs-capture-sample-changed-diagnostics',
+        );
+        expect(
+          diagnostic['cachedAncestorLength'],
+          diagnostic['currentAncestorLength'],
+        );
+        final identities = diagnostic['ancestorIdenticalByIndex']! as List<bool>;
+        expect(
+          identities,
+          hasLength(diagnostic['cachedAncestorLength']! as int),
+        );
+        expect(identities, everyElement(isTrue));
+        final cached =
+            (jsonDecode(diagnostic['cachedRawJson']! as String) as Map)
+                .cast<String, Object?>();
+        final current =
+            (jsonDecode(diagnostic['currentRawJson']! as String) as Map)
+                .cast<String, Object?>();
+        final cachedPaint = (cached['paint']! as Map).cast<String, Object?>();
+        final currentPaint = (current['paint']! as Map).cast<String, Object?>();
+        expect(cachedPaint['padding-top'], isNot(currentPaint['padding-top']));
+        expect(
+          cachedPaint['padding-bottom'],
+          isNot(currentPaint['padding-bottom']),
+        );
+        expect(
+          () => diagnostic['cachedRawJson'] = 'foreign diagnostic',
+          throwsUnsupportedError,
+        );
+        expect(() => identities.add(false), throwsUnsupportedError);
+      }
     });
   }
 }

@@ -3,6 +3,8 @@ import 'dart:js_interop';
 
 import 'package:jaspr/client.dart' show runApp;
 
+import '../../../src/web/docs_capture_sample.dart'
+    show WebDocsCaptureSampleChangedError;
 import 'docs_button_frame_owner_controls.dart';
 
 @JS('__COUI_DOCS_BUTTON_FRAME_OWNER__')
@@ -32,6 +34,11 @@ Future<JSString> _execute(
     }
     return jsonEncode({'passed': true, ...value}).toJS;
   } on Object catch (error) {
-    return jsonEncode({'passed': false, 'error': '$error'}).toJS;
+    return jsonEncode({
+      'passed': false,
+      'error': '$error',
+      if (error is WebDocsCaptureSampleChangedError)
+        'sampleChangeDiagnostics': error.diagnostics,
+    }).toJS;
   }
 }

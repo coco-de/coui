@@ -78,10 +78,14 @@ final class DocsButtonFrameOwnerFixture {
     surface.requireCurrent();
     final currentAncestors = _ancestorChain(surface.geometry.node);
     String? cachedError;
+    Map<String, Object?>? cachedChangeDiagnostics;
     try {
       sample.requireCurrent();
     } on Object catch (error) {
       cachedError = '$error';
+      if (error is WebDocsCaptureSampleChangedError) {
+        cachedChangeDiagnostics = error.diagnostics;
+      }
     }
     Map<String, Object?>? freshRaw;
     String? freshError;
@@ -99,6 +103,8 @@ final class DocsButtonFrameOwnerFixture {
       'cachedSampleRequireCurrent': {
         'passed': cachedError == null,
         'error': cachedError,
+        if (cachedChangeDiagnostics != null)
+          'sampleChangeDiagnostics': cachedChangeDiagnostics,
       },
       'ancestorIdentities': {
         'cachedLength': _sampleAncestors.length,
@@ -122,7 +128,10 @@ final class DocsButtonFrameOwnerFixture {
     };
   }
 
-  String _reject(void Function() action) {
+  String _reject(
+    void Function() action, {
+    void Function(WebDocsCaptureSampleChangedError error)? onSampleChanged,
+  }) {
     try {
       action();
     } on Object catch (error) {
@@ -131,6 +140,9 @@ final class DocsButtonFrameOwnerFixture {
               error.message.startsWith('DOCS_CAPTURE_SAMPLE_') ||
               error.message.startsWith('DOCS_MEASUREMENT_FRAME_'))) {
         rethrow;
+      }
+      if (error is WebDocsCaptureSampleChangedError) {
+        onSampleChanged?.call(error);
       }
       return error.message;
     }
@@ -183,12 +195,19 @@ final class DocsButtonFrameOwnerFixture {
                 top) {
           throw StateError('Isolated used padding change was not established');
         }
-        final reason = _reject(sample.requireCurrent);
+        Map<String, Object?>? sampleChangeDiagnostics;
+        final reason = _reject(
+          sample.requireCurrent,
+          onSampleChanged: (error) {
+            sampleChangeDiagnostics = error.diagnostics;
+          },
+        );
         return {
           'mutation': mutation,
           'ownerStillCurrent': true,
           'cachedActualSampleRejected': true,
           'reason': reason,
+          'sampleChangeDiagnostics': sampleChangeDiagnostics,
         };
       } finally {
         style.parentNode!.removeChild(style);
