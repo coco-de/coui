@@ -1,13 +1,18 @@
 # coui_lints
 
-A Dart [analyzer plugin][using-plugins] providing CoUI-specific static
-analysis rules — the `jaspr_lints` of this repo. It reports the
-mechanically-checkable parts of [`.claude/rules/`][rules] directly in your
-editor and in `dart analyze` / `flutter analyze`, instead of only at CI time
-via `scripts/guards/`.
+CoUI’s analyzer plugin checks Flutter and Jaspr code for conventions such as using the platform package import and shared design tokens. Diagnostics appear in the editor and in `dart analyze` or `flutter analyze`. [Cross-platform guide](https://coui.cocode.im/guides/cross-platform/) · [Design tokens](https://coui.cocode.im/tokens/overview/)
 
-[using-plugins]: https://github.com/dart-lang/sdk/blob/main/pkg/analysis_server_plugin/doc/using_plugins.md
-[rules]: ../../.claude/rules/README.md
+## Enable a rule in the workspace
+
+The root `analysis_options.yaml` loads the local plugin. For example, enable the import check with the following configuration, then run the analyzer on a file that imports CoUI.
+
+```yaml
+plugins:
+  coui_lints:
+    path: packages/coui_lints
+    diagnostics:
+      avoid_framework_import: true
+```
 
 ## Why an analyzer plugin, not `custom_lint`
 
