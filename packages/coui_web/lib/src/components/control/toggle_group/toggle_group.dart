@@ -3,6 +3,7 @@ import 'package:coui_web/src/base/roving_focus.dart';
 import 'package:coui_web/src/base/ui_component.dart';
 import 'package:coui_web/src/components/control/toggle_group/toggle_group_style.dart';
 import 'package:coui_web/src/components/infra/clickable/clickable.dart';
+import 'package:coui_web/src/components/layout/gap/gap.dart';
 import 'package:coui_web/src/components/text/text.dart';
 import 'package:coui_web/src/theme/icon_theme.dart';
 import 'package:coui_web/src/util/element_scope.dart';
@@ -212,13 +213,18 @@ class ToggleGroup<T> extends UiComponent
     final itemChrome = isSelected
         ? resolved.itemSelected
         : resolved.itemUnselected;
-    final iconSlot = isSelected
-        ? resolved.iconSlotSelected
-        : resolved.iconSlotUnselected;
+    final icon = item.icon;
+    final withLabel = icon != null && item.showLabel;
+    final iconSlot = switch ((isSelected, withLabel)) {
+      (true, true) => resolved.iconSlotSelectedWithLabel,
+      (true, false) => resolved.iconSlotSelected,
+      (false, true) => resolved.iconSlotUnselectedWithLabel,
+      (false, false) => resolved.iconSlotUnselected,
+    };
+    final labelBox = withLabel ? resolved.labelBoxAfterIcon : resolved.labelBox;
     final iconStyle = isSelected
         ? resolved.selectedIconStyle
         : resolved.iconStyle;
-    final icon = item.icon;
     // The composed Clickable owns tap, keyboard activation, cursor, press
     // feedback and the focus ring; the inner element carries only the
     // fill, shadow and label chrome. The radio role, aria-checked and
@@ -260,13 +266,16 @@ class ToggleGroup<T> extends UiComponent
                 ),
               ],
             ),
+          // Icon → label gap; the label box's start inset moved in front
+          // of the icon, so both outer insets match a label-only segment.
+          if (withLabel) Gap(gapStyle: resolved.iconLabelGapStyle),
           // Label box — the label's own horizontal inset; omitted for an
           // icon-only segment so it collapses to a square.
           if (item.showLabel)
             Component.element(
               tag: 'span',
-              classes: resolved.labelBox.className,
-              styles: resolved.labelBox.inlineStyles,
+              classes: labelBox.className,
+              styles: labelBox.inlineStyles,
               children: [
                 // Label stack — overlays the visible label on an
                 // invisible chosen-typography twin so the segment width

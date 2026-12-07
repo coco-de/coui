@@ -16307,6 +16307,13 @@
               "via": null
             }
           },
+          "iconLabelGapStyle": {
+            "size": {
+              "v": 6.0,
+              "ref": "Primitives/space/6",
+              "via": "CoreSpace.space6"
+            }
+          },
           "itemHeight": {
             "v": 32.0,
             "ref": "Primitives/size/32",
@@ -30932,6 +30939,13 @@
               "v": 0.0,
               "ref": null,
               "via": null
+            }
+          },
+          "iconLabelGapStyle": {
+            "size": {
+              "v": 6.0,
+              "ref": "Primitives/space/6",
+              "via": "CoreSpace.space6"
             }
           },
           "itemHeight": {
@@ -72499,6 +72513,13 @@
               "via": null
             }
           },
+          "iconLabelGapStyle": {
+            "size": {
+              "v": 6.0,
+              "ref": "Primitives/space/6",
+              "via": "CoreSpace.space6"
+            }
+          },
           "itemHeight": {
             "v": 32.0,
             "ref": "Primitives/size/32",
@@ -74321,6 +74342,13 @@
             "v": 0.0,
             "ref": null,
             "via": null
+          }
+        },
+        "iconLabelGapStyle": {
+          "size": {
+            "v": 6.0,
+            "ref": "Primitives/space/6",
+            "via": "CoreSpace.space6"
           }
         },
         "itemHeight": {

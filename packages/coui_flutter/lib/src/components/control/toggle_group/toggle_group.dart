@@ -312,7 +312,9 @@ class _ToggleGroupItemState<T> extends State<_ToggleGroupItem<T>> {
     //
     // Segment shape: a fixed-height box, never narrower than it is tall,
     // content centred both ways, `[icon][label box]` in a row. The label
-    // box carries its own horizontal inset; an icon-only item is a square
+    // box carries its own horizontal inset — with an icon, its start inset
+    // moves in front of the icon and a gap separates the two, so both outer
+    // insets match a label-only segment's; an icon-only item is a square
     // of `itemHeight` by the minimum width. `Semantics.label` keeps the
     // label as the accessible name even when it is not painted.
     return Clickable(
@@ -352,10 +354,20 @@ class _ToggleGroupItemState<T> extends State<_ToggleGroupItem<T>> {
             children: [
               // Caller-supplied icon — the per-state `CoreIconStyle`
               // reaches it through the ambient `IconTheme`.
-              if (icon != null) IconTheme.merge(data: iconTheme, child: icon),
+              if (icon != null && item.showLabel)
+                Padding(
+                  padding: resolved.iconLeadingPadding,
+                  child: IconTheme.merge(data: iconTheme, child: icon),
+                )
+              else if (icon != null)
+                IconTheme.merge(data: iconTheme, child: icon),
+              if (icon != null && item.showLabel)
+                Gap(gapStyle: resolved.iconLabelGapStyle),
               if (item.showLabel)
                 Padding(
-                  padding: resolved.labelPadding,
+                  padding: icon != null
+                      ? resolved.labelPaddingAfterIcon
+                      : resolved.labelPadding,
                   // The label's line box may be taller than the inset
                   // content area of the fixed segment height; Web lets it
                   // overflow symmetrically (flex centring), so the

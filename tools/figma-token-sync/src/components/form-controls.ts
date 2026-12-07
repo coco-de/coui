@@ -2855,8 +2855,11 @@ function buildMultiAnswerCard(page: PageNode, lk: VarLookup): ComponentSetNode {
 // hides the label box. Both platforms draw the segment as a fixed-height row,
 // vertically centred, inset by `itemPadding` on every side:
 //
-//   seg (row, height = itemHeight, padding = itemPadding)
+//   seg (row, height = itemHeight, padding = itemPadding,
+//        gap = iconLabelGapStyle − labelPadding start)
 //     ├─ icon      // `W?` — hidden, `Show seg N icon` reveals, `Seg N icon` swaps
+//     │    ├─ lead // label start inset, shown with the label (`Show seg N label`)
+//     │    └─ glyph box
 //     └─ label     // box inset by `labelPadding`, `Show seg N label` hides
 //          └─ text // `Seg N label`
 //
@@ -2864,6 +2867,17 @@ function buildMultiAnswerCard(page: PageNode, lk: VarLookup): ComponentSetNode {
 // its words: the label box adds `labelPadding` on each side (2 + 8 + text + 8
 // + 2 at `md`, 8 + text + 8 at `sm`). An icon-only segment is a square by the
 // segment's minimum width — its height — not by its inset.
+//
+// A segment showing an icon AND a label moves the label box's start inset in
+// front of the icon and puts `iconLabelGapStyle` between the two, so both
+// outer insets equal a label-only segment's (10 + icon + 6 + text + 10 at
+// `md`). Figma cannot change a padding by a boolean, so the moved inset is a
+// `lead` box inside the icon slot bound to the label's own `Show` property,
+// and the segment gap is the icon → label gap minus the label box's start
+// inset (negative) — auto-layout puts a gap only between visible children, so
+// it lands only when both the icon and the label show. Every combination of
+// the two properties is the code's: label only, icon only (no lead, no gap),
+// icon and label.
 //
 // The icon slot is SIZED, not hugged, for the reason `form.ts`'s `iconSlot`
 // records: a hidden hug holder measures 0×0 and a revealed glyph lands in the
@@ -2954,6 +2968,8 @@ interface FilterSegmentNodes {
   seg: FrameNode;
   /** The icon region — what `Show seg N icon` reveals. */
   iconHolder: FrameNode;
+  /** The label start inset in front of the glyph — shown with the label. */
+  lead: FrameNode;
   /** The glyph in it — what `Seg N icon` re-points. */
   icon: InstanceNode;
   /** The label box — what `Show seg N label` hides. */
@@ -3158,16 +3174,34 @@ async function buildFilter(page: PageNode, lk: VarLookup): Promise<ComponentSetN
         ...glyphOpts(lk, colorData(segIconStyle.color), segIconStyle.size, 'size'),
         fromVariant: segIconSwaps.get(ordinal)?.variant ?? null,
       });
+      const glyphBox = autoFrame('glyph', 'HORIZONTAL');
+      glyphBox.primaryAxisAlignItems = 'CENTER';
+      glyphBox.counterAxisAlignItems = 'CENTER';
+      bindSize(glyphBox, lk, segIconStyle.size, segIconStyle.size);
+      glyphBox.primaryAxisSizingMode = 'FIXED';
+      glyphBox.counterAxisSizingMode = 'FIXED';
+      glyphBox.clipsContent = false;
+      glyphBox.appendChild(icon);
+      // The label box's start inset, moved in front of the icon — shown only
+      // with the label (bound to `Show seg N label` with the label box).
+      const lead = autoFrame('lead', 'HORIZONTAL');
+      lead.fills = [];
+      bindSize(lead, lk, labelPad.l, segIconStyle.size);
+      lead.primaryAxisSizingMode = 'FIXED';
+      lead.counterAxisSizingMode = 'FIXED';
       const iconHolder = autoFrame('icon', 'HORIZONTAL');
-      iconHolder.primaryAxisAlignItems = 'CENTER';
       iconHolder.counterAxisAlignItems = 'CENTER';
-      bindSize(iconHolder, lk, segIconStyle.size, segIconStyle.size);
-      iconHolder.primaryAxisSizingMode = 'FIXED';
-      iconHolder.counterAxisSizingMode = 'FIXED';
+      iconHolder.itemSpacing = 0;
+      iconHolder.appendChild(lead);
+      iconHolder.appendChild(glyphBox);
+      iconHolder.primaryAxisSizingMode = 'AUTO';
+      iconHolder.counterAxisSizingMode = 'AUTO';
       iconHolder.clipsContent = false;
-      iconHolder.appendChild(icon);
       iconHolder.visible = false;
       seg.appendChild(iconHolder);
+      // Only between a visible icon and a visible label: the icon → label
+      // gap minus the label box's start inset, which `lead` now carries.
+      seg.itemSpacing = dimVal(f.iconLabelGapStyle.size) - dimVal(labelPad.l);
 
       // The label box: `labelPadding` is ITS inset, not the segment's — see
       // the section note for the arithmetic that makes the two distinct.
@@ -3212,7 +3246,7 @@ async function buildFilter(page: PageNode, lk: VarLookup): Promise<ComponentSetN
       bindSegmentMinWidth(seg, lk, itemHeight);
       if (ordinal === kFilterHiddenSegment) seg.visible = false;
       c.appendChild(seg);
-      segments.push({ seg, iconHolder, icon, labelBox, label, twin });
+      segments.push({ seg, iconHolder, lead, icon, labelBox, label, twin });
     }
     // The widget's trailing `Row(spacing: trailingSpacing)`: the hairline, then
     // the reset button. The hairline is a vertical `Divider` INSTANCE at its own
@@ -3287,6 +3321,7 @@ async function buildFilter(page: PageNode, lk: VarLookup): Promise<ComponentSetN
       bindTextProp(s.label, labelIds.get(ordinal) ?? null);
       bindTextProp(s.twin, labelIds.get(ordinal) ?? null);
       bindVisibleProp(s.labelBox, showLabelIds.get(ordinal) ?? null);
+      bindVisibleProp(s.lead, showLabelIds.get(ordinal) ?? null);
       bindVisibleProp(s.iconHolder, showIconIds.get(ordinal) ?? null);
       bindSwapProp(s.icon, iconIds.get(ordinal) ?? null);
     }
