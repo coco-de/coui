@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:js_interop';
 
+import 'package:coui_web/src/internal/surface_dom_owner_contract.dart';
 import 'package:jaspr/dom.dart' show RawText;
 import 'package:jaspr/jaspr.dart';
 import 'package:universal_web/web.dart' as web;
@@ -12,7 +14,88 @@ const _kEndText = 'coui-surface-owner:end:v1';
 
 final _kBoundaryWhitespaceText = RegExp(r'^[\t\n\f\r ]*$');
 
-final List<web.Element> _registeredNodes = [];
+final Map<web.Element, SurfaceDomOwnerHandle> _owners = Map.identity();
+final List<void Function()> _listeners = [];
+Completer<void> _changed = Completer<void>();
+
+/// Exact normal registration only; boundary markup alone supplies no lease.
+SurfaceDomOwnerHandle? surfaceDomOwnerFor(web.Element node) => _owners[node];
+
+Future<void> get surfaceDomOwnersChanged => _changed.future;
+
+void Function() listenSurfaceDomOwners(void Function() listener) {
+  _listeners.add(listener);
+  return () => _listeners.remove(listener);
+}
+
+void _notifyOwners() {
+  final changed = _changed;
+  _changed = Completer<void>();
+  changed.complete();
+  for (final listener in List<void Function()>.of(_listeners)) {
+    listener();
+  }
+}
+
+/// Actual public mount/declaration identity plus normal State commit commands.
+class SurfaceDomOwnerHandle {
+  SurfaceDomOwnerHandle._(
+    this.node, this._readCommit, this._commitPatch,
+  );
+
+  final web.Element node;
+  final SurfaceDomCommitAck Function() _readCommit;
+  final SurfaceDomCommitter? _commitPatch;
+  final List<void Function()> _revoked = [];
+  bool _active = true;
+
+  bool get active => _active;
+
+  SurfaceDomCommitAck readCurrent() {
+    if (!_active || !identical(_owners[node], this)) {
+      throw StateError('Normal surface source lifetime changed.');
+    }
+    final ack = _readCommit();
+    ack.requireCurrent();
+    if (!identical(ack.render.node, node)) {
+      throw StateError('Normal surface actual node changed.');
+    }
+    return ack;
+  }
+
+  Future<SurfaceDomCommitAck> commit(SurfaceDomPatch patch) async {
+    final before = readCurrent();
+    if (!identical(patch.sourceEpoch, before.sourceEpoch)) {
+      throw StateError('Normal surface source lifetime changed.');
+    }
+    final commit = _commitPatch;
+    if (commit == null) {
+      throw StateError('Normal surface declaration committer unavailable.');
+    }
+    final ack = await commit(patch);
+    final current = readCurrent();
+    if (!identical(current.declaration, ack.declaration) ||
+        !identical(ack.sourceEpoch, before.sourceEpoch)) {
+      throw StateError('Normal surface declaration acknowledgment changed.');
+    }
+    return ack;
+  }
+
+  void Function() onRevoke(void Function() listener) {
+    if (!_active) throw StateError('Normal surface source lifetime changed.');
+    _revoked.add(listener);
+    return () => _revoked.remove(listener);
+  }
+
+  void _revoke() {
+    if (!_active) return;
+    _active = false;
+    for (final listener in List<void Function()>.of(_revoked)) {
+      listener();
+    }
+    _revoked.clear();
+  }
+}
 
 /// Recognizes normal boundary markup, including pending server markup.
 ///
@@ -40,15 +123,15 @@ bool _isWhitespaceText(web.Node? node) =>
 bool _isComment(web.Node? node, String text) =>
     node != null && node.nodeType == 8 && node.nodeValue == text;
 
-/// Registers the actual committed normal declaration and returns its revoker.
-///
-/// Source-internal platform bridge; no package-barrel export or effect writer.
-void Function() registerSurfaceDomComponent(
+/// Derives an acknowledgment from the actual completed normal declaration.
+SurfaceDomCommitAck readSurfaceDomCommit(
   BuildContext context,
   DomComponent declaration,
-  void Function() requireCommitCurrent,
+  Object sourceEpoch,
+  int sequence,
+  void Function() requireSourceCurrent,
 ) {
-  requireCommitCurrent();
+  requireSourceCurrent();
   final element = _onlyDeclaredChild(context, declaration);
   final render = element.renderObject;
   final rawNode = render.node;
@@ -58,30 +141,62 @@ void Function() registerSurfaceDomComponent(
   final node = rawNode as web.Element;
   final start = node.firstChild;
   final end = node.lastChild;
-  // A committed normal declaration must have the exact direct edge nodes.
-  // Pending SSR whitespace tolerance never establishes registration.
-  if (!node.isConnected ||
-      !_isComment(start, _kStartText) ||
-      !_isComment(end, _kEndText)) {
-    throw StateError('Normal surface boundary was not committed.');
+  void requireCurrent() {
+    requireSourceCurrent();
+    // Routing may recognize pretty SSR; a committed owner requires exact
+    // captured direct comment edges after ordinary client hydration.
+    if (!node.isConnected || !_isComment(start, _kStartText) ||
+        !_isComment(end, _kEndText) ||
+        !identical(_onlyDeclaredChild(context, declaration), element) ||
+        !identical(element.renderObject, render) ||
+        !identical(render.node, node) ||
+        !identical(node.firstChild, start) ||
+        !identical(node.lastChild, end)) {
+      throw StateError('Normal surface element/render/boundary changed.');
+    }
   }
-  requireCommitCurrent();
-  if (!identical(_onlyDeclaredChild(context, declaration), element) ||
-      !identical(element.renderObject, render) ||
-      !identical(render.node, node) ||
-      !identical(node.firstChild, start) ||
-      !identical(node.lastChild, end)) {
-    throw StateError('Normal surface element/render/boundary changed.');
-  }
-  if (_registeredNodes.any((owned) => identical(owned, node))) {
+  requireCurrent();
+  return SurfaceDomCommitAck(
+    sourceEpoch: sourceEpoch,
+    sequence: sequence,
+    declaration: declaration,
+    element: element,
+    render: render,
+    requireCurrent: requireCurrent,
+    actualAttributes: Map<String, String>.unmodifiable({
+      for (var index = 0; index < node.attributes.length; index++)
+        node.attributes.item(index)!.name: node.attributes.item(index)!.value,
+    }),
+  );
+}
+
+/// Registers a normal declaration; no effect or ID is written here.
+void Function() registerSurfaceDomComponent(
+  BuildContext context,
+  DomComponent declaration,
+  void Function() requireCommitCurrent, {
+  SurfaceDomCommitAck Function()? readCommit,
+  SurfaceDomCommitter? commitPatch,
+}) {
+  final initial = readSurfaceDomCommit(
+    context, declaration, Object(), 0, requireCommitCurrent,
+  );
+  final node = initial.render.node as web.Element;
+  if (_owners.containsKey(node)) {
     throw StateError('Actual surface node already has a normal owner.');
   }
-  _registeredNodes.add(node);
+  final handle = SurfaceDomOwnerHandle._(
+    node, readCommit ?? () => initial, commitPatch,
+  );
+  _owners[node] = handle;
+  _notifyOwners();
   var registered = true;
   return () {
     if (!registered) return;
     registered = false;
-    _registeredNodes.removeWhere((owned) => identical(owned, node));
+    if (identical(_owners[node], handle)) _owners.remove(node);
+    handle._revoke();
+    _notifyOwners();
   };
 }
 

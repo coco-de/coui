@@ -14,4 +14,14 @@ class SurfaceRefractionHost {
 
   /// No-op. Nothing was installed.
   static void uninstall() {}
+
+  /// The server has no client effect work or DOM lifecycle to await.
+  static Future<Object> whenSettled({required Duration timeout}) async =>
+      _serverSettlement;
+
+  /// No client work exists on the server; this is not a client receipt.
+  static bool isCurrentSettlement(Object checkpoint) =>
+      identical(checkpoint, _serverSettlement);
 }
+
+const Object _serverSettlement = Object();

@@ -6,6 +6,8 @@
 library;
 
 import 'package:coui_core/coui_core.dart';
+import 'package:coui_web/src/internal/surface_dom_owner_web.dart'
+    show hasSurfaceDomBoundary;
 import 'package:coui_web/src/internal/surface_effect_driver_web.dart';
 import 'package:web/web.dart' as web;
 
@@ -38,14 +40,22 @@ class SurfaceRefractionRuntime {
   /// The id of the surface this attaches to.
   final String elementId;
   late final SurfaceEffectDriver _driver;
+  bool _normalOwnerTakeover = false;
 
   // Outside the constructor parameter scope, callbacks read the overridable
   // instance getter only when invoked, at the driver's original read points.
   SurfaceEffectDriver _createDriver() => SurfaceEffectDriver(
     elementId: () => elementId,
-    currentElement: () => web.document.getElementById(elementId),
+    currentElement: () {
+      final element = web.document.getElementById(elementId);
+      return _normalOwnerTakeover ||
+          (element != null && hasSurfaceDomBoundary(element)) ? null : element;
+    },
     supportsRefraction: () => webSurfaceRefractionSupported,
-    styleTarget: (element) => _LegacySurfaceEffectStyleTarget(element.style),
+    styleTarget: (element) => _LegacySurfaceEffectStyleTarget(
+      element.style,
+      () => !_normalOwnerTakeover && !hasSurfaceDomBoundary(element),
+    ),
   );
 
   /// Attaches immediately, preserving the existing runtime's call ordering.
@@ -65,19 +75,22 @@ class SurfaceRefractionRuntime {
 
 final class _LegacySurfaceEffectStyleTarget
     implements SurfaceEffectStyleTarget {
-  _LegacySurfaceEffectStyleTarget(this._style);
+  _LegacySurfaceEffectStyleTarget(this._style, this._mayWrite);
 
   final web.CSSStyleDeclaration _style;
+  final bool Function() _mayWrite;
 
   @override
   String getPropertyValue(String name) => _style.getPropertyValue(name);
 
   @override
-  void setProperty(String name, String value) =>
-      _style.setProperty(name, value);
+  void setProperty(String name, String value) {
+    if (_mayWrite()) _style.setProperty(name, value);
+  }
 
   @override
-  String removeProperty(String name) => _style.removeProperty(name);
+  String removeProperty(String name) => _mayWrite()
+      ? _style.removeProperty(name) : _style.getPropertyValue(name);
 }
 
 /// Whether anything has been generated yet — read by the cache test.
@@ -85,3 +98,10 @@ int get refractionMapCacheSize => surfaceEffectMapCacheSize;
 
 /// Empties the cache. For tests that need a known starting point.
 void resetRefractionMapCache() => resetSurfaceEffectMapCache();
+
+/// Stops only legacy root writes during a normal-owner takeover.
+/// Resource retirement still follows the actual normal clear acknowledgment.
+/// Source-internal; the public constructor and synchronous methods are intact.
+void suspendLegacySurfaceWritesForNormalOwner(SurfaceRefractionRuntime runtime) {
+  runtime._normalOwnerTakeover = true;
+}
