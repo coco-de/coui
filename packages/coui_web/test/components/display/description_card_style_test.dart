@@ -21,7 +21,53 @@ class _CaptureTitle extends StatelessComponent {
   }
 }
 
+class _IconThemeProbe extends StatelessComponent {
+  const _IconThemeProbe(this.onBuild);
+
+  final void Function(IconThemeData? value) onBuild;
+
+  @override
+  Component build(BuildContext context) {
+    onBuild(IconTheme.maybeOf(context));
+    return const span([]);
+  }
+}
+
 void main() {
+  for (final (size, side) in [
+    (CoreDescriptionCardSize.xs, 14.0),
+    (CoreDescriptionCardSize.sm, 14.0),
+    (CoreDescriptionCardSize.md, 16.0),
+    (CoreDescriptionCardSize.lg, 18.0),
+    (CoreDescriptionCardSize.xl, 18.0),
+  ]) {
+    testComponents('row leading and trailing slots take the $size icon size', (
+      tester,
+    ) async {
+      IconThemeData? leading;
+      IconThemeData? trailing;
+      tester.pumpComponent(
+        Theme.defaults(
+          child: DescriptionCard(
+            size: size,
+            rows: [
+              DescriptionRow(
+                label: 'Mail',
+                value: 'a@b.c',
+                leading: _IconThemeProbe((v) => leading = v),
+                trailing: _IconThemeProbe((v) => trailing = v),
+              ),
+            ],
+          ),
+        ),
+      );
+      expect(leading?.size, side);
+      expect(trailing?.size, side);
+      // The row style states no colour: the slot keeps what it inherits.
+      expect(leading?.color, isNull);
+    });
+  }
+
   for (final tokenColor in [false, true]) {
     testComponents('a role slot owns its color once, token=$tokenColor', (
       tester,

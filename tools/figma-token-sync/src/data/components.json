@@ -22266,6 +22266,13 @@
                 "fallbacks": []
               }
             },
+            "rowIconStyle": {
+              "size": {
+                "v": 14.0,
+                "ref": "Component/icon-size/14",
+                "via": "CoreIconSize.size14 -> CoreSize.size14"
+              }
+            },
             "labelTextStyle": {
               "role": "bodyXs"
             },
@@ -22387,6 +22394,13 @@
                 "argb": 4283980122,
                 "opacity": 1.0,
                 "fallbacks": []
+              }
+            },
+            "rowIconStyle": {
+              "size": {
+                "v": 14.0,
+                "ref": "Component/icon-size/14",
+                "via": "CoreIconSize.size14 -> CoreSize.size14"
               }
             },
             "labelTextStyle": {
@@ -22512,6 +22526,13 @@
                 "fallbacks": []
               }
             },
+            "rowIconStyle": {
+              "size": {
+                "v": 16.0,
+                "ref": "Component/icon-size/16",
+                "via": "CoreIconSize.size16 -> CoreSize.size16"
+              }
+            },
             "labelTextStyle": {
               "role": "bodyMedium"
             },
@@ -22635,6 +22656,13 @@
                 "fallbacks": []
               }
             },
+            "rowIconStyle": {
+              "size": {
+                "v": 18.0,
+                "ref": "Component/icon-size/18",
+                "via": "CoreIconSize.size18 -> CoreSize.size18"
+              }
+            },
             "labelTextStyle": {
               "role": "bodyLarge"
             },
@@ -22756,6 +22784,13 @@
                 "argb": 4283980122,
                 "opacity": 1.0,
                 "fallbacks": []
+              }
+            },
+            "rowIconStyle": {
+              "size": {
+                "v": 18.0,
+                "ref": "Component/icon-size/18",
+                "via": "CoreIconSize.size18 -> CoreSize.size18"
               }
             },
             "labelTextStyle": {

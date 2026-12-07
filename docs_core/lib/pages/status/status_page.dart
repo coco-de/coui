@@ -65,15 +65,6 @@ CoreStatusVariant? statusPreviewVariant(Map<String, String> props) {
 String statusPreviewWord(CoreStatusVariant? variant, CoreStatusColor color, String? label) =>
     label ?? (variant == null ? statusColorWords[color]! : statusVariantWords[variant]!);
 
-/// 구조 그림의 `statusStyle` — 점 · 막대 · 간격을 키워 번호가 부분을 가리키게
-/// 한다.
-const CoreStatusStyle statusAnatomyStyle = CoreStatusStyle(
-  size: CoreSize.size48,
-  barLength: CoreSize.size24,
-  barWidth: CoreStrokeWidth.stroke8,
-  labelSpacing: CoreSpace.space48,
-);
-
 /// 서비스 목록 장면의 색과 글.
 const List<(CoreStatusColor, String)> statusServiceSamples = [
   (CoreStatusColor.success, 'API 서버 · 정상'),

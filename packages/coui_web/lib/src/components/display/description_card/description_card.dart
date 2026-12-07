@@ -374,6 +374,17 @@ class DescriptionCard extends UiComponent
       descriptionCardStyle: descriptionCardStyle,
     );
     final displayValue = isEmptyValue ? emptyPlaceholder : (row.value ?? '');
+    // A row's leading / trailing slot takes the card's row icon size; the
+    // colour stays whatever the slot already inherits (the row style
+    // states none by default — Flutter's `IconTheme.merge`).
+    final ambientIconColor = IconTheme.maybeOf(context)?.color;
+    Component rowIcon(Component child) => IconTheme(
+      data: IconThemeData(
+        size: resolved.rowIconStyle.size,
+        color: resolved.rowIconStyle.color ?? ambientIconColor,
+      ),
+      child: child,
+    );
 
     final labelComp = Component.element(
       tag: 'span',
@@ -400,7 +411,7 @@ class DescriptionCard extends UiComponent
             classes: rowResolved.rowLeadingBlock.className,
             styles: rowResolved.rowLeadingBlock.inlineStyles,
             children: [
-              row.leading!,
+              rowIcon(row.leading!),
               Gap(gapStyle: rowResolved.rowLeadingGapStyle),
               labelComp,
             ],
@@ -411,13 +422,13 @@ class DescriptionCard extends UiComponent
         valueComp,
         if (row.trailing != null) ...[
           Gap(gapStyle: rowResolved.iconLabelGapStyle),
-          row.trailing!,
+          rowIcon(row.trailing!),
         ],
       ]);
     } else if (alignment == .spaceBetween) {
       children.addAll([
         if (row.leading != null) ...[
-          row.leading!,
+          rowIcon(row.leading!),
           Gap(gapStyle: rowResolved.iconLabelGapStyle),
         ],
         labelComp,
@@ -430,13 +441,13 @@ class DescriptionCard extends UiComponent
         valueComp,
         if (row.trailing != null) ...[
           Gap(gapStyle: rowResolved.iconLabelGapStyle),
-          row.trailing!,
+          rowIcon(row.trailing!),
         ],
       ]);
     } else {
       children.addAll([
         if (row.leading != null) ...[
-          row.leading!,
+          rowIcon(row.leading!),
           Gap(gapStyle: rowResolved.iconLabelGapStyle),
         ],
         labelComp,
@@ -460,7 +471,7 @@ class DescriptionCard extends UiComponent
           ),
         if (row.trailing != null) ...[
           Gap(gapStyle: rowResolved.iconLabelGapStyle),
-          row.trailing!,
+          rowIcon(row.trailing!),
         ],
       ]);
     }

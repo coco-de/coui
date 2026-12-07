@@ -1098,6 +1098,7 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
 .docs-anatomy-marker { position: absolute; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 9999px; background: rgb(var(--site-ink)); color: rgb(var(--site-page)); font-size: var(--coui-text-label-small-size); font-weight: 600; transform: translate(-50%, -50%); }
 .docs-anatomy-marker::after { content: ''; position: absolute; background: rgb(var(--site-ink-subtle)); }
 .docs-anatomy-marker.is-top::after { top: 20px; left: 50%; width: 1px; height: calc(10px + var(--docs-anatomy-push, 0px)); }
+.docs-anatomy-marker.is-bottom::after { bottom: 20px; left: 50%; width: 1px; height: calc(10px + var(--docs-anatomy-push, 0px)); }
 .docs-anatomy-marker.is-right::after { right: 20px; top: 50%; width: calc(14px + var(--docs-anatomy-push, 0px)); height: 1px; }
 .docs-anatomy-marker.is-left::after { left: 20px; top: 50%; width: calc(14px + var(--docs-anatomy-push, 0px)); height: 1px; }
 /* 스스로 상자를 그리지 않는 컴포넌트의 범위 — 바깥 영역 번호의 선이 여기서 끝난다. */

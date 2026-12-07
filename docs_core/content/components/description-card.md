@@ -811,6 +811,7 @@ Flutter 에서 카드의 글꼴이나 글자 크기를 바꾸려면 `description
 | `valueTextStyle` | `CoreTextStyle?` | Default value text slot style (per-row, before emphasis). |
 | `titleTextStyle` | `CoreTextStyle?` | Title text slot style. Laid over the per-size role and [defaultTitleTextStyle] (SemiBold). |
 | `titleLeadingIconStyle` | `CoreIconStyle?` | Size and colour an icon handed to `titleLeading` draws at — an `Icon` there without its own size or colour takes these. Defaults come from [defaultsBySize] (16 at xs · sm, 18 at md, 20 at lg · xl, `onSurfaceVariant`). |
+| `rowIconStyle` | `CoreIconStyle?` | Size an icon handed to a row's `leading` or `trailing` slot draws at — an `Icon` there without its own size takes it. Defaults come from [defaultsBySize] (14 at xs · sm, 16 at md, 18 at lg · xl — one step below the title icon, as the row label is below the title). |
 | `valueTextAlign` | `CoreTextAlign?` | Horizontal alignment of a row's value text in the horizontal layouts. Defaults to [defaultValueTextAlign] (end). |
 | `disabledContentOpacity` | `double?` | Opacity of the card's content — the title, the rows and the bottom action region, with their icons and dividers — while the card is disabled (`enabled: false` on a card with a tap target). The background and border stay at full strength. Defaults to [defaultDisabledContentOpacity]. |
 | `emphasizedLabelTextStyle` | `CoreTextStyle?` | Emphasised label text slot style (applied to rows with `isEmphasized: true`). |

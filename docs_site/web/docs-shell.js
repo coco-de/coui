@@ -415,7 +415,7 @@
     anatomyDrawn(el) &&
     (el.tagName === 'svg' || ['IMG', 'INPUT', 'TEXTAREA', 'CANVAS', 'HR'].includes(el.tagName) ||
       (el.children.length === 0 && el.textContent.trim()) || anatomyDrawsBox(el));
-  const anatomyEdge = (r, side) => ({ top: r.top, left: r.left, right: r.right })[side];
+  const anatomyEdge = (r, side) => ({ top: r.top, bottom: r.bottom, left: r.left, right: r.right })[side];
   // The extent a marker points at: a part's box, except a run of text that
   // draws no box — an element holding only text and inline elements, about
   // as tall as its lines, as a title or description is — which is as wide as
@@ -481,18 +481,19 @@
         marker.hidden = !el;
         if (!el) continue;
         const r = el === root ? el.getBoundingClientRect() : anatomyRect(el);
-        const side = ['top', 'left', 'right'].includes(spec.side) ? spec.side : 'top';
+        const side = ['top', 'bottom', 'left', 'right'].includes(spec.side) ? spec.side : 'top';
         let push = 0;
         for (const holder of parts) {
           if (!holder || holder === el || holder === root || !holder.contains(el)) continue;
           const d = Math.abs(anatomyEdge(holder.getBoundingClientRect(), side) - anatomyEdge(r, side));
           if (d > 14 && d < 34 && anatomyDrawsBox(holder)) push = Math.max(push, d);
         }
-        marker.classList.remove('is-top', 'is-left', 'is-right');
+        marker.classList.remove('is-top', 'is-bottom', 'is-left', 'is-right');
         marker.classList.add(`is-${spec.side}`);
         marker.style.setProperty('--docs-anatomy-push', `${push}px`);
         const [x, y] = {
           top: [r.left + r.width / 2, r.top - 24 - push],
+          bottom: [r.left + r.width / 2, r.bottom + 24 + push],
           left: [r.left - 24 - push, r.top + r.height / 2],
           right: [r.right + 24 + push, r.top + r.height / 2],
         }[side];
@@ -501,7 +502,7 @@
       }
       const container = specs.find(spec => spec.what === 'container');
       let frame = stage.querySelector('.docs-anatomy-bounds');
-      const side = ['top', 'left', 'right'].includes(container?.side) ? container.side : 'left';
+      const side = ['top', 'bottom', 'left', 'right'].includes(container?.side) ? container.side : 'left';
       if (container && anatomyNeedsFrame(root, side)) {
         if (!frame) {
           frame = document.createElement('span');
