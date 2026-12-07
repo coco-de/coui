@@ -96,8 +96,8 @@ class Translations with BaseTranslations<DocsLocale, Translations> {
 	/// ko: '테마 설정'
 	String get appearance => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? '테마 설정';
 
-	/// ko: '색상 테마'
-	String get colorPalette => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? '색상 테마';
+	/// ko: '테마 프리셋'
+	String get themePresets => TranslationOverrides.string(_root.$meta, 'themePresets', {}) ?? '테마 프리셋';
 
 	/// ko: '서페이스 스타일'
 	String get surfaceStyle => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? '서페이스 스타일';
@@ -147,7 +147,7 @@ extension on Translations {
 			'shell.copied' => TranslationOverrides.string(_root.$meta, 'shell.copied', {}) ?? '복사 완료',
 			'shell.copyFailed' => TranslationOverrides.string(_root.$meta, 'shell.copyFailed', {}) ?? '복사 실패',
 			'appearance' => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? '테마 설정',
-			'colorPalette' => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? '색상 테마',
+			'themePresets' => TranslationOverrides.string(_root.$meta, 'themePresets', {}) ?? '테마 프리셋',
 			'surfaceStyle' => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? '서페이스 스타일',
 			'quickThemes.ocean-breeze' => TranslationOverrides.string(_root.$meta, 'quickThemes.ocean-breeze', {}) ?? '오션',
 			'quickThemes.woodland' => TranslationOverrides.string(_root.$meta, 'quickThemes.woodland', {}) ?? '숲',

@@ -64,7 +64,7 @@ class TranslationsEn with BaseTranslations<DocsLocale, Translations> implements 
 		'copyFailed': 'Copy failed',
 	};
 	@override String get appearance => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? 'Appearance';
-	@override String get colorPalette => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? 'Color theme';
+	@override String get themePresets => TranslationOverrides.string(_root.$meta, 'themePresets', {}) ?? 'Theme presets';
 	@override String get surfaceStyle => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? 'Surface style';
 	@override Map<String, String> get quickThemes => TranslationOverrides.map(_root.$meta, 'quickThemes') ?? {
 		'ocean-breeze': 'Ocean',
@@ -111,7 +111,7 @@ extension on TranslationsEn {
 			'shell.copied' => TranslationOverrides.string(_root.$meta, 'shell.copied', {}) ?? 'Copied',
 			'shell.copyFailed' => TranslationOverrides.string(_root.$meta, 'shell.copyFailed', {}) ?? 'Copy failed',
 			'appearance' => TranslationOverrides.string(_root.$meta, 'appearance', {}) ?? 'Appearance',
-			'colorPalette' => TranslationOverrides.string(_root.$meta, 'colorPalette', {}) ?? 'Color theme',
+			'themePresets' => TranslationOverrides.string(_root.$meta, 'themePresets', {}) ?? 'Theme presets',
 			'surfaceStyle' => TranslationOverrides.string(_root.$meta, 'surfaceStyle', {}) ?? 'Surface style',
 			'quickThemes.ocean-breeze' => TranslationOverrides.string(_root.$meta, 'quickThemes.ocean-breeze', {}) ?? 'Ocean',
 			'quickThemes.woodland' => TranslationOverrides.string(_root.$meta, 'quickThemes.woodland', {}) ?? 'Forest',

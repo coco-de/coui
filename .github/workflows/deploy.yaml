@@ -80,7 +80,7 @@ jobs:
           set -e
           cd build/jaspr
           missing=0
-          for f in index.html ko/theme-generator/index.html en/theme-generator/index.html theme-generator/editor.js theme-generator/editor.css theme-generator/presets.js docs-language.js docs-appearance.js en/index.html ko/index.html en/getting-started/index.html ko/getting-started/index.html main.client.dart.js main.dart.js flutter.js flutter_bootstrap.js widgetbook/index.html llms.txt; do
+          for f in index.html ko/theme-generator/index.html en/theme-generator/index.html theme-generator/editor.js theme-generator/editor.css docs-theme-presets.js licenses/theme-palettes.txt docs-language.js docs-appearance.js en/index.html ko/index.html en/getting-started/index.html ko/getting-started/index.html main.client.dart.js main.dart.js flutter.js flutter_bootstrap.js widgetbook/index.html llms.txt; do
             if [ ! -f "$f" ]; then
               echo "::error::required file missing: $f"
               missing=$((missing + 1))

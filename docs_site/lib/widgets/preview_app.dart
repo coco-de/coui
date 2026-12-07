@@ -123,9 +123,9 @@ class _PreviewAppState extends State<PreviewApp> {
             SitePalette.neutral
       : SitePalette.neutral;
   SitePalette _palette = SitePalette.neutral;
-  String get _selectedColors =>
-      kIsWeb ? _jsEvalString("document.getElementById('docs-appearance')?.dataset.colors") ?? '{}' : '{}';
-  String _colors = '{}';
+  String get _selectedTokens =>
+      kIsWeb ? _jsEvalString("document.getElementById('docs-appearance')?.dataset.previewTheme") ?? '{}' : '{}';
+  String _tokens = '{}';
   CoreSurfaceStyleId _surfaceStyle = CoreSurfaceStyleId.defaultId;
 
   @override
@@ -133,7 +133,7 @@ class _PreviewAppState extends State<PreviewApp> {
     super.initState();
     _isDark = _isDarkMode();
     _palette = _selectedPalette;
-    _colors = _selectedColors;
+    _tokens = _selectedTokens;
     _surfaceStyle = _selectedSurfaceStyle();
     if (kIsWeb) {
       _observeThemeChanges();
@@ -193,18 +193,18 @@ class _PreviewAppState extends State<PreviewApp> {
       final dark = _isDarkMode();
       final style = _selectedSurfaceStyle();
       final palette = _selectedPalette;
-      final colors = _selectedColors;
+      final tokens = _selectedTokens;
       final language = docsLanguageCode;
       if (dark != _isDark ||
           style != _surfaceStyle ||
           palette != _palette ||
-          colors != _colors ||
+          tokens != _tokens ||
           language != _language) {
         setState(() {
           _isDark = dark;
           _surfaceStyle = style;
           _palette = palette;
-          _colors = colors;
+          _tokens = tokens;
           _language = language;
         });
       }
@@ -258,18 +258,17 @@ class _PreviewAppState extends State<PreviewApp> {
     final coreTheme = _isDark ? CoreThemePresets.previewDark : CoreThemePresets.previewLight;
 
     final baseScheme = (_isDark ? _palette.source?.dark() : _palette.source?.light()) ?? coreTheme.colorScheme;
-    final scheme = _colors == '{}'
+    final tokens = jsonDecode(_tokens) as Map<String, dynamic>;
+    final colors = tokens['colors'] as Map<String, dynamic>?;
+    final scheme = colors == null || colors.isEmpty
         ? baseScheme
-        : CoreColorScheme.fromMap({
-            ...baseScheme.toMap(),
-            ...jsonDecode(_colors) as Map<String, dynamic>,
-          });
+        : CoreColorScheme.fromMap({...baseScheme.toMap(), ...colors});
     final couiThemeData = coui.ThemeData.fromCore(
       coreTheme.copyWith(
         colorScheme: scheme,
-        sizeScaling: 1.0,
-        textScaling: 1.0,
-        radiusScaling: 1.0,
+        sizeScaling: (tokens['sizeScaling'] as num?)?.toDouble() ?? 1.0,
+        textScaling: (tokens['textScaling'] as num?)?.toDouble() ?? 1.0,
+        radiusScaling: (tokens['radiusScaling'] as num?)?.toDouble() ?? 1.0,
       ),
     );
 

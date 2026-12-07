@@ -23,10 +23,9 @@ The output will be located inside the `build/jaspr/` directory.
 `languages.<해시>.json`을 읽어 본문과 링크를 제자리에서 갱신합니다. 코드 블록,
 입력 상태와 읽고 있던 문단이 유지됩니다. 각 언어의 직접 링크도 계속 사용할 수 있습니다.
 
-헤더의 테마 메뉴에서는 CoUI `ThemeController`로 오션·숲·선셋의 네 가지 색상을
-미리 보고, CoUI 기본·브랜드 테마와 테마 편집기의 프리셋도 바로 고를 수 있습니다.
-선택은 브라우저에 저장됩니다. 해·달 버튼은 빠른 팔레트의 밝기를 전환하며,
-밝기가 정해진 daisyUI 프리셋에서는 해당 밝기의 CoUI 기본 테마로 전환합니다.
+헤더와 테마 편집기는 같은 CoUI `ThemeController`와 테마 설정을 공유합니다.
+밝은 테마와 어두운 테마도 이 메뉴에서 고릅니다. 프리셋이나 토큰을 바꾸면 문서와
+미리보기가 함께 갱신되며 선택과 편집값은 브라우저에 저장됩니다.
 
 헤더와 검색 등 상호작용 문구는 `i18n/ui/*.i18n.json`을 수정하고
 `dart run slang`으로 생성합니다. 문서 본문은 Markdown과 Jaspr 컴포넌트를 함께
@@ -39,10 +38,10 @@ The output will be located inside the `build/jaspr/` directory.
 
 ## 테마 편집기
 
-`/theme-generator/`에서 CoUI 색상과 치수 토큰을 조절할 수 있습니다. CoUI 프리셋은
-`PrimitiveCssGenerator`와 사이트의 브랜드 팔레트로 생성합니다. 추가 프리셋은
-daisyUI 5.8.3의 색상과 모서리·테두리·깊이를 CoUI 역할에 맞춰 변환한 값입니다.
-원본 라이선스는 `web/theme-generator/daisyui-LICENSE.txt`에 포함합니다.
+`/theme-generator/`에서 48가지 프리셋의 색상, 모서리, 테두리, 크기, 여백, 그림자와
+전환 시간을 조절할 수 있습니다. 브랜드 테마는 `PrimitiveCssGenerator`를 사용하며,
+추가 팔레트는 CoUI의 색상 역할과 모션·치수 토큰에 맞춰 구성합니다.
+색상 참고 자료의 라이선스는 `web/licenses/theme-palettes.txt`에 포함합니다.
 
 복사한 CSS는 CoUI 기본 테마 CSS 뒤에 추가하고, 테마를 적용할 컨테이너에
 `coui-custom-theme` 클래스를 붙이세요. 공유 링크에는 프리셋 이름과 수정한 토큰만
