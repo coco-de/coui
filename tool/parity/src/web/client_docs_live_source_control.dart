@@ -11,7 +11,9 @@ import 'package:universal_web/web.dart' as web;
 
 import '../model/capture_surface.dart';
 import '../model/docs_normal_capture_context.dart';
+import '../model/docs_source_origin_projection.dart';
 import '../model/docs_surface_capture_request.dart';
+import '../model/docs_surface_observation.dart';
 import '../model/docs_variant_row_body.dart';
 import '../model/docs_variant_row_surface_capture.dart';
 import '../model/matrix_entry.dart';
@@ -58,6 +60,10 @@ bool _bootstrapInstalled = false;
 external JSFunction? get _bootstrap;
 @JS('__COUI_DOCS_LIVE_SOURCE_BOOTSTRAP_V1__')
 external set _bootstrap(JSFunction? value);
+@JS('__COUI_DOCS_SOURCE_ORIGIN_PROOF_BOOTSTRAP_V1__')
+external JSFunction? get _originBootstrap;
+@JS('__COUI_DOCS_SOURCE_ORIGIN_PROOF_BOOTSTRAP_V1__')
+external set _originBootstrap(JSFunction? value);
 @JS('Object.freeze')
 external JSObject _freeze(JSObject value);
 
@@ -69,14 +75,17 @@ extension type _RawSlotView._(JSObject _) implements JSObject {
   external factory _RawSlotView({required JSFunction takeRawSnapshot});
 }
 
+extension type _OriginRootFacade._(JSObject _) implements JSObject {
+  external factory _OriginRootFacade({
+    required JSFunction command,
+    required JSFunction queryOriginProof,
+  });
+}
+
 /// Installs one factory-free Root acquisition and mounts only an empty shell.
 /// Root takes the known compiled facade before issuing open or start-case.
 void installWebDocsLiveSourceControlBootstrap() {
-  if (_bootstrapInstalled || _bootstrap != null) {
-    throw StateError('DOCS_LIVE_WEB_BOOTSTRAP_ALREADY_INSTALLED');
-  }
-  _bootstrapInstalled = true;
-  final session = _WebRootSession(_BootstrapInput.fromDocument());
+  final session = _createSession(originProof: false);
   final facade = _freeze(
     _RootFacade(
       command:
@@ -91,6 +100,36 @@ void installWebDocsLiveSourceControlBootstrap() {
     return facade;
   }).toJS;
   runApp(session.app);
+}
+
+/// Acquires both closures from one private session before its sole factory.
+/// The sibling capsule adds no fields or commands to the default v1 facade.
+void installWebDocsSourceOriginProofBootstrap() {
+  final session = _createSession(originProof: true);
+  final facade = _freeze(
+    _OriginRootFacade(
+      command:
+          ((JSString literal) => session.command(literal.toDart).toJS).toJS,
+      queryOriginProof: (() => session.queryOriginProof().toJS).toJS,
+    ),
+  );
+  var taken = false;
+  _originBootstrap = (() {
+    if (taken) throw StateError('DOCS_SOURCE_ORIGIN_BOOTSTRAP_ALREADY_TAKEN');
+    taken = true;
+    _originBootstrap = null;
+    return facade;
+  }).toJS;
+  runApp(session.app);
+}
+
+_WebRootSession _createSession({required bool originProof}) {
+  if (_bootstrapInstalled || _bootstrap != null ||
+      (originProof && _originBootstrap != null)) {
+    throw StateError('DOCS_LIVE_WEB_BOOTSTRAP_ALREADY_INSTALLED');
+  }
+  _bootstrapInstalled = true;
+  return _WebRootSession(_BootstrapInput.fromDocument(), originProof: originProof);
 }
 
 final class _BootstrapInput {
@@ -221,7 +260,7 @@ final class _BootstrapInput {
 }
 
 final class _WebRootSession {
-  _WebRootSession(this.setup) {
+  _WebRootSession(this.setup, {required this.originProof}) {
     binding = ClientAppBinding.ensureInitialized();
     app = StatefulBuilder(
       builder: (context, setter) {
@@ -242,6 +281,7 @@ final class _WebRootSession {
   }
 
   final _BootstrapInput setup;
+  final bool originProof;
   final Object _ownedChannel = Object();
   final _emptyReady = Completer<void>();
   late final ClientAppBinding binding;
@@ -263,6 +303,7 @@ final class _WebRootSession {
   bool _visible = false;
   bool _ownerRegistered = false;
   bool _closed = false;
+  bool _originQueryAttempted = false;
   bool _aborted = false;
   String _state = 'created';
   String? _sourceLiteral;
@@ -341,6 +382,76 @@ final class _WebRootSession {
     }
     if (_closed) await _finishClose();
     return snapshot ?? _reply(command.operation.wireName).toJS;
+  }
+
+  Future<JSAny?> queryOriginProof() async {
+    Object? failure;
+    StackTrace? failureStack;
+    String? literal;
+    Completer<void>? active;
+    try {
+      if (!originProof || _originQueryAttempted || _active != null) {
+        throw StateError('DOCS_SOURCE_ORIGIN_QUERY_ORDER');
+      }
+      _originQueryAttempted = true;
+      active = Completer<void>();
+      _active = active;
+      _requireOpen();
+      final accepted = _accepted;
+      if (_state != 'accepted' || accepted == null) {
+        throw StateError('DOCS_SOURCE_ORIGIN_ACCEPTED_READ_REQUIRED');
+      }
+      _requireLive();
+      final controller = _controller!;
+      final source = controller.bindAcceptedSource(accepted);
+      _requireLive();
+      if (!identical(source.sourceRecord, _read.record) ||
+          !identical(source.originalRequest, setup.binding.request) ||
+          source.sourceLiteral != _sourceLiteral) {
+        throw StateError('DOCS_SOURCE_ORIGIN_ORIGINAL_SOURCE_CHANGED');
+      }
+      final verifier = controller.originAuthenticator;
+      final request = verifier.pairRequestFor(source.originalRequest);
+      final observation = source.sourceRecord.observation;
+      final projection = DocsSourceOriginProjection(
+        runId: setup.runId,
+        originalKey: setup.binding.key,
+        slot: setup.slot,
+        requestSha256: source.originalRequest.sha256,
+        sourceSha256: docsSurfaceJsonSha256(source.sourceRecord.toJson()),
+        fields: [
+          for (final field in observation.fields)
+            DocsSourceOriginFieldResult(
+              field: field.field,
+              sourceStatus: switch (field) {
+                DocsObservedField() => 'observed',
+                DocsAbsentField() => 'verifiedAbsent',
+                DocsUnprovedField() => 'unproved',
+              },
+              dependencies: source.originalRequest.dependencies[field.field]!,
+              rejectionReason: verifier.rejectionReason(
+                request: request,
+                observation: observation,
+                field: field,
+              ),
+            ),
+        ],
+      );
+      _requireLive();
+      literal = jsonEncode(projection.toJson());
+    } on Object catch (error, stack) {
+      failure = error;
+      failureStack = stack;
+      _revoke(error);
+    } finally {
+      if (active != null) {
+        _active = null;
+        active.complete();
+      }
+    }
+    if (_closed) await _finishClose();
+    if (failure != null) Error.throwWithStackTrace(failure, failureStack!);
+    return literal!.toJS;
   }
 
   void _requireOpen() {

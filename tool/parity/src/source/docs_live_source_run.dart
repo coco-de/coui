@@ -1,6 +1,10 @@
+import 'dart:collection';
 import 'dart:convert';
 
 import '../model/docs_surface_capture_request.dart';
+import '../model/docs_surface_observation.dart';
+import '../model/docs_surface_pair.dart';
+import '../model/property_field.dart';
 import 'docs_shared_variant_row_case.dart';
 
 /// A platform port, not an unforgeable brand or a caller-selected verifier.
@@ -92,6 +96,8 @@ final class DocsLiveSourceRunController {
       }
       endpoints.add(registration.endpoint);
     }
+    // Pair requests are retained before any enrolled factory can run.
+    originAuthenticator = DocsLiveSourceOriginAuthenticator._(this);
     // A held endpoint cannot be enrolled retroactively under a different run.
     // Validate the entire setup before reserving any endpoint identities.
     for (final registration in selected) {
@@ -99,6 +105,97 @@ final class DocsLiveSourceRunController {
       _enrollments.add(DocsLiveSourceEnrollment._(this, registration));
     }
   }
+
+  /// Origin binding for this exact controller's accepted original read.
+  /// Root calls this only on the controller it retained before the factory.
+  /// A different caller-created controller is not an independent trust anchor.
+  DocsLiveSourceAcceptedSourceBinding bindAcceptedSource(
+    DocsLiveSourceAcceptedRead accepted,
+  ) {
+    _requireOpen();
+    final enrollment = accepted._enrollment;
+    final slot = accepted._slot;
+    if (!identical(enrollment._controller, this) ||
+        !_enrollments.any((value) => identical(value, enrollment)) ||
+        !identical(enrollment._slots[slot.binding.key], slot) ||
+        !identical(_endpointRuns[enrollment._registration.endpoint], this) ||
+        slot.state != 'accepted' ||
+        slot.claim == null ||
+        slot.source == null ||
+        slot.literal == null ||
+        slot.held == null ||
+        slot.failure != null ||
+        slot.retentionFailure != null) {
+      throw StateError('DOCS_SOURCE_BINDING_FOREIGN_OR_INCOMPLETE_ACCEPTANCE');
+    }
+    if (originAuthenticator._boundSlots.contains(slot)) {
+      throw StateError('DOCS_SOURCE_BINDING_ALREADY_MINTED');
+    }
+    final registration = enrollment._registration;
+    final held = slot.held!;
+    final claim = slot.claim!;
+    final endpoint = registration.endpoint;
+    final channel = registration.ownedChannel;
+    if (endpoint.platform != registration.platform ||
+        held.source.observation.platform != registration.platform) {
+      throw StateError('DOCS_SOURCE_BINDING_PLATFORM_CHANGED');
+    }
+    registry.requireBinding(slot.binding);
+    held.requireSame(registration.endpoint.resolveRead(slot.binding), slot);
+    held.read.requireCurrent();
+    held.requireSame(registration.endpoint.resolveRead(slot.binding), slot);
+    held.read.requireCurrent();
+    held.requireSame(registration.endpoint.resolveRead(slot.binding), slot);
+    // Serialize before the final barrier too: model payloads may contain
+    // user-defined value implementations. Minting below performs no callbacks.
+    final request = slot.binding.request;
+    final requestValueSha256 = request.sha256;
+    final sourceValueSha256 = docsSurfaceJsonSha256(held.source.toJson());
+    if (docsSurfaceJsonSha256(jsonDecode(held.literal)) != sourceValueSha256) {
+      throw const FormatException('Accepted source literal changed.');
+    }
+    // Public endpoint/read guards above may synchronously revoke this run.
+    // After the LAST such callback, recheck only retained private state before
+    // minting. Do not resolve/read again or roll back an accepted past event.
+    _requireOpen();
+    if (!identical(accepted._enrollment, enrollment) ||
+        !identical(accepted._slot, slot) ||
+        !identical(enrollment._controller, this) ||
+        !_enrollments.any((value) => identical(value, enrollment)) ||
+        !identical(enrollment._registration, registration) ||
+        !identical(registration.endpoint, endpoint) ||
+        !identical(registration.ownedChannel, channel) ||
+        !identical(_endpointRuns[endpoint], this) ||
+        !identical(enrollment._slots[slot.binding.key], slot) ||
+        !identical(slot.claim, claim) ||
+        !identical(slot.held, held) ||
+        !identical(slot.source, held.source) ||
+        slot.literal != held.literal ||
+        slot.state != 'accepted' ||
+        slot.failure != null ||
+        slot.retentionFailure != null ||
+        originAuthenticator._boundSlots.contains(slot)) {
+      throw StateError('DOCS_SOURCE_BINDING_CHANGED_DURING_GUARD');
+    }
+    final binding = DocsLiveSourceAcceptedSourceBinding._(
+      this,
+      enrollment,
+      slot.binding,
+      request,
+      held.identity,
+      held.source,
+      held.literal,
+      requestValueSha256,
+      sourceValueSha256,
+    );
+    originAuthenticator._bindings[held.source.observation] = binding;
+    originAuthenticator._boundSlots.add(slot);
+    return binding;
+  }
+
+  /// Origin-only verifier owned by this controller, not a JSON trust root.
+  /// Root retains this exact controller before any original factory runs.
+  late final DocsLiveSourceOriginAuthenticator originAuthenticator;
 
   /// Exact source registry chosen before candidate replies.
   final DocsSharedVariantRowCaseRegistry registry;
@@ -324,6 +421,159 @@ final class DocsLiveSourceAcceptedRead {
   /// Durable data alone cannot enroll, claim or regain this live object.
   DocsLiveSourceHistory get history =>
       DocsLiveSourceHistory._(_history(_enrollment, _slot));
+}
+
+/// A same-realm origin binding, not a portable attestation or pairing proof.
+/// Only its known Root-selected controller may mint it while the read is live.
+/// Data decoded later cannot reconstruct this object. Its source query below
+/// concerns the completed accepted read, never owner currentness after close.
+final class DocsLiveSourceAcceptedSourceBinding {
+  DocsLiveSourceAcceptedSourceBinding._(
+    this._controller,
+    this._enrollment,
+    this.originalCase,
+    this.originalRequest,
+    this._readIdentity,
+    this.sourceRecord,
+    this.sourceLiteral,
+    this._requestValueSha256,
+    this._sourceValueSha256,
+  ) : _registration = _enrollment._registration,
+      _endpoint = _enrollment._registration.endpoint,
+      _ownedChannel = _enrollment._registration.ownedChannel;
+
+  final DocsLiveSourceRunController _controller;
+  final DocsLiveSourceEnrollment _enrollment;
+  final DocsLiveSourceEndpointRegistration _registration;
+  final DocsLiveSourceEndpoint _endpoint;
+  final Object _ownedChannel;
+  final Object _readIdentity;
+  final DocsSharedVariantRowCase originalCase;
+  final DocsSurfaceCaptureRequest originalRequest;
+  final DocsSurfaceCaptureRecord sourceRecord;
+  final String sourceLiteral;
+  final String _requestValueSha256;
+  final String _sourceValueSha256;
+
+  /// Null verifies source-origin payload/dependencies under this selected Root
+  /// binding only. It grants no frame/context/shared-case/pair eligibility.
+  String? sourceFieldRejectionReason({
+    required DocsSurfaceCaptureRequest request,
+    required DocsSurfaceObservation observation,
+    required DocsFieldObservation field,
+  }) {
+    if (!identical(request, originalRequest) ||
+        !identical(observation, sourceRecord.observation) ||
+        !identical(observation.fields[field.field.index], field)) {
+      return 'FOREIGN_ACCEPTED_SOURCE_OBJECT';
+    }
+    if (!identical(_enrollment._controller, _controller) ||
+        !_controller._enrollments.any((value) => identical(value, _enrollment)) ||
+        !identical(_enrollment._registration, _registration) ||
+        !identical(_registration.endpoint, _endpoint) ||
+        !identical(_registration.ownedChannel, _ownedChannel) ||
+        !identical(_enrollment._slots[originalCase.key]?.held?.identity,
+          _readIdentity)) {
+      return 'ACCEPTED_SOURCE_BINDING_IDENTITY_CHANGED';
+    }
+    if (originalRequest.sha256 != _requestValueSha256 ||
+        docsSurfaceJsonSha256(sourceRecord.toJson()) != _sourceValueSha256 ||
+        docsSurfaceJsonSha256(jsonDecode(sourceLiteral)) != _sourceValueSha256) {
+      return 'ACCEPTED_SOURCE_DATA_CHANGED';
+    }
+    final visited = <PropertyField>{};
+    String? verify(PropertyField current) {
+      if (!visited.add(current)) return null;
+      final actual = observation[current];
+      if (actual is DocsUnprovedField) {
+        return 'SOURCE_FIELD_UNPROVED:${current.name}:${actual.reason}';
+      }
+      // No normal source reader currently supplies an authenticated absence
+      // channel. An empty/default/JSON absence cannot create one here.
+      if (actual is DocsAbsentField) {
+        return 'SOURCE_ABSENCE_CHANNEL_UNPROVED:${current.name}';
+      }
+      final expected = originalRequest.dependencies[current]!;
+      if (actual.dependencies.length != expected.length ||
+          !actual.dependencies.containsAll(expected)) {
+        return 'SOURCE_DEPENDENCY_DECLARATION_CHANGED:${current.name}';
+      }
+      for (final dependency in expected) {
+        final reason = verify(dependency);
+        if (reason != null) {
+          return 'UNPROVED_SOURCE_DEPENDENCY:${current.name}:$reason';
+        }
+      }
+      return null;
+    }
+    return verify(field.field);
+  }
+}
+
+/// Exact accepted-field origin under the controller selected by live Root.
+/// A foreign controller's valid objects cannot extend this verifier's index.
+/// Null is source origin only; the unchanged pair gate separately requires
+/// shared-case, frame and other semantic evidence before invoking this port.
+final class DocsLiveSourceOriginAuthenticator
+    implements DocsSurfaceProofAuthenticator {
+  DocsLiveSourceOriginAuthenticator._(this._controller) {
+    final byPair = Map<DocsSurfacePairRequest, DocsSurfaceCaptureRequest>.identity();
+    final byOriginal = Map<DocsSurfaceCaptureRequest, DocsSurfacePairRequest>.identity();
+    for (final original in _controller.registry.book.originalBook.requests) {
+      final pair = DocsSurfacePairRequest(
+        key: original.key,
+        identity: original.identity,
+        context: original.context,
+        dependencies: original.dependencies,
+      );
+      byPair[pair] = original;
+      byOriginal[original] = pair;
+    }
+    _byPair = UnmodifiableMapView(byPair);
+    _byOriginal = UnmodifiableMapView(byOriginal);
+  }
+
+  final DocsLiveSourceRunController _controller;
+  late final Map<DocsSurfacePairRequest, DocsSurfaceCaptureRequest> _byPair;
+  late final Map<DocsSurfaceCaptureRequest, DocsSurfacePairRequest> _byOriginal;
+  final _bindings =
+      Map<DocsSurfaceObservation, DocsLiveSourceAcceptedSourceBinding>.identity();
+  final _boundSlots = Set<_Slot>.identity();
+
+  /// The pre-factory pair request for this exact original capture request.
+  /// Equal decoded data does not replace either retained request identity.
+  DocsSurfacePairRequest pairRequestFor(DocsSurfaceCaptureRequest original) {
+    final pair = _byOriginal[original];
+    if (pair == null) {
+      throw StateError('DOCS_SOURCE_ORIGIN_FOREIGN_REQUEST');
+    }
+    return pair;
+  }
+
+  @override
+  String? rejectionReason({
+    required DocsSurfacePairRequest request,
+    required DocsSurfaceObservation observation,
+    required DocsFieldObservation field,
+  }) {
+    if (_controller._closed) return 'DOCS_SOURCE_ORIGIN_RUN_CLOSED';
+    final original = _byPair[request];
+    if (original == null) return 'DOCS_SOURCE_ORIGIN_FOREIGN_PAIR_REQUEST';
+    final binding = _bindings[observation];
+    if (binding == null ||
+        !identical(binding._controller, _controller) ||
+        !identical(binding.originalRequest, original)) {
+      return 'DOCS_SOURCE_ORIGIN_UNBOUND_OBSERVATION';
+    }
+    final reason = binding.sourceFieldRejectionReason(
+      request: original,
+      observation: observation,
+      field: field,
+    );
+    // Keep the same close boundary if payload validation itself reenters Root.
+    if (_controller._closed) return 'DOCS_SOURCE_ORIGIN_RUN_CLOSED';
+    return reason;
+  }
 }
 
 /// Historical data is deliberately a different type with no live operations.
