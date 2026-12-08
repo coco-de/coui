@@ -5,8 +5,8 @@ import 'package:flutter/widgets.dart'
 
 import '../../../../tool/parity/src/source/docs_capture_surface.dart';
 import 'box_padding_preview_receipts.dart';
-import 'docs_measurement_frame.dart';
 import 'docs_button_consumed_surface.dart';
+import 'docs_measurement_frame.dart';
 
 /// Real mounted owners of the selected component, not its documentation frame.
 final class NativeDocsCaptureSurface implements NativeButtonConsumedSurface {
@@ -177,7 +177,10 @@ final class NativeDocsCaptureSurface implements NativeButtonConsumedSurface {
         !identical(componentElement.findRenderObject(), geometry) ||
         !identical(textElement.findRenderObject(), text) ||
         !paintElement.mounted ||
-        !identical(nativeButtonProductionPaint(componentElement, button), paintElement) ||
+        !identical(
+          nativeButtonProductionPaint(componentElement, button),
+          paintElement,
+        ) ||
         !identical(paintElement.widget, _paintInput) ||
         !identical(paintElement.renderObject, paint) ||
         !identical(paint.decoration, _paintDeclaration) ||

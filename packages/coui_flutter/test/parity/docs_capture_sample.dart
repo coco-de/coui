@@ -1,7 +1,7 @@
 import '../../../../tool/parity/src/model/property_field.dart';
-import 'docs_capture_surface.dart';
-import 'docs_capture_padding.dart';
 import 'docs_button_consumed_sample.dart';
+import 'docs_capture_padding.dart';
+import 'docs_capture_surface.dart';
 
 /// Legacy concrete API; channel ownership/currentness is unchanged below it.
 final class NativeDocsCaptureSample {

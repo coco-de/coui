@@ -6,13 +6,11 @@ import '../model/docs_surface_observation.dart';
 import '../model/property_field.dart';
 import '../model/property_snapshot.dart';
 import '../normalize/css_value_parsers.dart';
-import 'docs_capture_surface.dart';
 import 'docs_button_consumed_sample.dart';
+import 'docs_capture_surface.dart';
 import 'docs_props_channel_values.dart';
 
-
-export 'docs_button_consumed_sample.dart'
-    show WebDocsCaptureSampleChangedError;
+export 'docs_button_consumed_sample.dart' show WebDocsCaptureSampleChangedError;
 
 /// A synchronous read from retained actual owners. This does not establish
 /// cross-engine constraints, source attestation or pair eligibility.
@@ -309,9 +307,9 @@ final class _PropsRawRead {
   };
 }
 
-const _kTextChannels = kWebButtonTextChannels;
-const _kPaintChannels = kWebButtonPaintChannels;
-const _kTransformChannels = kWebButtonTransformChannels;
+const List<String> _kTextChannels = kWebButtonTextChannels;
+const List<String> _kPaintChannels = kWebButtonPaintChannels;
+const List<String> _kTransformChannels = kWebButtonTransformChannels;
 Map<String, String> _styles(web.Element node, List<String> channels) =>
     webButtonReadStyles(node, channels);
 double _radius(String value, Map<String, String> paint, String? namespaceUri) =>

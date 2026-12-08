@@ -8,7 +8,6 @@ import '../model/property_snapshot.dart';
 import '../normalize/css_value_parsers.dart';
 import 'docs_button_consumed_surface.dart';
 
-
 /// The unchanged rejection with evidence from its exact failed comparison.
 /// This payload adds no read, currentness repair, or corresponding field proof.
 final class WebDocsCaptureSampleChangedError extends StateError {
@@ -102,7 +101,11 @@ final class WebButtonConsumedSample {
     observe(
       PropertyField.borderRadiusPx,
       () => FourSidePx(
-        webButtonRadius(paint['border-top-left-radius']!, paint, raw.paintNamespaceUri),
+        webButtonRadius(
+          paint['border-top-left-radius']!,
+          paint,
+          raw.paintNamespaceUri,
+        ),
         webButtonRadius(
           paint['border-top-right-radius']!,
           paint,
@@ -240,7 +243,10 @@ const kWebButtonTransformChannels = [
   'zoom',
 ];
 
-Map<String, String> webButtonReadStyles(web.Element node, List<String> channels) {
+Map<String, String> webButtonReadStyles(
+  web.Element node,
+  List<String> channels,
+) {
   final style = web.window.getComputedStyle(node);
   return {
     for (final name in channels) name: style.getPropertyValue(name).trim(),
@@ -249,7 +255,10 @@ Map<String, String> webButtonReadStyles(web.Element node, List<String> channels)
 
 _RawRead _read(WebButtonConsumedSurface surface) {
   final text = webButtonReadStyles(surface.text.node, kWebButtonTextChannels);
-  final paint = webButtonReadStyles(surface.paint.node, kWebButtonPaintChannels);
+  final paint = webButtonReadStyles(
+    surface.paint.node,
+    kWebButtonPaintChannels,
+  );
   final rect = surface.geometry.node.getBoundingClientRect();
   final ancestors = <web.Element>[];
   final transforms = <Map<String, String>>[];

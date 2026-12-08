@@ -14,7 +14,10 @@ abstract interface class WebButtonConsumedSurface {
 final class WebButtonConsumedTextLeaf {
   const WebButtonConsumedTextLeaf(this.declaration, this.element, this.render);
 
-  factory WebButtonConsumedTextLeaf.bind(Element labelElement, coui.Text label) {
+  factory WebButtonConsumedTextLeaf.bind(
+    Element labelElement,
+    coui.Text label,
+  ) {
     final span = labelElement.slot.target;
     final input = webButtonDomInput(labelElement);
     final declarations = input.children;

@@ -50,7 +50,8 @@ final class WebDocsVariantRowSurface implements WebButtonConsumedSurface {
     final button = body.input.originalReturn;
     final element = body.returnElement;
     final label = button.child;
-    if (!identical(element.component, button) || label is! coui.Text ||
+    if (!identical(element.component, button) ||
+        label is! coui.Text ||
         label.textSpan != null) {
       throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: original Button/Text');
     }
@@ -67,10 +68,19 @@ final class WebDocsVariantRowSurface implements WebButtonConsumedSurface {
       throw StateError('DOCS_CAPTURE_SURFACE_RENDER_EDGE_CHANGED');
     }
     final result = WebDocsVariantRowSurface._(
-      recipe, body, normalHostSettlement, button, element, geometry,
-      labelElement, text, rootInput, labelInput,
+      recipe,
+      body,
+      normalHostSettlement,
+      button,
+      element,
+      geometry,
+      labelElement,
+      text,
+      rootInput,
+      labelInput,
       jsonEncode(webButtonDeclaration(rootInput)),
-      jsonEncode(webButtonDeclaration(labelInput)), leaf,
+      jsonEncode(webButtonDeclaration(labelInput)),
+      leaf,
     )..requireCurrent();
     _bindings[body] = result;
     return result;
@@ -111,15 +121,18 @@ final class WebDocsVariantRowSurface implements WebButtonConsumedSurface {
     if (!identical(body.returnElement, componentElement) ||
         !identical(body.input.originalReturn, button) ||
         !identical(componentElement.component, button) ||
-        !identical(webButtonIdentityDescendant(componentElement, button.child),
-          textElement) ||
+        !identical(
+          webButtonIdentityDescendant(componentElement, button.child),
+          textElement,
+        ) ||
         !identical(webButtonDom(componentElement), geometry) ||
         !identical(webButtonDom(textElement), text) ||
         !identical(webButtonDomInput(componentElement), _rootInput) ||
         !identical(webButtonDomInput(textElement), _labelInput) ||
         jsonEncode(webButtonDeclaration(_rootInput)) != _rootDeclaration ||
         jsonEncode(webButtonDeclaration(_labelInput)) != _labelDeclaration ||
-        !geometry.node.isConnected || !text.node.isConnected ||
+        !geometry.node.isConnected ||
+        !text.node.isConnected ||
         !geometry.node.contains(text.node) ||
         !body.bodyRender.node.contains(geometry.node)) {
       throw StateError('DOCS_CAPTURE_SURFACE_STALE');
@@ -139,11 +152,13 @@ final class WebDocsVariantRowSurface implements WebButtonConsumedSurface {
       return held;
     }
     requireCurrent();
-    final sample = WebButtonConsumedSample.read(this);
-    sample.requireCurrent();
+    final sample = WebButtonConsumedSample.read(this)
+      ..requireCurrent();
     recipe.requireRequest(recipe.request);
     final record = recipe.request.sampled(
-      platform: 'web', values: sample.values, unproved: sample.unproved,
+      platform: 'web',
+      values: sample.values,
+      unproved: sample.unproved,
       raw: sample.raw,
       ownerEvidence: {
         ...recipe.declaration(),
@@ -156,8 +171,12 @@ final class WebDocsVariantRowSurface implements WebButtonConsumedSurface {
       actualPhase: actualPhase,
     );
     return _completedRead = WebDocsVariantRowSurfaceRead._(
-      this, sample,
-      DocsSurfaceCaptureRecord.fromJson(record.toJson(), request: recipe.request),
+      this,
+      sample,
+      DocsSurfaceCaptureRecord.fromJson(
+        record.toJson(),
+        request: recipe.request,
+      ),
     );
   }
 }
@@ -169,8 +188,10 @@ final class WebDocsVariantRowSurfaceRead {
   final WebButtonConsumedSample sample;
   final DocsSurfaceCaptureRecord record;
 
-  void requireFor(WebDocsVariantRowSurface actual,
-      DocsSurfaceCaptureRequest request) {
+  void requireFor(
+    WebDocsVariantRowSurface actual,
+    DocsSurfaceCaptureRequest request,
+  ) {
     if (!identical(actual, surface) || !identical(sample.surface, surface)) {
       throw StateError('DOCS_VARIANT_SURFACE_FOREIGN_SAMPLE');
     }

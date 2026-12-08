@@ -18,11 +18,11 @@ import '../../../../tool/parity/src/model/parity_theme.dart';
 import '../../../../tool/parity/src/model/parity_tier.dart';
 import '../../../../tool/parity/src/model/property_field.dart';
 import '../../../../tool/parity/src/source/docs_capture_surface.dart';
+import '../../../../tool/parity/src/source/docs_variant_row_surface.dart';
 import '../helpers/test_app.dart';
+import 'docs_button_consumed_sample.dart';
 import 'docs_variant_row_body.dart';
 import 'docs_variant_row_surface.dart';
-import 'docs_button_consumed_sample.dart';
-import '../../../../tool/parity/src/source/docs_variant_row_surface.dart';
 
 typedef _Input = ({
   NativeDocsVariantRowBody body,
@@ -206,34 +206,56 @@ NativeDocsVariantRowSurface _surface(NativeDocsVariantRowBodyWitness body) =>
 
 void main() {
   for (final bodyCase in _originalBodyBook.cases.where((c) => c.supportsBody)) {
-    testWidgets('actual VariantRow selected channels ${bodyCase.key}', (tester) async {
+    testWidgets('actual VariantRow selected channels ${bodyCase.key}', (
+      tester,
+    ) async {
       final input = _input(bodyCase: bodyCase);
       final descriptor = bodyCase.originalRequest.descriptor;
       final style = coui.CoreSurfaceStyleId.values.singleWhere(
         (style) => style.name == descriptor['surfaceStyle'],
       );
-      final body = (await _mount(tester, [input],
-        dark: descriptor['theme'] == 'dark', surfaceStyle: style)).single;
+      final body = (await _mount(
+        tester,
+        [input],
+        dark: descriptor['theme'] == 'dark',
+        surfaceStyle: style,
+      )).single;
       final bodyRow = _read(body);
       final bodyBytes = jsonEncode(bodyRow.toJson());
       final surface = _surface(body);
-      final read = surface.read(actualPhase: 'actual-widget-selected-read');
-      read.requireFor(surface, surface.recipe.request);
+      final read = surface.read(actualPhase: 'actual-widget-selected-read')
+        ..requireFor(surface, surface.recipe.request);
       expect(surface.componentElement, same(body.returnElement));
       expect(surface.button, same(body.originalReturn));
-      expect(surface.captureCoordinateRoot,
-        same(body.stageElement.findRenderObject()));
-      expect(surface.button.child, same((body.originalReturn as coui.Button).child));
-      expect((surface.button.child as coui.Text).data,
-        input.scene.selections.single.label);
-      expect(read.sample.raw['label'], (surface.button.child as coui.Text).data);
+      expect(
+        surface.captureCoordinateRoot,
+        same(body.stageElement.findRenderObject()),
+      );
+      expect(
+        surface.button.child,
+        same((body.originalReturn as coui.Button).child),
+      );
+      expect(
+        (surface.button.child as coui.Text).data,
+        input.scene.selections.single.label,
+      );
+      expect(
+        read.sample.raw['label'],
+        (surface.button.child as coui.Text).data,
+      );
       expect(read.sample.raw['widthPx'], surface.geometry.size.width);
       expect(read.sample.raw['heightPx'], surface.geometry.size.height);
       expect(read.padding.renderPadding.attached, true);
       expect(read.sample.values.length + read.sample.unproved.length, 17);
-      expect(read.sample.values.keys.any(read.sample.unproved.containsKey), false);
-      for (final field in [PropertyField.outlineWidthPx,
-        PropertyField.outlineOffsetPx, PropertyField.opacity]) {
+      expect(
+        read.sample.values.keys.any(read.sample.unproved.containsKey),
+        false,
+      );
+      for (final field in [
+        PropertyField.outlineWidthPx,
+        PropertyField.outlineOffsetPx,
+        PropertyField.opacity,
+      ]) {
         expect(read.sample.unproved.containsKey(field), true);
       }
       expect(read.record.observation.fields, hasLength(17));
@@ -241,26 +263,45 @@ void main() {
       expect(read.record.observation.localEvidence.sourceProofId, isNull);
       expect(read.record.observation.identity.hasSharedCase, false);
       final decoded = DocsSurfaceCaptureRecord.fromJson(
-        read.record.toJson(), request: surface.recipe.request);
+        read.record.toJson(),
+        request: surface.recipe.request,
+      );
       expect(decoded.toJson(), read.record.toJson());
-      expect(surface.read(actualPhase: 'actual-widget-selected-read'), same(read));
-      expect(NativeDocsVariantRowSurface.bind(recipe: surface.recipe, body: body),
-        same(surface));
+      expect(
+        surface.read(actualPhase: 'actual-widget-selected-read'),
+        same(read),
+      );
+      expect(
+        NativeDocsVariantRowSurface.bind(recipe: surface.recipe, body: body),
+        same(surface),
+      );
       expect(jsonEncode(bodyRow.toJson()), bodyBytes);
       expect(input.body.sceneFactoryCalls, 1);
       final complete = _originalBodyBook.originalBook.completeRecords(
-        platform: 'flutter', records: {bodyCase.key: read.record}, failures: {});
-      expect(complete.map((r) => r.observation.key),
-        _originalBodyBook.originalBook.requests.map((r) => r.key));
+        platform: 'flutter',
+        records: {bodyCase.key: read.record},
+        failures: {},
+      );
+      expect(
+        complete.map((r) => r.observation.key),
+        _originalBodyBook.originalBook.requests.map((r) => r.key),
+      );
       expect(complete, hasLength(_originalBodyBook.cases.length));
-      for (final row in complete.where((r) => r.observation.key != bodyCase.key)) {
+      for (final row in complete.where(
+        (r) => r.observation.key != bodyCase.key,
+      )) {
         expect(row.readEvent, isNull);
-        expect(row.observation.fields.every((f) => f is DocsUnprovedField), true);
+        expect(
+          row.observation.fields.every((f) => f is DocsUnprovedField),
+          true,
+        );
       }
     });
   }
 
-  testWidgets('equal healthy foreign padding and requests cannot be borrowed', (tester) async {
+  testWidgets('equal healthy foreign padding and requests cannot be borrowed', (
+    tester,
+  ) async {
     final bodies = await _mount(tester, [_input(), _input()]);
     final first = _surface(bodies.first);
     final second = _surface(bodies.last);
@@ -268,46 +309,72 @@ void main() {
     final foreign = second.read(actualPhase: 'actual-widget-selected-read');
     read.requireFor(first, first.recipe.request);
     foreign.requireFor(second, second.recipe.request);
-    expect(() => NativeButtonConsumedSample.read(first, padding: foreign.padding),
-      _state('DOCS_CAPTURE_SAMPLE_FOREIGN_PADDING'));
-    expect(() => read.requireFor(second, first.recipe.request),
-      _state('DOCS_VARIANT_SURFACE_FOREIGN_SAMPLE'));
-    final copied = DocsSurfaceCaptureRequest.fromJson(first.recipe.request.toJson());
-    expect(() => read.requireFor(first, copied),
-      _state('DOCS_VARIANT_SURFACE_FOREIGN_REQUEST'));
-    expect(() => NativeDocsVariantRowSurface.bind(recipe: first.recipe, body: bodies.last),
-      _state('DOCS_VARIANT_SURFACE_FOREIGN_BINDING'));
+    expect(
+      () => NativeButtonConsumedSample.read(first, padding: foreign.padding),
+      _state('DOCS_CAPTURE_SAMPLE_FOREIGN_PADDING'),
+    );
+    expect(
+      () => read.requireFor(second, first.recipe.request),
+      _state('DOCS_VARIANT_SURFACE_FOREIGN_SAMPLE'),
+    );
+    final copied = DocsSurfaceCaptureRequest.fromJson(
+      first.recipe.request.toJson(),
+    );
+    expect(
+      () => read.requireFor(first, copied),
+      _state('DOCS_VARIANT_SURFACE_FOREIGN_REQUEST'),
+    );
+    expect(
+      () => NativeDocsVariantRowSurface.bind(
+        recipe: first.recipe,
+        body: bodies.last,
+      ),
+      _state('DOCS_VARIANT_SURFACE_FOREIGN_BINDING'),
+    );
     read.requireFor(first, first.recipe.request);
   });
 
-  testWidgets('size-preserving actual RenderPadding change rejects without recache', (tester) async {
-    final body = (await _mount(tester, [_input()])).single;
-    final surface = _surface(body);
-    final read = surface.read(actualPhase: 'actual-widget-selected-read');
-    final retained = jsonEncode(read.record.toJson());
-    final size = surface.geometry.size;
-    final padding = read.padding.renderPadding;
-    final before = padding.padding;
-    final actual = read.padding.renderedPadding;
-    try {
-      padding.padding = EdgeInsets.fromLTRB(
-        actual.left + 1, actual.top, actual.right - 1, actual.bottom);
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-      expect(surface.geometry.size, size);
-      surface.requireCurrent(); // This isolates the consumed-padding check.
-      expect(read.padding.requireCurrent,
-        _state('DOCS_CAPTURE_PADDING_RENDER_VALUE_CHANGED'));
-      expect(() => surface.read(actualPhase: 'actual-widget-selected-read'),
-        _state('DOCS_CAPTURE_PADDING_RENDER_VALUE_CHANGED'));
-      expect(jsonEncode(read.record.toJson()), retained);
-    } finally {
-      padding.padding = before;
-      await tester.pump();
-    }
-  });
+  testWidgets(
+    'size-preserving actual RenderPadding change rejects without recache',
+    (tester) async {
+      final body = (await _mount(tester, [_input()])).single;
+      final surface = _surface(body);
+      final read = surface.read(actualPhase: 'actual-widget-selected-read');
+      final retained = jsonEncode(read.record.toJson());
+      final size = surface.geometry.size;
+      final padding = read.padding.renderPadding;
+      final before = padding.padding;
+      final actual = read.padding.renderedPadding;
+      try {
+        padding.padding = EdgeInsets.fromLTRB(
+          actual.left + 1,
+          actual.top,
+          actual.right - 1,
+          actual.bottom,
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        expect(surface.geometry.size, size);
+        surface.requireCurrent(); // This isolates the consumed-padding check.
+        expect(
+          read.padding.requireCurrent,
+          _state('DOCS_CAPTURE_PADDING_RENDER_VALUE_CHANGED'),
+        );
+        expect(
+          () => surface.read(actualPhase: 'actual-widget-selected-read'),
+          _state('DOCS_CAPTURE_PADDING_RENDER_VALUE_CHANGED'),
+        );
+        expect(jsonEncode(read.record.toJson()), retained);
+      } finally {
+        padding.padding = before;
+        await tester.pump();
+      }
+    },
+  );
 
-  testWidgets('actual production decoration mutation rejects the held owner', (tester) async {
+  testWidgets('actual production decoration mutation rejects the held owner', (
+    tester,
+  ) async {
     final body = (await _mount(tester, [_input()])).single;
     final surface = _surface(body);
     final read = surface.read(actualPhase: 'actual-widget-selected-read');
@@ -316,41 +383,55 @@ void main() {
     expect(before, isA<BoxDecoration>());
     try {
       surface.paint.decoration = (before as BoxDecoration).copyWith(
-        color: const Color(0xFF123456));
+        color: const Color(0xFF123456),
+      );
       body.requireCurrent();
-      expect(() => read.requireFor(surface, surface.recipe.request),
-        _state('DOCS_CAPTURE_SURFACE_STALE'));
+      expect(
+        () => read.requireFor(surface, surface.recipe.request),
+        _state('DOCS_CAPTURE_SURFACE_STALE'),
+      );
       expect(jsonEncode(read.record.toJson()), history);
     } finally {
       surface.paint.decoration = before;
     }
   });
 
-  testWidgets('actual RenderParagraph style mutation rejects before a new sample', (tester) async {
-    final body = (await _mount(tester, [_input()])).single;
-    final surface = _surface(body);
-    final read = surface.read(actualPhase: 'actual-widget-selected-read');
-    final history = jsonEncode(read.record.toJson());
-    final before = surface.text.text;
-    expect(before, isA<TextSpan>());
-    final span = before as TextSpan;
-    try {
-      surface.text.text = TextSpan(text: span.text, children: span.children,
-        style: (span.style ?? const TextStyle()).copyWith(
-          color: const Color(0xFF123456)));
-      await tester.pump();
-      expect(tester.takeException(), isNull);
-      body.requireCurrent();
-      expect(() => read.requireFor(surface, surface.recipe.request),
-        _state('DOCS_CAPTURE_SURFACE_STALE'));
-      expect(jsonEncode(read.record.toJson()), history);
-    } finally {
-      surface.text.text = before;
-      await tester.pump();
-    }
-  });
+  testWidgets(
+    'actual RenderParagraph style mutation rejects before a new sample',
+    (tester) async {
+      final body = (await _mount(tester, [_input()])).single;
+      final surface = _surface(body);
+      final read = surface.read(actualPhase: 'actual-widget-selected-read');
+      final history = jsonEncode(read.record.toJson());
+      final before = surface.text.text;
+      expect(before, isA<TextSpan>());
+      final span = before as TextSpan;
+      try {
+        surface.text.text = TextSpan(
+          text: span.text,
+          children: span.children,
+          style: (span.style ?? const TextStyle()).copyWith(
+            color: const Color(0xFF123456),
+          ),
+        );
+        await tester.pump();
+        expect(tester.takeException(), isNull);
+        body.requireCurrent();
+        expect(
+          () => read.requireFor(surface, surface.recipe.request),
+          _state('DOCS_CAPTURE_SURFACE_STALE'),
+        );
+        expect(jsonEncode(read.record.toJson()), history);
+      } finally {
+        surface.text.text = before;
+        await tester.pump();
+      }
+    },
+  );
 
-  testWidgets('normal rebuild leaves the cached body and selected read stale', (tester) async {
+  testWidgets('normal rebuild leaves the cached body and selected read stale', (
+    tester,
+  ) async {
     final body = (await _mount(tester, [_input()])).single;
     final surface = _surface(body);
     final read = surface.read(actualPhase: 'actual-widget-selected-read');
@@ -358,15 +439,22 @@ void main() {
     body.stageElement.markNeedsBuild();
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(() => read.requireFor(surface, surface.recipe.request),
-      _state('DOCS_VARIANT_ROW_BODY_CHANGED'));
-    expect(() => NativeDocsVariantRowSurface.bind(recipe: surface.recipe, body: body),
-      _state('DOCS_VARIANT_ROW_BODY_CHANGED'));
+    expect(
+      () => read.requireFor(surface, surface.recipe.request),
+      _state('DOCS_VARIANT_ROW_BODY_CHANGED'),
+    );
+    expect(
+      () =>
+          NativeDocsVariantRowSurface.bind(recipe: surface.recipe, body: body),
+      _state('DOCS_VARIANT_ROW_BODY_CHANGED'),
+    );
     expect(jsonEncode(read.record.toJson()), retained);
     expect(body.input.sceneFactoryCalls, 1);
   });
 
-  testWidgets('normal unmount keeps the historical record with no new bind', (tester) async {
+  testWidgets('normal unmount keeps the historical record with no new bind', (
+    tester,
+  ) async {
     final body = (await _mount(tester, [_input()])).single;
     final surface = _surface(body);
     final read = surface.read(actualPhase: 'actual-widget-selected-read');
@@ -374,33 +462,62 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     expect(body.returnElement.mounted, false);
-    expect(() => surface.read(actualPhase: 'actual-widget-selected-read'),
-      _state('DOCS_VARIANT_ROW_BODY_DECLARATION_CHANGED'));
+    expect(
+      () => surface.read(actualPhase: 'actual-widget-selected-read'),
+      _state('DOCS_VARIANT_ROW_BODY_DECLARATION_CHANGED'),
+    );
     expect(jsonEncode(read.record.toJson()), retained);
   });
 
-  test('recipe keeps original whole roster and rejects an unsupported body', () {
-    final original = _case(tag: 'Card');
-    expect(() => DocsVariantRowSurfaceRecipe(
-      bodyCase: original.bodyCase, scene: original.scene),
-      _state('DOCS_VARIANT_SURFACE_UNSUPPORTED: original body'));
-    final unread = _originalBodyBook.originalBook.completeRecords(
-      platform: 'flutter', records: {}, failures: {});
-    expect(unread, hasLength(_originalBodyBook.cases.length));
-    expect(unread.every((r) => r.readEvent == null &&
-      r.observation.fields.every((f) => f is DocsUnprovedField)), true);
-  });
+  test(
+    'recipe keeps original whole roster and rejects an unsupported body',
+    () {
+      final original = _case(tag: 'Card');
+      expect(
+        () => DocsVariantRowSurfaceRecipe(
+          bodyCase: original.bodyCase,
+          scene: original.scene,
+        ),
+        _state('DOCS_VARIANT_SURFACE_UNSUPPORTED: original body'),
+      );
+      final unread = _originalBodyBook.originalBook.completeRecords(
+        platform: 'flutter',
+        records: {},
+        failures: {},
+      );
+      expect(unread, hasLength(_originalBodyBook.cases.length));
+      expect(
+        unread.every(
+          (r) =>
+              r.readEvent == null &&
+              r.observation.fields.every((f) => f is DocsUnprovedField),
+        ),
+        true,
+      );
+    },
+  );
 
   test('recipe rejects an equal-valued foreign scene and changed metadata', () {
     final original = _case();
     final recipe = DocsVariantRowSurfaceRecipe(
-      bodyCase: original.bodyCase, scene: original.scene);
+      bodyCase: original.bodyCase,
+      scene: original.scene,
+    );
     final copied = DocsScene.fromJson(original.scene.toJson());
-    expect(() => recipe.requireFor(original.bodyCase, copied),
-      _state('DOCS_VARIANT_SURFACE_FOREIGN_INPUT'));
+    expect(
+      () => recipe.requireFor(original.bodyCase, copied),
+      _state('DOCS_VARIANT_SURFACE_FOREIGN_INPUT'),
+    );
     original.scene.attributes['label'] = 'changed original input';
-    expect(() => recipe.requireFor(original.bodyCase, original.scene),
-      throwsA(isA<FormatException>().having((e) => e.message, 'message',
-        'Original normal body scene or metadata changed.')));
+    expect(
+      () => recipe.requireFor(original.bodyCase, original.scene),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          'Original normal body scene or metadata changed.',
+        ),
+      ),
+    );
   });
 }

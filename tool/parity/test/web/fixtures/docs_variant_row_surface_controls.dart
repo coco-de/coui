@@ -17,40 +17,52 @@ final class DocsVariantRowSurfaceFixture {
 
   final DocsVariantRowBodyFixture body;
   Component get app => body.app;
-  set binding(ClientAppBinding value) => body.binding = value;
   WebDocsVariantRowSurface? _surface;
   WebDocsVariantRowSurface? _foreign;
   WebDocsVariantRowSurfaceRead? _read;
   WebDocsVariantRowSurfaceRead? _foreignRead;
   Map<String, Object?>? get retainedRecord => _read?.record.toJson();
-  Map<String, Object?>? get retainedForeignRecord => _foreignRead?.record.toJson();
+  Map<String, Object?>? get retainedForeignRecord =>
+      _foreignRead?.record.toJson();
 
   Future<Map<String, Object?>> ready() async {
     final facts = await body.ready();
     final checkpoint = body.normalHostSettlement;
     final surface = _surface = WebDocsVariantRowSurface.bind(
       recipe: DocsVariantRowSurfaceRecipe(
-        bodyCase: body.input.bodyCase, scene: body.input.scene),
-      body: body.witness, normalHostSettlement: checkpoint,
+        bodyCase: body.input.bodyCase,
+        scene: body.input.scene,
+      ),
+      body: body.witness,
+      normalHostSettlement: checkpoint,
     );
     // Retain each actually completed record before the second independent read.
     _read = surface.read(actualPhase: 'actual-normal-VariantRow-selected-read');
     final foreign = _foreign = WebDocsVariantRowSurface.bind(
       recipe: DocsVariantRowSurfaceRecipe(
-        bodyCase: body.foreignInput.bodyCase, scene: body.foreignInput.scene),
-      body: body.foreignWitness, normalHostSettlement: checkpoint,
+        bodyCase: body.foreignInput.bodyCase,
+        scene: body.foreignInput.scene,
+      ),
+      body: body.foreignWitness,
+      normalHostSettlement: checkpoint,
     );
-    _foreignRead = foreign.read(actualPhase: 'actual-normal-VariantRow-selected-read');
+    _foreignRead = foreign.read(
+      actualPhase: 'actual-normal-VariantRow-selected-read',
+    );
     _read!.requireFor(surface, surface.recipe.request);
     _foreignRead!.requireFor(foreign, foreign.recipe.request);
     return {
       ...facts,
       'selectedRecord': retainedRecord,
       'foreignSelectedRecord': retainedForeignRecord,
-      'selectedNormalHostCheckpointIsOriginalBodyCheckpoint':
-        identical(surface.normalHostSettlement, checkpoint),
-      'selectedPlainTextIsRetainedButtonChild':
-        identical(surface.textElement.component, surface.button.child),
+      'selectedNormalHostCheckpointIsOriginalBodyCheckpoint': identical(
+        surface.normalHostSettlement,
+        checkpoint,
+      ),
+      'selectedPlainTextIsRetainedButtonChild': identical(
+        surface.textElement.component,
+        surface.button.child,
+      ),
       'wholePaintExtentProved': false,
     };
   }
@@ -60,7 +72,10 @@ final class DocsVariantRowSurfaceFixture {
     final foreign = _foreign;
     final read = _read;
     final foreignRead = _foreignRead;
-    if (surface == null || foreign == null || read == null || foreignRead == null) {
+    if (surface == null ||
+        foreign == null ||
+        read == null ||
+        foreignRead == null) {
       throw StateError('Healthy selected reads required');
     }
     // Both actual baselines are validated outside the expected error catch.
@@ -76,7 +91,8 @@ final class DocsVariantRowSurfaceFixture {
         expected = 'DOCS_VARIANT_SURFACE_FOREIGN_SAMPLE';
       case 'equal-valued-foreign-request':
         final copied = DocsSurfaceCaptureRequest.fromJson(
-          surface.recipe.request.toJson());
+          surface.recipe.request.toJson(),
+        );
         guard = () => read.requireFor(surface, copied);
         expected = 'DOCS_VARIANT_SURFACE_FOREIGN_REQUEST';
       case 'current-root-cssom':
@@ -86,7 +102,10 @@ final class DocsVariantRowSurfaceFixture {
         }
         final old = node.getAttribute('style');
         (node as web.HTMLElement).style.setProperty(
-          'outline-offset', '1px', 'important');
+          'outline-offset',
+          '1px',
+          'important',
+        );
         restore = () {
           if (old == null) {
             node.removeAttribute('style');
@@ -94,7 +113,8 @@ final class DocsVariantRowSurfaceFixture {
             node.setAttribute('style', old);
           }
         };
-        guard = () => surface.read(actualPhase: 'actual-normal-VariantRow-selected-read');
+        guard = () =>
+            surface.read(actualPhase: 'actual-normal-VariantRow-selected-read');
         // The unchanged body DOM-owner guard rejects before scalar isolation.
         expected = 'DOCS_VARIANT_BODY_DOM_DECLARATION_CHANGED';
       case 'actual-text-leaf':
@@ -102,10 +122,15 @@ final class DocsVariantRowSurfaceFixture {
         final old = leaf.data;
         leaf.data = '$old changed';
         restore = () => leaf.data = old;
-        guard = () => surface.read(actualPhase: 'actual-normal-VariantRow-selected-read');
+        guard = () =>
+            surface.read(actualPhase: 'actual-normal-VariantRow-selected-read');
         expected = 'DOCS_VARIANT_BODY_STALE';
       default:
-        throw ArgumentError.value(command, 'command', 'Unknown selected control');
+        throw ArgumentError.value(
+          command,
+          'command',
+          'Unknown selected control',
+        );
     }
     Object? rejection;
     try {
@@ -126,7 +151,9 @@ final class DocsVariantRowSurfaceFixture {
     if (jsonEncode([retainedRecord, retainedForeignRecord]) != history ||
         body.input.sceneFactoryCalls != 1 ||
         body.foreignInput.sceneFactoryCalls != 1) {
-      throw StateError('Historical record or original scene call count changed');
+      throw StateError(
+        'Historical record or original scene call count changed',
+      );
     }
     return {
       'command': command,
@@ -145,7 +172,8 @@ final class DocsVariantRowSurfaceFixture {
   Future<Map<String, Object?>> cleanup() async {
     final history = jsonEncode([retainedRecord, retainedForeignRecord]);
     final result = await body.cleanup();
-    final unchanged = history == jsonEncode([retainedRecord, retainedForeignRecord]);
+    final unchanged =
+        history == jsonEncode([retainedRecord, retainedForeignRecord]);
     return {
       ...result,
       'cleanupComplete': result['cleanupComplete'] == true && unchanged,

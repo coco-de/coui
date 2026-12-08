@@ -7,7 +7,8 @@ import 'docs_button_consumed_surface.dart';
 ///
 /// Reads the already-mounted public Container/Padding declarations and render
 /// objects. It neither calls a builder nor derives padding from measured gaps.
-final class NativeButtonConsumedPadding implements NativeButtonConsumedPaddingRoles {
+final class NativeButtonConsumedPadding
+    implements NativeButtonConsumedPaddingRoles {
   NativeButtonConsumedPadding._(this.surface, this._initial);
 
   factory NativeButtonConsumedPadding.bind({

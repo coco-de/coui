@@ -6,22 +6,16 @@ import '../model/docs_variant_row_body.dart';
 /// One original VariantRow Button/plain-child semantic entry, without values.
 /// The platform must still prove the actual retained public Button/Text roles.
 final class DocsVariantRowSurfaceRecipe {
-  DocsVariantRowSurfaceRecipe._(
-    this.bodyCase,
-    this.scene,
-    this._caseSha,
-    this._requestSha,
-  );
-
   factory DocsVariantRowSurfaceRecipe({
     required DocsVariantRowBodyCase bodyCase,
     required DocsScene scene,
   }) {
     bodyCase.requireScene(scene);
     final identity = bodyCase.originalRequest.identity.toJson();
-    if (identity['quantityId'] != quantity ||
-        identity['recipeVersion'] != 1) {
-      throw const FormatException('Original selected-surface request required.');
+    if (identity['quantityId'] != quantity || identity['recipeVersion'] != 1) {
+      throw const FormatException(
+        'Original selected-surface request required.',
+      );
     }
     if (!bodyCase.supportsBody ||
         bodyCase.originalRequest.descriptor['component'] != 'button') {
@@ -34,6 +28,13 @@ final class DocsVariantRowSurfaceRecipe {
       bodyCase.originalRequest.sha256,
     );
   }
+
+  DocsVariantRowSurfaceRecipe._(
+    this.bodyCase,
+    this.scene,
+    this._caseSha,
+    this._requestSha,
+  );
 
   static const quantity = 'docs-selected-component-surface-v1';
   static const recipe = 'original-variant-row-Button-plainText-v1';
@@ -48,7 +49,8 @@ final class DocsVariantRowSurfaceRecipe {
       throw StateError('DOCS_VARIANT_SURFACE_FOREIGN_INPUT');
     }
     bodyCase.requireScene(scene);
-    if (!bodyCase.supportsBody || bodyCase.caseSha256 != _caseSha ||
+    if (!bodyCase.supportsBody ||
+        bodyCase.caseSha256 != _caseSha ||
         request.sha256 != _requestSha) {
       throw StateError('DOCS_VARIANT_SURFACE_RECIPE_CHANGED');
     }

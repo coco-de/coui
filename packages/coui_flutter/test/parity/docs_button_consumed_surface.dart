@@ -45,7 +45,8 @@ Element nativeButtonProductionPaint(Element root, coui.Button button) {
   return candidates.single;
 }
 
-({Element focus, Element interaction, Element content}) nativeButtonProductionContent(
+({Element focus, Element interaction, Element content})
+nativeButtonProductionContent(
   Element root,
   coui.Button button,
 ) {
@@ -71,7 +72,10 @@ Element nativeButtonProductionPaint(Element root, coui.Button button) {
   if (interactionInput is! coui.Clickable || interactionInput.focusOutline) {
     throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: production interaction');
   }
-  final content = nativeButtonIdentityDescendant(interaction, interactionInput.child);
+  final content = nativeButtonIdentityDescendant(
+    interaction,
+    interactionInput.child,
+  );
   return (focus: focus, interaction: interaction, content: content);
 }
 

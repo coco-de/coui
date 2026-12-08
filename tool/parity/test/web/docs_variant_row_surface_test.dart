@@ -10,13 +10,19 @@ import 'fixtures/docs_variant_row_surface_controls.dart';
 // Each supplied original family descriptor gets its own normal whole-book
 // document. This file supplies no synthetic metadata or CSS/factory fallback.
 void main() {
-  for (final command in ['ready', 'foreign-surface',
-    'equal-valued-foreign-request', 'current-root-cssom', 'actual-text-leaf']) {
+  for (final command in [
+    'ready',
+    'foreign-surface',
+    'equal-valued-foreign-request',
+    'current-root-cssom',
+    'actual-text-leaf',
+  ]) {
     testClient('original selected read control $command', (tester) async {
       final fixture = DocsVariantRowSurfaceFixture(
-        DocsVariantRowBodyFixtureInput.fromDocument());
+        DocsVariantRowBodyFixtureInput.fromDocument(),
+      );
       tester.pumpComponent(fixture.app);
-      fixture.binding = tester.binding;
+      fixture.body.binding = tester.binding;
       addTearDown(() async {
         final result = await fixture.cleanup();
         expect(result['cleanupComplete'], true, reason: '$result');
@@ -25,7 +31,9 @@ void main() {
       final ready = await fixture.ready();
       final wire = ready['selectedRecord']! as Map;
       final record = DocsSurfaceCaptureRecord.fromJson(
-        wire, request: fixture.body.input.bodyCase.originalRequest);
+        wire,
+        request: fixture.body.input.bodyCase.originalRequest,
+      );
       expect(record.observation.fields, hasLength(17));
       expect(record.observation.localEvidence.frameId, isNull);
       expect(record.observation.localEvidence.sourceProofId, isNull);

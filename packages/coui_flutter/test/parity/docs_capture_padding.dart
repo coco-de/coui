@@ -1,12 +1,13 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-import 'docs_capture_surface.dart';
-import 'docs_button_consumed_surface.dart';
 import 'docs_button_consumed_padding.dart';
+import 'docs_button_consumed_surface.dart';
+import 'docs_capture_surface.dart';
 
 /// Legacy concrete facade over the same consumed padding reader.
-final class NativeDocsCapturePadding implements NativeButtonConsumedPaddingRoles {
+final class NativeDocsCapturePadding
+    implements NativeButtonConsumedPaddingRoles {
   NativeDocsCapturePadding._(this.surface, this._consumed);
 
   factory NativeDocsCapturePadding.bind({
@@ -16,7 +17,7 @@ final class NativeDocsCapturePadding implements NativeButtonConsumedPaddingRoles
     NativeButtonConsumedPadding.bind(surface: surface),
   );
 
-  static const quantity = NativeButtonConsumedPadding.quantity;
+  static const String quantity = NativeButtonConsumedPadding.quantity;
   @override
   final NativeDocsCaptureSurface surface;
   final NativeButtonConsumedPadding _consumed;

@@ -12,10 +12,21 @@ import 'docs_variant_row_body.dart';
 /// Consumed Button roles within the actual normal compact VariantRow stage.
 final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
   NativeDocsVariantRowSurface._(
-    this.recipe, this.body, this.button, this.componentElement,
-    this.geometry, this.paintElement, this.paint, this.textElement, this.text,
-    this._paintInput, this._paintDeclaration, this._textDeclaration,
-    this._content, this._contentInputs, this._coordinateRoot,
+    this.recipe,
+    this.body,
+    this.button,
+    this.componentElement,
+    this.geometry,
+    this.paintElement,
+    this.paint,
+    this.textElement,
+    this.text,
+    this._paintInput,
+    this._paintDeclaration,
+    this._textDeclaration,
+    this._content,
+    this._contentInputs,
+    this._coordinateRoot,
   );
 
   factory NativeDocsVariantRowSurface.bind({
@@ -34,7 +45,8 @@ final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
     body.requireCurrent();
     final element = body.returnElement;
     final button = body.originalReturn;
-    if (button is! coui.Button || !identical(element.widget, button) ||
+    if (button is! coui.Button ||
+        !identical(element.widget, button) ||
         button.child is! coui.Text ||
         (button.child as coui.Text).data == null ||
         (button.child as coui.Text).textSpan != null) {
@@ -46,17 +58,34 @@ final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
     final content = nativeButtonProductionContent(element, button);
     final painted = nativeButtonProductionPaint(element, button);
     final root = body.stageElement.findRenderObject();
-    if (geometry is! RenderBox || !geometry.hasSize ||
-        text is! RenderParagraph || root is! RenderConstrainedBox ||
-        !root.attached || !root.hasSize || !_under(geometry, root)) {
+    if (geometry is! RenderBox ||
+        !geometry.hasSize ||
+        text is! RenderParagraph ||
+        root is! RenderConstrainedBox ||
+        !root.attached ||
+        !root.hasSize ||
+        !_under(geometry, root)) {
       throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: ambiguous owner roles');
     }
     final result = NativeDocsVariantRowSurface._(
-      recipe, body, button, element, geometry, painted,
-      painted.renderObject! as RenderDecoratedBox, textElement, text,
-      painted.widget, (painted.renderObject! as RenderDecoratedBox).decoration,
-      text.text, content,
-      [content.focus.widget, content.interaction.widget, content.content.widget],
+      recipe,
+      body,
+      button,
+      element,
+      geometry,
+      painted,
+      painted.renderObject! as RenderDecoratedBox,
+      textElement,
+      text,
+      painted.widget,
+      (painted.renderObject! as RenderDecoratedBox).decoration,
+      text.text,
+      content,
+      [
+        content.focus.widget,
+        content.interaction.widget,
+        content.content.widget,
+      ],
       root,
     )..requireCurrent();
     _bindings[body] = result;
@@ -95,7 +124,11 @@ final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
   }
 
   static bool _under(RenderObject child, RenderObject ancestor) {
-    for (RenderObject? current = child; current != null; current = current.parent) {
+    for (
+      RenderObject? current = child;
+      current != null;
+      current = current.parent
+    ) {
       if (identical(current, ancestor)) {
         return true;
       }
@@ -117,20 +150,28 @@ final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
         !identical(content.focus.widget, _contentInputs[0]) ||
         !identical(content.interaction.widget, _contentInputs[1]) ||
         !identical(content.content.widget, _contentInputs[2]) ||
-        !identical(nativeButtonIdentityDescendant(componentElement, button.child),
-          textElement) ||
+        !identical(
+          nativeButtonIdentityDescendant(componentElement, button.child),
+          textElement,
+        ) ||
         !identical(componentElement.findRenderObject(), geometry) ||
         !identical(textElement.findRenderObject(), text) ||
         !paintElement.mounted ||
-        !identical(nativeButtonProductionPaint(componentElement, button), paintElement) ||
+        !identical(
+          nativeButtonProductionPaint(componentElement, button),
+          paintElement,
+        ) ||
         !identical(paintElement.widget, _paintInput) ||
         !identical(paintElement.renderObject, paint) ||
         !identical(paint.decoration, _paintDeclaration) ||
         !identical(text.text, _textDeclaration) ||
         !identical(body.stageElement.findRenderObject(), _coordinateRoot) ||
-        !_coordinateRoot.attached || !_coordinateRoot.hasSize ||
+        !_coordinateRoot.attached ||
+        !_coordinateRoot.hasSize ||
         !_under(geometry, _coordinateRoot) ||
-        !geometry.attached || !paint.attached || !text.attached) {
+        !geometry.attached ||
+        !paint.attached ||
+        !text.attached) {
       throw StateError('DOCS_CAPTURE_SURFACE_STALE');
     }
   }
@@ -147,11 +188,13 @@ final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
     }
     requireCurrent();
     final padding = NativeButtonConsumedPadding.bind(surface: this);
-    final sample = NativeButtonConsumedSample.read(this, padding: padding);
-    sample.requireCurrent();
+    final sample = NativeButtonConsumedSample.read(this, padding: padding)
+      ..requireCurrent();
     recipe.requireRequest(recipe.request);
     final record = recipe.request.sampled(
-      platform: 'flutter', values: sample.values, unproved: sample.unproved,
+      platform: 'flutter',
+      values: sample.values,
+      unproved: sample.unproved,
       raw: sample.raw,
       ownerEvidence: {
         ...recipe.declaration(),
@@ -166,8 +209,13 @@ final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
       actualPhase: actualPhase,
     );
     return _completedRead = NativeDocsVariantRowSurfaceRead._(
-      this, padding, sample,
-      DocsSurfaceCaptureRecord.fromJson(record.toJson(), request: recipe.request),
+      this,
+      padding,
+      sample,
+      DocsSurfaceCaptureRecord.fromJson(
+        record.toJson(),
+        request: recipe.request,
+      ),
     );
   }
 }
@@ -175,16 +223,22 @@ final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
 /// Completed record is retained independently of future role currentness.
 final class NativeDocsVariantRowSurfaceRead {
   NativeDocsVariantRowSurfaceRead._(
-    this.surface, this.padding, this.sample, this.record,
+    this.surface,
+    this.padding,
+    this.sample,
+    this.record,
   );
   final NativeDocsVariantRowSurface surface;
   final NativeButtonConsumedPadding padding;
   final NativeButtonConsumedSample sample;
   final DocsSurfaceCaptureRecord record;
 
-  void requireFor(NativeDocsVariantRowSurface actual,
-      DocsSurfaceCaptureRequest request) {
-    if (!identical(actual, surface) || !identical(sample.surface, surface) ||
+  void requireFor(
+    NativeDocsVariantRowSurface actual,
+    DocsSurfaceCaptureRequest request,
+  ) {
+    if (!identical(actual, surface) ||
+        !identical(sample.surface, surface) ||
         !identical(padding.surface, surface)) {
       throw StateError('DOCS_VARIANT_SURFACE_FOREIGN_SAMPLE');
     }
