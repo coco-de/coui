@@ -63,6 +63,42 @@ final class NativeDocsVariantRowSurfaceCaptureRead {
     return result;
   }
 
+  /// Adopts the exact already completed protected read, without binding a new
+  /// surface, replaying a factory or reading selected source a second time.
+  factory NativeDocsVariantRowSurfaceCaptureRead.fromCompletedRead({
+    required NativeDocsVariantRowBodyWitness body,
+    required NativeDocsVariantRowSurfaceRead selectedRead,
+  }) {
+    if (!identical(selectedRead.surface.body, body)) {
+      throw StateError('DOCS_VARIANT_CAPTURE_FOREIGN_COMPLETED_READ');
+    }
+    final phase = selectedRead.record.readEvent?['actualPhase'];
+    if (phase is! String || phase.isEmpty) {
+      throw StateError('DOCS_VARIANT_CAPTURE_COMPLETED_PHASE_REQUIRED');
+    }
+    selectedRead.requireFor(
+      selectedRead.surface,
+      body.input.bodyCase.originalRequest,
+    );
+    body.requireCurrent();
+    final held = _reads[body];
+    if (held != null) {
+      if (!identical(held.selectedRead, selectedRead) ||
+          held.actualPhase != phase) {
+        throw StateError('DOCS_VARIANT_CAPTURE_FOREIGN_COMPLETED_READ');
+      }
+      held.requireFor(body);
+      return held;
+    }
+    final result = NativeDocsVariantRowSurfaceCaptureRead._(
+      body,
+      selectedRead,
+      phase,
+    )..requireFor(body);
+    _reads[body] = result;
+    return result;
+  }
+
   static final _reads = Expando<NativeDocsVariantRowSurfaceCaptureRead>();
 
   final NativeDocsVariantRowBodyWitness body;
