@@ -91,22 +91,23 @@ final class NativeDocsLiveSourceRootConfiguration {
         profile is! String) {
       throw const FormatException('Native Root configuration fields changed.');
     }
-    final result = NativeDocsLiveSourceRootConfiguration._(
-      file,
-      sha256,
-      after.mode,
-      run,
-      address,
-      DateTime.fromMillisecondsSinceEpoch(deadline, isUtc: true),
-      Duration(milliseconds: cleanup),
-      head! as String,
-      tree! as String,
-      manifest! as String,
-      book! as String,
-      DocsNormalCaptureProfile.fromName(profile),
-    )
-      ..requireCurrent()
-      ..remaining();
+    final result =
+        NativeDocsLiveSourceRootConfiguration._(
+            file,
+            sha256,
+            after.mode,
+            run,
+            address,
+            DateTime.fromMillisecondsSinceEpoch(deadline, isUtc: true),
+            Duration(milliseconds: cleanup),
+            head! as String,
+            tree! as String,
+            manifest! as String,
+            book! as String,
+            DocsNormalCaptureProfile.fromName(profile),
+          )
+          ..requireCurrent()
+          ..remaining();
     return result;
   }
 
