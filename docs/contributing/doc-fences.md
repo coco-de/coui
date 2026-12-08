@@ -145,14 +145,15 @@ docs_core/content/components/mockup.md:878: the kit exports no MockupPhone (dart
 - `docs/` 아래의 계획, 스펙, 결정 기록, 마이그레이션 안내, 기여자 가이드
 - `.github/ISSUE_TEMPLATE/`의 이슈 템플릿과 `tools/` 아래 도구의 README
 - 패키지의 `CHANGELOG.md`
-- 이전 구현 단계를 적은 노트 네 개. 파일마다 머리말이 그렇게 밝힙니다
-  - `packages/coui_mcp/BLUEPRINT_IMPLEMENTATION.md`
-  - `packages/coui_mcp/BLUEPRINT_IMPLEMENTATION_EN.md`
-  - `packages/coui_web/FINAL_SUMMARY.md`
-  - `packages/coui_web/IMPLEMENTATION_PROGRESS.md`
 
 사용자나 에이전트가 지금 쓰는 법으로 읽을 글은 이 목록에 두지 않습니다.
 [무엇을 확인하나요](#무엇을-확인하나요)의 자리에 두거나 생성합니다.
+
+패키지 최상위의 Markdown 가운데 읽지 않는 것은 `CHANGELOG.md`뿐입니다. 게시되는
+패키지는 최상위의 Markdown을 모두 아카이브에 싣기 때문에, 그 자리에는 검사가
+읽는 파일과 `CHANGELOG.md`만 둡니다. 게시하지 않는 패키지의 최상위에 다른 글을
+둘 때는 `dart` 펜스를 넣지 않습니다. 작업 기록은 패키지 밖에 두거나 커밋 이력에
+맡깁니다. 테스트가 이 두 가지를 확인합니다.
 
 ## 허용 이름 목록
 
