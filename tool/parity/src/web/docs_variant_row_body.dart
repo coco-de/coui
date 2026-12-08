@@ -132,9 +132,7 @@ final class WebDocsVariantRowBodyWitness {
 _BodyRead _read(WebDocsVariantRowBodyInput input, Element hostElement) {
   input.requireCurrent();
   final root = hostElement.binding.rootElement;
-  if (!hostElement.binding.isClient ||
-      root == null ||
-      !identical(hostElement.component, input.host)) {
+  if (!hostElement.binding.isClient || root == null) {
     throw StateError('DOCS_VARIANT_BODY_NORMAL_MOUNT_REQUIRED');
   }
   final all = <Element>[];
@@ -144,6 +142,10 @@ _BodyRead _read(WebDocsVariantRowBodyInput input, Element hostElement) {
   }
 
   visit(root);
+  if (!all.any((element) => identical(element, hostElement)) ||
+      !identical(hostElement.component, input.host)) {
+    throw StateError('DOCS_VARIANT_BODY_NORMAL_MOUNT_REQUIRED');
+  }
   for (final declaration in [input.host, input.body, input.originalReturn]) {
     if (all.where((e) => identical(e.component, declaration)).length != 1) {
       throw StateError('DOCS_VARIANT_BODY_SINGLE_MOUNT_REQUIRED');
