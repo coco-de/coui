@@ -247,37 +247,40 @@ void main() {
     expect(input.sceneFactoryCalls, 1);
   });
 
-  testWidgets('an actual healthy foreign read cannot enter another body cache', (
-    tester,
-  ) async {
-    final inputs = [_input(), _input()];
-    final bodies = await _mount(tester, inputs);
-    final selected = [
-      for (var index = 0; index < inputs.length; index++)
-        NativeDocsVariantRowSurface.bind(
-          recipe: DocsVariantRowSurfaceRecipe(
-            bodyCase: inputs[index].bodyCase,
-            scene: inputs[index].scene,
-          ),
-          body: bodies[index],
-        ).read(actualPhase: 'actual-healthy-foreign-adoption-control'),
-    ];
-    expect(
-      () => NativeDocsVariantRowSurfaceCaptureRead.fromCompletedRead(
+  testWidgets(
+    'an actual healthy foreign read cannot enter another body cache',
+    (
+      tester,
+    ) async {
+      final inputs = [_input(), _input()];
+      final bodies = await _mount(tester, inputs);
+      final selected = [
+        for (var index = 0; index < inputs.length; index++)
+          NativeDocsVariantRowSurface.bind(
+            recipe: DocsVariantRowSurfaceRecipe(
+              bodyCase: inputs[index].bodyCase,
+              scene: inputs[index].scene,
+            ),
+            body: bodies[index],
+          ).read(actualPhase: 'actual-healthy-foreign-adoption-control'),
+      ];
+      expect(
+        () => NativeDocsVariantRowSurfaceCaptureRead.fromCompletedRead(
+          body: bodies.first,
+          selectedRead: selected.last,
+        ),
+        _state('DOCS_VARIANT_CAPTURE_FOREIGN_COMPLETED_READ'),
+      );
+      final own = NativeDocsVariantRowSurfaceCaptureRead.fromCompletedRead(
         body: bodies.first,
-        selectedRead: selected.last,
-      ),
-      _state('DOCS_VARIANT_CAPTURE_FOREIGN_COMPLETED_READ'),
-    );
-    final own = NativeDocsVariantRowSurfaceCaptureRead.fromCompletedRead(
-      body: bodies.first,
-      selectedRead: selected.first,
-    );
-    expect(own.selectedRead, same(selected.first));
-    for (final input in inputs) {
-      expect(input.sceneFactoryCalls, 1);
-    }
-  });
+        selectedRead: selected.first,
+      );
+      expect(own.selectedRead, same(selected.first));
+      for (final input in inputs) {
+        expect(input.sceneFactoryCalls, 1);
+      }
+    },
+  );
 
   testWidgets('unmounted completed source survives a rejected adoption', (
     tester,
@@ -291,7 +294,9 @@ void main() {
       ),
       body: body,
     );
-    final selected = surface.read(actualPhase: 'actual-before-adoption-unmount');
+    final selected = surface.read(
+      actualPhase: 'actual-before-adoption-unmount',
+    );
     final literal = jsonEncode(selected.record.toJson());
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();

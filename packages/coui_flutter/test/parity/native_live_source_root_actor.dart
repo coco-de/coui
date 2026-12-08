@@ -37,7 +37,9 @@ final class NativeDocsLiveSourceRootConfiguration {
     required String sha256,
   }) {
     if (!p.isAbsolute(path) || !_sha(sha256, 64)) {
-      throw const FormatException('Pinned absolute Root configuration required.');
+      throw const FormatException(
+        'Pinned absolute Root configuration required.',
+      );
     }
     final file = File(path);
     if (FileSystemEntity.typeSync(path, followLinks: false) !=
@@ -51,7 +53,9 @@ final class NativeDocsLiveSourceRootConfiguration {
         before.mode != after.mode ||
         before.modified != after.modified ||
         docsSurfaceBytesSha256(bytes) != sha256) {
-      throw const FormatException('Root configuration changed during its read.');
+      throw const FormatException(
+        'Root configuration changed during its read.',
+      );
     }
     final value = jsonDecode(utf8.decode(bytes));
     if (value is! Map ||
@@ -187,7 +191,12 @@ final class NativeDocsLiveSourceCapturePort {
     );
     _NativeRootActor? actor;
     try {
-      actor = _NativeRootActor(configuration, registry, originalEntries, socket);
+      actor = _NativeRootActor(
+        configuration,
+        registry,
+        originalEntries,
+        socket,
+      );
       await actor.open();
       return NativeDocsLiveSourceCapturePort._(actor);
     } on Object catch (error) {
@@ -267,7 +276,8 @@ final class _NativeRootActor {
     _ordinals = List.unmodifiable(_slots.keys);
     _deadline = Timer(
       configuration.remaining(),
-      () => invalidate(TimeoutException('Native Root control deadline elapsed.')),
+      () =>
+          invalidate(TimeoutException('Native Root control deadline elapsed.')),
     );
     _subscription = socket
         .cast<List<int>>()
@@ -333,7 +343,8 @@ final class _NativeRootActor {
           throw StateError('DOCS_LIVE_NATIVE_ROOT_COMMAND_ORDER');
         }
         _phase = 'open-received';
-      } else if (command.operation == DocsLiveSourceControlOperation.startCase) {
+      } else if (command.operation ==
+          DocsLiveSourceControlOperation.startCase) {
         final releasing = _phase == 'awaiting-release';
         if (_phase != 'awaiting-start' && !releasing) {
           throw StateError('DOCS_LIVE_NATIVE_ROOT_COMMAND_ORDER');
@@ -553,7 +564,9 @@ final class _NativeRootActor {
       throw StateError('DOCS_LIVE_NATIVE_ROOT_RELEASE_REQUIRED');
     }
     if (_cursor != _ordinals.length - 1) {
-      final error = StateError('DOCS_LIVE_NATIVE_ROOT_CLOSED_INCOMPLETE_ROSTER');
+      final error = StateError(
+        'DOCS_LIVE_NATIVE_ROOT_CLOSED_INCOMPLETE_ROSTER',
+      );
       invalidate(error);
       throw error;
     }
@@ -609,7 +622,8 @@ final class _NativeRootActor {
     });
     _active = null;
     _cursor++;
-    if (!_closed) _phase = _queuedStart == null ? 'awaiting-start' : 'start-received';
+    if (!_closed)
+      _phase = _queuedStart == null ? 'awaiting-start' : 'start-received';
   }
 
   Future<void> finishAfterCleanup(
@@ -672,7 +686,8 @@ final class _NativeRootActor {
     final failure = _terminalCause;
     if (failure != null) throw failure;
     final active = _active;
-    if (active == null) throw StateError('DOCS_LIVE_NATIVE_ROOT_ACTIVE_REQUIRED');
+    if (active == null)
+      throw StateError('DOCS_LIVE_NATIVE_ROOT_ACTIVE_REQUIRED');
     return active;
   }
 

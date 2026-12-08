@@ -57,80 +57,92 @@ Map<String, String> _liveEnvironment() => {
 };
 
 void main() {
-  test('LIVE10 is closed and complete while old namespaces remain separate', () {
-    final valid = _liveEnvironment();
-    expect(requireNativeVariantLiveSourceEnvironment(valid), valid);
-    for (final key in valid.keys) {
-      final missing = Map<String, String>.of(valid)..remove(key);
+  test(
+    'LIVE10 is closed and complete while old namespaces remain separate',
+    () {
+      final valid = _liveEnvironment();
+      expect(requireNativeVariantLiveSourceEnvironment(valid), valid);
+      for (final key in valid.keys) {
+        final missing = Map<String, String>.of(valid)..remove(key);
+        expect(
+          () => requireNativeVariantLiveSourceEnvironment(missing),
+          throwsFormatException,
+          reason: key,
+        );
+      }
       expect(
-        () => requireNativeVariantLiveSourceEnvironment(missing),
+        () => requireNativeVariantLiveSourceEnvironment({
+          ...valid,
+          'PARITY_VARIANT_LIVE_ACCEPTED': 'true',
+        }),
         throwsFormatException,
-        reason: key,
       );
-    }
-    expect(
-      () => requireNativeVariantLiveSourceEnvironment({
-        ...valid,
-        'PARITY_VARIANT_LIVE_ACCEPTED': 'true',
-      }),
-      throwsFormatException,
-    );
-    expect(
-      () => requireNativeVariantSurfaceEnvironment(valid),
-      throwsFormatException,
-    );
-    expect(
-      () => requireNativeVariantContextEnvironment(valid),
-      throwsFormatException,
-    );
-  });
-
-  test('pinned Root configuration rejects missing, extra and mistyped fields', () {
-    final directory = Directory.systemTemp.createTempSync('native-live-config-');
-    addTearDown(() => directory.deleteSync(recursive: true));
-    final file = File(p.join(directory.path, 'root.json'));
-    final valid = <String, Object?>{
-      'schemaVersion': 1,
-      'namespace': DocsLiveSourceControlCommand.namespace,
-      'runId': 'unit-config-not-a-capability',
-      'socketPath': p.join(directory.path, 'root.sock'),
-      'deadlineUnixMilliseconds': DateTime.now().toUtc()
-          .add(_kUnitControlDeadline).millisecondsSinceEpoch,
-      'cleanupMilliseconds': _kUnitCleanupDeadline.inMilliseconds,
-      'sourceHead': 'a' * 40,
-      'sourceTree': 'b' * 40,
-      'manifestSha256': 'c' * 64,
-      'bodyBookSha256': 'd' * 64,
-      'profile': DocsNormalCaptureProfile.profileName,
-    };
-    NativeDocsLiveSourceRootConfiguration read(Map<String, Object?> value) {
-      file.writeAsStringSync(jsonEncode(value), flush: true);
-      return NativeDocsLiveSourceRootConfiguration.read(
-        path: file.path,
-        sha256: docsSurfaceBytesSha256(file.readAsBytesSync()),
+      expect(
+        () => requireNativeVariantSurfaceEnvironment(valid),
+        throwsFormatException,
       );
-    }
+      expect(
+        () => requireNativeVariantContextEnvironment(valid),
+        throwsFormatException,
+      );
+    },
+  );
 
-    expect(read(valid).runId, valid['runId']);
-    for (final key in valid.keys) {
-      final missing = Map<String, Object?>.of(valid)..remove(key);
-      expect(() => read(missing), throwsFormatException, reason: key);
-    }
-    expect(() => read({...valid, 'accepted': true}), throwsFormatException);
-    for (final changed in <Map<String, Object?>>[
-      {'schemaVersion': true},
-      {'namespace': 'historical-live-source'},
-      {'runId': ''},
-      {'deadlineUnixMilliseconds': true},
-      {'cleanupMilliseconds': 0},
-      {'sourceHead': 'not-a-source-head'},
-      {'profile': 'implicit-default'},
-    ]) {
-      expect(() => read({...valid, ...changed}), throwsFormatException);
-    }
-  });
+  test(
+    'pinned Root configuration rejects missing, extra and mistyped fields',
+    () {
+      final directory = Directory.systemTemp.createTempSync(
+        'native-live-config-',
+      );
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final file = File(p.join(directory.path, 'root.json'));
+      final valid = <String, Object?>{
+        'schemaVersion': 1,
+        'namespace': DocsLiveSourceControlCommand.namespace,
+        'runId': 'unit-config-not-a-capability',
+        'socketPath': p.join(directory.path, 'root.sock'),
+        'deadlineUnixMilliseconds': DateTime.now()
+            .toUtc()
+            .add(_kUnitControlDeadline)
+            .millisecondsSinceEpoch,
+        'cleanupMilliseconds': _kUnitCleanupDeadline.inMilliseconds,
+        'sourceHead': 'a' * 40,
+        'sourceTree': 'b' * 40,
+        'manifestSha256': 'c' * 64,
+        'bodyBookSha256': 'd' * 64,
+        'profile': DocsNormalCaptureProfile.profileName,
+      };
+      NativeDocsLiveSourceRootConfiguration read(Map<String, Object?> value) {
+        file.writeAsStringSync(jsonEncode(value), flush: true);
+        return NativeDocsLiveSourceRootConfiguration.read(
+          path: file.path,
+          sha256: docsSurfaceBytesSha256(file.readAsBytesSync()),
+        );
+      }
 
-  testWidgets('foreign Root case cannot enter a normal factory', (tester) async {
+      expect(read(valid).runId, valid['runId']);
+      for (final key in valid.keys) {
+        final missing = Map<String, Object?>.of(valid)..remove(key);
+        expect(() => read(missing), throwsFormatException, reason: key);
+      }
+      expect(() => read({...valid, 'accepted': true}), throwsFormatException);
+      for (final changed in <Map<String, Object?>>[
+        {'schemaVersion': true},
+        {'namespace': 'historical-live-source'},
+        {'runId': ''},
+        {'deadlineUnixMilliseconds': true},
+        {'cleanupMilliseconds': 0},
+        {'sourceHead': 'not-a-source-head'},
+        {'profile': 'implicit-default'},
+      ]) {
+        expect(() => read({...valid, ...changed}), throwsFormatException);
+      }
+    },
+  );
+
+  testWidgets('foreign Root case cannot enter a normal factory', (
+    tester,
+  ) async {
     final scenario = await _Scenario.open(tester, (event, root) async {
       if (event['event'] == 'opened') {
         await root.command('start-case', key: 'foreign-original-key', slot: 0);
@@ -158,7 +170,10 @@ void main() {
       expect(endpoint.createOriginalInput, throwsStateError);
       expect(endpoint.retainedSourceRecord, isNull);
     }
-    expect(scenario.root.events.where((e) => e['event'] == 'accepted'), isEmpty);
+    expect(
+      scenario.root.events.where((e) => e['event'] == 'accepted'),
+      isEmpty,
+    );
   }, skip: !Platform.isMacOS);
 
   testWidgets('Root close before start leaves all normal factories unentered', (
@@ -186,119 +201,152 @@ void main() {
     expect(scenario.port.history()['visited'], isEmpty);
   }, skip: !Platform.isMacOS);
 
-  testWidgets('pending config change fails before acceptance and stays terminal', (
-    tester,
-  ) async {
-    List<int>? originalConfig;
-    final scenario = await _Scenario.open(tester, (event, root) async {
-      switch (event['event']) {
-        case 'opened':
-          await root.command('start-case');
-        case 'pending':
-          originalConfig = root.configuration.file.readAsBytesSync();
-          root.configuration.file.writeAsStringSync('{}', flush: true);
-          await root.command('accept');
-        case 'error':
-          await root.command('abort');
-        case 'aborted':
-          root.configuration.file.writeAsBytesSync(originalConfig!, flush: true);
-          await root.command('close');
-      }
-    });
-    final mounted = await scenario.mount(tester);
-    final literal = mounted.endpoint.retainedSourceLiteral;
-    addTearDown(() {
-      final bytes = originalConfig;
-      if (bytes != null) {
-        scenario.root.configuration.file.writeAsBytesSync(bytes, flush: true);
-      }
-    });
-    await expectLater(
-      scenario.port.awaitRootDecisionAndRelease(tester),
-      throwsStateError,
-    );
-    expect(scenario.localHistory()['status'], 'failed');
-    expect(scenario.localHistory()['sourceLiteral'], literal);
-    await expectLater(
-      scenario.port.reportFailure(tester, StateError('pending config changed')),
-      throwsStateError,
-    );
-    scenario.root.configuration.requireCurrent();
-    expect(mounted.endpoint.requireCurrentContext, throwsStateError);
-    expect(scenario.root.events.where((event) => event['event'] == 'accepted'), isEmpty);
-    await mounted.unmount(tester);
-  }, skip: !Platform.isMacOS);
+  testWidgets(
+    'pending config change fails before acceptance and stays terminal',
+    (
+      tester,
+    ) async {
+      List<int>? originalConfig;
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        switch (event['event']) {
+          case 'opened':
+            await root.command('start-case');
+          case 'pending':
+            originalConfig = root.configuration.file.readAsBytesSync();
+            root.configuration.file.writeAsStringSync('{}', flush: true);
+            await root.command('accept');
+          case 'error':
+            await root.command('abort');
+          case 'aborted':
+            root.configuration.file.writeAsBytesSync(
+              originalConfig!,
+              flush: true,
+            );
+            await root.command('close');
+        }
+      });
+      final mounted = await scenario.mount(tester);
+      final literal = mounted.endpoint.retainedSourceLiteral;
+      addTearDown(() {
+        final bytes = originalConfig;
+        if (bytes != null) {
+          scenario.root.configuration.file.writeAsBytesSync(bytes, flush: true);
+        }
+      });
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsStateError,
+      );
+      expect(scenario.localHistory()['status'], 'failed');
+      expect(scenario.localHistory()['sourceLiteral'], literal);
+      await expectLater(
+        scenario.port.reportFailure(
+          tester,
+          StateError('pending config changed'),
+        ),
+        throwsStateError,
+      );
+      scenario.root.configuration.requireCurrent();
+      expect(mounted.endpoint.requireCurrentContext, throwsStateError);
+      expect(
+        scenario.root.events.where((event) => event['event'] == 'accepted'),
+        isEmpty,
+      );
+      await mounted.unmount(tester);
+    },
+    skip: !Platform.isMacOS,
+  );
 
-  testWidgets('Root stores a real acceptance before closing an incomplete run', (
-    tester,
-  ) async {
-    final scenario = await _Scenario.open(tester, (event, root) async {
-      switch (event['event']) {
-        case 'opened':
-          await root.command('start-case');
-        case 'pending':
-          root.writeNew('Root-raw.json', jsonEncode(event));
-          await root.command('accept');
-        case 'accepted':
-          root.writeNew('Root-accepted.json', jsonEncode(event));
-          await root.command('close');
-      }
-    });
-    final mounted = await scenario.mount(tester);
-    final literal = mounted.endpoint.retainedSourceLiteral;
-    expect(
-      identical(
-        mounted.endpoint.completedReadForContext().selectedRead,
-        mounted.endpoint.resolveRead(scenario.binding).readIdentity,
-      ),
-      true,
-    );
-    await expectLater(
-      scenario.port.awaitRootDecisionAndRelease(tester),
-      throwsStateError,
-    );
-    // One real local acceptance is not a completed full-roster producer run.
-    expect(scenario.localHistory()['status'], 'accepted');
-    expect(scenario.localHistory()['sourceLiteral'], literal);
-    expect(File('${scenario.root.directory.path}/Root-accepted.json').existsSync(), true);
-    await mounted.unmount(tester);
-    await scenario.port.confirmNormalUnmount(tester);
-    expect(scenario.localHistory()['status'], 'accepted');
-    expect(mounted.input.sceneFactoryCalls, 1);
-  }, skip: !Platform.isMacOS);
+  testWidgets(
+    'Root stores a real acceptance before closing an incomplete run',
+    (
+      tester,
+    ) async {
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        switch (event['event']) {
+          case 'opened':
+            await root.command('start-case');
+          case 'pending':
+            root.writeNew('Root-raw.json', jsonEncode(event));
+            await root.command('accept');
+          case 'accepted':
+            root.writeNew('Root-accepted.json', jsonEncode(event));
+            await root.command('close');
+        }
+      });
+      final mounted = await scenario.mount(tester);
+      final literal = mounted.endpoint.retainedSourceLiteral;
+      expect(
+        identical(
+          mounted.endpoint.completedReadForContext().selectedRead,
+          mounted.endpoint.resolveRead(scenario.binding).readIdentity,
+        ),
+        true,
+      );
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsStateError,
+      );
+      // One real local acceptance is not a completed full-roster producer run.
+      expect(scenario.localHistory()['status'], 'accepted');
+      expect(scenario.localHistory()['sourceLiteral'], literal);
+      expect(
+        File('${scenario.root.directory.path}/Root-accepted.json').existsSync(),
+        true,
+      );
+      await mounted.unmount(tester);
+      await scenario.port.confirmNormalUnmount(tester);
+      expect(scenario.localHistory()['status'], 'accepted');
+      expect(mounted.input.sceneFactoryCalls, 1);
+    },
+    skip: !Platform.isMacOS,
+  );
 
-  testWidgets('real raw publication failure retains source and forbids accept', (
-    tester,
-  ) async {
-    final scenario = await _Scenario.open(tester, (event, root) async {
-      switch (event['event']) {
-        case 'opened':
-          await root.command('start-case');
-        case 'error':
-          await root.command('abort');
-        case 'aborted':
-          await root.command('close');
-      }
-    });
-    final mounted = await scenario.mount(tester, prepare: false);
-    final existing = scenario.root.writeNew('producer-raw.json', 'keep existing');
-    expect(
-      () => scenario.port.preparePending(
-        publishRawSource: (_) => existing.createSync(exclusive: true),
-      ),
-      throwsA(isA<FileSystemException>()),
-    );
-    final literal = mounted.endpoint.retainedSourceLiteral;
-    await expectLater(
-      scenario.port.reportFailure(tester, const FileSystemException('raw failed')),
-      throwsStateError,
-    );
-    expect(scenario.localHistory()['status'], 'failed');
-    expect(scenario.localHistory()['sourceLiteral'], literal);
-    expect(existing.readAsStringSync(), 'keep existing');
-    expect(scenario.root.events.where((e) => e['event'] == 'accepted'), isEmpty);
-    await mounted.unmount(tester);
-  }, skip: !Platform.isMacOS);
+  testWidgets(
+    'real raw publication failure retains source and forbids accept',
+    (
+      tester,
+    ) async {
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        switch (event['event']) {
+          case 'opened':
+            await root.command('start-case');
+          case 'error':
+            await root.command('abort');
+          case 'aborted':
+            await root.command('close');
+        }
+      });
+      final mounted = await scenario.mount(tester, prepare: false);
+      final existing = scenario.root.writeNew(
+        'producer-raw.json',
+        'keep existing',
+      );
+      expect(
+        () => scenario.port.preparePending(
+          publishRawSource: (_) => existing.createSync(exclusive: true),
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
+      final literal = mounted.endpoint.retainedSourceLiteral;
+      await expectLater(
+        scenario.port.reportFailure(
+          tester,
+          const FileSystemException('raw failed'),
+        ),
+        throwsStateError,
+      );
+      expect(scenario.localHistory()['status'], 'failed');
+      expect(scenario.localHistory()['sourceLiteral'], literal);
+      expect(existing.readAsStringSync(), 'keep existing');
+      expect(
+        scenario.root.events.where((e) => e['event'] == 'accepted'),
+        isEmpty,
+      );
+      await mounted.unmount(tester);
+    },
+    skip: !Platform.isMacOS,
+  );
 
   testWidgets('EOF on a real pending source aborts without discarding it', (
     tester,
@@ -315,94 +363,119 @@ void main() {
     );
     expect(scenario.localHistory()['status'], 'failed');
     expect(scenario.localHistory()['sourceLiteral'], literal);
-    expect(scenario.root.events.where((e) => e['event'] == 'accepted'), isEmpty);
-    await mounted.unmount(tester);
-  }, skip: !Platform.isMacOS);
-
-  testWidgets('real source mutation before Root accept cannot recover by restore', (
-    tester,
-  ) async {
-    String? originalLabel;
-    var mutated = false;
-    final scenario = await _Scenario.open(tester, (event, root) async {
-      final attributes = root.originals.registry.supportedCases.first
-          .originalScene.attributes;
-      switch (event['event']) {
-        case 'opened':
-          await root.command('start-case');
-        case 'pending':
-          originalLabel = attributes['label'];
-          attributes['label'] = '$originalLabel changed after the actual read';
-          mutated = true;
-          await root.command('accept');
-        case 'error':
-          await root.command('abort');
-        case 'aborted':
-          if (originalLabel == null) {
-            attributes.remove('label');
-          } else {
-            attributes['label'] = originalLabel!;
-          }
-          await root.command('close');
-      }
-    });
-    final mounted = await scenario.mount(tester);
-    final literal = mounted.endpoint.retainedSourceLiteral;
-    addTearDown(() {
-      if (!mutated) return;
-      final attributes = scenario.binding.originalScene.attributes;
-      if (originalLabel == null) {
-        attributes.remove('label');
-      } else {
-        attributes['label'] = originalLabel!;
-      }
-    });
-    await expectLater(
-      scenario.port.awaitRootDecisionAndRelease(tester),
-      throwsA(anyOf(isA<FormatException>(), isA<StateError>())),
-    );
-    expect(mutated, true);
-    await expectLater(
-      scenario.port.reportFailure(tester, StateError('actual mutation rejected')),
-      throwsStateError,
-    );
-    mounted.body.requireCurrent();
-    expect(mounted.endpoint.requireCurrentContext, throwsStateError);
-    expect(scenario.localHistory()['status'], 'failed');
-    expect(scenario.localHistory()['sourceLiteral'], literal);
-    expect(scenario.root.events.where((e) => e['event'] == 'accepted'), isEmpty);
-    await mounted.unmount(tester);
-  }, skip: !Platform.isMacOS);
-
-  testWidgets('Root journal failure preserves accepted history and fails outer IO', (
-    tester,
-  ) async {
-    final scenario = await _Scenario.open(tester, (event, root) async {
-      switch (event['event']) {
-        case 'opened':
-          root.writeNew('Root-accepted.json', 'keep existing Root journal');
-          await root.command('start-case');
-        case 'pending':
-          await root.command('accept');
-        case 'accepted':
-          root.writeNew('Root-accepted.json', jsonEncode(event));
-      }
-    });
-    final mounted = await scenario.mount(tester);
-    final literal = mounted.endpoint.retainedSourceLiteral;
-    await expectLater(
-      scenario.port.awaitRootDecisionAndRelease(tester),
-      throwsStateError,
-    );
-    expect(scenario.root.errors, isNotEmpty);
-    expect(scenario.localHistory()['status'], 'accepted');
-    expect(scenario.localHistory()['sourceLiteral'], literal);
     expect(
-      File('${scenario.root.directory.path}/Root-accepted.json').readAsStringSync(),
-      'keep existing Root journal',
+      scenario.root.events.where((e) => e['event'] == 'accepted'),
+      isEmpty,
     );
     await mounted.unmount(tester);
   }, skip: !Platform.isMacOS);
+
+  testWidgets(
+    'real source mutation before Root accept cannot recover by restore',
+    (
+      tester,
+    ) async {
+      String? originalLabel;
+      var mutated = false;
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        final attributes = root
+            .originals
+            .registry
+            .supportedCases
+            .first
+            .originalScene
+            .attributes;
+        switch (event['event']) {
+          case 'opened':
+            await root.command('start-case');
+          case 'pending':
+            originalLabel = attributes['label'];
+            attributes['label'] =
+                '$originalLabel changed after the actual read';
+            mutated = true;
+            await root.command('accept');
+          case 'error':
+            await root.command('abort');
+          case 'aborted':
+            if (originalLabel == null) {
+              attributes.remove('label');
+            } else {
+              attributes['label'] = originalLabel!;
+            }
+            await root.command('close');
+        }
+      });
+      final mounted = await scenario.mount(tester);
+      final literal = mounted.endpoint.retainedSourceLiteral;
+      addTearDown(() {
+        if (!mutated) return;
+        final attributes = scenario.binding.originalScene.attributes;
+        if (originalLabel == null) {
+          attributes.remove('label');
+        } else {
+          attributes['label'] = originalLabel!;
+        }
+      });
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsA(anyOf(isA<FormatException>(), isA<StateError>())),
+      );
+      expect(mutated, true);
+      await expectLater(
+        scenario.port.reportFailure(
+          tester,
+          StateError('actual mutation rejected'),
+        ),
+        throwsStateError,
+      );
+      mounted.body.requireCurrent();
+      expect(mounted.endpoint.requireCurrentContext, throwsStateError);
+      expect(scenario.localHistory()['status'], 'failed');
+      expect(scenario.localHistory()['sourceLiteral'], literal);
+      expect(
+        scenario.root.events.where((e) => e['event'] == 'accepted'),
+        isEmpty,
+      );
+      await mounted.unmount(tester);
+    },
+    skip: !Platform.isMacOS,
+  );
+
+  testWidgets(
+    'Root journal failure preserves accepted history and fails outer IO',
+    (
+      tester,
+    ) async {
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        switch (event['event']) {
+          case 'opened':
+            root.writeNew('Root-accepted.json', 'keep existing Root journal');
+            await root.command('start-case');
+          case 'pending':
+            await root.command('accept');
+          case 'accepted':
+            root.writeNew('Root-accepted.json', jsonEncode(event));
+        }
+      });
+      final mounted = await scenario.mount(tester);
+      final literal = mounted.endpoint.retainedSourceLiteral;
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsStateError,
+      );
+      expect(scenario.root.errors, isNotEmpty);
+      expect(scenario.localHistory()['status'], 'accepted');
+      expect(scenario.localHistory()['sourceLiteral'], literal);
+      expect(
+        File(
+          '${scenario.root.directory.path}/Root-accepted.json',
+        ).readAsStringSync(),
+        'keep existing Root journal',
+      );
+      await mounted.unmount(tester);
+    },
+    skip: !Platform.isMacOS,
+  );
 }
 
 final class _Scenario {
@@ -411,7 +484,8 @@ final class _Scenario {
   final _UnitRoot root;
   final NativeDocsLiveSourceCapturePort port;
 
-  DocsSharedVariantRowCase get binding => originals.registry.supportedCases.first;
+  DocsSharedVariantRowCase get binding =>
+      originals.registry.supportedCases.first;
   int get ordinal => originals.entries.indexWhere((e) => e.key == binding.key);
 
   static Future<_Scenario> open(
@@ -420,10 +494,12 @@ final class _Scenario {
   ) async {
     final originals = _Originals.create();
     final root = await _real(tester, () => _UnitRoot.open(originals, action));
-    addTearDown(() => _real(tester, () async {
-      await root.close();
-      return true;
-    }));
+    addTearDown(
+      () => _real(tester, () async {
+        await root.close();
+        return true;
+      }),
+    );
     final port = await _real(
       tester,
       () => NativeDocsLiveSourceCapturePort.connect(
@@ -482,7 +558,9 @@ final class _Scenario {
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    final body = input.bind(stageElement: tester.element(find.byWidget(input.stage)));
+    final body = input.bind(
+      stageElement: tester.element(find.byWidget(input.stage)),
+    );
     final context = NativeDocsNormalCaptureContext.bind(
       host: host,
       hostElement: tester.element(find.byWidget(host)),
@@ -495,7 +573,8 @@ final class _Scenario {
     addTearDown(() => mounted.unmount(tester));
     if (prepare) {
       port.preparePending(
-        publishRawSource: (literal) => root.writeNew('producer-raw.json', literal),
+        publishRawSource: (literal) =>
+            root.writeNew('producer-raw.json', literal),
       );
       endpoint.readContext(
         normalContext: context,
@@ -543,7 +622,8 @@ final class _UnitRoot {
   final Directory directory;
   final ServerSocket server;
   final _Originals originals;
-  final Future<void> Function(Map<String, Object?> event, _UnitRoot root) action;
+  final Future<void> Function(Map<String, Object?> event, _UnitRoot root)
+  action;
   final events = <Map<String, Object?>>[];
   final errors = <String>[];
   Socket? _client;
@@ -560,13 +640,16 @@ final class _UnitRoot {
     final directory = Directory(
       '/tmp/coui-native-live-unit-$pid-${DateTime.now().microsecondsSinceEpoch}',
     );
-    if (directory.existsSync()) throw StateError('Unit resource already exists.');
-    print(jsonEncode({
-      'kind': 'Native-live-unit-resource-claim',
-      'path': directory.path,
-      'ownerPID': pid,
-      'soleReclaimOwner': 'Root',
-    }));
+    if (directory.existsSync())
+      throw StateError('Unit resource already exists.');
+    print(
+      jsonEncode({
+        'kind': 'Native-live-unit-resource-claim',
+        'path': directory.path,
+        'ownerPID': pid,
+        'soleReclaimOwner': 'Root',
+      }),
+    );
     directory.createSync();
     final address = '${directory.path}/root.sock';
     ServerSocket? server;
@@ -576,20 +659,25 @@ final class _UnitRoot {
         0,
       );
       final root = _UnitRoot(directory, server, originals, action);
-      final config = root.writeNew('root.json', jsonEncode({
-        'schemaVersion': 1,
-        'namespace': DocsLiveSourceControlCommand.namespace,
-        'runId': 'same-process-unit-Root-not-independent-peer-proof',
-        'socketPath': address,
-        'deadlineUnixMilliseconds': DateTime.now().toUtc()
-            .add(_kUnitControlDeadline).millisecondsSinceEpoch,
-        'cleanupMilliseconds': _kUnitCleanupDeadline.inMilliseconds,
-        'sourceHead': 'a' * 40,
-        'sourceTree': 'b' * 40,
-        'manifestSha256': 'd' * 64,
-        'bodyBookSha256': 'e' * 64,
-        'profile': DocsNormalCaptureProfile.profileName,
-      }));
+      final config = root.writeNew(
+        'root.json',
+        jsonEncode({
+          'schemaVersion': 1,
+          'namespace': DocsLiveSourceControlCommand.namespace,
+          'runId': 'same-process-unit-Root-not-independent-peer-proof',
+          'socketPath': address,
+          'deadlineUnixMilliseconds': DateTime.now()
+              .toUtc()
+              .add(_kUnitControlDeadline)
+              .millisecondsSinceEpoch,
+          'cleanupMilliseconds': _kUnitCleanupDeadline.inMilliseconds,
+          'sourceHead': 'a' * 40,
+          'sourceTree': 'b' * 40,
+          'manifestSha256': 'd' * 64,
+          'bodyBookSha256': 'e' * 64,
+          'profile': DocsNormalCaptureProfile.profileName,
+        }),
+      );
       root.configuration = NativeDocsLiveSourceRootConfiguration.read(
         path: config.path,
         sha256: docsSurfaceBytesSha256(config.readAsBytesSync()),
@@ -600,16 +688,26 @@ final class _UnitRoot {
           return;
         }
         root._client = client;
-        unawaited(client.done.then<void>((_) {}, onError: (Object error) {
-          root.errors.add('$error');
-        }));
-        root._clientSubscription = client.cast<List<int>>()
-            .transform(utf8.decoder).transform(const LineSplitter())
-            .listen((literal) {
-              unawaited(root._receive(literal));
-            }, onError: (Object error) {
+        unawaited(
+          client.done.then<void>(
+            (_) {},
+            onError: (Object error) {
               root.errors.add('$error');
-            });
+            },
+          ),
+        );
+        root._clientSubscription = client
+            .cast<List<int>>()
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .listen(
+              (literal) {
+                unawaited(root._receive(literal));
+              },
+              onError: (Object error) {
+                root.errors.add('$error');
+              },
+            );
         unawaited(root.command('open'));
       });
       return root;
@@ -641,7 +739,9 @@ final class _UnitRoot {
   Future<void> commandBatch(List<String> operations) async {
     final client = _client;
     if (client == null) throw StateError('Unit Root client has not connected.');
-    client.write(operations.map((operation) => '${jsonEncode(_wire(operation))}\n').join());
+    client.write(
+      operations.map((operation) => '${jsonEncode(_wire(operation))}\n').join(),
+    );
     await client.flush();
   }
 
@@ -672,12 +772,14 @@ final class _UnitRoot {
     await _serverSubscription?.cancel();
     await server.close();
     if (directory.existsSync()) directory.deleteSync(recursive: true);
-    print(jsonEncode({
-      'kind': 'Native-live-unit-resource-closed',
-      'path': directory.path,
-      'ownerPID': pid,
-      'directoryAbsent': !directory.existsSync(),
-    }));
+    print(
+      jsonEncode({
+        'kind': 'Native-live-unit-resource-closed',
+        'path': directory.path,
+        'ownerPID': pid,
+        'directoryAbsent': !directory.existsSync(),
+      }),
+    );
   }
 }
 
@@ -709,41 +811,45 @@ final class _Originals {
             ),
           );
           entries.add(entry);
-          requests.add(DocsSurfaceCaptureRequest(
-            captureId: 'SYNTHETIC-same-process-Native-Root-unit',
-            descriptor: entry.toJson(),
-            identity: DocsSurfaceIdentity(
-              quantityId: DocsCaptureSurface.quantity,
-              recipeVersion: 1,
-              sceneValueSha256: docsSurfaceBytesSha256(utf8.encode(scene.identity)),
-              descriptorSha256: docsSurfaceJsonSha256(entry.toJson()),
-              sourceHead: 'a' * 40,
-              sourceTree: 'b' * 40,
-              sharedCaseId: null,
-              sharedCaseSha256: null,
-            ),
-            context: DocsNormalCaptureProfile.originalVariantRowV1.contextFor(
-              DocsSurfaceContext(
-                themeMode: theme.name,
-                style: style.name,
-                interactionCase: 'original-initial-props',
-                semanticCheckpoint: 'unit-original-normal-context',
-                settlingPolicy: 'original-normal',
-                constraintPolicyId: 'unit-original-normal',
-                constraintParameters: <String, Object?>{},
+          requests.add(
+            DocsSurfaceCaptureRequest(
+              captureId: 'SYNTHETIC-same-process-Native-Root-unit',
+              descriptor: entry.toJson(),
+              identity: DocsSurfaceIdentity(
+                quantityId: DocsCaptureSurface.quantity,
+                recipeVersion: 1,
+                sceneValueSha256: docsSurfaceBytesSha256(
+                  utf8.encode(scene.identity),
+                ),
+                descriptorSha256: docsSurfaceJsonSha256(entry.toJson()),
+                sourceHead: 'a' * 40,
+                sourceTree: 'b' * 40,
+                sharedCaseId: null,
+                sharedCaseSha256: null,
               ),
-            ),
-            dependencies: {
-              for (final field in PropertyField.values)
-                field: switch (field) {
-                  PropertyField.borderColor => {PropertyField.borderWidthPx},
-                  PropertyField.outlineOffsetPx => {
-                    PropertyField.outlineWidthPx,
+              context: DocsNormalCaptureProfile.originalVariantRowV1.contextFor(
+                DocsSurfaceContext(
+                  themeMode: theme.name,
+                  style: style.name,
+                  interactionCase: 'original-initial-props',
+                  semanticCheckpoint: 'unit-original-normal-context',
+                  settlingPolicy: 'original-normal',
+                  constraintPolicyId: 'unit-original-normal',
+                  constraintParameters: <String, Object?>{},
+                ),
+              ),
+              dependencies: {
+                for (final field in PropertyField.values)
+                  field: switch (field) {
+                    PropertyField.borderColor => {PropertyField.borderWidthPx},
+                    PropertyField.outlineOffsetPx => {
+                      PropertyField.outlineWidthPx,
+                    },
+                    _ => <PropertyField>{},
                   },
-                  _ => <PropertyField>{},
-                },
-            },
-          ));
+              },
+            ),
+          );
         }
       }
     }

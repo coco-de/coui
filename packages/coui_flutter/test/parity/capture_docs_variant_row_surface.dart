@@ -138,15 +138,19 @@ void _registerNativeVariantSurfaceCapture({
   DocsNormalCaptureProfile? contextProfile,
   NativeDocsLiveSourceRootConfiguration? rootConfiguration,
 }) {
-  final plan = _Plan.open({
-    'PARITY_VARIANT_SURFACE_MANIFEST': manifestPath,
-    'PARITY_VARIANT_SURFACE_MANIFEST_SHA256': manifestSha256,
-    'PARITY_VARIANT_SURFACE_BOOK': bodyBookPath,
-    'PARITY_VARIANT_SURFACE_BOOK_SHA256': bodyBookSha256,
-    'PARITY_VARIANT_SURFACE_SOURCE_HEAD': sourceHead,
-    'PARITY_VARIANT_SURFACE_SOURCE_TREE': sourceTree,
-    'PARITY_VARIANT_SURFACE_OUT': outputPath,
-  }, contextProfile: contextProfile, rootConfiguration: rootConfiguration);
+  final plan = _Plan.open(
+    {
+      'PARITY_VARIANT_SURFACE_MANIFEST': manifestPath,
+      'PARITY_VARIANT_SURFACE_MANIFEST_SHA256': manifestSha256,
+      'PARITY_VARIANT_SURFACE_BOOK': bodyBookPath,
+      'PARITY_VARIANT_SURFACE_BOOK_SHA256': bodyBookSha256,
+      'PARITY_VARIANT_SURFACE_SOURCE_HEAD': sourceHead,
+      'PARITY_VARIANT_SURFACE_SOURCE_TREE': sourceTree,
+      'PARITY_VARIANT_SURFACE_OUT': outputPath,
+    },
+    contextProfile: contextProfile,
+    rootConfiguration: rootConfiguration,
+  );
   testWidgets(
     rootConfiguration != null
         ? 'whole original Root-controlled live-source selected-surface roster'
@@ -352,7 +356,9 @@ void _registerNativeVariantSurfaceCapture({
           try {
             run.publish();
           } on Object catch (error, stack) {
-            stderr.writeln('Native Root final history publication failed: $error');
+            stderr.writeln(
+              'Native Root final history publication failed: $error',
+            );
             primary ??= error;
             primaryStack ??= stack;
           }
@@ -405,7 +411,8 @@ Future<bool> _capture(
       );
       plan.requireInputsAndSource();
     }
-    input = liveDelegate?.createOriginalInput() ??
+    input =
+        liveDelegate?.createOriginalInput() ??
         NativeDocsVariantRowBody.create(
           bodyCase: bodyCase,
           scene: plan.scenes[entry.key]!,
@@ -551,7 +558,8 @@ Future<bool> _capture(
           sourceRecord: source,
           bodyRow: null,
           platform: 'flutter',
-          reason: 'Source completed; later live control operation failed: $error',
+          reason:
+              'Source completed; later live control operation failed: $error',
         ),
       );
     }
@@ -613,7 +621,10 @@ Future<bool> _capture(
       'noRasterOrPNG': true,
     };
   }
-  return !publicationFailed && cleanupComplete && inputError == null && controlComplete;
+  return !publicationFailed &&
+      cleanupComplete &&
+      inputError == null &&
+      controlComplete;
 }
 
 final class _Plan {
@@ -656,7 +667,9 @@ final class _Plan {
     final bodySha = env['PARITY_VARIANT_SURFACE_BOOK_SHA256']!;
     if (rootConfiguration != null) {
       if (contextProfile == null) {
-        throw const FormatException('Live Native capture requires normal context.');
+        throw const FormatException(
+          'Live Native capture requires normal context.',
+        );
       }
       rootConfiguration.requireFor(
         head: env['PARITY_VARIANT_SURFACE_SOURCE_HEAD']!,
@@ -668,7 +681,9 @@ final class _Plan {
       final controls = [
         rootConfiguration.file.resolveSymbolicLinksSync(),
         p.join(
-          Directory(p.dirname(rootConfiguration.socketPath)).resolveSymbolicLinksSync(),
+          Directory(
+            p.dirname(rootConfiguration.socketPath),
+          ).resolveSymbolicLinksSync(),
           p.basename(rootConfiguration.socketPath),
         ),
       ];

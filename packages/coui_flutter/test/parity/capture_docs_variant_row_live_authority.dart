@@ -37,7 +37,9 @@ Map<String, String> requireNativeVariantLiveSourceEnvironment(
       'All ten PARITY_VARIANT_LIVE inputs are required.',
     );
   }
-  DocsNormalCaptureProfile.fromName(environment['PARITY_VARIANT_LIVE_PROFILE']!);
+  DocsNormalCaptureProfile.fromName(
+    environment['PARITY_VARIANT_LIVE_PROFILE']!,
+  );
   return Map<String, String>.unmodifiable({
     for (final name in _kEnvironmentNames) name: environment[name],
   });
