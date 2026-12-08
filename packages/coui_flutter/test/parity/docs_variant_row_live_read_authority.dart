@@ -1,11 +1,14 @@
 import 'dart:convert';
 
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
+import '../../../../tool/parity/src/model/docs_variant_row_surface_capture.dart';
 import '../../../../tool/parity/src/source/docs_live_source_run.dart';
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import '../../../../tool/parity/src/source/docs_variant_row_surface.dart';
 import 'docs_variant_row_body.dart';
+import 'docs_variant_row_context.dart';
 import 'docs_variant_row_surface.dart';
+import 'docs_variant_row_surface_capture.dart';
 
 /// A Native endpoint chosen by the trusted controller before a normal factory.
 ///
@@ -24,15 +27,19 @@ final class NativeDocsVariantRowLiveReadDelegate
   NativeDocsVariantRowBodyWitness? _body;
   NativeDocsVariantRowSurface? _surface;
   NativeDocsVariantRowSurfaceRead? _read;
+  NativeDocsVariantRowSurfaceCaptureRead? _contextRead;
   _NativeOriginalLiveRead? _port;
   String? _literal;
   Object? _proposalFailure;
   Object? _abortFailure;
+  Object? _contextFailure;
   bool _factoryAttempted = false;
   bool _registrationAttempted = false;
   bool _ownerRegistered = false;
   bool _readAttempted = false;
   bool _proposalAttempted = false;
+  bool _contextAttempted = false;
+  bool _contextSucceeded = false;
   bool _revoked = false;
 
   @override
@@ -49,6 +56,69 @@ final class NativeDocsVariantRowLiveReadDelegate
 
   /// A separate abort failure, if preserving the primary cause also failed.
   Object? get retainedAbortFailure => _abortFailure;
+
+  /// Historical context data remains available after a failed live operation.
+  DocsVariantRowSurfacePacket? get retainedContextPacket =>
+      _contextRead?.retainedPacket;
+
+  Object? get retainedContextFailure => _contextFailure;
+
+  /// Uses the sole selected read held by this endpoint, never a DTO argument.
+  NativeDocsVariantRowSurfaceCaptureRead completedReadForContext() {
+    final body = _body;
+    final selected = _read;
+    if (_revoked || body == null || selected == null) {
+      throw StateError('DOCS_LIVE_NATIVE_COMPLETED_READ_REQUIRED');
+    }
+    return _contextRead ??=
+        NativeDocsVariantRowSurfaceCaptureRead.fromCompletedRead(
+          body: body,
+          selectedRead: selected,
+        );
+  }
+
+  /// Reads context once around that same concrete protected source.
+  DocsVariantRowSurfacePacket readContext({
+    required Map<String, Object?> checkpoint,
+    required NativeDocsNormalCaptureContext normalContext,
+  }) {
+    if (_contextAttempted || _revoked) {
+      throw StateError('DOCS_LIVE_NATIVE_CONTEXT_ALREADY_ATTEMPTED');
+    }
+    _contextAttempted = true;
+    try {
+      final packet = completedReadForContext().readContext(
+        checkpoint: checkpoint,
+        normalContext: normalContext,
+      );
+      _contextSucceeded = true;
+      return packet;
+    } on Object catch (error) {
+      _contextFailure = error;
+      _revoked = true;
+      rethrow;
+    }
+  }
+
+  /// The trusted actor calls this actual guard before and after live accept.
+  void requireCurrentContext() {
+    final body = _body;
+    final read = _contextRead;
+    if (_revoked || !_contextSucceeded || body == null || read == null) {
+      throw StateError('DOCS_LIVE_NATIVE_CURRENT_CONTEXT_REQUIRED');
+    }
+    read.requireFor(body);
+  }
+
+  /// Checks retained normal owners directly after the producer's real unmount.
+  void requireOwnersUnmounted() {
+    final body = _body;
+    if (body == null ||
+        body.stageElement.mounted ||
+        body.returnElement.mounted) {
+      throw StateError('DOCS_LIVE_NATIVE_NORMAL_UNMOUNT_REQUIRED');
+    }
+  }
 
   /// Receives the retained live handle; this method does not enroll anything.
   void attachEnrollment(DocsLiveSourceEnrollment enrollment) {

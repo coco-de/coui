@@ -15,12 +15,15 @@ import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
 import '../../../../tool/parity/src/model/docs_variant_row_body.dart';
 import '../../../../tool/parity/src/model/docs_variant_row_surface_capture.dart';
 import '../../../../tool/parity/src/model/matrix_entry.dart';
+import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import '../helpers/test_app.dart';
 import 'capture_host.dart';
 import 'capture_localizations.dart';
 import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
+import 'docs_variant_row_live_read_authority.dart';
 import 'docs_variant_row_surface_capture.dart';
+import 'native_live_source_root_actor.dart';
 import 'parity_capture_binding.dart';
 import 'parity_fonts.dart';
 
@@ -79,7 +82,7 @@ void main() {
   );
 }
 
-/// One framework driver shared by two explicit, independently closed entries.
+/// One framework driver shared by explicit, independently closed entries.
 /// A null profile preserves the original ordinary capture host and wire data.
 void registerNativeVariantSurfaceCapture({
   required String manifestPath,
@@ -90,6 +93,50 @@ void registerNativeVariantSurfaceCapture({
   required String sourceTree,
   required String outputPath,
   DocsNormalCaptureProfile? contextProfile,
+}) => _registerNativeVariantSurfaceCapture(
+  manifestPath: manifestPath,
+  manifestSha256: manifestSha256,
+  bodyBookPath: bodyBookPath,
+  bodyBookSha256: bodyBookSha256,
+  sourceHead: sourceHead,
+  sourceTree: sourceTree,
+  outputPath: outputPath,
+  contextProfile: contextProfile,
+);
+
+/// Only this named opt-in installs a Root-owned live control lane.
+void registerNativeVariantLiveSourceCapture({
+  required String manifestPath,
+  required String manifestSha256,
+  required String bodyBookPath,
+  required String bodyBookSha256,
+  required String sourceHead,
+  required String sourceTree,
+  required String outputPath,
+  required DocsNormalCaptureProfile contextProfile,
+  required NativeDocsLiveSourceRootConfiguration rootConfiguration,
+}) => _registerNativeVariantSurfaceCapture(
+  manifestPath: manifestPath,
+  manifestSha256: manifestSha256,
+  bodyBookPath: bodyBookPath,
+  bodyBookSha256: bodyBookSha256,
+  sourceHead: sourceHead,
+  sourceTree: sourceTree,
+  outputPath: outputPath,
+  contextProfile: contextProfile,
+  rootConfiguration: rootConfiguration,
+);
+
+void _registerNativeVariantSurfaceCapture({
+  required String manifestPath,
+  required String manifestSha256,
+  required String bodyBookPath,
+  required String bodyBookSha256,
+  required String sourceHead,
+  required String sourceTree,
+  required String outputPath,
+  DocsNormalCaptureProfile? contextProfile,
+  NativeDocsLiveSourceRootConfiguration? rootConfiguration,
 }) {
   final plan = _Plan.open({
     'PARITY_VARIANT_SURFACE_MANIFEST': manifestPath,
@@ -99,9 +146,11 @@ void registerNativeVariantSurfaceCapture({
     'PARITY_VARIANT_SURFACE_SOURCE_HEAD': sourceHead,
     'PARITY_VARIANT_SURFACE_SOURCE_TREE': sourceTree,
     'PARITY_VARIANT_SURFACE_OUT': outputPath,
-  }, contextProfile: contextProfile);
+  }, contextProfile: contextProfile, rootConfiguration: rootConfiguration);
   testWidgets(
-    contextProfile == null
+    rootConfiguration != null
+        ? 'whole original Root-controlled live-source selected-surface roster'
+        : contextProfile == null
         ? 'whole original ordinary selected-surface roster'
         : 'whole original declared normal-context selected-surface roster',
     (
@@ -116,6 +165,29 @@ void registerNativeVariantSurfaceCapture({
       StackTrace? primaryStack;
       try {
         run.publish(); // Full original roster before setup or a normal factory.
+        if (rootConfiguration != null) {
+          final registry = DocsSharedVariantRowCaseRegistry(
+            book: plan.book,
+            scenesByVariant: {
+              for (final bodyCase in plan.book.cases)
+                bodyCase.originalRequest.descriptor['variant']! as String:
+                    plan.scenes[bodyCase.key]!,
+            },
+          );
+          run.live = await tester.runAsync(
+            () => NativeDocsLiveSourceCapturePort.connect(
+              configuration: rootConfiguration,
+              registry: registry,
+              originalEntries: plan.entries,
+            ),
+          );
+          if (run.live == null) {
+            final error = tester.takeException();
+            if (error != null) throw error;
+            throw StateError('Native Root channel did not open.');
+          }
+          run.publish();
+        }
         if (contextProfile != null) {
           tester.view
             ..physicalSize = Size(
@@ -242,6 +314,49 @@ void registerNativeVariantSurfaceCapture({
           primary ??= error;
           primaryStack ??= stack;
         }
+        final live = run.live;
+        if (live != null) {
+          try {
+            await live.finishAfterCleanup(
+              tester,
+              producerEOF: {
+                'terminal': run.terminal,
+                'terminalError': run.terminalError,
+                'inputEOFStatus': run.inputEOF,
+                'inputEOFError': run.inputEOFError,
+                'cleanup': run.cleanup,
+                'cleanupError': run.cleanupError,
+                'frameworkDriverCount': 1,
+                'PNGAttempted': false,
+                'sourceAuthenticated': false,
+                'pairEligible': false,
+              },
+            );
+          } on Object catch (error, stack) {
+            run
+              ..rootControlError = '$error'
+              ..terminal = 'failed';
+            primary ??= error;
+            primaryStack ??= stack;
+          } finally {
+            try {
+              await live.dispose(tester, cause: primary);
+            } on Object catch (error, stack) {
+              run
+                ..rootControlError ??= '$error'
+                ..terminal = 'failed';
+              primary ??= error;
+              primaryStack ??= stack;
+            }
+          }
+          try {
+            run.publish();
+          } on Object catch (error, stack) {
+            stderr.writeln('Native Root final history publication failed: $error');
+            primary ??= error;
+            primaryStack ??= stack;
+          }
+        }
       }
       if (primary != null) {
         Error.throwWithStackTrace(primary, primaryStack!);
@@ -250,7 +365,11 @@ void registerNativeVariantSurfaceCapture({
         fail('Ordinary source errors were retained: ${run.failures}');
       }
     },
-    timeout: const Timeout(Duration(minutes: 8)),
+    timeout: rootConfiguration == null
+        ? const Timeout(Duration(minutes: 8))
+        : Timeout(
+            rootConfiguration.remaining() + rootConfiguration.cleanupDuration,
+          ),
   );
 }
 
@@ -263,6 +382,7 @@ Future<bool> _capture(
   final plan = run.plan;
   NativeDocsVariantRowBody? input;
   NativeDocsVariantRowSurfaceCaptureRead? read;
+  NativeDocsVariantRowLiveReadDelegate? liveDelegate;
   Element? stageElement;
   Element? returnElement;
   Object? failure;
@@ -270,14 +390,26 @@ Future<bool> _capture(
   String? inputError;
   var publicationFailed = false;
   var cleanupComplete = false;
+  var controlComplete = run.live == null;
+  String? rootControlError;
   final stem = index.toString().padLeft(6, '0');
   run.attempted.add(entry.key);
   try {
     final bodyCase = plan.book.caseFor(entry);
-    input = NativeDocsVariantRowBody.create(
-      bodyCase: bodyCase,
-      scene: plan.scenes[entry.key]!,
-    );
+    final live = run.live;
+    if (live != null) {
+      liveDelegate = await live.startCase(
+        tester,
+        originalKey: entry.key,
+        slot: index,
+      );
+      plan.requireInputsAndSource();
+    }
+    input = liveDelegate?.createOriginalInput() ??
+        NativeDocsVariantRowBody.create(
+          bodyCase: bodyCase,
+          scene: plan.scenes[entry.key]!,
+        );
     final theme = coui.ThemeData.fromCore(
       entry.theme.name == 'dark'
           ? coui.CoreThemePresets.dark
@@ -317,43 +449,80 @@ Future<bool> _capture(
             body: witness,
           );
     normalContext?.requireCurrent();
-    read = NativeDocsVariantRowSurfaceCaptureRead.read(
-      body: witness,
-      actualPhase: 'actual-normal-Native-VariantRow-selected-read',
-    );
-    // Complete raw source publication is synchronous and precedes context.
-    run.rawSources[entry.key] = run.writeNew(
-      p.join('raw-source', '$stem.json'),
-      read.sourceRecord.toJson(),
-    );
-    run.records[entry.key] = (
-      sourceRecord: read.sourceRecord,
-      audit: docsVariantRowSurfaceContextAudit(
-        bodyCase: bodyCase,
+    if (liveDelegate == null) {
+      read = NativeDocsVariantRowSurfaceCaptureRead.read(
+        body: witness,
+        actualPhase: 'actual-normal-Native-VariantRow-selected-read',
+      );
+      // Complete raw source publication is synchronous and precedes context.
+      run.rawSources[entry.key] = run.writeNew(
+        p.join('raw-source', '$stem.json'),
+        read.sourceRecord.toJson(),
+      );
+      run.records[entry.key] = (
         sourceRecord: read.sourceRecord,
-        bodyRow: null,
-        platform: 'flutter',
-        reason: 'Actual source sealed; body context not attempted yet.',
-      ),
-    );
-    final packet = read.readContext(
-      normalContext: normalContext,
-      checkpoint: {
-        'phase': 'normal-Native-body-after-pumpAndSettle',
-        'pumpAndSettleReturnedPumps': pumps,
-        'schedulerPhase': tester.binding.schedulerPhase.name,
-        'hasScheduledFrame': tester.binding.hasScheduledFrame,
-        'transientCallbackCount': tester.binding.transientCallbackCount,
-        'sceneFactoryCalls': input.sceneFactoryCalls,
-        'rasterAcquisitionPerformed': false,
-      },
-    );
+        audit: docsVariantRowSurfaceContextAudit(
+          bodyCase: bodyCase,
+          sourceRecord: read.sourceRecord,
+          bodyRow: null,
+          platform: 'flutter',
+          reason: 'Actual source sealed; body context not attempted yet.',
+        ),
+      );
+    } else {
+      liveDelegate.registerMountedBody(witness);
+      final source = liveDelegate.readActualSource(
+        actualPhase: 'actual-normal-Native-VariantRow-selected-read',
+      );
+      // Retain completed source before fallible raw IO or context adoption.
+      run.records[entry.key] = (
+        sourceRecord: source,
+        audit: docsVariantRowSurfaceContextAudit(
+          bodyCase: bodyCase,
+          sourceRecord: source,
+          bodyRow: null,
+          platform: 'flutter',
+          reason: 'Actual source sealed; body context not attempted yet.',
+        ),
+      );
+      live!.preparePending(
+        publishRawSource: (literal) {
+          run.rawSources[entry.key] = run.writeLiteralNew(
+            p.join('raw-source', '$stem.json'),
+            literal,
+          );
+        },
+      );
+      read = liveDelegate.completedReadForContext();
+    }
+    final checkpoint = <String, Object?>{
+      'phase': 'normal-Native-body-after-pumpAndSettle',
+      'pumpAndSettleReturnedPumps': pumps,
+      'schedulerPhase': tester.binding.schedulerPhase.name,
+      'hasScheduledFrame': tester.binding.hasScheduledFrame,
+      'transientCallbackCount': tester.binding.transientCallbackCount,
+      'sceneFactoryCalls': input.sceneFactoryCalls,
+      'rasterAcquisitionPerformed': false,
+    };
+    final packet = liveDelegate == null
+        ? read.readContext(
+            normalContext: normalContext,
+            checkpoint: checkpoint,
+          )
+        : liveDelegate.readContext(
+            normalContext: normalContext!,
+            checkpoint: checkpoint,
+          );
     run.records[entry.key] = packet;
     run.packets[entry.key] = run.writeNew(p.join('packets', '$stem.json'), {
       'sourceRecord': packet.sourceRecord.toJson(),
       'audit': packet.audit.toJson(),
     });
     read.requireFor(witness);
+    if (live != null) {
+      await live.awaitRootDecisionAndRelease(tester);
+      controlComplete = true;
+    }
   } on Object catch (error) {
     failure = error;
     publicationFailed = error is _PublicationFailure;
@@ -373,6 +542,26 @@ Future<bool> _capture(
           reason: 'Source completed; later operation failed: $error',
         ),
       );
+    } else if (liveDelegate?.retainedSourceRecord != null) {
+      final source = liveDelegate!.retainedSourceRecord!;
+      run.records[entry.key] = (
+        sourceRecord: source,
+        audit: docsVariantRowSurfaceContextAudit(
+          bodyCase: plan.book.caseFor(entry),
+          sourceRecord: source,
+          bodyRow: null,
+          platform: 'flutter',
+          reason: 'Source completed; later live control operation failed: $error',
+        ),
+      );
+    }
+    if (run.live != null) {
+      try {
+        await run.live!.reportFailure(tester, error);
+        controlComplete = true;
+      } on Object catch (controlError) {
+        rootControlError = '$controlError';
+      }
     }
   } finally {
     try {
@@ -391,6 +580,15 @@ Future<bool> _capture(
     } on Object catch (error) {
       cleanupError = '$error';
       run.failures.putIfAbsent(entry.key, () => '$error');
+    }
+    if (run.live != null && liveDelegate != null && cleanupComplete) {
+      try {
+        await run.live!.confirmNormalUnmount(tester);
+      } on Object catch (error) {
+        rootControlError ??= '$error';
+        controlComplete = false;
+        run.failures.putIfAbsent(entry.key, () => '$error');
+      }
     }
     try {
       plan.requireInputsAndSource();
@@ -411,10 +609,11 @@ Future<bool> _capture(
           cleanupComplete && stageElement != null && returnElement != null,
       'cleanupError': cleanupError,
       'inputEOFError': inputError,
+      if (run.live != null) 'rootControlError': rootControlError,
       'noRasterOrPNG': true,
     };
   }
-  return !publicationFailed && cleanupComplete && inputError == null;
+  return !publicationFailed && cleanupComplete && inputError == null && controlComplete;
 }
 
 final class _Plan {
@@ -432,11 +631,13 @@ final class _Plan {
     this.output,
     this.inputRefs,
     this.contextProfile,
+    this.rootConfiguration,
   );
 
   factory _Plan.open(
     Map<String, String> env, {
     DocsNormalCaptureProfile? contextProfile,
+    NativeDocsLiveSourceRootConfiguration? rootConfiguration,
   }) {
     File input(String key) {
       final path = env[key]!;
@@ -453,6 +654,33 @@ final class _Plan {
     final bodyFile = input('PARITY_VARIANT_SURFACE_BOOK');
     final manifestSha = env['PARITY_VARIANT_SURFACE_MANIFEST_SHA256']!;
     final bodySha = env['PARITY_VARIANT_SURFACE_BOOK_SHA256']!;
+    if (rootConfiguration != null) {
+      if (contextProfile == null) {
+        throw const FormatException('Live Native capture requires normal context.');
+      }
+      rootConfiguration.requireFor(
+        head: env['PARITY_VARIANT_SURFACE_SOURCE_HEAD']!,
+        tree: env['PARITY_VARIANT_SURFACE_SOURCE_TREE']!,
+        manifest: manifestSha,
+        book: bodySha,
+        contextProfile: contextProfile,
+      );
+      final controls = [
+        rootConfiguration.file.resolveSymbolicLinksSync(),
+        p.join(
+          Directory(p.dirname(rootConfiguration.socketPath)).resolveSymbolicLinksSync(),
+          p.basename(rootConfiguration.socketPath),
+        ),
+      ];
+      for (final path in controls) {
+        for (final protected in [root, manifest.parent, bodyFile.parent]) {
+          final directory = protected.resolveSymbolicLinksSync();
+          if (p.equals(directory, path) || p.isWithin(directory, path)) {
+            throw const FormatException('Root control paths must be external.');
+          }
+        }
+      }
+    }
     if (docsSurfaceBytesSha256(manifest.readAsBytesSync()) != manifestSha ||
         docsSurfaceBytesSha256(bodyFile.readAsBytesSync()) != bodySha) {
       throw const FormatException('Original input byte SHA changed.');
@@ -522,15 +750,26 @@ final class _Plan {
       book,
       scenes,
       Directory(outputName),
-      [_inputRef(manifest), _inputRef(bodyFile)],
+      [
+        _inputRef(manifest),
+        _inputRef(bodyFile),
+        if (rootConfiguration != null) _inputRef(rootConfiguration.file),
+      ],
       contextProfile,
+      rootConfiguration,
     )..requireInputsAndSource();
     final output = prepareDocsSurfaceOutputDirectory(
       output: pending.output,
       canonicalOutput: Directory(p.join(root.path, 'test/parity/captured')),
       sourceRoot: root,
       requestBook: bodyFile,
-      additionalDisjointDirectories: [manifest.parent, bodyFile.parent],
+      additionalDisjointDirectories: [
+        manifest.parent,
+        bodyFile.parent,
+        if (rootConfiguration != null) rootConfiguration.file.parent,
+        if (rootConfiguration != null)
+          Directory(p.dirname(rootConfiguration.socketPath)),
+      ],
     );
     return _Plan(
       root,
@@ -546,6 +785,7 @@ final class _Plan {
       output,
       pending.inputRefs,
       contextProfile,
+      rootConfiguration,
     );
   }
 
@@ -562,8 +802,10 @@ final class _Plan {
   final Directory output;
   final List<Map<String, Object?>> inputRefs;
   final DocsNormalCaptureProfile? contextProfile;
+  final NativeDocsLiveSourceRootConfiguration? rootConfiguration;
 
   void requireInputsAndSource() {
+    rootConfiguration?.requireCurrent();
     String git(List<String> args) {
       final result = Process.runSync('git', args, workingDirectory: root.path);
       if (result.exitCode != 0) throw StateError('Source Git check failed.');
@@ -655,6 +897,30 @@ final class _Run {
   String? inputEOFError;
   Map<String, Object?>? cleanup;
   String? cleanupError;
+  String? rootControlError;
+  NativeDocsLiveSourceCapturePort? live;
+
+  Map<String, Object?> writeLiteralNew(String name, String literal) {
+    final file = File(p.join(plan.output.path, name));
+    try {
+      file.parent.createSync(recursive: true);
+      file.createSync(exclusive: true);
+      final bytes = utf8.encode(literal);
+      file.writeAsBytesSync(bytes, flush: true);
+      final actual = file.readAsBytesSync();
+      if (docsSurfaceBytesSha256(actual) != docsSurfaceBytesSha256(bytes)) {
+        throw StateError('New live-source literal publication bytes changed.');
+      }
+      return {
+        'path': file.path,
+        'sha256': docsSurfaceBytesSha256(actual),
+        'bytes': actual.length,
+        'mode': '0o${(file.statSync().mode & 0xfff).toRadixString(8)}',
+      };
+    } on Object catch (error) {
+      throw _PublicationFailure(error);
+    }
+  }
 
   Map<String, Object?> writeNew(String name, Object value) {
     final file = File(p.join(plan.output.path, name));
@@ -689,7 +955,9 @@ final class _Run {
     revision++;
     writeNew(name, {
       'schemaVersion': 1,
-      'kind': plan.contextProfile == null
+      'kind': plan.rootConfiguration != null
+          ? 'ordinary-Native-VariantRow-live-source-record-producer'
+          : plan.contextProfile == null
           ? 'ordinary-Native-VariantRow-selected-record-producer'
           : 'ordinary-Native-VariantRow-context-record-producer',
       if (plan.contextProfile != null)
@@ -719,6 +987,8 @@ final class _Run {
       'failures': failures,
       'cleanup': cleanup,
       'cleanupError': cleanupError,
+      if (plan.rootConfiguration != null) 'rootControlHistory': live?.history(),
+      if (plan.rootConfiguration != null) 'rootControlError': rootControlError,
       'frameworkDriverCount': 1,
       'rowCountIsFrameworkTestCount': false,
       'PNGAttempted': false,

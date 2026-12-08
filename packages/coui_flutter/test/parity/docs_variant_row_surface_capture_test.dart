@@ -20,11 +20,13 @@ import '../../../../tool/parity/src/model/parity_theme.dart';
 import '../../../../tool/parity/src/model/parity_tier.dart';
 import '../../../../tool/parity/src/model/property_field.dart';
 import '../../../../tool/parity/src/source/docs_capture_surface.dart';
+import '../../../../tool/parity/src/source/docs_variant_row_surface.dart';
 import '../helpers/test_app.dart';
 import 'capture_docs_variant_row_surface.dart' as producer;
 import 'capture_host.dart';
 import 'capture_localizations.dart';
 import 'docs_variant_row_body.dart';
+import 'docs_variant_row_surface.dart';
 import 'docs_variant_row_surface_capture.dart';
 
 // These are deliberately synthetic unit request epochs/manifest bytes, with
@@ -202,6 +204,106 @@ void main() {
     values['PARITY_VARIANT_SURFACE_OUT'] = '/changed';
     expect(parsed['PARITY_VARIANT_SURFACE_OUT'], '/new-output');
     expect(parsed.clear, throwsUnsupportedError);
+  });
+
+  testWidgets('adoption reuses the exact completed read and wrapper cache', (
+    tester,
+  ) async {
+    final input = _input();
+    final body = (await _mount(tester, [input])).single;
+    final surface = NativeDocsVariantRowSurface.bind(
+      recipe: DocsVariantRowSurfaceRecipe(
+        bodyCase: input.bodyCase,
+        scene: input.scene,
+      ),
+      body: body,
+    );
+    final selected = surface.read(actualPhase: 'actual-Native-adopted-read');
+    final literal = jsonEncode(selected.record.toJson());
+    final adopted = NativeDocsVariantRowSurfaceCaptureRead.fromCompletedRead(
+      body: body,
+      selectedRead: selected,
+    );
+    expect(adopted.selectedRead, same(selected));
+    expect(adopted.selectedRead.surface, same(surface));
+    expect(adopted.sourceRecord, same(selected.record));
+    expect(
+      NativeDocsVariantRowSurfaceCaptureRead.fromCompletedRead(
+        body: body,
+        selectedRead: selected,
+      ),
+      same(adopted),
+    );
+    expect(
+      NativeDocsVariantRowSurfaceCaptureRead.read(
+        body: body,
+        actualPhase: 'actual-Native-adopted-read',
+      ),
+      same(adopted),
+    );
+    final packet = adopted.readContext(checkpoint: _kCheckpoint);
+    expect(packet.sourceRecord, same(selected.record));
+    expect(jsonEncode(packet.sourceRecord.toJson()), literal);
+    expect(input.sceneFactoryCalls, 1);
+  });
+
+  testWidgets('an actual healthy foreign read cannot enter another body cache', (
+    tester,
+  ) async {
+    final inputs = [_input(), _input()];
+    final bodies = await _mount(tester, inputs);
+    final selected = [
+      for (var index = 0; index < inputs.length; index++)
+        NativeDocsVariantRowSurface.bind(
+          recipe: DocsVariantRowSurfaceRecipe(
+            bodyCase: inputs[index].bodyCase,
+            scene: inputs[index].scene,
+          ),
+          body: bodies[index],
+        ).read(actualPhase: 'actual-healthy-foreign-adoption-control'),
+    ];
+    expect(
+      () => NativeDocsVariantRowSurfaceCaptureRead.fromCompletedRead(
+        body: bodies.first,
+        selectedRead: selected.last,
+      ),
+      _state('DOCS_VARIANT_CAPTURE_FOREIGN_COMPLETED_READ'),
+    );
+    final own = NativeDocsVariantRowSurfaceCaptureRead.fromCompletedRead(
+      body: bodies.first,
+      selectedRead: selected.first,
+    );
+    expect(own.selectedRead, same(selected.first));
+    for (final input in inputs) {
+      expect(input.sceneFactoryCalls, 1);
+    }
+  });
+
+  testWidgets('unmounted completed source survives a rejected adoption', (
+    tester,
+  ) async {
+    final input = _input();
+    final body = (await _mount(tester, [input])).single;
+    final surface = NativeDocsVariantRowSurface.bind(
+      recipe: DocsVariantRowSurfaceRecipe(
+        bodyCase: input.bodyCase,
+        scene: input.scene,
+      ),
+      body: body,
+    );
+    final selected = surface.read(actualPhase: 'actual-before-adoption-unmount');
+    final literal = jsonEncode(selected.record.toJson());
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    expect(
+      () => NativeDocsVariantRowSurfaceCaptureRead.fromCompletedRead(
+        body: body,
+        selectedRead: selected,
+      ),
+      throwsStateError,
+    );
+    expect(jsonEncode(selected.record.toJson()), literal);
+    expect(input.sceneFactoryCalls, 1);
   });
 
   testWidgets('source is sealed before genuine partial body context', (
