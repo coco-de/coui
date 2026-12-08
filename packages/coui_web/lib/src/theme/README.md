@@ -70,8 +70,9 @@ final theme = ThemeData.fromCore(CoreThemePresets.light);
 ## CSS 변수 카테고리
 
 `ThemeConfig.cssVariables` 가 `:root` 에 emit 하는 카테고리. 값 목록은 각 토큰 namespace
-(`coui_core`)가 단일 출처이므로 여기 나열하지 않는다 — 정확한 값 표는 `.claude/rules/core/design-tokens.md`
-참조, 생성 코드 자체는 `theme_config.dart` 참조.
+(`coui_core`)가 단일 출처이므로 여기 나열하지 않는다 — 값은
+[디자인 토큰](https://coui.cocode.im/tokens/overview/) 페이지에서 확인하고, 생성 코드는 이 디렉터리 옆의
+`../base/theme_config.dart` 를 본다.
 
 | 카테고리 | 접두 | 단위 | 소스 |
 |---|---|---|---|
@@ -109,9 +110,7 @@ Tailwind `screens`(`sm`/`md`/`lg`/`xl`/`2xl`) 는 CSS 변수가 아니라 `tailw
 
 ## 같이 보기
 
-- `.claude/rules/core/design-tokens.md` — 원시토큰 값 표, CSS 변수 카테고리·단위의 정본.
-- `.claude/rules/web/web-specifics.md` — Web emit 규칙(default→class, override→inline), 색상 CSS 변수가
-  bare RGB triplet 인 이유.
-- `.claude/rules/core/theme-axis-composition.md` — 다크모드/고대비/동작 줄이기 축이 같은 토큰 해석
-  지점에 앉는 이유.
+- [디자인 토큰](https://coui.cocode.im/tokens/overview/) — 원시토큰과 시맨틱 토큰의 값.
+- [테마](https://coui.cocode.im/guides/theming/) — 테마 구성, 스타일 적용 순서, 라이트와 다크, 브랜드 색.
+- [접근성](https://coui.cocode.im/accessibility/) — 동작 줄이기, 고대비와 색 강제 모드.
 - `packages/coui_web/lib/src/base/theme_config.dart` — 위 표를 실제로 생성하는 코드 (단일 출처).
