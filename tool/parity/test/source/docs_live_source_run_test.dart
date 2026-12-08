@@ -68,7 +68,13 @@ DocsSharedVariantRowCaseRegistry _registry() {
             ),
             dependencies: {
               for (final field in PropertyField.values)
-                field: <PropertyField>{},
+                field: switch (field) {
+                  PropertyField.borderColor => {PropertyField.borderWidthPx},
+                  PropertyField.outlineOffsetPx => {
+                    PropertyField.outlineWidthPx,
+                  },
+                  _ => <PropertyField>{},
+                },
             },
           ),
         );
