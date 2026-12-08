@@ -8,12 +8,14 @@ import 'package:jaspr/dom.dart' show Styles, div;
 import 'package:universal_web/web.dart' as web;
 
 import '../model/capture_surface.dart';
+import '../model/docs_normal_capture_context.dart';
 import '../model/docs_surface_capture_request.dart';
 import '../model/docs_variant_row_surface_capture.dart';
 import '../model/docs_variant_row_surface_transport.dart';
 import '../source/docs_variant_row_surface.dart';
 import 'capture_settling.dart';
 import 'docs_variant_row_body.dart';
+import 'docs_variant_row_context.dart';
 import 'docs_variant_row_surface.dart';
 
 const _kReadinessDeadline = Duration(seconds: 5);
@@ -57,11 +59,31 @@ final class ClientDocsVariantRowSurface extends StatefulComponent {
 
   static ClientDocsVariantRowSurface? fromConfig(Map<String, Object?> config) {
     if (!config.containsKey('docsVariantRowSurface')) return null;
+    return _decode(config, contextMode: false);
+  }
+
+  /// Explicit sibling route; the original config is not reinterpreted.
+  static ClientDocsVariantRowSurface? fromContextConfig(
+    Map<String, Object?> config,
+  ) {
+    if (!config.containsKey('docsVariantRowContext')) return null;
+    return _decode(config, contextMode: true);
+  }
+
+  static ClientDocsVariantRowSurface _decode(
+    Map<String, Object?> config, {
+    required bool contextMode,
+  }) {
     final head = _HeldBooks.read();
-    final transport = DocsVariantRowSurfaceTransport.decode(
-      config: config,
-      head: jsonDecode(head.text),
-    );
+    final transport = contextMode
+        ? DocsVariantRowSurfaceTransport.decodeContext(
+            config: config,
+            head: jsonDecode(head.text),
+          )
+        : DocsVariantRowSurfaceTransport.decode(
+            config: config,
+            head: jsonDecode(head.text),
+          );
     if (!transport.bodyCase.supportsBody) {
       throw StateError('DOCS_VARIANT_SURFACE_UNSUPPORTED');
     }
@@ -77,6 +99,7 @@ final class ClientDocsVariantRowSurface extends StatefulComponent {
   final DocsVariantRowSurfaceTransport transport;
   final WebDocsVariantRowBodyInput input;
   final _HeldBooks _head;
+  DocsNormalCaptureProfile? get contextProfile => transport.contextProfile;
 
   @override
   State<ClientDocsVariantRowSurface> createState() => _ClientOrdinaryState();
@@ -94,6 +117,7 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
   late final WebDocsVariantRowBodyWitness _body;
   WebDocsVariantRowSurfaceRead? _read;
   WebDocsVariantRowSurface? _surface;
+  WebDocsNormalCaptureContext? _normalContext;
   _Reply? _cached;
   JSObject? _source;
   JSObject? _audit;
@@ -276,6 +300,7 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
       }
       read.requireFor(surface, surface.recipe.request);
       _body.requireCurrent();
+      _normalContext?.requireCurrent();
     }
 
     bool validate() {
@@ -283,6 +308,9 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
         requireCached();
         return _initialFailure == null;
       } on Object {
+        if (owner.contextProfile != null) {
+          _invalidate('DOCS_NORMAL_CONTEXT_INVALIDATED');
+        }
         return false;
       }
     }
@@ -345,6 +373,16 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
                 !SurfaceRefractionHost.isCurrentSettlement(checkpoint)) {
               throw StateError('DOCS_VARIANT_SURFACE_READINESS_CHANGED');
             }
+            final profile = owner.contextProfile;
+            if (profile != null) {
+              _normalContext = WebDocsNormalCaptureContext.bind(
+                profile: profile,
+                request: owner.transport.bodyCase.originalRequest,
+                captureElement: output,
+                declaration: capture,
+                hostElement: host,
+              );
+            }
             final body = _body = WebDocsVariantRowBodyWitness.bind(
               input: owner.input,
               hostElement: host,
@@ -367,6 +405,15 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
                 'scope': 'ordinary-runtime-partial-not-authored-frame',
               },
             );
+            final consumedContext = _normalContext?.read(
+              selectedRead: read,
+              checkpoint: {
+                'origin': 'actual-normal-runtime-owned-context-read',
+                'actualMountGeneration': generation,
+                'normalHostSettlementCurrent':
+                    SurfaceRefractionHost.isCurrentSettlement(checkpoint),
+              },
+            );
             retain((
               sourceRecord: source,
               audit: docsVariantRowSurfaceContextAudit(
@@ -374,6 +421,7 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
                 sourceRecord: source,
                 bodyRow: bodyRow,
                 platform: 'web',
+                consumedContext: consumedContext,
               ),
             ));
           } on Object catch (error, stack) {

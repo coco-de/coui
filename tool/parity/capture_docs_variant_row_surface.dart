@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 
 import 'src/cli/docs_surface_output.dart';
 import 'src/cli/flags.dart';
+import 'src/model/docs_normal_capture_context.dart';
 import 'src/model/docs_surface_capture_request.dart';
 import 'src/model/docs_variant_row_body.dart';
 import 'src/model/docs_variant_row_surface_capture.dart';
@@ -34,6 +35,12 @@ Future<void> main(List<String> args) async {
     exitCode = ParityExitCode.infraFailed;
   }
 }
+
+/// One execution core for the old entry and the explicit context sibling.
+Future<bool> runDocsVariantRowSurfaceCapture(
+  List<String> args, {
+  required DocsNormalCaptureProfile contextProfile,
+}) => _capture(_Plan.open(args, contextProfile: contextProfile));
 
 Future<bool> _capture(_Plan plan) async {
   final run = _Run(plan);
@@ -106,6 +113,7 @@ Future<bool> _capture(_Plan plan) async {
         fontFaceCss: fonts,
         iconifyHeadHtml: icons,
         retainRecord: (packet) => run.retain(entry.key, packet),
+        contextProfile: plan.contextProfile,
       );
       if (result.record case final packet?) run.retain(entry.key, packet);
       run.execution[entry.key] = {
@@ -185,6 +193,38 @@ List<String> _fieldOrder(DocsSurfaceCaptureRequest request) {
   return order;
 }
 
+/// Exact original eleven-flag contract, before any filesystem access.
+Map<String, String> parseDocsVariantRowSurfaceArguments(List<String> args) {
+  const names = {
+    'manifest',
+    'manifest-sha256',
+    'body-book',
+    'body-book-sha256',
+    'source-head',
+    'source-tree',
+    'out',
+    'work',
+    'compiler-out',
+    'space',
+    'page',
+  };
+  final flags = parseFlags(args);
+  if (args.length != names.length ||
+      flags.length != names.length ||
+      !names.every(flags.containsKey) ||
+      flags.values.any((v) => v.trim().isEmpty) ||
+      args.any((v) => !v.startsWith('--') || !v.contains('='))) {
+    throw ArgumentError(
+      'Required ordinary-only flags: --manifest=ABS '
+      '--manifest-sha256=SHA --body-book=ABS --body-book-sha256=SHA '
+      '--source-head=HEAD --source-tree=TREE --out=NEW_ABS '
+      '--work=NEW_ABS --compiler-out=NEW_ABS --space=OWNED_ID '
+      '--page=OWNED_LABEL. No filters or legacy flags.',
+    );
+  }
+  return flags;
+}
+
 final class _Plan {
   _Plan({
     required this.root,
@@ -205,36 +245,14 @@ final class _Plan {
     required this.space,
     required this.page,
     required this.inputRefs,
+    this.contextProfile,
   });
 
-  factory _Plan.open(List<String> args) {
-    const names = {
-      'manifest',
-      'manifest-sha256',
-      'body-book',
-      'body-book-sha256',
-      'source-head',
-      'source-tree',
-      'out',
-      'work',
-      'compiler-out',
-      'space',
-      'page',
-    };
-    final flags = parseFlags(args);
-    if (args.length != names.length ||
-        flags.length != names.length ||
-        !names.every(flags.containsKey) ||
-        flags.values.any((v) => v.trim().isEmpty) ||
-        args.any((v) => !v.startsWith('--') || !v.contains('='))) {
-      throw ArgumentError(
-        'Required ordinary-only flags: --manifest=ABS '
-        '--manifest-sha256=SHA --body-book=ABS --body-book-sha256=SHA '
-        '--source-head=HEAD --source-tree=TREE --out=NEW_ABS '
-        '--work=NEW_ABS --compiler-out=NEW_ABS --space=OWNED_ID '
-        '--page=OWNED_LABEL. No filters or legacy flags.',
-      );
-    }
+  factory _Plan.open(
+    List<String> args, {
+    DocsNormalCaptureProfile? contextProfile,
+  }) {
+    final flags = parseDocsVariantRowSurfaceArguments(args);
     final space = int.tryParse(flags['space']!);
     if (space == null || space <= 0 || flags['page']!.trim() != flags['page']) {
       throw const FormatException('Existing owned space/page required.');
@@ -289,6 +307,11 @@ final class _Plan {
     final book = DocsVariantRowBodyBook.fromJson(
       jsonDecode(utf8.decode(bodyBytes)),
     )..requireOriginal(entries: entries, actualManifestSha256: manifestSha);
+    if (contextProfile != null) {
+      for (final row in book.cases) {
+        DocsNormalCaptureProfile.fromRequest(row.originalRequest);
+      }
+    }
     final scenes = <String, DocsScene>{};
     final parsed = <String, List<DocsScene>>{};
     for (final entry in entries) {
@@ -332,6 +355,7 @@ final class _Plan {
       space: space,
       page: flags['page']!,
       inputRefs: [_inputRef(manifest), _inputRef(bodyFile)],
+      contextProfile: contextProfile,
     )..requireInputsAndSource();
     // Validate all three destinations before creating any of them.
     final destinations = [pending.output, pending.work, pending.compiler];
@@ -372,6 +396,7 @@ final class _Plan {
       space: space,
       page: pending.page,
       inputRefs: pending.inputRefs,
+      contextProfile: contextProfile,
     );
   }
 
@@ -386,6 +411,7 @@ final class _Plan {
   final String tree;
   final List<MatrixEntry> entries;
   final DocsVariantRowBodyBook book;
+  final DocsNormalCaptureProfile? contextProfile;
   final Map<String, DocsScene> scenes;
   final Directory output;
   final Directory work;
@@ -560,6 +586,7 @@ final class _Run {
       'manifestSha256': plan.manifestSha,
       'bodyBookSha256': plan.bodySha,
       'harnessPolicy': kDocsVariantRowSurfaceHarnessPolicy,
+      'normalContextProfile': ?plan.contextProfile?.toJson(),
       'literalInputRefs': plan.inputRefs,
       'previousLedgerRef': _history.isEmpty ? null : _history.last,
       'terminalState': terminal,

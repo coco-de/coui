@@ -1,3 +1,4 @@
+import 'docs_normal_capture_context.dart';
 import 'docs_surface_capture_request.dart';
 import 'docs_surface_context_audit.dart';
 import 'docs_surface_packet.dart';
@@ -17,7 +18,13 @@ DocsSurfaceContextAuditRow docsVariantRowSurfaceContextAudit({
   required DocsVariantRowBodyRow? bodyRow,
   required String platform,
   String? reason,
+  DocsNormalCaptureContextReceipt? consumedContext,
 }) {
+  consumedContext?.requireFor(
+    request: bodyCase.originalRequest,
+    sourceRecord: sourceRecord,
+    bodyCaseValueSha256: bodyCase.caseSha256,
+  );
   final source = DocsSurfaceCaptureRecord.fromJson(
     sourceRecord.toJson(),
     request: bodyCase.originalRequest,
@@ -42,7 +49,9 @@ DocsSurfaceContextAuditRow docsVariantRowSurfaceContextAudit({
     final facts = Map<String, Object?>.from(event['bodyFacts']! as Map);
     context = DocsSurfaceContextFacts(
       platform: platform,
-      origin: 'actual-original-variant-row-body-$platform-partial-v1',
+      origin: consumedContext == null
+          ? 'actual-original-variant-row-body-$platform-partial-v1'
+          : 'actual-original-variant-row-body-$platform-consumed-context-v1',
       facts: {
         'bodyCaseValueSha256': bodyCase.caseSha256,
         'bodyReadEventValueSha256': docsSurfaceJsonSha256(event),
@@ -50,6 +59,7 @@ DocsSurfaceContextAuditRow docsVariantRowSurfaceContextAudit({
         'selectedReturn': facts['selectedReturn'],
         'context': facts['context'],
         'scope': 'partial-actual-body-facts-not-authored-frame-context',
+        'consumedNormalContext': ?consumedContext?.toJson(),
       },
       checkpoint: Map<String, Object?>.from(event['checkpoint']! as Map),
       limitations: const [

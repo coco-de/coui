@@ -4,6 +4,7 @@ import 'dart:isolate';
 
 import 'package:coui_web/coui_web.dart' show ThemeConfig;
 
+import '../model/docs_normal_capture_context.dart';
 import '../model/docs_surface_capture_request.dart';
 import '../model/docs_surface_context_audit.dart';
 import '../model/docs_variant_row_body.dart';
@@ -17,6 +18,23 @@ import 'ego_docs_surface_packet_backend.dart';
 DocsVariantRowSurfacePacket? decodeWebVariantRowSurfaceLiteral(
   String literal, {
   required DocsVariantRowBodyCase bodyCase,
+}) => _decodeLiteral(literal, bodyCase: bodyCase);
+
+/// The additive route additionally requires its actual consumed receipt.
+DocsVariantRowSurfacePacket? decodeWebVariantRowContextLiteral(
+  String literal, {
+  required DocsVariantRowBodyCase bodyCase,
+  required DocsNormalCaptureProfile contextProfile,
+}) => _decodeLiteral(
+  literal,
+  bodyCase: bodyCase,
+  contextProfile: contextProfile,
+);
+
+DocsVariantRowSurfacePacket? _decodeLiteral(
+  String literal, {
+  required DocsVariantRowBodyCase bodyCase,
+  DocsNormalCaptureProfile? contextProfile,
 }) {
   final value = jsonDecode(literal);
   const keys = {'schemaVersion', 'sourceRecord', 'audit', 'error'};
@@ -73,17 +91,49 @@ DocsVariantRowSurfacePacket? decodeWebVariantRowSurfaceLiteral(
   );
   final auditValue = audit.toJson();
   final context = auditValue['context'];
+  final expectedOrigin = contextProfile == null
+      ? 'actual-original-variant-row-body-web-partial-v1'
+      : 'actual-original-variant-row-body-web-consumed-context-v1';
   if (auditValue['sourceReadStatus'] != 'sampled' ||
       (context != null &&
-          (context as Map)['origin'] !=
-              'actual-original-variant-row-body-web-partial-v1')) {
+          (context as Map)['origin'] != expectedOrigin)) {
     throw const FormatException('Wrong ordinary partial-context origin.');
+  }
+  if (contextProfile != null) {
+    DocsNormalCaptureProfile.fromRequest(request);
+    if (context == null) {
+      if (value['error'] == null) {
+        throw const FormatException('Consumed context failure needs an error.');
+      }
+    } else {
+      final facts = (context as Map)['facts']! as Map;
+      DocsNormalCaptureContextReceipt.fromJson(
+        facts['consumedNormalContext'],
+        profile: contextProfile,
+        request: request,
+        sourceRecord: source,
+        bodyCaseValueSha256: bodyCase.caseSha256,
+        platform: 'web',
+      );
+    }
   }
   return (sourceRecord: source, audit: audit);
 }
 
 /// Separate ordinary semantic namespace over the existing isolate lifecycle.
 void decodeVariantRowSurfacePacketIsolate(EgoSemanticDecoderMessage message) {
+  _decodePacketIsolate(message, contextMode: false);
+}
+
+/// Explicit selected-source decoder with the additive context contract.
+void decodeVariantRowContextPacketIsolate(EgoSemanticDecoderMessage message) {
+  _decodePacketIsolate(message, contextMode: true);
+}
+
+void _decodePacketIsolate(
+  EgoSemanticDecoderMessage message, {
+  required bool contextMode,
+}) {
   message.reply.send({'event': 'started'});
   final input = message.input;
   final key = input['key']! as String;
@@ -108,9 +158,12 @@ void decodeVariantRowSurfacePacketIsolate(EgoSemanticDecoderMessage message) {
     if (request.sha256 != bodyCase.originalRequest.sha256) {
       throw const FormatException('Ordinary semantic request changed.');
     }
-    final record = decodeWebVariantRowSurfaceLiteral(
+    final record = _decodeLiteral(
       state['literalSnapshot']! as String,
       bodyCase: bodyCase,
+      contextProfile: contextMode
+          ? DocsNormalCaptureProfile.fromRequest(request)
+          : null,
     );
     if (record == null) {
       throw const FormatException('Completed ordinary source read required.');
@@ -167,21 +220,26 @@ Future<DocsPacketWorkerResult> captureEgoVariantRowSurface({
   required String iconifyHeadHtml,
   required void Function(DocsVariantRowSurfacePacket packet) retainRecord,
   int timeoutMs = 30000,
+  DocsNormalCaptureProfile? contextProfile,
 }) {
   final bodyCase = book.caseFor(entry);
   if (!bodyCase.supportsBody) {
     throw const FormatException('Supported original ordinary body required.');
   }
+  final namespace = contextProfile == null
+      ? 'docsVariantRowSurface'
+      : 'docsVariantRowContext';
   return captureEgoDocsSurfacePacket(
     entry: entry,
     request: bodyCase.originalRequest,
     protocol: DocsSurfacePacketProtocol.originalVariantRow,
     runtimeConfig: {
-      'docsVariantRowSurface': {
+      namespace: {
         'schemaVersion': 1,
         'books': bookReferences,
         'descriptor': entry.toJson(),
         'harnessPolicy': kDocsVariantRowSurfaceHarnessPolicy,
+        'contextProfile': ?contextProfile?.name,
       },
     },
     eventRequest: {
@@ -193,10 +251,13 @@ Future<DocsPacketWorkerResult> captureEgoVariantRowSurface({
     },
     runtimeBookForDecoder: book.toJson(),
     runtimeReady: _ready(entry.key),
-    decoderEntryPoint: decodeVariantRowSurfacePacketIsolate,
-    decodeLiteral: (literal) => decodeWebVariantRowSurfaceLiteral(
+    decoderEntryPoint: contextProfile == null
+        ? decodeVariantRowSurfacePacketIsolate
+        : decodeVariantRowContextPacketIsolate,
+    decodeLiteral: (literal) => _decodeLiteral(
       literal,
       bodyCase: bodyCase,
+      contextProfile: contextProfile,
     ),
     wholeBooksHeadHtml: wholeBooksHeadHtml,
     runtimeScript: runtimeScript,

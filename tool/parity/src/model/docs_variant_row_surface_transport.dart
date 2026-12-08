@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'docs_normal_capture_context.dart';
 import 'docs_surface_capture_request.dart';
 import 'docs_variant_row_body.dart';
 import 'matrix_entry.dart';
@@ -62,20 +63,51 @@ createDocsVariantRowSurfaceBootdata({
 
 /// Closed whole-roster transport. Hashes declare inputs, not authentication.
 final class DocsVariantRowSurfaceTransport {
-  DocsVariantRowSurfaceTransport._(this.book, this.bodyCase, this.books);
+  DocsVariantRowSurfaceTransport._(
+    this.book,
+    this.bodyCase,
+    this.books, [
+    this.contextProfile,
+  ]);
 
   factory DocsVariantRowSurfaceTransport.decode({
     required Map<String, Object?> config,
     required Object? head,
+  }) => _decode(config: config, head: head, contextMode: false);
+
+  /// Separate closed route; the original route never infers this mode.
+  factory DocsVariantRowSurfaceTransport.decodeContext({
+    required Map<String, Object?> config,
+    required Object? head,
+  }) => _decode(config: config, head: head, contextMode: true);
+
+  static DocsVariantRowSurfaceTransport _decode({
+    required Map<String, Object?> config,
+    required Object? head,
+    required bool contextMode,
   }) {
-    _closed(config, const {'docsVariantRowSurface'});
-    final value = _object(config['docsVariantRowSurface']);
-    _closed(value, const {
+    final namespace = contextMode
+        ? 'docsVariantRowContext'
+        : 'docsVariantRowSurface';
+    _closed(config, {namespace});
+    final value = _object(config[namespace]);
+    _closed(value, {
       'schemaVersion',
       'books',
       'descriptor',
       'harnessPolicy',
+      if (contextMode) 'contextProfile',
     });
+    final DocsNormalCaptureProfile? profile;
+    if (contextMode) {
+      final name = value['contextProfile'];
+      if (name is! String) {
+        throw const FormatException('Explicit normal context profile required.');
+      }
+      profile = DocsNormalCaptureProfile.fromName(name);
+    } else {
+      profile = null;
+    }
     final policy = _object(value['harnessPolicy']);
     if (policy['schemaVersion'] is! int || policy['schemaVersion'] != 1) {
       throw const FormatException('Unknown ordinary harness policy version.');
@@ -156,17 +188,22 @@ final class DocsVariantRowSurfaceTransport {
           identity['sourceTree'] != first['sourceTree']) {
         throw const FormatException('Mixed ordinary source epochs.');
       }
+      if (profile != null) {
+        DocsNormalCaptureProfile.fromRequest(row.originalRequest);
+      }
     }
     return DocsVariantRowSurfaceTransport._(
       book,
       bodyCase,
       Map.unmodifiable(refs),
+      profile,
     );
   }
 
   final DocsVariantRowBodyBook book;
   final DocsVariantRowBodyCase bodyCase;
   final Map<String, Object?> books;
+  final DocsNormalCaptureProfile? contextProfile;
   String get bookValueSha256 => docsSurfaceJsonSha256(book.toJson());
   Map<String, Object?> get eventRequest => {
     'schemaVersion': 1,
