@@ -873,6 +873,21 @@ export interface GenerateOptions {
    *  인스턴스가 안쪽 레이어에 덮어쓴 값은 노드에 붙어 있어서, 노드를 지우고 새로
    *  만들면 풀린다. Absent = `true`. `false` 는 옛 순서(지우고 다시 만든다). */
   keepInnerNodes?: boolean;
+  /** 부분 실행이 `needs` 로 범위에 넣은 자식(고르지 않았는데 끌려온 것)이
+   *  문서에 이미 세트로 있으면, 내용 해시가 낡았어도 다시 그리지 않고 그대로
+   *  쓴다.
+   *
+   *  Absent = `false`: 끌려온 자식도 고른 것과 똑같이 낡았으면 다시 그린다 —
+   *  부모가 최신 자식 위에 합성되는 것이 맞는 기본값이다.
+   *
+   *  `true` 는 자식을 다시 그리는 것 자체가 실패할 때를 위한 우회로다(#229 —
+   *  Button 972 의 재조립이 꺼져, Button 을 쓰는 세트 30여 개가 전부 막혔다).
+   *  부모는 캔버스에 있는 옛 자식 위에 합성되므로, 자식의 축 · 속성이 코드와
+   *  달라졌으면 그 부모는 이름으로 실패한다(엔트리 하나의 실패로 담긴다).
+   *  자식에 해시를 찍지 않으므로 다음 일반 실행은 여전히 그 자식을 낡았다고
+   *  본다. 세트 밖에 멤버가 흩어진 자식(죽은 실행의 흔적)은 쓸 수 없으므로
+   *  이 옵션과 무관하게 다시 그린다. */
+  reuseExistingNeeds?: boolean;
   /** 실행 끝에 이번 실행이 그린 세트들의 디자이너 대조 전체 결과를 받는다 —
    *  로그의 `⇄` 줄은 14 줄에서 잘리지만 이것은 잘리지 않는다. 호출자(플러그인
    *  진입점)가 JSON 봉투로 내려보낸다. 지문/대조 자체는 이 콜백 유무와 무관하게
@@ -1721,6 +1736,9 @@ async function generateComponentsLocked(
 
   let built = 0;
   let skipped = 0;
+  // Pulled-in children used as they stand (`reuseExistingNeeds`, #229).
+  let reused = 0;
+  const reusableNeeds = new Set(options?.reuseExistingNeeds === true ? pulledIn : []);
   let failed = 0;
   // 손 편집 보존 집계 — 실행 끝의 한 줄이 이 둘을 읽는다.
   let snapshots = 0;
@@ -1994,6 +2012,31 @@ async function generateComponentsLocked(
         ? (indexed as BuildResult)
         : undefined;
 
+    // `reuseExistingNeeds` — a child this run only pulled in for its parents is
+    // used as it stands on the canvas, stale or not (#229). Only pulled-in
+    // children: an entry the user picked is drawn as asked. Checked before the
+    // hash skip so the log says "reused" rather than "unchanged" — the two are
+    // different claims about the canvas, and only one of them is true here.
+    if (options?.reuseExistingNeeds === true && reusableNeeds.has(e.name) && existing) {
+      const loose = existing.type === 'COMPONENT_SET' ? looseMembersOf(existing) : [];
+      if (loose.length === 0) {
+        reused++;
+        const count =
+          existing.type === 'COMPONENT_SET' ? `${existing.children.length} variants` : '1 component';
+        const current = existing.getPluginData(kHashDataKey) === hash;
+        log.push(
+          `⏭ ${pageName}: ${count} (그대로 사용 — 고른 컴포넌트의 의존이라 다시 그리지 않음` +
+            `${current ? '' : ', 코드보다 낡음'})`,
+        );
+        const elapsedMs = Date.now() - entryStart;
+        durations.push({ name: e.name, ms: elapsedMs });
+        await reportProgress(onProgress, { index, total, name: e.name, elapsedMs });
+        continue;
+      }
+      log.push(
+        `↻ ${pageName}: 그대로 쓰려 했지만 멤버 ${loose.length}개가 세트 밖에 있어 다시 그린다`,
+      );
+    }
     // `force` skips the skip — see the option's own doc for the case it is
     // for. Checked here rather than by not stamping the hash, so a forced run
     // still records the hash it built and the NEXT run is cheap again.
@@ -3075,6 +3118,7 @@ async function generateComponentsLocked(
   const totalMs = Date.now() - startedAt;
   log.push(
     `Done. ${built} built, ${skipped} skipped (unchanged), ${total} total` +
+      (reused ? `, ${reused} reused as they stand (needs not redrawn)` : '') +
       (failed ? `, ${failed} failed (see ✗ above)` : '') +
       ` across ${targetPages.size} pages. Total: ${(totalMs / 1000).toFixed(1)}s.`,
   );
