@@ -152,8 +152,7 @@ final class WebDocsVariantRowSurface implements WebButtonConsumedSurface {
       return held;
     }
     requireCurrent();
-    final sample = WebButtonConsumedSample.read(this)
-      ..requireCurrent();
+    final sample = WebButtonConsumedSample.read(this)..requireCurrent();
     recipe.requireRequest(recipe.request);
     final record = recipe.request.sampled(
       platform: 'web',
