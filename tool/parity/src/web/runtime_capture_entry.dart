@@ -14,6 +14,7 @@ import 'package:jaspr/client.dart' as client show runApp;
 import 'client_docs_measurement_frame.dart';
 import 'client_docs_measurement_frame_context.dart';
 import 'client_docs_playground_source.dart';
+import 'client_docs_variant_row_surface.dart';
 import 'client_stage_callback_source.dart';
 import 'client_visual_value_source.dart';
 import 'current_client_box_source.dart';
@@ -33,6 +34,13 @@ void main() {
 
 /// The exact client harness, also mountable by browser contract tests.
 Component runtimeCaptureApp(Map<String, Object?> config) {
+  final ordinary = ClientDocsVariantRowSurface.fromConfig(config);
+  if (ordinary != null) {
+    return Component.fragment([
+      Style(styles: docsContentTheme().styles),
+      CoUIWeb(theme: .coui, child: ordinary),
+    ]);
+  }
   final frameContext = ClientDocsMeasurementFrameContext.fromConfig(config);
   if (frameContext != null) {
     return Component.fragment([

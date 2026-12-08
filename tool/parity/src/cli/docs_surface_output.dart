@@ -12,6 +12,24 @@ Directory prepareDocsSurfaceOutputDirectory({
   required File requestBook,
   Iterable<Directory> additionalDisjointDirectories = const [],
 }) {
+  final directory = validateDocsSurfaceOutputDirectory(
+    output: output,
+    canonicalOutput: canonicalOutput,
+    sourceRoot: sourceRoot,
+    requestBook: requestBook,
+    additionalDisjointDirectories: additionalDisjointDirectories,
+  )..createSync(recursive: true);
+  return directory;
+}
+
+/// Performs the same fresh/disjoint checks without creating a destination.
+Directory validateDocsSurfaceOutputDirectory({
+  required Directory output,
+  required Directory canonicalOutput,
+  required Directory sourceRoot,
+  required File requestBook,
+  Iterable<Directory> additionalDisjointDirectories = const [],
+}) {
   final candidate = p.normalize(output.absolute.path);
   if (FileSystemEntity.typeSync(candidate, followLinks: false) !=
       FileSystemEntityType.notFound) {
@@ -39,8 +57,7 @@ Directory prepareDocsSurfaceOutputDirectory({
       candidate,
     );
   }
-  final directory = Directory(resolved)..createSync(recursive: true);
-  return directory;
+  return Directory(resolved);
 }
 
 String _resolveFuture(String path) {

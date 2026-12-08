@@ -430,6 +430,57 @@ File writeHarnessFile({
   required String iconifyHeadHtml,
   required Directory harnessDir,
 }) {
+  return _writeHarnessFile(
+    entry: entry,
+    bodyHtml: bodyHtml,
+    themeConfig: themeConfig,
+    vendoredTailwindScript: vendoredTailwindScript,
+    fontFaceCss: fontFaceCss,
+    iconifyHeadHtml: iconifyHeadHtml,
+    harnessDir: harnessDir,
+    animationFreezeCss: kFixedTimeCaptureComponents.contains(entry.component)
+        ? kCaptureInitialAnimationCss
+        : kCaptureAnimationFreezeCss,
+    caretStyle:
+        '<style>:focus { caret-color: transparent !important; }</style>',
+  );
+}
+
+/// The ordinary documentation reader keeps normal animations and caret paint.
+/// All normal head/assets/body emission is shared with the canonical writer.
+File writeNormalDocsSurfaceHarnessFile({
+  required MatrixEntry entry,
+  required String bodyHtml,
+  required ThemeConfig themeConfig,
+  required String vendoredTailwindScript,
+  required String fontFaceCss,
+  required String iconifyHeadHtml,
+  required Directory harnessDir,
+}) {
+  return _writeHarnessFile(
+    entry: entry,
+    bodyHtml: bodyHtml,
+    themeConfig: themeConfig,
+    vendoredTailwindScript: vendoredTailwindScript,
+    fontFaceCss: fontFaceCss,
+    iconifyHeadHtml: iconifyHeadHtml,
+    harnessDir: harnessDir,
+    animationFreezeCss: '',
+    caretStyle: '',
+  );
+}
+
+File _writeHarnessFile({
+  required MatrixEntry entry,
+  required String bodyHtml,
+  required ThemeConfig themeConfig,
+  required String vendoredTailwindScript,
+  required String fontFaceCss,
+  required String iconifyHeadHtml,
+  required Directory harnessDir,
+  required String animationFreezeCss,
+  required String caretStyle,
+}) {
   final surfaceStyleId = entry.surfaceStyle.name == 'defaultStyle'
       ? null
       : entry.surfaceStyle.name;
@@ -453,10 +504,6 @@ File writeHarnessFile({
       : '<style>$docsCss</style>'
             '<script defer src="data:text/javascript;base64,'
             '${base64Encode(utf8.encode(docsScript))}"></script>';
-  // Chrome blinks the native caret outside CSS animation timelines. Hide it
-  // in the still image while retaining the component's focus styling.
-  const caretStyle =
-      '<style>:focus { caret-color: transparent !important; }</style>';
   final html = buildOfflineTailwindHarnessHtml(
     bodyHtml: bodyHtml,
     themeConfig: themeConfig,
@@ -465,9 +512,7 @@ File writeHarnessFile({
     surfaceStyleId: surfaceStyleId,
     additionalHeadHtml:
         '<style>$fontFaceCss</style>\n$iconifyHeadHtml$docsHead$caretStyle',
-    animationFreezeCss: kFixedTimeCaptureComponents.contains(entry.component)
-        ? kCaptureInitialAnimationCss
-        : kCaptureAnimationFreezeCss,
+    animationFreezeCss: animationFreezeCss,
   );
 
   harnessDir.createSync(recursive: true);

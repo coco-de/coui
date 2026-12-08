@@ -204,6 +204,49 @@ superviseEgoFrameContextWorker({
   return outcome;
 }
 
+/// Ordinary selected reads share only the existing owned worker lifecycle.
+/// The decoder has its own closed ordinary semantic namespace.
+Future<({int exitCode, bool cancelled, bool hardKilled})>
+superviseEgoVariantRowSurfaceWorker({
+  required Process process,
+  required String key,
+  required File semanticRequest,
+  required File semanticResponse,
+  required void Function(EgoSemanticDecoderMessage) decoderEntryPoint,
+  required Map<String, Object?> decoderInput,
+  required EgoVariantRowSurfaceSemanticResult semanticResult,
+  required File cancel,
+  required File cleanup,
+  required File receipt,
+  required DateTime softDeadline,
+  Duration cleanupGrace = _kEgoCleanupGrace,
+  Duration termExitGrace = _kEgoKillGrace,
+}) async {
+  final channel = _SemanticWorkerChannel(
+    key,
+    semanticRequest,
+    semanticResponse,
+    decoderEntryPoint,
+    decoderInput,
+    semanticResult,
+  );
+  final outcome = await _superviseOwnedEgoWorkerLifecycle(
+    process: process,
+    channel: channel,
+    cancel: cancel,
+    cleanup: cleanup,
+    receipt: receipt,
+    softDeadline: softDeadline,
+    cleanupGrace: cleanupGrace,
+    terminationMode: EgoWorkerTerminationMode.termOnly,
+    termExitGrace: termExitGrace,
+  );
+  if (channel.error != null) {
+    throw StateError('Ordinary semantic exchange failed: ${channel.error}');
+  }
+  return outcome;
+}
+
 abstract interface class _WorkerChannel {
   Object? get error;
   String? poll();
@@ -264,18 +307,27 @@ final class _GeometryWorkerChannel implements _WorkerChannel {
 }
 
 /// Only sendable data and a real owned isolate entrypoint cross this boundary.
-typedef EgoFrameContextDecoderMessage = ({
+typedef EgoSemanticDecoderMessage = ({
   SendPort reply,
   Map<String, Object?> input,
 });
 
-/// Isolated decoded evidence retained independently of worker/publication status.
-final class EgoFrameContextSemanticResult {
+/// Legacy decoder message shape, unchanged through the neutral channel.
+typedef EgoFrameContextDecoderMessage = EgoSemanticDecoderMessage;
+
+/// Isolated decoded evidence retained independently of publication status.
+class EgoSemanticResult {
   Object? _record;
   bool _started = false;
   Object? get decodedRecord => _record;
   bool get decoderStarted => _started;
 }
+
+/// Keeps the old public result constructor and runtime type unchanged.
+final class EgoFrameContextSemanticResult extends EgoSemanticResult {}
+
+/// Distinct ordinary semantic result; no frame or geometry is inferred.
+final class EgoVariantRowSurfaceSemanticResult extends EgoSemanticResult {}
 
 final class _SemanticWorkerChannel implements _WorkerChannel {
   _SemanticWorkerChannel(
@@ -291,7 +343,7 @@ final class _SemanticWorkerChannel implements _WorkerChannel {
   final File response;
   final void Function(EgoFrameContextDecoderMessage) decoder;
   final Map<String, Object?> input;
-  final EgoFrameContextSemanticResult result;
+  final EgoSemanticResult result;
   bool _started = false;
   bool _closed = false;
   bool _cancelReported = false;

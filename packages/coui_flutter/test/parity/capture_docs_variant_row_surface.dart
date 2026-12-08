@@ -1,0 +1,633 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:coui_flutter/coui_flutter.dart' as coui;
+import 'package:docs_core/internal/preview/scene_file.dart';
+import 'package:docs_core/internal/preview/scenes.dart';
+import 'package:docs_core/markdown/repo_root.dart';
+import 'package:flutter/widgets.dart' show Element, SizedBox;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+
+import '../../../../tool/parity/src/cli/docs_surface_output.dart';
+import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
+import '../../../../tool/parity/src/model/docs_variant_row_body.dart';
+import '../../../../tool/parity/src/model/docs_variant_row_surface_capture.dart';
+import '../../../../tool/parity/src/model/matrix_entry.dart';
+import '../helpers/test_app.dart';
+import 'capture_host.dart';
+import 'capture_localizations.dart';
+import 'docs_variant_row_body.dart';
+import 'docs_variant_row_surface_capture.dart';
+import 'parity_capture_binding.dart';
+import 'parity_fonts.dart';
+
+const _kSettlePump = Duration(milliseconds: 100);
+const _kSettleDeadline = Duration(seconds: 3);
+const _kNativeLocaleLimitation =
+    'Normal Native locale policy is retained; no common locale is invented.';
+const _kHiddenFontLimitation =
+    'No prior hidden font/cache identity or OS font configuration is proved.';
+
+const Set<String> _kEnvironmentNames = {
+  'PARITY_VARIANT_SURFACE_MANIFEST',
+  'PARITY_VARIANT_SURFACE_MANIFEST_SHA256',
+  'PARITY_VARIANT_SURFACE_BOOK',
+  'PARITY_VARIANT_SURFACE_BOOK_SHA256',
+  'PARITY_VARIANT_SURFACE_SOURCE_HEAD',
+  'PARITY_VARIANT_SURFACE_SOURCE_TREE',
+  'PARITY_VARIANT_SURFACE_OUT',
+};
+
+/// This explicit producer has no implicit/default invocation or skipped mode.
+/// Run this non-`*_test.dart` file explicitly with `flutter test <this-file>`.
+Map<String, String> requireNativeVariantSurfaceEnvironment(
+  Map<String, String> environment,
+) {
+  if (environment.keys.any(
+    (name) =>
+        name.startsWith('PARITY_VARIANT_SURFACE_') &&
+        !_kEnvironmentNames.contains(name),
+  )) {
+    throw const FormatException('Unknown ordinary Native capture input.');
+  }
+  if (_kEnvironmentNames.any(
+    (name) => environment[name] == null || environment[name]!.isEmpty,
+  )) {
+    throw const FormatException(
+      'All seven PARITY_VARIANT_SURFACE inputs are required.',
+    );
+  }
+  return Map<String, String>.unmodifiable({
+    for (final name in _kEnvironmentNames) name: environment[name],
+  });
+}
+
+void main() {
+  ParityCaptureBinding();
+  final plan = _Plan.open(
+    requireNativeVariantSurfaceEnvironment(Platform.environment),
+  );
+  testWidgets('whole original ordinary selected-surface roster', (
+    tester,
+  ) async {
+    final run = _Run(plan);
+    final incomingSize = tester.view.physicalSize;
+    final incomingDpr = tester.view.devicePixelRatio;
+    final resolver = coui.IconResolver.instance;
+    final incomingIconDirectory = resolver.cacheDir;
+    Object? primary;
+    StackTrace? primaryStack;
+    try {
+      run.publish(); // Full original roster before setup or a normal factory.
+      await tester.runAsync(() async {
+        await loadParityFonts();
+        final icons = Directory(p.join(plan.output.path, 'normal-icon-input'))
+          ..createSync();
+        File(
+          p.join(
+            plan.root.path,
+            'tool/parity/vendor/iconify/lucide-1.2.121.json',
+          ),
+        ).copySync(p.join(icons.path, 'lucide.json'));
+        resolver.cacheDir = icons.path;
+        await resolver.loadFromDisk();
+      });
+      final setupError = tester.takeException();
+      if (setupError != null) {
+        throw StateError('Normal font/icon setup failed: $setupError');
+      }
+      run.terminal = 'running';
+      for (var index = 0; index < plan.entries.length; index++) {
+        final entry = plan.entries[index];
+        final bodyCase = plan.book.caseFor(entry);
+        if (!bodyCase.supportsBody) continue;
+        plan.requireInputsAndSource();
+        final mayContinue = await _capture(tester, run, entry, index);
+        run.publish();
+        if (!mayContinue) {
+          throw StateError(
+            'IO/input/cleanup failure stops the ordinary roster: ${entry.key}',
+          );
+        }
+      }
+      run.terminal = run.failures.isEmpty
+          ? 'completed'
+          : 'completedWithSourceErrors';
+    } on Object catch (error, stack) {
+      primary = error;
+      primaryStack = stack;
+      run
+        ..terminal = 'failed'
+        ..terminalError = '$error';
+    } finally {
+      try {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle(
+          _kSettlePump,
+          EnginePhase.sendSemanticsUpdate,
+          _kSettleDeadline,
+        );
+        final error = tester.takeException();
+        if (error != null) {
+          throw StateError('Final normal unmount failed: $error');
+        }
+        resolver
+          ..clearMemoryCache()
+          ..cacheDir = incomingIconDirectory;
+        if (tester.view.physicalSize != incomingSize ||
+            tester.view.devicePixelRatio != incomingDpr ||
+            resolver.cacheDir != incomingIconDirectory) {
+          throw StateError('Incoming observable Native state changed.');
+        }
+        run.cleanup = {
+          'normalEmptyRootPumped': true,
+          'viewMetricsUnchanged': true,
+          'iconCacheDirectoryRestored': true,
+          'ownedProcessIconMemoryCleared': true,
+          'fontRegistryRestorationClaimed': false,
+        };
+      } on Object catch (error, stack) {
+        run.cleanupError = '$error';
+        primary ??= error;
+        primaryStack ??= stack;
+        run.terminal = 'failed';
+      } finally {
+        // The public directory is restored even if the normal unmount fails.
+        resolver.cacheDir = incomingIconDirectory;
+      }
+      try {
+        plan.requireInputsAndSource();
+        run.inputEOF = 'unchanged';
+      } on Object catch (error, stack) {
+        run
+          ..inputEOF = 'failed'
+          ..inputEOFError = '$error';
+        primary ??= error;
+        primaryStack ??= stack;
+        run.terminal = 'failed';
+      }
+      try {
+        run.publish();
+      } on Object catch (error, stack) {
+        stderr.writeln('Native final ledger publication failed: $error');
+        primary ??= error;
+        primaryStack ??= stack;
+      }
+    }
+    if (primary != null) {
+      Error.throwWithStackTrace(primary, primaryStack!);
+    }
+    if (run.failures.isNotEmpty) {
+      fail('Ordinary source errors were retained: ${run.failures}');
+    }
+  }, timeout: const Timeout(Duration(minutes: 8)));
+}
+
+Future<bool> _capture(
+  WidgetTester tester,
+  _Run run,
+  MatrixEntry entry,
+  int index,
+) async {
+  final plan = run.plan;
+  NativeDocsVariantRowBody? input;
+  NativeDocsVariantRowSurfaceCaptureRead? read;
+  Element? stageElement;
+  Element? returnElement;
+  Object? failure;
+  String? cleanupError;
+  String? inputError;
+  var publicationFailed = false;
+  var cleanupComplete = false;
+  final stem = index.toString().padLeft(6, '0');
+  run.attempted.add(entry.key);
+  try {
+    final bodyCase = plan.book.caseFor(entry);
+    input = NativeDocsVariantRowBody.create(
+      bodyCase: bodyCase,
+      scene: plan.scenes[entry.key]!,
+    );
+    final theme = coui.ThemeData.fromCore(
+      entry.theme.name == 'dark'
+          ? coui.CoreThemePresets.dark
+          : coui.CoreThemePresets.light,
+    );
+    await tester.pumpWidget(
+      captureLocalizations(
+        child: buildTestApp(
+          captureHost(child: input.stage),
+          theme: theme,
+          surfaceStyle: entry.surfaceStyle,
+        ),
+      ),
+    );
+    final pumps = await tester.pumpAndSettle(
+      _kSettlePump,
+      EnginePhase.sendSemanticsUpdate,
+      _kSettleDeadline,
+    );
+    final engineError = tester.takeException();
+    if (engineError != null) {
+      throw StateError('Normal mount failed: $engineError');
+    }
+    stageElement = tester.element(find.byWidget(input.stage));
+    final witness = input.bind(stageElement: stageElement);
+    returnElement = witness.returnElement;
+    read = NativeDocsVariantRowSurfaceCaptureRead.read(
+      body: witness,
+      actualPhase: 'actual-normal-Native-VariantRow-selected-read',
+    );
+    // Complete raw source publication is synchronous and precedes context.
+    run.rawSources[entry.key] = run.writeNew(
+      p.join('raw-source', '$stem.json'),
+      read.sourceRecord.toJson(),
+    );
+    run.records[entry.key] = (
+      sourceRecord: read.sourceRecord,
+      audit: docsVariantRowSurfaceContextAudit(
+        bodyCase: bodyCase,
+        sourceRecord: read.sourceRecord,
+        bodyRow: null,
+        platform: 'flutter',
+        reason: 'Actual source sealed; body context not attempted yet.',
+      ),
+    );
+    final packet = read.readContext(
+      checkpoint: {
+        'phase': 'normal-Native-body-after-pumpAndSettle',
+        'pumpAndSettleReturnedPumps': pumps,
+        'schedulerPhase': tester.binding.schedulerPhase.name,
+        'hasScheduledFrame': tester.binding.hasScheduledFrame,
+        'transientCallbackCount': tester.binding.transientCallbackCount,
+        'sceneFactoryCalls': input.sceneFactoryCalls,
+        'rasterAcquisitionPerformed': false,
+      },
+    );
+    run.records[entry.key] = packet;
+    run.packets[entry.key] = run.writeNew(p.join('packets', '$stem.json'), {
+      'sourceRecord': packet.sourceRecord.toJson(),
+      'audit': packet.audit.toJson(),
+    });
+    read.requireFor(witness);
+  } on Object catch (error) {
+    failure = error;
+    publicationFailed = error is _PublicationFailure;
+    run.failures[entry.key] = '$error';
+    if (error is NativeDocsVariantRowSurfaceContextFailure) {
+      run.records[entry.key] = error.packet;
+    } else if (read != null && read.retainedPacket != null) {
+      run.records[entry.key] = read.retainedPacket!;
+    } else if (read != null) {
+      run.records[entry.key] = (
+        sourceRecord: read.sourceRecord,
+        audit: docsVariantRowSurfaceContextAudit(
+          bodyCase: plan.book.caseFor(entry),
+          sourceRecord: read.sourceRecord,
+          bodyRow: null,
+          platform: 'flutter',
+          reason: 'Source completed; later operation failed: $error',
+        ),
+      );
+    }
+  } finally {
+    try {
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle(
+        _kSettlePump,
+        EnginePhase.sendSemanticsUpdate,
+        _kSettleDeadline,
+      );
+      final error = tester.takeException();
+      if (error != null) throw StateError('Normal row unmount failed: $error');
+      if (stageElement?.mounted == true || returnElement?.mounted == true) {
+        throw StateError('Original normal owners remain mounted.');
+      }
+      cleanupComplete = true;
+    } on Object catch (error) {
+      cleanupError = '$error';
+      run.failures.putIfAbsent(entry.key, () => '$error');
+    }
+    try {
+      plan.requireInputsAndSource();
+    } on Object catch (error) {
+      inputError = '$error';
+      run.failures.putIfAbsent(entry.key, () => '$error');
+    }
+    run.execution[entry.key] = {
+      'attempted': true,
+      'sceneFactoryCalls': input?.sceneFactoryCalls,
+      'sourceReadCompleted': read != null,
+      'sourceError': failure == null ? null : '$failure',
+      'publicationFailed': publicationFailed,
+      'normalUnmountComplete': cleanupComplete,
+      'originalStageObserved': stageElement != null,
+      'originalReturnObserved': returnElement != null,
+      'observedOriginalOwnersUnmounted':
+          cleanupComplete && stageElement != null && returnElement != null,
+      'cleanupError': cleanupError,
+      'inputEOFError': inputError,
+      'noRasterOrPNG': true,
+    };
+  }
+  return !publicationFailed && cleanupComplete && inputError == null;
+}
+
+final class _Plan {
+  _Plan(
+    this.root,
+    this.manifest,
+    this.bodyFile,
+    this.manifestSha,
+    this.bodySha,
+    this.head,
+    this.tree,
+    this.entries,
+    this.book,
+    this.scenes,
+    this.output,
+    this.inputRefs,
+  );
+
+  factory _Plan.open(Map<String, String> env) {
+    File input(String key) {
+      final path = env[key]!;
+      if (!p.isAbsolute(path) ||
+          FileSystemEntity.typeSync(path, followLinks: false) !=
+              FileSystemEntityType.file) {
+        throw FormatException('Absolute original regular file required: $key');
+      }
+      return File(path);
+    }
+
+    final root = findRepoRoot();
+    final manifest = input('PARITY_VARIANT_SURFACE_MANIFEST');
+    final bodyFile = input('PARITY_VARIANT_SURFACE_BOOK');
+    final manifestSha = env['PARITY_VARIANT_SURFACE_MANIFEST_SHA256']!;
+    final bodySha = env['PARITY_VARIANT_SURFACE_BOOK_SHA256']!;
+    if (docsSurfaceBytesSha256(manifest.readAsBytesSync()) != manifestSha ||
+        docsSurfaceBytesSha256(bodyFile.readAsBytesSync()) != bodySha) {
+      throw const FormatException('Original input byte SHA changed.');
+    }
+    final raw = jsonDecode(manifest.readAsStringSync());
+    if (raw is! Map ||
+        raw.length != 1 ||
+        !raw.containsKey('entries') ||
+        raw['entries'] is! List) {
+      throw const FormatException('Whole original manifest required.');
+    }
+    final entries = <MatrixEntry>[];
+    for (final value in raw['entries']! as List) {
+      final original = (value as Map).cast<String, Object?>();
+      final entry = MatrixEntry.fromJson(original);
+      if (docsSurfaceJsonSha256(entry.toJson()) !=
+          docsSurfaceJsonSha256(original)) {
+        throw const FormatException('Original descriptor cannot be reduced.');
+      }
+      entries.add(entry);
+    }
+    final book = DocsVariantRowBodyBook.fromJson(
+      jsonDecode(bodyFile.readAsStringSync()),
+    )..requireOriginal(entries: entries, actualManifestSha256: manifestSha);
+    final scenes = <String, DocsScene>{};
+    final parsed = <String, List<DocsScene>>{};
+    for (final entry in entries) {
+      final matches = parsed
+          .putIfAbsent(
+            entry.component,
+            () => readDocsScenes(
+              entry.component,
+              contentDir: p.join(root.path, 'docs_core/content/components'),
+            ),
+          )
+          .where((scene) => scene.reference == entry.variant)
+          .toList();
+      if (matches.length != 1) {
+        throw StateError('Actual original scene is not unique.');
+      }
+      book.caseFor(entry).requireScene(matches.single);
+      scenes[entry.key] = matches.single;
+    }
+    final outputName = env['PARITY_VARIANT_SURFACE_OUT']!;
+    if (!p.isAbsolute(outputName)) {
+      throw const FormatException('Output must be absolute.');
+    }
+    final pending = _Plan(
+      root,
+      manifest,
+      bodyFile,
+      manifestSha,
+      bodySha,
+      env['PARITY_VARIANT_SURFACE_SOURCE_HEAD']!,
+      env['PARITY_VARIANT_SURFACE_SOURCE_TREE']!,
+      entries,
+      book,
+      scenes,
+      Directory(outputName),
+      [_inputRef(manifest), _inputRef(bodyFile)],
+    )..requireInputsAndSource();
+    final output = prepareDocsSurfaceOutputDirectory(
+      output: pending.output,
+      canonicalOutput: Directory(p.join(root.path, 'test/parity/captured')),
+      sourceRoot: root,
+      requestBook: bodyFile,
+      additionalDisjointDirectories: [manifest.parent, bodyFile.parent],
+    );
+    return _Plan(
+      root,
+      manifest,
+      bodyFile,
+      manifestSha,
+      bodySha,
+      pending.head,
+      pending.tree,
+      entries,
+      book,
+      scenes,
+      output,
+      pending.inputRefs,
+    );
+  }
+
+  final Directory root;
+  final File manifest;
+  final File bodyFile;
+  final String manifestSha;
+  final String bodySha;
+  final String head;
+  final String tree;
+  final List<MatrixEntry> entries;
+  final DocsVariantRowBodyBook book;
+  final Map<String, DocsScene> scenes;
+  final Directory output;
+  final List<Map<String, Object?>> inputRefs;
+
+  void requireInputsAndSource() {
+    String git(List<String> args) {
+      final result = Process.runSync('git', args, workingDirectory: root.path);
+      if (result.exitCode != 0) throw StateError('Source Git check failed.');
+      return (result.stdout as String).trim();
+    }
+
+    if (!RegExp(r'^[0-9a-f]{40}$').hasMatch(head) ||
+        !RegExp(r'^[0-9a-f]{40}$').hasMatch(tree) ||
+        git(['rev-parse', 'HEAD']) != head ||
+        git(['rev-parse', 'HEAD^{tree}']) != tree ||
+        git(['status', '--porcelain', '--untracked-files=all']).isNotEmpty ||
+        docsSurfaceBytesSha256(manifest.readAsBytesSync()) != manifestSha ||
+        docsSurfaceBytesSha256(bodyFile.readAsBytesSync()) != bodySha) {
+      throw StateError('Fresh current clean source or literal inputs changed.');
+    }
+    for (final expected in inputRefs) {
+      final actual = _inputRef(File(expected['path']! as String));
+      if (jsonEncode(actual) != jsonEncode(expected)) {
+        throw StateError('Literal input bytes/mode/type changed.');
+      }
+    }
+    for (final bodyCase in book.cases) {
+      final identity = bodyCase.originalRequest.identity.toJson();
+      if (identity['sourceHead'] != head || identity['sourceTree'] != tree) {
+        throw StateError('Original ordinary request belongs to another epoch.');
+      }
+      bodyCase.requireScene(scenes[bodyCase.key]!);
+    }
+    for (final entry in kDocsVariantRowBodySourcePaths.entries) {
+      final expected = book.sources[entry.key]!;
+      final file = File(p.join(root.path, entry.value));
+      if (expected.repoPath != entry.value ||
+          FileSystemEntity.typeSync(file.path, followLinks: false) !=
+              FileSystemEntityType.file) {
+        throw StateError('Original normal origin changed: ${entry.key}');
+      }
+      final bytes = file.readAsBytesSync();
+      if (bytes.length != expected.bytes ||
+          docsSurfaceBytesSha256(bytes) != expected.sha256) {
+        throw StateError('Original normal origin changed: ${entry.key}');
+      }
+    }
+  }
+}
+
+Map<String, Object?> _inputRef(File file) {
+  if (FileSystemEntity.typeSync(file.path, followLinks: false) !=
+      FileSystemEntityType.file) {
+    throw StateError('Original input must remain a regular file.');
+  }
+  final before = file.statSync();
+  final bytes = file.readAsBytesSync();
+  final after = file.statSync();
+  if (before.size != after.size ||
+      before.mode != after.mode ||
+      before.modified != after.modified ||
+      FileSystemEntity.typeSync(file.path, followLinks: false) !=
+          FileSystemEntityType.file) {
+    throw StateError('Original input changed during its read.');
+  }
+  return {
+    'path': file.path,
+    'sha256': docsSurfaceBytesSha256(bytes),
+    'bytes': bytes.length,
+    'mode': '0o${(before.mode & 0xfff).toRadixString(8)}',
+  };
+}
+
+final class _PublicationFailure implements Exception {
+  const _PublicationFailure(this.cause);
+  final Object cause;
+  @override
+  String toString() => 'Native ordinary publication failed: $cause';
+}
+
+final class _Run {
+  _Run(this.plan);
+  final _Plan plan;
+  final records = <String, DocsVariantRowSurfacePacket>{};
+  final failures = <String, String>{};
+  final execution = <String, Map<String, Object?>>{};
+  final rawSources = <String, Map<String, Object?>>{};
+  final packets = <String, Map<String, Object?>>{};
+  final attempted = <String>[];
+  int revision = 0;
+  String terminal = 'initialized';
+  String? terminalError;
+  String inputEOF = 'notChecked';
+  String? inputEOFError;
+  Map<String, Object?>? cleanup;
+  String? cleanupError;
+
+  Map<String, Object?> writeNew(String name, Object value) {
+    final file = File(p.join(plan.output.path, name));
+    try {
+      file.parent.createSync(recursive: true);
+      file.createSync(exclusive: true);
+      final bytes = utf8.encode('${jsonEncode(value)}\n');
+      file.writeAsBytesSync(bytes, flush: true);
+      final actual = file.readAsBytesSync();
+      if (docsSurfaceBytesSha256(actual) != docsSurfaceBytesSha256(bytes)) {
+        throw StateError('New ordinary publication bytes changed.');
+      }
+      return {
+        'path': file.path,
+        'sha256': docsSurfaceBytesSha256(actual),
+        'bytes': actual.length,
+        'mode': '0o${(file.statSync().mode & 0xfff).toRadixString(8)}',
+      };
+    } on Object catch (error) {
+      throw _PublicationFailure(error);
+    }
+  }
+
+  void publish() {
+    final complete = completeDocsVariantRowSurfacePackets(
+      book: plan.book,
+      platform: 'flutter',
+      records: records,
+      failures: failures,
+    );
+    final name = 'ledger-${revision.toString().padLeft(6, '0')}.json';
+    revision++;
+    writeNew(name, {
+      'schemaVersion': 1,
+      'kind': 'ordinary-Native-VariantRow-selected-record-producer',
+      'sourceHead': plan.head,
+      'sourceTree': plan.tree,
+      'manifestSha256': plan.manifestSha,
+      'bodyBookSha256': plan.bodySha,
+      'literalInputRefs': plan.inputRefs,
+      'terminal': terminal,
+      'terminalError': terminalError,
+      'inputEOFStatus': inputEOF,
+      'inputEOFError': inputEOFError,
+      'originalEntries': plan.entries.map((entry) => entry.toJson()).toList(),
+      'originalBodyBook': plan.book.toJson(),
+      'packets': [
+        for (final packet in complete)
+          {
+            'sourceRecord': packet.sourceRecord.toJson(),
+            'audit': packet.audit.toJson(),
+          },
+      ],
+      'attemptedKeys': attempted,
+      'rawSourcePublications': rawSources,
+      'packetPublications': packets,
+      'execution': execution,
+      'failures': failures,
+      'cleanup': cleanup,
+      'cleanupError': cleanupError,
+      'frameworkDriverCount': 1,
+      'rowCountIsFrameworkTestCount': false,
+      'PNGAttempted': false,
+      'sourceAuthenticated': false,
+      'pairEligible': false,
+      'sharedFrameProved': false,
+      'cropCorrespondenceProved': false,
+      'wholePaintExtentProved': false,
+      'limitations': [
+        _kNativeLocaleLimitation,
+        'Font registration and owned icon memory belong to this fresh process.',
+        _kHiddenFontLimitation,
+        'Actual local field partitions are retained, never filled to a count.',
+      ],
+    });
+  }
+}
