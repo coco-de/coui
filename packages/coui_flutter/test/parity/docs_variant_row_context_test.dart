@@ -476,8 +476,7 @@ void main() {
       final first = _selectedSource(mounted.first);
       final foreign = _selectedSource(mounted.last);
       for (var index = 0; index < mounted.length; index++) {
-        final read = index == 0 ? first : foreign;
-        read
+        (index == 0 ? first : foreign)
           ..readContext(
             checkpoint: _kCheckpoint,
             normalContext: mounted[index].context,

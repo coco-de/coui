@@ -57,19 +57,6 @@ extension type _Reply._(JSObject _) implements JSObject {
 final class ClientDocsVariantRowSurface extends StatefulComponent {
   const ClientDocsVariantRowSurface._(this.transport, this.input, this._head);
 
-  static ClientDocsVariantRowSurface? fromConfig(Map<String, Object?> config) {
-    if (!config.containsKey('docsVariantRowSurface')) return null;
-    return ClientDocsVariantRowSurface._decode(config, contextMode: false);
-  }
-
-  /// Explicit sibling route; the original config is not reinterpreted.
-  static ClientDocsVariantRowSurface? fromContextConfig(
-    Map<String, Object?> config,
-  ) {
-    if (!config.containsKey('docsVariantRowContext')) return null;
-    return ClientDocsVariantRowSurface._decode(config, contextMode: true);
-  }
-
   factory ClientDocsVariantRowSurface._decode(
     Map<String, Object?> config, {
     required bool contextMode,
@@ -94,6 +81,19 @@ final class ClientDocsVariantRowSurface extends StatefulComponent {
       scene: transport.bodyCase.originalScene,
     );
     return ClientDocsVariantRowSurface._(transport, input, head);
+  }
+
+  static ClientDocsVariantRowSurface? fromConfig(Map<String, Object?> config) {
+    if (!config.containsKey('docsVariantRowSurface')) return null;
+    return ClientDocsVariantRowSurface._decode(config, contextMode: false);
+  }
+
+  /// Explicit sibling route; the original config is not reinterpreted.
+  static ClientDocsVariantRowSurface? fromContextConfig(
+    Map<String, Object?> config,
+  ) {
+    if (!config.containsKey('docsVariantRowContext')) return null;
+    return ClientDocsVariantRowSurface._decode(config, contextMode: true);
   }
 
   final DocsVariantRowSurfaceTransport transport;
