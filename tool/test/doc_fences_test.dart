@@ -2084,43 +2084,19 @@ Dialog();
       }
     });
 
-    // The guide lists notes that are left unread because they record an
-    // earlier state. A note that was removed, or that no longer says so,
-    // does not belong in that list.
-    test('lists as unread only notes that say they are a record', () {
+    // The guide used to list notes at the top of a package as unread. None
+    // is left, and the last group checks that none comes back.
+    test('lists no file of a package as unread', () {
       final guide = File(kFenceGuidePath).readAsStringSync();
       final start = guide.indexOf('\n## 읽지 않는 파일\n');
       final section = guide.substring(start, guide.indexOf('\n## ', start + 1));
-      final notes = [
-        for (final match in RegExp(
-          r'^  - `(packages/[^`]+\.md)`$',
-          multiLine: true,
-        ).allMatches(section))
-          match.group(1)!,
-      ];
 
-      expect(notes, hasLength(greaterThan(1)));
-      for (final path in notes) {
-        final note = File(path);
-        expect(note.existsSync(), isTrue, reason: path);
-        // Each opens with a quoted paragraph that says it is a record.
-        final opening = note
-            .readAsLinesSync()
-            .skip(1)
-            .skipWhile((line) => line.trim().isEmpty)
-            .takeWhile((line) => line.startsWith('> '))
-            .join('\n');
-        expect(
-          opening,
-          matches(RegExp('기록입니다|records the first implementation')),
-          reason: '$path does not open with a note that it is a record',
-        );
-        expect(
-          checkDocFences().sources,
-          isNot(contains(path)),
-          reason: '$path is read, so it is not an unread note',
-        );
-      }
+      expect(start, isNot(-1));
+      expect(
+        RegExp(r'`packages/[^`]+\.md`').allMatches(section),
+        isEmpty,
+        reason: 'a Markdown file of a package is read or removed',
+      );
     });
   });
 
@@ -2224,6 +2200,58 @@ Dialog();
 
       expect(deeper, isNotEmpty);
       expect(report.sources, containsAll(deeper));
+    });
+
+    // A Markdown file at the top of a package is what its reader opens
+    // first, and a published package ships it: `.pubignore` leaves out
+    // directories, not notes. So a published package keeps only the files
+    // the check reads and its changelog there. A package that is not
+    // published may keep another page, as long as it shows no Dart: a fence
+    // there would be code that nothing checks.
+    test('finds no unread note at the top of a package', () {
+      const changelog = 'CHANGELOG.md';
+      final shipped = <String>[];
+      final unread = <String>[];
+      for (final package in Directory(kPackagesDirectory).listSync()) {
+        if (package is! Directory ||
+            !File('${package.path}/pubspec.yaml').existsSync()) {
+          continue;
+        }
+
+        final directory = package.path.replaceAll(r'\', '/');
+        for (final entity in package.listSync(followLinks: false)) {
+          final name = entity.uri.pathSegments.last;
+          // pub leaves out a file whose name starts with a dot.
+          if (entity is! File ||
+              !name.endsWith('.md') ||
+              name.startsWith('.') ||
+              name == changelog ||
+              kPackageDocNames.contains(name)) {
+            continue;
+          }
+
+          final path = '$directory/$name';
+          if (kPublishedPackageDirectories.contains(directory)) {
+            shipped.add(path);
+          } else if (dartFencesOf(
+            entity.readAsStringSync(),
+            path: path,
+          ).isNotEmpty) {
+            unread.add(path);
+          }
+        }
+      }
+
+      expect(
+        shipped,
+        isEmpty,
+        reason: 'a published package ships every Markdown file at its top',
+      );
+      expect(
+        unread,
+        isEmpty,
+        reason: 'a dart fence at the top of a package is not checked there',
+      );
     });
 
     test('covers the README of a package that is not published', () {
