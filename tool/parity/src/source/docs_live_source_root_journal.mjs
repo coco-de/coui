@@ -10,6 +10,8 @@ const gates = ['sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFramePro
   'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
   'cropCorrespondenceProved', 'wholePaintExtentProved', 'pairEligible'];
 const unproved = Object.freeze(Object.fromEntries(gates.map((key) => [key, false])));
+const originalBodyGateNames = ['sourceAuthenticated', 'sharedCaseAuthenticated', 'pairEligible',
+  'numericComparisonEligible', 'sharedFrameProved', 'cropCorrespondenceProved', 'wholePaintExtentProved'];
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const text = (value) => typeof value === 'string' && value.length > 0;
 const digest = (value, length = 64) => typeof value === 'string' &&
@@ -173,6 +175,13 @@ function falseGates(value) {
   requireValue(gates.every((key) => value[key] === false), 'Historical data cannot promote proof gates.');
 }
 
+function originalBodyGates(value) {
+  requireValue(originalBodyGateNames.every((key) => value[key] === false) &&
+    !Object.hasOwn(value, 'constraintCorrespondenceProved') &&
+    !Object.hasOwn(value, 'textScaleEquivalenceProved'),
+  'Original body book/case seven-gate schema changed.');
+}
+
 /** Root-selected filesystem/data writer. No endpoint, controller or verifier is
  * accepted here. The existing Web worker supplies actual CDP exchange data.
  * Native peer admission and a native wire adapter remain external Root work.
@@ -212,7 +221,7 @@ export async function createDocsLiveSourceRootJournal(options) {
     Array.isArray(book.originalRequestBook?.requests) && Array.isArray(roster) && roster.length > 0 &&
     [manifest.entries, book.cases, book.originalRequestBook.requests].every((rows) => rows.length === roster.length) &&
     book.originalRequestBook.manifestSha256 === manifestRef.sha256, 'Whole original ordered books required.');
-  falseGates(book);
+  originalBodyGates(book);
   const keys = new Set();
   for (const [slot, row] of roster.entries()) {
     closed(row, ['originalKey', 'slot', 'request', 'requestValueSha256', 'fieldOrder', 'unsupportedReason'], 'Root roster row');
@@ -231,7 +240,7 @@ export async function createDocsLiveSourceRootJournal(options) {
       isDeepStrictEqual(Object.keys(request.dependencies), row.fieldOrder) &&
       request.identity.sourceHead === run.sourceHead && request.identity.sourceTree === run.sourceTree &&
       request.context.constraintParameters.profile === run.profile, 'Root roster differs from original book.');
-    falseGates(original);
+    originalBodyGates(original);
     keys.add(row.originalKey);
   }
   requireValue(await absent(output), 'Root journal output must be new.');

@@ -4,6 +4,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createDocsLiveSourceRootJournal, DocsLiveSourceRootJournalError } from '../../src/source/docs_live_source_root_journal.mjs';
 
 // Real temporary filesystem operations over explicitly synthetic JSON data.
@@ -14,6 +15,10 @@ const gateNames = ['sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFram
   'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
   'cropCorrespondenceProved', 'wholePaintExtentProved', 'pairEligible'];
 const gates = Object.fromEntries(gateNames.map((key) => [key, false]));
+// Original body declarations have a different existing schema from history.
+const bodyGates = { sourceAuthenticated: false, sharedCaseAuthenticated: false,
+  pairEligible: false, numericComparisonEligible: false, sharedFrameProved: false,
+  cropCorrespondenceProved: false, wholePaintExtentProved: false };
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const fields = Array.from({ length: 17 }, (_, index) => `synthetic-field-${index}`);
 // Fixture-only limits, not production budgets. Root supplies production limits
@@ -59,7 +64,7 @@ async function fixture(t, mutate = () => {}) {
     originalRequestBook: { manifestSha256: manifestRef.sha256, requests: roster.map((row) => row.request) },
     cases: roster.map((row) => ({ key: row.originalKey, originalDescriptor: row.request.descriptor,
       originalRequestValueSha256: row.requestValueSha256,
-      supportsBody: row.unsupportedReason === null, unsupportedReason: row.unsupportedReason, ...gates })), ...gates,
+      supportsBody: row.unsupportedReason === null, unsupportedReason: row.unsupportedReason, ...bodyGates })), ...bodyGates,
   });
   run.manifestSha256 = manifestRef.sha256; run.bodyBookSha256 = bodyBookRef.sha256;
   const options = { outputDirectory: path.join(root, 'journal'), protectedPaths: [source],
@@ -135,6 +140,63 @@ test('whole original roster and Root setup are captured before caller mutation',
   for (const key of gateNames) assert.equal(writer.snapshot()[key], false);
 });
 
+test('normal Dart-authored original two-row books construct with the actual seven-gate body schema', async (t) => {
+  // Root generated these exact literals through the normal request CLI and
+  // unchanged body writer from original full280 ordinals 0/20. This unit fixture
+  // is declarations only; its unit slots 0/1 do not qualify the full280 cohort.
+  const fixtureURL = new URL('../fixtures/docs_live_source_root_journal_originals.json', import.meta.url);
+  const packaged = await fs.readFile(fixtureURL);
+  assert.equal(sha(packaged), '7e4f1f9be18065b35d3dc9ab8513a85dbeb8c766142b03ba0805dbcee1e1cdc4');
+  const genuine = JSON.parse(packaged.toString('utf8'));
+  assert.equal(genuine.schemaVersion, 1);
+  assert.equal(genuine.origin.declarationsOnly, true);
+  assert.equal(genuine.origin.whole280RosterQualification, false);
+  assert.deepEqual(genuine.origin.originalOrdinalsZeroBased, [0, 20]);
+  assert.deepEqual(genuine.origin.unitSlotsZeroBased, [0, 1]);
+  const manifestBytes = Buffer.from(genuine.manifestLiteral, 'utf8');
+  const bodyBytes = Buffer.from(genuine.bodyBookLiteral, 'utf8');
+  assert.equal(manifestBytes.length, 4488);
+  assert.equal(bodyBytes.length, 14577);
+  assert.equal(sha(manifestBytes), genuine.origin.manifestSha256);
+  assert.equal(sha(bodyBytes), genuine.origin.bodyBookSha256);
+  const manifest = JSON.parse(genuine.manifestLiteral), book = JSON.parse(genuine.bodyBookLiteral);
+  assert.equal(manifest.entries.length, 2);
+  assert.deepEqual(book.cases.map((row) => row.supportsBody), [false, true]);
+  for (const declaration of [book, ...book.cases]) {
+    for (const gate of Object.keys(bodyGates)) assert.equal(declaration[gate], false);
+    assert.equal(Object.hasOwn(declaration, 'constraintCorrespondenceProved'), false);
+    assert.equal(Object.hasOwn(declaration, 'textScaleEquivalenceProved'), false);
+  }
+  const f = await fixture(t);
+  // Copy literal UTF-8 bytes only, never JSON-reencode the original books.
+  await fs.writeFile(f.options.manifestRef.path, manifestBytes);
+  await fs.writeFile(f.options.bodyBookRef.path, bodyBytes);
+  f.options.manifestRef = { ...f.options.manifestRef,
+    sha256: sha(manifestBytes), bytes: manifestBytes.length };
+  f.options.bodyBookRef = { ...f.options.bodyBookRef,
+    sha256: sha(bodyBytes), bytes: bodyBytes.length };
+  f.options.protectedPaths.push(fileURLToPath(fixtureURL));
+  f.options.run = { runId: 'Dart-authored-declarations-only-unit-not-a-capability',
+    sourceHead: genuine.origin.sourceHead, sourceTree: genuine.origin.sourceTree,
+    profile: genuine.origin.contextProfile, manifestSha256: sha(manifestBytes),
+    bodyBookSha256: sha(bodyBytes) };
+  const requests = book.originalRequestBook.requests;
+  f.options.roster = book.cases.map((row, slot) => ({ originalKey: row.key, slot,
+    request: requests[slot], requestValueSha256: row.originalRequestValueSha256,
+    fieldOrder: Object.keys(requests[slot].dependencies), unsupportedReason: row.unsupportedReason }));
+  assert.ok(f.options.roster.every((row) => row.fieldOrder.length === 17));
+  const writer = await f.create(), progress = writer.snapshot();
+  assert.deepEqual(progress.rows.map((row) => [row.slot, row.originalKey, row.unsupportedReason]),
+    book.cases.map((row, slot) => [slot, row.key, row.unsupportedReason]));
+  const storedSetup = JSON.parse(await fs.readFile(progress.setupRef.path, 'utf8'));
+  assert.deepEqual(storedSetup.roster.map((row) => row.request), requests);
+  assert.deepEqual(storedSetup.roster.map((row) => row.request.descriptor), manifest.entries);
+  assert.equal(await fs.readFile(f.options.manifestRef.path, 'utf8'), genuine.manifestLiteral);
+  assert.equal(await fs.readFile(f.options.bodyBookRef.path, 'utf8'), genuine.bodyBookLiteral);
+  assert.equal(progress.wholeCohortComplete, false);
+  for (const gate of gateNames) assert.equal(progress[gate], false);
+});
+
 test('filtered or reordered expectations cannot replace the physical whole books', async (t) => {
   for (const mutate of [
     (options) => { options.roster = options.roster.slice(0, 1); },
@@ -142,6 +204,23 @@ test('filtered or reordered expectations cannot replace the physical whole books
   ]) {
     const f = await fixture(t, mutate);
     await assert.rejects(f.create, /Whole original|ordinal/);
+    await assert.rejects(fs.lstat(f.options.outputDirectory), { code: 'ENOENT' });
+  }
+});
+
+test('history eight-gate schema cannot replace either original body seven-gate declaration', async (t) => {
+  for (const scope of ['book', 'case']) {
+    const f = await fixture(t);
+    const book = JSON.parse(await fs.readFile(f.options.bodyBookRef.path, 'utf8'));
+    const selected = scope === 'book' ? book : book.cases[0];
+    delete selected.numericComparisonEligible;
+    selected.constraintCorrespondenceProved = false;
+    selected.textScaleEquivalenceProved = false;
+    const bytes = Buffer.from(JSON.stringify(book));
+    await fs.writeFile(f.options.bodyBookRef.path, bytes);
+    f.options.bodyBookRef = { ...f.options.bodyBookRef, sha256: sha(bytes), bytes: bytes.length };
+    f.options.run.bodyBookSha256 = sha(bytes);
+    await assert.rejects(f.create, /Original body book\/case seven-gate/);
     await assert.rejects(fs.lstat(f.options.outputDirectory), { code: 'ENOENT' });
   }
 });
