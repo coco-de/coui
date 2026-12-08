@@ -63,7 +63,7 @@ final class NativeDocsNormalCaptureContext {
   DocsNormalCaptureContextReceipt? _receipt;
   String? _checkpointJson;
   Object? _failure;
-  StackTrace? _failureStack;
+  late StackTrace _failureStack;
 
   /// Historical receipt data survives currentness rejection or normal unmount.
   DocsNormalCaptureContextReceipt? get retainedReceipt => _receipt;
@@ -107,7 +107,7 @@ final class NativeDocsNormalCaptureContext {
     _checkpointJson = serialized;
     final failure = _failure;
     if (failure != null) {
-      Error.throwWithStackTrace(failure, _failureStack!);
+      Error.throwWithStackTrace(failure, _failureStack);
     }
     final held = _receipt;
     if (held != null) {
@@ -351,7 +351,7 @@ _ContextSnapshot _readRoles(
     identities
       ..add(box)
       ..add(box.owner);
-    RenderObject? ancestor = box.parent;
+    var ancestor = box.parent;
     final ancestors = <RenderObject>{box};
     while (ancestor != null) {
       if (!ancestors.add(ancestor)) {

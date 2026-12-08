@@ -6,7 +6,7 @@ import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/markdown/repo_root.dart';
 import 'package:flutter/widgets.dart'
-    show Element, Size, SizedBox, TextDirection;
+    show Element, Size, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -295,7 +295,6 @@ Future<bool> _capture(
           host ?? content,
           theme: theme,
           surfaceStyle: entry.surfaceStyle,
-          textDirection: TextDirection.ltr,
         ),
       ),
     );

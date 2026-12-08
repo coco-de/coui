@@ -45,7 +45,8 @@ import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_surface_capture.dart';
 
-const _kProfile = DocsNormalCaptureProfile.originalVariantRowV1;
+const DocsNormalCaptureProfile _kProfile =
+    DocsNormalCaptureProfile.originalVariantRowV1;
 const Map<String, Object?> _kCheckpoint = {
   'phase': 'actual-normal-context-widget-contract',
 };
@@ -132,12 +133,12 @@ DocsVariantRowBodyBook _unitBook() {
     scenesByVariant: {for (final scene in scenes) scene.reference: scene},
     sources: {
       for (final entry in kDocsVariantRowBodySourcePaths.entries)
-        entry.key: _source(root, entry.value),
+        entry.key: _originSource(root, entry.value),
     },
   );
 }
 
-DocsSceneBodySource _source(Directory root, String path) {
+DocsSceneBodySource _originSource(Directory root, String path) {
   final bytes = File.fromUri(root.uri.resolve(path)).readAsBytesSync();
   return DocsSceneBodySource(
     repoPath: path,
@@ -265,7 +266,7 @@ _Mounted _bind(
   );
 }
 
-NativeDocsVariantRowSurfaceCaptureRead _source(_Mounted mounted) =>
+NativeDocsVariantRowSurfaceCaptureRead _selectedSource(_Mounted mounted) =>
     NativeDocsVariantRowSurfaceCaptureRead.read(
       body: mounted.body,
       actualPhase: 'actual-Native-normal-context-contract',
@@ -355,19 +356,19 @@ void main() {
         }
         final input = _input(bodyCase);
         final mounted = (await _mount(tester, [input])).single;
-        final read = _source(mounted);
+        final read = _selectedSource(mounted);
         final historical = jsonEncode(read.sourceRecord.toJson());
         expect(mounted.context.retainedReceipt, isNull);
         final packet = read.readContext(
           checkpoint: _kCheckpoint,
           normalContext: mounted.context,
         );
-        final receipt = mounted.context.retainedReceipt!;
-        receipt.requireFor(
-          request: bodyCase.originalRequest,
-          sourceRecord: read.sourceRecord,
-          bodyCaseValueSha256: bodyCase.caseSha256,
-        );
+        final receipt = mounted.context.retainedReceipt!
+          ..requireFor(
+            request: bodyCase.originalRequest,
+            sourceRecord: read.sourceRecord,
+            bodyCaseValueSha256: bodyCase.caseSha256,
+          );
         final wire = receipt.toJson();
         final consumed = wire['consumed']! as Map;
         expect(consumed.keys.toSet(), {
@@ -472,15 +473,16 @@ void main() {
   ) async {
     await _withProfileView(tester, () async {
       final mounted = await _mount(tester, [_input(), _input()]);
-      final first = _source(mounted.first);
-      final foreign = _source(mounted.last);
+      final first = _selectedSource(mounted.first);
+      final foreign = _selectedSource(mounted.last);
       for (var index = 0; index < mounted.length; index++) {
         final read = index == 0 ? first : foreign;
-        read.readContext(
-          checkpoint: _kCheckpoint,
-          normalContext: mounted[index].context,
-        );
-        read.requireFor(mounted[index].body);
+        read
+          ..readContext(
+            checkpoint: _kCheckpoint,
+            normalContext: mounted[index].context,
+          )
+          ..requireFor(mounted[index].body);
         mounted[index].context.requireCurrent();
       }
       expect(
@@ -547,7 +549,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final mounted = _bind(tester, input, host);
-      final read = _source(mounted)..requireFor(mounted.body);
+      final read = _selectedSource(mounted)..requireFor(mounted.body);
       final history = jsonEncode(read.sourceRecord.toJson());
       mounted.context.requireCurrent();
       update(() {
@@ -608,11 +610,11 @@ void main() {
       final mounted = (await _mount(tester, [
         _input(),
       ], ambientScaler: const TextScaler.linear(1.25))).single;
-      final read = _source(mounted);
-      read.readContext(
-        checkpoint: _kCheckpoint,
-        normalContext: mounted.context,
-      );
+      final read = _selectedSource(mounted)
+        ..readContext(
+          checkpoint: _kCheckpoint,
+          normalContext: mounted.context,
+        );
       final textFields = {
         PropertyField.fontFamily,
         PropertyField.fontWeight,
@@ -676,11 +678,11 @@ void main() {
   ) async {
     await _withProfileView(tester, () async {
       final mounted = (await _mount(tester, [_input()])).single;
-      final read = _source(mounted);
-      read.readContext(
-        checkpoint: _kCheckpoint,
-        normalContext: mounted.context,
-      );
+      final read = _selectedSource(mounted)
+        ..readContext(
+          checkpoint: _kCheckpoint,
+          normalContext: mounted.context,
+        );
       final receipt = mounted.context.retainedReceipt!;
       final history = jsonEncode(receipt.toJson());
       final sourceHistory = jsonEncode(read.sourceRecord.toJson());
@@ -706,7 +708,7 @@ void main() {
   ) async {
     await _withProfileView(tester, () async {
       final mounted = (await _mount(tester, [_input()])).single;
-      final read = _source(mounted)..requireFor(mounted.body);
+      final read = _selectedSource(mounted)..requireFor(mounted.body);
       final history = jsonEncode(read.sourceRecord.toJson());
       mounted.context.requireCurrent();
       tester.view.devicePixelRatio = 2;
@@ -783,13 +785,13 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         final mounted = _bind(tester, input, host);
-        final Element originalHost = tester.element(find.byWidget(host));
+        final originalHost = tester.element(find.byWidget(host));
         final originalStage = mounted.body.stageElement;
-        final read = _source(mounted);
-        read.readContext(
-          checkpoint: _kCheckpoint,
-          normalContext: mounted.context,
-        );
+        final read = _selectedSource(mounted)
+          ..readContext(
+            checkpoint: _kCheckpoint,
+            normalContext: mounted.context,
+          );
         final sourceHistory = jsonEncode(read.sourceRecord.toJson());
         final receiptHistory = jsonEncode(
           mounted.context.retainedReceipt!.toJson(),
@@ -817,8 +819,10 @@ void main() {
           ),
           true,
         );
-        // A framework rebuild may invalidate an earlier body/sample guard first.
-        // This control claims stale-chain rejection, not context-only detection.
+        // A framework rebuild may invalidate an earlier
+        // body/sample guard first.
+        // This control claims stale-chain rejection.
+        // It does not claim context-only detection.
         expect(() => read.requireFor(mounted.body), throwsA(isA<StateError>()));
         expect(jsonEncode(read.sourceRecord.toJson()), sourceHistory);
         expect(
@@ -866,7 +870,8 @@ void main() {
               tester.element(actualOwnerFinder) as RenderObjectElement;
           final paragraph = actualOwner.renderObject as RenderParagraph;
           final declaration = actualOwner.widget as RichText;
-          // Genuine normal host and declaration/used consistency are established
+          // Genuine normal host and declaration/used consistency
+          // are established
           // outside the expected strict-profile rejection.
           expect(Directionality.of(actualOwner), TextDirection.ltr);
           expect(
@@ -899,7 +904,7 @@ void main() {
     await _withProfileView(tester, () async {
       for (final channel in ['locale', 'direction']) {
         final mounted = (await _mount(tester, [_input()])).single;
-        final read = _source(mounted)..requireFor(mounted.body);
+        final read = _selectedSource(mounted)..requireFor(mounted.body);
         mounted.context.requireCurrent();
         final history = jsonEncode(read.sourceRecord.toJson());
         final paragraph = read.selectedRead.surface.text;

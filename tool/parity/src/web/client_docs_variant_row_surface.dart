@@ -59,7 +59,7 @@ final class ClientDocsVariantRowSurface extends StatefulComponent {
 
   static ClientDocsVariantRowSurface? fromConfig(Map<String, Object?> config) {
     if (!config.containsKey('docsVariantRowSurface')) return null;
-    return _decode(config, contextMode: false);
+    return ClientDocsVariantRowSurface._decode(config, contextMode: false);
   }
 
   /// Explicit sibling route; the original config is not reinterpreted.
@@ -67,10 +67,10 @@ final class ClientDocsVariantRowSurface extends StatefulComponent {
     Map<String, Object?> config,
   ) {
     if (!config.containsKey('docsVariantRowContext')) return null;
-    return _decode(config, contextMode: true);
+    return ClientDocsVariantRowSurface._decode(config, contextMode: true);
   }
 
-  static ClientDocsVariantRowSurface _decode(
+  factory ClientDocsVariantRowSurface._decode(
     Map<String, Object?> config, {
     required bool contextMode,
   }) {
@@ -376,9 +376,6 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
             final profile = owner.contextProfile;
             if (profile != null) {
               final declaration = output.component;
-              if (declaration is! DomComponent) {
-                throw StateError('DOCS_NORMAL_CONTEXT_DECLARATION_REQUIRED');
-              }
               _normalContext = WebDocsNormalCaptureContext.bind(
                 profile: profile,
                 request: owner.transport.bodyCase.originalRequest,

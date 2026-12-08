@@ -72,7 +72,7 @@ final class WebDocsNormalCaptureContext {
   WebDocsVariantRowSurfaceRead? _selected;
   DocsNormalCaptureContextReceipt? _receipt;
   String? _consumedJson;
-  List<web.Element>? _consumedOwners;
+  late final List<web.Element> _consumedOwners;
   String? _checkpointJson;
   Object? _failure;
   late StackTrace _failureStack;
@@ -145,7 +145,7 @@ final class WebDocsNormalCaptureContext {
     if (selected != null) {
       selected.requireFor(selected.surface, request);
       final owners = _owners(selected);
-      final held = _consumedOwners!;
+      final held = _consumedOwners;
       if (owners.length != held.length ||
           owners.indexed.any((p) => !identical(p.$2, held[p.$1])) ||
           jsonEncode(_consumed(selected)) != _consumedJson) {
@@ -216,7 +216,7 @@ final class WebDocsNormalCaptureContext {
       surface.text.node,
     ];
     for (
-      web.Element? current = surface.text.node.parentElement;
+      var current = surface.text.node.parentElement;
       current != null;
       current = current.parentElement
     ) {
@@ -315,7 +315,7 @@ Map<String, Object?> _css(web.Element node) {
 List<Map<String, Object?>> _ancestors(web.Element node) {
   final result = <Map<String, Object?>>[];
   for (
-    web.Element? current = node.parentElement;
+    var current = node.parentElement;
     current != null;
     current = current.parentElement
   ) {

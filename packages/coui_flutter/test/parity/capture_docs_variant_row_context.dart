@@ -38,7 +38,7 @@ Map<String, String> requireNativeVariantContextEnvironment(
     environment['PARITY_VARIANT_CONTEXT_PROFILE']!,
   );
   return Map<String, String>.unmodifiable({
-    for (final name in _kEnvironmentNames) name: environment[name]!,
+    for (final name in _kEnvironmentNames) name: environment[name],
   });
 }
 

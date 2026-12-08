@@ -73,15 +73,23 @@ final class DocsVariantRowSurfaceTransport {
   factory DocsVariantRowSurfaceTransport.decode({
     required Map<String, Object?> config,
     required Object? head,
-  }) => _decode(config: config, head: head, contextMode: false);
+  }) => DocsVariantRowSurfaceTransport._decode(
+    config: config,
+    head: head,
+    contextMode: false,
+  );
 
   /// Separate closed route; the original route never infers this mode.
   factory DocsVariantRowSurfaceTransport.decodeContext({
     required Map<String, Object?> config,
     required Object? head,
-  }) => _decode(config: config, head: head, contextMode: true);
+  }) => DocsVariantRowSurfaceTransport._decode(
+    config: config,
+    head: head,
+    contextMode: true,
+  );
 
-  static DocsVariantRowSurfaceTransport _decode({
+  factory DocsVariantRowSurfaceTransport._decode({
     required Map<String, Object?> config,
     required Object? head,
     required bool contextMode,

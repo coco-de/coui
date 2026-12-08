@@ -12,7 +12,7 @@ import '../fixtures/docs_surface_capture_fixture.dart';
 // Synthetic codec/link controls only; no mounted context or proof is supplied.
 DocsSurfaceCaptureRequest _request({Map<String, Object?>? parameters}) {
   final original = syntheticCaptureRequest();
-  final profile = DocsNormalCaptureProfile.originalVariantRowV1;
+  const profile = DocsNormalCaptureProfile.originalVariantRowV1;
   final context = profile.contextFor(original.context);
   return DocsSurfaceCaptureRequest(
     captureId: original.captureId,
@@ -145,7 +145,7 @@ void main() {
   });
 
   test('closed profile rejects fractional version and integer dimensions', () {
-    final profile = DocsNormalCaptureProfile.originalVariantRowV1;
+    const profile = DocsNormalCaptureProfile.originalVariantRowV1;
     expect(
       () => DocsNormalCaptureProfile.fromRequest(
         _request(parameters: {...profile.toJson(), 'schemaVersion': 1.0}),
