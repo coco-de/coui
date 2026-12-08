@@ -30,9 +30,18 @@ const _kBootstrapHeadType = 'application/vnd.coui.docs-live-source+json';
 const _kNormalReadiness = Duration(seconds: 5);
 const _kEmptyRoot = Component.fragment([]);
 const _kBootstrapKeys = {
-  'schemaVersion', 'namespace', 'runId', 'sourceHead', 'sourceTree',
-  'manifestSha256', 'bodyBookSha256', 'profile', 'deadlineUnixMilliseconds',
-  'cleanupMilliseconds', 'originalKey', 'slot',
+  'schemaVersion',
+  'namespace',
+  'runId',
+  'sourceHead',
+  'sourceTree',
+  'manifestSha256',
+  'bodyBookSha256',
+  'profile',
+  'deadlineUnixMilliseconds',
+  'cleanupMilliseconds',
+  'originalKey',
+  'slot',
 };
 const _kUnproved = <String, Object?>{
   'sourceAuthenticated': false,
@@ -69,9 +78,12 @@ void installWebDocsLiveSourceControlBootstrap() {
   }
   _bootstrapInstalled = true;
   final session = _WebRootSession(_BootstrapInput.fromDocument());
-  final facade = _freeze(_RootFacade(
-    command: ((JSString literal) => session.command(literal.toDart).toJS).toJS,
-  ));
+  final facade = _freeze(
+    _RootFacade(
+      command:
+          ((JSString literal) => session.command(literal.toDart).toJS).toJS,
+    ),
+  );
   var taken = false;
   _bootstrap = (() {
     if (taken) throw StateError('DOCS_LIVE_WEB_BOOTSTRAP_ALREADY_TAKEN');
@@ -83,26 +95,41 @@ void installWebDocsLiveSourceControlBootstrap() {
 }
 
 final class _BootstrapInput {
-  _BootstrapInput._(this.values, this.head, this.registry, this.binding,
-      this.profile, this.initialUrl);
+  _BootstrapInput._(
+    this.values,
+    this.head,
+    this.registry,
+    this.binding,
+    this.profile,
+    this.initialUrl,
+  );
 
   factory _BootstrapInput.fromDocument() {
-    final config = _closed(jsonDecode(Uri.decodeComponent(Uri.base.fragment)),
-        {'docsLiveSourceControl'});
+    final config = _closed(jsonDecode(Uri.decodeComponent(Uri.base.fragment)), {
+      'docsLiveSourceControl',
+    });
     final values = _closed(config['docsLiveSourceControl'], _kBootstrapKeys);
     final head = _HeldHead.read();
-    final carrier = _closed(jsonDecode(head.text),
-        {'schemaVersion', 'manifestLiteral', 'bodyBookLiteral'});
-    if (values['schemaVersion'] is! int || values['schemaVersion'] != 1 ||
-        carrier['schemaVersion'] is! int || carrier['schemaVersion'] != 1 ||
+    final carrier = _closed(jsonDecode(head.text), {
+      'schemaVersion',
+      'manifestLiteral',
+      'bodyBookLiteral',
+    });
+    if (values['schemaVersion'] is! int ||
+        values['schemaVersion'] != 1 ||
+        carrier['schemaVersion'] is! int ||
+        carrier['schemaVersion'] != 1 ||
         values['namespace'] != DocsLiveSourceControlCommand.namespace ||
-        !_text(values['runId']) || !_text(values['originalKey']) ||
-        !_hex(values['sourceHead'], 40) || !_hex(values['sourceTree'], 40) ||
+        !_text(values['runId']) ||
+        !_text(values['originalKey']) ||
+        !_hex(values['sourceHead'], 40) ||
+        !_hex(values['sourceTree'], 40) ||
         !_hex(values['manifestSha256'], 64) ||
         !_hex(values['bodyBookSha256'], 64) ||
         carrier['manifestLiteral'] is! String ||
         carrier['bodyBookLiteral'] is! String ||
-        values['slot'] is! int || (values['slot']! as int) < 0 ||
+        values['slot'] is! int ||
+        (values['slot']! as int) < 0 ||
         values['deadlineUnixMilliseconds'] is! int ||
         values['cleanupMilliseconds'] is! int ||
         (values['cleanupMilliseconds']! as int) <= 0 ||
@@ -135,7 +162,9 @@ final class _BootstrapInput {
         entries: entries,
         actualManifestSha256: values['manifestSha256']! as String,
       );
-    final profile = DocsNormalCaptureProfile.fromName(values['profile']! as String);
+    final profile = DocsNormalCaptureProfile.fromName(
+      values['profile']! as String,
+    );
     for (final request in book.originalBook.requests) {
       final identity = request.identity.toJson();
       if (identity['sourceHead'] != values['sourceHead'] ||
@@ -148,7 +177,9 @@ final class _BootstrapInput {
     if (slot >= book.cases.length ||
         book.cases[slot].key != values['originalKey'] ||
         !book.cases[slot].supportsBody) {
-      throw const FormatException('One original supported roster slot required.');
+      throw const FormatException(
+        'One original supported roster slot required.',
+      );
     }
     final registry = DocsSharedVariantRowCaseRegistry(
       book: book,
@@ -160,7 +191,11 @@ final class _BootstrapInput {
     final binding = registry.bindingForCase(book.cases[slot]);
     head.requireCurrent();
     return _BootstrapInput._(
-      Map.unmodifiable(values), head, registry, binding, profile,
+      Map.unmodifiable(values),
+      head,
+      registry,
+      binding,
+      profile,
       web.window.location.href,
     );
   }
@@ -174,7 +209,8 @@ final class _BootstrapInput {
   String get runId => values['runId']! as String;
   int get slot => values['slot']! as int;
   int get deadline => values['deadlineUnixMilliseconds']! as int;
-  Duration get cleanup => Duration(milliseconds: values['cleanupMilliseconds']! as int);
+  Duration get cleanup =>
+      Duration(milliseconds: values['cleanupMilliseconds']! as int);
 
   void requireCurrent() {
     head.requireCurrent();
@@ -188,13 +224,17 @@ final class _BootstrapInput {
 final class _WebRootSession {
   _WebRootSession(this.setup) {
     binding = ClientAppBinding.ensureInitialized();
-    app = StatefulBuilder(builder: (context, setter) {
-      _setState = setter;
-      if (!_emptyReady.isCompleted) _emptyReady.complete();
-      return _visible ? _normalApp : _kEmptyRoot;
-    });
+    app = StatefulBuilder(
+      builder: (context, setter) {
+        _setState = setter;
+        if (!_emptyReady.isCompleted) _emptyReady.complete();
+        return _visible ? _normalApp : _kEmptyRoot;
+      },
+    );
     _deadline = Timer(
-      Duration(milliseconds: setup.deadline - DateTime.now().millisecondsSinceEpoch),
+      Duration(
+        milliseconds: setup.deadline - DateTime.now().millisecondsSinceEpoch,
+      ),
       () {
         _revoke(TimeoutException('DOCS_LIVE_WEB_ROOT_DEADLINE'));
         unawaited(_finishClose());
@@ -243,7 +283,8 @@ final class _WebRootSession {
       command = DocsLiveSourceControlCommand.fromLiteral(literal);
       if (command.runId != setup.runId ||
           (!command.isRunLevel &&
-            (command.originalKey != setup.binding.key || command.slot != setup.slot))) {
+              (command.originalKey != setup.binding.key ||
+                  command.slot != setup.slot))) {
         throw StateError('DOCS_LIVE_WEB_FOREIGN_COMMAND');
       }
     } on Object catch (error) {
@@ -252,7 +293,8 @@ final class _WebRootSession {
       return _reply('invalid-command').toJS;
     }
     if (command.operation == DocsLiveSourceControlOperation.close) {
-      final checkAcceptedOwners = _accepted != null && _state == 'accepted' && !_closed;
+      final checkAcceptedOwners =
+          _accepted != null && _state == 'accepted' && !_closed;
       _revoke(null);
       if (checkAcceptedOwners) {
         try {
@@ -319,12 +361,14 @@ final class _WebRootSession {
       runId: setup.runId,
       registrations: [
         DocsLiveSourceEndpointRegistration(
-          endpoint: delegate.endpoint, ownedChannel: _ownedChannel,
+          endpoint: delegate.endpoint,
+          ownedChannel: _ownedChannel,
         ),
       ],
     );
     final enrollment = _enrollment = controller.enrollmentFor(
-      endpoint: delegate.endpoint, ownedChannel: _ownedChannel,
+      endpoint: delegate.endpoint,
+      ownedChannel: _ownedChannel,
     );
     delegate.attachEnrollment(enrollment);
     _state = 'open';
@@ -340,14 +384,21 @@ final class _WebRootSession {
         'data-parity-key': setup.binding.key,
         'data-docs-live-source-capture': 'original-normal-variant-row-v1',
       },
-      styles: const Styles(raw: {
-        'display': 'flex', 'width': kCaptureAvailableWidthCss,
-      }),
+      styles: const Styles(
+        raw: {
+          'display': 'flex',
+          'width': kCaptureAvailableWidthCss,
+        },
+      ),
     );
     final stage = _stage = _LiveCaptureStage(_RootMountObserver(this), capture);
     _normalApp = Component.fragment([
       Style(styles: docsContentTheme().styles),
-      coui.CoUIWeb(theme: .coui, locale: const coui.Locale('en', 'US'), child: stage),
+      coui.CoUIWeb(
+        theme: .coui,
+        locale: const coui.Locale('en', 'US'),
+        child: stage,
+      ),
     ]);
     _setState(() => _visible = true);
     final clock = Stopwatch()..start();
@@ -365,27 +416,35 @@ final class _WebRootSession {
     _requireStage();
     Object checkpoint;
     while (true) {
-      checkpoint = await SurfaceRefractionHost.whenSettled(timeout: remaining())
-          .timeout(remaining());
+      checkpoint = await SurfaceRefractionHost.whenSettled(
+        timeout: remaining(),
+      ).timeout(remaining());
       _requireStage();
-      await settleFiniteCaptureAnimations(timeout: remaining()).timeout(remaining());
+      await settleFiniteCaptureAnimations(
+        timeout: remaining(),
+      ).timeout(remaining());
       _requireStage();
       if (SurfaceRefractionHost.isCurrentSettlement(checkpoint)) break;
     }
     final captureElement = requireWebDocsVariantRowDivOutput(
-      _element(capture), capture,
+      _element(capture),
+      capture,
     );
     final hostElement = _element(input.host);
     _normalContext = WebDocsNormalCaptureContext.bind(
-      profile: setup.profile, request: setup.binding.request,
-      captureElement: captureElement, declaration: capture,
+      profile: setup.profile,
+      request: setup.binding.request,
+      captureElement: captureElement,
+      declaration: capture,
       hostElement: hostElement,
     );
     final body = _body = WebDocsVariantRowBodyWitness.bind(
-      input: input, hostElement: hostElement,
+      input: input,
+      hostElement: hostElement,
     );
     final surface = _delegate!.bindOriginalOwner(
-      body: body, normalHostSettlement: checkpoint,
+      body: body,
+      normalHostSettlement: checkpoint,
     );
     _ownerRegistered = true;
     final read = _read = surface.read(
@@ -396,36 +455,50 @@ final class _WebRootSession {
     _sourceLiteral = _delegate!.retainedSourceLiteral;
     try {
       _requireStage();
-      final row = body.read(checkpoint: {
-        'ordinaryNormalHostCheckpointCurrentBeforeRead': true,
-        'scope': 'Root-controlled-normal-body-not-authored-frame',
-      });
-      final consumed = _normalContext.read(selectedRead: read, checkpoint: {
-        'origin': 'actual-Root-controlled-original-normal-Web-context',
-        'normalHostSettlementCurrent':
-            SurfaceRefractionHost.isCurrentSettlement(checkpoint),
-      });
+      final row = body.read(
+        checkpoint: {
+          'ordinaryNormalHostCheckpointCurrentBeforeRead': true,
+          'scope': 'Root-controlled-normal-body-not-authored-frame',
+        },
+      );
+      final consumed = _normalContext.read(
+        selectedRead: read,
+        checkpoint: {
+          'origin': 'actual-Root-controlled-original-normal-Web-context',
+          'normalHostSettlementCurrent':
+              SurfaceRefractionHost.isCurrentSettlement(checkpoint),
+        },
+      );
       final audit = docsVariantRowSurfaceContextAudit(
-        bodyCase: setup.binding.bodyCase, sourceRecord: read.record,
-        bodyRow: row, platform: 'web', consumedContext: consumed,
+        bodyCase: setup.binding.bodyCase,
+        sourceRecord: read.record,
+        bodyRow: row,
+        platform: 'web',
+        consumedContext: consumed,
       );
       _auditLiteral = jsonEncode(audit.toJson());
       _requireLive();
-      _pending = _delegate!.prepareClaim(publishRawSource: (literal) {
-        if (_sourceLiteral != literal) {
-          throw StateError('DOCS_LIVE_WEB_RETAINED_LITERAL_CHANGED');
-        }
-      });
+      _pending = _delegate!.prepareClaim(
+        publishRawSource: (literal) {
+          if (_sourceLiteral != literal) {
+            throw StateError('DOCS_LIVE_WEB_RETAINED_LITERAL_CHANGED');
+          }
+        },
+      );
       _requireLive();
       _state = 'pending';
     } on Object catch (error) {
       _contextError ??= '$error';
       if (_auditLiteral == null) {
         try {
-          final DocsSurfaceContextAuditRow audit = docsVariantRowSurfaceContextAudit(
-            bodyCase: setup.binding.bodyCase, sourceRecord: read.record,
-            bodyRow: null, platform: 'web', reason: 'Context failed after source: $error',
-          );
+          final DocsSurfaceContextAuditRow audit =
+              docsVariantRowSurfaceContextAudit(
+                bodyCase: setup.binding.bodyCase,
+                sourceRecord: read.record,
+                bodyRow: null,
+                platform: 'web',
+                reason: 'Context failed after source: $error',
+              );
           _auditLiteral = jsonEncode(audit.toJson());
         } on Object catch (auditError) {
           _contextError = '$_contextError; unavailable audit: $auditError';
@@ -442,7 +515,9 @@ final class _WebRootSession {
 
   void _requireRetainedStage() {
     setup.requireCurrent();
-    if (_lifetimeError != null || _stageElement == null || _stage == null ||
+    if (_lifetimeError != null ||
+        _stageElement == null ||
+        _stage == null ||
         !identical(_element(_stage!), _stageElement)) {
       throw StateError(_lifetimeError ?? 'DOCS_LIVE_WEB_NORMAL_STAGE_REQUIRED');
     }
@@ -467,7 +542,9 @@ final class _WebRootSession {
     }
     _requireLive();
     final accepted = _accepted = _controller!.accept(
-      claim: _pending!, endpoint: _delegate!.endpoint, ownedChannel: _ownedChannel,
+      claim: _pending!,
+      endpoint: _delegate!.endpoint,
+      ownedChannel: _ownedChannel,
     );
     // A post-accept failure preserves core accepted history as an outer failure.
     _requireLive();
@@ -480,18 +557,30 @@ final class _WebRootSession {
 
   JSObject _snapshotView() {
     final literal = jsonEncode({
-      'schemaVersion': 1, 'kind': 'historical-docs-live-source-snapshot',
-      'runId': setup.runId, 'originalKey': setup.binding.key, 'slot': setup.slot,
-      'state': _state, 'sourceLiteral': _sourceLiteral, 'auditLiteral': _auditLiteral,
-      'primaryError': _primaryError, 'contextError': _contextError,
-      'abortError': _abortError, 'history': _history(), ..._kUnproved,
+      'schemaVersion': 1,
+      'kind': 'historical-docs-live-source-snapshot',
+      'runId': setup.runId,
+      'originalKey': setup.binding.key,
+      'slot': setup.slot,
+      'state': _state,
+      'sourceLiteral': _sourceLiteral,
+      'auditLiteral': _auditLiteral,
+      'primaryError': _primaryError,
+      'contextError': _contextError,
+      'abortError': _abortError,
+      'history': _history(),
+      ..._kUnproved,
     });
     var taken = false;
-    return _freeze(_RawSlotView(takeRawSnapshot: (() {
-      if (taken) throw StateError('DOCS_LIVE_WEB_SNAPSHOT_ALREADY_TAKEN');
-      taken = true;
-      return literal.toJS;
-    }).toJS));
+    return _freeze(
+      _RawSlotView(
+        takeRawSnapshot: (() {
+          if (taken) throw StateError('DOCS_LIVE_WEB_SNAPSHOT_ALREADY_TAKEN');
+          taken = true;
+          return literal.toJS;
+        }).toJS,
+      ),
+    );
   }
 
   Map<String, Object?>? _history() {
@@ -500,13 +589,21 @@ final class _WebRootSession {
   }
 
   String _reply(String operation) => jsonEncode({
-    'schemaVersion': 1, 'kind': 'historical-docs-live-source-command-result',
-    'namespace': DocsLiveSourceControlCommand.namespace, 'operation': operation,
-    'runId': setup.runId, 'originalKey': setup.binding.key, 'slot': setup.slot,
-    'state': _state, 'factoryCalls': _input?.sceneFactoryCalls ?? 0,
-    'primaryError': _primaryError, 'contextError': _contextError,
-    'abortError': _abortError, 'cleanupError': _cleanupError,
-    'history': _history(), ..._kUnproved,
+    'schemaVersion': 1,
+    'kind': 'historical-docs-live-source-command-result',
+    'namespace': DocsLiveSourceControlCommand.namespace,
+    'operation': operation,
+    'runId': setup.runId,
+    'originalKey': setup.binding.key,
+    'slot': setup.slot,
+    'state': _state,
+    'factoryCalls': _input?.sceneFactoryCalls ?? 0,
+    'primaryError': _primaryError,
+    'contextError': _contextError,
+    'abortError': _abortError,
+    'cleanupError': _cleanupError,
+    'history': _history(),
+    ..._kUnproved,
   });
 
   void _revoke(Object? cause) {
@@ -532,12 +629,18 @@ final class _WebRootSession {
     final clock = Stopwatch()..start();
     Duration remaining() {
       final firstClose = setup.cleanup - clock.elapsed;
-      final absolute = Duration(milliseconds: setup.deadline +
-          setup.cleanup.inMilliseconds - DateTime.now().millisecondsSinceEpoch);
+      final absolute = Duration(
+        milliseconds:
+            setup.deadline +
+            setup.cleanup.inMilliseconds -
+            DateTime.now().millisecondsSinceEpoch,
+      );
       final left = firstClose < absolute ? firstClose : absolute;
-      if (left <= Duration.zero) throw TimeoutException('DOCS_LIVE_WEB_CLEANUP_TIMEOUT');
+      if (left <= Duration.zero)
+        throw TimeoutException('DOCS_LIVE_WEB_CLEANUP_TIMEOUT');
       return left;
     }
+
     try {
       final active = _active;
       if (active != null) await active.future.timeout(remaining());
@@ -548,7 +651,8 @@ final class _WebRootSession {
       final children = <Element>[];
       parent.visitChildren(children.add);
       final empty = <Element>[];
-      if (children.length != 1 || !identical(children.single.component, _kEmptyRoot)) {
+      if (children.length != 1 ||
+          !identical(children.single.component, _kEmptyRoot)) {
         throw StateError('DOCS_LIVE_WEB_NORMAL_EMPTY_PARENT_REQUIRED');
       }
       children.single.visitChildren(empty.add);
@@ -556,8 +660,9 @@ final class _WebRootSession {
         throw StateError('DOCS_LIVE_WEB_NORMAL_UNMOUNT_INCOMPLETE');
       }
       SurfaceRefractionHost.uninstall();
-      final checkpoint = await SurfaceRefractionHost.whenSettled(timeout: remaining())
-          .timeout(remaining());
+      final checkpoint = await SurfaceRefractionHost.whenSettled(
+        timeout: remaining(),
+      ).timeout(remaining());
       if (!SurfaceRefractionHost.isCurrentSettlement(checkpoint)) {
         throw StateError('DOCS_LIVE_WEB_NORMAL_HOST_NOT_RETIRED');
       }
@@ -577,6 +682,7 @@ final class _WebRootSession {
       if (identical(element.component, declaration)) found.add(element);
       element.visitChildren(visit);
     }
+
     final root = binding.rootElement;
     if (root != null) visit(root);
     if (found.length != 1) {
@@ -586,14 +692,18 @@ final class _WebRootSession {
   }
 
   Duration _remaining(Duration local) {
-    final global = Duration(milliseconds: setup.deadline - DateTime.now().millisecondsSinceEpoch);
+    final global = Duration(
+      milliseconds: setup.deadline - DateTime.now().millisecondsSinceEpoch,
+    );
     final left = global < local ? global : local;
-    if (left <= Duration.zero) throw TimeoutException('DOCS_LIVE_WEB_READINESS_TIMEOUT');
+    if (left <= Duration.zero)
+      throw TimeoutException('DOCS_LIVE_WEB_READINESS_TIMEOUT');
     return left;
   }
 
   void _recordStage(Element element, bool repeated) {
-    if (repeated || (_stageElement != null && !identical(_stageElement, element))) {
+    if (repeated ||
+        (_stageElement != null && !identical(_stageElement, element))) {
       _lifetimeError ??= 'DOCS_LIVE_WEB_NORMAL_STAGE_REBUILT';
       _revoke(StateError(_lifetimeError!));
       unawaited(_finishClose());
@@ -615,7 +725,8 @@ final class _WebRootSession {
 final class _RootMountObserver {
   const _RootMountObserver(this._owner);
   final _WebRootSession _owner;
-  void built(Element element, bool repeated) => _owner._recordStage(element, repeated);
+  void built(Element element, bool repeated) =>
+      _owner._recordStage(element, repeated);
   void retired() => _owner._retireStage();
 }
 
@@ -635,11 +746,13 @@ final class _LiveCaptureStageState extends State<_LiveCaptureStage> {
     _built = true;
     return component.capture;
   }
+
   @override
   void didUpdateComponent(covariant _LiveCaptureStage oldComponent) {
     super.didUpdateComponent(oldComponent);
     component.observer.built(context as Element, true);
   }
+
   @override
   void dispose() {
     component.observer.retired();
@@ -652,12 +765,18 @@ final class _HeldHead {
   factory _HeldHead.read() {
     final element = _oneHead();
     final text = element.textContent;
-    if (text == null || text.length > 64 * 1024 * 1024 ||
+    if (text == null ||
+        text.length > 64 * 1024 * 1024 ||
         element.childNodes.length != 1) {
       throw const FormatException('Bounded literal whole-book HEAD required.');
     }
-    return _HeldHead._(element, element.childNodes.item(0)!, text,
-        web.document, web.document.head)..requireCurrent();
+    return _HeldHead._(
+      element,
+      element.childNodes.item(0)!,
+      text,
+      web.document,
+      web.document.head,
+    )..requireCurrent();
   }
   final web.Element element;
   final web.Node textNode;
@@ -665,9 +784,12 @@ final class _HeldHead {
   final web.Document document;
   final web.HTMLHeadElement? head;
   void requireCurrent() {
-    if (!identical(web.document, document) || !identical(web.document.head, head) ||
-        !identical(_oneHead(), element) || element.textContent != text ||
-        element.childNodes.length != 1 || !identical(element.childNodes.item(0), textNode)) {
+    if (!identical(web.document, document) ||
+        !identical(web.document.head, head) ||
+        !identical(_oneHead(), element) ||
+        element.textContent != text ||
+        element.childNodes.length != 1 ||
+        !identical(element.childNodes.item(0), textNode)) {
       throw StateError('DOCS_LIVE_WEB_BOOTSTRAP_HEAD_CHANGED');
     }
   }
@@ -676,9 +798,13 @@ final class _HeldHead {
 web.Element _oneHead() {
   final matches = web.document.querySelectorAll('[id="$_kBootstrapHeadId"]');
   final element = web.document.getElementById(_kBootstrapHeadId);
-  if (matches.length != 1 || element == null || !identical(matches.item(0), element) ||
-      !identical(element.parentNode, web.document.head) || element.localName != 'script' ||
-      element.attributes.length != 2 || element.getAttribute('type') != _kBootstrapHeadType) {
+  if (matches.length != 1 ||
+      element == null ||
+      !identical(matches.item(0), element) ||
+      !identical(element.parentNode, web.document.head) ||
+      element.localName != 'script' ||
+      element.attributes.length != 2 ||
+      element.getAttribute('type') != _kBootstrapHeadType) {
     throw StateError('DOCS_LIVE_WEB_ONE_INERT_BOOTSTRAP_HEAD_REQUIRED');
   }
   return element;
@@ -700,8 +826,8 @@ Map<String, Object?> _closed(Object? value, Set<String> keys) {
 }
 
 bool _text(Object? value) => value is String && value.isNotEmpty;
-bool _hex(Object? value, int length) => value is String &&
-    RegExp('^[0-9a-f]{$length}\$').hasMatch(value);
+bool _hex(Object? value, int length) =>
+    value is String && RegExp('^[0-9a-f]{$length}\$').hasMatch(value);
 
 Future<void> _frames() async {
   for (var i = 0; i < 2; i++) {
