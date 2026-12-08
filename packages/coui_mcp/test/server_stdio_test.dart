@@ -5,6 +5,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:coui_mcp/simple_server.dart';
+import 'package:coui_mcp/src/tools/example_tools.dart';
 import 'package:test/test.dart';
 
 /// Starts the server the way a client does (`dart bin/coui_mcp.dart`) and
@@ -165,6 +167,127 @@ void main() {
     expect(
       missing['body'],
       containsPair('error', 'Component not found: multiselect'),
+    );
+  });
+
+  // The tools that answered from templates written by hand are gone. What is
+  // left searches the bundled data or returns its examples.
+  test(
+    'registers the tools that read the bundled data, and no other',
+    () async {
+      final listed = await client.result('tools/list', const {});
+      final tools = {
+        for (final tool in listed['tools'] as List<dynamic>)
+          (tool as Map<String, dynamic>)['name'] as String: tool,
+      };
+
+      expect(tools.keys, [
+        'search_components',
+        'get_component_details',
+        'generate_component',
+        'generate_pattern',
+        'list_patterns',
+      ]);
+
+      // The server without the SDK lists the same tools, described and called
+      // the same way.
+      final simple = await SimpleCouiServer(docsPath: '../../docs')
+          .handleRequest({
+            'jsonrpc': '2.0',
+            'id': 1,
+            'method': 'tools/list',
+            'params': <String, dynamic>{},
+          });
+      final others = [
+        for (final tool
+            in (simple['result'] as Map<String, dynamic>)['tools']
+                as List<dynamic>)
+          tool as Map<String, dynamic>,
+      ];
+      Map<String, dynamic> schemaOf(Map<String, dynamic> tool) =>
+          tool['inputSchema'] as Map<String, dynamic>;
+      List<dynamic> argumentsOf(Map<String, dynamic> tool) =>
+          (schemaOf(tool)['properties'] as Map<String, dynamic>? ?? const {})
+              .keys
+              .toList();
+
+      expect([for (final tool in others) tool['name']], tools.keys);
+      for (final other in others) {
+        final tool = tools[other['name']]!;
+        final name = '${other['name']}';
+        expect(other['description'], tool['description'], reason: name);
+        expect(argumentsOf(other), argumentsOf(tool), reason: name);
+        expect(
+          schemaOf(other)['required'] ?? const <dynamic>[],
+          schemaOf(tool)['required'] ?? const <dynamic>[],
+          reason: name,
+        );
+      }
+    },
+  );
+
+  test('returns an example of the documentation as the code of a '
+      'component', () async {
+    for (final target in ['flutter', 'jaspr']) {
+      final reply = await call('generate_component', {
+        'component_name': 'DatePicker',
+        'target': target,
+      });
+      final body = reply['body'] as Map<String, dynamic>;
+
+      expect(reply['isError'], isFalse, reason: target);
+      expect(body['component'], 'date_picker');
+      expect(
+        File('$examplesPath/$target/date_picker.md').readAsStringSync(),
+        contains('\n```dart\n${body['code']}\n```\n'),
+        reason: target,
+      );
+    }
+  });
+
+  test('marks the reply of a tool that could not answer as an error', () async {
+    final missing = await call('generate_component', {
+      'component_name': 'multiselect',
+    });
+    expect(missing['isError'], isTrue);
+    expect(
+      missing['body'],
+      containsPair('error', 'Component not found: multiselect'),
+    );
+
+    final unknown = await call('generate_pattern', {'pattern_name': 'login'});
+    expect(unknown['isError'], isTrue);
+    expect(
+      (unknown['body'] as Map<String, dynamic>)['patterns'],
+      contains('dashboard'),
+    );
+  });
+
+  test('returns the patterns of the generated table', () async {
+    final listed = await call('list_patterns', const {});
+    final table =
+        json.decode(File('data/docs/$kPatternsFile').readAsStringSync())
+            as List<dynamic>;
+    final body = listed['body'] as Map<String, dynamic>;
+
+    expect(listed['isError'], isFalse);
+    expect(body['count'], table.length);
+    expect(
+      [
+        for (final pattern in body['patterns'] as List<dynamic>)
+          (pattern as Map<String, dynamic>)['name'],
+      ],
+      [for (final pattern in table) (pattern as Map<String, dynamic>)['name']],
+    );
+
+    final pattern = await call('generate_pattern', {
+      'pattern_name': 'dashboard',
+      'target': 'jaspr',
+    });
+    expect(pattern['isError'], isFalse);
+    expect(
+      (pattern['body'] as Map<String, dynamic>)['components'],
+      isNotEmpty,
     );
   });
 

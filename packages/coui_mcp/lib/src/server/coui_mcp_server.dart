@@ -6,9 +6,7 @@ import 'package:coui_mcp/src/resources/category_resources.dart';
 import 'package:coui_mcp/src/resources/component_names.dart';
 import 'package:coui_mcp/src/resources/component_resources.dart';
 import 'package:coui_mcp/src/resources/token_resources.dart';
-import 'package:coui_mcp/src/tools/component_generator.dart';
-import 'package:coui_mcp/src/tools/component_validator.dart';
-import 'package:coui_mcp/src/tools/pattern_generator.dart';
+import 'package:coui_mcp/src/tools/example_tools.dart';
 import 'package:mcp_dart/mcp_dart.dart';
 import 'package:path/path.dart' as p;
 
@@ -17,9 +15,9 @@ typedef TemplateVariables = Map<String, dynamic>;
 
 /// CoUI MCP Server using mcp_dart SDK.
 ///
-/// A comprehensive MCP server that provides CoUI component documentation
-/// and code generation tools (Flutter and Jaspr/Web) with full MCP
-/// protocol compliance.
+/// An MCP server over the CoUI component documentation, for Flutter and
+/// Jaspr: tools that search it and return its examples, and resources to
+/// read it by part.
 class CouiMcpServer {
   /// Creates a new CouiMcpServer with the given [config].
   ///
@@ -52,6 +50,9 @@ class CouiMcpServer {
   late final TokenResources _tokenResources;
   late final CategoryResources _categoryResources;
 
+  // The tools that answer with examples of the documentation.
+  late final ExampleTools _exampleTools;
+
   void _initializeResourceHandlers() {
     _componentResources = ComponentResources(
       dataPath: _config.resolvedDataPath,
@@ -64,6 +65,7 @@ class CouiMcpServer {
       dataPath: _config.resolvedDataPath,
       docsPath: _config.resolvedDocsPath,
     );
+    _exampleTools = ExampleTools(dataPath: _config.resolvedDataPath);
   }
 
   McpServer _createServer() {
@@ -127,27 +129,21 @@ class CouiMcpServer {
       callback: _handleGetComponentDetails,
     );
 
-    // Code generation tools
+    // Tools that answer with examples of the documentation. They write no
+    // code: see ExampleTools.
     _server.registerTool(
       'generate_component',
-      description:
-          'Generate code for a CoUI component. Supports both '
-          'Flutter (coui_flutter) and Jaspr (coui_web) targets.',
+      description: kGenerateComponentDescription,
       inputSchema: ToolInputSchema(
         properties: {
           'component_name': JsonSchema.string(
-            description: 'Name of the component to generate',
+            description: 'Name of the component',
           ),
-          'target': JsonSchema.string(
-            description:
-                'Target platform: "flutter" (coui_flutter) or "jaspr" '
-                '(coui_web). Defaults to "flutter".',
-          ),
+          'target': JsonSchema.string(description: kTargetDescription),
           'variant': JsonSchema.string(
-            description: 'Component variant (e.g., primary, secondary)',
-          ),
-          'properties': JsonSchema.object(
-            description: 'Additional properties for the component',
+            description:
+                'Name of the example to return, from "variants" of a '
+                'reply. Without it, the default example.',
           ),
         },
         required: const ['component_name'],
@@ -156,75 +152,14 @@ class CouiMcpServer {
     );
 
     _server.registerTool(
-      'generate_screen',
-      description:
-          'Generate a complete screen scaffold. Supports both '
-          'Flutter (coui_flutter) and Jaspr (coui_web) targets.',
-      inputSchema: ToolInputSchema(
-        properties: {
-          'screen_type': JsonSchema.string(
-            description: 'Type of screen to generate',
-          ),
-          'target': JsonSchema.string(
-            description:
-                'Target platform: "flutter" or "jaspr". Defaults to "flutter".',
-          ),
-          'title': JsonSchema.string(
-            description: 'Screen title',
-          ),
-          'components': JsonSchema.array(
-            items: JsonSchema.string(),
-            description: 'List of components to include',
-          ),
-        },
-        required: const ['screen_type'],
-      ),
-      callback: _handleGenerateScreen,
-    );
-
-    _server.registerTool(
-      'generate_form',
-      description:
-          'Generate a form with validation. Supports both '
-          'Flutter (coui_flutter) and Jaspr (coui_web) targets.',
-      inputSchema: ToolInputSchema(
-        properties: {
-          'form_name': JsonSchema.string(
-            description: 'Name of the form',
-          ),
-          'target': JsonSchema.string(
-            description:
-                'Target platform: "flutter" or "jaspr". Defaults to "flutter".',
-          ),
-          'fields': JsonSchema.array(
-            items: JsonSchema.object(),
-            description: 'List of form fields',
-          ),
-        },
-        required: const ['form_name', 'fields'],
-      ),
-      callback: _handleGenerateForm,
-    );
-
-    _server.registerTool(
       'generate_pattern',
-      description:
-          'Generate a complete screen from a common pattern '
-          '(login, profile, dashboard, etc.). Supports both '
-          'Flutter and Jaspr targets (Jaspr currently supports '
-          'login/form/dashboard; other patterns fall back to Flutter).',
+      description: kGeneratePatternDescription,
       inputSchema: ToolInputSchema(
         properties: {
           'pattern_name': JsonSchema.string(
-            description: 'Name of the pattern to generate',
+            description: 'Name of the pattern, from list_patterns',
           ),
-          'target': JsonSchema.string(
-            description:
-                'Target platform: "flutter" or "jaspr". Defaults to "flutter".',
-          ),
-          'customization': JsonSchema.object(
-            description: 'Customization options for the pattern',
-          ),
+          'target': JsonSchema.string(description: kTargetDescription),
         },
         required: const ['pattern_name'],
       ),
@@ -233,84 +168,11 @@ class CouiMcpServer {
 
     _server.registerTool(
       'list_patterns',
-      description: 'List all available screen patterns',
+      description: kListPatternsDescription,
       inputSchema: const ToolInputSchema(
         properties: <String, JsonSchema>{},
       ),
       callback: _handleListPatterns,
-    );
-
-    // Styling tools
-    _server.registerTool(
-      'customize_style',
-      description:
-          'Generate custom style code for a component. Supports both '
-          'Flutter (style class) and Jaspr (Tailwind classes) targets.',
-      inputSchema: ToolInputSchema(
-        properties: {
-          'component_name': JsonSchema.string(
-            description: 'Name of the component to style',
-          ),
-          'target': JsonSchema.string(
-            description:
-                'Target platform: "flutter" or "jaspr". Defaults to "flutter".',
-          ),
-          'style_options': JsonSchema.object(
-            description: 'Style options (colors, sizes, etc.)',
-          ),
-        },
-        required: const ['component_name', 'style_options'],
-      ),
-      callback: _handleCustomizeStyle,
-    );
-
-    // Validation tools
-    _server.registerTool(
-      'validate_component',
-      description: 'Validate component usage and properties',
-      inputSchema: ToolInputSchema(
-        properties: {
-          'component_name': JsonSchema.string(
-            description: 'Name of the component to validate',
-          ),
-          'properties': JsonSchema.object(
-            description: 'Properties to validate',
-          ),
-        },
-        required: const ['component_name'],
-      ),
-      callback: _handleValidateComponent,
-    );
-
-    _server.registerTool(
-      'analyze_accessibility',
-      description: 'Analyze component accessibility and get recommendations',
-      inputSchema: ToolInputSchema(
-        properties: {
-          'component_name': JsonSchema.string(
-            description: 'Name of the component to analyze',
-          ),
-          'properties': JsonSchema.object(
-            description: 'Component properties',
-          ),
-        },
-        required: const ['component_name'],
-      ),
-      callback: _handleAnalyzeAccessibility,
-    );
-
-    _server.registerTool(
-      'suggest_improvements',
-      description: 'Analyze Flutter code and suggest improvements',
-      inputSchema: ToolInputSchema(
-        properties: {
-          'code': JsonSchema.string(
-            description: 'Flutter code to analyze',
-          ),
-        },
-        required: const ['code'],
-      ),
-      callback: _handleSuggestImprovements,
     );
   }
 
@@ -504,74 +366,17 @@ class CouiMcpServer {
   Future<CallToolResult> _handleGenerateComponent(
     Map<String, dynamic> args,
     RequestHandlerExtra extra,
-  ) async {
-    final result = ComponentGenerator.generateComponent(args);
-    return _toolResultFromMap(result);
-  }
-
-  Future<CallToolResult> _handleGenerateScreen(
-    Map<String, dynamic> args,
-    RequestHandlerExtra extra,
-  ) async {
-    final result = ComponentGenerator.generateScreen(args);
-    return _toolResultFromMap(result);
-  }
-
-  Future<CallToolResult> _handleGenerateForm(
-    Map<String, dynamic> args,
-    RequestHandlerExtra extra,
-  ) async {
-    final result = ComponentGenerator.generateForm(args);
-    return _toolResultFromMap(result);
-  }
+  ) async => _toolResultFromMap(_exampleTools.generateComponent(args));
 
   Future<CallToolResult> _handleGeneratePattern(
     Map<String, dynamic> args,
     RequestHandlerExtra extra,
-  ) async {
-    final result = PatternGenerator.generatePattern(args);
-    return _toolResultFromMap(result);
-  }
+  ) async => _toolResultFromMap(_exampleTools.generatePattern(args));
 
   Future<CallToolResult> _handleListPatterns(
     Map<String, dynamic> args,
     RequestHandlerExtra extra,
-  ) async {
-    final result = PatternGenerator.listPatterns(args);
-    return _toolResultFromMap(result);
-  }
-
-  Future<CallToolResult> _handleCustomizeStyle(
-    Map<String, dynamic> args,
-    RequestHandlerExtra extra,
-  ) async {
-    final result = ComponentGenerator.customizeStyle(args);
-    return _toolResultFromMap(result);
-  }
-
-  Future<CallToolResult> _handleValidateComponent(
-    Map<String, dynamic> args,
-    RequestHandlerExtra extra,
-  ) async {
-    final result = ComponentValidator.validateComponent(args);
-    return _toolResultFromMap(result);
-  }
-
-  Future<CallToolResult> _handleAnalyzeAccessibility(
-    Map<String, dynamic> args,
-    RequestHandlerExtra extra,
-  ) async {
-    final result = ComponentValidator.analyzeAccessibility(args);
-    return _toolResultFromMap(result);
-  }
-
-  Future<CallToolResult> _handleSuggestImprovements(
-    Map<String, dynamic> args,
-    RequestHandlerExtra extra,
-  ) async {
-    final result = ComponentValidator.suggestImprovements(args);
-    return _toolResultFromMap(result);
-  }
+  ) async => _toolResultFromMap(_exampleTools.listPatterns());
 
   CallToolResult _toolResultFromMap(Map<String, dynamic> result) {
     final content = result['content'] as List<dynamic>?;
@@ -579,6 +384,7 @@ class CouiMcpServer {
       final firstContent = content.first as Map<String, dynamic>;
       final text = firstContent['text'] as String? ?? json.encode(result);
       return CallToolResult(
+        isError: result['isError'] == true,
         content: [TextContent(text: text)],
       );
     }

@@ -3,9 +3,9 @@
 [가이드 목차](README.md) · 관련: [에이전트 스킬](agent-skills.md) · [코드 샘플](code-samples.md) · [공개 API](public-api.md) · [검증과 문제 해결](verification.md)
 
 **`packages/coui_mcp/data/components/`와 `packages/coui_mcp/data/docs/`의 파일은
-모두 생성한 파일입니다.** MCP 서버가 컴포넌트를 찾고 설명할 때 읽는 데이터와
-통째로 내주는 [안내서](#안내서)이고, [에이전트 스킬](agent-skills.md)과 같은
-원본에서 만듭니다. 손으로 고치지 않습니다. 내용을 바꾸려면 원본을 고치고 다시
+모두 생성한 파일입니다.** MCP 서버가 컴포넌트를 찾고 설명할 때 읽는 데이터,
+통째로 내주는 [안내서](#안내서), 툴이 읽는 [패턴의 표](#화면-패턴의-표)이고,
+[에이전트 스킬](agent-skills.md)과 같은 원본에서 만듭니다. 손으로 고치지 않습니다. 내용을 바꾸려면 원본을 고치고 다시
 생성합니다. 패키지의 `EXAMPLES.md`도 생성한 파일이지만 원본이 다릅니다.
 [사용 예시 파일](#사용-예시-파일)을 봅니다.
 
@@ -15,13 +15,16 @@
 35개, 151번 나왔습니다. 대부분 `PrimaryButton`처럼 킷이 내보내지 않는
 클래스였습니다.
 
+코드를 돌려주는 툴도 같은 데이터로 답합니다. [툴이 돌려주는 코드](#툴이-돌려주는-코드)를
+봅니다.
+
 ## 무엇이 들어 있나요
 
 | 파일 | 서버가 읽는 곳 | 내용 |
 |---|---|---|
 | `component_metadata.json` | `search_components`, `get_component_details`, `coui://component/{name}/overview`, `coui://category/{category}`, `coui://docs/component-metadata` | 컴포넌트마다 이름, 표시 이름, 영문 설명, 카테고리, 문서 주소, 플랫폼별 지원 여부 · 패키지 · 클래스 이름 · 예제 수 |
-| `examples/flutter/<name>.md` | `coui://component/{name}/examples`, `coui://component/{name}/examples/flutter` | 그 컴포넌트의 Flutter 예제 전부 |
-| `examples/jaspr/<name>.md` | `coui://component/{name}/examples`, `coui://component/{name}/examples/jaspr` | 그 컴포넌트의 Web 예제 전부 |
+| `examples/flutter/<name>.md` | `coui://component/{name}/examples`, `coui://component/{name}/examples/flutter`, `generate_component`, `generate_pattern` | 그 컴포넌트의 Flutter 예제 전부 |
+| `examples/jaspr/<name>.md` | `coui://component/{name}/examples`, `coui://component/{name}/examples/jaspr`, `generate_component`, `generate_pattern` | 그 컴포넌트의 Web 예제 전부 |
 
 - 이름은 카탈로그 slug의 `-`를 `_`로 바꾼 것입니다(`date-picker` →
   `date_picker`). 서버는 이름을 견줄 때 대소문자와 `-`, `_`, 공백을 보지
@@ -69,8 +72,9 @@ Flutter의 `Text`처럼 배럴이 다른 라이브러리를 다시 내보내서 
 
 ## 안내서
 
-`packages/coui_mcp/data/docs/`의 세 파일은 서버가 통째로 내주는 안내서입니다.
-영문이고, 한 파일에 두 플랫폼을 함께 싣습니다.
+`packages/coui_mcp/data/docs/`의 Markdown 세 파일은 서버가 통째로 내주는
+안내서입니다. 영문이고, 한 파일에 두 플랫폼을 함께 싣습니다. 같은 디렉터리의
+`patterns.json`은 안내서가 아니라 툴이 읽는 [패턴의 표](#화면-패턴의-표)입니다.
 
 | 파일 | 서버가 읽는 곳 | 내용 | 원본 |
 |---|---|---|---|
@@ -103,6 +107,15 @@ Flutter의 `Text`처럼 배럴이 다른 라이브러리를 다시 내보내서 
 카탈로그에 없거나 deprecated인 slug, 두 번 적힌 slug, 컴포넌트가 없는 패턴은
 생성기가 실패시킵니다.
 
+같은 표에서 `patterns.json`도 만듭니다. `list_patterns`와 `generate_pattern`
+툴이 읽는 파일이고, 패턴마다 이름, 제목, 한 문장 설명, 컴포넌트가 서버에서
+불리는 이름을 적습니다. 코드는 없습니다.
+
+- 패턴의 이름은 제목에서 만듭니다. 소문자로 바꾸고 영문자와 숫자가 아닌 것을
+  `-` 하나로 바꿉니다(`Sign-in and sign-up` → `sign-in-and-sign-up`).
+- 서버는 패턴의 이름도 컴포넌트의 이름처럼 대소문자와 `-`, `_`, 공백을 보지 않고
+  견줍니다. 그렇게 견주면 같아지는 두 제목은 생성기가 실패시킵니다.
+
 안내서의 `dart` 펜스는 플랫폼 이름(`Flutter`, `Jaspr`)이 제목인 절 아래에만
 둡니다. [펜스 검사](doc-fences.md)가 그 제목으로 펜스의 플랫폼을 정하고, 그런
 제목 아래에 있지 않은 펜스가 있으면 멈춥니다.
@@ -118,7 +131,7 @@ git diff --stat -- ../packages/coui_mcp/data
 ```
 
 예상 결과: `✅ MCP 데이터 파일 …개 중 …개를 다시 썼다.`와
-`✅ MCP 안내서 파일 3개 중 …개를 다시 썼다.`가 출력되고, 고친 원본에서 나오는
+`✅ MCP 안내서 파일 4개 중 …개를 다시 썼다.`가 출력되고, 고친 원본에서 나오는
 파일만 바뀝니다. 원본과 생성된 파일을 같은 커밋에 넣습니다. 빠른 시작 페이지의
 코드를 고쳤을 때도 이 명령을 실행합니다. 안내서가 그 코드를 싣습니다.
 
@@ -132,8 +145,33 @@ git diff --stat -- ../packages/coui_mcp/data
 ([표](agent-skills.md#원본을-고친-뒤)). 컴포넌트를 카탈로그에서 뺐다면 그
 컴포넌트의 예제 파일 두 개를 지웁니다.
 
-메타데이터가 바뀌었다면 [사용 예시 파일](#사용-예시-파일)도 다시 생성합니다.
-그 파일은 서버가 메타데이터로 답한 응답을 싣습니다.
+메타데이터나 예제, 패턴의 표가 바뀌었다면 [사용 예시 파일](#사용-예시-파일)도
+다시 생성합니다. 그 파일은 서버가 이 데이터로 답한 응답을 싣습니다.
+
+## 툴이 돌려주는 코드
+
+`generate_component`와 `generate_pattern`은 코드를 쓰지 않습니다. 생성한 예제
+파일에서 예제를 골라 그대로 돌려줍니다. 코드는
+[`example_tools.dart`](../../packages/coui_mcp/lib/src/tools/example_tools.dart)에
+있습니다.
+
+| 툴 | 돌려주는 것 |
+|---|---|
+| `generate_component` | 컴포넌트의 기본 예제. `variant`에 예제의 이름을 주면 그 예제입니다. 이름은 응답의 `variants`에 있습니다 |
+| `list_patterns` | `patterns.json`의 패턴마다 이름, 제목, 설명, 컴포넌트 |
+| `generate_pattern` | 패턴을 이루는 컴포넌트마다 기본 예제 하나. 한 화면으로 합치지 않습니다 |
+
+- 응답의 `imports`는 그 코드의 `import` 줄입니다. 따로 적은 목록이 아닙니다.
+- 툴은 인자를 코드에 적용하지 않습니다. 이전 버전이 받던 `properties`나
+  `customization`을 넘기면 응답의 `ignored`에 그 이름이 나옵니다.
+- 없는 컴포넌트, 없는 예제 이름, 없는 패턴, 모르는 `target`, 그 플랫폼을 지원하지
+  않는 컴포넌트는 오류로 답하고, 고를 수 있는 이름을 함께 돌려줍니다.
+- 손으로 쓴 템플릿은 두지 않습니다. 킷의 API가 바뀌어도 그대로 남아 킷에 없는
+  이름을 돌려주었기 때문입니다. 화면 골격, 폼, 스타일 코드를 만들던 툴과 속성 ·
+  접근성 · 코드를 검사하던 툴은 문서에 원본이 없어 지웠습니다.
+- 예제 파일의 꼴(`## ` 제목 하나에 `dart` 펜스 하나)이 바뀌면 툴이 그 파일을 읽지
+  못하고 오류로 답합니다. `packages/coui_mcp/test/src/tools/example_tools_test.dart`가
+  모든 컴포넌트와 플랫폼에서 이를 확인합니다.
 
 ## 사용 예시 파일
 
@@ -154,17 +192,15 @@ dart run tool/gen_examples.dart
   `kExampleCalls`와 `kExampleReads`에 있습니다. 툴을 더하거나 이름을 바꾸면
   `kExampleCalls`를 고칩니다. 요청이 없는 툴, 서버에 없는 툴의 요청, 서버가
   오류로 답한 요청은 생성기가 실패시키고 종료 코드 2로 끝납니다.
-- 응답의 `code` 값은 줄 수만 적습니다. 생성 툴의 코드는 킷의 지금 API보다 오래된
-  템플릿에서 나와 킷에 없는 이름을 쓰기 때문입니다. `imports`와 속성 목록 같은
-  나머지 값은 서버가 답한 그대로라, 같은 한계가 거기에도 보입니다. 그 한계는
-  [MCP 가이드](../../docs_core/content/guides/mcp.md)의 "현재 한계"에 있습니다.
+- 응답의 `code` 값은 JSON 안에 두지 않고 응답 아래에 `dart` 펜스로 따로 적습니다.
+  나머지 값은 서버가 답한 그대로입니다.
 - 생성기는 이 패키지의 데이터로 서버를 띄웁니다. 셸에 `COUI_DATA_PATH` 같은
   `COUI_` 변수가 있어도 서버에 넘기지 않습니다.
-- 응답에는 컴포넌트의 예제 수와 카테고리의 컴포넌트 수가 들어 있습니다. 예제나
-  컴포넌트를 더하면 [컴포넌트 데이터](#원본을-고친-뒤)를 다시 만든 뒤 이 파일도
-  다시 만듭니다.
-- 파일에 `dart` 펜스는 없습니다. [펜스 검사](doc-fences.md)가 이 파일을 읽으므로,
-  손으로 더한 코드가 킷에 없는 이름을 쓰면 실패합니다.
+- 응답에는 예제의 코드, 컴포넌트의 예제 수, 카테고리의 컴포넌트 수가 들어
+  있습니다. 예제나 컴포넌트를 더하거나 고치면 [컴포넌트 데이터](#원본을-고친-뒤)를
+  다시 만든 뒤 이 파일도 다시 만듭니다.
+- [펜스 검사](doc-fences.md)가 이 파일의 `dart` 펜스도 읽습니다. 툴이 킷에 없는
+  이름을 돌려주면 거기서도 실패합니다.
 
 ## 테스트가 실패하면
 
@@ -174,7 +210,8 @@ dart run tool/gen_examples.dart
 | `docs_core/test/registry/mcp_guides_sync_test.dart` | 커밋된 안내서가 생성 결과와 같은지, 안내서가 적는 리소스 주소를 서버가 등록했는지 |
 | `packages/coui_mcp/test/examples_doc_test.dart` | 커밋된 `EXAMPLES.md`가 서버의 응답과 같은지 |
 | `packages/coui_mcp/test/src/resources/component_data_test.dart` | 리소스와 이름 조회 · 검색이 그 데이터를 읽은 결과 |
-| `packages/coui_mcp/test/server_stdio_test.dart` | 서버를 실제로 띄워 보낸 요청이 그 데이터로 답하는지 |
+| `packages/coui_mcp/test/src/tools/example_tools_test.dart` | 툴이 돌려주는 코드가 모든 컴포넌트, 플랫폼, 예제, 패턴에서 예제 파일의 펜스 그대로인지 |
+| `packages/coui_mcp/test/server_stdio_test.dart` | 서버를 실제로 띄워 보낸 요청이 그 데이터로 답하는지, 등록한 툴이 데이터를 읽는 다섯 개뿐인지 |
 
 `docs_core`에서 실행합니다.
 

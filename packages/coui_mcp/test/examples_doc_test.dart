@@ -116,32 +116,42 @@ void main() {
       }
     });
 
-    test('shows no generated code, only its number of lines', () {
-      final codes = RegExp(
+    // JSON would show code as one long string. The file shows it as a
+    // `dart` fence below the reply, where the fence check of the repository
+    // reads it like the code of any other page.
+    test('shows the code of a reply as a dart fence below it', () {
+      final references = RegExp(
         '^ *"$kCodeKey": (.*)\$',
         multiLine: true,
       ).allMatches(generated).map((match) => match.group(1)).toList();
+      final fences = RegExp(
+        r'^코드 \d+:\n\n```dart\n([\s\S]*?)\n```$',
+        multiLine: true,
+      ).allMatches(generated).map((match) => match.group(1)!).toList();
 
-      // A request may hold code too: what the caller sends to be checked.
-      final sent = {
-        for (final call in kExampleCalls)
-          if (call.arguments[kCodeKey] case final String code)
-            json.encode(code),
-      };
-
-      expect(codes, hasLength(greaterThan(5)));
-      expect(sent, hasLength(1));
-      for (final code in codes) {
-        if (sent.contains(code)) continue;
-        expect(code, matches(RegExp(r'^"\(Dart \d+줄\)",?$')));
+      expect(references, hasLength(greaterThan(3)));
+      for (final reference in references) {
+        expect(reference, matches(RegExp(r'^"\(아래 코드 \d+\)",?$')));
       }
-      expect(
-        codes.where((code) => !sent.contains(code)),
-        hasLength(codes.length - sent.length),
-      );
-      // The fence check of the repository reads this file. A `dart` fence
-      // would be read as code a reader can copy.
-      expect(generated, isNot(contains('```dart')));
+      expect(fences, hasLength(references.length));
+      expect('```dart'.allMatches(generated), hasLength(fences.length));
+
+      // Each is an example of the documentation, with its imports.
+      final bundled = [
+        for (final file in Directory(
+          'data/components/examples',
+        ).listSync(recursive: true).whereType<File>())
+          file.readAsStringSync(),
+      ].join('\n');
+      for (final code in fences) {
+        expect(code, startsWith("import 'package:coui_"));
+        expect(bundled, contains('\n```dart\n$code\n```\n'));
+      }
+    });
+
+    test('shows both platforms', () {
+      expect(generated, contains("import 'package:coui_flutter/"));
+      expect(generated, contains("import 'package:coui_web/"));
     });
 
     test('shows the reply to a search as the server gives it', () {
@@ -211,11 +221,11 @@ void main() {
       expect(text, contains('**Again**'));
     });
 
-    test('replaces code by its number of lines, at any depth', () async {
+    test('writes code below the reply, in the order of the reply', () async {
       final text = await renderExamples(
         fake(
           reply: {
-            'code': 'PrimaryButton(\n  child: Text("a"),\n)\n',
+            'code': 'Button(\n  child: Text("a"),\n)\n',
             'nested': [
               {'code': 'OneLine()'},
             ],
@@ -226,11 +236,44 @@ void main() {
         reads: const [],
       );
 
-      expect(text, contains('"code": "(Dart 3줄)"'));
-      expect(text, contains('"code": "(Dart 1줄)"'));
+      expect(text, contains('  "code": "(아래 코드 1)",\n'));
+      expect(text, contains('      "code": "(아래 코드 2)"\n'));
       expect(text, contains('"codes": "kept"'));
-      expect(text, isNot(contains('PrimaryButton')));
-      expect(text, isNot(contains('OneLine')));
+      expect(
+        text,
+        contains(
+          '}\n```\n\n'
+          '코드 1:\n\n```dart\nButton(\n  child: Text("a"),\n)\n```\n\n'
+          '코드 2:\n\n```dart\nOneLine()\n```\n',
+        ),
+      );
+    });
+
+    test('numbers the code of each call from one', () async {
+      final text = await renderExamples(
+        fake(reply: {'code': 'A()'}),
+        calls: const [
+          search,
+          ExampleCall('search_components', 'Again', {'query': 'y'}),
+        ],
+        reads: const [],
+      );
+
+      expect('"code": "(아래 코드 1)"'.allMatches(text), hasLength(2));
+      expect('코드 1:\n\n```dart\nA()\n```'.allMatches(text), hasLength(2));
+    });
+
+    test('closes the fence of code that holds a fence', () async {
+      final text = await renderExamples(
+        fake(reply: {'code': '/// ```dart\n/// A()\n/// ```\nB()'}),
+        calls: const [search],
+        reads: const [],
+      );
+
+      expect(
+        text,
+        contains('````dart\n/// ```dart\n/// A()\n/// ```\nB()\n````\n'),
+      );
     });
 
     test('fails for a tool no call shows', () {

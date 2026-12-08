@@ -90,8 +90,8 @@ void _printHelp(ArgParser parser) {
       'A Model Context Protocol server for CoUI components '
       '(Flutter and Jaspr/Web).',
     )
-    ..writeln('Provides component documentation, code generation, and')
-    ..writeln('validation tools.')
+    ..writeln('Searches the component documentation and returns its')
+    ..writeln('examples.')
     ..writeln()
     ..writeln('Usage: coui_mcp [options]')
     ..writeln()

@@ -1,13 +1,13 @@
-/// Target platform for code generation.
+/// The platform an answer is for.
 ///
-/// CoUI MCP can emit code for two platforms sharing a unified API:
-/// - [flutter]: Uses `coui_flutter` (widgets, EdgeInsets, Text)
-/// - [jaspr]: Uses `coui_web` (jaspr Components, Tailwind classes, text())
+/// The kit has one package for each: `coui_flutter` for [flutter] and
+/// `coui_web` for [jaspr]. The examples and the class names of a component
+/// are bundled for each platform it supports.
 enum PlatformTarget {
-  /// Flutter target — emits widget code using `coui_flutter`.
+  /// Flutter, with `coui_flutter`.
   flutter,
 
-  /// Jaspr target — emits Component code using `coui_web`.
+  /// Jaspr, with `coui_web`.
   jaspr;
 
   /// Parses a target string. Defaults to [flutter] when null/unknown.
@@ -30,20 +30,4 @@ enum PlatformTarget {
         return null;
     }
   }
-
-  /// The package import path for this target.
-  String get packageImport => switch (this) {
-    PlatformTarget.flutter => 'package:coui_flutter/coui_flutter.dart',
-    PlatformTarget.jaspr => 'package:coui_web/coui_web.dart',
-  };
-
-  /// The framework import path for this target.
-  String get frameworkImport => switch (this) {
-    PlatformTarget.flutter => 'package:flutter/material.dart',
-    PlatformTarget.jaspr => 'package:jaspr/jaspr.dart',
-  };
-
-  /// Required imports for the target as a newline-joined string.
-  String get requiredImports =>
-      "import '$frameworkImport';\nimport '$packageImport';";
 }
