@@ -1,0 +1,250 @@
+import 'dart:convert';
+
+import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
+import '../../../../tool/parity/src/source/docs_live_source_run.dart';
+import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
+import '../../../../tool/parity/src/source/docs_variant_row_surface.dart';
+import 'docs_variant_row_body.dart';
+import 'docs_variant_row_surface.dart';
+
+/// A Native endpoint chosen by the trusted controller before a normal factory.
+///
+/// This endpoint can prepare a pending proposal. It has no controller, accept,
+/// signing, historical-reactivation or authority-store operation. An enrollment
+/// arrives from the independently configured controller, never from JSON.
+final class NativeDocsVariantRowLiveReadDelegate
+    implements DocsLiveSourceEndpoint {
+  /// Creates only an endpoint; no normal factory or enrollment occurs here.
+  NativeDocsVariantRowLiveReadDelegate({required this.binding});
+
+  /// The exact non-JSON original source declaration selected by the controller.
+  final DocsSharedVariantRowCase binding;
+  DocsLiveSourceEnrollment? _enrollment;
+  NativeDocsVariantRowBody? _input;
+  NativeDocsVariantRowBodyWitness? _body;
+  NativeDocsVariantRowSurface? _surface;
+  NativeDocsVariantRowSurfaceRead? _read;
+  _NativeOriginalLiveRead? _port;
+  String? _literal;
+  Object? _proposalFailure;
+  Object? _abortFailure;
+  bool _factoryAttempted = false;
+  bool _registrationAttempted = false;
+  bool _ownerRegistered = false;
+  bool _readAttempted = false;
+  bool _proposalAttempted = false;
+  bool _revoked = false;
+
+  @override
+  String get platform => 'flutter';
+
+  /// Actual completed source history remains available after later failure.
+  DocsSurfaceCaptureRecord? get retainedSourceRecord => _read?.record;
+
+  /// Exactly one source-only serialization, retained before proposal or IO.
+  String? get retainedSourceLiteral => _literal;
+
+  /// The actual publication/prepare failure, without replacing source history.
+  Object? get retainedProposalFailure => _proposalFailure;
+
+  /// A separate abort failure, if preserving the primary cause also failed.
+  Object? get retainedAbortFailure => _abortFailure;
+
+  /// Receives the retained live handle; this method does not enroll anything.
+  void attachEnrollment(DocsLiveSourceEnrollment enrollment) {
+    if (_enrollment != null || _factoryAttempted || _revoked) {
+      throw StateError('DOCS_LIVE_NATIVE_ENROLLMENT_ALREADY_BOUND');
+    }
+    enrollment.requireEndpoint(this);
+    _enrollment = enrollment;
+  }
+
+  /// Calls the existing normal scene entry once, after endpoint enrollment.
+  NativeDocsVariantRowBody createOriginalInput() {
+    final enrollment = _enrollment;
+    if (enrollment == null ||
+        _factoryAttempted ||
+        _proposalAttempted ||
+        _revoked) {
+      throw StateError('DOCS_LIVE_NATIVE_FACTORY_NOT_AVAILABLE');
+    }
+    // The controller may have closed after attach. Check the retained live
+    // handle again before entering the normal factory, not a caller Boolean.
+    enrollment.requireEndpoint(this);
+    _factoryAttempted = true;
+    return _input = NativeDocsVariantRowBody.create(
+      bodyCase: binding.bodyCase,
+      scene: binding.originalScene,
+    );
+  }
+
+  /// Registers actual mounted roles before acquiring the selected source.
+  /// No mount, build, layout, selected-field read or factory occurs here.
+  void registerMountedBody(NativeDocsVariantRowBodyWitness body) {
+    if (_registrationAttempted || _proposalAttempted || _revoked) {
+      throw StateError('DOCS_LIVE_NATIVE_OWNER_ALREADY_REGISTERED');
+    }
+    _registrationAttempted = true;
+    final input = _input;
+    final enrollment = _enrollment;
+    if (input == null || enrollment == null || !identical(body.input, input)) {
+      throw StateError('DOCS_LIVE_NATIVE_FOREIGN_BODY');
+    }
+    body.requireCurrent();
+    final surface = NativeDocsVariantRowSurface.bind(
+      recipe: DocsVariantRowSurfaceRecipe(
+        bodyCase: binding.bodyCase,
+        scene: input.scene,
+      ),
+      body: body,
+    );
+    _body = body;
+    _surface = surface;
+    enrollment.registerOriginalOwner(
+      binding: binding,
+      originalInput: input,
+      bodyWitness: body,
+      originalReturn: body.originalReturn,
+      owner: surface,
+      request: surface.recipe.request,
+    );
+    body.requireCurrent();
+    _ownerRegistered = true;
+  }
+
+  /// Seals one actual protected read; failure never enables a replacement read.
+  DocsSurfaceCaptureRecord readActualSource({required String actualPhase}) {
+    if (_readAttempted || _proposalAttempted || _revoked) {
+      throw StateError('DOCS_LIVE_NATIVE_SOURCE_ALREADY_ATTEMPTED');
+    }
+    _readAttempted = true;
+    final surface = _surface;
+    final body = _body;
+    final enrollment = _enrollment;
+    if (!_ownerRegistered ||
+        surface == null ||
+        body == null ||
+        enrollment == null) {
+      throw StateError('DOCS_LIVE_NATIVE_OWNER_NOT_REGISTERED');
+    }
+    enrollment.requireEndpoint(this);
+    body.requireCurrent();
+    final read = _read = surface.read(actualPhase: actualPhase);
+    // Retain the actual record before serialization or any fallible proposal.
+    final literal = _literal = jsonEncode(read.record.toJson());
+    _port = _NativeOriginalLiveRead(this, body, surface, read, literal);
+    return read.record;
+  }
+
+  /// Publishes that same source literal before the fallible pending proposal.
+  ///
+  /// [publishRawSource] is only an IO operation; its return cannot grant
+  /// authority. The opt-in entry supplies its synchronous immutable writer.
+  /// Only the separately retained controller may accept the returned proposal.
+  DocsLiveSourcePendingClaim prepareClaim({
+    required void Function(String sourceLiteral) publishRawSource,
+  }) {
+    if (_proposalAttempted || _revoked) {
+      throw StateError('DOCS_LIVE_NATIVE_PROPOSAL_ALREADY_ATTEMPTED');
+    }
+    _proposalAttempted = true;
+    final literal = _literal;
+    final enrollment = _enrollment;
+    if (literal == null || enrollment == null || _port == null) {
+      throw StateError('DOCS_LIVE_NATIVE_SOURCE_NOT_COMPLETED');
+    }
+    try {
+      publishRawSource(literal);
+      return enrollment.prepare(binding: binding);
+    } on Object catch (error) {
+      _proposalFailure = error;
+      try {
+        enrollment.abort(binding: binding, cause: error);
+      } on Object catch (abortError) {
+        _abortFailure = abortError;
+      } finally {
+        // Even an abort-publication failure cannot make this read claimable.
+        _revoked = true;
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  DocsOriginalLiveSourceRead resolveRead(DocsSharedVariantRowCase actual) {
+    if (!identical(actual, binding)) {
+      throw StateError('DOCS_LIVE_NATIVE_FOREIGN_CASE');
+    }
+    final port = _port;
+    if (port == null) {
+      throw StateError('DOCS_LIVE_NATIVE_SOURCE_NOT_COMPLETED');
+    }
+    // Resolve retained history first. The controller invokes the real guards
+    // after sealing this source, so a stale claim cannot erase its history.
+    return port;
+  }
+
+  /// Revokes this endpoint without discarding a completed historical source.
+  /// The caller still performs and verifies the real normal parent unmount.
+  void revoke() {
+    _revoked = true;
+  }
+}
+
+/// A port, not a transferable brand. Only this endpoint resolves this instance.
+/// Its record comes from the concrete protected Native read, never a DTO input.
+final class _NativeOriginalLiveRead implements DocsOriginalLiveSourceRead {
+  _NativeOriginalLiveRead(
+    this.delegate,
+    this.body,
+    this.surface,
+    this.read,
+    this.retainedSourceLiteral,
+  );
+
+  final NativeDocsVariantRowLiveReadDelegate delegate;
+  final NativeDocsVariantRowBodyWitness body;
+  final NativeDocsVariantRowSurface surface;
+  final NativeDocsVariantRowSurfaceRead read;
+
+  @override
+  Object get originalInput => body.input;
+
+  @override
+  Object get bodyWitness => body;
+
+  @override
+  Object get originalReturn => body.originalReturn;
+
+  @override
+  Object get owner => surface;
+
+  @override
+  DocsSurfaceCaptureRequest get request => surface.recipe.request;
+
+  @override
+  Object get readIdentity => read;
+
+  @override
+  DocsSurfaceCaptureRecord get retainedSourceRecord => read.record;
+
+  @override
+  final String retainedSourceLiteral;
+
+  @override
+  void requireCurrent() {
+    if (delegate._revoked ||
+        !delegate._ownerRegistered ||
+        !identical(delegate._port, this) ||
+        !identical(delegate._input, body.input) ||
+        !identical(delegate._body, body) ||
+        !identical(delegate._surface, surface) ||
+        !identical(delegate._read, read) ||
+        !identical(body.input.bodyCase, delegate.binding.bodyCase)) {
+      throw StateError('DOCS_LIVE_NATIVE_OWNER_CHANGED');
+    }
+    body.requireCurrent();
+    read.requireFor(surface, delegate.binding.request);
+    body.requireCurrent();
+  }
+}
