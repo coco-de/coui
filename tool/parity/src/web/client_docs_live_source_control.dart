@@ -491,12 +491,12 @@ final class _WebRootSession {
       if (_auditLiteral == null) {
         try {
           final audit = docsVariantRowSurfaceContextAudit(
-                bodyCase: setup.binding.bodyCase,
-                sourceRecord: read.record,
-                bodyRow: null,
-                platform: 'web',
-                reason: 'Context failed after source: $error',
-              );
+            bodyCase: setup.binding.bodyCase,
+            sourceRecord: read.record,
+            bodyRow: null,
+            platform: 'web',
+            reason: 'Context failed after source: $error',
+          );
           _auditLiteral = jsonEncode(audit.toJson());
         } on Object catch (auditError) {
           _contextError = '$_contextError; unavailable audit: $auditError';
