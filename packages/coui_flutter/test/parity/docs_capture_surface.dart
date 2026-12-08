@@ -5,10 +5,11 @@ import 'package:flutter/widgets.dart'
 
 import '../../../../tool/parity/src/source/docs_capture_surface.dart';
 import 'box_padding_preview_receipts.dart';
+import 'docs_button_consumed_surface.dart';
 import 'docs_measurement_frame.dart';
 
 /// Real mounted owners of the selected component, not its documentation frame.
-final class NativeDocsCaptureSurface {
+final class NativeDocsCaptureSurface implements NativeButtonConsumedSurface {
   NativeDocsCaptureSurface._(
     this.contract,
     this._entry,
@@ -63,11 +64,11 @@ final class NativeDocsCaptureSurface {
     if (label is! coui.Text) {
       throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: non-plain Button child');
     }
-    final textElement = _identityDescendant(element, label);
+    final textElement = nativeButtonIdentityDescendant(element, label);
     final geometry = element.findRenderObject();
     final text = textElement.findRenderObject();
-    final content = _productionContent(element, button);
-    final painted = _productionPaint(element, button);
+    final content = nativeButtonProductionContent(element, button);
+    final painted = nativeButtonProductionPaint(element, button);
     if (geometry is! RenderBox ||
         !geometry.hasSize ||
         text is! RenderParagraph) {
@@ -101,11 +102,17 @@ final class NativeDocsCaptureSurface {
   final _NativeSurfaceEntry _entry;
 
   final Element componentElement;
+  @override
   final coui.Button button;
+  @override
   final RenderBox geometry;
+  @override
   final Element paintElement;
+  @override
   final RenderDecoratedBox paint;
+  @override
   final Element textElement;
+  @override
   final RenderParagraph text;
   final List<Element> _frameElements;
   final List<Widget> _frameInputs;
@@ -115,6 +122,7 @@ final class NativeDocsCaptureSurface {
 
   /// Separate exterior ring owner; it is not the Button's fill owner.
   final Element focusElement;
+  @override
   final Element interactionElement;
   final Widget _focusInput;
   final Widget _interactionInput;
@@ -133,6 +141,7 @@ final class NativeDocsCaptureSurface {
   }
 
   /// Old entries retain the exact old root. New entries use the actual frame.
+  @override
   RenderObject? get captureCoordinateRoot {
     _entry.requireContract(contract);
     return _entry.captureCoordinateRoot;
@@ -141,11 +150,12 @@ final class NativeDocsCaptureSurface {
   /// Layout bounds do not prove coverage of an outside FocusOutline/shadow.
   bool get layoutBoundsProveWholePaintExtent => false;
 
+  @override
   void requireCurrent() {
     contract.requireButtonPlayground();
     _entry.requireContract(contract);
     final path = _buttonPath(_entry);
-    final content = _productionContent(componentElement, button);
+    final content = nativeButtonProductionContent(componentElement, button);
     if (path.length != _frameElements.length ||
         [for (var i = 0; i < path.length; i++) i].any(
           (i) =>
@@ -161,13 +171,16 @@ final class NativeDocsCaptureSurface {
         !identical(content.content, _contentElement) ||
         !identical(_contentElement.widget, _contentInput) ||
         !identical(
-          _identityDescendant(componentElement, button.child),
+          nativeButtonIdentityDescendant(componentElement, button.child),
           textElement,
         ) ||
         !identical(componentElement.findRenderObject(), geometry) ||
         !identical(textElement.findRenderObject(), text) ||
         !paintElement.mounted ||
-        !identical(_productionPaint(componentElement, button), paintElement) ||
+        !identical(
+          nativeButtonProductionPaint(componentElement, button),
+          paintElement,
+        ) ||
         !identical(paintElement.widget, _paintInput) ||
         !identical(paintElement.renderObject, paint) ||
         !identical(paint.decoration, _paintDeclaration) ||
@@ -283,69 +296,4 @@ List<Element> nativeDocsSelectedPath(ValidatedPreviewReceipt receipt) {
   }
   final component = _declaredChild(center, centerInput.child);
   return [receipt.registryResultElement, constrained, frame, center, component];
-}
-
-Element _productionPaint(Element root, coui.Button button) {
-  final content = _productionContent(root, button).content;
-  final supplied = [button.child, button.leading, button.trailing];
-  final candidates = <Element>[];
-  void visit(Element e) {
-    if (supplied.any((input) => identical(e.widget, input))) return;
-    if (e.widget is DecoratedBox && e.renderObject is RenderDecoratedBox) {
-      candidates.add(e);
-    }
-    e.visitChildren(visit);
-  }
-
-  visit(content);
-  if (candidates.length != 1) {
-    throw StateError(
-      'DOCS_CAPTURE_SURFACE_UNPROVED: production paint ambiguity',
-    );
-  }
-  return candidates.single;
-}
-
-({Element focus, Element interaction, Element content}) _productionContent(
-  Element root,
-  coui.Button button,
-) {
-  final supplied = [button.child, button.leading, button.trailing];
-  final focusOwners = <Element>[];
-  void visit(Element e) {
-    if (supplied.any((input) => identical(e.widget, input))) return;
-    if (e.widget is coui.FocusOutline) focusOwners.add(e);
-    e.visitChildren(visit);
-  }
-
-  root.visitChildren(visit);
-  if (focusOwners.length != 1) {
-    throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: exterior focus ambiguity');
-  }
-  final focus = focusOwners.single;
-  final focusInput = focus.widget as coui.FocusOutline;
-  // Button.build declares this public forwarded child. FocusOutline's other
-  // Stack children paint the exterior ring, even while transparent. They are
-  // never candidates for the component's fill/padding owner.
-  final interaction = _identityDescendant(focus, focusInput.child);
-  final interactionInput = interaction.widget;
-  if (interactionInput is! coui.Clickable || interactionInput.focusOutline) {
-    throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: production interaction');
-  }
-  final content = _identityDescendant(interaction, interactionInput.child);
-  return (focus: focus, interaction: interaction, content: content);
-}
-
-Element _identityDescendant(Element root, Widget original) {
-  final matches = <Element>[];
-  void visit(Element e) {
-    if (identical(e.widget, original)) matches.add(e);
-    e.visitChildren(visit);
-  }
-
-  root.visitChildren(visit);
-  if (matches.length != 1) {
-    throw StateError('DOCS_CAPTURE_SURFACE_AMBIGUOUS_DECLARED_CHILD');
-  }
-  return matches.single;
 }
