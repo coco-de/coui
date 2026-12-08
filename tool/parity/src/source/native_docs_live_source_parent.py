@@ -40,7 +40,8 @@ import uuid
 NAMESPACE = "docs-live-source-control-v1"
 PROFILE = "original-normal-variant-row-v1"
 ENTRY = "test/parity/capture_docs_variant_row_live_authority.dart"
-FULL_ROSTER = 70
+FULL_ROSTER = 280
+SUPPORTED_ROSTER = 70
 SOL_LOCAL = 0
 LOCAL_PEERPID = 0x002
 GATES = {"sourceAuthenticated": False, "pairEligible": False}
@@ -360,7 +361,7 @@ def roster(manifest: Any, book: Any) -> list[dict[str, Any]]:
     entries, cases = manifest["entries"], book["cases"]
     requests = book["originalRequestBook"]["requests"]
     require(type(entries) is list and len(entries) == len(cases) ==
-            len(requests) == FULL_ROSTER, "Whole original 70-row cohort required")
+            len(requests) == FULL_ROSTER, "Whole original 280-row roster required")
     result = []
     for ordinal, (entry, case, request) in enumerate(zip(entries, cases, requests)):
         require(type(entry["key"]) is str and entry["key"] and
@@ -371,7 +372,8 @@ def roster(manifest: Any, book: Any) -> list[dict[str, Any]]:
         result.append(dict(originalKey=entry["key"], slot=ordinal,
                            supported=case["supportsBody"]))
     require(len({row["originalKey"] for row in result}) == FULL_ROSTER and
-            any(row["supported"] for row in result), "Unique normal body cohort required")
+            sum(row["supported"] for row in result) == SUPPORTED_ROSTER,
+            "Unique original 280-row roster with 70 supported/210 unsupported required")
     return result
 
 

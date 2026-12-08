@@ -172,16 +172,93 @@ class FileAndWireTests(OwnedResources):
         self.assertEqual((wire.journal.path / "command-000000.json").read_bytes(),
                          b"existing journal")
 
-    def test_full_roster_keeps_original_ordinal_and_rejects_partial(self):
-        entries = [dict(key=f"original-{index}") for index in range(70)]
-        cases = [dict(key=entry["key"], originalDescriptor=entry,
-                      supportsBody=index == 37) for index, entry in enumerate(entries)]
-        book = dict(cases=cases, originalRequestBook=dict(
-            requests=[dict(descriptor=entry) for entry in entries]))
-        selected = roster(dict(entries=entries), book)
-        self.assertEqual([row["slot"] for row in selected if row["supported"]], [37])
+    def full_original_unit_fixture(self):
+        # Synthetic protocol correlation data only, not a Dart typed body book
+        # or actual producer evidence. Keep the full variant/theme/style shape.
+        styles = ("defaultStyle", "liquidGlass", "neoBrutalism", "claymorphism", "neumorphism")
+        supported_variants = {2, 4, 7, 10, 13, 18, 23}
+        fields = ["backgroundColor", "borderColor", "borderRadiusPx", "borderWidthPx",
+                  "boxShadow", "color", "fontFamily", "fontSizePx", "fontWeight",
+                  "heightPx", "letterSpacingPx", "lineHeightPx", "opacity",
+                  "outlineOffsetPx", "outlineWidthPx", "paddingPx", "widthPx"]
+        entries, cases, requests = [], [], []
+        for variant in range(28):
+            for theme in ("light", "dark"):
+                for style in styles:
+                    entry = dict(key=f"unit-original-{variant}-{theme}-{style}",
+                                 component="button", variant=f"unit-variant-{variant}",
+                                 theme=theme, surfaceStyle=style,
+                                 probes=[dict(role="root", fields=list(fields))])
+                    entries.append(entry)
+                    cases.append(dict(key=entry["key"], originalDescriptor=entry,
+                                      supportsBody=variant in supported_variants))
+                    requests.append(dict(descriptor=entry))
+        return dict(entries=entries), dict(cases=cases,
+            originalRequestBook=dict(requests=requests))
+
+    def unit_subset(self, manifest, book, indices):
+        return (dict(entries=[manifest["entries"][i] for i in indices]),
+                dict(cases=[book["cases"][i] for i in indices], originalRequestBook=dict(
+                    requests=[book["originalRequestBook"]["requests"][i] for i in indices])))
+
+    def test_full280_keeps_all_original_slots_and_70_supported_210_unsupported(self):
+        manifest, book = self.full_original_unit_fixture()
+        rows = roster(manifest, book)
+        self.assertEqual([row["slot"] for row in rows], list(range(280)))
+        self.assertEqual([row["originalKey"] for row in rows],
+                         [entry["key"] for entry in manifest["entries"]])
+        supported = [row["slot"] for row in rows if row["supported"]]
+        self.assertEqual(len(supported), 70)
+        self.assertEqual(sum(not row["supported"] for row in rows), 210)
+        self.assertEqual(supported[0], 20)
+        self.assertNotEqual(supported, list(range(70)))
+        self.assertFalse(rows[0]["supported"])
+        self.assertEqual(len(manifest["entries"][0]["probes"][0]["fields"]), 17)
+
+    def test_supported_only70_is_not_the_full_original_roster(self):
+        manifest, book = self.full_original_unit_fixture()
+        indices = [i for i, case in enumerate(book["cases"]) if case["supportsBody"]]
+        self.assertEqual(len(indices), 70)
         with self.assertRaises(Failure):
-            roster(dict(entries=entries[:-1]), book)
+            roster(*self.unit_subset(manifest, book, indices))
+
+    def test_default_style_only56_is_not_the_full_original_roster(self):
+        manifest, book = self.full_original_unit_fixture()
+        indices = [i for i, entry in enumerate(manifest["entries"])
+                   if entry["surfaceStyle"] == "defaultStyle"]
+        self.assertEqual(len(indices), 56)
+        with self.assertRaises(Failure):
+            roster(*self.unit_subset(manifest, book, indices))
+
+    def test_dropping_an_unsupported_original_row_is_rejected(self):
+        manifest, book = self.full_original_unit_fixture()
+        self.assertFalse(book["cases"][0]["supportsBody"])
+        with self.assertRaises(Failure):
+            roster(*self.unit_subset(manifest, book, list(range(1, 280))))
+
+    def test_full280_with_wrong_supported_cardinality_is_rejected(self):
+        for changed_slot, supported in [(20, False), (0, True)]:
+            with self.subTest(changed_slot=changed_slot):
+                manifest, book = self.full_original_unit_fixture()
+                book["cases"][changed_slot]["supportsBody"] = supported
+                with self.assertRaises(Failure):
+                    roster(manifest, book)
+
+    def test_full280_request_descriptor_order_mismatch_is_rejected(self):
+        manifest, book = self.full_original_unit_fixture()
+        requests = book["originalRequestBook"]["requests"]
+        requests[20], requests[21] = requests[21], requests[20]
+        with self.assertRaises(Failure):
+            roster(manifest, book)
+
+    def test_full280_duplicate_original_key_is_rejected(self):
+        manifest, book = self.full_original_unit_fixture()
+        # Descriptors still agree across input arrays; uniqueness must reject it.
+        duplicate = manifest["entries"][0]["key"]
+        manifest["entries"][1]["key"] = duplicate
+        book["cases"][1]["key"] = duplicate
+        with self.assertRaises(Failure):
+            roster(manifest, book)
 
     def test_successful_reporter_done_does_not_hide_an_earlier_error(self):
         with self.assertRaises(Failure):
