@@ -104,13 +104,13 @@ source: display/description_card
 
 위 표의 "라벨과 값 사이" 는 가로 레이아웃의 간격입니다. 아래는 나머지 값입니다.
 
-| size | 세로 레이아웃의 라벨과 값 사이 | 구분선 앞뒤 간격 | 제목 아이콘 |
-| --- | --- | --- | --- |
-| `xs` | 2 | 8 | 16 |
-| `sm` | 2 | 8 | 16 |
-| `md` | 4 | 10 | 18 |
-| `lg` | 6 | 10 | 20 |
-| `xl` | 8 | 12 | 20 |
+| size | 세로 레이아웃의 라벨과 값 사이 | 구분선 앞뒤 간격 | 제목 아이콘 | 행 아이콘 |
+| --- | --- | --- | --- | --- |
+| `xs` | 2 | 8 | 16 | 14 |
+| `sm` | 2 | 8 | 16 | 14 |
+| `md` | 4 | 10 | 18 | 16 |
+| `lg` | 6 | 10 | 20 | 18 |
+| `xl` | 8 | 12 | 20 | 18 |
 
 - 글자 굵기는 모든 크기에서 같습니다. 제목은 SemiBold(600), 라벨은 Regular(400), 값은 Medium(500)입니다.
 - 행끼리는 붙어 있고(`rowSpacing` 0), 각 행이 위아래 여백(`rowPadding`)을 가집니다.
@@ -150,7 +150,7 @@ source: display/description_card
 
 - `valueWidget` 이 있으면 `value` 는 그리지 않으므로 생략해도 됩니다.
 - `valueTextStyle` 과 강조 굵기는 문자열 값에 쓰는 설정입니다. 커스텀 위젯의 모양은 그 위젯에서 정합니다.
-- 행의 `leading` · `trailing` 은 카드가 크기를 맞춰 주지 않습니다. 크기 단계의 아이콘 설정을 받는 슬롯은 `titleLeading` 하나입니다.
+- 행의 `leading` · `trailing` 에 넣은 `Icon` 은 크기를 따로 적지 않으면 크기 단계의 행 아이콘 크기(크기 표)를 받습니다. 행 라벨이 제목보다 작은 글자라서 제목 아이콘보다 한 단계 작습니다. 크기를 직접 준 `Icon` 은 그 크기 그대로이고, 색은 바꾸지 않고 둘레의 색을 그대로 씁니다. 행 아이콘 크기는 `rowIconStyle` 로 바꿉니다.
 - 가로 `fixed` 에서 커스텀 값이 놓이는 방식은 두 플랫폼이 다릅니다. Flutter 는 위젯이 남은 폭 전체를 받으므로 끝에 맞추려면 `Align` 으로 감쌉니다. Web 은 값의 글자 정렬(`valueTextAlign`, 기본 끝 쪽)을 가진 상자가 감싸므로, 배지처럼 글줄에 놓이는 요소는 그대로 끝에 맞춰집니다.
 
 <Tabs groupId="platform">
@@ -606,7 +606,7 @@ class DescriptionCardChainExample extends StatelessComponent {
 기본값은 `coui_core` 의 `CoreDescriptionCardStyle` 에 있고 Flutter 와 Web 이 같은 값을 읽습니다.
 
 - `defaultsByVariant` — `variant` 별 바탕, 테두리 색 · 굵기, 좌우 여백 사용 여부
-- `defaultsBySize` — 크기 단계별 모서리, 여백, 간격, 제목 아이콘, 글자 역할
+- `defaultsBySize` — 크기 단계별 모서리, 여백, 간격, 제목 · 행 아이콘, 글자 역할
 - `defaultTitleColor` (`onSurface`) · `defaultTitleTextStyle` (SemiBold)
 - `defaultDividerColor` (`outlineVariant`)
 - `defaultRowLeadingGapStyle` (6)
