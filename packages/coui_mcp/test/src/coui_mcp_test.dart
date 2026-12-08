@@ -170,6 +170,42 @@ void main() {
       }
     });
 
+    // The tools that return code are the same code in both servers. Here
+    // they are called through this one, which finds the data on its own.
+    test('answers the tools that return examples', () async {
+      final component = await call('generate_component', {
+        'component_name': 'DatePicker',
+        'target': 'jaspr',
+      });
+      expect(component['component'], 'date_picker');
+      expect(
+        File(
+          'data/components/examples/jaspr/date_picker.md',
+        ).readAsStringSync(),
+        contains('\n```dart\n${component['code']}\n```\n'),
+      );
+
+      final table =
+          json.decode(File('data/docs/patterns.json').readAsStringSync())
+              as List<dynamic>;
+      final listed = await call('list_patterns', const {});
+      expect(listed['count'], table.length);
+
+      final first = (table.first as Map<String, dynamic>)['name'];
+      final pattern = await call('generate_pattern', {'pattern_name': first});
+      expect(pattern['pattern'], first);
+      expect(pattern['components'], isNotEmpty);
+    });
+
+    test('marks the reply of a tool that could not answer', () async {
+      final reply = await result('tools/call', {
+        'name': 'generate_component',
+        'arguments': {'component_name': 'multiselect'},
+      });
+
+      expect(reply['isError'], isTrue);
+    });
+
     test('reads the examples of one platform', () async {
       final read = await result('resources/read', {
         'uri': 'coui://component/date_picker/examples/jaspr',
@@ -186,13 +222,7 @@ void main() {
   });
 
   group('PlatformTarget', () {
-    test('parse reads Flutter where no platform is named', () {
-      expect(PlatformTarget.parse(null), PlatformTarget.flutter);
-      expect(PlatformTarget.parse(''), PlatformTarget.flutter);
-      expect(PlatformTarget.parse('swift'), PlatformTarget.flutter);
-    });
-
-    test('parse and tryParse agree on every name of a platform', () {
+    test('tryParse reads every name of a platform', () {
       const names = {
         'flutter': PlatformTarget.flutter,
         'coui_flutter': PlatformTarget.flutter,
@@ -204,7 +234,6 @@ void main() {
       };
       for (final MapEntry(key: name, value: target) in names.entries) {
         expect(PlatformTarget.tryParse(name), target, reason: name);
-        expect(PlatformTarget.parse(name), target, reason: name);
       }
     });
 

@@ -1,5 +1,5 @@
 name: coui_mcp
-description: Enhanced MCP server for CoUI (Flutter & Jaspr/Web) with documentation and code generation
+description: MCP server for CoUI (Flutter & Jaspr/Web) that searches the component documentation and returns its examples
 version: 5.0.0
 publish_to: none
 

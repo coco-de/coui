@@ -8,8 +8,9 @@
 /// (`dart bin/coui_mcp.dart`), sends each request of [kExampleCalls] and
 /// [kExampleReads], and writes down the answers.
 ///
-/// The code a generation tool returns is not written down, only how many
-/// lines it has. See [kCodeKey].
+/// The code of a reply is written below the reply as a `dart` fence, where
+/// it can be read and where the fence check of the repository reads it. See
+/// [kCodeKey].
 ///
 /// `--check` writes nothing and exits with 1 when the committed file differs.
 /// `test/examples_doc_test.dart` runs the same comparison.
@@ -32,12 +33,13 @@ const String kExamplesCommand =
 /// The file this script writes, relative to the package root.
 const String kExamplesPath = 'EXAMPLES.md';
 
-/// The key of a reply that holds generated code.
+/// The key of a reply that holds code.
 ///
-/// The templates behind the generation tools are older than the API the kit
-/// has today, and name classes it does not export. The file would teach
-/// those names to whoever reads it, so the value is replaced by its number
-/// of lines.
+/// JSON shows code as one long string. So the reply is written with a
+/// reference in its place, and the code follows as a `dart` fence. The code
+/// is an example of the documentation, and the fence check of the
+/// repository (`tool/doc_fences.dart`) compares the names in this file with
+/// the public API of the kit, like those of any other page.
 const String kCodeKey = 'code';
 
 /// A call of a tool that the file shows.
@@ -63,51 +65,17 @@ const List<ExampleCall> kExampleCalls = [
   ExampleCall('get_component_details', '컴포넌트 하나의 정보', {
     'component_name': 'Avatar',
   }),
-  ExampleCall('generate_component', '컴포넌트 하나의 코드', {
+  ExampleCall('generate_component', '컴포넌트의 기본 예제', {
     'component_name': 'button',
-    'variant': 'primary',
-    'properties': {'text': 'Submit', 'size': 'lg'},
   }),
-  ExampleCall('generate_component', 'Web 코드로 받기', {
+  ExampleCall('generate_component', '이름으로 고른 예제를 Web 코드로', {
     'component_name': 'button',
-    'variant': 'primary',
-    'properties': {'text': 'Submit'},
+    'variant': 'secondary',
     'target': 'jaspr',
-  }),
-  ExampleCall('generate_screen', '화면 골격', {
-    'screen_type': 'list',
-    'title': 'Users',
-  }),
-  ExampleCall('generate_form', '검증이 붙은 폼', {
-    'form_name': 'sign_up',
-    'fields': [
-      {'name': 'email', 'type': 'email', 'required': true},
-      {'name': 'password', 'type': 'password', 'required': true},
-    ],
   }),
   ExampleCall('list_patterns', '패턴 목록', {}),
-  ExampleCall('generate_pattern', '화면 패턴', {'pattern_name': 'login'}),
-  ExampleCall('generate_pattern', 'Web 코드가 없는 패턴', {
+  ExampleCall('generate_pattern', '화면을 이루는 컴포넌트의 예제', {
     'pattern_name': 'profile',
-    'target': 'jaspr',
-  }),
-  ExampleCall('customize_style', '스타일 오버라이드', {
-    'component_name': 'button',
-    'style_options': {'size': 'lg'},
-  }),
-  ExampleCall('validate_component', '속성 검증', {
-    'component_name': 'button',
-    'properties': {'size': 'huge'},
-  }),
-  ExampleCall('analyze_accessibility', '접근성 분석', {
-    'component_name': 'button',
-    'properties': {'icon': 'add'},
-  }),
-  ExampleCall('suggest_improvements', '코드 개선 제안', {
-    'code':
-        'class Greeting extends StatelessWidget {\n'
-        '  Widget build(BuildContext context) => const Gap(8);\n'
-        '}',
   }),
 ];
 
@@ -288,9 +256,8 @@ Future<String> renderExamples(
     )
     ..writeln()
     ..writeln(
-      '서버가 등록한 툴과 리소스, 그리고 툴마다 요청 하나와 그 응답입니다. '
-      '응답은 서버를 실제로 띄워 받은 것이고, 생성 툴이 돌려준 코드만 줄 수로 '
-      '바꿨습니다.',
+      '서버가 등록한 툴과 리소스, 그리고 툴마다 요청과 그 응답입니다. '
+      '응답은 서버를 실제로 띄워 받은 것입니다.',
     )
     ..writeln()
     ..writeln(
@@ -335,10 +302,9 @@ Future<String> renderExamples(
     ..writeln('## 툴 호출')
     ..writeln()
     ..writeln(
-      '`$kCodeKey`의 값은 줄 수만 적습니다. 생성 툴의 코드는 킷의 지금 API보다 '
-      '오래된 템플릿에서 나와, 킷에 없는 이름을 씁니다. 응답의 `imports`와 '
-      '속성 목록도 같은 템플릿에서 나옵니다. 받은 코드는 `dart analyze`로 '
-      '확인하고, 실제 이름과 import는 컴포넌트의 예제 리소스에서 읽습니다.',
+      '응답의 `$kCodeKey`는 JSON 안에 한 줄로 두지 않고 응답 아래에 Dart 코드로 '
+      '따로 적습니다. 코드는 문서의 예제 그대로이고 그 파일의 import가 붙어 '
+      '있습니다. 툴이 인자에 맞춰 코드를 고쳐 쓰지는 않습니다.',
     );
   String? section;
   for (final call in calls) {
@@ -373,11 +339,23 @@ Future<String> renderExamples(
       ..writeln()
       ..writeln('응답:')
       ..writeln()
-      ..writeln('```json')
+      ..writeln('```json');
+    final codes = <String>[];
+    buffer
       ..writeln(
-        _pretty(_withoutCode(_decode(text, 'the call of ${call.tool}'))),
+        _pretty(_liftCode(_decode(text, 'the call of ${call.tool}'), codes)),
       )
       ..writeln('```');
+    for (final (index, code) in codes.indexed) {
+      final fence = _fenceFor(code);
+      buffer
+        ..writeln()
+        ..writeln('${_codeLabel(index)}:')
+        ..writeln()
+        ..writeln('${fence}dart')
+        ..writeln(code)
+        ..writeln(fence);
+    }
   }
 
   buffer
@@ -428,18 +406,43 @@ Object? _decode(String text, String what) {
   }
 }
 
-/// [value] with the code under [kCodeKey] replaced by its number of lines,
-/// at any depth.
-Object? _withoutCode(Object? value) => switch (value) {
+/// [value] with the code under [kCodeKey] replaced by a reference to it, at
+/// any depth. The code is added to [codes], in the order of the reply.
+Object? _liftCode(Object? value, List<String> codes) => switch (value) {
   final Map<String, dynamic> map => {
     for (final MapEntry(:key, value: inner) in map.entries)
       key: key == kCodeKey && inner is String
-          ? '(Dart ${'\n'.allMatches(inner.trimRight()).length + 1}줄)'
-          : _withoutCode(inner),
+          ? _referTo(inner, codes)
+          : _liftCode(inner, codes),
   },
-  final List<dynamic> list => [for (final item in list) _withoutCode(item)],
+  final List<dynamic> list => [
+    for (final item in list) _liftCode(item, codes),
+  ],
   _ => value,
 };
+
+String _referTo(String code, List<String> codes) {
+  codes.add(code.trimRight());
+
+  return '(아래 ${_codeLabel(codes.length - 1)})';
+}
+
+/// How the file names the code at [index] of a reply.
+String _codeLabel(int index) => '코드 ${index + 1}';
+
+final RegExp _backticks = RegExp('`+');
+
+/// A fence for [code]: longer than any run of backticks in it, so that the
+/// code cannot close it.
+String _fenceFor(String code) {
+  var longest = 2;
+  for (final match in _backticks.allMatches(code)) {
+    final length = match.end - match.start;
+    if (length > longest) longest = length;
+  }
+
+  return '`' * (longest + 1);
+}
 
 /// The variables that point the server at other data than its package's.
 /// The file is written from the data of the package, whatever the shell that

@@ -1,0 +1,83 @@
+[
+  {
+    "name": "sign-in-and-sign-up",
+    "title": "Sign-in and sign-up",
+    "summary": "A few fields that are validated, and a button that submits them.",
+    "components": [
+      "form",
+      "text_field",
+      "checkbox",
+      "button"
+    ]
+  },
+  {
+    "name": "dashboard",
+    "title": "Dashboard",
+    "summary": "Figures to read at a glance, grouped into cards and sections.",
+    "components": [
+      "stat",
+      "card",
+      "progress",
+      "tabs"
+    ]
+  },
+  {
+    "name": "profile",
+    "title": "Profile",
+    "summary": "Who someone is, and the facts about them.",
+    "components": [
+      "avatar",
+      "description_card",
+      "badge"
+    ]
+  },
+  {
+    "name": "list",
+    "title": "List",
+    "summary": "Rows of records, with paging and a state for when there are none.",
+    "components": [
+      "table",
+      "pagination",
+      "empty_state"
+    ]
+  },
+  {
+    "name": "settings",
+    "title": "Settings",
+    "summary": "Preferences that are switched on and off, or picked from a few options.",
+    "components": [
+      "switch_field",
+      "select",
+      "radio_group"
+    ]
+  },
+  {
+    "name": "search",
+    "title": "Search",
+    "summary": "Finding an item or a command by typing.",
+    "components": [
+      "command_search",
+      "autocomplete"
+    ]
+  },
+  {
+    "name": "confirmation-and-feedback",
+    "title": "Confirmation and feedback",
+    "summary": "Asking before an action, and saying what happened after it.",
+    "components": [
+      "dialog",
+      "toast",
+      "alert"
+    ]
+  },
+  {
+    "name": "app-shell",
+    "title": "App shell",
+    "summary": "The frame every screen sits in: the bar at the top and the navigation.",
+    "components": [
+      "scaffold",
+      "app_bar",
+      "navigation_bar"
+    ]
+  }
+]

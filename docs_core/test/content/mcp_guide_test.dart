@@ -1,6 +1,7 @@
 @TestOn('vm')
 library;
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:docs_core/shared/component_catalog.dart';
@@ -124,6 +125,18 @@ void main() {
     final stated = RegExp(r'앞의 (\d+)개까지').firstMatch(row!.group(0)!);
     expect(stated, isNotNull, reason: 'the row no longer states a limit');
     expect(stated!.group(1), limit!.group(1));
+  });
+
+  test('the patterns the guide lists are those of the generated table', () {
+    // `generate_pattern` takes a name of the table the server bundles. The
+    // table is generated; the sentence in the guide is typed.
+    final table = json.decode(File('../packages/coui_mcp/data/docs/patterns.json').readAsStringSync()) as List<dynamic>;
+    final listed = RegExp(r'^패턴은 ((?:[a-z0-9-]+, )+[a-z0-9-]+)입니다\.', multiLine: true).firstMatch(guide);
+    expect(listed, isNotNull, reason: 'the note no longer lists the patterns');
+
+    expect(listed!.group(1)!.split(', '), [
+      for (final pattern in table) (pattern as Map<String, dynamic>)['name'],
+    ]);
   });
 
   test('the categories the guide lists are the groups of the catalog', () {
