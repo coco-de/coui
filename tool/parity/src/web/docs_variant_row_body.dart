@@ -325,6 +325,13 @@ final class _BodyRead {
   final String bytes;
 }
 
+/// Resolves the actual generated div's public single DOM output.
+/// This shares the same strict forwarding guard used by the body witness.
+DomElement requireWebDocsVariantRowDivOutput(
+  Element wrapper,
+  div declaration,
+) => _divOutput(wrapper, declaration);
+
 DomElement _divOutput(Element wrapper, div declaration) {
   final output = wrapper.slot.target;
   if (!identical(wrapper.component, declaration) ||
