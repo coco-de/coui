@@ -27,13 +27,22 @@
 // (`kOwnFields` and `kGeomFields`); a value it cannot carry across reliably is a
 // reason to replace, never a reason to keep a node that looks different.
 //
-// This module imports nothing from the plugin but the leaf `growth.ts`:
+// This module imports nothing from the plugin but the leaves `growth.ts` and
+// `last-step.ts`:
 // `identity.ts` parks through it
 // and installs the hook that moves a pending set's references across, and the
 // modules that hold per-node records register a listener for the handles that
 // change hands. One direction of import, as `set-layout.ts` keeps it.
 
-import { GrowthSampler, GrowthStats } from './growth';
+import { formatGrowth, GrowthSampler, GrowthStats } from './growth';
+import { markGrowth, markStep } from './last-step';
+
+// How often the settle loop leaves a footprint and hands Figma a turn (#229).
+// Button settles 972 members in one loop; without either, a run that died
+// there left `:keep` as its last mark and nothing about how far it got, and
+// Figma went twenty minutes without a turn. Fifty is the cadence the
+// reassembly's own `:finish:appended:N` marks use.
+const kSettleFootprintEvery = 50;
 
 // ─── switch and state ──────────────────────────────────────────────────────
 
@@ -1263,6 +1272,11 @@ export async function reconcileRedrawnMembers(): Promise<RedrawKeepCost> {
   const startedAt = Date.now();
   const work = parkedByMember;
   parkedByMember = new Map();
+  const total = work.size;
+  let settled = 0;
+  // The turns handed to Figma are not settling work; they are taken out of
+  // `costMs` so the `유지` figure keeps measuring what it measured before.
+  let yieldedMs = 0;
   try {
     for (const [member, parked] of work) {
       if (member.removed) continue;
@@ -1272,6 +1286,20 @@ export async function reconcileRedrawnMembers(): Promise<RedrawKeepCost> {
       afterRedraw.delete(member);
       split.members += 1;
       split.memberGrowth.add(Date.now() - memberAt);
+      settled += 1;
+      if (settled % kSettleFootprintEvery === 0) {
+        markStep(`keep:${settled}/${total}`);
+        markGrowth(
+          `↯ keep @${settled}/${total}: ${formatGrowth('member', split.memberGrowth.stats())} · ` +
+            `snapshot ${(split.snapshotMs / 1000).toFixed(1)}s · apply ${(split.applyMs / 1000).toFixed(1)}s · ` +
+            `verify ${(split.verifyMs / 1000).toFixed(1)}s · 경과 ${((Date.now() - startedAt - yieldedMs) / 1000).toFixed(1)}s`,
+        );
+        // A real host turn, as `reportSubProgressAndYield` takes one — a
+        // resolved promise alone stays a microtask.
+        const yieldAt = Date.now();
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        yieldedMs += Date.now() - yieldAt;
+      }
     }
   } finally {
     for (const [member, parked] of work) {
@@ -1279,7 +1307,7 @@ export async function reconcileRedrawnMembers(): Promise<RedrawKeepCost> {
       afterRedraw.delete(member);
     }
     wrapperMigrations = new Map();
-    costMs += Date.now() - startedAt;
+    costMs += Date.now() - startedAt - yieldedMs;
   }
   return peekRedrawKeepCost();
 }
