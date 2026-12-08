@@ -1,6 +1,7 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {lstat, readFile} from 'node:fs/promises';
 import path from 'node:path';
+import {cdpFrameDocumentURL} from './docs_live_source_document_url.mjs';
 
 const namespace = 'docs-live-source-control-v1';
 const bootstrapName = '__COUI_DOCS_LIVE_SOURCE_BOOTSTRAP_V1__';
@@ -55,7 +56,7 @@ export async function createWebDocsLiveSourceControlChannel({
     await page.cdp('Runtime.enable');
     const tree = await page.cdp('Page.getFrameTree');
     const frame = tree.frameTree?.frame;
-    assert(frame?.url === expectedURL, 'Actual Root-selected document differs');
+    assert(cdpFrameDocumentURL(frame) === expectedURL, 'Actual Root-selected document differs');
     const result = await page.events();
     // Page.events is destructive. Retain the complete native result before any
     // filtering so Root can later inspect lifecycle and uncaught-error evidence.
@@ -176,7 +177,7 @@ class WebDocsLiveSourceControlChannel {
     assert(tab?.openedBy === 'agent', 'Root page ownership changed');
     const tree = await this.#page.cdp('Page.getFrameTree');
     assert(tree.frameTree?.frame.id === this.#correlation.frameId &&
-      tree.frameTree.frame.url === this.#correlation.documentURL,
+      cdpFrameDocumentURL(tree.frameTree.frame) === this.#correlation.documentURL,
       'The actual Root document changed');
     const buffered = await this.#page.events();
     this.#exchanges.push({phase: 'native-event-buffer-before-realm-filter',

@@ -174,7 +174,7 @@ jobs:
             "$boundary_dir/book.json" "$boundary_dir/manifest.json" "$boundary_dir/control.js"
 
       - name: Test frame-context packet persistence
-        run: node --test tool/parity/test/web/docs_frame_context_packet_io.test.mjs tool/parity/test/web/docs_variant_row_surface_packet_io.test.mjs tool/parity/test/source/docs_live_source_root_journal.test.mjs
+        run: node --test tool/parity/test/web/docs_frame_context_packet_io.test.mjs tool/parity/test/web/docs_variant_row_surface_packet_io.test.mjs tool/parity/test/source/docs_live_source_root_journal.test.mjs tool/parity/test/web/docs_live_source_document_url.test.mjs
 
       - name: Test parity source contracts
         run: >-
