@@ -34,7 +34,7 @@ const _kGates = [
 ];
 
 // Root's normal emitter must supply the production new bootstrap route and
-// original whole literal books. There is no fixture fallback or test-only actor.
+// original whole literal books. No fixture fallback or test-only actor is used.
 void main() {
   testClient(
     'actual Root facade holds one normal read and preserves accepted history',
@@ -81,7 +81,9 @@ void main() {
       }
 
       void unproved(Map<String, Object?> value) {
-        for (final gate in _kGates) expect(value[gate], false, reason: gate);
+        for (final gate in _kGates) {
+          expect(value[gate], false, reason: gate);
+        }
       }
 
       var closed = false;
@@ -132,7 +134,8 @@ void main() {
       unproved(accepted);
       unproved(acceptedHistory);
 
-      // A real second Root command is terminal without aborting accepted history.
+      // A real second Root command is terminal
+      // without aborting accepted history.
       final replay = result(await call(DocsLiveSourceControlOperation.accept));
       expect(replay['state'], 'failed');
       expect(replay['primaryError'], contains('DOCS_LIVE_WEB_ACCEPT_ORDER'));

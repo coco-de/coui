@@ -11,7 +11,6 @@ import 'package:universal_web/web.dart' as web;
 
 import '../model/capture_surface.dart';
 import '../model/docs_normal_capture_context.dart';
-import '../model/docs_surface_context_audit.dart';
 import '../model/docs_surface_capture_request.dart';
 import '../model/docs_variant_row_body.dart';
 import '../model/docs_variant_row_surface_capture.dart';
@@ -250,8 +249,8 @@ final class _WebRootSession {
   late StateSetter _setState;
   late final Timer _deadline;
   DocsLiveSourceRunController? _controller;
-  DocsLiveSourceEnrollment? _enrollment;
-  WebDocsVariantRowLiveReadAuthority? _delegate;
+  late final DocsLiveSourceEnrollment _enrollment;
+  late final WebDocsVariantRowLiveReadAuthority _delegate;
   WebDocsVariantRowBodyInput? _input;
   late final WebDocsVariantRowBodyWitness _body;
   late final WebDocsVariantRowSurfaceRead _read;
@@ -377,7 +376,7 @@ final class _WebRootSession {
   Future<void> _start() async {
     await _emptyReady.future.timeout(_remaining(_kNormalReadiness));
     _requireOpen();
-    final input = _input = _delegate!.createNormalInput();
+    final input = _input = _delegate.createNormalInput();
     final capture = div(
       [input.host],
       attributes: {
@@ -435,14 +434,14 @@ final class _WebRootSession {
       profile: setup.profile,
       request: setup.binding.request,
       captureElement: captureElement,
-      declaration: capture,
+      declaration: captureElement.component,
       hostElement: hostElement,
     );
     final body = _body = WebDocsVariantRowBodyWitness.bind(
       input: input,
       hostElement: hostElement,
     );
-    final surface = _delegate!.bindOriginalOwner(
+    final surface = _delegate.bindOriginalOwner(
       body: body,
       normalHostSettlement: checkpoint,
     );
@@ -451,8 +450,8 @@ final class _WebRootSession {
       actualPhase: 'Root-controlled-original-normal-Web-source',
     );
     // Preserve the actual completed read before any fallible context/proposal.
-    _delegate!.retainCompletedRead(read);
-    _sourceLiteral = _delegate!.retainedSourceLiteral;
+    _delegate.retainCompletedRead(read);
+    _sourceLiteral = _delegate.retainedSourceLiteral;
     try {
       _requireStage();
       final row = body.read(
@@ -478,7 +477,7 @@ final class _WebRootSession {
       );
       _auditLiteral = jsonEncode(audit.toJson());
       _requireLive();
-      _pending = _delegate!.prepareClaim(
+      _pending = _delegate.prepareClaim(
         publishRawSource: (literal) {
           if (_sourceLiteral != literal) {
             throw StateError('DOCS_LIVE_WEB_RETAINED_LITERAL_CHANGED');
@@ -491,8 +490,7 @@ final class _WebRootSession {
       _contextError ??= '$error';
       if (_auditLiteral == null) {
         try {
-          final DocsSurfaceContextAuditRow audit =
-              docsVariantRowSurfaceContextAudit(
+          final audit = docsVariantRowSurfaceContextAudit(
                 bodyCase: setup.binding.bodyCase,
                 sourceRecord: read.record,
                 bodyRow: null,
@@ -543,10 +541,11 @@ final class _WebRootSession {
     _requireLive();
     final accepted = _accepted = _controller!.accept(
       claim: _pending!,
-      endpoint: _delegate!.endpoint,
+      endpoint: _delegate.endpoint,
       ownedChannel: _ownedChannel,
     );
-    // A post-accept failure preserves core accepted history as an outer failure.
+    // A post-accept failure preserves core accepted history
+    // as an outer failure.
     _requireLive();
     if (!identical(accepted.sourceRecord, _read.record) ||
         accepted.sourceLiteral != _sourceLiteral) {
@@ -585,7 +584,7 @@ final class _WebRootSession {
 
   Map<String, Object?>? _history() {
     if (!_ownerRegistered) return null;
-    return _enrollment!.historyFor(setup.binding).toJson();
+    return _enrollment.historyFor(setup.binding).toJson();
   }
 
   String _reply(String operation) => jsonEncode({
@@ -616,7 +615,7 @@ final class _WebRootSession {
     if (_ownerRegistered && _accepted == null && !_aborted) {
       _aborted = true;
       try {
-        _delegate!.abort(cause ?? StateError('DOCS_LIVE_WEB_RUN_CLOSED'));
+        _delegate.abort(cause ?? StateError('DOCS_LIVE_WEB_RUN_CLOSED'));
       } on Object catch (error) {
         _abortError ??= '$error';
       }
@@ -636,8 +635,9 @@ final class _WebRootSession {
             DateTime.now().millisecondsSinceEpoch,
       );
       final left = firstClose < absolute ? firstClose : absolute;
-      if (left <= Duration.zero)
+      if (left <= Duration.zero) {
         throw TimeoutException('DOCS_LIVE_WEB_CLEANUP_TIMEOUT');
+      }
       return left;
     }
 
@@ -696,8 +696,9 @@ final class _WebRootSession {
       milliseconds: setup.deadline - DateTime.now().millisecondsSinceEpoch,
     );
     final left = global < local ? global : local;
-    if (left <= Duration.zero)
+    if (left <= Duration.zero) {
       throw TimeoutException('DOCS_LIVE_WEB_READINESS_TIMEOUT');
+    }
     return left;
   }
 
