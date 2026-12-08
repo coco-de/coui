@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.0.0](https://github.com/coco-de/coui/compare/coui_mcp-v5.0.0...coui_mcp-v6.0.0) (2026-12-08)
+
+
+### ⚠ BREAKING CHANGES
+
+* **mcp:** `generate_screen`, `generate_form`, `customize_style`, `validate_component`, `analyze_accessibility` and `suggest_improvements` are removed. Nothing in the documentation is a source for what they answered. `generate_component` no longer takes `properties` and `generate_pattern` no longer takes `customization`: a reply names an argument it did not apply under `ignored`. The patterns are the eight of `list_patterns`; the old names such as `login` are answered with an error that lists them. A `target` that names no platform is an error and is no longer read as Flutter.
+
+### 버그 수정
+
+* **mcp:** answer the code tools with the examples of the documentation ([#228](https://github.com/coco-de/coui/issues/228)) ([34c8fe0](https://github.com/coco-de/coui/commit/34c8fe079247aa88a6e598600f6fc0e4e4110a50))
+
 ## [5.0.0](https://github.com/coco-de/coui/compare/coui_mcp-v4.0.2...coui_mcp-v5.0.0) (2026-12-07)
 
 

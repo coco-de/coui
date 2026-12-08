@@ -31,6 +31,46 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Preserve TextField placeholder typography independently of its value, including body hints over code values (#6275).
 - Keep Toast content beside its icon, let Accordion follow parent width constraints, and restore the icon-only navigation rail's Core minimum width (#6274, #6276, #6277).
 
+## [0.198.0](https://github.com/coco-de/coui/compare/coui_web-v0.197.1...coui_web-v0.198.0) (2026-12-08)
+
+
+### 기능
+
+* **parity:** collect Web frame context companions ([895d794](https://github.com/coco-de/coui/commit/895d794221231af29240a91e40c84a516954e824))
+
+
+### 버그 수정
+
+* **color-picker:** Web 의 선택된 최근 색 칩을 테두리 색으로 표시한다 ([#197](https://github.com/coco-de/coui/issues/197)) ([db3e632](https://github.com/coco-de/coui/commit/db3e632360f65d1c02d9d30cb7853297d061ac13))
+* **color-picker:** Web 의 최근 색 칩에서 호버 링을 뺀다 ([#199](https://github.com/coco-de/coui/issues/199)) ([16475dc](https://github.com/coco-de/coui/commit/16475dc791882a4e8a91f2597d31d17f6176e735))
+* **core,flutter,web,figma:** FormattedInput 비활성 앞뒤 아이콘 색을 고친다 ([#205](https://github.com/coco-de/coui/issues/205)) ([ab2fb65](https://github.com/coco-de/coui/commit/ab2fb655d656b010d989c669a53db111174ddbfa)), closes [#196](https://github.com/coco-de/coui/issues/196)
+* **core,flutter,web,figma:** ObjectInput 칸 폭과 비활성 슬롯 색을 고친다 ([#195](https://github.com/coco-de/coui/issues/195)) ([190967d](https://github.com/coco-de/coui/commit/190967d1952c2582ab1ea9ac33061dbd0a9d03b7))
+* **description-card:** 행 앞뒤 아이콘을 크기 단계로 그린다 ([#214](https://github.com/coco-de/coui/issues/214)) ([564e6ee](https://github.com/coco-de/coui/commit/564e6ee8cb337b7966f0911dd62d6472a1192812))
+* **docs:** ⌘K 검색에서 키보드 선택 항목 표시 ([#221](https://github.com/coco-de/coui/issues/221)) ([6604bc0](https://github.com/coco-de/coui/commit/6604bc056fa70fb7bdd7b77458497727a7eb1d62))
+* **item-picker:** 격자는 고른 칸을 채우고, Flutter 격자 칸을 내용 높이로 바꾼다 ([#201](https://github.com/coco-de/coui/issues/201)) ([fc98e8e](https://github.com/coco-de/coui/commit/fc98e8e0c98fbed793f8eae1a4597ab599ece1e3)), closes [#200](https://github.com/coco-de/coui/issues/200)
+* **parity:** correct managed control syntax and format renderer ([484ddc1](https://github.com/coco-de/coui/commit/484ddc1a3e25ba7d8b333186fd76395cf8c97f92))
+* **parity:** retain Component in the narrowed fixture import ([b593d5e](https://github.com/coco-de/coui/commit/b593d5e2d6c3f5bfc6229f75c5cb8b139233ebda))
+* **rich-editor:** 비활성 편집기의 인용문 · 링크 · 구분선을 비활성 색으로 그린다 ([#193](https://github.com/coco-de/coui/issues/193)) ([fb296bf](https://github.com/coco-de/coui/commit/fb296bf985411de18729311eaf7c980bf8043f70)), closes [#191](https://github.com/coco-de/coui/issues/191)
+* **text-field:** 비활성 입력의 앞뒤 칸 아이콘과 글자를 흐리게 한다 ([#194](https://github.com/coco-de/coui/issues/194)) ([d3f8f7c](https://github.com/coco-de/coui/commit/d3f8f7c3b05f4a85bfd8bd6f8123a275944f98a4))
+* **toggle-group:** 아이콘 칸의 양쪽 여백을 라벨 칸과 같게 한다 ([#188](https://github.com/coco-de/coui/issues/188)) ([7a90ca0](https://github.com/coco-de/coui/commit/7a90ca097e012bce333e2e8cbf753218293d2c1e))
+* **web:** commit Button material effects through its renderer ([9ebda0c](https://github.com/coco-de/coui/commit/9ebda0ccd4b29bfc3ae266d06545d4cc97aab5fc))
+* **web:** follow owner declaration conventions without changing tokens ([24ceceb](https://github.com/coco-de/coui/commit/24ceceb977cefdb264fa20ab9ffe8b685e33130a))
+* **web:** follow renderer and browser control conventions ([4b23f37](https://github.com/coco-de/coui/commit/4b23f3729c902eef59b7d3be45594243630ff98b))
+* **web:** follow surface owner state conventions ([322f08c](https://github.com/coco-de/coui/commit/322f08ccdf1434036c9daa8134f5007d671ed25b))
+* **web:** preserve custom Button tag content models ([b6588c4](https://github.com/coco-de/coui/commit/b6588c4be1583f282dbc60e9808e5115f3803d7d))
+* **web:** recognize authored surface boundaries in SSR markup ([1bb604a](https://github.com/coco-de/coui/commit/1bb604af1f64d1d9d61c0a1aae01cbae4996cee7))
+* **web:** render managed surface effects through normal component state ([addcbfe](https://github.com/coco-de/coui/commit/addcbfe99d62a275242e40132163b29af87d906f))
+
+
+### 리팩터링
+
+* **web:** acknowledge surface commits as one operation ([f4187d0](https://github.com/coco-de/coui/commit/f4187d0154b1a17b8f34d75339eb9936ae6adb3a))
+* **web:** bind deferred surface lookup outside constructor scope ([3419a32](https://github.com/coco-de/coui/commit/3419a32ee958615c45eedb8f693cecbbb5746451))
+* **web:** declare Button surface ownership in its renderer ([93732e7](https://github.com/coco-de/coui/commit/93732e70a3dd22d22d4008f75a346341f61bcdaf))
+* **web:** isolate surface owner state for direct unit checks ([ff2ac07](https://github.com/coco-de/coui/commit/ff2ac075f81977f54cb3cb5d398b9639e0ddc5c8))
+* **web:** preserve caller attributes with normal surface boundaries ([3f44a05](https://github.com/coco-de/coui/commit/3f44a052c9f68f11ab8b99bfb7e1b01c3448f472))
+* **web:** share the synchronous surface effect driver ([d60f020](https://github.com/coco-de/coui/commit/d60f020193f320e2dd648657e9ee0addf4643473))
+
 ## [0.197.1](https://github.com/coco-de/coui/compare/coui_web-v0.197.0...coui_web-v0.197.1) (2026-12-07)
 
 
