@@ -147,6 +147,7 @@ figma.ui.onmessage = async (msg: {
   preserveHandEdits?: boolean;
   snapshotUnfingerprinted?: boolean;
   reassembleOffPage?: boolean;
+  reuseExistingNeeds?: boolean;
   brandName?: string;
   collectionKeys?: string[];
   scope?: 'page' | 'all';
@@ -219,6 +220,7 @@ figma.ui.onmessage = async (msg: {
           preserveHandEdits: msg.preserveHandEdits,
           snapshotUnfingerprinted: msg.snapshotUnfingerprinted,
           reassembleOffPage: msg.reassembleOffPage,
+          reuseExistingNeeds: msg.reuseExistingNeeds,
           onDesignerParity: (sets) => {
             paritySets = sets;
           },
