@@ -8,6 +8,7 @@ import 'package:test/test.dart';
 
 import '../../src/model/docs_scene_body_contract.dart';
 import '../../src/model/docs_surface_capture_request.dart';
+import '../../src/model/docs_surface_observation.dart';
 import '../../src/model/docs_variant_row_body.dart';
 import '../../src/model/matrix_entry.dart';
 import '../../src/model/parity_theme.dart';
@@ -63,7 +64,7 @@ DocsSharedVariantRowCaseRegistry _registry() {
               semanticCheckpoint: 'unit-state-contract-not-mounted',
               settlingPolicy: 'platform-original-unpaired',
               constraintPolicyId: 'original-normal-body',
-              constraintParameters: {},
+              constraintParameters: <String, Object?>{},
             ),
             dependencies: {
               for (final field in PropertyField.values)

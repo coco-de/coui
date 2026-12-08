@@ -125,7 +125,7 @@ Future<List<NativeDocsVariantRowBodyWitness>> _mountOriginal(
 ) async {
   final descriptor = inputs.first.bodyCase.originalRequest.descriptor;
   final style = coui.CoreSurfaceStyleId.values.byName(
-    descriptor['surfaceStyle'] as String,
+    descriptor['surfaceStyle']! as String,
   );
   await tester.pumpWidget(
     captureLocalizations(
@@ -626,7 +626,6 @@ void main() {
             ),
           ),
           theme: coui.ThemeData.fromCore(coui.CoreThemePresets.dark),
-          surfaceStyle: coui.CoreSurfaceStyleId.defaultId,
         ),
       ),
     );

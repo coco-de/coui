@@ -83,10 +83,10 @@ final class _Mounted {
   bool _visible = true;
   bool _readyAttempted = false;
   bool _empty = false;
-  WebDocsVariantRowSurfaceRead? _read;
+  late final WebDocsVariantRowSurfaceRead _read;
   Future<void>? _cleanup;
 
-  WebDocsVariantRowSurfaceRead get read => _read!;
+  WebDocsVariantRowSurfaceRead get read => _read;
 
   Future<void> ready() async {
     if (_readyAttempted) throw StateError('Unit ready cannot recache.');

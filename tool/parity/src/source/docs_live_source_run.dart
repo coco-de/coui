@@ -240,8 +240,9 @@ final class DocsLiveSourceEnrollment {
     try {
       final read = _registration.endpoint.resolveRead(binding);
       // Preserve completed source before fallible guards or identity checks.
-      slot.source = read.retainedSourceRecord;
-      slot.literal = read.retainedSourceLiteral;
+      slot
+        ..source = read.retainedSourceRecord
+        ..literal = read.retainedSourceLiteral;
       if (_registration.endpoint.platform != _registration.platform ||
           slot.source!.observation.platform != _registration.platform) {
         throw StateError('DOCS_LIVE_SOURCE_FOREIGN_SOURCE_PLATFORM');
@@ -357,9 +358,9 @@ final class DocsLiveSourceHistory {
       }
     }
     if (raw['runId'] is! String ||
-        (raw['runId'] as String).isEmpty ||
+        (raw['runId']! as String).isEmpty ||
         raw['key'] is! String ||
-        (raw['key'] as String).isEmpty ||
+        (raw['key']! as String).isEmpty ||
         !const {'web', 'flutter'}.contains(raw['platform']) ||
         !_sha(raw['requestValueSha256']) ||
         !_sha(raw['declarationSha256']) ||
