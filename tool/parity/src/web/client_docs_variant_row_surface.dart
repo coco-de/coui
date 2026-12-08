@@ -375,11 +375,15 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
             }
             final profile = owner.contextProfile;
             if (profile != null) {
+              final declaration = output.component;
+              if (declaration is! DomComponent) {
+                throw StateError('DOCS_NORMAL_CONTEXT_DECLARATION_REQUIRED');
+              }
               _normalContext = WebDocsNormalCaptureContext.bind(
                 profile: profile,
                 request: owner.transport.bodyCase.originalRequest,
                 captureElement: output,
-                declaration: capture,
+                declaration: declaration,
                 hostElement: host,
               );
             }
