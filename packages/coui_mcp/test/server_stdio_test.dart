@@ -189,8 +189,8 @@ void main() {
         'list_patterns',
       ]);
 
-      // The server without the SDK lists the same tools, described and called
-      // the same way.
+      // The server without the SDK lists the same tools: the same names,
+      // descriptions and arguments, each argument described the same way.
       final simple = await SimpleCouiServer(docsPath: '../../docs')
           .handleRequest({
             'jsonrpc': '2.0',
@@ -206,10 +206,13 @@ void main() {
       ];
       Map<String, dynamic> schemaOf(Map<String, dynamic> tool) =>
           tool['inputSchema'] as Map<String, dynamic>;
-      List<dynamic> argumentsOf(Map<String, dynamic> tool) =>
-          (schemaOf(tool)['properties'] as Map<String, dynamic>? ?? const {})
-              .keys
-              .toList();
+      Map<String, dynamic> argumentsOf(Map<String, dynamic> tool) => {
+        for (final MapEntry(key: name, value: schema)
+            in (schemaOf(tool)['properties'] as Map<String, dynamic>? ??
+                    const {})
+                .entries)
+          name: (schema as Map<String, dynamic>)['description'],
+      };
 
       expect([for (final tool in others) tool['name']], tools.keys);
       for (final other in others) {

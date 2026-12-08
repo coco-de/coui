@@ -10,8 +10,10 @@ import 'package:path/path.dart' as path;
 
 /// Enhanced CoUI MCP Server
 ///
-/// A JSON-RPC server over the CoUI documentation: the same tools and
-/// resources as the MCP server, without the SDK.
+/// A JSON-RPC server over the CoUI documentation, without the SDK. It
+/// lists the tools of the MCP server and answers them with the same code.
+/// It does not check arguments against the schemas, and it reads the
+/// guides from [docsPath], not from the bundled data.
 class SimpleCouiServer {
   /// Creates a new SimpleCouiServer with the given [docsPath].
   SimpleCouiServer({required this.docsPath}) {
@@ -43,7 +45,7 @@ class SimpleCouiServer {
       ),
       docsPath: docsPath,
     );
-    // The pattern table is bundled with the data, next to the guides.
+    // The pattern table is bundled with the data, under its docs directory.
     _exampleTools = ExampleTools(
       dataPath: path.join(
         path.dirname(docsPath),
@@ -255,7 +257,11 @@ class SimpleCouiServer {
               'inputSchema': {
                 'type': 'object',
                 'properties': {
-                  'query': {'type': 'string'},
+                  'query': {
+                    'type': 'string',
+                    'description':
+                        'Search query for component name or description',
+                  },
                 },
                 'required': ['query'],
               },
@@ -267,7 +273,10 @@ class SimpleCouiServer {
               'inputSchema': {
                 'type': 'object',
                 'properties': {
-                  'component_name': {'type': 'string'},
+                  'component_name': {
+                    'type': 'string',
+                    'description': 'Name of the component to get details for',
+                  },
                 },
                 'required': ['component_name'],
               },
@@ -279,9 +288,18 @@ class SimpleCouiServer {
               'inputSchema': {
                 'type': 'object',
                 'properties': {
-                  'component_name': {'type': 'string'},
-                  'target': {'type': 'string'},
-                  'variant': {'type': 'string'},
+                  'component_name': {
+                    'type': 'string',
+                    'description': kComponentNameDescription,
+                  },
+                  'target': {
+                    'type': 'string',
+                    'description': kTargetDescription,
+                  },
+                  'variant': {
+                    'type': 'string',
+                    'description': kVariantDescription,
+                  },
                 },
                 'required': ['component_name'],
               },
@@ -292,8 +310,14 @@ class SimpleCouiServer {
               'inputSchema': {
                 'type': 'object',
                 'properties': {
-                  'pattern_name': {'type': 'string'},
-                  'target': {'type': 'string'},
+                  'pattern_name': {
+                    'type': 'string',
+                    'description': kPatternNameDescription,
+                  },
+                  'target': {
+                    'type': 'string',
+                    'description': kTargetDescription,
+                  },
                 },
                 'required': ['pattern_name'],
               },

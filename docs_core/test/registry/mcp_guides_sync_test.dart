@@ -13,7 +13,8 @@ import 'package:test/test.dart';
 import '../../tool/gen_mcp_data.dart';
 import '../../tool/generated_tree.dart';
 
-/// MCP 서버가 통째로 내주는 안내서 셋(`packages/coui_mcp/data/docs/**`)이
+/// MCP 서버가 통째로 내주는 안내서 셋과 화면 패턴의 표
+/// (`packages/coui_mcp/data/docs/**`)가
 /// 카탈로그 · 페이지 · 예제 · 빠른 시작 · 공개 API 스냅샷에서 파생된 그대로인지
 /// 게이트한다.
 ///

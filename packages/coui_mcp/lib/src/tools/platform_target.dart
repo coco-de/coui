@@ -10,10 +10,6 @@ enum PlatformTarget {
   /// Jaspr, with `coui_web`.
   jaspr;
 
-  /// Parses a target string. Defaults to [flutter] when null/unknown.
-  static PlatformTarget parse(String? value) =>
-      tryParse(value) ?? PlatformTarget.flutter;
-
   /// Parses a target string, or returns null when it names no platform.
   ///
   /// Use this where a wrong value must be reported and not read as Flutter.

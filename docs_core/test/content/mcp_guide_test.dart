@@ -131,7 +131,7 @@ void main() {
     // `generate_pattern` takes a name of the table the server bundles. The
     // table is generated; the sentence in the guide is typed.
     final table = json.decode(File('../packages/coui_mcp/data/docs/patterns.json').readAsStringSync()) as List<dynamic>;
-    final listed = RegExp(r'^패턴은 ((?:[a-z-]+, )+[a-z-]+)입니다\.', multiLine: true).firstMatch(guide);
+    final listed = RegExp(r'^패턴은 ((?:[a-z0-9-]+, )+[a-z0-9-]+)입니다\.', multiLine: true).firstMatch(guide);
     expect(listed, isNotNull, reason: 'the note no longer lists the patterns');
 
     expect(listed!.group(1)!.split(', '), [

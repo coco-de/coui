@@ -33,6 +33,18 @@ const String kTargetDescription =
     'Target platform: "flutter" (coui_flutter) or "jaspr" (coui_web). '
     'Defaults to "flutter".';
 
+/// How the tool list describes the `component_name` argument.
+const String kComponentNameDescription = 'Name of the component';
+
+/// How the tool list describes the `variant` argument.
+const String kVariantDescription =
+    'Name of the example to return, from "variants" of a reply. Without '
+    'it, the default example.';
+
+/// How the tool list describes the `pattern_name` argument.
+const String kPatternNameDescription =
+    'Name of the pattern, from list_patterns';
+
 /// What `generate_pattern` says about the code it returns.
 const String kPatternNote =
     'Each code is the default example of one component, as the '
@@ -66,11 +78,19 @@ class ComponentExample {
     return names.isEmpty ? 'Default' : 'Default ($names)';
   }
 
-  /// The `import` directives of [code], one for each line.
-  String get imports => [
-    for (final line in const LineSplitter().convert(code))
-      if (_importDirective.hasMatch(line)) line,
-  ].join('\n');
+  /// The `import` directives of [code], as they are written there. A
+  /// directive that runs over several lines is kept whole.
+  String get imports {
+    final directives = <String>[];
+    var open = false;
+    for (final line in const LineSplitter().convert(code)) {
+      if (!open && !_importDirective.hasMatch(line)) continue;
+      directives.add(line);
+      open = !line.contains(';');
+    }
+
+    return directives.join('\n');
+  }
 }
 
 final RegExp _importDirective = RegExp(r'''^import\s+['"]''');
@@ -84,8 +104,11 @@ final RegExp _name = RegExp('`([^`]+)`');
 /// Such a file holds a `## ` heading for each example, followed by one
 /// `dart` fence with the code. The heading is `Default`, the names of the
 /// example in backticks, or both: ``Default (`primary`)``. Throws a
-/// [FormatException] that names [path] for anything else, so that a change
-/// of the format is noticed here and not as a wrong answer.
+/// [FormatException] that names [path] for a heading without a `dart`
+/// fence, a `dart` fence without a heading or without an end, a heading of
+/// another shape, a file without an example, and a default example that is
+/// not the first and only one. So a change of the format is noticed here
+/// and not as a wrong answer.
 List<ComponentExample> parseExamples(String markdown, {required String path}) {
   final examples = <ComponentExample>[];
   final lines = const LineSplitter().convert(markdown);
@@ -306,11 +329,14 @@ class ExampleTools {
     };
   }
 
-  /// The platform [args] asks for: Flutter when it names none. A value that
+  /// The platform [args] asks for: Flutter when it gives none. A value that
   /// names no platform is an error, and is not read as Flutter.
   PlatformTarget _targetOf(Map<String, dynamic> args) {
     final value = args['target'];
-    if (value == null) return PlatformTarget.flutter;
+    // A client may send an argument it does not set as an empty string.
+    if (value == null || (value is String && value.trim().isEmpty)) {
+      return PlatformTarget.flutter;
+    }
     final target = value is String ? PlatformTarget.tryParse(value) : null;
     if (target == null) {
       final known = [
@@ -410,14 +436,48 @@ class ExampleTools {
 
   List<Map<String, dynamic>> _loadComponents() => _components ??= _readList(
     p.join(dataPath, 'components', 'component_metadata.json'),
+    strings: const ['name'],
   );
 
-  List<Map<String, dynamic>> _loadPatterns() =>
-      _patterns ??= _readList(p.join(dataPath, 'docs', kPatternsFile));
+  List<Map<String, dynamic>> _loadPatterns() => _patterns ??= _readList(
+    p.join(dataPath, 'docs', kPatternsFile),
+    strings: const ['name', 'title', 'summary'],
+    lists: const ['components'],
+  );
 
-  List<Map<String, dynamic>> _readList(String path) =>
-      (json.decode(File(path).readAsStringSync()) as List)
-          .cast<Map<String, dynamic>>();
+  /// The objects of the JSON list at [path]. A data directory may be one
+  /// the user points the server at, so what the tools rely on is checked
+  /// here: a list of objects, with a string under each of [strings] and a
+  /// list of strings under each of [lists].
+  List<Map<String, dynamic>> _readList(
+    String path, {
+    List<String> strings = const [],
+    List<String> lists = const [],
+  }) {
+    final decoded = json.decode(File(path).readAsStringSync());
+    if (decoded is! List ||
+        decoded.any((item) => item is! Map<String, dynamic>)) {
+      throw FormatException('$path: expected a list of objects.');
+    }
+    final items = decoded.cast<Map<String, dynamic>>();
+    for (final item in items) {
+      for (final key in strings) {
+        if (item[key] is! String) {
+          throw FormatException('$path: "$key" of an entry is not a string.');
+        }
+      }
+      for (final key in lists) {
+        final value = item[key];
+        if (value is! List || value.any((entry) => entry is! String)) {
+          throw FormatException(
+            '$path: "$key" of an entry is not a list of strings.',
+          );
+        }
+      }
+    }
+
+    return items;
+  }
 }
 
 /// What a tool answers when it cannot do what was asked.

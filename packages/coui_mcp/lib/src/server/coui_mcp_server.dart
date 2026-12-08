@@ -137,14 +137,10 @@ class CouiMcpServer {
       inputSchema: ToolInputSchema(
         properties: {
           'component_name': JsonSchema.string(
-            description: 'Name of the component',
+            description: kComponentNameDescription,
           ),
           'target': JsonSchema.string(description: kTargetDescription),
-          'variant': JsonSchema.string(
-            description:
-                'Name of the example to return, from "variants" of a '
-                'reply. Without it, the default example.',
-          ),
+          'variant': JsonSchema.string(description: kVariantDescription),
         },
         required: const ['component_name'],
       ),
@@ -157,7 +153,7 @@ class CouiMcpServer {
       inputSchema: ToolInputSchema(
         properties: {
           'pattern_name': JsonSchema.string(
-            description: 'Name of the pattern, from list_patterns',
+            description: kPatternNameDescription,
           ),
           'target': JsonSchema.string(description: kTargetDescription),
         },

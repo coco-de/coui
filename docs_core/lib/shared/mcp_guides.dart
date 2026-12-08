@@ -1,5 +1,5 @@
-/// MCP 서버(`packages/coui_mcp`)가 통째로 내주는 안내서 셋을 문서가 이미 지키는
-/// 것에서 굽는다.
+/// MCP 서버(`packages/coui_mcp`)가 통째로 내주는 안내서 셋과 화면 패턴의 표를
+/// 문서가 이미 지키는 것에서 굽는다.
 ///
 /// 서버는 `coui://docs/llm-guide` · `coui://docs/quick-reference` ·
 /// `coui://docs/common-patterns` 로 Markdown 파일 하나씩을 내준다. 손으로 쓴
@@ -72,8 +72,9 @@ class McpPattern {
   /// 그 화면을 이루는 컴포넌트의 slug — 보여 줄 순서대로.
   final List<String> components;
 
-  /// 서버의 툴이 이 패턴을 부르는 이름 — [title] 의 소문자에서 글자와 숫자가
-  /// 아닌 것을 `-` 하나로 바꾼 것(`Sign-in and sign-up` → `sign-in-and-sign-up`).
+  /// 서버의 툴이 이 패턴을 부르는 이름 — [title] 의 소문자에서 영문자(`a`–`z`)와
+  /// 숫자가 아닌 것을 `-` 하나로 바꾸고 앞뒤의 `-` 를 뗀 것
+  /// (`Sign-in and sign-up` → `sign-in-and-sign-up`).
   String get name => title.toLowerCase().replaceAll(_notNameCharacters, '-').replaceAll(_edgeHyphens, '');
 }
 

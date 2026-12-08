@@ -5,7 +5,7 @@
 // in them with the public API of the kit. So what is pinned here is the link
 // between the two: a tool returns the text of a fence of such a file, as it
 // is, for every component, platform and example. A template written by hand
-// would fail the first test of each group.
+// would fail the tests that compare the code with the file.
 //
 // Runs in the package directory, on the bundled data.
 import 'dart:convert';
@@ -140,10 +140,16 @@ void main() {
       final reply = _reply(
         tools.generateComponent({'component_name': 'Button'}),
       );
-      final first = parseExamples(
+      final examples = parseExamples(
         examplesFile('button', PlatformTarget.flutter),
         path: 'button',
-      ).first;
+      );
+      final first = examples.first;
+      // Every name of every example, once, in the order of the file.
+      final names = <String>{
+        for (final example in examples) ...example.variants,
+      }.toList();
+      expect(names.length, greaterThan(first.variants.length));
 
       expect(reply.isError, isFalse);
       expect(reply.body, {
@@ -153,9 +159,7 @@ void main() {
         'example': first.label,
         'code': first.code,
         'imports': "import 'package:coui_flutter/coui_flutter.dart';",
-        'variants': isA<List<dynamic>>()
-            .having((names) => names, 'names', containsAll(first.variants))
-            .having((names) => names.toSet().length, 'distinct', isPositive),
+        'variants': names,
         'documentation': 'https://coui.cocode.im/components/button',
         'resource': 'coui://component/button/examples/flutter',
       });
@@ -164,26 +168,56 @@ void main() {
 
     test('takes its imports from the code it returns', () {
       for (final target in PlatformTarget.values) {
-        for (final name in ['button', 'date_picker', 'card']) {
+        // The default Web example of navigation_menu has two imports.
+        for (final name in ['button', 'date_picker', 'navigation_menu']) {
           final body = _reply(
             tools.generateComponent({
               'component_name': name,
               'target': target.name,
             }),
           ).body;
-          final imports = (body['imports'] as String).split('\n');
+          final inCode = [
+            for (final line in (body['code'] as String).split('\n'))
+              if (line.startsWith('import ')) line,
+          ];
 
-          expect(imports, isNotEmpty, reason: '$name ${target.name}');
-          for (final directive in imports) {
-            expect(directive, startsWith("import '"), reason: name);
-            expect(
-              (body['code'] as String).split('\n'),
-              contains(directive),
-              reason: name,
-            );
-          }
+          expect(inCode, isNotEmpty, reason: '$name ${target.name}');
+          expect(
+            (body['imports'] as String).split('\n'),
+            inCode,
+            reason: '$name ${target.name}',
+          );
         }
       }
+      expect(
+        _reply(
+          tools.generateComponent({
+            'component_name': 'navigation_menu',
+            'target': 'jaspr',
+          }),
+        ).body['imports'],
+        contains('\n'),
+      );
+    });
+
+    test('keeps an import that runs over several lines whole', () {
+      const example = ComponentExample(
+        isDefault: true,
+        variants: [],
+        code:
+            "import 'package:a/a.dart'\n"
+            '    show A, B;\n'
+            "import 'package:b/b.dart';\n"
+            '\n'
+            'final value = A();\n',
+      );
+
+      expect(
+        example.imports,
+        "import 'package:a/a.dart'\n"
+        '    show A, B;\n'
+        "import 'package:b/b.dart';",
+      );
     });
 
     test('finds a component and a variant by a name written another way', () {
@@ -207,12 +241,14 @@ void main() {
       expect(byDefault, unnamed);
     });
 
-    test('reads the platform as the resources do', () {
+    test('reads every name of a platform, and Flutter where none is given', () {
       for (final MapEntry(key: asked, value: target) in {
         'web': 'jaspr',
         'coui_web': 'jaspr',
         ' Jaspr ': 'jaspr',
         'coui_flutter': 'flutter',
+        '': 'flutter',
+        '  ': 'flutter',
       }.entries) {
         expect(
           _reply(
@@ -250,6 +286,14 @@ void main() {
         {'component_name': 'button', 'target': 'swift'},
         {'error': 'Unknown target: swift. Known: flutter, jaspr'},
       );
+      refuses(
+        {'component_name': 'button', 'target': 3},
+        {'error': 'Unknown target: 3. Known: flutter, jaspr'},
+      );
+      refuses(
+        {'component_name': 'button', 'variant': 5},
+        {'error': 'variant must be a string.'},
+      );
 
       final unnamed = ask({'component_name': 'button', 'variant': 'huge'});
       expect(unnamed.isError, isTrue);
@@ -270,6 +314,15 @@ void main() {
 
       expect(body['ignored'], ['properties']);
       expect(body['code'], isNot(contains('Submit')));
+      expect(
+        _reply(
+          tools.generateComponent({
+            'component_name': 'button',
+            'properties': 'text: Submit',
+          }),
+        ).body['ignored'],
+        ['properties'],
+      );
       expect(
         _reply(
           tools.generateComponent({
@@ -462,6 +515,152 @@ void main() {
         '## Default\n\n```dart\na\n```\n\n## Default\n\n```dart\nb\n```\n',
         'x.md: the first example, and only the first, is the default.',
       );
+    });
+  });
+
+  // The bundled data has no component that lacks a platform and no file of
+  // another shape, so these run on a data directory written here.
+  group('on data of another shape', () {
+    late Directory data;
+
+    void write(String path, String text) => File('${data.path}/$path')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(text);
+
+    String example(String code) =>
+        '# Sample\n\n## Default\n\n```dart\n$code\n```\n';
+
+    Map<String, dynamic> component(String name, {required bool onWeb}) => {
+      'name': name,
+      'documentation': 'https://example.test/$name',
+      'platforms': {
+        'flutter': {'supported': true, 'className': 'Flutter$name'},
+        'jaspr': {'supported': onWeb, 'className': onWeb ? 'Web$name' : null},
+      },
+    };
+
+    setUp(() {
+      data = Directory.systemTemp.createTempSync('coui_mcp_example_tools');
+      write(
+        'components/component_metadata.json',
+        json.encode([
+          component('both', onWeb: true),
+          component('mobile', onWeb: false),
+        ]),
+      );
+      for (final name in ['both', 'mobile']) {
+        write(
+          'components/examples/flutter/$name.md',
+          example("import 'package:f/f.dart';\n\nfinal a = '$name';"),
+        );
+      }
+      write(
+        'components/examples/jaspr/both.md',
+        example("import 'package:w/w.dart';\n\nfinal a = 'web';"),
+      );
+      write(
+        'docs/$kPatternsFile',
+        json.encode([
+          {
+            'name': 'pair',
+            'title': 'Pair',
+            'summary': 'Two components.',
+            'components': ['both', 'mobile'],
+          },
+        ]),
+      );
+    });
+
+    tearDown(() => data.deleteSync(recursive: true));
+
+    test('a component that lacks the platform is an error', () {
+      final reply = _reply(
+        ExampleTools(
+          dataPath: data.path,
+        ).generateComponent({'component_name': 'mobile', 'target': 'jaspr'}),
+      );
+
+      expect(reply.isError, isTrue);
+      expect(reply.body, {
+        'error': 'Component mobile is not available for jaspr.',
+        'targets': ['flutter'],
+      });
+    });
+
+    test('a pattern names the components that lack the platform', () {
+      final tools = ExampleTools(dataPath: data.path);
+      final onWeb = _reply(
+        tools.generatePattern({'pattern_name': 'pair', 'target': 'jaspr'}),
+      );
+      final onFlutter = _reply(tools.generatePattern({'pattern_name': 'Pair'}));
+
+      expect(onWeb.isError, isFalse);
+      expect(onWeb.body['unavailable'], ['mobile']);
+      expect(
+        [
+          for (final shown in onWeb.body['components'] as List<dynamic>)
+            (shown as Map<String, dynamic>)['component'],
+        ],
+        ['both'],
+      );
+      expect(onFlutter.body, isNot(contains('unavailable')));
+      expect(onFlutter.body['components'], hasLength(2));
+    });
+
+    test('an examples file of another shape is an error, not a guess', () {
+      write(
+        'components/examples/flutter/both.md',
+        '# Sample\n\n### Default\n\n```dart\nfinal a = 1;\n```\n',
+      );
+      final tools = ExampleTools(dataPath: data.path);
+      final component = _reply(
+        tools.generateComponent({'component_name': 'both'}),
+      );
+      final pattern = _reply(tools.generatePattern({'pattern_name': 'pair'}));
+
+      for (final reply in [component, pattern]) {
+        expect(reply.isError, isTrue);
+        expect(reply.body.keys, ['error']);
+        expect(reply.body['error'], contains('both.md'));
+        expect(reply.body['error'], contains('a fence under no heading'));
+      }
+    });
+
+    test('a table of another shape is an error, not a crash', () {
+      void refuses(String path, String text, String message) {
+        write(path, text);
+        final tools = ExampleTools(dataPath: data.path);
+        for (final reply in [
+          _reply(tools.listPatterns()),
+          _reply(tools.generatePattern({'pattern_name': 'pair'})),
+        ]) {
+          expect(reply.isError, isTrue, reason: text);
+          expect(reply.body['error'], contains(message), reason: text);
+        }
+      }
+
+      const table = 'docs/$kPatternsFile';
+      refuses(table, '{"patterns": []}', 'expected a list of objects');
+      refuses(table, '["pair"]', 'expected a list of objects');
+      refuses(
+        table,
+        '[{"name": "pair", "title": "Pair", "summary": 1, "components": []}]',
+        '"summary" of an entry is not a string',
+      );
+      refuses(
+        table,
+        '[{"name": "pair", "title": "Pair", "summary": "", "components": [1]}]',
+        '"components" of an entry is not a list of strings',
+      );
+
+      write('components/component_metadata.json', '[{"name": 1}]');
+      final reply = _reply(
+        ExampleTools(
+          dataPath: data.path,
+        ).generateComponent({'component_name': 'both'}),
+      );
+      expect(reply.isError, isTrue);
+      expect(reply.body['error'], contains('"name" of an entry'));
     });
   });
 

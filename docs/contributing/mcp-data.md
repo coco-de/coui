@@ -22,7 +22,7 @@
 
 | 파일 | 서버가 읽는 곳 | 내용 |
 |---|---|---|
-| `component_metadata.json` | `search_components`, `get_component_details`, `coui://component/{name}/overview`, `coui://category/{category}`, `coui://docs/component-metadata` | 컴포넌트마다 이름, 표시 이름, 영문 설명, 카테고리, 문서 주소, 플랫폼별 지원 여부 · 패키지 · 클래스 이름 · 예제 수 |
+| `component_metadata.json` | `search_components`, `get_component_details`, `generate_component`, `generate_pattern`, `coui://component/{name}/overview`, `coui://category/{category}`, `coui://docs/component-metadata` | 컴포넌트마다 이름, 표시 이름, 영문 설명, 카테고리, 문서 주소, 플랫폼별 지원 여부 · 패키지 · 클래스 이름 · 예제 수 |
 | `examples/flutter/<name>.md` | `coui://component/{name}/examples`, `coui://component/{name}/examples/flutter`, `generate_component`, `generate_pattern` | 그 컴포넌트의 Flutter 예제 전부 |
 | `examples/jaspr/<name>.md` | `coui://component/{name}/examples`, `coui://component/{name}/examples/jaspr`, `generate_component`, `generate_pattern` | 그 컴포넌트의 Web 예제 전부 |
 
@@ -111,8 +111,9 @@ Flutter의 `Text`처럼 배럴이 다른 라이브러리를 다시 내보내서 
 툴이 읽는 파일이고, 패턴마다 이름, 제목, 한 문장 설명, 컴포넌트가 서버에서
 불리는 이름을 적습니다. 코드는 없습니다.
 
-- 패턴의 이름은 제목에서 만듭니다. 소문자로 바꾸고 영문자와 숫자가 아닌 것을
-  `-` 하나로 바꿉니다(`Sign-in and sign-up` → `sign-in-and-sign-up`).
+- 패턴의 이름은 제목에서 만듭니다. 소문자로 바꾸고 영문자(`a`–`z`)와 숫자가 아닌
+  것을 `-` 하나로 바꾼 뒤, 앞뒤의 `-`를 뗍니다(`Sign-in and sign-up` →
+  `sign-in-and-sign-up`). 그렇게 해서 남는 것이 없는 제목은 생성기가 실패시킵니다.
 - 서버는 패턴의 이름도 컴포넌트의 이름처럼 대소문자와 `-`, `_`, 공백을 보지 않고
   견줍니다. 그렇게 견주면 같아지는 두 제목은 생성기가 실패시킵니다.
 
@@ -165,13 +166,19 @@ git diff --stat -- ../packages/coui_mcp/data
 - 툴은 인자를 코드에 적용하지 않습니다. 이전 버전이 받던 `properties`나
   `customization`을 넘기면 응답의 `ignored`에 그 이름이 나옵니다.
 - 없는 컴포넌트, 없는 예제 이름, 없는 패턴, 모르는 `target`, 그 플랫폼을 지원하지
-  않는 컴포넌트는 오류로 답하고, 고를 수 있는 이름을 함께 돌려줍니다.
+  않는 컴포넌트는 오류로 답합니다. 없는 예제 이름에는 `variants`, 없는 패턴에는
+  `patterns`, 지원하지 않는 플랫폼에는 `targets`로 고를 수 있는 이름을 함께
+  돌려줍니다. 모르는 `target`은 메시지에 두 플랫폼의 이름이 있고, 없는 컴포넌트는
+  `search_components`로 찾으라는 `hint`가 붙습니다.
+- `target`이 없거나 빈 문자열이면 Flutter입니다.
 - 손으로 쓴 템플릿은 두지 않습니다. 킷의 API가 바뀌어도 그대로 남아 킷에 없는
   이름을 돌려주었기 때문입니다. 화면 골격, 폼, 스타일 코드를 만들던 툴과 속성 ·
   접근성 · 코드를 검사하던 툴은 문서에 원본이 없어 지웠습니다.
 - 예제 파일의 꼴(`## ` 제목 하나에 `dart` 펜스 하나)이 바뀌면 툴이 그 파일을 읽지
-  못하고 오류로 답합니다. `packages/coui_mcp/test/src/tools/example_tools_test.dart`가
-  모든 컴포넌트와 플랫폼에서 이를 확인합니다.
+  못하고 오류로 답합니다. 표(`component_metadata.json`, `patterns.json`)의 꼴이
+  바뀌어도 같습니다. `packages/coui_mcp/test/src/tools/example_tools_test.dart`가
+  지금의 파일을 모든 컴포넌트와 플랫폼에서 읽어 보고, 꼴이 다른 파일에는 오류로
+  답하는지를 따로 만든 데이터로 확인합니다.
 
 ## 사용 예시 파일
 
@@ -236,6 +243,7 @@ dart test test/registry/mcp_data_sync_test.dart test/registry/mcp_guides_sync_te
 | `서버는 구분자를 빼고 이름을 견준다` | 두 컴포넌트의 slug가 `-`가 있고 없고만 다릅니다(`scroll-view`와 `scrollview`). 서버가 둘을 가르지 못합니다 | 한쪽의 slug를 바꿉니다 |
 | `원본과 다른 MCP 안내서가 있다`, `아직 만들지 않은 MCP 안내서가 있다` | 원본을 고치고 다시 생성하지 않았거나 안내서를 손으로 고쳤습니다 | 다시 생성해 원본과 함께 커밋합니다 |
 | `kMcpPatterns: … 카탈로그에 없거나 deprecated 인 컴포넌트다`, `… 두 번 적혀 있다`, `… 컴포넌트가 없다` | 화면 패턴의 표가 카탈로그와 맞지 않습니다 | 표의 slug를 고치거나 지웁니다 |
+| `kMcpPatterns: … 에서 이름을 만들 수 없다`, `… 의 이름이 같다` | 패턴의 제목에 영문자나 숫자가 없거나, 두 제목에서 만든 이름을 서버가 가르지 못합니다 | 제목을 고칩니다 |
 | `` `<TabItem value="…">` 안에 코드가 없다 `` | 빠른 시작 페이지에 그 플랫폼의 코드가 없습니다. 안내서의 설치 안내가 비게 됩니다 | 빠른 시작 페이지의 그 탭에 코드를 둡니다 |
 
 스킬과 같은 원본을 읽으므로 `platforms`, `related`, 기본 예제에 관한
