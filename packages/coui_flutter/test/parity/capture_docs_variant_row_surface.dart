@@ -186,8 +186,10 @@ void _registerNativeVariantSurfaceCapture({
             ),
           );
           if (run.live == null) {
-            final error = tester.takeException();
-            if (error != null) throw error;
+            final Object? error = tester.takeException();
+            if (error != null) {
+              Error.throwWithStackTrace(error, StackTrace.current);
+            }
             throw StateError('Native Root channel did not open.');
           }
           run.publish();

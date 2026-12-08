@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/markdown/repo_root.dart';
+import 'package:flutter/foundation.dart' show debugPrintSynchronously;
 import 'package:flutter/widgets.dart' show Size, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
@@ -163,7 +164,8 @@ void main() {
     NativeDocsVariantRowLiveReadDelegate? endpoint;
     try {
       endpoint = await scenario.start(tester);
-    } on StateError {
+    } on Object catch (error) {
+      expect(error, isA<StateError>());
       // Either ordering reaches the same closed enrollment before a factory.
     }
     if (endpoint != null) {
@@ -610,8 +612,10 @@ final class _Mounted {
 Future<T> _real<T>(WidgetTester tester, Future<T> Function() operation) async {
   final result = await tester.runAsync(operation);
   if (result == null) {
-    final error = tester.takeException();
-    if (error != null) throw error;
+    final Object? error = tester.takeException();
+    if (error != null) {
+      Error.throwWithStackTrace(error, StackTrace.current);
+    }
     throw StateError('Unit real IO returned no result.');
   }
   return result;
@@ -640,9 +644,10 @@ final class _UnitRoot {
     final directory = Directory(
       '/tmp/coui-native-live-unit-$pid-${DateTime.now().microsecondsSinceEpoch}',
     );
-    if (directory.existsSync())
+    if (directory.existsSync()) {
       throw StateError('Unit resource already exists.');
-    print(
+    }
+    debugPrintSynchronously(
       jsonEncode({
         'kind': 'Native-live-unit-resource-claim',
         'path': directory.path,
@@ -759,8 +764,9 @@ final class _UnitRoot {
   }
 
   File writeNew(String name, String literal) {
-    final file = File('${directory.path}/$name')..createSync(exclusive: true);
-    file.writeAsStringSync(literal, flush: true);
+    final file = File('${directory.path}/$name')
+      ..createSync(exclusive: true)
+      ..writeAsStringSync(literal, flush: true);
     return file;
   }
 
@@ -772,7 +778,7 @@ final class _UnitRoot {
     await _serverSubscription?.cancel();
     await server.close();
     if (directory.existsSync()) directory.deleteSync(recursive: true);
-    print(
+    debugPrintSynchronously(
       jsonEncode({
         'kind': 'Native-live-unit-resource-closed',
         'path': directory.path,
@@ -785,9 +791,6 @@ final class _UnitRoot {
 
 final class _Originals {
   _Originals(this.entries, this.registry);
-  final List<MatrixEntry> entries;
-  final DocsSharedVariantRowCaseRegistry registry;
-
   factory _Originals.create() {
     final scenes = readDocsScenes('button');
     final entries = <MatrixEntry>[];
@@ -876,6 +879,9 @@ final class _Originals {
       ),
     );
   }
+
+  final List<MatrixEntry> entries;
+  final DocsSharedVariantRowCaseRegistry registry;
 }
 
 DocsSceneBodySource _readOrigin(Directory root, String name) {

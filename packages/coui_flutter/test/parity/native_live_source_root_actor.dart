@@ -104,8 +104,9 @@ final class NativeDocsLiveSourceRootConfiguration {
       manifest! as String,
       book! as String,
       DocsNormalCaptureProfile.fromName(profile),
-    )..requireCurrent();
-    result.remaining();
+    )
+      ..requireCurrent()
+      ..remaining();
     return result;
   }
 
@@ -284,7 +285,7 @@ final class _NativeRootActor {
         .transform(utf8.decoder)
         .transform(const LineSplitter())
         .listen(
-          _receive,
+          _handleReceive,
           onError: (Object error, StackTrace stack) => invalidate(error),
           onDone: () {
             _socketEnded = true;
@@ -324,7 +325,7 @@ final class _NativeRootActor {
   bool _socketEnded = false;
   bool _disposed = false;
 
-  void _receive(String literal) {
+  void _handleReceive(String literal) {
     if (_disposed || _terminalCause != null) return;
     try {
       final command = DocsLiveSourceControlCommand.fromLiteral(literal);
@@ -394,8 +395,10 @@ final class _NativeRootActor {
   Future<T> _io<T>(WidgetTester tester, Future<T> Function() operation) async {
     final result = await tester.runAsync(operation);
     if (result == null) {
-      final framework = tester.takeException();
-      if (framework != null) throw framework;
+      final Object? framework = tester.takeException();
+      if (framework != null) {
+        Error.throwWithStackTrace(framework, StackTrace.current);
+      }
       throw StateError('Native Root IO did not complete: $framework');
     }
     return result;
@@ -461,10 +464,13 @@ final class _NativeRootActor {
     if (_closed || _active != null || _cursor >= _ordinals.length) {
       throw StateError('DOCS_LIVE_NATIVE_ROOT_START_NOT_AVAILABLE');
     }
-    final command = _queuedStart ?? await _io(tester, _next);
+    final command =
+        _queuedStart ?? await _io<DocsLiveSourceControlCommand>(tester, _next);
     _queuedStart = null;
     final failure = _terminalCause;
-    if (failure != null) throw failure;
+    if (failure != null) {
+      Error.throwWithStackTrace(failure, StackTrace.current);
+    }
     if (_closed) throw StateError('DOCS_LIVE_NATIVE_ROOT_START_NOT_AVAILABLE');
     try {
       configuration.requireCurrent();
@@ -576,7 +582,7 @@ final class _NativeRootActor {
     final active = _active;
     if (active == null || active.failureReported) {
       invalidate(cause);
-      throw cause;
+      Error.throwWithStackTrace(cause, StackTrace.current);
     }
     active
       ..failureReported = true
@@ -590,7 +596,7 @@ final class _NativeRootActor {
           return true;
         });
       }
-      throw cause;
+      Error.throwWithStackTrace(cause, StackTrace.current);
     }
     _phase = 'awaiting-abort';
     await _io(tester, () async {
@@ -622,8 +628,9 @@ final class _NativeRootActor {
     });
     _active = null;
     _cursor++;
-    if (!_closed)
+    if (!_closed) {
       _phase = _queuedStart == null ? 'awaiting-start' : 'start-received';
+    }
   }
 
   Future<void> finishAfterCleanup(
@@ -684,10 +691,13 @@ final class _NativeRootActor {
 
   _NativeSlot _requireActive() {
     final failure = _terminalCause;
-    if (failure != null) throw failure;
+    if (failure != null) {
+      Error.throwWithStackTrace(failure, StackTrace.current);
+    }
     final active = _active;
-    if (active == null)
+    if (active == null) {
       throw StateError('DOCS_LIVE_NATIVE_ROOT_ACTIVE_REQUIRED');
+    }
     return active;
   }
 
