@@ -11,8 +11,9 @@ import 'docs_variant_row_surface.dart';
 /// It has no controller, acceptance/store, wire decoder or authority flag.
 final class WebDocsVariantRowLiveReadAuthority {
   /// Create the endpoint before Root enrollment and before the sole factory.
-  WebDocsVariantRowLiveReadAuthority({required DocsSharedVariantRowCase binding})
-      : _endpoint = _WebEndpoint(binding);
+  WebDocsVariantRowLiveReadAuthority({
+    required DocsSharedVariantRowCase binding,
+  }) : _endpoint = _WebEndpoint(binding);
 
   final _WebEndpoint _endpoint;
 

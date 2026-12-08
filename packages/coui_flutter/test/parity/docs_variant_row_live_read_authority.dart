@@ -87,9 +87,7 @@ final class NativeDocsVariantRowLiveReadDelegate
     _registrationAttempted = true;
     final input = _input;
     final enrollment = _enrollment;
-    if (input == null ||
-        enrollment == null ||
-        !identical(body.input, input)) {
+    if (input == null || enrollment == null || !identical(body.input, input)) {
       throw StateError('DOCS_LIVE_NATIVE_FOREIGN_BODY');
     }
     body.requireCurrent();

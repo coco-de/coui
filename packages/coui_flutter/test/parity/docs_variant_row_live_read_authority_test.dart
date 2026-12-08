@@ -4,8 +4,7 @@ import 'dart:io';
 import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/markdown/repo_root.dart';
-import 'package:flutter/widgets.dart'
-    show Column, MainAxisSize, SizedBox;
+import 'package:flutter/widgets.dart' show Column, MainAxisSize, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../tool/parity/src/manifest/capture_probes.dart';
@@ -166,7 +165,6 @@ Future<void> _unmountOriginal(
     expect(witness.returnElement.mounted, isFalse);
   }
 }
-
 
 final DocsSharedVariantRowCaseRegistry _registry =
     DocsSharedVariantRowCaseRegistry(
@@ -339,8 +337,10 @@ void main() {
       _state('DOCS_LIVE_SOURCE_ENDPOINT_NOT_ENROLLED'),
     );
     expect(identical(first, second), isFalse);
-    expect(identical(bodies.first.originalReturn, bodies.last.originalReturn),
-        isFalse);
+    expect(
+      identical(bodies.first.originalReturn, bodies.last.originalReturn),
+      isFalse,
+    );
     await _unmountOriginal(tester, bodies);
     actual.endpoint.revoke();
     foreign.endpoint.revoke();
@@ -368,8 +368,10 @@ void main() {
       _state('DOCS_LIVE_SOURCE_FOREIGN_ENDPOINT_OR_CHANNEL'),
     );
     expect(proposal.history.toJson()['status'], 'failed');
-    expect(proposal.history.toJson()['sourceLiteral'],
-        run.endpoint.retainedSourceLiteral);
+    expect(
+      proposal.history.toJson()['sourceLiteral'],
+      run.endpoint.retainedSourceLiteral,
+    );
     expect(identical(run.endpoint.retainedSourceRecord, source), isTrue);
     expect(
       () => run.controller.accept(
@@ -648,7 +650,6 @@ void main() {
     run.endpoint.revoke();
   });
 
-
   testWidgets('real raw source file closes before a pending claim', (
     tester,
   ) async {
@@ -692,7 +693,6 @@ void main() {
       run.endpoint.revoke();
     }
   });
-
 
   test('foreign and closed enrollment reject before the body factory', () {
     final binding = _registry.supportedCases.first;
@@ -764,7 +764,6 @@ void main() {
     run.endpoint.revoke();
   });
 
-
   testWidgets('Root close after source keeps history and prevents acceptance', (
     tester,
   ) async {
@@ -805,5 +804,4 @@ void main() {
     await _unmountOriginal(tester, bodies);
     run.endpoint.revoke();
   });
-
 }

@@ -24,12 +24,14 @@ final class DocsSharedVariantRowCaseRegistry {
     }
     final registry = DocsSharedVariantRowCaseRegistry._(book);
     for (final bodyCase in book.cases) {
-      final scene = scenesByVariant[
-        bodyCase.originalRequest.descriptor['variant']
-      ]!;
+      final scene =
+          scenesByVariant[bodyCase.originalRequest.descriptor['variant']]!;
       bodyCase.requireScene(scene);
       if (!bodyCase.supportsBody) continue;
-      final recipe = DocsVariantRowSurfaceRecipe(bodyCase: bodyCase, scene: scene);
+      final recipe = DocsVariantRowSurfaceRecipe(
+        bodyCase: bodyCase,
+        scene: scene,
+      );
       final selection = scene.selections.single;
       if (selection.kind != PreviewSelectionKind.props ||
           selection.component != 'button' ||

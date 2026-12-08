@@ -140,7 +140,10 @@ final class _Mounted {
     String? published;
     final proposal = delegate.prepareClaim(
       publishRawSource: (literal) {
-        expect(enrollment.historyFor(original).toJson()['status'], 'registered');
+        expect(
+          enrollment.historyFor(original).toJson()['status'],
+          'registered',
+        );
         published = literal;
       },
     );
@@ -262,8 +265,10 @@ void main() {
           expect(identical(accepted.sourceRecord, source), true);
           expect(accepted.sourceLiteral, literal);
           _unproved(accepted.history);
-          expect(() => mounted.accept(proposal),
-              _state('DOCS_LIVE_SOURCE_TERMINAL_ATTEMPT'));
+          expect(
+            () => mounted.accept(proposal),
+            _state('DOCS_LIVE_SOURCE_TERMINAL_ATTEMPT'),
+          );
         case 'source-mutation-terminal':
           final attributes = mounted.original.originalScene.attributes;
           final old = attributes['label'];
@@ -281,23 +286,32 @@ void main() {
             }
           }
           mounted.original.requireCurrent();
-          expect(() => mounted.enrollment.prepare(binding: mounted.original),
-              _state('DOCS_LIVE_SOURCE_TERMINAL_ATTEMPT'));
+          expect(
+            () => mounted.enrollment.prepare(binding: mounted.original),
+            _state('DOCS_LIVE_SOURCE_TERMINAL_ATTEMPT'),
+          );
         case 'real-owner-unmount':
           final proposal = mounted.propose();
           await mounted.removeNormally();
           expect(() => mounted.accept(proposal), throwsStateError);
           expect(proposal.history.toJson()['status'], 'failed');
           expect(proposal.history.toJson()['sourceLiteral'], literal);
-          expect(() => mounted.accept(proposal),
-              _state('DOCS_LIVE_SOURCE_TERMINAL_ATTEMPT'));
+          expect(
+            () => mounted.accept(proposal),
+            _state('DOCS_LIVE_SOURCE_TERMINAL_ATTEMPT'),
+          );
         case 'raw-publication-failure':
           final failure = StateError('unit raw writer rejected publication');
-          expect(() => mounted.delegate.prepareClaim(
-            publishRawSource: (_) => throw failure,
-          ), throwsA(same(failure)));
-          expect(() => mounted.enrollment.prepare(binding: mounted.original),
-              _state('DOCS_LIVE_SOURCE_TERMINAL_ATTEMPT'));
+          expect(
+            () => mounted.delegate.prepareClaim(
+              publishRawSource: (_) => throw failure,
+            ),
+            throwsA(same(failure)),
+          );
+          expect(
+            () => mounted.enrollment.prepare(binding: mounted.original),
+            _state('DOCS_LIVE_SOURCE_TERMINAL_ATTEMPT'),
+          );
           final history = mounted.enrollment.historyFor(mounted.original);
           expect(history.toJson()['sourceLiteral'], literal);
           expect(history.toJson()['failure'], contains('raw writer'));
@@ -305,32 +319,48 @@ void main() {
           final foreign = WebDocsVariantRowLiveReadAuthority(
             binding: mounted.original,
           );
-          expect(() => foreign.attachEnrollment(mounted.enrollment),
-              _state('DOCS_LIVE_SOURCE_FOREIGN_ENDPOINT'));
-          expect(foreign.createNormalInput,
-              _state('DOCS_LIVE_WEB_ROOT_ENROLLMENT_REQUIRED'));
+          expect(
+            () => foreign.attachEnrollment(mounted.enrollment),
+            _state('DOCS_LIVE_SOURCE_FOREIGN_ENDPOINT'),
+          );
+          expect(
+            foreign.createNormalInput,
+            _state('DOCS_LIVE_WEB_ROOT_ENROLLMENT_REQUIRED'),
+          );
           expect(foreign.retainedSourceLiteral, isNull);
           mounted.accept(mounted.propose());
         case 'same-endpoint-new-run':
           final proposal = mounted.propose();
-          expect(() => DocsLiveSourceRunController(
-            registry: mounted.registry,
-            runId: 'unit-foreign-replayed-run',
-            registrations: [DocsLiveSourceEndpointRegistration(
-              endpoint: mounted.delegate.endpoint,
-              ownedChannel: Object(),
-            )],
-          ), _state('DOCS_LIVE_SOURCE_ENDPOINT_ALREADY_ENROLLED'));
+          expect(
+            () => DocsLiveSourceRunController(
+              registry: mounted.registry,
+              runId: 'unit-foreign-replayed-run',
+              registrations: [
+                DocsLiveSourceEndpointRegistration(
+                  endpoint: mounted.delegate.endpoint,
+                  ownedChannel: Object(),
+                ),
+              ],
+            ),
+            _state('DOCS_LIVE_SOURCE_ENDPOINT_ALREADY_ENROLLED'),
+          );
           expect(mounted.accept(proposal).sourceLiteral, literal);
         case 'closed-root-pending':
           final proposal = mounted.propose();
           final before = proposal.history.toJson();
           mounted.controller.close();
-          mounted.read.requireFor(mounted.read.surface, mounted.original.request);
-          expect(() => mounted.accept(proposal),
-              _state('DOCS_LIVE_SOURCE_RUN_CLOSED'));
-          expect(() => mounted.enrollment.prepare(binding: mounted.original),
-              _state('DOCS_LIVE_SOURCE_RUN_CLOSED'));
+          mounted.read.requireFor(
+            mounted.read.surface,
+            mounted.original.request,
+          );
+          expect(
+            () => mounted.accept(proposal),
+            _state('DOCS_LIVE_SOURCE_RUN_CLOSED'),
+          );
+          expect(
+            () => mounted.enrollment.prepare(binding: mounted.original),
+            _state('DOCS_LIVE_SOURCE_RUN_CLOSED'),
+          );
           expect(proposal.history.toJson(), before);
         case 'closed-root-before-factory':
           final endpoint = WebDocsVariantRowLiveReadAuthority(
@@ -340,18 +370,24 @@ void main() {
           final root = DocsLiveSourceRunController(
             registry: mounted.registry,
             runId: 'unit-close-before-factory',
-            registrations: [DocsLiveSourceEndpointRegistration(
+            registrations: [
+              DocsLiveSourceEndpointRegistration(
+                endpoint: endpoint.endpoint,
+                ownedChannel: channel,
+              ),
+            ],
+          );
+          endpoint.attachEnrollment(
+            root.enrollmentFor(
               endpoint: endpoint.endpoint,
               ownedChannel: channel,
-            )],
+            ),
           );
-          endpoint.attachEnrollment(root.enrollmentFor(
-            endpoint: endpoint.endpoint,
-            ownedChannel: channel,
-          ));
           root.close();
-          expect(endpoint.createNormalInput,
-              _state('DOCS_LIVE_SOURCE_RUN_CLOSED'));
+          expect(
+            endpoint.createNormalInput,
+            _state('DOCS_LIVE_SOURCE_RUN_CLOSED'),
+          );
           expect(endpoint.retainedSourceLiteral, isNull);
       }
       expect(mounted.delegate.retainedSourceLiteral, literal);

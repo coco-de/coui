@@ -123,7 +123,8 @@ final class DocsLiveSourceRunController {
   }) {
     _requireOpen();
     final found = _enrollments.where(
-      (value) => identical(value._registration.endpoint, endpoint) &&
+      (value) =>
+          identical(value._registration.endpoint, endpoint) &&
           identical(value._registration.ownedChannel, ownedChannel),
     );
     if (found.length != 1) {
@@ -157,7 +158,8 @@ final class DocsLiveSourceRunController {
       }
       registry.requireBinding(slot.binding);
       final held = slot.held!;
-      if (held.source.observation.platform != enrollment._registration.platform) {
+      if (held.source.observation.platform !=
+          enrollment._registration.platform) {
         throw StateError('DOCS_LIVE_SOURCE_FOREIGN_SOURCE_PLATFORM');
       }
       held.requireSame(endpoint.resolveRead(slot.binding), slot);
@@ -208,7 +210,13 @@ final class DocsLiveSourceEnrollment {
       }
       throw StateError('DOCS_LIVE_SOURCE_OWNER_REGISTERED_TWICE');
     }
-    final slot = _Slot(binding, originalInput, bodyWitness, originalReturn, owner);
+    final slot = _Slot(
+      binding,
+      originalInput,
+      bodyWitness,
+      originalReturn,
+      owner,
+    );
     _slots[binding.key] = slot;
     if (!identical(request, binding.request)) {
       slot.fail(StateError('DOCS_LIVE_SOURCE_FOREIGN_REQUEST'));
@@ -319,7 +327,8 @@ final class DocsLiveSourceAcceptedRead {
 
 /// Historical data is deliberately a different type with no live operations.
 final class DocsLiveSourceHistory {
-  DocsLiveSourceHistory._(Map<String, Object?> value) : _json = jsonEncode(value);
+  DocsLiveSourceHistory._(Map<String, Object?> value)
+    : _json = jsonEncode(value);
 
   /// Decodes data, including an accepted status, without creating live trust.
   factory DocsLiveSourceHistory.fromJson(Object? value) {
@@ -329,10 +338,17 @@ final class DocsLiveSourceHistory {
     final raw = value.cast<String, Object?>();
     if (raw.length != _kHistoryKeys.length ||
         !_kHistoryKeys.every(raw.containsKey) ||
-        raw['schemaVersion'] is! int || raw['schemaVersion'] != 1 ||
+        raw['schemaVersion'] is! int ||
+        raw['schemaVersion'] != 1 ||
         raw['kind'] != 'historical-live-source-transaction' ||
-        !const {'registered', 'preparing', 'pending', 'accepting', 'accepted', 'failed'}
-            .contains(raw['status'])) {
+        !const {
+          'registered',
+          'preparing',
+          'pending',
+          'accepting',
+          'accepted',
+          'failed',
+        }.contains(raw['status'])) {
       throw const FormatException('Closed historical source schema required.');
     }
     for (final gate in _kGates.keys) {
@@ -340,8 +356,10 @@ final class DocsLiveSourceHistory {
         throw const FormatException('History cannot promote proof gates.');
       }
     }
-    if (raw['runId'] is! String || (raw['runId'] as String).isEmpty ||
-        raw['key'] is! String || (raw['key'] as String).isEmpty ||
+    if (raw['runId'] is! String ||
+        (raw['runId'] as String).isEmpty ||
+        raw['key'] is! String ||
+        (raw['key'] as String).isEmpty ||
         !const {'web', 'flutter'}.contains(raw['platform']) ||
         !_sha(raw['requestValueSha256']) ||
         !_sha(raw['declarationSha256']) ||
@@ -352,7 +370,8 @@ final class DocsLiveSourceHistory {
     }
     final literal = raw['sourceLiteral'];
     if (literal == null) {
-      if (raw['sourceRecordValueSha256'] != null || raw['status'] == 'accepted') {
+      if (raw['sourceRecordValueSha256'] != null ||
+          raw['status'] == 'accepted') {
         throw const FormatException('Historical source literal missing.');
       }
     } else if (literal is! String ||
@@ -393,14 +412,16 @@ final class _Slot {
 }
 
 final class _HeldRead {
-  _HeldRead(this.read, this.source, this.literal) : identity = read.readIdentity;
+  _HeldRead(this.read, this.source, this.literal)
+    : identity = read.readIdentity;
   final DocsOriginalLiveSourceRead read;
   final DocsSurfaceCaptureRecord source;
   final String literal;
   final Object identity;
 
   void requireSame(DocsOriginalLiveSourceRead actual, _Slot slot) {
-    if (!identical(actual, read) || !identical(actual.readIdentity, identity) ||
+    if (!identical(actual, read) ||
+        !identical(actual.readIdentity, identity) ||
         !identical(actual.originalInput, slot.input) ||
         !identical(actual.bodyWitness, slot.body) ||
         !identical(actual.originalReturn, slot.returned) ||
@@ -411,7 +432,8 @@ final class _HeldRead {
       throw StateError('DOCS_LIVE_SOURCE_ORIGINAL_READ_CHANGED');
     }
     final checked = DocsSurfaceCaptureRecord.fromJson(
-      source.toJson(), request: slot.binding.request,
+      source.toJson(),
+      request: slot.binding.request,
     );
     if (checked.readEvent == null ||
         docsSurfaceJsonSha256(jsonDecode(literal)) !=
@@ -421,7 +443,10 @@ final class _HeldRead {
   }
 }
 
-Map<String, Object?> _history(DocsLiveSourceEnrollment enrollment, _Slot slot) => {
+Map<String, Object?> _history(
+  DocsLiveSourceEnrollment enrollment,
+  _Slot slot,
+) => {
   'schemaVersion': 1,
   'kind': 'historical-live-source-transaction',
   'runId': enrollment._controller.runId,
@@ -432,15 +457,21 @@ Map<String, Object?> _history(DocsLiveSourceEnrollment enrollment, _Slot slot) =
   'declarationSha256': slot.binding.declarationSha256,
   'sourceLiteral': slot.literal,
   'sourceRecordValueSha256': slot.source == null
-      ? null : docsSurfaceJsonSha256(slot.source!.toJson()),
+      ? null
+      : docsSurfaceJsonSha256(slot.source!.toJson()),
   'failure': slot.failure,
   'retentionFailure': slot.retentionFailure,
   ..._kGates,
 };
 
 void _opaque(Object value) {
-  if (value is String || value is num || value is bool || value is Map ||
-      value is Iterable || value is Function || value is DocsLiveSourceHistory) {
+  if (value is String ||
+      value is num ||
+      value is bool ||
+      value is Map ||
+      value is Iterable ||
+      value is Function ||
+      value is DocsLiveSourceHistory) {
     throw const FormatException('Actual owned channel identity required.');
   }
 }
@@ -459,12 +490,26 @@ const _kGates = <String, Object?>{
   'pairEligible': false,
 };
 const _kHistoryKeys = {
-  'schemaVersion', 'kind', 'runId', 'key', 'platform', 'status',
-  'requestValueSha256', 'declarationSha256', 'sourceLiteral',
-  'sourceRecordValueSha256', 'failure', 'retentionFailure', 'sourceAuthenticated',
-  'sharedCaseAuthenticated', 'sharedFrameProved',
-  'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
-  'cropCorrespondenceProved', 'wholePaintExtentProved', 'pairEligible',
+  'schemaVersion',
+  'kind',
+  'runId',
+  'key',
+  'platform',
+  'status',
+  'requestValueSha256',
+  'declarationSha256',
+  'sourceLiteral',
+  'sourceRecordValueSha256',
+  'failure',
+  'retentionFailure',
+  'sourceAuthenticated',
+  'sharedCaseAuthenticated',
+  'sharedFrameProved',
+  'constraintCorrespondenceProved',
+  'textScaleEquivalenceProved',
+  'cropCorrespondenceProved',
+  'wholePaintExtentProved',
+  'pairEligible',
 };
 
 // Weak identity affinity is not serialized and is never inferred from a DTO.
