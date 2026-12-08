@@ -6,13 +6,14 @@ import 'package:jaspr/client.dart';
 
 import '../source/docs_capture_surface.dart';
 import 'docs_measurement_frame.dart';
+import 'docs_button_consumed_surface.dart';
 import 'docs_playground_current_route.dart';
 
 part 'docs_capture_props_surface.dart';
 
 /// A new selected-component witness. The older opaque stage receipt does not
 /// establish this interior ownership, and no CSS values identify these owners.
-final class WebDocsCaptureSurface {
+final class WebDocsCaptureSurface implements WebButtonConsumedSurface {
   WebDocsCaptureSurface._(
     this.contract,
     this._entry,
@@ -66,7 +67,7 @@ final class WebDocsCaptureSurface {
     final text = _dom(textElement);
     final rootInput = _domInput(componentElement);
     final textInput = _domInput(textElement);
-    final textLeaf = _PlainTextLeaf.bind(
+    final textLeaf = WebButtonConsumedTextLeaf.bind(
       textElement,
       button.child as coui.Text,
     );
@@ -98,8 +99,10 @@ final class WebDocsCaptureSurface {
 
   final Element componentElement;
   final coui.Button button;
+  @override
   final DomRenderElement geometry;
   final Element textElement;
+  @override
   final DomRenderElement text;
   final List<Object?> _entryHeld;
   final String _entryParameters;
@@ -107,7 +110,7 @@ final class WebDocsCaptureSurface {
   final DomComponent _textInput;
   final String _rootDeclaration;
   final String _textDeclaration;
-  final _PlainTextLeaf _textLeaf;
+  final WebButtonConsumedTextLeaf _textLeaf;
 
   DocsCaptureSurfaceEntryKind get entryKind => _entry.kind;
 
@@ -134,11 +137,13 @@ final class WebDocsCaptureSurface {
   TextElement get textLeafElement => _textLeaf.element;
 
   /// Button's own returned DOM element declares its actual paint channels.
+  @override
   DomRenderElement get paint => geometry;
 
   /// A layout rectangle alone says nothing about outside focus/shadow paint.
   bool get layoutBoundsProveWholePaintExtent => false;
 
+  @override
   void requireCurrent() {
     contract.requireButtonPlayground();
     final selected = _entry.read(contract);
@@ -254,118 +259,11 @@ final class _WebMeasurementFrameEntry extends _WebSurfaceEntry {
   }
 }
 
-/// This follows Text.build's one declared Component.text child. It does not
-/// search for the first text node or infer ownership from inherited CSS values.
-final class _PlainTextLeaf {
-  const _PlainTextLeaf(this.declaration, this.element, this.render);
-
-  factory _PlainTextLeaf.bind(Element labelElement, coui.Text label) {
-    final span = labelElement.slot.target;
-    final input = _domInput(labelElement);
-    final declarations = input.children;
-    if (label.textSpan != null ||
-        label.data.isEmpty ||
-        span is! DomElement ||
-        input.tag != 'span' ||
-        declarations == null ||
-        declarations.length != 1 ||
-        declarations.single is! Text) {
-      throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: plain Text declaration');
-    }
-    final declaration = declarations.single as Text;
-    final leaf = _only(span);
-    if (leaf is! TextElement) {
-      throw StateError('DOCS_CAPTURE_SURFACE_TEXT_LEAF_CHANGED');
-    }
-    final render = leaf.renderObject;
-    final parent = _dom(labelElement);
-    if (declaration.text != label.data ||
-        !identical(leaf.component, declaration) ||
-        render is! DomRenderText ||
-        !identical(render.parent, parent) ||
-        !identical(render.node.parentNode, parent.node) ||
-        parent.node.childNodes.length != 1 ||
-        !identical(parent.node.childNodes.item(0), render.node) ||
-        !render.node.isConnected ||
-        render.node.data != declaration.text) {
-      throw StateError('DOCS_CAPTURE_SURFACE_TEXT_LEAF_CHANGED');
-    }
-    return _PlainTextLeaf(declaration, leaf, render);
-  }
-
-  final Text declaration;
-  final TextElement element;
-  final DomRenderText render;
-
-  void requireCurrent(Element labelElement, coui.Text label) {
-    final current = _PlainTextLeaf.bind(labelElement, label);
-    if (!identical(current.declaration, declaration) ||
-        !identical(current.element, element) ||
-        !identical(current.render, render)) {
-      throw StateError('DOCS_CAPTURE_SURFACE_STALE_TEXT_LEAF');
-    }
-  }
-}
-
-Element _only(Element parent) {
-  final children = <Element>[];
-  parent.visitChildren(children.add);
-  if (children.length != 1) {
-    throw StateError('DOCS_CAPTURE_SURFACE_EDGE_CHANGED');
-  }
-  return children.single;
-}
-
-Element _identityDescendant(Element root, Component original) {
-  final matches = <Element>[];
-  void visit(Element e) {
-    if (identical(e.component, original)) matches.add(e);
-    e.visitChildren(visit);
-  }
-
-  root.visitChildren(visit);
-  if (matches.length != 1) {
-    throw StateError('DOCS_CAPTURE_SURFACE_AMBIGUOUS_DECLARED_CHILD');
-  }
-  return matches.single;
-}
-
-DomRenderElement _dom(Element e) {
-  final target = e.slot.target;
-  final render = target?.renderObject;
-  if (render is! DomRenderElement) {
-    throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: non-single DOM root');
-  }
-  final input = _domInput(e);
-  final declared = _declaration(input);
-  final actual = {
-    for (var i = 0; i < render.node.attributes.length; i++)
-      render.node.attributes.item(i)!.name: render.node.attributes
-          .item(i)!
-          .value,
-  };
-  if (input.tag != render.node.localName ||
-      declared.length != actual.length ||
-      declared.entries.any((p) => actual[p.key] != p.value)) {
-    throw StateError('DOCS_CAPTURE_SURFACE_DOM_DECLARATION_CHANGED');
-  }
-  return render;
-}
-
-DomComponent _domInput(Element e) {
-  final input = e.slot.target?.component;
-  if (input is! DomComponent) {
-    throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: normal DOM declaration');
-  }
-  return input;
-}
-
-Map<String, String> _declaration(DomComponent input) => {
-  'id': ?input.id,
-  if (input.classes?.isNotEmpty == true) 'class': input.classes!,
-  if (input.styles != null && input.styles!.properties.isNotEmpty)
-    'style': input.styles!.properties.entries
-        .map((p) => '${p.key}: ${p.value}')
-        .join('; '),
-  ...?input.attributes,
-};
+// Private legacy spellings preserve the existing props/entry callers.
+Element _only(Element parent) => webButtonOnlyChild(parent);
+Element _identityDescendant(Element root, Component original) =>
+    webButtonIdentityDescendant(root, original);
+DomRenderElement _dom(Element element) => webButtonDom(element);
+DomComponent _domInput(Element element) => webButtonDomInput(element);
+Map<String, String> _declaration(DomComponent input) =>
+    webButtonDeclaration(input);

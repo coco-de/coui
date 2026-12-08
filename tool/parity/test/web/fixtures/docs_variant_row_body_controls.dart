@@ -151,6 +151,12 @@ final class DocsVariantRowBodyFixture {
   WebDocsVariantRowBodyWitness get foreignWitness =>
       _foreignWitness ?? (throw StateError('Healthy foreign ready required'));
 
+  /// The same actual host checkpoint used before the initial body witnesses.
+  Object get normalHostSettlement {
+    _requireNormalHostCurrent();
+    return _normalHostSettlement!;
+  }
+
   Map<String, Object?>? get retainedBodyRow => _row?.toJson();
   Map<String, Object?>? get retainedForeignBodyRow => _foreignRow?.toJson();
 
