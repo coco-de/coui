@@ -271,6 +271,45 @@ console.log('전체 새로 생성 — 세 스위치');
   );
 }
 
+// #229 — 의존 컴포넌트를 다시 그리지 않는 선택지. 이 배선이 끊기면 체크박스를
+// 켜도 Button 이 다시 그려지고 같은 자리에서 꺼진다 — 로그가 그 이유를 말하지
+// 않으므로 소스를 읽어 고정한다.
+console.log('의존 컴포넌트 그대로 쓰기 — 배선');
+{
+  const ui = readFileSync(join(process.cwd(), 'ui.html'), 'utf8');
+  const plainAt = ui.indexOf("getElementById('generate')");
+  // 다음 핸들러(리디자인 대조) 앞까지가 이 버튼의 몫이다.
+  const plainPayload = ui.slice(plainAt, ui.indexOf("getElementById('designer-parity')", plainAt));
+  check(
+    '일상 버튼이 체크박스 값을 보낸다',
+    /reuseExistingNeeds:\s*document\.getElementById\('reuse-existing-needs'\)\.checked/.test(
+      plainPayload,
+    ),
+  );
+  check(
+    '기본은 꺼져 있다 (체크박스에 checked 없음)',
+    /<input type="checkbox" id="reuse-existing-needs" \/>/.test(ui),
+  );
+  check(
+    '실행이 끝나면 자동으로 해제된다',
+    /getElementById\('reuse-existing-needs'\)\.checked\s*=\s*false/.test(ui),
+  );
+  const code = readFileSync(join(process.cwd(), 'code.ts'), 'utf8');
+  check('code.ts 가 옵션을 넘긴다', /reuseExistingNeeds:\s*msg\.reuseExistingNeeds/.test(code));
+  const gen = readFileSync(join(process.cwd(), 'src/generate.ts'), 'utf8');
+  check(
+    '끌려온 자식만 대상이다 (pulledIn 에서 만든 집합)',
+    /reusableNeeds\s*=\s*new Set\(options\?\.reuseExistingNeeds === true \? pulledIn : \[\]\)/.test(gen),
+  );
+  const gateAt = gen.indexOf('reusableNeeds.has(e.name)');
+  const hashSkipAt = gen.indexOf('existing.getPluginData(kHashDataKey) === hash) {');
+  check('그대로 쓰기 판단이 해시 건너뛰기보다 앞에 있다', gateAt !== -1 && gateAt < hashSkipAt);
+  check(
+    '세트 밖에 멤버가 흩어진 자식은 그대로 쓰지 않는다',
+    /reusableNeeds\.has\(e\.name\)[\s\S]{0,200}looseMembersOf\(existing\)[\s\S]{0,40}if \(loose\.length === 0\)/.test(gen),
+  );
+}
+
 // ─── The ordering decision — fixtures ───────────────────────────────────────
 //
 // Pages are written as names; ids are the names made unique with `#n` so the

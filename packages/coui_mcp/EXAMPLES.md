@@ -2,7 +2,7 @@
 
 <!-- 생성한 파일입니다. 고치지 말고 `cd packages/coui_mcp && dart run tool/gen_examples.dart` 로 다시 만듭니다. -->
 
-서버가 등록한 툴과 리소스, 그리고 툴마다 요청 하나와 그 응답입니다. 응답은 서버를 실제로 띄워 받은 것이고, 생성 툴이 돌려준 코드만 줄 수로 바꿨습니다.
+서버가 등록한 툴과 리소스, 그리고 툴마다 요청과 그 응답입니다. 응답은 서버를 실제로 띄워 받은 것입니다.
 
 서버가 하는 일과 지금의 한계는 [MCP 가이드](../../docs_core/content/guides/mcp.md)에 있습니다.
 
@@ -12,15 +12,9 @@
 |---|---|---|
 | `search_components` | `query` | Search CoUI components by name or description |
 | `get_component_details` | `component_name` | Get detailed information about a specific component |
-| `generate_component` | `component_name` | Generate code for a CoUI component. Supports both Flutter (coui_flutter) and Jaspr (coui_web) targets. |
-| `generate_screen` | `screen_type` | Generate a complete screen scaffold. Supports both Flutter (coui_flutter) and Jaspr (coui_web) targets. |
-| `generate_form` | `form_name`, `fields` | Generate a form with validation. Supports both Flutter (coui_flutter) and Jaspr (coui_web) targets. |
-| `generate_pattern` | `pattern_name` | Generate a complete screen from a common pattern (login, profile, dashboard, etc.). Supports both Flutter and Jaspr targets (Jaspr currently supports login/form/dashboard; other patterns fall back to Flutter). |
-| `list_patterns` | — | List all available screen patterns |
-| `customize_style` | `component_name`, `style_options` | Generate custom style code for a component. Supports both Flutter (style class) and Jaspr (Tailwind classes) targets. |
-| `validate_component` | `component_name` | Validate component usage and properties |
-| `analyze_accessibility` | `component_name` | Analyze component accessibility and get recommendations |
-| `suggest_improvements` | `code` | Analyze Flutter code and suggest improvements |
+| `generate_component` | `component_name` | Code of a CoUI component, as the documentation shows it: its default example, or the example "variant" names, with the imports of its file. For Flutter (coui_flutter) or Jaspr (coui_web). |
+| `generate_pattern` | `pattern_name` | The components a common screen is built from, each with its default example of the documentation. The examples are not composed into one screen. For Flutter (coui_flutter) or Jaspr (coui_web). |
+| `list_patterns` | — | The screens generate_pattern knows, with the components of each |
 
 ## 리소스
 
@@ -40,7 +34,7 @@
 
 ## 툴 호출
 
-`code`의 값은 줄 수만 적습니다. 생성 툴의 코드는 킷의 지금 API보다 오래된 템플릿에서 나와, 킷에 없는 이름을 씁니다. 응답의 `imports`와 속성 목록도 같은 템플릿에서 나옵니다. 받은 코드는 `dart analyze`로 확인하고, 실제 이름과 import는 컴포넌트의 예제 리소스에서 읽습니다.
+응답의 `code`는 JSON 안에 한 줄로 두지 않고 응답 아래에 Dart 코드로 따로 적습니다. 코드는 문서의 예제 그대로이고 그 파일의 import가 붙어 있습니다. 툴이 인자에 맞춰 코드를 고쳐 쓰지는 않습니다.
 
 ### `search_components`
 
@@ -132,7 +126,7 @@
 
 ### `generate_component`
 
-**컴포넌트 하나의 코드**
+**컴포넌트의 기본 예제**
 
 요청:
 
@@ -140,12 +134,7 @@
 {
   "name": "generate_component",
   "arguments": {
-    "component_name": "button",
-    "variant": "primary",
-    "properties": {
-      "text": "Submit",
-      "size": "lg"
-    }
+    "component_name": "button"
   }
 }
 ```
@@ -156,13 +145,52 @@
 {
   "target": "flutter",
   "component": "button",
-  "variant": "primary",
-  "code": "(Dart 7줄)",
-  "imports": "import 'package:flutter/material.dart';\nimport 'package:coui_flutter/coui_flutter.dart';"
+  "class": "Button",
+  "example": "Default (primary)",
+  "code": "(아래 코드 1)",
+  "imports": "import 'package:coui_flutter/coui_flutter.dart';",
+  "variants": [
+    "primary",
+    "chain",
+    "secondary",
+    "tonal",
+    "outline",
+    "ghost",
+    "destructive",
+    "plain",
+    "card",
+    "cast-motion"
+  ],
+  "documentation": "https://coui.cocode.im/components/button",
+  "resource": "coui://component/button/examples/flutter"
 }
 ```
 
-**Web 코드로 받기**
+코드 1:
+
+```dart
+import 'package:coui_flutter/coui_flutter.dart';
+
+class ButtonPrimaryExample extends StatefulWidget {
+  const ButtonPrimaryExample({super.key});
+
+  @override
+  State<ButtonPrimaryExample> createState() => _ButtonPrimaryExampleState();
+}
+
+class _ButtonPrimaryExampleState extends State<ButtonPrimaryExample> {
+  @override
+  Widget build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.primary,
+      onPressed: () {},
+      child: Text('기본').lineLimit(1).ellipsis,
+    );
+  }
+}
+```
+
+**이름으로 고른 예제를 Web 코드로**
 
 요청:
 
@@ -171,10 +199,7 @@
   "name": "generate_component",
   "arguments": {
     "component_name": "button",
-    "variant": "primary",
-    "properties": {
-      "text": "Submit"
-    },
+    "variant": "secondary",
     "target": "jaspr"
   }
 }
@@ -186,87 +211,48 @@
 {
   "target": "jaspr",
   "component": "button",
-  "variant": "primary",
-  "code": "(Dart 6줄)",
-  "imports": "import 'package:jaspr/jaspr.dart';\nimport 'package:coui_web/coui_web.dart';"
-}
-```
-
-### `generate_screen`
-
-**화면 골격**
-
-요청:
-
-```json
-{
-  "name": "generate_screen",
-  "arguments": {
-    "screen_type": "list",
-    "title": "Users"
-  }
-}
-```
-
-응답:
-
-```json
-{
-  "target": "flutter",
-  "screen_type": "list",
-  "title": "Users",
-  "code": "(Dart 32줄)",
-  "imports": "import 'package:flutter/material.dart';\nimport 'package:coui_flutter/coui_flutter.dart';"
-}
-```
-
-### `generate_form`
-
-**검증이 붙은 폼**
-
-요청:
-
-```json
-{
-  "name": "generate_form",
-  "arguments": {
-    "form_name": "sign_up",
-    "fields": [
-      {
-        "name": "email",
-        "type": "email",
-        "required": true
-      },
-      {
-        "name": "password",
-        "type": "password",
-        "required": true
-      }
-    ]
-  }
-}
-```
-
-응답:
-
-```json
-{
-  "target": "flutter",
-  "form_name": "sign_up",
-  "fields": [
-    {
-      "name": "email",
-      "type": "email",
-      "required": true
-    },
-    {
-      "name": "password",
-      "type": "password",
-      "required": true
-    }
+  "class": "Button",
+  "example": "secondary",
+  "code": "(아래 코드 1)",
+  "imports": "import 'package:coui_web/coui_web.dart';",
+  "variants": [
+    "primary",
+    "chain",
+    "secondary",
+    "tonal",
+    "outline",
+    "ghost",
+    "destructive",
+    "plain",
+    "card",
+    "cast-motion"
   ],
-  "code": "(Dart 64줄)",
-  "imports": "import 'package:flutter/material.dart';\nimport 'package:coui_flutter/coui_flutter.dart';"
+  "documentation": "https://coui.cocode.im/components/button",
+  "resource": "coui://component/button/examples/jaspr"
+}
+```
+
+코드 1:
+
+```dart
+import 'package:coui_web/coui_web.dart';
+
+class ButtonSecondaryExample extends StatefulComponent {
+  const ButtonSecondaryExample({super.key});
+
+  @override
+  State<ButtonSecondaryExample> createState() => _ButtonSecondaryExampleState();
+}
+
+class _ButtonSecondaryExampleState extends State<ButtonSecondaryExample> {
+  @override
+  Component build(BuildContext context) {
+    return Button(
+      variant: CoreButtonVariant.secondary,
+      onPressed: () {},
+      child: Text('보조').lineLimit(1).ellipsis,
+    );
+  }
 }
 ```
 
@@ -289,52 +275,85 @@
 {
   "patterns": [
     {
-      "name": "login",
-      "displayName": "Login Screen",
-      "description": "Authentication screen with email/password",
-      "category": "auth"
-    },
-    {
-      "name": "profile",
-      "displayName": "Profile Screen",
-      "description": "User profile with editable fields",
-      "category": "user"
+      "name": "sign-in-and-sign-up",
+      "title": "Sign-in and sign-up",
+      "description": "A few fields that are validated, and a button that submits them.",
+      "components": [
+        "form",
+        "text_field",
+        "checkbox",
+        "button"
+      ]
     },
     {
       "name": "dashboard",
-      "displayName": "Dashboard",
-      "description": "Dashboard with stats and charts",
-      "category": "overview"
+      "title": "Dashboard",
+      "description": "Figures to read at a glance, grouped into cards and sections.",
+      "components": [
+        "stat",
+        "card",
+        "progress",
+        "tabs"
+      ]
     },
     {
-      "name": "list-detail",
-      "displayName": "List-Detail",
-      "description": "Master-detail split view",
-      "category": "layout"
+      "name": "profile",
+      "title": "Profile",
+      "description": "Who someone is, and the facts about them.",
+      "components": [
+        "avatar",
+        "description_card",
+        "badge"
+      ]
+    },
+    {
+      "name": "list",
+      "title": "List",
+      "description": "Rows of records, with paging and a state for when there are none.",
+      "components": [
+        "table",
+        "pagination",
+        "empty_state"
+      ]
     },
     {
       "name": "settings",
-      "displayName": "Settings",
-      "description": "Settings screen with sections",
-      "category": "configuration"
+      "title": "Settings",
+      "description": "Preferences that are switched on and off, or picked from a few options.",
+      "components": [
+        "switch_field",
+        "select",
+        "radio_group"
+      ]
     },
     {
-      "name": "form",
-      "displayName": "Form",
-      "description": "Generic form with validation",
-      "category": "input"
+      "name": "search",
+      "title": "Search",
+      "description": "Finding an item or a command by typing.",
+      "components": [
+        "command_search",
+        "autocomplete"
+      ]
     },
     {
-      "name": "crud",
-      "displayName": "CRUD Interface",
-      "description": "Complete create/read/update/delete",
-      "category": "data"
+      "name": "confirmation-and-feedback",
+      "title": "Confirmation and feedback",
+      "description": "Asking before an action, and saying what happened after it.",
+      "components": [
+        "dialog",
+        "toast",
+        "alert"
+      ]
     },
     {
-      "name": "master-detail",
-      "displayName": "Master-Detail",
-      "description": "Responsive master-detail layout",
-      "category": "layout"
+      "name": "app-shell",
+      "title": "App shell",
+      "description": "The frame every screen sits in: the bar at the top and the navigation.",
+      "components": [
+        "scaffold",
+        "app_bar",
+        "navigation_bar"
+      ]
     }
   ],
   "count": 8
@@ -343,7 +362,7 @@
 
 ### `generate_pattern`
 
-**화면 패턴**
+**화면을 이루는 컴포넌트의 예제**
 
 요청:
 
@@ -351,7 +370,7 @@
 {
   "name": "generate_pattern",
   "arguments": {
-    "pattern_name": "login"
+    "pattern_name": "profile"
   }
 }
 ```
@@ -361,172 +380,96 @@
 ```json
 {
   "target": "flutter",
-  "pattern": "login",
-  "code": "(Dart 104줄)",
-  "description": "A complete login screen with email/password fields and optional social login"
-}
-```
-
-**Web 코드가 없는 패턴**
-
-요청:
-
-```json
-{
-  "name": "generate_pattern",
-  "arguments": {
-    "pattern_name": "profile",
-    "target": "jaspr"
-  }
-}
-```
-
-응답:
-
-```json
-{
-  "target": "jaspr",
   "pattern": "profile",
-  "code": "(Dart 139줄)",
-  "description": "User profile screen with editable fields and settings",
-  "note": "Pattern \"profile\" is not yet ported to Jaspr; returning Flutter code. Supported Jaspr patterns: login, form, dashboard."
-}
-```
-
-### `customize_style`
-
-**스타일 오버라이드**
-
-요청:
-
-```json
-{
-  "name": "customize_style",
-  "arguments": {
-    "component_name": "button",
-    "style_options": {
-      "size": "lg"
-    }
-  }
-}
-```
-
-응답:
-
-```json
-{
-  "target": "flutter",
-  "component": "button",
-  "style_options": {
-    "size": "lg"
-  },
-  "code": "(Dart 3줄)"
-}
-```
-
-### `validate_component`
-
-**속성 검증**
-
-요청:
-
-```json
-{
-  "name": "validate_component",
-  "arguments": {
-    "component_name": "button",
-    "properties": {
-      "size": "huge"
-    }
-  }
-}
-```
-
-응답:
-
-```json
-{
-  "valid": false,
-  "errors": [
-    "Button must have either \"child\" or \"text\" property",
-    "Invalid button size: huge. Valid values: xs, sm, md, lg, xl"
-  ],
-  "warnings": [
-    "Button without onPressed callback will be disabled"
-  ],
-  "suggestions": []
-}
-```
-
-### `analyze_accessibility`
-
-**접근성 분석**
-
-요청:
-
-```json
-{
-  "name": "analyze_accessibility",
-  "arguments": {
-    "component_name": "button",
-    "properties": {
-      "icon": "add"
-    }
-  }
-}
-```
-
-응답:
-
-```json
-{
-  "score": 80,
-  "level": "Good",
-  "issues": [
-    "Icon-only button missing semanticLabel"
-  ],
-  "recommendations": [
-    "Consider using explicit button style for better color contrast"
-  ]
-}
-```
-
-### `suggest_improvements`
-
-**코드 개선 제안**
-
-요청:
-
-```json
-{
-  "name": "suggest_improvements",
-  "arguments": {
-    "code": "class Greeting extends StatelessWidget {\n  Widget build(BuildContext context) => const Gap(8);\n}"
-  }
-}
-```
-
-응답:
-
-```json
-{
-  "improvements": [
+  "title": "Profile",
+  "description": "Who someone is, and the facts about them.",
+  "components": [
     {
-      "type": "suggestion",
-      "message": "StatelessWidget without const constructor",
-      "suggestion": "Add const constructor for better performance",
-      "line": 1
+      "component": "avatar",
+      "class": "Avatar",
+      "example": "Default",
+      "code": "(아래 코드 1)",
+      "imports": "import 'package:coui_flutter/coui_flutter.dart';",
+      "documentation": "https://coui.cocode.im/components/avatar"
     },
     {
-      "type": "suggestion",
-      "message": "Widget without key parameter",
-      "suggestion": "Add {super.key} to constructor",
-      "line": 1
+      "component": "description_card",
+      "class": "DescriptionCard",
+      "example": "Default",
+      "code": "(아래 코드 2)",
+      "imports": "import 'package:coui_flutter/coui_flutter.dart';",
+      "documentation": "https://coui.cocode.im/components/description-card"
+    },
+    {
+      "component": "badge",
+      "class": "Badge",
+      "example": "Default",
+      "code": "(아래 코드 3)",
+      "imports": "import 'package:coui_flutter/coui_flutter.dart';",
+      "documentation": "https://coui.cocode.im/components/badge"
     }
   ],
-  "count": 2,
-  "has_errors": false,
-  "has_warnings": false
+  "note": "Each code is the default example of one component, as the documentation shows it. They are not composed into one screen."
+}
+```
+
+코드 1:
+
+```dart
+import 'package:coui_flutter/coui_flutter.dart';
+
+class AvatarDefaultExample extends StatefulWidget {
+  const AvatarDefaultExample({super.key});
+
+  @override
+  State<AvatarDefaultExample> createState() => _AvatarDefaultExampleState();
+}
+
+class _AvatarDefaultExampleState extends State<AvatarDefaultExample> {
+  @override
+  Widget build(BuildContext context) {
+    return const Avatar(
+      initials: 'A',
+    );
+  }
+}
+```
+
+코드 2:
+
+```dart
+import 'package:coui_flutter/coui_flutter.dart';
+
+class DescriptionCardDefaultExample extends StatelessWidget {
+  const DescriptionCardDefaultExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const DescriptionCard(
+      title: '주문 상세',
+      rows: [
+        DescriptionRow(label: '주문번호', value: 'ORD-2025-00391'),
+        DescriptionRow(label: '상품', value: 'AirPods Pro 2'),
+        DescriptionRow(label: '합계', value: '369,000원', isEmphasized: true),
+      ],
+    );
+  }
+}
+```
+
+코드 3:
+
+```dart
+import 'package:coui_flutter/coui_flutter.dart';
+
+class BadgeDefaultExample extends StatelessWidget {
+  const BadgeDefaultExample({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    // Every default — a neutral tone, tonal strength, a word, md.
+    return const Badge(child: Text('신규'));
+  }
 }
 ```
 

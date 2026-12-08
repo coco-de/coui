@@ -658,6 +658,19 @@
           </div>
           <div class="row select-all-row">
             <label
+              ><input type="checkbox" id="reuse-existing-needs" /> 의존 컴포넌트는
+              다시 그리지 않기</label
+            >
+          </div>
+          <p class="hint">
+            고른 컴포넌트가 부품으로 쓰는 컴포넌트(예: Button)는 보통 낡았으면 함께
+            다시 그린다. 이것을 켜면 문서에 이미 있는 그대로 쓰고 고른 것만 그린다 —
+            부품을 다시 그리는 것이 실패할 때의 우회로다. 부품의 축이 코드와 달라졌으면
+            그 부품을 쓰는 컴포넌트가 실패할 수 있고, 부품은 다음 일반 반영에서 여전히
+            낡은 것으로 잡힌다. 실행이 끝나면 자동으로 해제된다.
+          </p>
+          <div class="row select-all-row">
+            <label
               ><input type="checkbox" id="reassemble-off-page" /> 재조립 동안
               다른 페이지 열어두기 (실험)</label
             >
@@ -1468,6 +1481,7 @@
               preserveHandEdits,
               snapshotUnfingerprinted,
               reassembleOffPage: document.getElementById('reassemble-off-page').checked,
+              reuseExistingNeeds: document.getElementById('reuse-existing-needs').checked,
             },
           },
           '*',
@@ -1972,6 +1986,7 @@
           // later run silently pay for a rebuild nobody asked for, and the
           // only symptom is that things got slow.
           document.getElementById('force-rebuild').checked = false;
+          document.getElementById('reuse-existing-needs').checked = false;
           requestBrands(); // an Import may have added/renamed a brand
           requestOverrideCollections();
         } else if (msg.type === 'dart-files') {

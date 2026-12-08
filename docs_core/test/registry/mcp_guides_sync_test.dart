@@ -13,7 +13,8 @@ import 'package:test/test.dart';
 import '../../tool/gen_mcp_data.dart';
 import '../../tool/generated_tree.dart';
 
-/// MCP 서버가 통째로 내주는 안내서 셋(`packages/coui_mcp/data/docs/**`)이
+/// MCP 서버가 통째로 내주는 안내서 셋과 화면 패턴의 표
+/// (`packages/coui_mcp/data/docs/**`)가
 /// 카탈로그 · 페이지 · 예제 · 빠른 시작 · 공개 API 스냅샷에서 파생된 그대로인지
 /// 게이트한다.
 ///
@@ -95,16 +96,20 @@ void main() {
       expect(renderMcpGuides(readMcpDataSources()), guides);
     });
 
-    test('굽는 파일은 서버가 읽는 세 파일이다', () {
+    test('굽는 파일은 서버가 읽는 파일이다 — 안내서 셋과 패턴의 표', () {
       // 서버는 URI 마다 파일 이름 하나를 읽는다. 생성기가 이름을 바꾸면 서버는
       // 없는 파일을 찾는다.
       final server = File('../packages/coui_mcp/lib/src/server/coui_mcp_server.dart').readAsStringSync();
       final read = {
         for (final match in RegExp(r"p\.join\(docsPath, '([a-z_]+\.md)'\)").allMatches(server)) match.group(1)!,
       };
+      // 패턴의 표는 툴이 읽는다 — 파일 이름은 그 코드의 상수 하나다.
+      final tools = File('../packages/coui_mcp/lib/src/tools/example_tools.dart').readAsStringSync();
+      final table = RegExp(r"const String kPatternsFile = '([a-z_.]+)';").firstMatch(tools)?.group(1);
 
       expect(read, isNotEmpty, reason: '서버가 안내서를 읽는 곳이 이 테스트가 읽는 꼴이 아니다');
-      expect(guides.keys.toSet(), read);
+      expect(table, kMcpPatternsPath, reason: '툴이 패턴의 표를 읽는 곳이 이 테스트가 읽는 꼴이 아니다');
+      expect(guides.keys.toSet(), {...read, kMcpPatternsPath});
     });
   });
 
@@ -438,6 +443,51 @@ void main() {
       );
     });
 
+    test('패턴의 표는 패턴마다 이름과 컴포넌트가 서버에서 불리는 이름을 적는다', () {
+      // 서버의 `list_patterns` · `generate_pattern` 이 읽는 파일이다. 코드는
+      // 없다 — 툴이 컴포넌트의 예제 파일에서 가져온다.
+      final table = (json.decode(guides[kMcpPatternsPath]!) as List<dynamic>).cast<Map<String, dynamic>>();
+
+      expect(table, [
+        for (final pattern in kMcpPatterns)
+          {
+            'name': pattern.name,
+            'title': pattern.title,
+            'summary': pattern.summary,
+            'components': [for (final slug in pattern.components) bySlug[slug]!.name],
+          },
+      ]);
+      expect(guides[kMcpPatternsPath], endsWith(']\n'));
+      // 서버는 컴포넌트를 메타데이터의 이름으로 찾는다 — slug 가 아니다.
+      final metadata = {for (final component in components) component.name};
+      for (final pattern in table) {
+        expect(metadata, containsAll(pattern['components'] as List<dynamic>), reason: '${pattern['name']}');
+      }
+      expect(
+        table.map((pattern) => pattern['components']).expand((names) => names as List<dynamic>),
+        contains('text_field'),
+      );
+    });
+
+    test('패턴의 이름은 제목에서 나오고, 서버가 가르지 못하는 두 이름은 실패한다', () {
+      expect([for (final pattern in kMcpPatterns) pattern.name], containsAll(['sign-in-and-sign-up', 'app-shell']));
+      expect(const McpPattern(title: '  Wizard (3 steps)!', summary: '', components: []).name, 'wizard-3-steps');
+
+      McpPattern named(String title, String slug) => McpPattern(title: title, summary: 'Any.', components: [slug]);
+      expect(
+        () => renderMcpGuides(sources, patterns: [named('App shell', 'button'), named('app-shell', 'card')]),
+        failsWith('kMcpPatterns: `App shell` 와 `app-shell` 의 이름이 같다(`app-shell`) — 서버가 둘을 가르지 못한다.'),
+      );
+      expect(
+        () => renderMcpGuides(sources, patterns: [named('App shell', 'button'), named('Appshell', 'card')]),
+        failsWith('kMcpPatterns: `App shell` 와 `Appshell` 의 이름이 같다(`appshell`) — 서버가 둘을 가르지 못한다.'),
+      );
+      expect(
+        () => renderMcpGuides(sources, patterns: [named('화면', 'button')]),
+        failsWith('kMcpPatterns: `화면` 에서 이름을 만들 수 없다 — 제목에 영문자나 숫자를 둔다.'),
+      );
+    });
+
     test('컴포넌트가 없는 패턴은 실패한다', () {
       expect(
         () => renderMcpGuides(
@@ -482,10 +532,15 @@ void main() {
     });
   });
 
-  group('세 파일 모두', () {
+  group('안내서 세 파일 모두', () {
     test('CoUI 한 문장으로 열고 영문이다', () {
       final hangul = RegExp('[가-힣]');
-      for (final MapEntry(key: path, value: text) in guides.entries) {
+      final documents = {
+        for (final MapEntry(key: path, value: text) in guides.entries)
+          if (path.endsWith('.md')) path: text,
+      };
+      expect(documents, hasLength(3));
+      for (final MapEntry(key: path, value: text) in documents.entries) {
         expect(text, startsWith('# CoUI '), reason: path);
         expect(text.split('\n')[2], startsWith('> CoUI is a cross-platform UI component library'), reason: path);
         expect(text, endsWith('\n'), reason: path);

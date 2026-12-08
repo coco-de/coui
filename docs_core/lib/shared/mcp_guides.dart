@@ -1,5 +1,5 @@
-/// MCP 서버(`packages/coui_mcp`)가 통째로 내주는 안내서 셋을 문서가 이미 지키는
-/// 것에서 굽는다.
+/// MCP 서버(`packages/coui_mcp`)가 통째로 내주는 안내서 셋과 화면 패턴의 표를
+/// 문서가 이미 지키는 것에서 굽는다.
 ///
 /// 서버는 `coui://docs/llm-guide` · `coui://docs/quick-reference` ·
 /// `coui://docs/common-patterns` 로 Markdown 파일 하나씩을 내준다. 손으로 쓴
@@ -12,6 +12,10 @@
 /// | `llm_guide.md` | 설치 코드, 안내 페이지 링크, 컴포넌트 전부의 한 줄 | 빠른 시작 페이지 · 사이트의 탭 · 카탈로그 |
 /// | `quick_reference.md` | 컴포넌트마다 서버에서 불리는 이름과 플랫폼별 클래스 이름 | 카탈로그 · 페이지의 `title` · 공개 API 스냅샷 |
 /// | `common_patterns.md` | 화면 종류마다 그 화면을 이루는 컴포넌트의 기본 예제 | [kMcpPatterns] · 코드 레지스트리의 예제 |
+/// | `patterns.json` | 화면 종류마다 이름, 제목, 한 문장, 컴포넌트의 이름 | [kMcpPatterns] |
+///
+/// `patterns.json` 은 글이 아니라 서버의 `list_patterns` · `generate_pattern`
+/// 툴이 읽는 표다. 코드는 없다 — 툴이 컴포넌트의 예제 파일에서 가져온다.
 ///
 /// 손으로 적는 것은 [kMcpPatterns] 하나다 — 어떤 화면을 어떤 컴포넌트로
 /// 짓는지는 카탈로그에 없다. 그 표가 적는 것은 컴포넌트의 slug 뿐이고, 코드는
@@ -24,6 +28,8 @@
 /// `packages/coui_mcp/data/docs/` 에 쓰고,
 /// `test/registry/mcp_guides_sync_test.dart` 가 커밋된 파일과 견준다.
 library;
+
+import 'dart:convert';
 
 import 'agent_skills.dart';
 import 'component_catalog.dart';
@@ -41,6 +47,9 @@ const String kMcpQuickReferencePath = 'quick_reference.md';
 /// 화면 패턴 — 출력 디렉터리 기준 경로. 서버가 `coui://docs/common-patterns`
 /// 로 내준다.
 const String kMcpCommonPatternsPath = 'common_patterns.md';
+
+/// 화면 패턴의 표 — 출력 디렉터리 기준 경로. 서버의 패턴 툴이 읽는다.
+const String kMcpPatternsPath = 'patterns.json';
 
 /// 컴포넌트 하나의 한 플랫폼 예제를 내주는 리소스 — 안내서가 이 주소로
 /// 보낸다. 서버가 등록한 템플릿과 같은 글이어야 한다(테스트가 견준다).
@@ -62,7 +71,15 @@ class McpPattern {
 
   /// 그 화면을 이루는 컴포넌트의 slug — 보여 줄 순서대로.
   final List<String> components;
+
+  /// 서버의 툴이 이 패턴을 부르는 이름 — [title] 의 소문자에서 영문자(`a`–`z`)와
+  /// 숫자가 아닌 것을 `-` 하나로 바꾸고 앞뒤의 `-` 를 뗀 것
+  /// (`Sign-in and sign-up` → `sign-in-and-sign-up`).
+  String get name => title.toLowerCase().replaceAll(_notNameCharacters, '-').replaceAll(_edgeHyphens, '');
 }
+
+final RegExp _notNameCharacters = RegExp('[^a-z0-9]+');
+final RegExp _edgeHyphens = RegExp(r'^-+|-+$');
 
 /// 화면 패턴 — `common_patterns.md` 의 섹션이다.
 ///
@@ -129,6 +146,7 @@ Map<String, String> renderMcpGuides(
     kMcpLlmGuidePath: _renderLlmGuide(components, setup),
     kMcpQuickReferencePath: _renderQuickReference(components),
     kMcpCommonPatternsPath: _renderCommonPatterns(components, patterns),
+    kMcpPatternsPath: _renderPatternTable(components, patterns),
   };
 }
 
@@ -280,6 +298,37 @@ String _renderQuickReference(List<McpComponent> components) {
     buffer.writeln();
   }
   return '${buffer.toString().trimRight()}\n';
+}
+
+/// 서버가 읽는 패턴의 표 — 패턴마다 이름, 제목, 한 문장, 컴포넌트가 서버에서
+/// 불리는 이름. 표의 검사는 [_renderCommonPatterns] 가 먼저 한다.
+///
+/// 서버는 이름을 구분자 없이 견준다. 그래서 제목이 달라도 그 키가 같은 두
+/// 패턴은 실패시킨다.
+String _renderPatternTable(List<McpComponent> components, List<McpPattern> patterns) {
+  final bySlug = {for (final component in components) component.reference.entry.slug: component};
+  final keys = <String, String>{};
+  for (final pattern in patterns) {
+    final key = pattern.name.replaceAll('-', '');
+    if (key.isEmpty) {
+      throw FormatException('kMcpPatterns: `${pattern.title}` 에서 이름을 만들 수 없다 — 제목에 영문자나 숫자를 둔다.');
+    }
+    final other = keys[key];
+    if (other != null) {
+      throw FormatException(
+        'kMcpPatterns: `$other` 와 `${pattern.title}` 의 이름이 같다(`${pattern.name}`) — 서버가 둘을 가르지 못한다.',
+      );
+    }
+    keys[key] = pattern.title;
+  }
+  return '${const JsonEncoder.withIndent('  ').convert([
+    for (final pattern in patterns) {
+        'name': pattern.name,
+        'title': pattern.title,
+        'summary': pattern.summary,
+        'components': [for (final slug in pattern.components) bySlug[slug]!.name],
+      },
+  ])}\n';
 }
 
 String _renderCommonPatterns(List<McpComponent> components, List<McpPattern> patterns) {

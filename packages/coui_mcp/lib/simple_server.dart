@@ -5,15 +5,15 @@ import 'package:coui_mcp/src/resources/category_resources.dart';
 import 'package:coui_mcp/src/resources/component_names.dart';
 import 'package:coui_mcp/src/resources/component_resources.dart';
 import 'package:coui_mcp/src/resources/token_resources.dart';
-import 'package:coui_mcp/src/tools/component_generator.dart';
-import 'package:coui_mcp/src/tools/component_validator.dart';
-import 'package:coui_mcp/src/tools/pattern_generator.dart';
+import 'package:coui_mcp/src/tools/example_tools.dart';
 import 'package:path/path.dart' as path;
 
 /// Enhanced CoUI MCP Server
 ///
-/// A comprehensive JSON-RPC server that provides CoUI documentation
-/// and code generation tools
+/// A JSON-RPC server over the CoUI documentation, without the SDK. It
+/// lists the tools of the MCP server and answers them with the same code.
+/// It does not check arguments against the schemas, and it reads the
+/// guides from [docsPath], not from the bundled data.
 class SimpleCouiServer {
   /// Creates a new SimpleCouiServer with the given [docsPath].
   SimpleCouiServer({required this.docsPath}) {
@@ -45,6 +45,15 @@ class SimpleCouiServer {
       ),
       docsPath: docsPath,
     );
+    // The pattern table is bundled with the data, under its docs directory.
+    _exampleTools = ExampleTools(
+      dataPath: path.join(
+        path.dirname(docsPath),
+        'packages',
+        'coui_mcp',
+        'data',
+      ),
+    );
   }
 
   /// Path to the documentation directory.
@@ -57,6 +66,9 @@ class SimpleCouiServer {
   late final ComponentResources _componentResources;
   late final TokenResources _tokenResources;
   late final CategoryResources _categoryResources;
+
+  // The tools that answer with examples of the documentation.
+  late final ExampleTools _exampleTools;
 
   /// Starts the MCP server and listens for JSON-RPC messages.
   Future<void> start() async {
@@ -245,7 +257,11 @@ class SimpleCouiServer {
               'inputSchema': {
                 'type': 'object',
                 'properties': {
-                  'query': {'type': 'string'},
+                  'query': {
+                    'type': 'string',
+                    'description':
+                        'Search query for component name or description',
+                  },
                 },
                 'required': ['query'],
               },
@@ -257,121 +273,61 @@ class SimpleCouiServer {
               'inputSchema': {
                 'type': 'object',
                 'properties': {
-                  'component_name': {'type': 'string'},
+                  'component_name': {
+                    'type': 'string',
+                    'description': 'Name of the component to get details for',
+                  },
                 },
                 'required': ['component_name'],
               },
             },
-            // Code generation tools
+            // Tools that answer with examples of the documentation
             {
               'name': 'generate_component',
-              'description': 'Generate Flutter code for a CoUI component',
+              'description': kGenerateComponentDescription,
               'inputSchema': {
                 'type': 'object',
                 'properties': {
-                  'component_name': {'type': 'string'},
-                  'variant': {'type': 'string'},
-                  'properties': {'type': 'object'},
+                  'component_name': {
+                    'type': 'string',
+                    'description': kComponentNameDescription,
+                  },
+                  'target': {
+                    'type': 'string',
+                    'description': kTargetDescription,
+                  },
+                  'variant': {
+                    'type': 'string',
+                    'description': kVariantDescription,
+                  },
                 },
                 'required': ['component_name'],
-              },
-            },
-            {
-              'name': 'generate_screen',
-              'description':
-                  'Generate a complete Flutter screen with multiple components',
-              'inputSchema': {
-                'type': 'object',
-                'properties': {
-                  'screen_type': {'type': 'string'},
-                  'title': {'type': 'string'},
-                  'components': {'type': 'array'},
-                },
-                'required': ['screen_type'],
-              },
-            },
-            {
-              'name': 'generate_form',
-              'description': 'Generate a Flutter form with validation',
-              'inputSchema': {
-                'type': 'object',
-                'properties': {
-                  'form_name': {'type': 'string'},
-                  'fields': {'type': 'array'},
-                },
-                'required': ['form_name', 'fields'],
               },
             },
             {
               'name': 'generate_pattern',
-              'description':
-                  'Generate a complete screen from a common pattern '
-                  '(login, profile, dashboard, etc.)',
+              'description': kGeneratePatternDescription,
               'inputSchema': {
                 'type': 'object',
                 'properties': {
-                  'pattern_name': {'type': 'string'},
-                  'customization': {'type': 'object'},
+                  'pattern_name': {
+                    'type': 'string',
+                    'description': kPatternNameDescription,
+                  },
+                  'target': {
+                    'type': 'string',
+                    'description': kTargetDescription,
+                  },
                 },
                 'required': ['pattern_name'],
               },
             },
             {
               'name': 'list_patterns',
-              'description': 'List all available screen patterns',
+              'description': kListPatternsDescription,
               'inputSchema': {
                 'type': 'object',
                 'properties': <String, dynamic>{},
-              },
-            },
-            // Styling tools
-            {
-              'name': 'customize_style',
-              'description': 'Generate custom style code for a component',
-              'inputSchema': {
-                'type': 'object',
-                'properties': {
-                  'component_name': {'type': 'string'},
-                  'style_options': {'type': 'object'},
-                },
-                'required': ['component_name', 'style_options'],
-              },
-            },
-            // Validation tools
-            {
-              'name': 'validate_component',
-              'description': 'Validate component usage and properties',
-              'inputSchema': {
-                'type': 'object',
-                'properties': {
-                  'component_name': {'type': 'string'},
-                  'properties': {'type': 'object'},
-                },
-                'required': ['component_name'],
-              },
-            },
-            {
-              'name': 'analyze_accessibility',
-              'description':
-                  'Analyze component accessibility and get recommendations',
-              'inputSchema': {
-                'type': 'object',
-                'properties': {
-                  'component_name': {'type': 'string'},
-                  'properties': {'type': 'object'},
-                },
-                'required': ['component_name'],
-              },
-            },
-            {
-              'name': 'suggest_improvements',
-              'description': 'Analyze Flutter code and suggest improvements',
-              'inputSchema': {
-                'type': 'object',
-                'properties': {
-                  'code': {'type': 'string'},
-                },
-                'required': ['code'],
               },
             },
           ],
@@ -454,29 +410,13 @@ class SimpleCouiServer {
       case 'get_component_details':
         return _getComponentDetails(args);
 
-      // Code generation tools
+      // Tools that answer with examples of the documentation
       case 'generate_component':
-        return ComponentGenerator.generateComponent(args);
-      case 'generate_screen':
-        return ComponentGenerator.generateScreen(args);
-      case 'generate_form':
-        return ComponentGenerator.generateForm(args);
+        return _exampleTools.generateComponent(args);
       case 'generate_pattern':
-        return PatternGenerator.generatePattern(args);
+        return _exampleTools.generatePattern(args);
       case 'list_patterns':
-        return PatternGenerator.listPatterns(args);
-
-      // Styling tools
-      case 'customize_style':
-        return ComponentGenerator.customizeStyle(args);
-
-      // Validation tools
-      case 'validate_component':
-        return ComponentValidator.validateComponent(args);
-      case 'analyze_accessibility':
-        return ComponentValidator.analyzeAccessibility(args);
-      case 'suggest_improvements':
-        return ComponentValidator.suggestImprovements(args);
+        return _exampleTools.listPatterns();
 
       default:
         throw Exception('Unknown tool: $name');
