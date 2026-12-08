@@ -274,8 +274,7 @@ Future<DocsPacketWorkerResult> captureEgoDocsSurfacePacket({
     _saveLog(process.stderr, File(p.join(workDir.path, 'worker.stderr.log'))),
   ];
   DocsSurfacePacketRecord? retained;
-  final semanticResult =
-      protocol == DocsSurfacePacketProtocol.authoredFrame
+  final semanticResult = protocol == DocsSurfacePacketProtocol.authoredFrame
       ? EgoFrameContextSemanticResult()
       : EgoVariantRowSurfaceSemanticResult();
   String? resultReadError;
