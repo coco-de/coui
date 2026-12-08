@@ -181,8 +181,7 @@ final class DocsNormalCaptureContextReceipt {
       consumed: _object(raw['consumed']),
       checkpoint: _object(raw['checkpoint']),
     );
-    if (docsSurfaceJsonSha256(raw) !=
-        docsSurfaceJsonSha256(result.toJson())) {
+    if (docsSurfaceJsonSha256(raw) != docsSurfaceJsonSha256(result.toJson())) {
       throw const FormatException('Normal context receipt binding changed.');
     }
     return _HistoricalNormalContextReceipt(result);

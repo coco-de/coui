@@ -102,8 +102,7 @@ final class NativeDocsVariantRowSurfaceCaptureRead {
     if (_checkpointJson != null && _checkpointJson != serialized) {
       throw StateError('DOCS_VARIANT_CAPTURE_CHECKPOINT_CHANGED');
     }
-    if (_checkpointJson != null &&
-        !identical(normalContext, _normalContext)) {
+    if (_checkpointJson != null && !identical(normalContext, _normalContext)) {
       throw StateError('DOCS_VARIANT_CAPTURE_CONTEXT_OWNER_CHANGED');
     }
     _checkpointJson = serialized;

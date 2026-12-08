@@ -159,9 +159,14 @@ void main() {
         );
         final facts = context['facts']! as Map;
         final receipt = facts['consumedNormalContext']! as Map;
-        expect(receipt['sourceRecordValueSha256'], docsSurfaceJsonSha256(source));
-        expect(receipt['requestValueSha256'],
-          component.transport.bodyCase.originalRequest.sha256);
+        expect(
+          receipt['sourceRecordValueSha256'],
+          docsSurfaceJsonSha256(source),
+        );
+        expect(
+          receipt['requestValueSha256'],
+          component.transport.bodyCase.originalRequest.sha256,
+        );
         final consumed = receipt['consumed']! as Map;
         final view = consumed['view']! as Map;
         expect(view['logicalWidth'], 800);
@@ -169,13 +174,18 @@ void main() {
         expect(view['devicePixelRatio'], 1);
         expect((consumed['locale']! as Map)['effectiveLanguage'], 'en-US');
         expect((consumed['direction']! as Map)['usedDirection'], 'ltr');
-        expect(receipt['declaredProfile'],
-          DocsNormalCaptureProfile.originalVariantRowV1.toJson());
+        expect(
+          receipt['declaredProfile'],
+          DocsNormalCaptureProfile.originalVariantRowV1.toJson(),
+        );
         expect((receipt['checkpoint']! as Map)['frameId'], isNull);
         expect((receipt['checkpoint']! as Map)['sourceProofId'], isNull);
         for (final key in [
-          'sourceAuthenticated', 'pairEligible', 'sharedFrameProved',
-          'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
+          'sourceAuthenticated',
+          'pairEligible',
+          'sharedFrameProved',
+          'constraintCorrespondenceProved',
+          'textScaleEquivalenceProved',
         ]) {
           expect(receipt[key], false);
         }

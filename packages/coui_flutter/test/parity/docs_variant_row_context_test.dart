@@ -94,15 +94,17 @@ DocsVariantRowBodyBook _unitBook() {
               sharedCaseId: null,
               sharedCaseSha256: null,
             ),
-            context: _kProfile.contextFor(DocsSurfaceContext(
-              themeMode: theme.name,
-              style: style.name,
-              interactionCase: 'original-initial-props',
-              semanticCheckpoint: 'synthetic-unit-input-only',
-              settlingPolicy: 'actual-widget-test-pump-and-settle',
-              constraintPolicyId: 'ordinary-Native-body-unpaired',
-              constraintParameters: {},
-            )),
+            context: _kProfile.contextFor(
+              DocsSurfaceContext(
+                themeMode: theme.name,
+                style: style.name,
+                interactionCase: 'original-initial-props',
+                semanticCheckpoint: 'synthetic-unit-input-only',
+                settlingPolicy: 'actual-widget-test-pump-and-settle',
+                constraintPolicyId: 'ordinary-Native-body-unpaired',
+                constraintParameters: {},
+              ),
+            ),
             dependencies: {
               for (final field in PropertyField.values)
                 field: switch (field) {
@@ -145,12 +147,15 @@ DocsSceneBodySource _source(Directory root, String path) {
 }
 
 NativeDocsVariantRowBody _input([DocsVariantRowBodyCase? selected]) {
-  final bodyCase = selected ?? _book.cases.firstWhere(
-    (value) => value.supportsBody &&
-        value.originalRequest.descriptor['theme'] == 'light' &&
-        value.originalRequest.descriptor['surfaceStyle'] ==
-            coui.CoreSurfaceStyleId.defaultId.name,
-  );
+  final bodyCase =
+      selected ??
+      _book.cases.firstWhere(
+        (value) =>
+            value.supportsBody &&
+            value.originalRequest.descriptor['theme'] == 'light' &&
+            value.originalRequest.descriptor['surfaceStyle'] ==
+                coui.CoreSurfaceStyleId.defaultId.name,
+      );
   return NativeDocsVariantRowBody.create(
     bodyCase: bodyCase,
     scene: bodyCase.originalScene,
@@ -319,8 +324,10 @@ void main() {
         if (!entry.key.endsWith('_PROFILE'))
           entry.key.replaceFirst('_CONTEXT_', '_SURFACE_'): entry.value,
     };
-    expect(surface_producer.requireNativeVariantSurfaceEnvironment(original),
-        original);
+    expect(
+      surface_producer.requireNativeVariantSurfaceEnvironment(original),
+      original,
+    );
     expect(
       () => surface_producer.requireNativeVariantSurfaceEnvironment({
         ...original,
@@ -338,8 +345,10 @@ void main() {
     await _withProfileView(tester, () async {
       final completed = <String>{};
       for (final bodyCase in _book.cases) {
-        expect(DocsNormalCaptureProfile.fromRequest(bodyCase.originalRequest),
-            same(_kProfile));
+        expect(
+          DocsNormalCaptureProfile.fromRequest(bodyCase.originalRequest),
+          same(_kProfile),
+        );
         if (!bodyCase.supportsBody) {
           expect(bodyCase.unsupportedReason, isNotNull);
           continue;
@@ -381,19 +390,25 @@ void main() {
         );
         expect((consumed['locale']! as Map)['usedParagraph'], 'en-US');
         expect((consumed['direction']! as Map)['usedParagraph'], 'ltr');
-        expect((consumed['roles']! as Map).keys.toSet(),
-            {'geometry', 'paint', 'text'});
+        expect((consumed['roles']! as Map).keys.toSet(), {
+          'geometry',
+          'paint',
+          'text',
+        });
         expect(packet.sourceRecord, same(read.sourceRecord));
         expect(jsonEncode(packet.sourceRecord.toJson()), historical);
         expect(packet.sourceRecord.observation.fields, hasLength(17));
         expect(packet.sourceRecord.observation.localEvidence.frameId, isNull);
-        expect(packet.sourceRecord.observation.localEvidence.sourceProofId,
-            isNull);
+        expect(
+          packet.sourceRecord.observation.localEvidence.sourceProofId,
+          isNull,
+        );
         expect(packet.audit.toJson()['sourceAuthenticated'], false);
         expect(packet.audit.toJson()['pairEligible'], false);
         expect(input.sceneFactoryCalls, 1);
         final cached = read.readContext(
-          checkpoint: _kCheckpoint, normalContext: mounted.context,
+          checkpoint: _kCheckpoint,
+          normalContext: mounted.context,
         );
         expect(cached.sourceRecord, same(packet.sourceRecord));
         expect(cached.audit, same(packet.audit));
@@ -405,8 +420,10 @@ void main() {
         expect(mounted.body.returnElement.mounted, false);
         expect(jsonEncode(read.sourceRecord.toJson()), historical);
       }
-      expect(completed, _book.cases.where((c) => c.supportsBody)
-          .map((c) => c.key).toSet());
+      expect(
+        completed,
+        _book.cases.where((c) => c.supportsBody).map((c) => c.key).toSet(),
+      );
     });
   });
 
@@ -422,9 +439,11 @@ void main() {
           child: captureHost(child: input.stage),
         ),
       );
-      await tester.pumpWidget(captureLocalizations(
-        child: buildTestApp(host),
-      ));
+      await tester.pumpWidget(
+        captureLocalizations(
+          child: buildTestApp(host),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final body = input.bind(
@@ -457,13 +476,17 @@ void main() {
       final foreign = _source(mounted.last);
       for (var index = 0; index < mounted.length; index++) {
         final read = index == 0 ? first : foreign;
-        read.readContext(checkpoint: _kCheckpoint,
-            normalContext: mounted[index].context);
+        read.readContext(
+          checkpoint: _kCheckpoint,
+          normalContext: mounted[index].context,
+        );
         read.requireFor(mounted[index].body);
         mounted[index].context.requireCurrent();
       }
-      expect(first.sourceRecord.readEvent!['fieldValues'],
-          foreign.sourceRecord.readEvent!['fieldValues']);
+      expect(
+        first.sourceRecord.readEvent!['fieldValues'],
+        foreign.sourceRecord.readEvent!['fieldValues'],
+      );
       final receipt = mounted.first.context.retainedReceipt!;
       final history = jsonEncode(receipt.toJson());
       expect(
@@ -509,14 +532,18 @@ void main() {
       final content = captureHost(child: input.stage);
       final host = NativeDocsNormalCaptureHost(
         profile: _kProfile,
-        child: StatefulBuilder(builder: (context, setState) {
-          update = setState;
-          return MediaQuery(data: media, child: content);
-        }),
+        child: StatefulBuilder(
+          builder: (context, setState) {
+            update = setState;
+            return MediaQuery(data: media, child: content);
+          },
+        ),
       );
-      await tester.pumpWidget(captureLocalizations(
-        child: buildTestApp(host),
-      ));
+      await tester.pumpWidget(
+        captureLocalizations(
+          child: buildTestApp(host),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       final mounted = _bind(tester, input, host);
@@ -531,31 +558,42 @@ void main() {
       // These prerequisites are outside the expected context rejection catch.
       mounted.body.requireCurrent();
       read.selectedRead.requireFor(
-        read.selectedRead.surface, input.bodyCase.originalRequest,
+        read.selectedRead.surface,
+        input.bodyCase.originalRequest,
       );
       late final NativeDocsVariantRowSurfaceContextFailure failure;
       try {
-        read.readContext(checkpoint: _kCheckpoint,
-            normalContext: mounted.context);
+        read.readContext(
+          checkpoint: _kCheckpoint,
+          normalContext: mounted.context,
+        );
         fail('A changed actual ambient size must reject the receipt.');
       } on NativeDocsVariantRowSurfaceContextFailure catch (error) {
         failure = error;
       }
-      expect(failure.cause, isA<StateError>().having(
-        (error) => error.message, 'message',
-        'DOCS_NORMAL_CONTEXT_PROFILE_NOT_CONSUMED',
-      ));
+      expect(
+        failure.cause,
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          'DOCS_NORMAL_CONTEXT_PROFILE_NOT_CONSUMED',
+        ),
+      );
       expect(jsonEncode(failure.packet.sourceRecord.toJson()), history);
       expect(
         failure.packet.audit.toJson()['contextAvailability'],
         'unavailable',
       );
       expect(mounted.context.retainedReceipt, isNull);
-      update(() { media = original; });
+      update(() {
+        media = original;
+      });
       await tester.pumpAndSettle();
       expect(
-        () => read.readContext(checkpoint: _kCheckpoint,
-            normalContext: mounted.context),
+        () => read.readContext(
+          checkpoint: _kCheckpoint,
+          normalContext: mounted.context,
+        ),
         throwsA(same(failure)),
       );
       expect(jsonEncode(read.sourceRecord.toJson()), history);
@@ -567,15 +605,21 @@ void main() {
     tester,
   ) async {
     await _withProfileView(tester, () async {
-      final mounted = (await _mount(tester, [_input()],
-          ambientScaler: const TextScaler.linear(1.25))).single;
+      final mounted = (await _mount(tester, [
+        _input(),
+      ], ambientScaler: const TextScaler.linear(1.25))).single;
       final read = _source(mounted);
-      read.readContext(checkpoint: _kCheckpoint,
-          normalContext: mounted.context);
+      read.readContext(
+        checkpoint: _kCheckpoint,
+        normalContext: mounted.context,
+      );
       final textFields = {
-        PropertyField.fontFamily, PropertyField.fontWeight,
-        PropertyField.fontSizePx, PropertyField.lineHeightPx,
-        PropertyField.letterSpacingPx, PropertyField.color,
+        PropertyField.fontFamily,
+        PropertyField.fontWeight,
+        PropertyField.fontSizePx,
+        PropertyField.lineHeightPx,
+        PropertyField.letterSpacingPx,
+        PropertyField.color,
       };
       for (final field in read.sourceRecord.observation.fields) {
         if (textFields.contains(field.field)) {
@@ -585,7 +629,8 @@ void main() {
       final receipt = mounted.context.retainedReceipt!.toJson();
       final scaling = (receipt['consumed']! as Map)['textScaling']! as Map;
       expect(
-        (scaling['usedParagraph']! as Map)['publicNoScalingConstant'], false,
+        (scaling['usedParagraph']! as Map)['publicNoScalingConstant'],
+        false,
       );
       expect(receipt['textScaleEquivalenceProved'], false);
       expect(mounted.input.sceneFactoryCalls, 1);
@@ -593,35 +638,38 @@ void main() {
   });
 
   testWidgets(
-      'generic missing locale stays null, explicit profile rejects it', (
-    tester,
-  ) async {
-    await _withProfileView(tester, () async {
-      final input = _input();
-      final host = NativeDocsNormalCaptureHost(
-        profile: _kProfile, child: captureHost(child: input.stage),
-      );
-      await tester.pumpWidget(buildTestApp(host));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      final body = input.bind(
-        stageElement: tester.element(find.byWidget(input.stage)),
-      );
-      final row = body.read(checkpoint: _kCheckpoint).toJson();
-      final event = row['bodyReadEvent']! as Map;
-      final facts = event['bodyFacts']! as Map;
-      expect((facts['context']! as Map)['locale'], isNull);
-      expect(
-        () => NativeDocsNormalCaptureContext.bind(
-          host: host,
-          hostElement: tester.element(find.byWidget(host)),
-          body: body,
-        ),
-        _state('DOCS_NORMAL_CONTEXT_PROFILE_NOT_CONSUMED'),
-      );
-      body.requireCurrent();
-    });
-  });
+    'generic missing locale stays null, explicit profile rejects it',
+    (
+      tester,
+    ) async {
+      await _withProfileView(tester, () async {
+        final input = _input();
+        final host = NativeDocsNormalCaptureHost(
+          profile: _kProfile,
+          child: captureHost(child: input.stage),
+        );
+        await tester.pumpWidget(buildTestApp(host));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final body = input.bind(
+          stageElement: tester.element(find.byWidget(input.stage)),
+        );
+        final row = body.read(checkpoint: _kCheckpoint).toJson();
+        final event = row['bodyReadEvent']! as Map;
+        final facts = event['bodyFacts']! as Map;
+        expect((facts['context']! as Map)['locale'], isNull);
+        expect(
+          () => NativeDocsNormalCaptureContext.bind(
+            host: host,
+            hostElement: tester.element(find.byWidget(host)),
+            body: body,
+          ),
+          _state('DOCS_NORMAL_CONTEXT_PROFILE_NOT_CONSUMED'),
+        );
+        body.requireCurrent();
+      });
+    },
+  );
 
   testWidgets('real unmount preserves receipt and rejects cached currentness', (
     tester,
@@ -629,8 +677,10 @@ void main() {
     await _withProfileView(tester, () async {
       final mounted = (await _mount(tester, [_input()])).single;
       final read = _source(mounted);
-      read.readContext(checkpoint: _kCheckpoint,
-          normalContext: mounted.context);
+      read.readContext(
+        checkpoint: _kCheckpoint,
+        normalContext: mounted.context,
+      );
       final receipt = mounted.context.retainedReceipt!;
       final history = jsonEncode(receipt.toJson());
       final sourceHistory = jsonEncode(read.sourceRecord.toJson());
@@ -665,15 +715,22 @@ void main() {
       expect(tester.view.devicePixelRatio, 2);
       late final NativeDocsVariantRowSurfaceContextFailure failure;
       try {
-        read.readContext(checkpoint: _kCheckpoint,
-            normalContext: mounted.context);
+        read.readContext(
+          checkpoint: _kCheckpoint,
+          normalContext: mounted.context,
+        );
         fail('The actual changed view must not qualify the original read.');
       } on NativeDocsVariantRowSurfaceContextFailure catch (error) {
         failure = error;
       }
-      expect(failure.cause, isA<StateError>().having(
-        (error) => error.message, 'message', 'DOCS_VARIANT_ROW_BODY_CHANGED',
-      ));
+      expect(
+        failure.cause,
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          'DOCS_VARIANT_ROW_BODY_CHANGED',
+        ),
+      );
       expect(jsonEncode(failure.packet.sourceRecord.toJson()), history);
       expect(
         failure.packet.audit.toJson()['contextAvailability'],
@@ -684,129 +741,157 @@ void main() {
   });
 
   testWidgets(
-      'normal GlobalKey reparent preserves history and rejects staleness', (
-    tester,
-  ) async {
-    await _withProfileView(tester, () async {
-      final input = _input();
-      final host = NativeDocsNormalCaptureHost(
-        profile: _kProfile, child: captureHost(child: input.stage),
-      );
-      final held = coui.KeyedSubtree(key: coui.GlobalKey(), child: host);
-      late StateSetter update;
-      var moved = false;
-      await tester.pumpWidget(captureLocalizations(child: buildTestApp(
-        StatefulBuilder(builder: (context, setState) {
-          update = setState;
-          return Column(mainAxisSize: MainAxisSize.min, children: [
-            coui.Padding(
-              key: const coui.ValueKey('first-seat'),
-              padding: coui.EdgeInsets.zero,
-              child: moved ? const SizedBox.shrink() : held,
-            ),
-            coui.Padding(
-              key: const coui.ValueKey('second-seat'),
-              padding: coui.EdgeInsets.zero,
-              child: moved ? held : const SizedBox.shrink(),
-            ),
-          ]);
-        }),
-      )));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      final mounted = _bind(tester, input, host);
-      final Element originalHost = tester.element(find.byWidget(host));
-      final originalStage = mounted.body.stageElement;
-      final read = _source(mounted);
-      read.readContext(checkpoint: _kCheckpoint,
-          normalContext: mounted.context);
-      final sourceHistory = jsonEncode(read.sourceRecord.toJson());
-      final receiptHistory = jsonEncode(
-        mounted.context.retainedReceipt!.toJson(),
-      );
-      final previousAncestors = <Element>[];
-      originalStage.visitAncestorElements((element) {
-        previousAncestors.add(element);
-        return true;
-      });
-      update(() { moved = true; });
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(tester.element(find.byWidget(host)), same(originalHost));
-      expect(tester.element(find.byWidget(input.stage)), same(originalStage));
-      final actualAncestors = <Element>[];
-      originalStage.visitAncestorElements((element) {
-        actualAncestors.add(element);
-        return true;
-      });
-      expect(actualAncestors.any(
-        (ancestor) => !previousAncestors.contains(ancestor),
-      ), true);
-      // A framework rebuild may invalidate an earlier body/sample guard first.
-      // This control claims stale-chain rejection, not context-only detection.
-      expect(() => read.requireFor(mounted.body), throwsA(isA<StateError>()));
-      expect(jsonEncode(read.sourceRecord.toJson()), sourceHistory);
-      expect(jsonEncode(mounted.context.retainedReceipt!.toJson()),
-          receiptHistory);
-      expect(input.sceneFactoryCalls, 1);
-    });
-  });
-
-
-  testWidgets('declared normal Text overrides cannot claim the v1 used profile', (
-    tester,
-  ) async {
-    await _withProfileView(tester, () async {
-      const overrides = [
-        (locale: Locale('en', 'US'), direction: TextDirection.rtl),
-        (locale: Locale('en', 'GB'), direction: TextDirection.ltr),
-      ];
-      for (final override in overrides) {
-        final original = coui.Text(
-          'Actual original text override',
-          textDirection: override.direction,
-          locale: override.locale,
-        );
+    'normal GlobalKey reparent preserves history and rejects staleness',
+    (
+      tester,
+    ) async {
+      await _withProfileView(tester, () async {
+        final input = _input();
         final host = NativeDocsNormalCaptureHost(
           profile: _kProfile,
-          child: captureHost(child: original),
+          child: captureHost(child: input.stage),
         );
-        await tester.pumpWidget(captureLocalizations(
-          child: buildTestApp(host),
-        ));
+        final held = coui.KeyedSubtree(key: coui.GlobalKey(), child: host);
+        late StateSetter update;
+        var moved = false;
+        await tester.pumpWidget(
+          captureLocalizations(
+            child: buildTestApp(
+              StatefulBuilder(
+                builder: (context, setState) {
+                  update = setState;
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      coui.Padding(
+                        key: const coui.ValueKey('first-seat'),
+                        padding: coui.EdgeInsets.zero,
+                        child: moved ? const SizedBox.shrink() : held,
+                      ),
+                      coui.Padding(
+                        key: const coui.ValueKey('second-seat'),
+                        padding: coui.EdgeInsets.zero,
+                        child: moved ? held : const SizedBox.shrink(),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ),
+        );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
-        final actualOwnerFinder = find.descendant(
-          of: find.byWidget(original), matching: find.byType(RichText),
+        final mounted = _bind(tester, input, host);
+        final Element originalHost = tester.element(find.byWidget(host));
+        final originalStage = mounted.body.stageElement;
+        final read = _source(mounted);
+        read.readContext(
+          checkpoint: _kCheckpoint,
+          normalContext: mounted.context,
         );
-        expect(actualOwnerFinder, findsOneWidget);
-        final actualOwner = tester.element(actualOwnerFinder)
-            as RenderObjectElement;
-        final paragraph = actualOwner.renderObject as RenderParagraph;
-        final declaration = actualOwner.widget as RichText;
-        // Genuine normal host and declaration/used consistency are established
-        // outside the expected strict-profile rejection.
-        expect(Directionality.of(actualOwner), TextDirection.ltr);
-        expect(Localizations.maybeLocaleOf(actualOwner)?.toLanguageTag(),
-            _kProfile.localeTag);
-        expect(declaration.textDirection, override.direction);
-        expect(declaration.locale, override.locale);
-        expect(paragraph.textDirection, override.direction);
-        expect(paragraph.locale, override.locale);
+        final sourceHistory = jsonEncode(read.sourceRecord.toJson());
+        final receiptHistory = jsonEncode(
+          mounted.context.retainedReceipt!.toJson(),
+        );
+        final previousAncestors = <Element>[];
+        originalStage.visitAncestorElements((element) {
+          previousAncestors.add(element);
+          return true;
+        });
+        update(() {
+          moved = true;
+        });
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(tester.element(find.byWidget(host)), same(originalHost));
+        expect(tester.element(find.byWidget(input.stage)), same(originalStage));
+        final actualAncestors = <Element>[];
+        originalStage.visitAncestorElements((element) {
+          actualAncestors.add(element);
+          return true;
+        });
         expect(
-          () => requireNativeDocsNormalTextProfile(
-            profile: _kProfile,
-            textOwner: actualOwner,
-            paragraph: paragraph,
+          actualAncestors.any(
+            (ancestor) => !previousAncestors.contains(ancestor),
           ),
-          _state('DOCS_NORMAL_CONTEXT_USED_PROFILE_NOT_CONSUMED'),
+          true,
         );
-        expect(tester.widget(find.byWidget(original)), same(original));
-        expect(original.textDirection, override.direction);
-        expect(original.locale, override.locale);
-      }
-    });
-  });
+        // A framework rebuild may invalidate an earlier body/sample guard first.
+        // This control claims stale-chain rejection, not context-only detection.
+        expect(() => read.requireFor(mounted.body), throwsA(isA<StateError>()));
+        expect(jsonEncode(read.sourceRecord.toJson()), sourceHistory);
+        expect(
+          jsonEncode(mounted.context.retainedReceipt!.toJson()),
+          receiptHistory,
+        );
+        expect(input.sceneFactoryCalls, 1);
+      });
+    },
+  );
+
+  testWidgets(
+    'declared normal Text overrides cannot claim the v1 used profile',
+    (
+      tester,
+    ) async {
+      await _withProfileView(tester, () async {
+        const overrides = [
+          (locale: Locale('en', 'US'), direction: TextDirection.rtl),
+          (locale: Locale('en', 'GB'), direction: TextDirection.ltr),
+        ];
+        for (final override in overrides) {
+          final original = coui.Text(
+            'Actual original text override',
+            textDirection: override.direction,
+            locale: override.locale,
+          );
+          final host = NativeDocsNormalCaptureHost(
+            profile: _kProfile,
+            child: captureHost(child: original),
+          );
+          await tester.pumpWidget(
+            captureLocalizations(
+              child: buildTestApp(host),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          final actualOwnerFinder = find.descendant(
+            of: find.byWidget(original),
+            matching: find.byType(RichText),
+          );
+          expect(actualOwnerFinder, findsOneWidget);
+          final actualOwner =
+              tester.element(actualOwnerFinder) as RenderObjectElement;
+          final paragraph = actualOwner.renderObject as RenderParagraph;
+          final declaration = actualOwner.widget as RichText;
+          // Genuine normal host and declaration/used consistency are established
+          // outside the expected strict-profile rejection.
+          expect(Directionality.of(actualOwner), TextDirection.ltr);
+          expect(
+            Localizations.maybeLocaleOf(actualOwner)?.toLanguageTag(),
+            _kProfile.localeTag,
+          );
+          expect(declaration.textDirection, override.direction);
+          expect(declaration.locale, override.locale);
+          expect(paragraph.textDirection, override.direction);
+          expect(paragraph.locale, override.locale);
+          expect(
+            () => requireNativeDocsNormalTextProfile(
+              profile: _kProfile,
+              textOwner: actualOwner,
+              paragraph: paragraph,
+            ),
+            _state('DOCS_NORMAL_CONTEXT_USED_PROFILE_NOT_CONSUMED'),
+          );
+          expect(tester.widget(find.byWidget(original)), same(original));
+          expect(original.textDirection, override.direction);
+          expect(original.locale, override.locale);
+        }
+      });
+    },
+  );
 
   testWidgets('used paragraph mutations retain the already sealed source', (
     tester,
@@ -829,9 +914,12 @@ void main() {
           }
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
-          expect(channel == 'locale'
-              ? paragraph.locale != originalLocale
-              : paragraph.textDirection != originalDirection, true);
+          expect(
+            channel == 'locale'
+                ? paragraph.locale != originalLocale
+                : paragraph.textDirection != originalDirection,
+            true,
+          );
           // The old body and source guards are independently healthy first.
           mounted.body.requireCurrent();
           read.selectedRead.requireFor(
@@ -840,19 +928,26 @@ void main() {
           );
           try {
             read.readContext(
-              checkpoint: _kCheckpoint, normalContext: mounted.context,
+              checkpoint: _kCheckpoint,
+              normalContext: mounted.context,
             );
             fail('Actual used/declaration mismatch must reject context.');
           } on NativeDocsVariantRowSurfaceContextFailure catch (error) {
             failure = error;
           }
-          expect(failure.cause, isA<StateError>().having(
-            (error) => error.message, 'message',
-            'DOCS_NORMAL_CONTEXT_USED_TEXT_CHANGED',
-          ));
+          expect(
+            failure.cause,
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              'DOCS_NORMAL_CONTEXT_USED_TEXT_CHANGED',
+            ),
+          );
           expect(jsonEncode(failure.packet.sourceRecord.toJson()), history);
-          expect(failure.packet.audit.toJson()['contextAvailability'],
-              'unavailable');
+          expect(
+            failure.packet.audit.toJson()['contextAvailability'],
+            'unavailable',
+          );
           expect(mounted.context.retainedReceipt, isNull);
         } finally {
           paragraph
@@ -866,7 +961,8 @@ void main() {
         );
         expect(
           () => read.readContext(
-            checkpoint: _kCheckpoint, normalContext: mounted.context,
+            checkpoint: _kCheckpoint,
+            normalContext: mounted.context,
           ),
           throwsA(same(failure)),
         );
@@ -875,5 +971,4 @@ void main() {
       }
     });
   });
-
 }

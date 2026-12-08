@@ -102,7 +102,9 @@ final class DocsVariantRowSurfaceTransport {
     if (contextMode) {
       final name = value['contextProfile'];
       if (name is! String) {
-        throw const FormatException('Explicit normal context profile required.');
+        throw const FormatException(
+          'Explicit normal context profile required.',
+        );
       }
       profile = DocsNormalCaptureProfile.fromName(name);
     } else {

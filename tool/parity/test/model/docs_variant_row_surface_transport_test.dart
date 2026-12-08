@@ -109,15 +109,17 @@ _Inputs _inputs({DocsNormalCaptureProfile? contextProfile}) {
               sharedCaseId: null,
               sharedCaseSha256: null,
             ),
-            context: context(DocsSurfaceContext(
-              themeMode: theme.name,
-              style: style.name,
-              interactionCase: 'original-initial-props',
-              semanticCheckpoint: 'synthetic-not-mounted',
-              settlingPolicy: 'platform-original-unpaired',
-              constraintPolicyId: 'original-normal-body',
-              constraintParameters: {},
-            )),
+            context: context(
+              DocsSurfaceContext(
+                themeMode: theme.name,
+                style: style.name,
+                interactionCase: 'original-initial-props',
+                semanticCheckpoint: 'synthetic-not-mounted',
+                settlingPolicy: 'platform-original-unpaired',
+                constraintPolicyId: 'original-normal-body',
+                constraintParameters: {},
+              ),
+            ),
             dependencies: {
               for (final field in PropertyField.values)
                 field: switch (field) {
@@ -253,38 +255,43 @@ Map<String, Object?> _packet(DocsVariantRowBodyCase bodyCase) {
 }
 
 void main() {
-
-  test('explicit context route retains whole roster and old route stays strict', () {
-    final old = _transport();
-    final input = _transport(
-      contextProfile: DocsNormalCaptureProfile.originalVariantRowV1,
-    );
-    final decoded = DocsVariantRowSurfaceTransport.decodeContext(
-      config: input.config,
-      head: input.head,
-    );
-    expect(decoded.book.cases.length, old.book.cases.length);
-    expect(
-      decoded.book.cases.map((row) => row.originalRequest.descriptor),
-      old.book.cases.map((row) => row.originalRequest.descriptor),
-    );
-    expect(decoded.book.cases.where((row) => row.supportsBody), hasLength(70));
-    expect(decoded.eventRequest.keys, hasLength(5));
-    expect(
-      () => DocsVariantRowSurfaceTransport.decode(
+  test(
+    'explicit context route retains whole roster and old route stays strict',
+    () {
+      final old = _transport();
+      final input = _transport(
+        contextProfile: DocsNormalCaptureProfile.originalVariantRowV1,
+      );
+      final decoded = DocsVariantRowSurfaceTransport.decodeContext(
         config: input.config,
         head: input.head,
-      ),
-      throwsFormatException,
-    );
-    expect(
-      () => DocsVariantRowSurfaceTransport.decodeContext(
-        config: old.config,
-        head: old.head,
-      ),
-      throwsFormatException,
-    );
-  });
+      );
+      expect(decoded.book.cases.length, old.book.cases.length);
+      expect(
+        decoded.book.cases.map((row) => row.originalRequest.descriptor),
+        old.book.cases.map((row) => row.originalRequest.descriptor),
+      );
+      expect(
+        decoded.book.cases.where((row) => row.supportsBody),
+        hasLength(70),
+      );
+      expect(decoded.eventRequest.keys, hasLength(5));
+      expect(
+        () => DocsVariantRowSurfaceTransport.decode(
+          config: input.config,
+          head: input.head,
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => DocsVariantRowSurfaceTransport.decodeContext(
+          config: old.config,
+          head: old.head,
+        ),
+        throwsFormatException,
+      );
+    },
+  );
 
   test('decoded historical context cannot become a live consumed audit', () {
     final input = _transport(
@@ -304,8 +311,15 @@ void main() {
       platform: 'web',
       consumed: {
         for (final key in [
-          'host', 'view', 'stage', 'roles', 'locale', 'direction', 'textScaling',
-        ]) key: {'scope': 'synthetic-codec-only'},
+          'host',
+          'view',
+          'stage',
+          'roles',
+          'locale',
+          'direction',
+          'textScaling',
+        ])
+          key: {'scope': 'synthetic-codec-only'},
       },
       checkpoint: {'frameId': null, 'sourceProofId': null},
     );
@@ -360,8 +374,15 @@ void main() {
     final forged = live.toJson();
     forged['consumed'] = {
       for (final key in [
-        'host', 'view', 'stage', 'roles', 'locale', 'direction', 'textScaling',
-      ]) key: {'scope': 'changed-historical-codec-only'},
+        'host',
+        'view',
+        'stage',
+        'roles',
+        'locale',
+        'direction',
+        'textScaling',
+      ])
+        key: {'scope': 'changed-historical-codec-only'},
     };
     final changedHistory = DocsNormalCaptureContextReceipt.fromJson(
       forged,

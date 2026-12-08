@@ -215,9 +215,11 @@ final class WebDocsNormalCaptureContext {
       surface.paint.node,
       surface.text.node,
     ];
-    for (web.Element? current = surface.text.node.parentElement;
-        current != null;
-        current = current.parentElement) {
+    for (
+      web.Element? current = surface.text.node.parentElement;
+      current != null;
+      current = current.parentElement
+    ) {
       result.add(current);
     }
     return result;
@@ -264,7 +266,9 @@ final class WebDocsNormalCaptureContext {
       'direction': {
         'origin': 'actual-retained-text-computed-style',
         'usedDirection': direction,
-        'writingMode': web.window.getComputedStyle(surface.text.node).writingMode,
+        'writingMode': web.window
+            .getComputedStyle(surface.text.node)
+            .writingMode,
       },
       'textScaling': {
         'origin': 'original-Text-declaration-and-actual-CSS-context',
@@ -303,15 +307,18 @@ Map<String, Object?> _css(web.Element node) {
       'align-self',
       'direction',
       'writing-mode',
-    ]) name: css.getPropertyValue(name),
+    ])
+      name: css.getPropertyValue(name),
   };
 }
 
 List<Map<String, Object?>> _ancestors(web.Element node) {
   final result = <Map<String, Object?>>[];
-  for (web.Element? current = node.parentElement;
-      current != null;
-      current = current.parentElement) {
+  for (
+    web.Element? current = node.parentElement;
+    current != null;
+    current = current.parentElement
+  ) {
     result.add(_css(current));
   }
   return result;
@@ -321,9 +328,11 @@ Map<String, Object?> _language(web.Element node) {
   String? effective;
   var found = false;
   final declarations = <Map<String, Object?>>[];
-  for (web.Element? current = node;
-      current != null;
-      current = current.parentElement) {
+  for (
+    web.Element? current = node;
+    current != null;
+    current = current.parentElement
+  ) {
     final value = current.getAttribute('lang');
     declarations.add({'tag': current.localName, 'language': value});
     if (!found && value != null) {

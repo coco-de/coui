@@ -89,13 +89,15 @@ void main() {
         '--context-profile=${DocsNormalCaptureProfile.profileName}',
       ],
     ]) {
-      expect(() => parseDocsNormalCaptureArguments(args), throwsFormatException);
+      expect(
+        () => parseDocsNormalCaptureArguments(args),
+        throwsFormatException,
+      );
     }
   });
 
   test('old strict author and eleven-flag parser reject profile extras', () {
-    const profile =
-        '--context-profile=original-normal-variant-row-v1';
+    const profile = '--context-profile=original-normal-variant-row-v1';
     final author = [
       '--manifest=/original',
       '--manifest-sha256=hash',
@@ -152,14 +154,16 @@ void main() {
     );
     expect(
       () => DocsNormalCaptureProfile.fromRequest(
-        _request(parameters: {
-          ...profile.toJson(),
-          'view': {
-            'logicalWidth': 800.0,
-            'logicalHeight': 1200,
-            'devicePixelRatio': 1,
+        _request(
+          parameters: {
+            ...profile.toJson(),
+            'view': {
+              'logicalWidth': 800.0,
+              'logicalHeight': 1200,
+              'devicePixelRatio': 1,
+            },
           },
-        }),
+        ),
       ),
       throwsFormatException,
     );
@@ -193,29 +197,35 @@ void main() {
     expect(source.observation.localEvidence.sourceProofId, isNull);
   });
 
-  test('receipt requires the retained request and source, not equal copies', () {
-    final request = _request();
-    final source = _source(request);
-    final receipt = _receipt(request, source);
-    void require(DocsSurfaceCaptureRequest r, DocsSurfaceCaptureRecord s) =>
-        receipt.requireFor(
-          request: r,
-          sourceRecord: s,
-          bodyCaseValueSha256: 'c' * 64,
-        );
-    require(request, source);
-    expect(
-      () => require(DocsSurfaceCaptureRequest.fromJson(request.toJson()), source),
-      throwsStateError,
-    );
-    expect(
-      () => require(
-        request,
-        DocsSurfaceCaptureRecord.fromJson(source.toJson(), request: request),
-      ),
-      throwsStateError,
-    );
-  });
+  test(
+    'receipt requires the retained request and source, not equal copies',
+    () {
+      final request = _request();
+      final source = _source(request);
+      final receipt = _receipt(request, source);
+      void require(DocsSurfaceCaptureRequest r, DocsSurfaceCaptureRecord s) =>
+          receipt.requireFor(
+            request: r,
+            sourceRecord: s,
+            bodyCaseValueSha256: 'c' * 64,
+          );
+      require(request, source);
+      expect(
+        () => require(
+          DocsSurfaceCaptureRequest.fromJson(request.toJson()),
+          source,
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => require(
+          request,
+          DocsSurfaceCaptureRecord.fromJson(source.toJson(), request: request),
+        ),
+        throwsStateError,
+      );
+    },
+  );
 
   test('receipt makes defensive copies and refuses promoted local IDs', () {
     final request = _request();

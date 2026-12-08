@@ -101,153 +101,158 @@ void registerNativeVariantSurfaceCapture({
     'PARITY_VARIANT_SURFACE_SOURCE_TREE': sourceTree,
     'PARITY_VARIANT_SURFACE_OUT': outputPath,
   }, contextProfile: contextProfile);
-  testWidgets(contextProfile == null
-      ? 'whole original ordinary selected-surface roster'
-      : 'whole original declared normal-context selected-surface roster', (
-    tester,
-  ) async {
-    final run = _Run(plan);
-    final incomingSize = tester.view.physicalSize;
-    final incomingDpr = tester.view.devicePixelRatio;
-    final resolver = coui.IconResolver.instance;
-    final incomingIconDirectory = resolver.cacheDir;
-    Object? primary;
-    StackTrace? primaryStack;
-    try {
-      run.publish(); // Full original roster before setup or a normal factory.
-      if (contextProfile != null) {
-        tester.view
-          ..physicalSize = Size(
-            contextProfile.logicalWidth * contextProfile.devicePixelRatio,
-            contextProfile.logicalHeight * contextProfile.devicePixelRatio,
-          )
-          ..devicePixelRatio = contextProfile.devicePixelRatio;
-      }
-      await tester.runAsync(() async {
-        await loadParityFonts();
-        final icons = Directory(p.join(plan.output.path, 'normal-icon-input'))
-          ..createSync();
-        File(
-          p.join(
-            plan.root.path,
-            'tool/parity/vendor/iconify/lucide-1.2.121.json',
-          ),
-        ).copySync(p.join(icons.path, 'lucide.json'));
-        resolver.cacheDir = icons.path;
-        await resolver.loadFromDisk();
-      });
-      final setupError = tester.takeException();
-      if (setupError != null) {
-        throw StateError('Normal font/icon setup failed: $setupError');
-      }
-      run.terminal = 'running';
-      for (var index = 0; index < plan.entries.length; index++) {
-        final entry = plan.entries[index];
-        final bodyCase = plan.book.caseFor(entry);
-        if (!bodyCase.supportsBody) continue;
-        plan.requireInputsAndSource();
-        final mayContinue = await _capture(tester, run, entry, index);
-        run.publish();
-        if (!mayContinue) {
-          throw StateError(
-            'IO/input/cleanup failure stops the ordinary roster: ${entry.key}',
-          );
-        }
-      }
-      run.terminal = run.failures.isEmpty
-          ? 'completed'
-          : 'completedWithSourceErrors';
-    } on Object catch (error, stack) {
-      primary = error;
-      primaryStack = stack;
-      run
-        ..terminal = 'failed'
-        ..terminalError = '$error';
-    } finally {
+  testWidgets(
+    contextProfile == null
+        ? 'whole original ordinary selected-surface roster'
+        : 'whole original declared normal-context selected-surface roster',
+    (
+      tester,
+    ) async {
+      final run = _Run(plan);
+      final incomingSize = tester.view.physicalSize;
+      final incomingDpr = tester.view.devicePixelRatio;
+      final resolver = coui.IconResolver.instance;
+      final incomingIconDirectory = resolver.cacheDir;
+      Object? primary;
+      StackTrace? primaryStack;
       try {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle(
-          _kSettlePump,
-          EnginePhase.sendSemanticsUpdate,
-          _kSettleDeadline,
-        );
-        final error = tester.takeException();
-        if (error != null) {
-          throw StateError('Final normal unmount failed: $error');
-        }
-        resolver
-          ..clearMemoryCache()
-          ..cacheDir = incomingIconDirectory;
+        run.publish(); // Full original roster before setup or a normal factory.
         if (contextProfile != null) {
           tester.view
-            ..physicalSize = incomingSize
-            ..devicePixelRatio = incomingDpr;
+            ..physicalSize = Size(
+              contextProfile.logicalWidth * contextProfile.devicePixelRatio,
+              contextProfile.logicalHeight * contextProfile.devicePixelRatio,
+            )
+            ..devicePixelRatio = contextProfile.devicePixelRatio;
+        }
+        await tester.runAsync(() async {
+          await loadParityFonts();
+          final icons = Directory(p.join(plan.output.path, 'normal-icon-input'))
+            ..createSync();
+          File(
+            p.join(
+              plan.root.path,
+              'tool/parity/vendor/iconify/lucide-1.2.121.json',
+            ),
+          ).copySync(p.join(icons.path, 'lucide.json'));
+          resolver.cacheDir = icons.path;
+          await resolver.loadFromDisk();
+        });
+        final setupError = tester.takeException();
+        if (setupError != null) {
+          throw StateError('Normal font/icon setup failed: $setupError');
+        }
+        run.terminal = 'running';
+        for (var index = 0; index < plan.entries.length; index++) {
+          final entry = plan.entries[index];
+          final bodyCase = plan.book.caseFor(entry);
+          if (!bodyCase.supportsBody) continue;
+          plan.requireInputsAndSource();
+          final mayContinue = await _capture(tester, run, entry, index);
+          run.publish();
+          if (!mayContinue) {
+            throw StateError(
+              'IO/input/cleanup failure stops the ordinary roster: ${entry.key}',
+            );
+          }
+        }
+        run.terminal = run.failures.isEmpty
+            ? 'completed'
+            : 'completedWithSourceErrors';
+      } on Object catch (error, stack) {
+        primary = error;
+        primaryStack = stack;
+        run
+          ..terminal = 'failed'
+          ..terminalError = '$error';
+      } finally {
+        try {
+          await tester.pumpWidget(const SizedBox.shrink());
           await tester.pumpAndSettle(
             _kSettlePump,
             EnginePhase.sendSemanticsUpdate,
             _kSettleDeadline,
           );
-          final restoreError = tester.takeException();
-          if (restoreError != null) {
-            throw StateError('Native view restoration failed: $restoreError');
+          final error = tester.takeException();
+          if (error != null) {
+            throw StateError('Final normal unmount failed: $error');
+          }
+          resolver
+            ..clearMemoryCache()
+            ..cacheDir = incomingIconDirectory;
+          if (contextProfile != null) {
+            tester.view
+              ..physicalSize = incomingSize
+              ..devicePixelRatio = incomingDpr;
+            await tester.pumpAndSettle(
+              _kSettlePump,
+              EnginePhase.sendSemanticsUpdate,
+              _kSettleDeadline,
+            );
+            final restoreError = tester.takeException();
+            if (restoreError != null) {
+              throw StateError('Native view restoration failed: $restoreError');
+            }
+          }
+          if (tester.view.physicalSize != incomingSize ||
+              tester.view.devicePixelRatio != incomingDpr ||
+              resolver.cacheDir != incomingIconDirectory) {
+            throw StateError('Incoming observable Native state changed.');
+          }
+          run.cleanup = {
+            'normalEmptyRootPumped': true,
+            if (contextProfile == null) 'viewMetricsUnchanged': true,
+            if (contextProfile != null) 'viewMetricsRestored': true,
+            if (contextProfile != null)
+              'hiddenViewOverrideIdentityProved': false,
+            'iconCacheDirectoryRestored': true,
+            'ownedProcessIconMemoryCleared': true,
+            'fontRegistryRestorationClaimed': false,
+          };
+        } on Object catch (error, stack) {
+          run.cleanupError = '$error';
+          primary ??= error;
+          primaryStack ??= stack;
+          run.terminal = 'failed';
+        } finally {
+          // The public directory is restored even if the normal unmount fails.
+          resolver.cacheDir = incomingIconDirectory;
+          if (contextProfile != null &&
+              (tester.view.physicalSize != incomingSize ||
+                  tester.view.devicePixelRatio != incomingDpr)) {
+            tester.view
+              ..physicalSize = incomingSize
+              ..devicePixelRatio = incomingDpr;
           }
         }
-        if (tester.view.physicalSize != incomingSize ||
-            tester.view.devicePixelRatio != incomingDpr ||
-            resolver.cacheDir != incomingIconDirectory) {
-          throw StateError('Incoming observable Native state changed.');
+        try {
+          plan.requireInputsAndSource();
+          run.inputEOF = 'unchanged';
+        } on Object catch (error, stack) {
+          run
+            ..inputEOF = 'failed'
+            ..inputEOFError = '$error';
+          primary ??= error;
+          primaryStack ??= stack;
+          run.terminal = 'failed';
         }
-        run.cleanup = {
-          'normalEmptyRootPumped': true,
-          if (contextProfile == null) 'viewMetricsUnchanged': true,
-          if (contextProfile != null) 'viewMetricsRestored': true,
-          if (contextProfile != null) 'hiddenViewOverrideIdentityProved': false,
-          'iconCacheDirectoryRestored': true,
-          'ownedProcessIconMemoryCleared': true,
-          'fontRegistryRestorationClaimed': false,
-        };
-      } on Object catch (error, stack) {
-        run.cleanupError = '$error';
-        primary ??= error;
-        primaryStack ??= stack;
-        run.terminal = 'failed';
-      } finally {
-        // The public directory is restored even if the normal unmount fails.
-        resolver.cacheDir = incomingIconDirectory;
-        if (contextProfile != null &&
-            (tester.view.physicalSize != incomingSize ||
-                tester.view.devicePixelRatio != incomingDpr)) {
-          tester.view
-            ..physicalSize = incomingSize
-            ..devicePixelRatio = incomingDpr;
+        try {
+          run.publish();
+        } on Object catch (error, stack) {
+          stderr.writeln('Native final ledger publication failed: $error');
+          primary ??= error;
+          primaryStack ??= stack;
         }
       }
-      try {
-        plan.requireInputsAndSource();
-        run.inputEOF = 'unchanged';
-      } on Object catch (error, stack) {
-        run
-          ..inputEOF = 'failed'
-          ..inputEOFError = '$error';
-        primary ??= error;
-        primaryStack ??= stack;
-        run.terminal = 'failed';
+      if (primary != null) {
+        Error.throwWithStackTrace(primary, primaryStack!);
       }
-      try {
-        run.publish();
-      } on Object catch (error, stack) {
-        stderr.writeln('Native final ledger publication failed: $error');
-        primary ??= error;
-        primaryStack ??= stack;
+      if (run.failures.isNotEmpty) {
+        fail('Ordinary source errors were retained: ${run.failures}');
       }
-    }
-    if (primary != null) {
-      Error.throwWithStackTrace(primary, primaryStack!);
-    }
-    if (run.failures.isNotEmpty) {
-      fail('Ordinary source errors were retained: ${run.failures}');
-    }
-  }, timeout: const Timeout(Duration(minutes: 8)));
+    },
+    timeout: const Timeout(Duration(minutes: 8)),
+  );
 }
 
 Future<bool> _capture(

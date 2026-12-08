@@ -95,8 +95,7 @@ DocsVariantRowSurfacePacket? _decodeLiteral(
       ? 'actual-original-variant-row-body-web-partial-v1'
       : 'actual-original-variant-row-body-web-consumed-context-v1';
   if (auditValue['sourceReadStatus'] != 'sampled' ||
-      (context != null &&
-          (context as Map)['origin'] != expectedOrigin)) {
+      (context != null && (context as Map)['origin'] != expectedOrigin)) {
     throw const FormatException('Wrong ordinary partial-context origin.');
   }
   if (contextProfile != null) {

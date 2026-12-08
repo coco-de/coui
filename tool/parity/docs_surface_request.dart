@@ -170,15 +170,17 @@ void _generate(
           sharedCaseId: null,
           sharedCaseSha256: null,
         ),
-        context: context(DocsSurfaceContext(
-          themeMode: entry.theme.name,
-          style: entry.surfaceStyle.name,
-          interactionCase: 'original-scene-initial-properties',
-          semanticCheckpoint: 'actual-mounted-selected-component-read',
-          settlingPolicy: 'platform-canonical-capture-phase-unpaired-v1',
-          constraintPolicyId: 'platform-documentation-host-unpaired-v1',
-          constraintParameters: const {'correspondenceProved': false},
-        )),
+        context: context(
+          DocsSurfaceContext(
+            themeMode: entry.theme.name,
+            style: entry.surfaceStyle.name,
+            interactionCase: 'original-scene-initial-properties',
+            semanticCheckpoint: 'actual-mounted-selected-component-read',
+            settlingPolicy: 'platform-canonical-capture-phase-unpaired-v1',
+            constraintPolicyId: 'platform-documentation-host-unpaired-v1',
+            constraintParameters: const {'correspondenceProved': false},
+          ),
+        ),
         dependencies: {
           for (final field in PropertyField.values)
             field: switch (field) {
