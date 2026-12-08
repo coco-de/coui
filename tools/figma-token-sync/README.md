@@ -1063,8 +1063,11 @@ Import·Generate 를 돌리고 `Review branch changes` 로 diff 를 확인한 �
 `COUI_BUNDLE_FORCE=1 npm run build`. 누구 것인지는 `npm run bundle:owner`.
 
 머지 뒤 재빌드를 사람이 기억하지 않게 하려면 `scripts/figma/rebuild_bundle_from_main.sh`
-를 쓴다 — **전용 빌드 워크트리**(origin/main detached)에서 굽고 `code.js` 만 목적지로
-복사하므로 어떤 체크아웃의 git 상태도 건드리지 않는다. `--check` 는 "main 이 움직였나"
+를 쓴다 — **전용 빌드 워크트리**(origin/main detached)에서 굽고 `code.js` 와 화면
+`ui.html` 만 목적지로 복사하므로 어떤 체크아웃의 브랜치 · 커밋도 옮기지 않는다. 목적지
+체크아웃이 `ui.html` 을 추적하면, 화면이 바뀐 승격 뒤 그 파일이 수정된 상태로 보인다.
+`manifest.json` 은 옮기지 않고, main 과 다르면 적재할 때 경고한다 — manifest 가 바뀌면
+Figma 에서 플러그인을 다시 가져와야 하기 때문이다. `--check` 는 "main 이 움직였나"
 만 답해(0/1) 오르카 자동화의 precheck 로 쓰고, 등록 예는 그 스크립트 머리말에 있다.
 빌드 워크트리는 스크립트가 있는 저장소의 것이어야 하고, 승격도 그 저장소의 워크트리가
 구운 적재물만 받는다 — 다른 저장소의 main 이 에러 없이 구워지거나 갈아끼워지는 것을

@@ -6,8 +6,9 @@
 # 코드를 그린다. 그런데 "main 체크아웃에서 빌드" 는 그 체크아웃이 다른 브랜치·미저장
 # 상태일 때 위험하고, `checkout main` 이 거부된 뒤 이어진 pull 이 남의 브랜치를 옮긴
 # 사고도 있었다. 그래서 이 스크립트는 **전용 빌드 워크트리**(origin/main detached)에서
-# 굽고 `code.js` 만 목적지로 복사한다 — 목적지 워크트리의 git 상태는 0 만큼도 안
-# 움직인다.
+# 굽고 `code.js` 와 화면 `ui.html` 만 목적지로 복사한다 — 브랜치 · 커밋 · 다른 파일은
+# 건드리지 않는다. 목적지 체크아웃이 `ui.html` 을 추적하면, 화면이 바뀐 승격 뒤 그
+# 파일 하나가 수정된 상태로 보인다(`code.js` 는 빌드 산출물이라 추적되지 않는다).
 #
 # 사용:
 # 적재 후 승격 (#4909): 굽는 것과 갈아끼우는 것을 나눈다.
@@ -74,6 +75,9 @@ done
 
 STAGED="$DEST/code.js.next"
 STAGED_SIDECAR="$DEST/code.js.next.owner.json"
+# 플러그인 화면. manifest 의 `ui` 가 읽는 파일이라 `code.js` 와 같은 길로 옮긴다 —
+# 옮기지 않으면 화면을 바꾼 머지가 승격 뒤에도 화면에 나오지 않는다 (#231).
+STAGED_UI="$DEST/ui.html.next"
 
 read_field() { [ -f "$1" ] && python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get(sys.argv[2],""))' "$1" "$2" || printf ''; }
 read_sha() { read_field "$1" sha; }
@@ -117,15 +121,32 @@ promote() {
     return 3
   fi
   # 내용이 같으면 파일을 다시 쓰지 않는다. mtime 만 움직여도 핫리로드가 돈다.
+  # 두 파일을 따로 판정한다 — 화면만 바뀐 머지는 `ui.html` 만, 코드만 바뀐 머지는
+  # `code.js` 만 쓴다.
+  local wrote=""
   if [ -f "$DEST/code.js" ] && cmp -s "$STAGED" "$DEST/code.js"; then
-    mv -f "$STAGED_SIDECAR" "$DEST/code.js.owner.json"
     rm -f "$STAGED"
-    echo "번들 내용 동일 — code.js 를 다시 쓰지 않았다 (출처 스탬프만 갱신, 플러그인 재시작 불필요)"
+  else
+    mv -f "$STAGED" "$DEST/code.js"
+    wrote="code.js"
+  fi
+  if [ -f "$STAGED_UI" ]; then
+    if [ -f "$DEST/ui.html" ] && cmp -s "$STAGED_UI" "$DEST/ui.html"; then
+      rm -f "$STAGED_UI"
+    else
+      mv -f "$STAGED_UI" "$DEST/ui.html"
+      wrote="${wrote:+$wrote · }ui.html"
+    fi
+  else
+    # 이 수정 전에 적재된 번들 — 화면 파일이 함께 적재되지 않았다.
+    log "⚠ 적재된 화면(ui.html.next)이 없다 — ui.html 은 그대로다. 플래그 없이 다시 구우면 함께 적재된다."
+  fi
+  mv -f "$STAGED_SIDECAR" "$DEST/code.js.owner.json"
+  if [ -z "$wrote" ]; then
+    echo "번들 내용 동일 — code.js · ui.html 을 다시 쓰지 않았다 (출처 스탬프만 갱신, 플러그인 재시작 불필요)"
     return 0
   fi
-  mv -f "$STAGED" "$DEST/code.js"
-  mv -f "$STAGED_SIDECAR" "$DEST/code.js.owner.json"
-  echo "번들 출처 = main $(read_sha "$DEST/code.js.owner.json") · $(date -u +%Y-%m-%dT%H:%M:%SZ) · $DEST/code.js (플러그인을 닫았다 다시 열어야 반영)"
+  echo "번들 출처 = main $(read_sha "$DEST/code.js.owner.json") · $(date -u +%Y-%m-%dT%H:%M:%SZ) · $DEST 의 $wrote 갱신 (플러그인을 닫았다 다시 열어야 반영)"
 }
 
 log() { printf '%s\n' "$*" >&2; }
@@ -202,6 +223,12 @@ COUI_BUNDLE_FORCE=1 npm run build --silent >/dev/null
 #    이 스크립트가 무인으로 도는 동안 한 번도 쓰이지 않는다.
 mkdir -p "$DEST"
 cp code.js "$STAGED"
+cp ui.html "$STAGED_UI"
+# manifest 는 옮기지 않는다 — 바뀌면 Figma 에서 플러그인을 다시 가져와야 하고, 그건
+# 파일 복사로 끝나는 일이 아니다. 대신 갈렸다는 사실을 남긴다.
+if [ -f "$DEST/manifest.json" ] && ! cmp -s manifest.json "$DEST/manifest.json"; then
+  log "⚠ manifest.json 이 main 과 다르다 ($DEST/manifest.json) — 옮기지 않았다. main 의 것으로 바꾼 뒤 Figma 에서 플러그인을 다시 가져와야 한다."
+fi
 python3 - "$STAGED_SIDECAR" "$BUILT_SHA" "$BUILD_WT" <<'PY'
 import json, sys, re, datetime, socket
 sidecar, sha, wt = sys.argv[1:4]
