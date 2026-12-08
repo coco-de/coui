@@ -91,7 +91,7 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
   void Function()? _remove;
   Future<_ReadinessFailure?>? _readiness;
   Object? _settlement;
-  WebDocsVariantRowBodyWitness? _body;
+  late final WebDocsVariantRowBodyWitness _body;
   WebDocsVariantRowSurfaceRead? _read;
   WebDocsVariantRowSurface? _surface;
   _Reply? _cached;
@@ -124,7 +124,8 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
       [_owner.input.host],
       attributes: {
         'data-parity-key': _owner.transport.bodyCase.key,
-        'data-docs-variant-row-surface-quantity': kDocsVariantRowSurfaceQuantity,
+        'data-docs-variant-row-surface-quantity':
+            kDocsVariantRowSurfaceQuantity,
       },
       styles: const Styles(
         raw: {'display': 'flex', 'width': kCaptureAvailableWidthCss},
@@ -171,11 +172,22 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
     final url = web.window.location.href;
     final outerAttributes = _attributes(outer.node);
     List<Object?> edges() => [
-      stage.parent, stage.slot, stage.slot.target,
-      wrapper.parent, wrapper.slot, wrapper.slot.target,
-      output.parent, output.slot, output.slot.target, output.renderObject,
-      host.parent, host.slot, host.slot.target, hostRender.parent,
-      node.parentNode, outer.node.parentNode,
+      stage.parent,
+      stage.slot,
+      stage.slot.target,
+      wrapper.parent,
+      wrapper.slot,
+      wrapper.slot.target,
+      output.parent,
+      output.slot,
+      output.slot.target,
+      output.renderObject,
+      host.parent,
+      host.slot,
+      host.slot.target,
+      hostRender.parent,
+      node.parentNode,
+      outer.node.parentNode,
     ];
     final heldEdges = edges();
     void requireStage() {
@@ -185,13 +197,19 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
       owner._head.requireCurrent();
       owner.input.requireCurrent();
       final current = edges();
-      if (!mounted || !identical(component, owner) ||
-          generation != _generation || web.window.location.href != url ||
+      if (!mounted ||
+          !identical(component, owner) ||
+          generation != _generation ||
+          web.window.location.href != url ||
           !identical(_single(stage), wrapper) ||
-          !identical(requireWebDocsVariantRowDivOutput(wrapper, capture), output) ||
+          !identical(
+            requireWebDocsVariantRowDivOutput(wrapper, capture),
+            output,
+          ) ||
           !identical(_single(output), host) ||
           !identical(host.component, owner.input.host) ||
-          !identical(node.parentNode, outer.node) || !node.isConnected ||
+          !identical(node.parentNode, outer.node) ||
+          !node.isConnected ||
           _attributes(outer.node) != outerAttributes ||
           outer.node.childNodes.length != 1 ||
           !identical(outer.node.childNodes.item(0), node) ||
@@ -200,6 +218,7 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
         throw StateError('DOCS_VARIANT_SURFACE_RUNTIME_STALE');
       }
     }
+
     Future<void> prepare() async {
       final clock = Stopwatch()..start();
       Duration remaining() {
@@ -209,6 +228,7 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
         }
         return left;
       }
+
       requireStage();
       await web.document.fonts.ready.toDart.timeout(remaining());
       requireStage();
@@ -219,7 +239,9 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
           timeout: remaining(),
         ).timeout(remaining());
         requireStage();
-        await settleFiniteCaptureAnimations(timeout: remaining()).timeout(remaining());
+        await settleFiniteCaptureAnimations(
+          timeout: remaining(),
+        ).timeout(remaining());
         requireStage();
         if (SurfaceRefractionHost.isCurrentSettlement(checkpoint)) {
           _settlement = checkpoint;
@@ -227,6 +249,7 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
         }
       }
     }
+
     final readiness = _readiness ??= () async {
       try {
         await prepare();
@@ -252,8 +275,9 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
         throw StateError('DOCS_VARIANT_SURFACE_PACKET_CHANGED');
       }
       read.requireFor(surface, surface.recipe.request);
-      _body!.requireCurrent();
+      _body.requireCurrent();
     }
+
     bool validate() {
       try {
         requireCached();
@@ -262,6 +286,7 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
         return false;
       }
     }
+
     void retain(DocsVariantRowSurfacePacket packet) {
       if (_cached != null) {
         throw StateError('DOCS_VARIANT_SURFACE_ALREADY_RETAINED');
@@ -277,6 +302,7 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
         validateCurrentRead: _validator!,
       );
     }
+
     Future<void> complete(web.Event event) async {
       if (!event.isA<web.CustomEvent>()) return;
       final detail = (event as web.CustomEvent).detail;
@@ -287,8 +313,10 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
         JSObject checkExchange() {
           _closedJS(exchange, {'request', 'response', 'error'});
           final value = exchange.request;
-          if (!identical(event.target, node) || value == null ||
-              !value.isA<JSObject>() || exchange.response != null ||
+          if (!identical(event.target, node) ||
+              value == null ||
+              !value.isA<JSObject>() ||
+              exchange.response != null ||
               exchange.error != null) {
             throw StateError('DOCS_VARIANT_SURFACE_EXCHANGE_CHANGED');
           }
@@ -297,6 +325,7 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
           owner.transport.requireEventRequest(_eventRequestValues(request));
           return request;
         }
+
         final request = checkExchange();
         final failure = await readiness;
         if (!identical(checkExchange(), request)) {
@@ -332,10 +361,12 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
               actualPhase: 'ordinary-runtime-after-real-normal-readiness',
             );
             source = read.record; // Retain before fallible context assembly.
-            final bodyRow = body.read(checkpoint: {
-              'ordinaryNormalHostCheckpointCurrentBeforeRead': true,
-              'scope': 'ordinary-runtime-partial-not-authored-frame',
-            });
+            final bodyRow = body.read(
+              checkpoint: {
+                'ordinaryNormalHostCheckpointCurrentBeforeRead': true,
+                'scope': 'ordinary-runtime-partial-not-authored-frame',
+              },
+            );
             retain((
               sourceRecord: source,
               audit: docsVariantRowSurfaceContextAudit(
@@ -372,11 +403,13 @@ final class _ClientOrdinaryState extends State<ClientDocsVariantRowSurface> {
         exchange.error = '$error';
       }
     }
+
     final listener = ((web.Event event) {
       unawaited(complete(event));
     }).toJS;
     node.addEventListener(kDocsVariantRowSurfaceEvent, listener);
-    _remove = () => node.removeEventListener(kDocsVariantRowSurfaceEvent, listener);
+    _remove = () =>
+        node.removeEventListener(kDocsVariantRowSurfaceEvent, listener);
   }
 
   @override
@@ -404,8 +437,7 @@ final class _HeldBooks {
   factory _HeldBooks.read() {
     final element = _oneHead();
     final text = element.textContent;
-    const maximumCharacters =
-        64 * 1024 * 1024;
+    const maximumCharacters = 64 * 1024 * 1024;
     if (text == null || text.length > maximumCharacters) {
       throw const FormatException(
         'Bounded whole ordinary-book HEAD text required.',

@@ -3,6 +3,9 @@ import 'docs_surface_context_audit.dart';
 import 'docs_surface_packet.dart';
 import 'docs_variant_row_body.dart';
 
+const _kUninferredContext =
+    'No additional locale, generation, clock or font-file fact is inferred.';
+
 /// The ordinary-body packet uses the existing source/audit DTOs unchanged.
 typedef DocsVariantRowSurfacePacket = DocsSurfacePacketRecord;
 
@@ -52,7 +55,7 @@ DocsSurfaceContextAuditRow docsVariantRowSurfaceContextAudit({
       limitations: const [
         'Only the actual body stage, retained return and context were read.',
         'No incoming constraint, shared frame or cross-engine rule is proved.',
-        'No additional locale, generation, clock or font-file fact is inferred.',
+        _kUninferredContext,
         'No source authentication, shared case, crop or pair proof.',
       ],
     );
@@ -63,7 +66,8 @@ DocsSurfaceContextAuditRow docsVariantRowSurfaceContextAudit({
     platform: platform,
     status: DocsContextAuditStatus.sampled,
     context: context,
-    reason: reason ??
+    reason:
+        reason ??
         (context == null ? 'Source retained; body context unavailable.' : null),
   );
 }
@@ -82,7 +86,12 @@ List<DocsVariantRowSurfacePacket> completeDocsVariantRowSurfacePackets({
   }
   return List.unmodifiable([
     for (final bodyCase in book.cases)
-      _complete(bodyCase, platform, records[bodyCase.key], failures[bodyCase.key]),
+      _complete(
+        bodyCase,
+        platform,
+        records[bodyCase.key],
+        failures[bodyCase.key],
+      ),
   ]);
 }
 
@@ -95,7 +104,9 @@ DocsVariantRowSurfacePacket _complete(
   final request = bodyCase.originalRequest;
   if (retained != null) {
     if (!bodyCase.supportsBody) {
-      throw const FormatException('Unsupported body cannot have a source read.');
+      throw const FormatException(
+        'Unsupported body cannot have a source read.',
+      );
     }
     final source = DocsSurfaceCaptureRecord.fromJson(
       retained.sourceRecord.toJson(),
@@ -113,7 +124,9 @@ DocsVariantRowSurfacePacket _complete(
       ),
     );
   }
-  final reason = failure ?? bodyCase.unsupportedReason ??
+  final reason =
+      failure ??
+      bodyCase.unsupportedReason ??
       'Original ordinary selected row was not attempted.';
   final status = !bodyCase.supportsBody
       ? DocsContextAuditStatus.unsupported

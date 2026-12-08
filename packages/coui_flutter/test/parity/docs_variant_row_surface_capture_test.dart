@@ -4,7 +4,8 @@ import 'dart:io';
 import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/markdown/repo_root.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart'
+    show Column, EdgeInsets, MainAxisSize, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../tool/parity/src/manifest/capture_probes.dart';
@@ -122,7 +123,8 @@ DocsSceneBodySource _source(Directory root, String path) {
 
 NativeDocsVariantRowBody _input() {
   final bodyCase = _book.cases.firstWhere(
-    (c) => c.supportsBody &&
+    (c) =>
+        c.supportsBody &&
         c.originalRequest.descriptor['theme'] == 'light' &&
         c.originalRequest.descriptor['surfaceStyle'] ==
             coui.CoreSurfaceStyleId.defaultId.name,
@@ -199,7 +201,7 @@ void main() {
     );
     values['PARITY_VARIANT_SURFACE_OUT'] = '/changed';
     expect(parsed['PARITY_VARIANT_SURFACE_OUT'], '/new-output');
-    expect(() => parsed.clear(), throwsUnsupportedError);
+    expect(parsed.clear, throwsUnsupportedError);
   });
 
   testWidgets('source is sealed before genuine partial body context', (
@@ -291,8 +293,7 @@ void main() {
     final read = NativeDocsVariantRowSurfaceCaptureRead.read(
       body: body,
       actualPhase: 'actual-Native-selected-contract',
-    );
-    read.requireFor(body);
+    )..requireFor(body);
     final history = jsonEncode(read.sourceRecord.toJson());
     final padding = read.selectedRead.padding.renderPadding;
     final original = padding.padding;
@@ -314,7 +315,7 @@ void main() {
       } on NativeDocsVariantRowSurfaceContextFailure catch (error) {
         retainedFailure = error;
       }
-      final failure = retainedFailure!;
+      final failure = retainedFailure;
       expect(
         failure.cause,
         isA<StateError>().having(
@@ -393,15 +394,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(body.stageElement.mounted, false);
     expect(body.returnElement.mounted, false);
-    StateError? currentnessFailure;
+    late final StateError currentnessFailure;
     try {
       read.requireFor(body);
       fail('The actually unmounted owner must reject currentness.');
-    } on StateError catch (error) {
+    } on Object catch (error) {
+      if (error is! StateError) {
+        rethrow;
+      }
+      expect(error, isA<StateError>());
       currentnessFailure = error;
     }
     expect(
-      currentnessFailure?.message,
+      currentnessFailure.message,
       'DOCS_VARIANT_ROW_BODY_DECLARATION_CHANGED',
     );
     expect(jsonEncode(read.sourceRecord.toJson()), history);

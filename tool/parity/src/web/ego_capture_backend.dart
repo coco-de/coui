@@ -223,8 +223,12 @@ superviseEgoVariantRowSurfaceWorker({
   Duration termExitGrace = _kEgoKillGrace,
 }) async {
   final channel = _SemanticWorkerChannel(
-    key, semanticRequest, semanticResponse, decoderEntryPoint,
-    decoderInput, semanticResult,
+    key,
+    semanticRequest,
+    semanticResponse,
+    decoderEntryPoint,
+    decoderInput,
+    semanticResult,
   );
   final outcome = await _superviseOwnedEgoWorkerLifecycle(
     process: process,

@@ -20,11 +20,13 @@ DocsVariantRowSurfacePacket? decodeWebVariantRowSurfaceLiteral(
 }) {
   final value = jsonDecode(literal);
   const keys = {'schemaVersion', 'sourceRecord', 'audit', 'error'};
-  if (value is! Map || value.length != keys.length ||
-      !keys.containsAll(value.keys) || value['schemaVersion'] is! int ||
+  if (value is! Map ||
+      value.length != keys.length ||
+      !keys.containsAll(value.keys) ||
+      value['schemaVersion'] is! int ||
       value['schemaVersion'] != 1 ||
       !(value['error'] == null ||
-        value['error'] is String && (value['error'] as String).isNotEmpty) ||
+          value['error'] is String && (value['error'] as String).isNotEmpty) ||
       (value['sourceRecord'] == null) != (value['audit'] == null)) {
     throw const FormatException('Closed ordinary literal snapshot required.');
   }
@@ -36,12 +38,15 @@ DocsVariantRowSurfacePacket? decodeWebVariantRowSurfaceLiteral(
   }
   final request = bodyCase.originalRequest;
   final source = DocsSurfaceCaptureRecord.fromJson(
-    value['sourceRecord'], request: request,
+    value['sourceRecord'],
+    request: request,
   );
   final event = source.readEvent;
   final evidence = event?['ownerEvidence'];
-  if (!bodyCase.supportsBody || source.observation.platform != 'web' ||
-      event == null || evidence is! Map ||
+  if (!bodyCase.supportsBody ||
+      source.observation.platform != 'web' ||
+      event == null ||
+      evidence is! Map ||
       evidence['recipe'] != 'original-variant-row-Button-plainText-v1' ||
       evidence['bodyCaseSha256'] != bodyCase.caseSha256 ||
       evidence['requestSha256'] != request.sha256 ||
@@ -51,20 +56,27 @@ DocsVariantRowSurfacePacket? decodeWebVariantRowSurfaceLiteral(
     throw const FormatException('Foreign ordinary selected read namespace.');
   }
   final fields = source.observation.toJson()['fields']! as List;
-  for (final field in fields.cast<Map>()) {
-    if (const {'outlineWidthPx', 'outlineOffsetPx', 'opacity'}
-        .contains(field['field']) && field['status'] != 'unproved') {
+  for (final field in fields.cast<Map<String, Object?>>()) {
+    if (const {
+          'outlineWidthPx',
+          'outlineOffsetPx',
+          'opacity',
+        }.contains(field['field']) &&
+        field['status'] != 'unproved') {
       throw const FormatException('Unimplemented channels must stay unproved.');
     }
   }
   final audit = DocsSurfaceContextAuditRow.fromJson(
-    value['audit'], request: request, sourceRecord: source,
+    value['audit'],
+    request: request,
+    sourceRecord: source,
   );
   final auditValue = audit.toJson();
   final context = auditValue['context'];
   if (auditValue['sourceReadStatus'] != 'sampled' ||
-      (context != null && (context as Map)['origin'] !=
-        'actual-original-variant-row-body-web-partial-v1')) {
+      (context != null &&
+          (context as Map)['origin'] !=
+              'actual-original-variant-row-body-web-partial-v1')) {
     throw const FormatException('Wrong ordinary partial-context origin.');
   }
   return (sourceRecord: source, audit: audit);
@@ -80,9 +92,12 @@ void decodeVariantRowSurfacePacketIsolate(EgoSemanticDecoderMessage message) {
       File(input['semanticRequestPath']! as String).readAsStringSync(),
     );
     const keys = {'schemaVersion', 'kind', 'key', 'literalSnapshot'};
-    if (state is! Map || state.length != keys.length ||
-        !keys.containsAll(state.keys) || state['schemaVersion'] is! int ||
-        state['schemaVersion'] != 1 || state['key'] != key ||
+    if (state is! Map ||
+        state.length != keys.length ||
+        !keys.containsAll(state.keys) ||
+        state['schemaVersion'] is! int ||
+        state['schemaVersion'] != 1 ||
+        state['key'] != key ||
         state['kind'] != 'docs-variant-row-surface-decode-request-v1' ||
         state['literalSnapshot'] is! String) {
       throw const FormatException('Closed ordinary semantic request required.');
@@ -94,7 +109,8 @@ void decodeVariantRowSurfacePacketIsolate(EgoSemanticDecoderMessage message) {
       throw const FormatException('Ordinary semantic request changed.');
     }
     final record = decodeWebVariantRowSurfaceLiteral(
-      state['literalSnapshot']! as String, bodyCase: bodyCase,
+      state['literalSnapshot']! as String,
+      bodyCase: bodyCase,
     );
     if (record == null) {
       throw const FormatException('Completed ordinary source read required.');
@@ -102,13 +118,15 @@ void decodeVariantRowSurfacePacketIsolate(EgoSemanticDecoderMessage message) {
     Isolate.exit(message.reply, {
       'decodedRecord': record,
       'response': TransferableTypedData.fromList([
-        utf8.encode(jsonEncode({
-          'schemaVersion': 1,
-          'kind': 'docs-variant-row-surface-decode-response-v1',
-          'key': key,
-          'sourceRecord': record.sourceRecord.toJson(),
-          'audit': record.audit.toJson(),
-        })),
+        utf8.encode(
+          jsonEncode({
+            'schemaVersion': 1,
+            'kind': 'docs-variant-row-surface-decode-response-v1',
+            'key': key,
+            'sourceRecord': record.sourceRecord.toJson(),
+            'audit': record.audit.toJson(),
+          }),
+        ),
       ]),
       'error': null,
     });
@@ -116,12 +134,14 @@ void decodeVariantRowSurfacePacketIsolate(EgoSemanticDecoderMessage message) {
     Isolate.exit(message.reply, {
       'decodedRecord': null,
       'response': TransferableTypedData.fromList([
-        utf8.encode(jsonEncode({
-          'schemaVersion': 1,
-          'kind': 'docs-variant-row-surface-decode-response-error-v1',
-          'key': key,
-          'error': '$error',
-        })),
+        utf8.encode(
+          jsonEncode({
+            'schemaVersion': 1,
+            'kind': 'docs-variant-row-surface-decode-response-error-v1',
+            'key': key,
+            'error': '$error',
+          }),
+        ),
       ]),
       'error': '$error',
     });
@@ -158,7 +178,8 @@ Future<DocsPacketWorkerResult> captureEgoVariantRowSurface({
     protocol: DocsSurfacePacketProtocol.originalVariantRow,
     runtimeConfig: {
       'docsVariantRowSurface': {
-        'schemaVersion': 1, 'books': bookReferences,
+        'schemaVersion': 1,
+        'books': bookReferences,
         'descriptor': entry.toJson(),
         'harnessPolicy': kDocsVariantRowSurfaceHarnessPolicy,
       },
@@ -174,16 +195,23 @@ Future<DocsPacketWorkerResult> captureEgoVariantRowSurface({
     runtimeReady: _ready(entry.key),
     decoderEntryPoint: decodeVariantRowSurfacePacketIsolate,
     decodeLiteral: (literal) => decodeWebVariantRowSurfaceLiteral(
-      literal, bodyCase: bodyCase,
+      literal,
+      bodyCase: bodyCase,
     ),
     wholeBooksHeadHtml: wholeBooksHeadHtml,
-    runtimeScript: runtimeScript, space: space, page: page,
-    workDir: workDir, packetDirectory: packetDirectory,
-    protectedPaths: protectedPaths, roster: roster,
+    runtimeScript: runtimeScript,
+    space: space,
+    page: page,
+    workDir: workDir,
+    packetDirectory: packetDirectory,
+    protectedPaths: protectedPaths,
+    roster: roster,
     themeConfig: themeConfig,
     vendoredTailwindScript: vendoredTailwindScript,
-    fontFaceCss: fontFaceCss, iconifyHeadHtml: iconifyHeadHtml,
-    retainRecord: retainRecord, timeoutMs: timeoutMs,
+    fontFaceCss: fontFaceCss,
+    iconifyHeadHtml: iconifyHeadHtml,
+    retainRecord: retainRecord,
+    timeoutMs: timeoutMs,
   );
 }
 

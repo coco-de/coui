@@ -5,7 +5,7 @@ import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/markdown/repo_root.dart';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart' show Element, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -21,6 +21,13 @@ import 'docs_variant_row_body.dart';
 import 'docs_variant_row_surface_capture.dart';
 import 'parity_capture_binding.dart';
 import 'parity_fonts.dart';
+
+const _kSettlePump = Duration(milliseconds: 100);
+const _kSettleDeadline = Duration(seconds: 3);
+const _kNativeLocaleLimitation =
+    'Normal Native locale policy is retained; no common locale is invented.';
+const _kHiddenFontLimitation =
+    'No prior hidden font/cache identity or OS font configuration is proved.';
 
 const Set<String> _kEnvironmentNames = {
   'PARITY_VARIANT_SURFACE_MANIFEST',
@@ -38,7 +45,8 @@ Map<String, String> requireNativeVariantSurfaceEnvironment(
   Map<String, String> environment,
 ) {
   if (environment.keys.any(
-    (name) => name.startsWith('PARITY_VARIANT_SURFACE_') &&
+    (name) =>
+        name.startsWith('PARITY_VARIANT_SURFACE_') &&
         !_kEnvironmentNames.contains(name),
   )) {
     throw const FormatException('Unknown ordinary Native capture input.');
@@ -51,7 +59,7 @@ Map<String, String> requireNativeVariantSurfaceEnvironment(
     );
   }
   return Map<String, String>.unmodifiable({
-    for (final name in _kEnvironmentNames) name: environment[name]!,
+    for (final name in _kEnvironmentNames) name: environment[name],
   });
 }
 
@@ -116,16 +124,17 @@ void main() {
       try {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpAndSettle(
-          const Duration(milliseconds: 100),
+          _kSettlePump,
           EnginePhase.sendSemanticsUpdate,
-          const Duration(seconds: 3),
+          _kSettleDeadline,
         );
         final error = tester.takeException();
         if (error != null) {
           throw StateError('Final normal unmount failed: $error');
         }
-        resolver.clearMemoryCache();
-        resolver.cacheDir = incomingIconDirectory;
+        resolver
+          ..clearMemoryCache()
+          ..cacheDir = incomingIconDirectory;
         if (tester.view.physicalSize != incomingSize ||
             tester.view.devicePixelRatio != incomingDpr ||
             resolver.cacheDir != incomingIconDirectory) {
@@ -151,8 +160,9 @@ void main() {
         plan.requireInputsAndSource();
         run.inputEOF = 'unchanged';
       } on Object catch (error, stack) {
-        run.inputEOF = 'failed';
-        run.inputEOFError = '$error';
+        run
+          ..inputEOF = 'failed'
+          ..inputEOFError = '$error';
         primary ??= error;
         primaryStack ??= stack;
         run.terminal = 'failed';
@@ -213,9 +223,9 @@ Future<bool> _capture(
       ),
     );
     final pumps = await tester.pumpAndSettle(
-      const Duration(milliseconds: 100),
+      _kSettlePump,
       EnginePhase.sendSemanticsUpdate,
-      const Duration(seconds: 3),
+      _kSettleDeadline,
     );
     final engineError = tester.takeException();
     if (engineError != null) {
@@ -284,9 +294,9 @@ Future<bool> _capture(
     try {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
+        _kSettlePump,
         EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 3),
+        _kSettleDeadline,
       );
       final error = tester.takeException();
       if (error != null) throw StateError('Normal row unmount failed: $error');
@@ -313,9 +323,8 @@ Future<bool> _capture(
       'normalUnmountComplete': cleanupComplete,
       'originalStageObserved': stageElement != null,
       'originalReturnObserved': returnElement != null,
-      'observedOriginalOwnersUnmounted': cleanupComplete &&
-          stageElement != null &&
-          returnElement != null,
+      'observedOriginalOwnersUnmounted':
+          cleanupComplete && stageElement != null && returnElement != null,
       'cleanupError': cleanupError,
       'inputEOFError': inputError,
       'noRasterOrPNG': true,
@@ -383,13 +392,16 @@ final class _Plan {
     final scenes = <String, DocsScene>{};
     final parsed = <String, List<DocsScene>>{};
     for (final entry in entries) {
-      final matches = parsed.putIfAbsent(
-        entry.component,
-        () => readDocsScenes(
-          entry.component,
-          contentDir: p.join(root.path, 'docs_core/content/components'),
-        ),
-      ).where((scene) => scene.reference == entry.variant).toList();
+      final matches = parsed
+          .putIfAbsent(
+            entry.component,
+            () => readDocsScenes(
+              entry.component,
+              contentDir: p.join(root.path, 'docs_core/content/components'),
+            ),
+          )
+          .where((scene) => scene.reference == entry.variant)
+          .toList();
       if (matches.length != 1) {
         throw StateError('Actual original scene is not unique.');
       }
@@ -401,10 +413,17 @@ final class _Plan {
       throw const FormatException('Output must be absolute.');
     }
     final pending = _Plan(
-      root, manifest, bodyFile, manifestSha, bodySha,
+      root,
+      manifest,
+      bodyFile,
+      manifestSha,
+      bodySha,
       env['PARITY_VARIANT_SURFACE_SOURCE_HEAD']!,
       env['PARITY_VARIANT_SURFACE_SOURCE_TREE']!,
-      entries, book, scenes, Directory(outputName),
+      entries,
+      book,
+      scenes,
+      Directory(outputName),
       [_inputRef(manifest), _inputRef(bodyFile)],
     )..requireInputsAndSource();
     final output = prepareDocsSurfaceOutputDirectory(
@@ -415,8 +434,17 @@ final class _Plan {
       additionalDisjointDirectories: [manifest.parent, bodyFile.parent],
     );
     return _Plan(
-      root, manifest, bodyFile, manifestSha, bodySha,
-      pending.head, pending.tree, entries, book, scenes, output,
+      root,
+      manifest,
+      bodyFile,
+      manifestSha,
+      bodySha,
+      pending.head,
+      pending.tree,
+      entries,
+      book,
+      scenes,
+      output,
       pending.inputRefs,
     );
   }
@@ -595,11 +623,9 @@ final class _Run {
       'cropCorrespondenceProved': false,
       'wholePaintExtentProved': false,
       'limitations': [
-        'Normal Native locale policy is retained; '
-            'no common locale is invented.',
+        _kNativeLocaleLimitation,
         'Font registration and owned icon memory belong to this fresh process.',
-        'No prior hidden font/cache identity or '
-            'OS font configuration is proved.',
+        _kHiddenFontLimitation,
         'Actual local field partitions are retained, never filled to a count.',
       ],
     });

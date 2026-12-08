@@ -14,11 +14,15 @@ import '../../src/model/docs_variant_row_surface_transport.dart';
 import '../../src/web/client_docs_variant_row_surface.dart';
 import '../../src/web/runtime_capture_entry.dart' show runtimeCaptureApp;
 
+const _kExchangeTimeout = Duration(seconds: 8);
+const _kHostCleanupTimeout = Duration(seconds: 5);
+
 // Requires a genuine complete input HEAD and descriptor fragment in the normal
 // harness. No synthetic book, fixture CSS, alternate factory or publisher.
 extension type _Exchange._(JSObject _) implements JSObject {
   external factory _Exchange({
-    required JSObject request, required JSObject? response,
+    required JSObject request,
+    required JSObject? response,
     required String? error,
   });
   external JSObject get request;
@@ -37,23 +41,28 @@ Future<void> _frame() {
   web.window.requestAnimationFrame(((JSNumber _) => done.complete()).toJS);
   return done.future;
 }
+
 Future<_Exchange> _finish(_Exchange exchange) async {
   final clock = Stopwatch()..start();
   while (exchange.response == null && exchange.error == null) {
-    if (clock.elapsed > const Duration(seconds: 8)) {
+    if (clock.elapsed > _kExchangeTimeout) {
       throw TimeoutException('Ordinary runtime exchange did not complete.');
     }
     await _frame();
   }
   return exchange;
 }
+
 String _history(_Reply reply) => jsonEncode({
-  'sourceRecord': reply.sourceRecord.dartify(), 'audit': reply.audit.dartify(),
+  'sourceRecord': reply.sourceRecord.dartify(),
+  'audit': reply.audit.dartify(),
 });
 
 void main() {
   for (final command in [
-    'ready-repeat', 'foreign-namespace', 'equal-request-replacement',
+    'ready-repeat',
+    'foreign-namespace',
+    'equal-request-replacement',
     'rebuild-after-source',
   ]) {
     testClient('actual ordinary runtime $command', (tester) async {
@@ -62,18 +71,24 @@ void main() {
       final app = runtimeCaptureApp(config); // Exactly one original factory.
       late void Function(void Function()) update;
       var visible = true;
-      tester.pumpComponent(StatefulBuilder(builder: (context, setState) {
-        update = setState;
-        return visible ? app : Component.fragment([]);
-      }));
+      tester.pumpComponent(
+        StatefulBuilder(
+          builder: (context, setState) {
+            update = setState;
+            return visible ? app : const Component.fragment([]);
+          },
+        ),
+      );
       final all = <Element>[];
       void visit(Element element) {
         all.add(element);
         element.visitChildren(visit);
       }
+
       visit(tester.binding.rootElement!);
-      final owners = all.where((element) =>
-        element.component is ClientDocsVariantRowSurface).toList();
+      final owners = all
+          .where((element) => element.component is ClientDocsVariantRowSurface)
+          .toList();
       expect(owners, hasLength(1));
       final owner = owners.single;
       final component = owner.component as ClientDocsVariantRowSurface;
@@ -88,28 +103,35 @@ void main() {
       addTearDown(() async {
         // Ordinary renderer removal precedes host/resource retirement. Public
         // binding detach alone does not remove connected Jaspr DOM.
-        update(() { visible = false; });
+        update(() {
+          visible = false;
+        });
         await _frame();
         expect(outer.isConnected, false);
         expect(host.isConnected, false);
         SurfaceRefractionHost.uninstall();
         await SurfaceRefractionHost.whenSettled(
-          timeout: const Duration(seconds: 5),
+          timeout: _kHostCleanupTimeout,
         );
         tester.binding.detachRootComponent();
       });
       _Exchange send({Map<String, Object?>? request}) {
         final exchange = _Exchange(
-          request: (request ?? component.transport.eventRequest).jsify()!
-              as JSObject,
-          response: null, error: null,
+          request:
+              (request ?? component.transport.eventRequest).jsify()!
+                  as JSObject,
+          response: null,
+          error: null,
         );
-        host.dispatchEvent(web.CustomEvent(
-          kDocsVariantRowSurfaceEvent,
-          web.CustomEventInit(detail: exchange),
-        ));
+        host.dispatchEvent(
+          web.CustomEvent(
+            kDocsVariantRowSurfaceEvent,
+            web.CustomEventInit(detail: exchange),
+          ),
+        );
         return exchange;
       }
+
       Future<_Reply> healthy() async {
         final exchange = await _finish(send());
         expect(exchange.error, isNull);
@@ -125,20 +147,27 @@ void main() {
         expect(audit['pairEligible'], false);
         return reply;
       }
+
       switch (command) {
         case 'ready-repeat':
           final first = await healthy();
           final again = await healthy();
           expect(identical(first.sourceRecord, again.sourceRecord), true);
           expect(identical(first.audit, again.audit), true);
-          expect(identical(first.validateCurrentRead,
-            again.validateCurrentRead), true);
+          expect(
+            identical(first.validateCurrentRead, again.validateCurrentRead),
+            true,
+          );
           expect(_history(first), _history(again));
         case 'foreign-namespace':
-          final rejected = await _finish(send(request: {
-            ...component.transport.eventRequest,
-            'quantityId': 'docs-frame-context-companion-v1-unpaired',
-          }));
+          final rejected = await _finish(
+            send(
+              request: {
+                ...component.transport.eventRequest,
+                'quantityId': 'docs-frame-context-companion-v1-unpaired',
+              },
+            ),
+          );
           expect(rejected.error, isNotNull);
           expect(rejected.response, isNull);
           await healthy();
@@ -147,10 +176,14 @@ void main() {
           expect(pending.response, isNull);
           expect(pending.error, isNull);
           final original = pending.request;
-          pending.request = component.transport.eventRequest.jsify()! as JSObject;
+          pending.request =
+              component.transport.eventRequest.jsify()! as JSObject;
           expect(identical(pending.request, original), false);
           final rejected = await _finish(pending);
-          expect(rejected.error, contains('DOCS_VARIANT_SURFACE_REQUEST_REPLACED'));
+          expect(
+            rejected.error,
+            contains('DOCS_VARIANT_SURFACE_REQUEST_REPLACED'),
+          );
           expect(rejected.response, isNull);
           await healthy();
         case 'rebuild-after-source':
@@ -161,7 +194,7 @@ void main() {
           expect(first.validateCurrentRead.callAsFunction().dartify(), false);
           expect(_history(first), literal);
           expect(component.input.sceneFactoryCalls, 1);
-          // Old listener was removed; never dispatch a request to recache.
+        // Old listener was removed; never dispatch a request to recache.
       }
     });
   }

@@ -149,9 +149,7 @@ Future<DocsPacketWorkerResult> captureEgoDocsSurfacePacket({
   Map<String, Object?>? runtimeBookForDecoder,
   int timeoutMs = 30000,
 }) async {
-  if (space <= 0 ||
-      page.isEmpty ||
-      timeoutMs <= 0) {
+  if (space <= 0 || page.isEmpty || timeoutMs <= 0) {
     throw const FormatException(
       'Supported companion and existing owned page required.',
     );
@@ -247,16 +245,22 @@ Future<DocsPacketWorkerResult> captureEgoDocsSurfacePacket({
       'tool/parity/src/web/${protocol.workerModule}',
     ),
   );
-  final core = File(p.join(
-    root.path,
-    'tool/parity/src/web/ego_docs_surface_packet_worker_core.mjs',
-  ));
-  final script = workerFile.readAsStringSync()
+  final core = File(
+    p.join(
+      root.path,
+      'tool/parity/src/web/ego_docs_surface_packet_worker_core.mjs',
+    ),
+  );
+  final script = workerFile
+      .readAsStringSync()
       .replaceAll('__INSTRUCTIONS__', jsonEncode(instructions.absolute.path))
       .replaceAll('__WORKER_CORE_URI__', core.absolute.uri.toString())
-      .replaceAll('__WORKER_CORE_SHA__', docsSurfaceBytesSha256(
-        core.readAsBytesSync(),
-      ));
+      .replaceAll(
+        '__WORKER_CORE_SHA__',
+        docsSurfaceBytesSha256(
+          core.readAsBytesSync(),
+        ),
+      );
   final process = await Process.start('ego-browser', ['nodejs']);
   var exited = false;
   var logDrainObserved = false;
@@ -270,7 +274,7 @@ Future<DocsPacketWorkerResult> captureEgoDocsSurfacePacket({
     _saveLog(process.stderr, File(p.join(workDir.path, 'worker.stderr.log'))),
   ];
   DocsSurfacePacketRecord? retained;
-  final EgoSemanticResult semanticResult =
+  final semanticResult =
       protocol == DocsSurfacePacketProtocol.authoredFrame
       ? EgoFrameContextSemanticResult()
       : EgoVariantRowSurfaceSemanticResult();
@@ -388,24 +392,32 @@ Future<DocsPacketWorkerResult> captureEgoDocsSurfacePacket({
     final ({int exitCode, bool cancelled, bool hardKilled}) outcome;
     if (protocol == DocsSurfacePacketProtocol.authoredFrame) {
       outcome = await superviseEgoFrameContextWorker(
-        process: process, key: entry.key,
-        semanticRequest: semanticRequest, semanticResponse: semanticResponse,
+        process: process,
+        key: entry.key,
+        semanticRequest: semanticRequest,
+        semanticResponse: semanticResponse,
         decoderEntryPoint: decoderEntryPoint,
         decoderInput: {'surfaceRequest': request.toJson()},
         semanticResult: semanticResult as EgoFrameContextSemanticResult,
-        cancel: cancel, cleanup: cleanup,
+        cancel: cancel,
+        cleanup: cleanup,
         receipt: File(p.join(workDir.path, 'parent-control.json')),
         softDeadline: deadline,
       );
     } else {
       outcome = await superviseEgoVariantRowSurfaceWorker(
-        process: process, key: entry.key,
-        semanticRequest: semanticRequest, semanticResponse: semanticResponse,
+        process: process,
+        key: entry.key,
+        semanticRequest: semanticRequest,
+        semanticResponse: semanticResponse,
         decoderEntryPoint: decoderEntryPoint,
-        decoderInput: {'surfaceRequest': request.toJson(),
-          'bodyBook': runtimeBookForDecoder},
+        decoderInput: {
+          'surfaceRequest': request.toJson(),
+          'bodyBook': runtimeBookForDecoder,
+        },
         semanticResult: semanticResult as EgoVariantRowSurfaceSemanticResult,
-        cancel: cancel, cleanup: cleanup,
+        cancel: cancel,
+        cleanup: cleanup,
         receipt: File(p.join(workDir.path, 'parent-control.json')),
         softDeadline: deadline,
       );

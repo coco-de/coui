@@ -53,7 +53,8 @@ createDocsVariantRowSurfaceBootdata({
   };
   return (
     books: books,
-    html: '<script id="$kDocsVariantRowSurfaceHeadId" '
+    html:
+        '<script id="$kDocsVariantRowSurfaceHeadId" '
         'type="$kDocsVariantRowSurfaceHeadType">'
         '${jsonEncode(head)}</script>',
   );
@@ -70,7 +71,10 @@ final class DocsVariantRowSurfaceTransport {
     _closed(config, const {'docsVariantRowSurface'});
     final value = _object(config['docsVariantRowSurface']);
     _closed(value, const {
-      'schemaVersion', 'books', 'descriptor', 'harnessPolicy',
+      'schemaVersion',
+      'books',
+      'descriptor',
+      'harnessPolicy',
     });
     final policy = _object(value['harnessPolicy']);
     if (policy['schemaVersion'] is! int || policy['schemaVersion'] != 1) {
@@ -82,7 +86,10 @@ final class DocsVariantRowSurfaceTransport {
     }
     final envelope = _object(head);
     _closed(envelope, const {
-      'schemaVersion', 'quantityId', 'manifest', 'bodyBook',
+      'schemaVersion',
+      'quantityId',
+      'manifest',
+      'bodyBook',
     });
     if (envelope['schemaVersion'] is! int ||
         envelope['schemaVersion'] != 1 ||
@@ -98,9 +105,11 @@ final class DocsVariantRowSurfaceTransport {
       _closed(ref, const {'kind', 'elementId', 'slot', 'sha256', 'byteLength'});
       if (ref['kind'] != 'embeddedBase64' ||
           ref['elementId'] != kDocsVariantRowSurfaceHeadId ||
-          ref['slot'] != name || raw['base64'] is! String ||
-          raw['byteLength'] is! int || ref['byteLength'] is! int ||
-           (raw['byteLength']! as int) <= 0 ||
+          ref['slot'] != name ||
+          raw['base64'] is! String ||
+          raw['byteLength'] is! int ||
+          ref['byteLength'] is! int ||
+          (raw['byteLength']! as int) <= 0 ||
           ref['byteLength'] != raw['byteLength'] ||
           ref['sha256'] != raw['sha256']) {
         throw const FormatException('Closed exact ordinary book ref required.');
@@ -113,6 +122,7 @@ final class DocsVariantRowSurfaceTransport {
       }
       return result;
     }
+
     final manifest = bytes('manifest');
     final rawManifest = _object(jsonDecode(utf8.decode(manifest)));
     _closed(rawManifest, const {'entries'});
@@ -127,12 +137,13 @@ final class DocsVariantRowSurfaceTransport {
       _same(row, entry.toJson());
       entries.add(entry);
     }
-    final book = DocsVariantRowBodyBook.fromJson(
-      jsonDecode(utf8.decode(bytes('bodyBook'))),
-    )..requireOriginal(
-      entries: entries,
-      actualManifestSha256: docsSurfaceBytesSha256(manifest),
-    );
+    final book =
+        DocsVariantRowBodyBook.fromJson(
+          jsonDecode(utf8.decode(bytes('bodyBook'))),
+        )..requireOriginal(
+          entries: entries,
+          actualManifestSha256: docsSurfaceBytesSha256(manifest),
+        );
     final descriptor = _object(value['descriptor']);
     final entry = MatrixEntry.fromJson(descriptor);
     _same(descriptor, entry.toJson());

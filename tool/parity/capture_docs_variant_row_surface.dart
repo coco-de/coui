@@ -48,8 +48,10 @@ Future<bool> _capture(_Plan plan) async {
       sourceRoot: plan.root,
       outputDirectory: plan.compiler,
       additionalDisjointPaths: [
-        plan.output.path, plan.work.path,
-        plan.manifest.parent.path, plan.bodyFile.parent.path,
+        plan.output.path,
+        plan.work.path,
+        plan.manifest.parent.path,
+        plan.bodyFile.parent.path,
       ],
     );
     final runtime = await loadRuntimeCaptureScript();
@@ -91,8 +93,11 @@ Future<bool> _capture(_Plan plan) async {
         workDir: Directory(p.join(plan.work.path, name)),
         packetDirectory: Directory(p.join(plan.output.path, 'packets', name)),
         protectedPaths: [
-          plan.root.path, plan.manifest.path, plan.bodyFile.path,
-          plan.work.path, plan.compiler.path,
+          plan.root.path,
+          plan.manifest.path,
+          plan.bodyFile.path,
+          plan.work.path,
+          plan.compiler.path,
           p.join(plan.root.path, 'test/parity/captured'),
         ],
         roster: roster,
@@ -129,7 +134,8 @@ Future<bool> _capture(_Plan plan) async {
     current = null;
     run.checkInputs();
     run.terminal = run.failures.isEmpty
-        ? 'completed' : 'completedWithSourceErrors';
+        ? 'completed'
+        : 'completedWithSourceErrors';
     run.publish();
     return run.failures.isNotEmpty;
   } on Object catch (error, stack) {
@@ -181,23 +187,43 @@ List<String> _fieldOrder(DocsSurfaceCaptureRequest request) {
 
 final class _Plan {
   _Plan({
-    required this.root, required this.manifest, required this.bodyFile,
-    required this.manifestBytes, required this.bodyBytes,
-    required this.manifestSha, required this.bodySha,
-    required this.head, required this.tree, required this.entries,
-    required this.book, required this.scenes, required this.output,
-    required this.work, required this.compiler,
-    required this.space, required this.page, required this.inputRefs,
+    required this.root,
+    required this.manifest,
+    required this.bodyFile,
+    required this.manifestBytes,
+    required this.bodyBytes,
+    required this.manifestSha,
+    required this.bodySha,
+    required this.head,
+    required this.tree,
+    required this.entries,
+    required this.book,
+    required this.scenes,
+    required this.output,
+    required this.work,
+    required this.compiler,
+    required this.space,
+    required this.page,
+    required this.inputRefs,
   });
 
   factory _Plan.open(List<String> args) {
     const names = {
-      'manifest', 'manifest-sha256', 'body-book', 'body-book-sha256',
-      'source-head', 'source-tree', 'out', 'work', 'compiler-out',
-      'space', 'page',
+      'manifest',
+      'manifest-sha256',
+      'body-book',
+      'body-book-sha256',
+      'source-head',
+      'source-tree',
+      'out',
+      'work',
+      'compiler-out',
+      'space',
+      'page',
     };
     final flags = parseFlags(args);
-    if (args.length != names.length || flags.length != names.length ||
+    if (args.length != names.length ||
+        flags.length != names.length ||
         !names.every(flags.containsKey) ||
         flags.values.any((v) => v.trim().isEmpty) ||
         args.any((v) => !v.startsWith('--') || !v.contains('='))) {
@@ -218,10 +244,13 @@ final class _Plan {
       if (!p.isAbsolute(path) ||
           FileSystemEntity.typeSync(path, followLinks: false) !=
               FileSystemEntityType.file) {
-        throw FormatException('Absolute original regular input required: $name');
+        throw FormatException(
+          'Absolute original regular input required: $name',
+        );
       }
       return File(p.normalize(path));
     }
+
     final root = Directory(findRepoRoot().resolveSymbolicLinksSync());
     final manifest = input('manifest');
     final bodyFile = input('body-book');
@@ -248,8 +277,10 @@ final class _Plan {
       final entry = MatrixEntry.fromJson(original);
       if (docsSurfaceJsonSha256(entry.toJson()) !=
               docsSurfaceJsonSha256(original) ||
-          p.basename(entry.key) != entry.key || entry.key.contains(r'\') ||
-          entry.key == '.' || entry.key == '..') {
+          p.basename(entry.key) != entry.key ||
+          entry.key.contains(r'\') ||
+          entry.key == '.' ||
+          entry.key == '..') {
         throw const FormatException('Original descriptor cannot be reduced.');
       }
       entries.add(entry);
@@ -261,13 +292,16 @@ final class _Plan {
     final scenes = <String, DocsScene>{};
     final parsed = <String, List<DocsScene>>{};
     for (final entry in entries) {
-      final matches = parsed.putIfAbsent(
-        entry.component,
-        () => readDocsScenes(
-          entry.component,
-          contentDir: p.join(root.path, 'docs_core/content/components'),
-        ),
-      ).where((scene) => scene.reference == entry.variant).toList();
+      final matches = parsed
+          .putIfAbsent(
+            entry.component,
+            () => readDocsScenes(
+              entry.component,
+              contentDir: p.join(root.path, 'docs_core/content/components'),
+            ),
+          )
+          .where((scene) => scene.reference == entry.variant)
+          .toList();
       if (matches.length != 1) {
         throw StateError('Actual original scene is not unique.');
       }
@@ -280,42 +314,64 @@ final class _Plan {
       }
     }
     final pending = _Plan(
-      root: root, manifest: manifest, bodyFile: bodyFile,
-      manifestBytes: manifestBytes, bodyBytes: bodyBytes,
-      manifestSha: manifestSha, bodySha: bodySha,
-      head: flags['source-head']!, tree: flags['source-tree']!,
-      entries: entries, book: book, scenes: scenes,
+      root: root,
+      manifest: manifest,
+      bodyFile: bodyFile,
+      manifestBytes: manifestBytes,
+      bodyBytes: bodyBytes,
+      manifestSha: manifestSha,
+      bodySha: bodySha,
+      head: flags['source-head']!,
+      tree: flags['source-tree']!,
+      entries: entries,
+      book: book,
+      scenes: scenes,
       output: Directory(p.normalize(flags['out']!)),
       work: Directory(p.normalize(flags['work']!)),
       compiler: Directory(p.normalize(flags['compiler-out']!)),
-      space: space, page: flags['page']!,
+      space: space,
+      page: flags['page']!,
       inputRefs: [_inputRef(manifest), _inputRef(bodyFile)],
     )..requireInputsAndSource();
     // Validate all three destinations before creating any of them.
     final destinations = [pending.output, pending.work, pending.compiler];
     final validated = <Directory>[];
     for (final destination in destinations) {
-      validated.add(validateDocsSurfaceOutputDirectory(
-        output: destination,
-        canonicalOutput: Directory(p.join(root.path, 'test/parity/captured')),
-        sourceRoot: root,
-        requestBook: bodyFile,
-        additionalDisjointDirectories: [
-          manifest.parent, bodyFile.parent,
-          ...destinations.where((other) => !identical(other, destination)),
-        ],
-      ));
+      validated.add(
+        validateDocsSurfaceOutputDirectory(
+          output: destination,
+          canonicalOutput: Directory(p.join(root.path, 'test/parity/captured')),
+          sourceRoot: root,
+          requestBook: bodyFile,
+          additionalDisjointDirectories: [
+            manifest.parent,
+            bodyFile.parent,
+            ...destinations.where((other) => !identical(other, destination)),
+          ],
+        ),
+      );
     }
     validated[0].createSync(recursive: true);
     validated[1].createSync(recursive: true);
     return _Plan(
-      root: root, manifest: manifest, bodyFile: bodyFile,
-      manifestBytes: manifestBytes, bodyBytes: bodyBytes,
-      manifestSha: manifestSha, bodySha: bodySha,
-      head: pending.head, tree: pending.tree,
-      entries: entries, book: book, scenes: scenes,
-      output: validated[0], work: validated[1], compiler: validated[2],
-      space: space, page: pending.page, inputRefs: pending.inputRefs,
+      root: root,
+      manifest: manifest,
+      bodyFile: bodyFile,
+      manifestBytes: manifestBytes,
+      bodyBytes: bodyBytes,
+      manifestSha: manifestSha,
+      bodySha: bodySha,
+      head: pending.head,
+      tree: pending.tree,
+      entries: entries,
+      book: book,
+      scenes: scenes,
+      output: validated[0],
+      work: validated[1],
+      compiler: validated[2],
+      space: space,
+      page: pending.page,
+      inputRefs: pending.inputRefs,
     );
   }
 
@@ -344,6 +400,7 @@ final class _Plan {
       if (result.exitCode != 0) throw StateError('Source Git read failed.');
       return (result.stdout as String).trim();
     }
+
     if (!RegExp(r'^[a-f0-9]{40}$').hasMatch(head) ||
         !RegExp(r'^[a-f0-9]{40}$').hasMatch(tree) ||
         git(['rev-parse', 'HEAD']) != head ||
@@ -356,7 +413,8 @@ final class _Plan {
       throw StateError('Literal input changed before its retained reference.');
     }
     for (final ref in inputRefs) {
-      if (jsonEncode(_inputRef(File(ref['path']! as String))) != jsonEncode(ref)) {
+      if (jsonEncode(_inputRef(File(ref['path']! as String))) !=
+          jsonEncode(ref)) {
         throw StateError('Literal ordinary input changed.');
       }
     }
@@ -392,12 +450,14 @@ Map<String, Object?> _inputRef(File file) {
   final before = file.statSync();
   final bytes = file.readAsBytesSync();
   final after = file.statSync();
-  if (before.size != after.size || before.mode != after.mode ||
+  if (before.size != after.size ||
+      before.mode != after.mode ||
       before.modified != after.modified) {
     throw StateError('Original input changed during its read.');
   }
   return {
-    'path': file.path, 'sha256': docsSurfaceBytesSha256(bytes),
+    'path': file.path,
+    'sha256': docsSurfaceBytesSha256(bytes),
     'bytes': bytes.length,
     'mode': '0o${(before.mode & 0xfff).toRadixString(8)}',
   };
@@ -434,14 +494,17 @@ final class _Run {
 
   void retain(String key, DocsVariantRowSurfacePacket packet) {
     final checked = completeDocsVariantRowSurfacePackets(
-      book: plan.book, platform: 'web', records: {key: packet}, failures: const {},
+      book: plan.book,
+      platform: 'web',
+      records: {key: packet},
+      failures: const {},
     )[plan.book.cases.indexWhere((row) => row.key == key)];
     final prior = records[key];
     if (prior != null &&
         (docsSurfaceJsonSha256(prior.sourceRecord.toJson()) !=
-            docsSurfaceJsonSha256(checked.sourceRecord.toJson()) ||
-         docsSurfaceJsonSha256(prior.audit.toJson()) !=
-            docsSurfaceJsonSha256(checked.audit.toJson()))) {
+                docsSurfaceJsonSha256(checked.sourceRecord.toJson()) ||
+            docsSurfaceJsonSha256(prior.audit.toJson()) !=
+                docsSurfaceJsonSha256(checked.audit.toJson()))) {
       throw StateError('Historical ordinary packet cannot be replaced.');
     }
     records[key] = checked;
@@ -459,8 +522,10 @@ final class _Run {
   }
 
   void publish() {
-    for (final path in [plan.output.path,
-      p.join(plan.output.path, 'collector-ledgers')]) {
+    for (final path in [
+      plan.output.path,
+      p.join(plan.output.path, 'collector-ledgers'),
+    ]) {
       if (FileSystemEntity.typeSync(path, followLinks: false) !=
               FileSystemEntityType.directory ||
           Directory(path).resolveSymbolicLinksSync() != path) {
@@ -478,7 +543,9 @@ final class _Run {
       }
     }
     final complete = completeDocsVariantRowSurfacePackets(
-      book: plan.book, platform: 'web', records: records,
+      book: plan.book,
+      platform: 'web',
+      records: records,
       failures: {
         for (final key in pending) key: 'Actual attempt has not completed.',
         ...failures,
@@ -488,28 +555,43 @@ final class _Run {
       'schemaVersion': 1,
       'quantityId': 'docs-original-variant-row-surface-collector-v1-unpaired',
       'captureId': plan.book.originalBook.captureId,
-      'sourceHead': plan.head, 'sourceTree': plan.tree,
-      'manifestSha256': plan.manifestSha, 'bodyBookSha256': plan.bodySha,
+      'sourceHead': plan.head,
+      'sourceTree': plan.tree,
+      'manifestSha256': plan.manifestSha,
+      'bodyBookSha256': plan.bodySha,
       'harnessPolicy': kDocsVariantRowSurfaceHarnessPolicy,
       'literalInputRefs': plan.inputRefs,
       'previousLedgerRef': _history.isEmpty ? null : _history.last,
-      'terminalState': terminal, 'terminalError': terminalError,
-      'sourceInputEOFStatus': inputEOF, 'sourceInputEOFError': inputEOFError,
+      'terminalState': terminal,
+      'terminalError': terminalError,
+      'sourceInputEOFStatus': inputEOF,
+      'sourceInputEOFError': inputEOFError,
       'originalEntries': plan.entries.map((entry) => entry.toJson()).toList(),
       'originalBodyBook': plan.book.toJson(),
-      'packets': [for (final packet in complete) {
-        'sourceRecord': packet.sourceRecord.toJson(),
-        'audit': packet.audit.toJson(),
-      }],
-      'executionRows': [for (final entry in plan.entries) {
-        'key': entry.key, ...execution[entry.key]!,
-      }],
-      'attemptedKeys': attempted, 'failures': failures,
+      'packets': [
+        for (final packet in complete)
+          {
+            'sourceRecord': packet.sourceRecord.toJson(),
+            'audit': packet.audit.toJson(),
+          },
+      ],
+      'executionRows': [
+        for (final entry in plan.entries)
+          {
+            'key': entry.key,
+            ...execution[entry.key]!,
+          },
+      ],
+      'attemptedKeys': attempted,
+      'failures': failures,
       'publicationFailures': publicationFailures,
-      'PNGAttempted': false, 'sourceAuthenticated': false,
-      'pairEligible': false, 'sharedFrameProved': false,
+      'PNGAttempted': false,
+      'sourceAuthenticated': false,
+      'pairEligible': false,
+      'sharedFrameProved': false,
       'constraintCorrespondenceProved': false,
-      'cropCorrespondenceProved': false, 'wholePaintExtentProved': false,
+      'cropCorrespondenceProved': false,
+      'wholePaintExtentProved': false,
       'fixtureEquivalenceProved': false,
     };
     final name = 'collector-${(_revision++).toString().padLeft(6, '0')}.json';

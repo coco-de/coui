@@ -233,7 +233,9 @@ Future<WebFrameContextWorkerResult> captureEgoMeasurementFrameContext({
   int timeoutMs = 30000,
 }) async {
   final request = book.requestFor(entry);
-  if (request.unsupportedReason != null || space <= 0 || page.isEmpty ||
+  if (request.unsupportedReason != null ||
+      space <= 0 ||
+      page.isEmpty ||
       timeoutMs <= 0) {
     throw const FormatException(
       'Supported companion and existing owned page required.',
@@ -246,7 +248,8 @@ Future<WebFrameContextWorkerResult> captureEgoMeasurementFrameContext({
       protocol: DocsSurfacePacketProtocol.authoredFrame,
       runtimeConfig: {
         'docsMeasurementFrameContext': {
-          'schemaVersion': 1, 'books': bookReferences,
+          'schemaVersion': 1,
+          'books': bookReferences,
           'descriptor': entry.toJson(),
         },
       },
@@ -260,25 +263,35 @@ Future<WebFrameContextWorkerResult> captureEgoMeasurementFrameContext({
       runtimeReady: _ready(entry.key),
       decoderEntryPoint: decodeFrameContextPacketIsolate,
       decodeLiteral: (literal) => decodeWebFrameContextLiteral(
-        literal, request: request,
+        literal,
+        request: request,
       ),
       wholeBooksHeadHtml: wholeBooksHeadHtml,
-      runtimeScript: runtimeScript, space: space, page: page,
-      workDir: workDir, packetDirectory: packetDirectory,
-      protectedPaths: protectedPaths, roster: roster,
+      runtimeScript: runtimeScript,
+      space: space,
+      page: page,
+      workDir: workDir,
+      packetDirectory: packetDirectory,
+      protectedPaths: protectedPaths,
+      roster: roster,
       themeConfig: themeConfig,
       vendoredTailwindScript: vendoredTailwindScript,
-      fontFaceCss: fontFaceCss, iconifyHeadHtml: iconifyHeadHtml,
-      retainRecord: retainRecord, timeoutMs: timeoutMs,
+      fontFaceCss: fontFaceCss,
+      iconifyHeadHtml: iconifyHeadHtml,
+      retainRecord: retainRecord,
+      timeoutMs: timeoutMs,
     );
     return WebFrameContextWorkerResult(
-      raw: result.raw, workerExitCode: result.workerExitCode,
-      record: result.record, logsComplete: result.logsComplete,
+      raw: result.raw,
+      workerExitCode: result.workerExitCode,
+      record: result.record,
+      logsComplete: result.logsComplete,
     );
   } on DocsPacketWorkerFailure catch (error, stack) {
     Error.throwWithStackTrace(
       WebFrameContextWorkerFailure(
-        error.cause, error.record,
+        error.cause,
+        error.record,
         workerMayStillBeRunning: error.workerMayStillBeRunning,
         resultReadError: error.resultReadError,
         logDrainObserved: error.logDrainObserved,
