@@ -5,8 +5,7 @@ import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/markdown/repo_root.dart';
-import 'package:flutter/widgets.dart'
-    show Element, Size, SizedBox;
+import 'package:flutter/widgets.dart' show Element, Size, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
