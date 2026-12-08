@@ -56,7 +56,7 @@ void main() {
       final facade = _Facade(rawFacade as JSObject);
       expect(_frozen(facade), true);
       expect(_bootstrap, isNull);
-      expect(take.callAsFunction, throwsStateError);
+      expect(() => take.callAsFunction(), throwsStateError);
       expect(installWebDocsLiveSourceControlBootstrap, throwsStateError);
 
       Future<JSAny?> call(DocsLiveSourceControlOperation operation) {
@@ -103,7 +103,7 @@ void main() {
       final view = _Slot(rawSlot as JSObject);
       expect(_frozen(view), true);
       final literal = view.takeRawSnapshot().toDart;
-      expect(view.takeRawSnapshot, throwsStateError);
+      expect(() => view.takeRawSnapshot(), throwsStateError);
       final snapshot = (jsonDecode(literal) as Map).cast<String, Object?>();
       expect(snapshot['state'], 'pending');
       expect(snapshot['primaryError'], isNull);
