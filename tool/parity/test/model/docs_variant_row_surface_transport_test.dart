@@ -8,6 +8,7 @@ import 'package:docs_core/internal/preview/selection.dart';
 import 'package:test/test.dart';
 
 import '../../src/model/capture_motion.dart';
+import '../../src/model/docs_normal_capture_context.dart';
 import '../../src/model/docs_scene_body_contract.dart';
 import '../../src/model/docs_surface_capture_request.dart';
 import '../../src/model/docs_surface_observation.dart';
@@ -32,7 +33,9 @@ typedef _Inputs = ({
   Map<String, DocsScene> scenes,
 });
 
-_Inputs _inputs() {
+_Inputs _inputs({DocsNormalCaptureProfile? contextProfile}) {
+  DocsSurfaceContext context(DocsSurfaceContext original) =>
+      contextProfile?.contextFor(original) ?? original;
   final scenes = [
     for (final variant in [
       'primary',
@@ -106,14 +109,16 @@ _Inputs _inputs() {
               sharedCaseId: null,
               sharedCaseSha256: null,
             ),
-            context: DocsSurfaceContext(
-              themeMode: theme.name,
-              style: style.name,
-              interactionCase: 'original-initial-props',
-              semanticCheckpoint: 'synthetic-not-mounted',
-              settlingPolicy: 'platform-original-unpaired',
-              constraintPolicyId: 'original-normal-body',
-              constraintParameters: {},
+            context: context(
+              DocsSurfaceContext(
+                themeMode: theme.name,
+                style: style.name,
+                interactionCase: 'original-initial-props',
+                semanticCheckpoint: 'synthetic-not-mounted',
+                settlingPolicy: 'platform-original-unpaired',
+                constraintPolicyId: 'original-normal-body',
+                constraintParameters: {},
+              ),
             ),
             dependencies: {
               for (final field in PropertyField.values)
@@ -185,8 +190,8 @@ DocsVariantRowBodyRow _read(DocsVariantRowBodyCase bodyCase) => bodyCase.read(
   Map<String, Object?> config,
   Map<String, Object?> head,
 })
-_transport() {
-  final input = _inputs();
+_transport({DocsNormalCaptureProfile? contextProfile}) {
+  final input = _inputs(contextProfile: contextProfile);
   final book = _book(input);
   final boot = createDocsVariantRowSurfaceBootdata(
     manifest: utf8.encode(
@@ -201,11 +206,14 @@ _transport() {
   return (
     book: book,
     config: {
-      'docsVariantRowSurface': {
+      (contextProfile == null
+          ? 'docsVariantRowSurface'
+          : 'docsVariantRowContext'): {
         'schemaVersion': 1,
         'books': boot.books,
         'descriptor': input.entries.first.toJson(),
         'harnessPolicy': kDocsVariantRowSurfaceHarnessPolicy,
+        'contextProfile': ?contextProfile?.name,
       },
     },
     head: _copy(jsonDecode(boot.html.substring(start, end))),
@@ -247,6 +255,153 @@ Map<String, Object?> _packet(DocsVariantRowBodyCase bodyCase) {
 }
 
 void main() {
+  test(
+    'explicit context route retains whole roster and old route stays strict',
+    () {
+      final old = _transport();
+      final input = _transport(
+        contextProfile: DocsNormalCaptureProfile.originalVariantRowV1,
+      );
+      final decoded = DocsVariantRowSurfaceTransport.decodeContext(
+        config: input.config,
+        head: input.head,
+      );
+      expect(decoded.book.cases.length, old.book.cases.length);
+      expect(
+        decoded.book.cases.map((row) => row.originalRequest.descriptor),
+        old.book.cases.map((row) => row.originalRequest.descriptor),
+      );
+      expect(
+        decoded.book.cases.where((row) => row.supportsBody),
+        hasLength(70),
+      );
+      expect(decoded.eventRequest.keys, hasLength(5));
+      expect(
+        () => DocsVariantRowSurfaceTransport.decode(
+          config: input.config,
+          head: input.head,
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => DocsVariantRowSurfaceTransport.decodeContext(
+          config: old.config,
+          head: old.head,
+        ),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test('decoded historical context cannot become a live consumed audit', () {
+    final input = _transport(
+      contextProfile: DocsNormalCaptureProfile.originalVariantRowV1,
+    );
+    final bodyCase = input.book.cases.firstWhere((row) => row.supportsBody);
+    final literal = _packet(bodyCase);
+    final source = DocsSurfaceCaptureRecord.fromJson(
+      literal['sourceRecord'],
+      request: bodyCase.originalRequest,
+    );
+    final live = DocsNormalCaptureContextReceipt(
+      profile: DocsNormalCaptureProfile.originalVariantRowV1,
+      request: bodyCase.originalRequest,
+      sourceRecord: source,
+      bodyCaseValueSha256: bodyCase.caseSha256,
+      platform: 'web',
+      consumed: {
+        for (final key in [
+          'host',
+          'view',
+          'stage',
+          'roles',
+          'locale',
+          'direction',
+          'textScaling',
+        ])
+          key: {'scope': 'synthetic-codec-only'},
+      },
+      checkpoint: {'frameId': null, 'sourceProofId': null},
+    );
+    final bodyRow = _read(bodyCase);
+    final actualAudit = docsVariantRowSurfaceContextAudit(
+      bodyCase: bodyCase,
+      sourceRecord: source,
+      bodyRow: bodyRow,
+      platform: 'web',
+      consumedContext: live,
+    );
+    expect(
+      (actualAudit.toJson()['context']! as Map)['origin'],
+      'actual-original-variant-row-body-web-consumed-context-v1',
+    );
+    literal['audit'] = actualAudit.toJson();
+    literal['error'] = null;
+    expect(
+      decodeWebVariantRowContextLiteral(
+        jsonEncode(literal),
+        bodyCase: bodyCase,
+        contextProfile: DocsNormalCaptureProfile.originalVariantRowV1,
+      ),
+      isNotNull,
+    );
+    expect(
+      () => decodeWebVariantRowSurfaceLiteral(
+        jsonEncode(literal),
+        bodyCase: bodyCase,
+      ),
+      throwsFormatException,
+    );
+    final historical = DocsNormalCaptureContextReceipt.fromJson(
+      live.toJson(),
+      profile: DocsNormalCaptureProfile.originalVariantRowV1,
+      request: bodyCase.originalRequest,
+      sourceRecord: source,
+      bodyCaseValueSha256: bodyCase.caseSha256,
+      platform: 'web',
+    );
+    expect(historical.toJson(), live.toJson());
+    expect(
+      () => docsVariantRowSurfaceContextAudit(
+        bodyCase: bodyCase,
+        sourceRecord: source,
+        bodyRow: bodyRow,
+        platform: 'web',
+        consumedContext: historical,
+      ),
+      throwsStateError,
+    );
+    final forged = live.toJson();
+    forged['consumed'] = {
+      for (final key in [
+        'host',
+        'view',
+        'stage',
+        'roles',
+        'locale',
+        'direction',
+        'textScaling',
+      ])
+        key: {'scope': 'changed-historical-codec-only'},
+    };
+    final changedHistory = DocsNormalCaptureContextReceipt.fromJson(
+      forged,
+      profile: DocsNormalCaptureProfile.originalVariantRowV1,
+      request: bodyCase.originalRequest,
+      sourceRecord: source,
+      bodyCaseValueSha256: bodyCase.caseSha256,
+      platform: 'web',
+    );
+    expect(
+      () => changedHistory.requireFor(
+        request: bodyCase.originalRequest,
+        sourceRecord: source,
+        bodyCaseValueSha256: bodyCase.caseSha256,
+      ),
+      throwsStateError,
+    );
+  });
+
   test('normal emitter omits only canonical animation and caret overrides', () {
     final directory = Directory.systemTemp.createTempSync('normal-policy-');
     addTearDown(() => directory.deleteSync(recursive: true));

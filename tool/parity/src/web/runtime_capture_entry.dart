@@ -34,6 +34,17 @@ void main() {
 
 /// The exact client harness, also mountable by browser contract tests.
 Component runtimeCaptureApp(Map<String, Object?> config) {
+  final normalContext = ClientDocsVariantRowSurface.fromContextConfig(config);
+  if (normalContext != null) {
+    return Component.fragment([
+      Style(styles: docsContentTheme().styles),
+      CoUIWeb(
+        theme: .coui,
+        locale: const Locale('en', 'US'),
+        child: normalContext,
+      ),
+    ]);
+  }
   final ordinary = ClientDocsVariantRowSurface.fromConfig(config);
   if (ordinary != null) {
     return Component.fragment([

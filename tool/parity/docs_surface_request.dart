@@ -18,6 +18,7 @@ import 'package:docs_core/markdown/repo_root.dart';
 import 'package:path/path.dart' as p;
 
 import 'src/cli/flags.dart';
+import 'src/model/docs_normal_capture_context.dart';
 import 'src/model/docs_surface_capture_request.dart';
 import 'src/model/docs_surface_observation.dart';
 import 'src/model/matrix_entry.dart';
@@ -45,7 +46,14 @@ void _fail(Object error) {
   exitCode = ParityExitCode.infraFailed;
 }
 
-void _generate(List<String> args) {
+/// Shared authoring core. Existing main always supplies no context profile.
+void writeDocsSurfaceRequests(
+  List<String> args, {
+  DocsNormalCaptureProfile? contextProfile,
+}) => _generate(args, contextProfile: contextProfile);
+
+/// Exact original six-flag contract, before source or filesystem access.
+Map<String, String> parseDocsSurfaceRequestArguments(List<String> args) {
   const names = {
     'manifest',
     'manifest-sha256',
@@ -65,6 +73,16 @@ void _generate(List<String> args) {
       '--capture-id=LABEL --source-head=HEAD --source-tree=TREE --out=NEW_PATH',
     );
   }
+  return flags;
+}
+
+void _generate(
+  List<String> args, {
+  DocsNormalCaptureProfile? contextProfile,
+}) {
+  DocsSurfaceContext context(DocsSurfaceContext original) =>
+      contextProfile?.contextFor(original) ?? original;
+  final flags = parseDocsSurfaceRequestArguments(args);
   final source = findRepoRoot();
   final head = flags['source-head']!;
   final tree = flags['source-tree']!;
@@ -152,14 +170,16 @@ void _generate(List<String> args) {
           sharedCaseId: null,
           sharedCaseSha256: null,
         ),
-        context: DocsSurfaceContext(
-          themeMode: entry.theme.name,
-          style: entry.surfaceStyle.name,
-          interactionCase: 'original-scene-initial-properties',
-          semanticCheckpoint: 'actual-mounted-selected-component-read',
-          settlingPolicy: 'platform-canonical-capture-phase-unpaired-v1',
-          constraintPolicyId: 'platform-documentation-host-unpaired-v1',
-          constraintParameters: const {'correspondenceProved': false},
+        context: context(
+          DocsSurfaceContext(
+            themeMode: entry.theme.name,
+            style: entry.surfaceStyle.name,
+            interactionCase: 'original-scene-initial-properties',
+            semanticCheckpoint: 'actual-mounted-selected-component-read',
+            settlingPolicy: 'platform-canonical-capture-phase-unpaired-v1',
+            constraintPolicyId: 'platform-documentation-host-unpaired-v1',
+            constraintParameters: const {'correspondenceProved': false},
+          ),
         ),
         dependencies: {
           for (final field in PropertyField.values)

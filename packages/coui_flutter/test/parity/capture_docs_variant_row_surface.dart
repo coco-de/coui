@@ -5,11 +5,12 @@ import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/markdown/repo_root.dart';
-import 'package:flutter/widgets.dart' show Element, SizedBox;
+import 'package:flutter/widgets.dart' show Element, Size, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../tool/parity/src/cli/docs_surface_output.dart';
+import '../../../../tool/parity/src/model/docs_normal_capture_context.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
 import '../../../../tool/parity/src/model/docs_variant_row_body.dart';
 import '../../../../tool/parity/src/model/docs_variant_row_surface_capture.dart';
@@ -18,6 +19,7 @@ import '../helpers/test_app.dart';
 import 'capture_host.dart';
 import 'capture_localizations.dart';
 import 'docs_variant_row_body.dart';
+import 'docs_variant_row_context.dart';
 import 'docs_variant_row_surface_capture.dart';
 import 'parity_capture_binding.dart';
 import 'parity_fonts.dart';
@@ -65,123 +67,191 @@ Map<String, String> requireNativeVariantSurfaceEnvironment(
 
 void main() {
   ParityCaptureBinding();
-  final plan = _Plan.open(
-    requireNativeVariantSurfaceEnvironment(Platform.environment),
+  final env = requireNativeVariantSurfaceEnvironment(Platform.environment);
+  registerNativeVariantSurfaceCapture(
+    manifestPath: env['PARITY_VARIANT_SURFACE_MANIFEST']!,
+    manifestSha256: env['PARITY_VARIANT_SURFACE_MANIFEST_SHA256']!,
+    bodyBookPath: env['PARITY_VARIANT_SURFACE_BOOK']!,
+    bodyBookSha256: env['PARITY_VARIANT_SURFACE_BOOK_SHA256']!,
+    sourceHead: env['PARITY_VARIANT_SURFACE_SOURCE_HEAD']!,
+    sourceTree: env['PARITY_VARIANT_SURFACE_SOURCE_TREE']!,
+    outputPath: env['PARITY_VARIANT_SURFACE_OUT']!,
   );
-  testWidgets('whole original ordinary selected-surface roster', (
-    tester,
-  ) async {
-    final run = _Run(plan);
-    final incomingSize = tester.view.physicalSize;
-    final incomingDpr = tester.view.devicePixelRatio;
-    final resolver = coui.IconResolver.instance;
-    final incomingIconDirectory = resolver.cacheDir;
-    Object? primary;
-    StackTrace? primaryStack;
-    try {
-      run.publish(); // Full original roster before setup or a normal factory.
-      await tester.runAsync(() async {
-        await loadParityFonts();
-        final icons = Directory(p.join(plan.output.path, 'normal-icon-input'))
-          ..createSync();
-        File(
-          p.join(
-            plan.root.path,
-            'tool/parity/vendor/iconify/lucide-1.2.121.json',
-          ),
-        ).copySync(p.join(icons.path, 'lucide.json'));
-        resolver.cacheDir = icons.path;
-        await resolver.loadFromDisk();
-      });
-      final setupError = tester.takeException();
-      if (setupError != null) {
-        throw StateError('Normal font/icon setup failed: $setupError');
-      }
-      run.terminal = 'running';
-      for (var index = 0; index < plan.entries.length; index++) {
-        final entry = plan.entries[index];
-        final bodyCase = plan.book.caseFor(entry);
-        if (!bodyCase.supportsBody) continue;
-        plan.requireInputsAndSource();
-        final mayContinue = await _capture(tester, run, entry, index);
-        run.publish();
-        if (!mayContinue) {
-          throw StateError(
-            'IO/input/cleanup failure stops the ordinary roster: ${entry.key}',
-          );
-        }
-      }
-      run.terminal = run.failures.isEmpty
-          ? 'completed'
-          : 'completedWithSourceErrors';
-    } on Object catch (error, stack) {
-      primary = error;
-      primaryStack = stack;
-      run
-        ..terminal = 'failed'
-        ..terminalError = '$error';
-    } finally {
+}
+
+/// One framework driver shared by two explicit, independently closed entries.
+/// A null profile preserves the original ordinary capture host and wire data.
+void registerNativeVariantSurfaceCapture({
+  required String manifestPath,
+  required String manifestSha256,
+  required String bodyBookPath,
+  required String bodyBookSha256,
+  required String sourceHead,
+  required String sourceTree,
+  required String outputPath,
+  DocsNormalCaptureProfile? contextProfile,
+}) {
+  final plan = _Plan.open({
+    'PARITY_VARIANT_SURFACE_MANIFEST': manifestPath,
+    'PARITY_VARIANT_SURFACE_MANIFEST_SHA256': manifestSha256,
+    'PARITY_VARIANT_SURFACE_BOOK': bodyBookPath,
+    'PARITY_VARIANT_SURFACE_BOOK_SHA256': bodyBookSha256,
+    'PARITY_VARIANT_SURFACE_SOURCE_HEAD': sourceHead,
+    'PARITY_VARIANT_SURFACE_SOURCE_TREE': sourceTree,
+    'PARITY_VARIANT_SURFACE_OUT': outputPath,
+  }, contextProfile: contextProfile);
+  testWidgets(
+    contextProfile == null
+        ? 'whole original ordinary selected-surface roster'
+        : 'whole original declared normal-context selected-surface roster',
+    (
+      tester,
+    ) async {
+      final run = _Run(plan);
+      final incomingSize = tester.view.physicalSize;
+      final incomingDpr = tester.view.devicePixelRatio;
+      final resolver = coui.IconResolver.instance;
+      final incomingIconDirectory = resolver.cacheDir;
+      Object? primary;
+      StackTrace? primaryStack;
       try {
-        await tester.pumpWidget(const SizedBox.shrink());
-        await tester.pumpAndSettle(
-          _kSettlePump,
-          EnginePhase.sendSemanticsUpdate,
-          _kSettleDeadline,
-        );
-        final error = tester.takeException();
-        if (error != null) {
-          throw StateError('Final normal unmount failed: $error');
+        run.publish(); // Full original roster before setup or a normal factory.
+        if (contextProfile != null) {
+          tester.view
+            ..physicalSize = Size(
+              contextProfile.logicalWidth * contextProfile.devicePixelRatio,
+              contextProfile.logicalHeight * contextProfile.devicePixelRatio,
+            )
+            ..devicePixelRatio = contextProfile.devicePixelRatio;
         }
-        resolver
-          ..clearMemoryCache()
-          ..cacheDir = incomingIconDirectory;
-        if (tester.view.physicalSize != incomingSize ||
-            tester.view.devicePixelRatio != incomingDpr ||
-            resolver.cacheDir != incomingIconDirectory) {
-          throw StateError('Incoming observable Native state changed.');
+        await tester.runAsync(() async {
+          await loadParityFonts();
+          final icons = Directory(p.join(plan.output.path, 'normal-icon-input'))
+            ..createSync();
+          File(
+            p.join(
+              plan.root.path,
+              'tool/parity/vendor/iconify/lucide-1.2.121.json',
+            ),
+          ).copySync(p.join(icons.path, 'lucide.json'));
+          resolver.cacheDir = icons.path;
+          await resolver.loadFromDisk();
+        });
+        final setupError = tester.takeException();
+        if (setupError != null) {
+          throw StateError('Normal font/icon setup failed: $setupError');
         }
-        run.cleanup = {
-          'normalEmptyRootPumped': true,
-          'viewMetricsUnchanged': true,
-          'iconCacheDirectoryRestored': true,
-          'ownedProcessIconMemoryCleared': true,
-          'fontRegistryRestorationClaimed': false,
-        };
+        run.terminal = 'running';
+        for (var index = 0; index < plan.entries.length; index++) {
+          final entry = plan.entries[index];
+          final bodyCase = plan.book.caseFor(entry);
+          if (!bodyCase.supportsBody) continue;
+          plan.requireInputsAndSource();
+          final mayContinue = await _capture(tester, run, entry, index);
+          run.publish();
+          if (!mayContinue) {
+            throw StateError(
+              'IO/input/cleanup failure stops the ordinary roster: ${entry.key}',
+            );
+          }
+        }
+        run.terminal = run.failures.isEmpty
+            ? 'completed'
+            : 'completedWithSourceErrors';
       } on Object catch (error, stack) {
-        run.cleanupError = '$error';
-        primary ??= error;
-        primaryStack ??= stack;
-        run.terminal = 'failed';
-      } finally {
-        // The public directory is restored even if the normal unmount fails.
-        resolver.cacheDir = incomingIconDirectory;
-      }
-      try {
-        plan.requireInputsAndSource();
-        run.inputEOF = 'unchanged';
-      } on Object catch (error, stack) {
+        primary = error;
+        primaryStack = stack;
         run
-          ..inputEOF = 'failed'
-          ..inputEOFError = '$error';
-        primary ??= error;
-        primaryStack ??= stack;
-        run.terminal = 'failed';
+          ..terminal = 'failed'
+          ..terminalError = '$error';
+      } finally {
+        try {
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle(
+            _kSettlePump,
+            EnginePhase.sendSemanticsUpdate,
+            _kSettleDeadline,
+          );
+          final error = tester.takeException();
+          if (error != null) {
+            throw StateError('Final normal unmount failed: $error');
+          }
+          resolver
+            ..clearMemoryCache()
+            ..cacheDir = incomingIconDirectory;
+          if (contextProfile != null) {
+            tester.view
+              ..physicalSize = incomingSize
+              ..devicePixelRatio = incomingDpr;
+            await tester.pumpAndSettle(
+              _kSettlePump,
+              EnginePhase.sendSemanticsUpdate,
+              _kSettleDeadline,
+            );
+            final restoreError = tester.takeException();
+            if (restoreError != null) {
+              throw StateError('Native view restoration failed: $restoreError');
+            }
+          }
+          if (tester.view.physicalSize != incomingSize ||
+              tester.view.devicePixelRatio != incomingDpr ||
+              resolver.cacheDir != incomingIconDirectory) {
+            throw StateError('Incoming observable Native state changed.');
+          }
+          run.cleanup = {
+            'normalEmptyRootPumped': true,
+            if (contextProfile == null) 'viewMetricsUnchanged': true,
+            if (contextProfile != null) 'viewMetricsRestored': true,
+            if (contextProfile != null)
+              'hiddenViewOverrideIdentityProved': false,
+            'iconCacheDirectoryRestored': true,
+            'ownedProcessIconMemoryCleared': true,
+            'fontRegistryRestorationClaimed': false,
+          };
+        } on Object catch (error, stack) {
+          run.cleanupError = '$error';
+          primary ??= error;
+          primaryStack ??= stack;
+          run.terminal = 'failed';
+        } finally {
+          // The public directory is restored even if the normal unmount fails.
+          resolver.cacheDir = incomingIconDirectory;
+          if (contextProfile != null &&
+              (tester.view.physicalSize != incomingSize ||
+                  tester.view.devicePixelRatio != incomingDpr)) {
+            tester.view
+              ..physicalSize = incomingSize
+              ..devicePixelRatio = incomingDpr;
+          }
+        }
+        try {
+          plan.requireInputsAndSource();
+          run.inputEOF = 'unchanged';
+        } on Object catch (error, stack) {
+          run
+            ..inputEOF = 'failed'
+            ..inputEOFError = '$error';
+          primary ??= error;
+          primaryStack ??= stack;
+          run.terminal = 'failed';
+        }
+        try {
+          run.publish();
+        } on Object catch (error, stack) {
+          stderr.writeln('Native final ledger publication failed: $error');
+          primary ??= error;
+          primaryStack ??= stack;
+        }
       }
-      try {
-        run.publish();
-      } on Object catch (error, stack) {
-        stderr.writeln('Native final ledger publication failed: $error');
-        primary ??= error;
-        primaryStack ??= stack;
+      if (primary != null) {
+        Error.throwWithStackTrace(primary, primaryStack!);
       }
-    }
-    if (primary != null) {
-      Error.throwWithStackTrace(primary, primaryStack!);
-    }
-    if (run.failures.isNotEmpty) {
-      fail('Ordinary source errors were retained: ${run.failures}');
-    }
-  }, timeout: const Timeout(Duration(minutes: 8)));
+      if (run.failures.isNotEmpty) {
+        fail('Ordinary source errors were retained: ${run.failures}');
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 8)),
+  );
 }
 
 Future<bool> _capture(
@@ -213,10 +283,15 @@ Future<bool> _capture(
           ? coui.CoreThemePresets.dark
           : coui.CoreThemePresets.light,
     );
+    final profile = plan.contextProfile;
+    final content = captureHost(child: input.stage);
+    final host = profile == null
+        ? null
+        : NativeDocsNormalCaptureHost(profile: profile, child: content);
     await tester.pumpWidget(
       captureLocalizations(
         child: buildTestApp(
-          captureHost(child: input.stage),
+          host ?? content,
           theme: theme,
           surfaceStyle: entry.surfaceStyle,
         ),
@@ -234,6 +309,14 @@ Future<bool> _capture(
     stageElement = tester.element(find.byWidget(input.stage));
     final witness = input.bind(stageElement: stageElement);
     returnElement = witness.returnElement;
+    final normalContext = host == null
+        ? null
+        : NativeDocsNormalCaptureContext.bind(
+            host: host,
+            hostElement: tester.element(find.byWidget(host)),
+            body: witness,
+          );
+    normalContext?.requireCurrent();
     read = NativeDocsVariantRowSurfaceCaptureRead.read(
       body: witness,
       actualPhase: 'actual-normal-Native-VariantRow-selected-read',
@@ -254,6 +337,7 @@ Future<bool> _capture(
       ),
     );
     final packet = read.readContext(
+      normalContext: normalContext,
       checkpoint: {
         'phase': 'normal-Native-body-after-pumpAndSettle',
         'pumpAndSettleReturnedPumps': pumps,
@@ -347,9 +431,13 @@ final class _Plan {
     this.scenes,
     this.output,
     this.inputRefs,
+    this.contextProfile,
   );
 
-  factory _Plan.open(Map<String, String> env) {
+  factory _Plan.open(
+    Map<String, String> env, {
+    DocsNormalCaptureProfile? contextProfile,
+  }) {
     File input(String key) {
       final path = env[key]!;
       if (!p.isAbsolute(path) ||
@@ -389,6 +477,16 @@ final class _Plan {
     final book = DocsVariantRowBodyBook.fromJson(
       jsonDecode(bodyFile.readAsStringSync()),
     )..requireOriginal(entries: entries, actualManifestSha256: manifestSha);
+    if (contextProfile != null) {
+      for (final bodyCase in book.cases) {
+        if (!identical(
+          DocsNormalCaptureProfile.fromRequest(bodyCase.originalRequest),
+          contextProfile,
+        )) {
+          throw const FormatException('Original context profile changed.');
+        }
+      }
+    }
     final scenes = <String, DocsScene>{};
     final parsed = <String, List<DocsScene>>{};
     for (final entry in entries) {
@@ -425,6 +523,7 @@ final class _Plan {
       scenes,
       Directory(outputName),
       [_inputRef(manifest), _inputRef(bodyFile)],
+      contextProfile,
     )..requireInputsAndSource();
     final output = prepareDocsSurfaceOutputDirectory(
       output: pending.output,
@@ -446,6 +545,7 @@ final class _Plan {
       scenes,
       output,
       pending.inputRefs,
+      contextProfile,
     );
   }
 
@@ -461,6 +561,7 @@ final class _Plan {
   final Map<String, DocsScene> scenes;
   final Directory output;
   final List<Map<String, Object?>> inputRefs;
+  final DocsNormalCaptureProfile? contextProfile;
 
   void requireInputsAndSource() {
     String git(List<String> args) {
@@ -588,7 +689,11 @@ final class _Run {
     revision++;
     writeNew(name, {
       'schemaVersion': 1,
-      'kind': 'ordinary-Native-VariantRow-selected-record-producer',
+      'kind': plan.contextProfile == null
+          ? 'ordinary-Native-VariantRow-selected-record-producer'
+          : 'ordinary-Native-VariantRow-context-record-producer',
+      if (plan.contextProfile != null)
+        'contextProfile': plan.contextProfile!.toJson(),
       'sourceHead': plan.head,
       'sourceTree': plan.tree,
       'manifestSha256': plan.manifestSha,
@@ -623,7 +728,10 @@ final class _Run {
       'cropCorrespondenceProved': false,
       'wholePaintExtentProved': false,
       'limitations': [
-        _kNativeLocaleLimitation,
+        if (plan.contextProfile == null)
+          _kNativeLocaleLimitation
+        else
+          'Declared normal locale consumed locally; pairing remains unproved.',
         'Font registration and owned icon memory belong to this fresh process.',
         _kHiddenFontLimitation,
         'Actual local field partitions are retained, never filled to a count.',

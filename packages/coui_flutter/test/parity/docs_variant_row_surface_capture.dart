@@ -4,6 +4,7 @@ import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
 import '../../../../tool/parity/src/model/docs_variant_row_surface_capture.dart';
 import '../../../../tool/parity/src/source/docs_variant_row_surface.dart';
 import 'docs_variant_row_body.dart';
+import 'docs_variant_row_context.dart';
 import 'docs_variant_row_surface.dart';
 
 /// A completed selected read survives a later body-context failure.
@@ -70,6 +71,7 @@ final class NativeDocsVariantRowSurfaceCaptureRead {
   DocsVariantRowSurfacePacket? _packet;
   NativeDocsVariantRowSurfaceContextFailure? _contextFailure;
   String? _checkpointJson;
+  NativeDocsNormalCaptureContext? _normalContext;
 
   /// The original completed source, available even after unmount or failure.
   DocsSurfaceCaptureRecord get sourceRecord => selectedRead.record;
@@ -87,18 +89,24 @@ final class NativeDocsVariantRowSurfaceCaptureRead {
       body.input.bodyCase.originalRequest,
     );
     body.requireCurrent();
+    _normalContext?.requireFor(actualBody: body, selectedRead: selectedRead);
   }
 
   /// Reads only the already-owned stage/return/context facts, once.
   /// A failed attempt is terminal for this source; it never rebaselines.
   DocsVariantRowSurfacePacket readContext({
     required Map<String, Object?> checkpoint,
+    NativeDocsNormalCaptureContext? normalContext,
   }) {
     final serialized = jsonEncode(checkpoint);
     if (_checkpointJson != null && _checkpointJson != serialized) {
       throw StateError('DOCS_VARIANT_CAPTURE_CHECKPOINT_CHANGED');
     }
+    if (_checkpointJson != null && !identical(normalContext, _normalContext)) {
+      throw StateError('DOCS_VARIANT_CAPTURE_CONTEXT_OWNER_CHANGED');
+    }
     _checkpointJson = serialized;
+    _normalContext = normalContext;
     final failure = _contextFailure;
     if (failure != null) throw failure;
     final held = _packet;
@@ -110,6 +118,14 @@ final class NativeDocsVariantRowSurfaceCaptureRead {
     try {
       requireFor(body);
       final bodyRow = body.read(checkpoint: checkpoint);
+      final consumedContext = normalContext?.read(
+        selectedRead: selectedRead,
+        checkpoint: {
+          ...checkpoint,
+          'frameId': null,
+          'sourceProofId': null,
+        },
+      );
       requireFor(body);
       final packet = (
         sourceRecord: sourceRecord,
@@ -118,6 +134,7 @@ final class NativeDocsVariantRowSurfaceCaptureRead {
           sourceRecord: sourceRecord,
           bodyRow: bodyRow,
           platform: 'flutter',
+          consumedContext: consumedContext,
         ),
       );
       requireFor(body);
