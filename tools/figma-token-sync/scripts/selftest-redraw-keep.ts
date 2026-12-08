@@ -800,6 +800,47 @@ async function main(): Promise<void> {
     abandonRedrawParking();
   }
 
+  console.log('settle loop — footprints and host turns every 50 members (#229)');
+  {
+    const n = 120;
+    const draws = { faceWidth: 30 };
+    for (let i = 0; i < n; i++) draw(mint(page as unknown as PageNode, `Many-${i}`) as unknown as N, draws);
+    await reconcileRedrawnMembers();
+    drainRedrawKeepCost();
+    // The second pass parks every member's old children, so all 120 settle in one loop.
+    for (let i = 0; i < n; i++) draw(mint(page as unknown as PageNode, `Many-${i}`) as unknown as N, draws);
+    const marks: [string, string][] = [];
+    const fig = fakeFigma as unknown as { root?: unknown };
+    fig.root = { setSharedPluginData: (_ns: string, key: string, value: string) => marks.push([key, value]) };
+    const realSetTimeout = globalThis.setTimeout;
+    let turns = 0;
+    (globalThis as unknown as { setTimeout: unknown }).setTimeout = (fn: () => void, ms?: number) => {
+      turns += 1;
+      return realSetTimeout(fn, ms);
+    };
+    try {
+      await reconcileRedrawnMembers();
+    } finally {
+      (globalThis as unknown as { setTimeout: unknown }).setTimeout = realSetTimeout;
+      delete fig.root;
+    }
+    const cost = drainRedrawKeepCost();
+    const steps = marks.filter(([k]) => k === 'last-step').map(([, v]) => v.slice(0, v.lastIndexOf('|')));
+    const growth = marks.filter(([k]) => k === 'last-growth').map(([, v]) => v);
+    check('all 120 members were settled', cost.split?.members === n, JSON.stringify(cost.split?.members));
+    check(
+      'a step footprint every 50 members, naming how far it got',
+      JSON.stringify(steps) === JSON.stringify(['keep:50/120', 'keep:100/120']),
+      JSON.stringify(steps),
+    );
+    check(
+      'each footprint carries the per-member growth line',
+      growth.length === 2 && growth.every((g) => g.startsWith('↯ keep @') && g.includes('member[')),
+      JSON.stringify(growth.map((g) => g.slice(0, 80))),
+    );
+    check('Figma is handed a turn at each footprint', turns === 2, `${turns} turn(s)`);
+  }
+
   console.log('flow — an old node is never written while its new twin is still laid out beside it');
   check(
     'no write found the old node and its new twin in the flow together',
