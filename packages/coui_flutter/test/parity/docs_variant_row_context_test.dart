@@ -522,7 +522,7 @@ void main() {
     });
   });
 
-  testWidgets('actual context-only mutation retains terminal source failure', (
+  testWidgets('actual ambient mutation retains the earliest body guard', (
     tester,
   ) async {
     await _withProfileView(tester, () async {
@@ -556,11 +556,18 @@ void main() {
       });
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      // These prerequisites are outside the expected context rejection catch.
-      mounted.body.requireCurrent();
-      read.selectedRead.requireFor(
-        read.selectedRead.surface,
-        input.bodyCase.originalRequest,
+      // This normal inherited update rebuilt a retained body declaration.
+      // The earlier body guard rejects; this is not context-only detection.
+      expect(
+        mounted.body.requireCurrent,
+        _state('DOCS_VARIANT_ROW_BODY_CHANGED'),
+      );
+      expect(
+        () => read.selectedRead.requireFor(
+          read.selectedRead.surface,
+          input.bodyCase.originalRequest,
+        ),
+        _state('DOCS_VARIANT_ROW_BODY_CHANGED'),
       );
       late final NativeDocsVariantRowSurfaceContextFailure failure;
       try {
@@ -577,7 +584,7 @@ void main() {
         isA<StateError>().having(
           (error) => error.message,
           'message',
-          'DOCS_NORMAL_CONTEXT_PROFILE_NOT_CONSUMED',
+          'DOCS_VARIANT_ROW_BODY_CHANGED',
         ),
       );
       expect(jsonEncode(failure.packet.sourceRecord.toJson()), history);
@@ -860,6 +867,8 @@ void main() {
           );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
+          expect(find.byWidget(original), findsOneWidget);
+          final originalElement = tester.element(find.byWidget(original));
           final actualOwnerFinder = find.descendant(
             of: find.byWidget(original),
             matching: find.byType(RichText),
@@ -892,6 +901,14 @@ void main() {
           expect(tester.widget(find.byWidget(original)), same(original));
           expect(original.textDirection, override.direction);
           expect(original.locale, override.locale);
+          // Overlay.initialEntries belongs to one mount. Remove it normally
+          // before the next independent input rather than reusing its state.
+          await tester.pumpWidget(const SizedBox.shrink());
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(originalElement.mounted, false);
+          expect(actualOwner.mounted, false);
+          expect(paragraph.attached, false);
         }
       });
     },
@@ -972,6 +989,13 @@ void main() {
         );
         expect(jsonEncode(read.sourceRecord.toJson()), history);
         expect(mounted.input.sceneFactoryCalls, 1);
+        // A new independent original input needs a new normal Overlay mount.
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(mounted.body.stageElement.mounted, false);
+        expect(mounted.body.returnElement.mounted, false);
+        expect(paragraph.attached, false);
       }
     });
   });
