@@ -41,16 +41,19 @@ const couiPaletteRows = [
 window.couiThemeCatalog = (() => {
   // Badge/control/card radii, stroke, height, padding, type size, shadow,
   // and the fast/normal/moderate transition durations in milliseconds.
+  // `balanced` is the kit's own defaults (CoreTypography.coui.bodyMedium is
+  // 14px): the CoUI theme must not move anything. Other profiles state their
+  // body size against that 14px base.
   const profiles = {
-    balanced: [6, 10, 16, 1, 40, 16, 16, 1, 150, 200, 300],
-    compact: [3, 6, 10, 1, 36, 12, 14, .4, 90, 140, 200],
-    soft: [12, 16, 24, 1, 44, 20, 16, .7, 180, 250, 360],
-    bold: [5, 8, 14, 2, 44, 18, 16, 1.5, 100, 170, 240],
-    angular: [0, 2, 4, 2, 38, 14, 15, .2, 70, 110, 170],
-    calm: [8, 12, 20, 1, 42, 20, 16, .5, 200, 280, 380],
-    fluid: [12, 18, 22, 1, 42, 16, 15, .8, 120, 190, 260],
-    refined: [4, 8, 14, 1, 42, 18, 17, .6, 160, 240, 320],
-    minimal: [1, 3, 6, 1, 36, 12, 15, 0, 60, 100, 140],
+    balanced: [6, 10, 16, 1, 40, 16, 14, 1, 150, 200, 300],
+    compact: [3, 6, 10, 1, 36, 12, 12, .4, 90, 140, 200],
+    soft: [12, 16, 24, 1, 44, 20, 14, .7, 180, 250, 360],
+    bold: [5, 8, 14, 2, 44, 18, 14, 1.5, 100, 170, 240],
+    angular: [0, 2, 4, 2, 38, 14, 13, .2, 70, 110, 170],
+    calm: [8, 12, 20, 1, 42, 20, 14, .5, 200, 280, 380],
+    fluid: [12, 18, 22, 1, 42, 16, 13, .8, 120, 190, 260],
+    refined: [4, 8, 14, 1, 42, 18, 15, .6, 160, 240, 320],
+    minimal: [1, 3, 6, 1, 36, 12, 13, 0, 60, 100, 140],
   };
   const keys = ['radius-6','radius-10','radius-16','stroke-width-1','size-40','space-16',
     'text-body-medium-size','shadow-strength','duration-150','duration-200','duration-300'];
