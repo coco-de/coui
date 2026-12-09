@@ -1095,7 +1095,8 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
 .docs-anatomy-marker.is-right::after { right: 20px; top: 50%; width: calc(14px + var(--docs-anatomy-push, 0px)); height: 1px; }
 .docs-anatomy-marker.is-left::after { left: 20px; top: 50%; width: calc(14px + var(--docs-anatomy-push, 0px)); height: 1px; }
 /* 스스로 상자를 그리지 않는 컴포넌트의 범위 — 바깥 영역 번호의 선이 여기서 끝난다. */
-.docs-anatomy-bounds { position: absolute; border: var(--coui-stroke-width-1) dashed rgb(var(--site-ink-subtle)); pointer-events: none; }
+/* 범위 점선은 번호보다 뒤로 물러나야 한다 — 표의 구분선과 같은 옅은 선 색. */
+.docs-anatomy-bounds { position: absolute; border: var(--coui-stroke-width-1) dashed rgb(var(--site-line)); pointer-events: none; }
 .docs-anatomy-legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--coui-space-12); }
 .docs-anatomy-item { padding: var(--coui-space-16); border: var(--coui-stroke-width-1) solid rgb(var(--site-line)); border-radius: var(--coui-radius-12); }
 .docs-anatomy-item-head { display: flex; align-items: center; gap: var(--coui-space-8); margin-bottom: var(--coui-space-8); }
