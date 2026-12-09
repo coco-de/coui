@@ -83,7 +83,7 @@ final class DocsAuthoredCaseProjection {
     // The current normal stage does not instrument its internal props builder.
     'internalPropsFactoryCalls': 'unobserved',
     'semanticDeclaration': authoredCase.semanticDeclaration,
-    ...docsAuthoredCaseUnprovedGates,
+    ...kDocsAuthoredCaseUnprovedGates,
   };
 
   /// A literal guard acknowledgment is still data. Root must call its retained
@@ -102,6 +102,6 @@ final class DocsAuthoredCaseProjection {
     'projectionLiteralSha256': docsSurfaceBytesSha256(
       utf8.encode(jsonEncode(toJson())),
     ),
-    ...docsAuthoredCaseUnprovedGates,
+    ...kDocsAuthoredCaseUnprovedGates,
   };
 }

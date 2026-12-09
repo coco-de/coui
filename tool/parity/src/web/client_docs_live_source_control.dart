@@ -10,8 +10,8 @@ import 'package:jaspr/dom.dart' show Style, Styles, div;
 import 'package:universal_web/web.dart' as web;
 
 import '../model/capture_surface.dart';
-import '../model/docs_authored_variant_row_case.dart';
 import '../model/docs_authored_case_projection.dart';
+import '../model/docs_authored_variant_row_case.dart';
 import '../model/docs_normal_capture_context.dart';
 import '../model/docs_source_origin_projection.dart';
 import '../model/docs_surface_capture_request.dart';
@@ -320,8 +320,7 @@ final class _AuthoredCaseInput {
     final book = DocsAuthoredVariantRowCaseBook.fromJson(
       jsonDecode(head.text),
       original: setup.registry.book,
-    );
-    book.requireOriginal(setup.registry.book);
+    )..requireOriginal(setup.registry.book);
     final row = book.forOriginal(setup.binding.bodyCase);
     if (row.slot != setup.slot) {
       throw StateError('DOCS_AUTHORED_CASE_ORIGINAL_SLOT_CHANGED');
@@ -565,8 +564,7 @@ final class _WebRootSession {
       _active = active;
       _requireAuthoredCaseLive();
       final facts = _body.readAuthoredButtonDeclaration();
-      final row = authoredCaseInput!.row;
-      row.requireSemanticFacts(facts);
+      final row = authoredCaseInput!.row..requireSemanticFacts(facts);
       final projection = query
           ? DocsAuthoredCaseProjection(
               authoredCase: row,

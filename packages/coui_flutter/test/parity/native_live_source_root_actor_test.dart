@@ -11,8 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../tool/parity/src/manifest/capture_probes.dart';
-import '../../../../tool/parity/src/model/docs_authored_variant_row_case.dart';
 import '../../../../tool/parity/src/model/docs_authored_case_projection.dart';
+import '../../../../tool/parity/src/model/docs_authored_variant_row_case.dart';
 import '../../../../tool/parity/src/model/docs_native_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_normal_capture_context.dart';
 import '../../../../tool/parity/src/model/docs_scene_body_contract.dart';
@@ -25,10 +25,12 @@ import '../../../../tool/parity/src/model/parity_tier.dart';
 import '../../../../tool/parity/src/model/property_field.dart';
 import '../../../../tool/parity/src/source/docs_capture_surface.dart';
 import '../../../../tool/parity/src/source/docs_live_source_control.dart';
-import '../../../../tool/parity/src/source/docs_native_source_origin_control.dart';
 import '../../../../tool/parity/src/source/docs_native_authored_case_control.dart';
+import '../../../../tool/parity/src/source/docs_native_source_origin_control.dart';
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import '../helpers/test_app.dart';
+import 'capture_docs_variant_row_authored_case.dart'
+    show requireNativeVariantAuthoredCaseEnvironment;
 import 'capture_docs_variant_row_context.dart'
     show requireNativeVariantContextEnvironment;
 import 'capture_docs_variant_row_live_authority.dart'
@@ -42,10 +44,8 @@ import 'capture_localizations.dart';
 import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_live_read_authority.dart';
-import 'native_live_source_root_actor.dart';
 import 'native_docs_authored_case_input.dart';
-import 'capture_docs_variant_row_authored_case.dart'
-    show requireNativeVariantAuthoredCaseEnvironment;
+import 'native_live_source_root_actor.dart';
 
 // These real-socket controls use a same-process unit Root and synthetic request
 // epochs. They do not prove the external parent's OS peer/launch admission.
@@ -169,7 +169,8 @@ void main() {
       final mounted = await scenario.mount(tester);
       final before = mounted.endpoint.retainedSourceLiteral;
       // This is a real mounted/socket first-row control. Whole70 close remains
-      // mandatory; partial close is an expected failure, never a healthy prefix.
+      // mandatory; partial close is an expected failure,
+      // never a healthy prefix.
       await expectLater(
         scenario.port.awaitRootDecisionAndRelease(tester),
         throwsStateError,
@@ -189,7 +190,7 @@ void main() {
           currentness!['projectionLiteralSha256'],
           docsSurfaceBytesSha256(utf8.encode(jsonEncode(actual.toJson()))),
         );
-        for (final gate in docsAuthoredCaseUnprovedGates.keys) {
+        for (final gate in kDocsAuthoredCaseUnprovedGates.keys) {
           expect(projection![gate], false);
           expect(currentness![gate], false);
         }

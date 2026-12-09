@@ -6,11 +6,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
-import '../../../../tool/parity/src/model/docs_native_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_authored_case_projection.dart';
 import '../../../../tool/parity/src/model/docs_authored_variant_row_case.dart';
-import '../../../../tool/parity/src/source/docs_native_authored_case_control.dart';
-import 'native_docs_authored_case_input.dart';
+import '../../../../tool/parity/src/model/docs_native_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_normal_capture_context.dart';
 import '../../../../tool/parity/src/model/docs_source_origin_projection.dart'
     show DocsSourceOriginFieldResult;
@@ -19,9 +17,11 @@ import '../../../../tool/parity/src/model/docs_surface_observation.dart';
 import '../../../../tool/parity/src/model/matrix_entry.dart';
 import '../../../../tool/parity/src/source/docs_live_source_control.dart';
 import '../../../../tool/parity/src/source/docs_live_source_run.dart';
+import '../../../../tool/parity/src/source/docs_native_authored_case_control.dart';
 import '../../../../tool/parity/src/source/docs_native_source_origin_control.dart';
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import 'docs_variant_row_live_read_authority.dart';
+import 'native_docs_authored_case_input.dart';
 
 /// A pinned launch description, not a substitute for Root's actual OS channel.
 /// The external Root admits its actual worker peer before sending `open`.
@@ -967,8 +967,9 @@ final class _NativeRootActor {
       throw StateError('DOCS_AUTHORED_CASE_RETIRED_DURING_GUARD');
     }
     if (query) {
-      active.caseProjection = projection;
-      active.caseProjectionLiteral = literal;
+      active
+        ..caseProjection = projection
+        ..caseProjectionLiteral = literal;
     } else {
       active.caseGuardCount++;
     }
@@ -983,7 +984,7 @@ final class _NativeRootActor {
     while (true) {
       final choice = await _io<_NativeCaseDecision>(
         tester,
-        () async => Future.any<_NativeCaseDecision>([
+        () async => await Future.any<_NativeCaseDecision>([
           release.then((value) => (release: value, authoredCase: null)),
           _nextCaseCommand().then(
             (value) => (release: null, authoredCase: value),
@@ -992,7 +993,9 @@ final class _NativeRootActor {
       );
       final selectedRelease = choice.release;
       if (selectedRelease != null || choice.authoredCase == null) {
-        final command = selectedRelease ?? await _io(tester, () => release);
+        final DocsLiveSourceControlCommand command =
+            selectedRelease ??
+            await _io<DocsLiveSourceControlCommand>(tester, () => release);
         _completeCaseWaiter();
         active.caseRetired = true;
         if (active.accepted != null) active.endpoint.requireCurrentContext();
@@ -1031,7 +1034,8 @@ final class _NativeRootActor {
   Future<void> _release(WidgetTester tester, _NativeSlot active) async {
     if (profile == _NativeRootProfile.authoredCase &&
         active.caseProjection != null) {
-      return _releaseAuthoredCase(tester, active);
+      await _releaseAuthoredCase(tester, active);
+      return;
     }
     final command = await _io(tester, _next);
     if (active.accepted != null) active.endpoint.requireCurrentContext();

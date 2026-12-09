@@ -6,10 +6,10 @@ import 'package:docs_core/markdown/repo_root.dart' show findRepoRoot;
 import 'package:path/path.dart' as p;
 
 import 'src/cli/docs_surface_output.dart';
+import 'src/model/docs_authored_variant_row_case.dart';
 import 'src/model/docs_normal_capture_context.dart';
 import 'src/model/docs_surface_capture_request.dart';
 import 'src/model/docs_variant_row_body.dart';
-import 'src/model/docs_authored_variant_row_case.dart';
 import 'src/model/docs_variant_row_surface_transport.dart'
     show kDocsVariantRowSurfaceHarnessPolicy;
 import 'src/model/matrix_entry.dart';
@@ -178,8 +178,9 @@ void main(List<String> args) {
         workingDirectory: root.path,
         environment: {...Platform.environment, 'GIT_OPTIONAL_LOCKS': '0'},
       );
-      if (result.exitCode != 0)
+      if (result.exitCode != 0) {
         throw StateError('Actual source epoch read failed');
+      }
       return (result.stdout as String).trim();
     }
 
@@ -214,9 +215,10 @@ void main(List<String> args) {
   const inertHeadType = 'application/vnd.coui.docs-live-source+json';
   const caseHeadId = '__COUI_DOCS_AUTHORED_CASE_BOOK_V1__';
   const caseHeadType = 'application/vnd.coui.docs-authored-case+json';
-  final inert =
-      '<script id="$inertHeadId" type="$inertHeadType">$payload</script>'
-      '<script id="$caseHeadId" type="$caseHeadType">${safe(utf8.decode(caseBytes))}</script>';
+  final inert = [
+    '<script id="$inertHeadId" type="$inertHeadType">$payload</script>',
+    '<script id="$caseHeadId" type="$caseHeadType">${safe(utf8.decode(caseBytes))}</script>',
+  ].join();
   if (!p.isAbsolute(flags['out']!)) {
     throw ArgumentError('Fresh absolute output directory required');
   }
@@ -287,7 +289,7 @@ void main(List<String> args) {
     'productionEntryExecutedByGenerator': false,
     'testCallbacksExecutedByGenerator': false,
     'CLIPlatformReporterCredit': false,
-    ...docsAuthoredCaseUnprovedGates,
+    ...kDocsAuthoredCaseUnprovedGates,
   };
   File(p.join(output.path, 'normal-Root-document-inputs.json'))
     ..createSync(exclusive: true)

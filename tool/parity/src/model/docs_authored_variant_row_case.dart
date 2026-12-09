@@ -59,7 +59,7 @@ final class DocsAuthoredVariantRowCaseBook {
     'kind': quantity,
     'originalBodyBookValueSha256': docsSurfaceJsonSha256(original.toJson()),
     'originalRows': rows.map((row) => row.toJson()).toList(),
-    ...docsAuthoredCaseUnprovedGates,
+    ...kDocsAuthoredCaseUnprovedGates,
   };
 }
 
@@ -172,11 +172,11 @@ final class DocsAuthoredVariantRowCase {
     ..._declaration(),
     'authoredCaseSha256': sha256,
     'supported': supported,
-    ...docsAuthoredCaseUnprovedGates,
+    ...kDocsAuthoredCaseUnprovedGates,
   };
 }
 
-const docsAuthoredCaseUnprovedGates = <String, Object?>{
+const kDocsAuthoredCaseUnprovedGates = <String, Object?>{
   'sourceAuthenticated': false,
   'sharedCaseAuthenticated': false,
   'sharedFrameProved': false,

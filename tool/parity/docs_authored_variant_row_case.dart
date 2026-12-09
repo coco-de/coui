@@ -40,8 +40,9 @@ void main(List<String> arguments) {
     jsonDecode(utf8.decode(raw)),
   );
   final requests = original.originalBook.requests;
-  if (requests.isEmpty)
+  if (requests.isEmpty) {
     throw const FormatException('Whole original book required.');
+  }
   final identity = requests.first.identity.toJson();
   String git(List<String> args) {
     final result = Process.runSync(
@@ -50,8 +51,9 @@ void main(List<String> arguments) {
       workingDirectory: root.path,
       environment: {...Platform.environment, 'GIT_OPTIONAL_LOCKS': '0'},
     );
-    if (result.exitCode != 0)
+    if (result.exitCode != 0) {
       throw StateError('Current source Git read failed.');
+    }
     return (result.stdout as String).trim();
   }
 
@@ -114,8 +116,7 @@ void main(List<String> arguments) {
     sourceRoot: root,
     requestBook: input,
     additionalDisjointDirectories: [input.parent],
-  );
-  output.createSync(recursive: true);
+  )..createSync(recursive: true);
   File(
     p.join(output.path, 'authored-case-book.json'),
   ).writeAsBytesSync(bytes, flush: true);
@@ -132,7 +133,7 @@ void main(List<String> arguments) {
       'fieldsPerOriginalRequest': 17,
       'renderersInvoked': false,
       'declarationsOnly': true,
-      ...docsAuthoredCaseUnprovedGates,
+      ...kDocsAuthoredCaseUnprovedGates,
     })}\n',
     flush: true,
   );

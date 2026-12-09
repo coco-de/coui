@@ -363,8 +363,9 @@ void main() {
       final accepted = h.accept(h.prepare());
       final before = accepted.history.toJson();
       final binding = h.controller.bindAcceptedSource(accepted);
-      binding.requireCurrent();
-      binding.requireCurrent();
+      binding
+        ..requireCurrent()
+        ..requireCurrent();
       expect(accepted.history.toJson(), before);
       expect(identical(binding.sourceRecord, accepted.sourceRecord), true);
       expect(
@@ -379,19 +380,18 @@ void main() {
     () {
       final h = _Harness(_registry().supportedCases.first);
       final claim = h.prepare();
-      final dynamic controller = h.controller;
+      final bindAcceptedSource = h.controller.bindAcceptedSource;
       expect(
-        () => controller.bindAcceptedSource(claim),
+        () => Function.apply(bindAcceptedSource, <Object?>[claim]),
         throwsA(isA<TypeError>()),
       );
       final historical = DocsLiveSourceHistory.fromJson(claim.history.toJson());
       expect(
-        () => controller.bindAcceptedSource(historical),
+        () => Function.apply(bindAcceptedSource, <Object?>[historical]),
         throwsA(isA<TypeError>()),
       );
       final accepted = h.accept(claim);
-      final binding = h.controller.bindAcceptedSource(accepted);
-      binding.requireCurrent();
+      h.controller.bindAcceptedSource(accepted).requireCurrent();
       expect(accepted.history.toJson()['status'], 'accepted');
     },
   );

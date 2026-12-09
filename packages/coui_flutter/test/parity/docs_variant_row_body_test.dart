@@ -10,8 +10,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../tool/parity/src/manifest/capture_probes.dart';
-import '../../../../tool/parity/src/model/docs_authored_variant_row_case.dart';
 import '../../../../tool/parity/src/model/docs_authored_case_projection.dart';
+import '../../../../tool/parity/src/model/docs_authored_variant_row_case.dart';
 import '../../../../tool/parity/src/model/docs_scene_body_contract.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
 import '../../../../tool/parity/src/model/docs_surface_observation.dart';
@@ -247,7 +247,7 @@ void main() {
       authoredCase: row,
     );
     expect(copied.toJson(), data.toJson());
-    for (final key in docsAuthoredCaseUnprovedGates.keys) {
+    for (final key in kDocsAuthoredCaseUnprovedGates.keys) {
       expect(data.toJson()[key], false);
       expect(data.currentnessAcknowledgment()[key], false);
     }

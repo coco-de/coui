@@ -23,8 +23,8 @@ import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_live_read_authority.dart';
 import 'docs_variant_row_surface_capture.dart';
-import 'native_live_source_root_actor.dart';
 import 'native_docs_authored_case_input.dart';
+import 'native_live_source_root_actor.dart';
 import 'parity_capture_binding.dart';
 import 'parity_fonts.dart';
 

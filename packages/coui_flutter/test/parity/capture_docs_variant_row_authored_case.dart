@@ -41,7 +41,7 @@ Map<String, String> requireNativeVariantAuthoredCaseEnvironment(
     );
   }
   DocsNormalCaptureProfile.fromName(
-    environment['PARITY_VARIANT_CASE_PROFILE']!,
+    environment['PARITY_VARIANT_CASE_PROFILE'],
   );
   return Map<String, String>.unmodifiable({
     for (final name in _kEnvironmentNames) name: environment[name]!,
