@@ -70,7 +70,12 @@ class SurfaceStyleSwitcher extends StatelessComponent {
             // The same chevron as the language picker beside it. Lucide
             // glyphs render as inline SVG on the server, so it is legible
             // in the first frame.
-            const Icon(LucideIcons.chevronDown, classes: 'site-tool-chevron', attributes: {'aria-hidden': 'true'}),
+            const Icon(
+              LucideIcons.chevronDown,
+              classes: 'site-tool-chevron',
+              iconStyle: CoreIconStyle(size: CoreIconSize.size16),
+              attributes: {'aria-hidden': 'true'},
+            ),
           ],
         ),
         Component.element(

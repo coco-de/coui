@@ -1393,7 +1393,8 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
 }
 .site-language [aria-current] { font-weight: 650; }
 .site-language [aria-current]::after { content: '✓'; }
-.site-tool-chevron { flex-shrink: 0; }
+/* 펼침 표시는 앞의 아이콘(20)보다 작고 옅게 — 버튼의 주인은 앞의 아이콘이다. */
+.site-tool-chevron { flex-shrink: 0; color: rgb(var(--site-ink-subtle)); }
 .site-repository { font-variant-numeric: tabular-nums; text-decoration: none; }
 @media (max-width: 540px) {
   .site-gnb-inner, .site-tools { gap: var(--coui-space-2); }

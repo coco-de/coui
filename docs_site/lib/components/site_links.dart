@@ -12,7 +12,12 @@ Component siteLanguagePicker(String path) {
       attributes: {'aria-label': labels.language, 'title': labels.language},
       [
         const Icon(LucideIcons.globe, attributes: {'aria-hidden': 'true'}),
-        const Icon(LucideIcons.chevronDown, classes: 'site-tool-chevron', attributes: {'aria-hidden': 'true'}),
+        const Icon(
+          LucideIcons.chevronDown,
+          classes: 'site-tool-chevron',
+          iconStyle: CoreIconStyle(size: CoreIconSize.size16),
+          attributes: {'aria-hidden': 'true'},
+        ),
       ],
     ),
     div(
