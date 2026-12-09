@@ -235,7 +235,9 @@ Component _anatomy() => _frame(
     footer: div(
       attributes: const {'data-docs-part': 'footer'},
       [
+        // Card 는 내용 폭으로 그려진다 — 사이드바 아랫단에서는 열 폭을 채운다.
         Card(
+          css: const Styles(width: Unit.percent(100)),
           body: Progress(
             value: page.kSidebarPreviewUsage,
             label: Text(page.kSidebarPreviewUsageLabel),
