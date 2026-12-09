@@ -90,9 +90,9 @@ Figma 세트의 축과 속성이 코드의 어느 값인지입니다. 이름이 
 | `State=disabled` | `enabled: false` | |
 | `State=hover` · `focus` | — | 포인터와 키보드가 만드는 상태라 속성이 아닙니다 |
 | `Show focus ring` | — | 다른 모양 위에 포커스 링을 겹쳐 보는 캔버스 속성입니다 |
-| `Label=end` · `bottom` | `labelPosition` | `end` 는 사이드바 줄(`mode: sidebar`), `bottom` 은 바 · 레일 |
-| `Label=none` | `labelMode: none` | 이름은 숨겨도 접근성 이름으로 남습니다 |
-| `Indicator=fill` · `color` | `indicator` | `fill` 은 칸 전체를 채우는 선택 면, `color` 는 면 없이 색만. `color` 는 `Label=bottom` 에만 있습니다 |
+| `Label position=end` · `bottom` | `labelPosition` | `end` 는 사이드바 줄(`mode: sidebar`), `bottom` 은 바 · 레일 |
+| `Label position=none` | `labelMode: none` | 이름은 숨겨도 접근성 이름으로 남습니다 |
+| `Indicator=fill` · `color` | `indicator` | `fill` 은 칸 전체를 채우는 선택 면, `color` 는 면 없이 색만. `color` 는 `Label position=bottom` 에만 있습니다 |
 | `Show dot` | `showDot` | 개수 없이 새 소식을 알리는 점. 코드는 `badge` 가 있으면 배지만 그립니다 |
 
 ## 모드
