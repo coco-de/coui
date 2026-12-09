@@ -993,7 +993,7 @@ final class _NativeRootActor {
       );
       final selectedRelease = choice.release;
       if (selectedRelease != null || choice.authoredCase == null) {
-        final DocsLiveSourceControlCommand command =
+        final command =
             selectedRelease ??
             await _io<DocsLiveSourceControlCommand>(tester, () => release);
         _completeCaseWaiter();

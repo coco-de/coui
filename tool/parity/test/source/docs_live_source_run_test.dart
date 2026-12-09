@@ -362,8 +362,7 @@ void main() {
       final h = _Harness(_registry().supportedCases.first);
       final accepted = h.accept(h.prepare());
       final before = accepted.history.toJson();
-      final binding = h.controller.bindAcceptedSource(accepted);
-      binding
+      final binding = h.controller.bindAcceptedSource(accepted)
         ..requireCurrent()
         ..requireCurrent();
       expect(accepted.history.toJson(), before);
