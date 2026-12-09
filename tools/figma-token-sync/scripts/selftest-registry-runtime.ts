@@ -8638,7 +8638,7 @@ function navigationCellFillDrill(): string {
   };
   let members = 0;
   for (const m of (itemSet as unknown as { children: FakeNode[] }).children) {
-    const label = parseVariantKey(String(m.name))['Label'];
+    const label = parseVariantKey(String(m.name))['Label position'];
     const item = m.children.find((n) => n.name === 'item');
     if (!item) return `NavigationBarItem [${String(m.name)}] has no item`;
     if (item.layoutSizingHorizontal !== 'FILL') {
@@ -8825,7 +8825,7 @@ console.log(`NavigationBar section caption drill: ${navigationSectionLabel}.`);
 // both widgets read it (instance > mode cell > flat default). A picture that
 // read only the flat fields would draw a sidebar row at the bar's 64-tall,
 // 24px-glyph cell, and nothing in a hand-written expectation would notice —
-// so the expectation is read off the export itself: the `Label=end` row is
+// so the expectation is read off the export itself: the `Label position=end` row is
 // the sidebar's cell, the stacked members are the flat bar / rail values.
 //
 // The sidebar alone paints its selected row (the face is the cell's), the
@@ -8877,14 +8877,14 @@ function navigationDensityDrill(): string {
   };
   const roles = TYPOGRAPHY as Record<string, RoleMetrics>;
 
-  // ─── NavigationBarItem: the Label=end member is the sidebar's row ─────────
+  // ─── NavigationBarItem: the Label position=end member is the sidebar's row ─────────
   const rowOf = (parts: readonly string[]): FakeNode => {
     const member = memberOf(item, parts);
     const row = member && find(member, 'item')[0];
     if (!row) throw new Error(`NavigationBarItem has no "${parts.join(', ')}" member with an item`);
     return row;
   };
-  const sidebarRow = rowOf(['Label=end', 'State=enabled', 'Selected=false']);
+  const sidebarRow = rowOf(['Label position=end', 'State=enabled', 'Selected=false']);
   if (sidebarRow.minHeight !== cell.itemMinHeight.v) {
     return `the sidebar row is ${String(sidebarRow.minHeight)} tall, the cell states ${String(cell.itemMinHeight.v)}`;
   }
@@ -8904,8 +8904,8 @@ function navigationDensityDrill(): string {
     return `the sidebar row's label is ${String(rowLabel?.fontSize)}px, the cell's role ${String(cell.labelTextStyle.role)} is ${String(cellRole)}px`;
   }
   if (faceOf(sidebarRow) !== undefined) return 'an unselected sidebar row paints a face';
-  if (faceOf(rowOf(['Label=end', 'State=enabled', 'Selected=true'])) !== selectedRowFace) {
-    return `the selected sidebar row paints ${String(faceOf(rowOf(['Label=end', 'State=enabled', 'Selected=true'])))}, the row face is ${selectedRowFace}`;
+  if (faceOf(rowOf(['Label position=end', 'State=enabled', 'Selected=true'])) !== selectedRowFace) {
+    return `the selected sidebar row paints ${String(faceOf(rowOf(['Label position=end', 'State=enabled', 'Selected=true'])))}, the row face is ${selectedRowFace}`;
   }
   if (selectedRowFace !== 'surface-container-high') {
     return `the fill indicator's face is ${selectedRowFace}, not surface-container-high`;
@@ -8917,24 +8917,24 @@ function navigationDensityDrill(): string {
   if (dimmedFace !== 'disabled-container') {
     return `the fill indicator's dimmed row face is ${dimmedFace}, not disabled-container`;
   }
-  if (faceOf(rowOf(['Label=end', 'State=disabled', 'Selected=true'])) !== dimmedFace) {
-    return `a disabled selected sidebar row paints ${String(faceOf(rowOf(['Label=end', 'State=disabled', 'Selected=true'])))}, not the dimmed ${dimmedFace}`;
+  if (faceOf(rowOf(['Label position=end', 'State=disabled', 'Selected=true'])) !== dimmedFace) {
+    return `a disabled selected sidebar row paints ${String(faceOf(rowOf(['Label position=end', 'State=disabled', 'Selected=true'])))}, not the dimmed ${dimmedFace}`;
   }
-  if (faceOf(rowOf(['Label=end', 'State=disabled', 'Selected=false'])) !== undefined) {
+  if (faceOf(rowOf(['Label position=end', 'State=disabled', 'Selected=false'])) !== undefined) {
     return 'a disabled unselected sidebar row paints a face';
   }
   for (const indicator of ['fill', 'color']) {
     for (const placement of ['bottom', 'none']) {
-      const parts = [`Label=${placement}`, 'State=disabled', 'Selected=true', `Indicator=${indicator}`];
+      const parts = [`Label position=${placement}`, 'State=disabled', 'Selected=true', `Indicator=${indicator}`];
       if (!memberOf(item, parts)) continue;
       // `color` paints no face here either (#6393).
       const expected = indicator === 'fill' ? dimmedFace : undefined;
       if (faceOf(rowOf(parts)) !== expected) {
         return `a disabled selected [${parts.join(', ')}] member paints ${String(faceOf(rowOf(parts)))}, not ${String(expected)}`;
       }
-      const unselected = memberOf(item, [`Label=${placement}`, 'State=disabled', 'Selected=false', `Indicator=${indicator}`]);
+      const unselected = memberOf(item, [`Label position=${placement}`, 'State=disabled', 'Selected=false', `Indicator=${indicator}`]);
       if (unselected && faceOf(find(unselected, 'item')[0]) !== undefined) {
-        return `a disabled unselected Label=${placement} ${indicator} member paints a face`;
+        return `a disabled unselected Label position=${placement} ${indicator} member paints a face`;
       }
     }
   }
@@ -8950,16 +8950,16 @@ function navigationDensityDrill(): string {
     )[0];
   const weightOf = (n: FakeNode | undefined): string =>
     String((n?.fontName as { style?: string } | undefined)?.style);
-  const dimmedWeight = weightOf(labelOf(['Label=bottom', 'State=disabled', 'Selected=true', 'Indicator=fill']));
-  const selectedWeight = weightOf(labelOf(['Label=bottom', 'State=enabled', 'Selected=true', 'Indicator=fill']));
-  const restingDisabledWeight = weightOf(labelOf(['Label=bottom', 'State=disabled', 'Selected=false', 'Indicator=fill']));
+  const dimmedWeight = weightOf(labelOf(['Label position=bottom', 'State=disabled', 'Selected=true', 'Indicator=fill']));
+  const selectedWeight = weightOf(labelOf(['Label position=bottom', 'State=enabled', 'Selected=true', 'Indicator=fill']));
+  const restingDisabledWeight = weightOf(labelOf(['Label position=bottom', 'State=disabled', 'Selected=false', 'Indicator=fill']));
   if (dimmedWeight !== selectedWeight || dimmedWeight === restingDisabledWeight) {
     return `a disabled selected label is ${dimmedWeight}; the selected one is ${selectedWeight}, the disabled one ${restingDisabledWeight}`;
   }
   for (const parts of [
-    ['Label=bottom', 'State=disabled', 'Selected=true', 'Indicator=fill'],
-    ['Label=end', 'State=disabled', 'Selected=true', 'Indicator=fill'],
-    ['Label=bottom', 'State=disabled', 'Selected=true', 'Indicator=color'],
+    ['Label position=bottom', 'State=disabled', 'Selected=true', 'Indicator=fill'],
+    ['Label position=end', 'State=disabled', 'Selected=true', 'Indicator=fill'],
+    ['Label position=bottom', 'State=disabled', 'Selected=true', 'Indicator=color'],
   ]) {
     const label = labelOf(parts);
     if (weightOf(label) !== selectedWeight) {
@@ -8972,7 +8972,7 @@ function navigationDensityDrill(): string {
   }
 
   // The stacked members are the bar's and the rail's: the flat values, no face.
-  const stacked = rowOf(['Label=bottom', 'State=enabled', 'Selected=false']);
+  const stacked = rowOf(['Label position=bottom', 'State=enabled', 'Selected=false']);
   if (stacked.minHeight !== flat.itemMinHeight.v) {
     return `the stacked member is ${String(stacked.minHeight)} tall, the flat value is ${String(flat.itemMinHeight.v)}`;
   }
@@ -8987,14 +8987,14 @@ function navigationDensityDrill(): string {
   // tile, label shown, hidden or beside the icon. #6393 — `color` paints no
   // face, selected or selected and disabled.
   for (const placement of ['bottom', 'none']) {
-    const parts = [`Label=${placement}`, 'State=enabled', 'Selected=true', 'Indicator=fill'];
+    const parts = [`Label position=${placement}`, 'State=enabled', 'Selected=true', 'Indicator=fill'];
     if (!memberOf(item, parts)) continue;
     if (faceOf(rowOf(parts)) !== selectedRowFace) {
       return `a selected [${parts.join(', ')}] member paints ${String(faceOf(rowOf(parts)))}, not ${selectedRowFace}`;
     }
   }
   for (const state of ['enabled', 'hover', 'focus', 'disabled']) {
-    const parts = ['Label=bottom', `State=${state}`, 'Selected=true', 'Indicator=color'];
+    const parts = ['Label position=bottom', `State=${state}`, 'Selected=true', 'Indicator=color'];
     if (!memberOf(item, parts)) continue;
     const fills = (rowOf(parts).fills as unknown[] | undefined) ?? [];
     if (fills.length !== 0) {
@@ -9004,15 +9004,15 @@ function navigationDensityDrill(): string {
   // The state layer lies over the selection: a selected member that is
   // focused still carries the layer.
   for (const placement of ['bottom', 'end', 'none']) {
-    const focused = memberOf(item, [`Label=${placement}`, 'State=focus', 'Selected=true', 'Indicator=fill']);
+    const focused = memberOf(item, [`Label position=${placement}`, 'State=focus', 'Selected=true', 'Indicator=fill']);
     const box = focused && find(focused, 'item')[0];
     if (!box || !box.children.some((n) => n.name === 'state layer')) {
-      return `a focused selected Label=${placement} member draws no state layer over its selection`;
+      return `a focused selected Label position=${placement} member draws no state layer over its selection`;
     }
   }
   // The icon-only member is the painted box — 64 × 40; its 48 pointer target
   // is hit testing in code and draws nothing.
-  const iconOnlyRow = rowOf(['Label=none', 'State=enabled', 'Selected=false', 'Indicator=fill']);
+  const iconOnlyRow = rowOf(['Label position=none', 'State=enabled', 'Selected=false', 'Indicator=fill']);
   if (iconOnlyRow.minHeight !== flat.iconOnlyItemMinHeight.v) {
     return `the icon-only member is ${String(iconOnlyRow.minHeight)} tall, the field states ${String(flat.iconOnlyItemMinHeight.v)}`;
   }
@@ -9037,8 +9037,8 @@ function navigationDensityDrill(): string {
     const row = find(member, 'item')[0];
     const atRowEnd = row?.children[row.children.length - 1] === badges[0];
     const inAnchor = badges[0].parent !== undefined && find(member, 'iconAnchor').length > 0;
-    if (member.name.includes('Label=end') ? !atRowEnd : !inAnchor) {
-      return `${member.name} hangs its count ${member.name.includes('Label=end') ? 'off the row end' : 'away from the icon corner'}`;
+    if (member.name.includes('Label position=end') ? !atRowEnd : !inAnchor) {
+      return `${member.name} hangs its count ${member.name.includes('Label position=end') ? 'off the row end' : 'away from the icon corner'}`;
     }
     hung += 1;
   }
@@ -9381,7 +9381,7 @@ function navigationSelectionMarkDrill(): string {
     if (!row) return `${member.name} has no item`;
     const marks = named(member, 'selection mark');
     const anchor = named(member, 'iconAnchor')[0];
-    if (member.name.includes('Label=end')) {
+    if (member.name.includes('Label position=end')) {
       if (marks.length !== 0) return `${member.name} draws a selection mark — a row has no top to put it on`;
       const glyph = row.children.find((c) => c.name === 'content')?.children[0];
       if (refsOf(glyph).visible !== showIcon[0]) {
@@ -9421,7 +9421,7 @@ function navigationSelectionMarkDrill(): string {
       return `${member.name} spaces icon and label ${String(content.itemSpacing)}, labelSpacing states ${labelGap}`;
     }
     if (!anchor || anchor.parent !== content) return `${member.name}'s icon anchor is not inside the content`;
-    const iconOnly = member.name.includes('Label=none');
+    const iconOnly = member.name.includes('Label position=none');
     if ((refsOf(anchor).visible === showIcon[0]) === iconOnly) {
       return iconOnly
         ? `${member.name} hides its only glyph behind Show icon`
@@ -27084,7 +27084,7 @@ const kBigSetFloor = 800;
   let colourLabels = 0;
   for (const m of items) {
     const keys = parseVariantKey(m.name);
-    if (keys['Indicator'] !== 'color' || keys['Selected'] !== 'true' || keys['State'] !== 'enabled' || keys['Label'] === 'none') continue;
+    if (keys['Indicator'] !== 'color' || keys['Selected'] !== 'true' || keys['State'] !== 'enabled' || keys['Label position'] === 'none') continue;
     for (const label of findAllIn(m, (n) => n.type === 'TEXT' && refs(n).characters === labelKey)) {
       if (label.fontSize !== selectedRole.fontSize) {
         fail(`NavigationBarItem [${m.name}]: the selected label is ${String(label.fontSize)}, ${navFields.selectedLabelTextStyle.role} is ${String(selectedRole.fontSize)}`);
@@ -27107,7 +27107,7 @@ const kBigSetFloor = 800;
   // text in the tree" is the badge's, and hiding it left "Label" showing.
   {
     const host = built('NavigationBarItem').parent as unknown as { appendChild(n: FakeNode): void } | null;
-    const main = items.find((m) => parseVariantKey(m.name)['Label'] === 'bottom') ?? fail('no Label=bottom member');
+    const main = items.find((m) => parseVariantKey(m.name)['Label position'] === 'bottom') ?? fail('no Label position=bottom member');
     const instance = (main as unknown as { createInstance(): FakeNode }).createInstance();
     host?.appendChild(instance);
     const texts = findAllIn(instance, (n) => n.type === 'TEXT');

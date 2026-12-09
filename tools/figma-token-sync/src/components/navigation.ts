@@ -2773,7 +2773,14 @@ function buildMenubar(page: PageNode, lk: VarLookup): ComponentSetNode {
 // per-state branch already reads, each through the mode's density
 // (`navDensity`).
 //
-// `Label=end` is the sidebar's row — the sidebar's default label position,
+// The label axis is spelled `Label position` — the contract's own
+// `labelPosition` (`CoreNavigationLabelPosition`; `none` is
+// `CoreNavigationLabelMode.none`) — and not `Label`, because the set also
+// carries the `Label` TEXT property (the destination's caption, the
+// widget's `label`). Figma refuses two properties of one name on a set
+// ("Conflicting property name") and leaves such a set out of a publish.
+//
+// `Label position=end` is the sidebar's row — the sidebar's default label position,
 // and the only shape that puts a label there — so it draws the sidebar's
 // cell: 36 tall, an 18px glyph, the `labelLarge` role, and the selected face
 // the sidebar paints. The stacked and icon-only members are the bar's and
@@ -3066,28 +3073,28 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
   for (const pos of positions) {
     for (const state of states) {
       for (const selected of ['false', 'true'] as const) {
-        names.push(`Label=${pos}, State=${state}, Selected=${selected}, Indicator=fill`);
+        names.push(`Label position=${pos}, State=${state}, Selected=${selected}, Indicator=fill`);
       }
     }
   }
   // Icon-only has no label to place, so it is one member per state /
-  // selection rather than one per position — a `Label=none` drawn twice
+  // selection rather than one per position — a `Label position=none` drawn twice
   // would be the same picture under two names.
   for (const state of states) {
     for (const selected of ['false', 'true'] as const) {
-      names.push(`Label=none, State=${state}, Selected=${selected}, Indicator=fill`);
+      names.push(`Label position=none, State=${state}, Selected=${selected}, Indicator=fill`);
     }
   }
   for (const state of states) {
     for (const selected of ['false', 'true'] as const) {
-      names.push(`Label=bottom, State=${state}, Selected=${selected}, Indicator=color`);
+      names.push(`Label position=bottom, State=${state}, Selected=${selected}, Indicator=color`);
     }
   }
   // The glyph is drawn from the `Icon` default, so the bind leaves it at
   // `iconStyle.size` (see `IconOpts.fromVariant`).
   const iconSwap = iconSwapDefault(page, 'NavigationBarItem', 'Icon', iconMainId(page));
   const mount = mountSet(page, 'NavigationBarItem', names, {
-    adoptLooseAs: 'Label=bottom, State=enabled, Selected=false, Indicator=fill',
+    adoptLooseAs: 'Label position=bottom, State=enabled, Selected=false, Indicator=fill',
   });
   const iconNodes: InstanceNode[] = [];
   const labelNodes: TextNode[] = [];
@@ -3108,7 +3115,7 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
     const parsed = parseVariantKey(name);
     const state = parsed['State'] as NavItemState;
     const selected = parsed['Selected'] === 'true';
-    const labelPlacement = parsed['Label'];
+    const labelPlacement = parsed['Label position'];
     const indicator = parsed['Indicator'] as NavIndicator;
     const cell = navIndicator(indicator);
     const sidebarRow = labelPlacement === 'end';
@@ -3120,7 +3127,7 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
     const c = mount.getOrCreate(name);
     // The member hugs the one item it holds. A recycled node keeps whatever
     // size its last generation left it with, and with no layout of its own
-    // nothing pulls it back — which is how the `Label=end` / `Label=none`
+    // nothing pulls it back — which is how the `Label position=end` / `none`
     // members sat at 56 tall around a 64-tall item for a whole generation,
     // and why every rail destination composed from them overlapped the next
     // by 4px. Hugging makes the wrapper a function of the item again.
@@ -3859,7 +3866,7 @@ function buildNavigationBar(page: PageNode, lk: VarLookup): ComponentSetNode {
       const item = instanceOf(
         page,
         'NavigationBarItem',
-        `Label=${labelVariant}, State=${stateName}, Selected=${selected}, Indicator=${indicator}`,
+        `Label position=${labelVariant}, State=${stateName}, Selected=${selected}, Indicator=${indicator}`,
       );
       // Swaps the glyph two levels deep — `setSlotIcon`'s `glyph` argument
       // reaches through the outer `Icon` INSTANCE_SWAP into the icon's own
@@ -4590,7 +4597,7 @@ export const NAVIGATION_BUILDERS: RegistryEntry[] = [
       'hoverBackgroundColor',
       'iconStyle',
       'itemMinHeight',
-      // The painted floor of an icon-only destination (`Label=none`).
+      // The painted floor of an icon-only destination (`Label position=none`).
       'iconOnlyItemMinHeight',
       'iconOnlyItemMinWidth',
       'itemPadding',
