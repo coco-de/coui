@@ -1,5 +1,29 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.202.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.201.1...coui_flutter-v0.202.0) (2026-12-08)
+
+
+### 기능
+
+* **parity:** add native frame context companion ([2f09d49](https://github.com/coco-de/coui/commit/2f09d49739b6a1967607dbaff4d4bc5963d0c935))
+* **parity:** add opt-in Root-controlled Native capture ([#240](https://github.com/coco-de/coui/issues/240)) ([22c3c39](https://github.com/coco-de/coui/commit/22c3c398b20ad873806b1c21d3c044421b08da78))
+* **parity:** assemble unpaired Native frame context reads ([2251bba](https://github.com/coco-de/coui/commit/2251bba8ced624abec7c78c9ad4f3f52990061e4))
+* **parity:** collect ordinary VariantRow surfaces on both engines ([#237](https://github.com/coco-de/coui/issues/237)) ([2c88651](https://github.com/coco-de/coui/commit/2c88651e5d45b35568b3596d3f1e0d519340e4ed))
+* **parity:** record consumed normal VariantRow context ([#238](https://github.com/coco-de/coui/issues/238)) ([0d7278f](https://github.com/coco-de/coui/commit/0d7278fc553b6147ccc24e37c0fa4cdff52fdcbd))
+* **parity:** retain pending reads from original VariantRows ([#239](https://github.com/coco-de/coui/issues/239)) ([d9eb934](https://github.com/coco-de/coui/commit/d9eb934d942b7938cd1ba872e088ff1ce047dcc7))
+
+
+### 버그 수정
+
+* **core,flutter,web,figma:** FormattedInput 비활성 앞뒤 아이콘 색을 고친다 ([#205](https://github.com/coco-de/coui/issues/205)) ([ab2fb65](https://github.com/coco-de/coui/commit/ab2fb655d656b010d989c669a53db111174ddbfa)), closes [#196](https://github.com/coco-de/coui/issues/196)
+* **core,flutter,web,figma:** ObjectInput 칸 폭과 비활성 슬롯 색을 고친다 ([#195](https://github.com/coco-de/coui/issues/195)) ([190967d](https://github.com/coco-de/coui/commit/190967d1952c2582ab1ea9ac33061dbd0a9d03b7))
+* **description-card:** 행 앞뒤 아이콘을 크기 단계로 그린다 ([#214](https://github.com/coco-de/coui/issues/214)) ([564e6ee](https://github.com/coco-de/coui/commit/564e6ee8cb337b7966f0911dd62d6472a1192812))
+* **item-picker:** 격자는 고른 칸을 채우고, Flutter 격자 칸을 내용 높이로 바꾼다 ([#201](https://github.com/coco-de/coui/issues/201)) ([fc98e8e](https://github.com/coco-de/coui/commit/fc98e8e0c98fbed793f8eae1a4597ab599ece1e3)), closes [#200](https://github.com/coco-de/coui/issues/200)
+* **parity:** retain frame return ownership and settle finite animations ([#186](https://github.com/coco-de/coui/issues/186)) ([90b9c70](https://github.com/coco-de/coui/commit/90b9c70fcb6fb5293472b74c6832d3dfd708134e))
+* **rich-editor:** 비활성 편집기의 인용문 · 링크 · 구분선을 비활성 색으로 그린다 ([#193](https://github.com/coco-de/coui/issues/193)) ([fb296bf](https://github.com/coco-de/coui/commit/fb296bf985411de18729311eaf7c980bf8043f70)), closes [#191](https://github.com/coco-de/coui/issues/191)
+* **text-field:** 비활성 입력의 앞뒤 칸 아이콘과 글자를 흐리게 한다 ([#194](https://github.com/coco-de/coui/issues/194)) ([d3f8f7c](https://github.com/coco-de/coui/commit/d3f8f7c3b05f4a85bfd8bd6f8123a275944f98a4))
+* **toggle-group:** 아이콘 칸의 양쪽 여백을 라벨 칸과 같게 한다 ([#188](https://github.com/coco-de/coui/issues/188)) ([7a90ca0](https://github.com/coco-de/coui/commit/7a90ca097e012bce333e2e8cbf753218293d2c1e))
+
 ## [0.201.1](https://github.com/coco-de/coui/compare/coui_flutter-v0.201.0...coui_flutter-v0.201.1) (2026-12-07)
 
 
