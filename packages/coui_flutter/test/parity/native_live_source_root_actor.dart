@@ -667,7 +667,8 @@ final class _NativeRootActor {
       }
       rethrow;
     }
-    // Preserve actual acceptance before the fallible acknowledgment/store phase.
+    // Preserve actual acceptance before the fallible acknowledgment/store
+    // phase.
     _phase = profile == _NativeRootProfile.sourceOrigin
         ? 'awaiting-origin-query'
         : 'awaiting-release';

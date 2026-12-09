@@ -546,7 +546,8 @@ void main() {
   }, skip: !Platform.isMacOS);
 
   testWidgets(
-    'real accepted original has all17 Native dispositions and direct origin positive',
+    'real accepted original has all17 Native dispositions '
+    'and direct origin positive',
     (tester) async {
       DocsNativeSourceOriginProjection? actual;
       final scenario = await _Scenario.open(tester, (event, root) async {
@@ -573,7 +574,8 @@ void main() {
       }, sourceOrigin: true);
       final mounted = await scenario.mount(tester);
       final sourceLiteral = mounted.endpoint.retainedSourceLiteral;
-      // Explicit first-row unit control: normal partial-close rejection is kept.
+      // Explicit first-row unit control: normal partial-close rejection is
+      // kept.
       // This is not a successful full70 external-parent collection.
       await expectLater(
         scenario.port.awaitRootDecisionAndRelease(tester),

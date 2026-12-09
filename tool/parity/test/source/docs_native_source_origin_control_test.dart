@@ -54,7 +54,8 @@ void main() {
     }
   });
   test(
-    'query selector rejects missing ordinal, empty strings and foreign namespace',
+    'query selector rejects missing ordinal, empty strings '
+    'and foreign namespace',
     () {
       for (final value in [
         {...query.toJson(), 'slot': null},

@@ -19,7 +19,8 @@ const _kEnvironmentNames = {
   'PARITY_VARIANT_ORIGIN_ROOT_CONFIG_SHA256',
 };
 
-/// A separate closed opt-in namespace; old seven/eight-input entries stay exact.
+/// A separate closed opt-in namespace.
+/// Old seven/eight-input entries stay exact.
 Map<String, String> requireNativeVariantSourceOriginEnvironment(
   Map<String, String> environment,
 ) {
