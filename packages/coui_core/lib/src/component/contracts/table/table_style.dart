@@ -76,17 +76,20 @@ class CoreTableStyle implements CoreStyle<CoreTableStyle> {
   /// around itself — only the row and header separators ([borderWidth]).
   static const double defaultOuterBorderWidth = CoreStrokeWidth.stroke0;
 
-  /// Default body / footer cell padding — 12 vertical, 4 horizontal.
+  /// Default body / footer cell padding — 12 on every side, so the first
+  /// column's text stands 12 off the table's edge (a filled footer row
+  /// included) and neighbouring columns are 24 apart.
   static const CoreEdgeInsets defaultCellPadding = CoreEdgeInsets.symmetric(
     vertical: CoreSpace.space12,
-    horizontal: CoreSpace.space4,
+    horizontal: CoreSpace.space12,
   );
 
-  /// Default header cell padding — 10 vertical, 4 horizontal, so the
-  /// header row is shorter than a body row.
+  /// Default header cell padding — 10 vertical, so the header row is
+  /// shorter than a body row, and 12 horizontal, so header text lines up
+  /// with the body cells below it.
   static const CoreEdgeInsets defaultHeaderPadding = CoreEdgeInsets.symmetric(
     vertical: CoreSpace.space10,
-    horizontal: CoreSpace.space4,
+    horizontal: CoreSpace.space12,
   );
 
   /// Default column / row resizer handle thickness (logical px).
@@ -102,9 +105,7 @@ class CoreTableStyle implements CoreStyle<CoreTableStyle> {
   /// Default row / header separator border colour — the hairline
   /// `outlineVariant`. The outer box, when [outerBorderWidth] draws one,
   /// reads the same colour.
-  static const CoreColor defaultBorderColor = CoreColor.token(
-    CoreColors.outlineVariant,
-  );
+  static const CoreColor defaultBorderColor = CoreColor.outlineVariant;
 
   /// Default header row background colour — none. The header reads as the
   /// top of the same surface the table sits on; the frozen-cell base
@@ -112,9 +113,8 @@ class CoreTableStyle implements CoreStyle<CoreTableStyle> {
   static const CoreColor defaultHeaderBackgroundColor = CoreColor.transparent;
 
   /// Default footer row background colour.
-  static const CoreColor defaultFooterBackgroundColor = CoreColor.token(
-    CoreColors.surfaceContainer,
-  );
+  static const CoreColor defaultFooterBackgroundColor =
+      CoreColor.surfaceContainer;
 
   /// Default body-row hover background colour — `on-surface` at
   /// `opacity/hover`, a wash that reads on a card face as well as on the
@@ -127,20 +127,15 @@ class CoreTableStyle implements CoreStyle<CoreTableStyle> {
   /// Default body-row selected background colour — `surfaceContainerHigh`,
   /// an opaque fill (the selected row replaces the hover wash rather than
   /// stacking on it).
-  static const CoreColor defaultRowSelectedColor = CoreColor.token(
-    CoreColors.surfaceContainerHigh,
-  );
+  static const CoreColor defaultRowSelectedColor =
+      CoreColor.surfaceContainerHigh;
 
   /// Default frozen-cell base background colour (sticky cells layer over
   /// the table surface so scrolled content doesn't bleed through).
-  static const CoreColor defaultFrozenCellBackgroundColor = CoreColor.token(
-    CoreColors.surface,
-  );
+  static const CoreColor defaultFrozenCellBackgroundColor = CoreColor.surface;
 
   /// Default column/row resizer handle colour on hover / drag.
-  static const CoreColor defaultResizerColor = CoreColor.token(
-    CoreColors.primary,
-  );
+  static const CoreColor defaultResizerColor = CoreColor.primary;
 
   /// Default resizer handle colour while hovered. Names
   /// [defaultResizerColor] — the hover tint is the resizer's own colour,
@@ -154,17 +149,14 @@ class CoreTableStyle implements CoreStyle<CoreTableStyle> {
   static const CoreColor defaultResizerDragColor = defaultResizerColor;
 
   /// Default enabled cell foreground (text) colour.
-  static const CoreColor defaultForegroundColor = CoreColor.token(
-    CoreColors.onSurface,
-  );
+  static const CoreColor defaultForegroundColor = CoreColor.onSurface;
 
   /// Default disabled cell foreground (text) colour — the dedicated
   /// `disabledContent` token rather than `onSurface` at half alpha, so a
   /// disabled row reads the same in every scheme and under forced colours
   /// (alpha is not a property those modes replace).
-  static const CoreColor defaultDisabledForegroundColor = CoreColor.token(
-    CoreColors.disabledContent,
-  );
+  static const CoreColor defaultDisabledForegroundColor =
+      CoreColor.disabledContent;
 
   /// Default header cell text style — token-backed reference to the
   /// `labelMedium` role (13 / 500) in `onSurfaceSubtle`. The colour is the
@@ -176,7 +168,7 @@ class CoreTableStyle implements CoreStyle<CoreTableStyle> {
   /// `theme.coreTypography.resolve(...)`.
   static const CoreTextStyle defaultHeaderTextStyle = CoreTextStyle.token(
     CoreTextStyles.labelMedium,
-    color: CoreColor.token(CoreColors.onSurfaceSubtle),
+    color: CoreColor.onSurfaceSubtle,
   );
 
   /// Default body / footer cell text style — token-backed reference to
