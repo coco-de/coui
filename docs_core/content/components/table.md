@@ -66,12 +66,12 @@ Table.data<String, String>(
 </AnatomyItem>
 <AnatomyItem select="[role=columnheader]" side="top" name="header">
 
-머리글 행의 셀입니다. 글자는 `labelMedium`에 `onSurfaceSubtle` 색이고, 안쪽 여백은 세로 10 · 가로 4입니다.
+머리글 행의 셀입니다. 글자는 `labelMedium`에 `onSurfaceSubtle` 색이고, 안쪽 여백은 세로 10 · 가로 12입니다.
 
 </AnatomyItem>
 <AnatomyItem select="[role=row] > [role=cell]:last-child" side="right" name="cell">
 
-본문 행의 셀입니다. 글자는 `labelLarge`이고, 안쪽 여백은 세로 12 · 가로 4입니다. 내용은 세로 가운데에 놓입니다.
+본문 행의 셀입니다. 글자는 `labelLarge`이고, 안쪽 여백은 세로 12 · 가로 12입니다. 내용은 세로 가운데에 놓입니다.
 
 </AnatomyItem>
 <AnatomyItem select="[role=row]:last-child > [role=cell]" side="left" name="footer">
@@ -119,9 +119,9 @@ Table(
 
 | 만드는 법 | `kind` | 기본 모습 | 셀의 역할 |
 | --- | --- | --- | --- |
-| `CoreTableRowData(...)` | `body` | 배경 없음, `labelLarge`, 여백 세로 12 · 가로 4 | `cell` |
-| `CoreTableRowData.header(...)` | `header` | 투명한 배경, `labelMedium` · `onSurfaceSubtle`, 여백 세로 10 · 가로 4 | `columnheader` |
-| `CoreTableRowData.footer(...)` | `footer` | `surfaceContainer` 배경, `labelLarge`, 여백 세로 12 · 가로 4 | `cell` |
+| `CoreTableRowData(...)` | `body` | 배경 없음, `labelLarge`, 여백 세로 12 · 가로 12 | `cell` |
+| `CoreTableRowData.header(...)` | `header` | 투명한 배경, `labelMedium` · `onSurfaceSubtle`, 여백 세로 10 · 가로 12 | `columnheader` |
+| `CoreTableRowData.footer(...)` | `footer` | `surfaceContainer` 배경, `labelLarge`, 여백 세로 12 · 가로 12 | `cell` |
 
 ### 셀 병합
 
@@ -578,7 +578,7 @@ Table(
 | `rowBackgroundColor` · `rowAlternateBackgroundColor` | 없음 |
 | `rowHoverColor` | `onSurface`에 `CoreOpacity.hover`의 불투명도 |
 | `rowSelectedColor` | `surfaceContainerHigh` |
-| `headerPadding` · `cellPadding` | 세로 10 · 가로 4, 세로 12 · 가로 4 |
+| `headerPadding` · `cellPadding` | 세로 10 · 가로 12, 세로 12 · 가로 12 |
 | `headerHeight` · `rowHeight` | 없음 |
 | `headerTextStyle` · `cellTextStyle` | `labelMedium` + `onSurfaceSubtle`, `labelLarge` |
 | `disabledForegroundColor` | `disabledContent` |

@@ -5,13 +5,13 @@
 import 'package:coui_core/coui_core.dart';
 import 'package:test/test.dart';
 
-const _kColorPrimary = CoreColor.token(CoreColors.primary);
-const _kColorOnSurface = CoreColor.token(CoreColors.onSurface);
+const CoreColor _kColorPrimary = CoreColor.primary;
+const CoreColor _kColorOnSurface = CoreColor.onSurface;
 // CoreTimelineStyle / CoreTableStyle / CoreTreeStyle now use CoreColor
 // (Epic #1415 Phase 6f).
-const _kColorPrimaryCore = CoreColor.token(CoreColors.primary);
-const _kColorOutlineCore = CoreColor.token(CoreColors.outline);
-const _kColorSurfaceCore = CoreColor.token(CoreColors.surface);
+const CoreColor _kColorPrimaryCore = CoreColor.primary;
+const CoreColor _kColorOutlineCore = CoreColor.outline;
+const CoreColor _kColorSurfaceCore = CoreColor.surface;
 
 void main() {
   group('CoreCarouselStyle', () {
@@ -102,11 +102,11 @@ void main() {
       // and over a slide the inactive step has to still read as a dot.
       expect(
         CoreCarouselStyle.defaultIndicatorActiveColor,
-        const CoreColor.token(CoreColors.primary),
+        CoreColor.primary,
       );
       expect(
         CoreCarouselStyle.defaultIndicatorInactiveColor,
-        const CoreColor.token(CoreColors.outline),
+        CoreColor.outline,
       );
     });
 
@@ -116,7 +116,7 @@ void main() {
       // Opaque `surfaceRaised` — no alpha for the slide to show through.
       expect(
         CoreCarouselStyle.defaultControlOverlayColor,
-        const CoreColor.token(CoreColors.surfaceRaised),
+        CoreColor.surfaceRaised,
       );
       expect(
         style.backgroundColor,
@@ -126,7 +126,7 @@ void main() {
       // its own tone.
       expect(
         style.borderColor,
-        const CoreColor.token(CoreColors.outlineVariant),
+        CoreColor.outlineVariant,
       );
       expect(style.borderWidth, CoreStrokeWidth.stroke1);
       // The `sm` cast — the nearest step to the designer's 0 1 3 · 12%.
@@ -274,17 +274,17 @@ void main() {
       // One chevron colour for every row state, not the label's.
       expect(
         CoreTreeStyle.defaultChevronIconStyle.color,
-        const CoreColor.token(CoreColors.onSurfaceSubtle),
+        CoreColor.onSurfaceSubtle,
       );
       expect(
         CoreTreeStyle.defaultIconColor,
-        const CoreColor.token(CoreColors.onSurfaceVariant),
+        CoreColor.onSurfaceVariant,
       );
       // The file glyph states a colour only, so its size follows the
       // leading icon size.
       expect(
         CoreTreeStyle.defaultLeafIconStyle.color,
-        const CoreColor.token(CoreColors.onSurfaceSubtle),
+        CoreColor.onSurfaceSubtle,
       );
       expect(CoreTreeStyle.defaultLeafIconStyle.size, isNull);
       // The leaf-row slot holds the chevron's place.
@@ -315,7 +315,7 @@ void main() {
         'onSurface on the opaque surfaceContainerHigh selected face', () {
       expect(
         CoreTreeStyle.defaultNodeTextStyle.color,
-        const CoreColor.token(CoreColors.onSurfaceVariant),
+        CoreColor.onSurfaceVariant,
       );
       expect(
         CoreTreeStyle.defaultNodeSelectedTextStyle.color,
@@ -323,7 +323,7 @@ void main() {
       );
       expect(
         CoreTreeStyle.defaultNodeSelectedColor,
-        const CoreColor.token(CoreColors.surfaceContainerHigh),
+        CoreColor.surfaceContainerHigh,
       );
       // Opaque: the face is a container step, not a tint of the accent.
       expect(CoreTreeStyle.defaultNodeSelectedColor.opacity, 1);
@@ -431,7 +431,7 @@ void main() {
       // The label the row rests on is onSurfaceVariant…
       expect(
         CoreTreeStyle.defaultNodeTextStyle.color,
-        const CoreColor.token(CoreColors.onSurfaceVariant),
+        CoreColor.onSurfaceVariant,
       );
       // …and the field does not inherit it.
       expect(field.baseTextStyle?.color, _kColorOnSurface);
@@ -522,19 +522,19 @@ void main() {
       );
     });
 
-    test('header cells pad 10 by 4, body and footer cells 12 by 4', () {
+    test('header cells pad 10 by 12, body and footer cells 12 by 12', () {
       expect(
         CoreTableStyle.defaultHeaderPadding,
         const CoreEdgeInsets.symmetric(
           vertical: CoreSpace.space10,
-          horizontal: CoreSpace.space4,
+          horizontal: CoreSpace.space12,
         ),
       );
       expect(
         CoreTableStyle.defaultCellPadding,
         const CoreEdgeInsets.symmetric(
           vertical: CoreSpace.space12,
-          horizontal: CoreSpace.space4,
+          horizontal: CoreSpace.space12,
         ),
       );
     });
