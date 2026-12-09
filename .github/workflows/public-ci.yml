@@ -145,6 +145,28 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
 
+  native-origin-contracts:
+    name: Native source origin contracts
+    runs-on: macos-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.50.1'
+      - run: flutter pub get --no-example --enforce-lockfile
+      # Existing Ubuntu discovery keeps its normal coverage/filter behavior.
+      # This lane executes the Darwin actor cases which are platform-skipped there.
+      - name: Test Native actor source origin contracts
+        working-directory: packages/coui_flutter
+        run: flutter test --no-pub --concurrency=1 --reporter=expanded test/parity/native_live_source_root_actor_test.dart
+      - name: Test Native parent storage and actual Darwin peer contracts
+        run: python3 -B -m unittest tool.parity.test.source.native_docs_live_source_parent_test tool.parity.test.source.native_docs_source_origin_parent_test -v
+
   parity:
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -177,7 +199,7 @@ jobs:
         run: node --test tool/parity/test/web/docs_frame_context_packet_io.test.mjs tool/parity/test/web/docs_variant_row_surface_packet_io.test.mjs tool/parity/test/source/docs_live_source_root_journal.test.mjs tool/parity/test/web/docs_live_source_document_url.test.mjs tool/parity/test/web/docs_source_origin_worker.test.mjs
 
       - name: Test Native Root parent contracts
-        run: python3 -B -m unittest tool.parity.test.source.native_docs_live_source_parent_test -v
+        run: python3 -B -m unittest tool.parity.test.source.native_docs_live_source_parent_test tool.parity.test.source.native_docs_source_origin_parent_test -v
 
       - name: Test parity source contracts
         run: >-
@@ -195,9 +217,11 @@ jobs:
           tool/parity/test/model/docs_variant_row_body_test.dart
           tool/parity/test/model/docs_variant_row_surface_transport_test.dart
           tool/parity/test/model/docs_normal_capture_context_test.dart
+          tool/parity/test/model/docs_native_source_origin_projection_test.dart
           tool/parity/test/model/docs_source_origin_projection_test.dart
           tool/parity/test/source/docs_live_source_run_test.dart
           tool/parity/test/source/docs_live_source_control_test.dart
+          tool/parity/test/source/docs_native_source_origin_control_test.dart
           tool/parity/test/model/docs_measurement_frame_test.dart
           tool/parity/test/model/docs_measurement_frame_book_bootdata_test.dart
           tool/parity/test/model/docs_measurement_frame_context_transport_test.dart

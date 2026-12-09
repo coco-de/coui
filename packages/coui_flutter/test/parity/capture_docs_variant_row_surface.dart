@@ -127,6 +127,32 @@ void registerNativeVariantLiveSourceCapture({
   rootConfiguration: rootConfiguration,
 );
 
+/// Fixed sibling entry; it reuses the same normal producer and sole factory.
+void registerNativeVariantSourceOriginCapture({
+  required String manifestPath,
+  required String manifestSha256,
+  required String bodyBookPath,
+  required String bodyBookSha256,
+  required String sourceHead,
+  required String sourceTree,
+  required String outputPath,
+  required DocsNormalCaptureProfile contextProfile,
+  required NativeDocsLiveSourceRootConfiguration rootConfiguration,
+}) => _registerNativeVariantSurfaceCapture(
+  manifestPath: manifestPath,
+  manifestSha256: manifestSha256,
+  bodyBookPath: bodyBookPath,
+  bodyBookSha256: bodyBookSha256,
+  sourceHead: sourceHead,
+  sourceTree: sourceTree,
+  outputPath: outputPath,
+  contextProfile: contextProfile,
+  rootConfiguration: rootConfiguration,
+  rootLane: _NativeCaptureRootLane.sourceOrigin,
+);
+
+enum _NativeCaptureRootLane { live, sourceOrigin }
+
 void _registerNativeVariantSurfaceCapture({
   required String manifestPath,
   required String manifestSha256,
@@ -137,6 +163,7 @@ void _registerNativeVariantSurfaceCapture({
   required String outputPath,
   DocsNormalCaptureProfile? contextProfile,
   NativeDocsLiveSourceRootConfiguration? rootConfiguration,
+  _NativeCaptureRootLane rootLane = _NativeCaptureRootLane.live,
 }) {
   final plan = _Plan.open(
     {
@@ -179,11 +206,18 @@ void _registerNativeVariantSurfaceCapture({
             },
           );
           run.live = await tester.runAsync(
-            () => NativeDocsLiveSourceCapturePort.connect(
-              configuration: rootConfiguration,
-              registry: registry,
-              originalEntries: plan.entries,
-            ),
+            () => switch (rootLane) {
+              _NativeCaptureRootLane.live => NativeDocsLiveSourceCapturePort.connect(
+                configuration: rootConfiguration,
+                registry: registry,
+                originalEntries: plan.entries,
+              ),
+              _NativeCaptureRootLane.sourceOrigin => NativeDocsLiveSourceCapturePort.connectSourceOrigin(
+                configuration: rootConfiguration,
+                registry: registry,
+                originalEntries: plan.entries,
+              ),
+            },
           );
           if (run.live == null) {
             final Object? error = tester.takeException();
