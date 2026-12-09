@@ -69,7 +69,7 @@ source: layout/bottom_action_bar
 
 <a id="layout-vertical"></a>
 
-<VariantRow name="vertical" component="bottom-action-bar" props="layout=vertical;description;secondary;divider">
+<VariantRow wide name="vertical" component="bottom-action-bar" props="layout=vertical;description;secondary;divider">
 
 한 열입니다. 주 행동이 위, 보조 행동이 아래이고, 둘 다 바의 폭을 채웁니다.
 
@@ -77,25 +77,25 @@ source: layout/bottom_action_bar
 
 <a id="layout-horizontal"></a>
 
-<VariantRow name="horizontal" component="bottom-action-bar" props="layout=horizontal;description;secondary;divider">
+<VariantRow wide name="horizontal" component="bottom-action-bar" props="layout=horizontal;description;secondary;divider">
 
 같은 폭의 칸 한 줄입니다. 보조 행동이 앞, 주 행동이 뒤입니다. 보조 행동이 없으면 주 행동이 줄을 채웁니다.
 
 </VariantRow>
 
-<VariantRow name="weighted" component="bottom-action-bar" props="layout=weighted;description;secondary;divider">
+<VariantRow wide name="weighted" component="bottom-action-bar" props="layout=weighted;description;secondary;divider">
 
 보조 행동은 제 폭을 쓰고, 주 행동이 남은 폭을 채웁니다. 짧은 보조 행동에 씁니다.
 
 </VariantRow>
 
-<VariantRow name="icon" component="bottom-action-bar" props="layout=icon;description;secondary;divider">
+<VariantRow wide name="icon" component="bottom-action-bar" props="layout=icon;description;secondary;divider">
 
 `weighted`와 놓는 방식이 같습니다. 아이콘만 있는 정사각 보조 버튼에 쓰는 이름입니다. 정사각 모양은 버튼의 `shape`로 직접 정합니다.
 
 </VariantRow>
 
-<VariantRow name="summary" component="bottom-action-bar" props="layout=summary;description;divider">
+<VariantRow wide name="summary" component="bottom-action-bar" props="layout=summary;description;divider">
 
 `summaryLabel`을 위, `summaryValue`를 아래에 쌓아 앞에 두고, 주 행동이 남은 폭을 채웁니다. 보조 행동은 그리지 않습니다.
 
@@ -103,7 +103,7 @@ source: layout/bottom_action_bar
 
 <a id="layout-summarycompact"></a>
 
-<VariantRow name="summaryCompact" component="bottom-action-bar" props="layout=summaryCompact;description;divider">
+<VariantRow wide name="summaryCompact" component="bottom-action-bar" props="layout=summaryCompact;description;divider">
 
 요약이 남은 폭을 받고, 주 행동은 제 글자 폭으로 끝에 놓입니다. 요약이 없어도 주 행동은 끝에 놓입니다. 보조 행동은 그리지 않습니다. 주 행동이 폭을 다 채우면 바 대부분이 버튼이 되는 경우에 씁니다.
 
