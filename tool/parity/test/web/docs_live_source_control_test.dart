@@ -12,8 +12,12 @@ import '../../src/web/client_docs_live_source_control.dart';
 
 @JS('__COUI_DOCS_LIVE_SOURCE_BOOTSTRAP_V1__')
 external JSFunction? get _bootstrap;
+@JS('__COUI_DOCS_SOURCE_ORIGIN_PROOF_BOOTSTRAP_V1__')
+external JSFunction? get _originBootstrap;
 @JS('Object.isFrozen')
 external bool _frozen(JSObject value);
+@JS('Object.getOwnPropertyNames')
+external JSArray<JSString> _names(JSObject value);
 
 extension type _Facade(JSObject _) implements JSObject {
   external JSPromise<JSAny?> command(JSString literal);
@@ -47,6 +51,7 @@ void main() {
       final key = declared['originalKey']! as String;
       final slot = declared['slot']! as int;
       installWebDocsLiveSourceControlBootstrap();
+      expect(_originBootstrap, isNull);
       final take = _bootstrap;
       expect(take, isNotNull);
       final rawFacade = take!.callAsFunction();
@@ -55,6 +60,10 @@ void main() {
       }
       final facade = _Facade(rawFacade as JSObject);
       expect(_frozen(facade), true);
+      expect(
+        _names(facade).toDart.map((name) => name.toDart).toList(),
+        ['command'],
+      );
       expect(_bootstrap, isNull);
       void takeBootstrapAgain() {
         take.callAsFunction();

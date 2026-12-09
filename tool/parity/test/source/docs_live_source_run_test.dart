@@ -9,6 +9,7 @@ import 'package:test/test.dart';
 import '../../src/model/docs_scene_body_contract.dart';
 import '../../src/model/docs_surface_capture_request.dart';
 import '../../src/model/docs_surface_observation.dart';
+import '../../src/model/docs_surface_pair.dart';
 import '../../src/model/docs_variant_row_body.dart';
 import '../../src/model/matrix_entry.dart';
 import '../../src/model/parity_theme.dart';
@@ -20,7 +21,7 @@ import '../../src/source/docs_live_source_run.dart';
 import '../../src/source/docs_shared_variant_row_case.dart';
 
 // These port doubles test shared state/identity only, never framework origin.
-// Source values are all unproved. Native/Web controls must exercise real reads.
+// Supplied values are synthetic. Native/Web controls must exercise real reads.
 DocsSharedVariantRowCaseRegistry _registry() {
   final root = findRepoRoot();
   final scenes = readDocsScenes('button');
@@ -112,12 +113,14 @@ final class _Endpoint implements DocsLiveSourceEndpoint {
   _Endpoint(this.binding);
   final DocsSharedVariantRowCase binding;
   _Port? held;
+  void Function()? beforeResolve;
 
   @override
   String get platform => 'web';
 
   @override
   DocsOriginalLiveSourceRead resolveRead(DocsSharedVariantRowCase actual) {
+    beforeResolve?.call();
     if (!identical(binding, actual) || held == null) {
       throw StateError('UNIT_HELD_READ_ABSENT');
     }
@@ -131,15 +134,17 @@ final class _Port implements DocsOriginalLiveSourceRead {
     this.originalInput,
     this.bodyWitness,
     this.originalReturn,
-    Object owner,
-  ) : ownerValue = owner,
-      readIdentity = Object() {
+    Object owner, {
+    Map<PropertyField, Object> values = const {},
+  }) : ownerValue = owner,
+       readIdentity = Object() {
     retainedSourceRecord = request.sampled(
       platform: 'web',
-      values: {},
+      values: values,
       unproved: {
         for (final field in PropertyField.values)
-          field: 'Pure lifecycle port double; no framework value observed.',
+          if (!values.containsKey(field))
+            field: 'Pure lifecycle port double; no framework value observed.',
       },
       raw: {'unitPortDoubleNotFrameworkRead': true},
       ownerEvidence: {'unitStateOnly': true},
@@ -162,6 +167,7 @@ final class _Port implements DocsOriginalLiveSourceRead {
   final DocsSharedVariantRowCase binding;
   Object ownerValue;
   bool current = true;
+  void Function()? beforeCurrent;
   @override
   final Object originalInput;
   @override
@@ -175,18 +181,19 @@ final class _Port implements DocsOriginalLiveSourceRead {
   @override
   final Object readIdentity;
   @override
-  late final DocsSurfaceCaptureRecord retainedSourceRecord;
+  late DocsSurfaceCaptureRecord retainedSourceRecord;
   @override
-  late final String retainedSourceLiteral;
+  late String retainedSourceLiteral;
 
   @override
   void requireCurrent() {
+    beforeCurrent?.call();
     if (!current) throw StateError('UNIT_CURRENTNESS_REJECTED');
   }
 }
 
 final class _Harness {
-  _Harness(this.binding) {
+  _Harness(this.binding, {Map<PropertyField, Object> values = const {}}) {
     endpoint = _Endpoint(binding);
     controller = DocsLiveSourceRunController(
       registry: binding.registry,
@@ -215,7 +222,7 @@ final class _Harness {
       request: binding.request,
     );
     // This unit read is created only after the original-owner registration.
-    port = _Port(binding, input, body, returned, owner);
+    port = _Port(binding, input, body, returned, owner, values: values);
     endpoint.held = port;
   }
 
@@ -347,6 +354,355 @@ void main() {
       );
     },
   );
+
+  // These binding controls remain lifecycle/identity units with fake ports.
+  // A genuine Root-selected normal endpoint is required for origin credit.
+  test(
+    'accepted source binding retains unit originals without proof promotion',
+    () {
+      final h = _Harness(_registry().supportedCases.first);
+      final accepted = h.accept(h.prepare());
+      final before = accepted.history.toJson();
+      final binding = h.controller.bindAcceptedSource(accepted);
+      expect(identical(binding.originalRequest, h.binding.request), true);
+      expect(identical(binding.sourceRecord, accepted.sourceRecord), true);
+      expect(binding.sourceLiteral, accepted.sourceLiteral);
+      expect(accepted.history.toJson(), before);
+      expect(before['sourceAuthenticated'], false);
+      expect(before['pairEligible'], false);
+    },
+  );
+
+  test('last endpoint guard closing Root prevents a new source binding', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final accepted = h.accept(h.prepare());
+    final before = accepted.history.toJson();
+    var resolveCalls = 0;
+    h.endpoint.beforeResolve = () {
+      if (++resolveCalls == 3) h.controller.close();
+    };
+    expect(
+      () => h.controller.bindAcceptedSource(accepted),
+      _error('DOCS_LIVE_SOURCE_RUN_CLOSED'),
+    );
+    expect(resolveCalls, 3);
+    expect(accepted.history.toJson(), before);
+    expect(identical(accepted.sourceRecord, h.port.retainedSourceRecord), true);
+    expect(accepted.sourceLiteral, h.port.retainedSourceLiteral);
+  });
+
+  test('last currentness guard closing Root prevents a new source binding', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final accepted = h.accept(h.prepare());
+    final before = accepted.history.toJson();
+    var currentCalls = 0;
+    h.port.beforeCurrent = () {
+      if (++currentCalls == 2) h.controller.close();
+    };
+    expect(
+      () => h.controller.bindAcceptedSource(accepted),
+      _error('DOCS_LIVE_SOURCE_RUN_CLOSED'),
+    );
+    expect(currentCalls, 2);
+    expect(accepted.history.toJson(), before);
+    expect(identical(accepted.sourceRecord, h.port.retainedSourceRecord), true);
+    expect(accepted.sourceLiteral, h.port.retainedSourceLiteral);
+  });
+
+  test('controller retains exact pair requests before source or factory', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final verifier = h.controller.originAuthenticator;
+    final original = h.binding.request;
+    final expected = verifier.pairRequestFor(original);
+    expect(identical(verifier, h.controller.originAuthenticator), true);
+    expect(identical(verifier.pairRequestFor(original), expected), true);
+    expect(expected.key, original.key);
+    expect(expected.dependencies, original.dependencies);
+    final clone = DocsSurfaceCaptureRequest.fromJson(original.toJson());
+    expect(
+      () => verifier.pairRequestFor(clone),
+      _error('DOCS_SOURCE_ORIGIN_FOREIGN_REQUEST'),
+    );
+  });
+
+  test(
+    'exact accepted unit fields resolve origin while raw pair gate rejects',
+    () {
+      final h = _Harness(
+        _registry().supportedCases.first,
+        values: {
+          PropertyField.widthPx: 120.0,
+          PropertyField.fontFamily: 'Inter',
+        },
+      );
+      final verifier = h.controller.originAuthenticator;
+      final expected = verifier.pairRequestFor(h.binding.request);
+      final accepted = h.accept(h.prepare());
+      final binding = h.controller.bindAcceptedSource(accepted);
+      final observation = binding.sourceRecord.observation;
+      for (final field in [PropertyField.widthPx, PropertyField.fontFamily]) {
+        expect(
+          verifier.rejectionReason(
+            request: expected,
+            observation: observation,
+            field: observation[field],
+          ),
+          isNull,
+        );
+      }
+      expect(observation.fields, hasLength(17));
+      expect(observation.localEvidence.frameId, isNull);
+      expect(observation.localEvidence.sourceProofId, isNull);
+      final native = DocsSurfaceObservation(
+        key: observation.key,
+        platform: 'flutter',
+        identity: observation.identity,
+        context: observation.context,
+        localEvidence: observation.localEvidence,
+        fields: observation.fields,
+      );
+      final pair = docsSurfacePairGate(
+        expected: expected,
+        flutter: native,
+        web: observation,
+        authenticator: verifier,
+      );
+      expect(pair.sourceAuthenticatedEligible, false);
+      expect(
+        pair.fields.first.structuralIssues,
+        contains('UNPROVED_SHARED_AUTHORED_CASE'),
+      );
+      expect(
+        pair.fields.first.structuralIssues,
+        contains('web:MISSING_LOCAL_PROOF_REFERENCES'),
+      );
+      expect(accepted.history.toJson()['sourceAuthenticated'], false);
+    },
+  );
+
+  test(
+    'foreign and equal-valued query objects cannot extend Root verifier',
+    () {
+      final registry = _registry();
+      final h = _Harness(
+        registry.supportedCases.first,
+        values: {PropertyField.widthPx: 120.0},
+      );
+      final other = _Harness(
+        registry.supportedCases.first,
+        values: {PropertyField.widthPx: 120.0},
+      );
+      final accepted = h.accept(h.prepare());
+      final otherAccepted = other.accept(other.prepare());
+      final binding = h.controller.bindAcceptedSource(accepted);
+      final foreign = other.controller.bindAcceptedSource(otherAccepted);
+      final verifier = h.controller.originAuthenticator;
+      final expected = verifier.pairRequestFor(h.binding.request);
+      final observation = binding.sourceRecord.observation;
+      final pairClone = DocsSurfacePairRequest(
+        key: expected.key,
+        identity: expected.identity,
+        context: expected.context,
+        dependencies: expected.dependencies,
+      );
+      expect(
+        verifier.rejectionReason(
+          request: pairClone,
+          observation: observation,
+          field: observation[PropertyField.widthPx],
+        ),
+        'DOCS_SOURCE_ORIGIN_FOREIGN_PAIR_REQUEST',
+      );
+      expect(
+        verifier.rejectionReason(
+          request: expected,
+          observation: foreign.sourceRecord.observation,
+          field: foreign.sourceRecord.observation[PropertyField.widthPx],
+        ),
+        'DOCS_SOURCE_ORIGIN_UNBOUND_OBSERVATION',
+      );
+      final clone = DocsSurfaceObservation.fromJson(observation.toJson());
+      expect(
+        verifier.rejectionReason(
+          request: expected,
+          observation: clone,
+          field: clone[PropertyField.widthPx],
+        ),
+        'DOCS_SOURCE_ORIGIN_UNBOUND_OBSERVATION',
+      );
+      final fieldClone = DocsFieldObservation.fromJson(
+        observation[PropertyField.widthPx].toJson(),
+      );
+      expect(
+        verifier.rejectionReason(
+          request: expected,
+          observation: observation,
+          field: fieldClone,
+        ),
+        'FOREIGN_ACCEPTED_SOURCE_OBJECT',
+      );
+      expect(
+        () => h.controller.bindAcceptedSource(otherAccepted),
+        _error('DOCS_SOURCE_BINDING_FOREIGN_OR_INCOMPLETE_ACCEPTANCE'),
+      );
+    },
+  );
+
+  test('origin query propagates actual unproved canonical dependency', () {
+    final h = _Harness(
+      _registry().supportedCases.first,
+      values: {
+        PropertyField.borderColor: {'r': 1, 'g': 2, 'b': 3, 'a': 1.0},
+      },
+    );
+    final accepted = h.accept(h.prepare());
+    final binding = h.controller.bindAcceptedSource(accepted);
+    final observation = binding.sourceRecord.observation;
+    final verifier = h.controller.originAuthenticator;
+    final expected = verifier.pairRequestFor(h.binding.request);
+    expect(
+      verifier.rejectionReason(
+        request: expected,
+        observation: observation,
+        field: observation[PropertyField.borderColor],
+      ),
+      startsWith(
+        'UNPROVED_SOURCE_DEPENDENCY:borderColor:'
+        'SOURCE_FIELD_UNPROVED:borderWidthPx:',
+      ),
+    );
+    final changedDependencies = DocsObservedField(
+      PropertyField.borderColor,
+      value:
+          (observation[PropertyField.borderColor] as DocsObservedField).value,
+      proofId: observation[PropertyField.borderColor].proofId!,
+      dependencies: {},
+    );
+    expect(
+      verifier.rejectionReason(
+        request: expected,
+        observation: observation,
+        field: changedDependencies,
+      ),
+      'FOREIGN_ACCEPTED_SOURCE_OBJECT',
+    );
+  });
+
+  test('origin query verifies the original observed dependency closure', () {
+    final h = _Harness(
+      _registry().supportedCases.first,
+      values: {
+        PropertyField.borderColor: {'r': 1, 'g': 2, 'b': 3, 'a': 1.0},
+        PropertyField.borderWidthPx: 1.0,
+      },
+    );
+    final accepted = h.accept(h.prepare());
+    final binding = h.controller.bindAcceptedSource(accepted);
+    final observation = binding.sourceRecord.observation;
+    expect(
+      h.controller.originAuthenticator.rejectionReason(
+        request: h.controller.originAuthenticator.pairRequestFor(
+          h.binding.request,
+        ),
+        observation: observation,
+        field: observation[PropertyField.borderColor],
+      ),
+      isNull,
+    );
+  });
+
+  test(
+    'retained source tampering before binding rejects '
+    'without acceptance rollback',
+    () {
+      final h = _Harness(
+        _registry().supportedCases.first,
+        values: {PropertyField.widthPx: 120.0},
+      );
+      final accepted = h.accept(h.prepare());
+      final before = accepted.history.toJson();
+      h.port.retainedSourceLiteral += ' ';
+      expect(
+        () => h.controller.bindAcceptedSource(accepted),
+        _error('DOCS_LIVE_SOURCE_ORIGINAL_READ_CHANGED'),
+      );
+      expect(accepted.history.toJson(), before);
+    },
+  );
+
+  test('accepted state alone cannot populate the private origin verifier', () {
+    final h = _Harness(
+      _registry().supportedCases.first,
+      values: {PropertyField.widthPx: 120.0},
+    );
+    final accepted = h.accept(h.prepare());
+    final observation = accepted.sourceRecord.observation;
+    expect(
+      h.controller.originAuthenticator.rejectionReason(
+        request: h.controller.originAuthenticator.pairRequestFor(
+          h.binding.request,
+        ),
+        observation: observation,
+        field: observation[PropertyField.widthPx],
+      ),
+      'DOCS_SOURCE_ORIGIN_UNBOUND_OBSERVATION',
+    );
+  });
+
+  test('changed retained field payload cannot mint from the accepted read', () {
+    final h = _Harness(
+      _registry().supportedCases.first,
+      values: {PropertyField.widthPx: 120.0},
+    );
+    final accepted = h.accept(h.prepare());
+    final before = accepted.history.toJson();
+    final changed = h.binding.request.sampled(
+      platform: 'web',
+      values: {PropertyField.widthPx: 999.0},
+      unproved: {
+        for (final field in PropertyField.values)
+          if (field != PropertyField.widthPx) field: 'Unit altered payload.',
+      },
+      raw: {'unitPortDoubleNotFrameworkRead': true},
+      ownerEvidence: {'unitStateOnly': true},
+      actualPhase: 'unit-state-contract-only',
+    );
+    h.port.retainedSourceRecord = changed;
+    h.port.retainedSourceLiteral = jsonEncode(changed.toJson());
+    expect(
+      () => h.controller.bindAcceptedSource(accepted),
+      _error('DOCS_LIVE_SOURCE_ORIGINAL_READ_CHANGED'),
+    );
+    expect(accepted.history.toJson(), before);
+  });
+
+  test('binding replay and closed origin query retain accepted past', () {
+    final h = _Harness(
+      _registry().supportedCases.first,
+      values: {PropertyField.widthPx: 120.0},
+    );
+    final accepted = h.accept(h.prepare());
+    final before = accepted.history.toJson();
+    final binding = h.controller.bindAcceptedSource(accepted);
+    expect(
+      () => h.controller.bindAcceptedSource(accepted),
+      _error('DOCS_SOURCE_BINDING_ALREADY_MINTED'),
+    );
+    h.controller.close();
+    final observation = binding.sourceRecord.observation;
+    expect(
+      h.controller.originAuthenticator.rejectionReason(
+        request: h.controller.originAuthenticator.pairRequestFor(
+          h.binding.request,
+        ),
+        observation: observation,
+        field: observation[PropertyField.widthPx],
+      ),
+      'DOCS_SOURCE_ORIGIN_RUN_CLOSED',
+    );
+    expect(accepted.history.toJson(), before);
+    expect(binding.sourceLiteral, accepted.sourceLiteral);
+  });
 
   test('equal-looking no-op port cannot replace the enrolled held wrapper', () {
     final h = _Harness(_registry().supportedCases.first);

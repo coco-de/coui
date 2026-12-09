@@ -5,6 +5,10 @@ import {cdpFrameDocumentURL} from './docs_live_source_document_url.mjs';
 
 const namespace = 'docs-live-source-control-v1';
 const bootstrapName = '__COUI_DOCS_LIVE_SOURCE_BOOTSTRAP_V1__';
+const originBootstrapName = '__COUI_DOCS_SOURCE_ORIGIN_PROOF_BOOTSTRAP_V1__';
+// Only the fixed sibling acquisition below can populate this private map.
+// It is never reconstructed from a channel-shaped candidate or stored JSON.
+const originSessions = new WeakMap();
 const gates = ['sourceAuthenticated', 'sharedCaseAuthenticated',
   'sharedFrameProved', 'constraintCorrespondenceProved',
   'textScaleEquivalenceProved', 'cropCorrespondenceProved',
@@ -33,6 +37,23 @@ const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 export async function createWebDocsLiveSourceControlChannel({
   task, page, expectedURL, runId, originalKey, slot, rootJournal,
 }) {
+  return acquireRootChannel({task, page, expectedURL, runId, originalKey, slot,
+    rootJournal}, false);
+}
+
+/** Fixed sibling acquisition for the known origin worker. The original
+ * export, bootstrap, one-method facade and command/reply grammar stay intact.
+ * Both actual functions must come from ONE captured immutable capsule. */
+export async function createWebDocsSourceOriginControlSession({
+  task, page, expectedURL, runId, originalKey, slot, rootJournal,
+}) {
+  return acquireRootChannel({task, page, expectedURL, runId, originalKey, slot,
+    rootJournal}, true);
+}
+
+async function acquireRootChannel({
+  task, page, expectedURL, runId, originalKey, slot, rootJournal,
+}, origin) {
   assert(task && page && page.spaceId === task.spaceId &&
     task.spaceId > 0 && task.ownership === 'agent',
     'Root must supply its actual independently selected goal task/page');
@@ -78,7 +99,7 @@ export async function createWebDocsLiveSourceControlChannel({
     const context = [...contexts.values()][0];
     const take = await page.cdp('Runtime.evaluate', {
       contextId: context.id,
-      expression: `(() => { const take = globalThis[${JSON.stringify(bootstrapName)}];
+      expression: `(() => { const take = globalThis[${JSON.stringify(origin ? originBootstrapName : bootstrapName)}];
         if (typeof take !== 'function') throw new Error('Root bootstrap unavailable');
         return take(); })()`,
       objectGroup: group, returnByValue: false, awaitPromise: true,
@@ -98,7 +119,19 @@ export async function createWebDocsLiveSourceControlChannel({
     const facadeId = take.result.objectId;
     const method = await page.cdp('Runtime.callFunctionOn', {
       objectId: facadeId,
-      functionDeclaration: `function() {
+      functionDeclaration: origin ? `function() {
+        const names = Object.getOwnPropertyNames(this);
+        const command = Object.getOwnPropertyDescriptor(this, 'command');
+        const proof = Object.getOwnPropertyDescriptor(this, 'queryOriginProof');
+        if (!Object.isFrozen(this) || Object.getOwnPropertySymbols(this).length ||
+            names.length !== 2 || !names.includes('command') ||
+            !names.includes('queryOriginProof') ||
+            !command || typeof command.value !== 'function' ||
+            !proof || typeof proof.value !== 'function' ||
+            command.value === proof.value)
+          throw new Error('Known Root origin capsule changed');
+        return command.value;
+      }` : `function() {
         const names = Object.getOwnPropertyNames(this);
         const descriptor = Object.getOwnPropertyDescriptor(this, 'command');
         if (!Object.isFrozen(this) || Object.getOwnPropertySymbols(this).length ||
@@ -118,9 +151,38 @@ export async function createWebDocsLiveSourceControlChannel({
     });
     assert(!method.exceptionDetails && method.result?.type === 'function' &&
       typeof method.result.objectId === 'string', 'Known Root command capture failed');
-    return new WebDocsLiveSourceControlChannel(task, page, rootJournal,
+    let proofId = null;
+    if (origin) {
+      const proof = await page.cdp('Runtime.callFunctionOn', {
+        objectId: facadeId,
+        functionDeclaration: `function() {
+          const names = Object.getOwnPropertyNames(this);
+          const command = Object.getOwnPropertyDescriptor(this, 'command');
+          const proof = Object.getOwnPropertyDescriptor(this, 'queryOriginProof');
+          if (!Object.isFrozen(this) || Object.getOwnPropertySymbols(this).length ||
+              names.length !== 2 || !names.includes('command') ||
+              !names.includes('queryOriginProof') ||
+              !command || typeof command.value !== 'function' ||
+              !proof || typeof proof.value !== 'function' ||
+              command.value === proof.value)
+            throw new Error('Known Root origin capsule changed');
+          return proof.value;
+        }`,
+        objectGroup: group, returnByValue: false,
+      });
+      acquisitionHistory.push({phase: 'origin-query-retention', nativeResponse: proof});
+      await rootJournal.retainControlExchange({
+        phase: 'retain-origin-query-from-same-capsule-before-open-and-factory',
+        correlation, nativeResponse: proof,
+      });
+      assert(!proof.exceptionDetails && proof.result?.type === 'function' &&
+        typeof proof.result.objectId === 'string', 'Known Root origin query capture failed');
+      proofId = proof.result.objectId;
+    }
+    const channel = new WebDocsLiveSourceControlChannel(task, page, rootJournal,
       correlation, group, facadeId, method.result.objectId, bootstrapRef,
-      acquisitionHistory);
+      acquisitionHistory, proofId);
+    return origin ? originSessions.get(channel) : channel;
   } catch (primaryError) {
     const errors = [primaryError];
     // Before any open/start, close only the actual object captured above. Do
@@ -161,13 +223,53 @@ class WebDocsLiveSourceControlChannel {
   #retainedRawLiteral = null;
   #terminalError = null; #inFlight = false; #exchanges = [];
   #closeAck = false; #closeError = null; #releaseError = null;
+  #originQueryAttempted = false;
 
   constructor(task, page, journal, correlation, group, facadeId, commandId, bootstrapRef,
-    acquisitionHistory) {
+    acquisitionHistory, proofId = null) {
     this.#task = task; this.#page = page; this.#journal = journal;
     this.#correlation = correlation; this.#group = group;
     this.#facadeId = facadeId; this.#commandId = commandId;
     this.#exchanges.push(...acquisitionHistory, {phase: 'bootstrap', ref: bootstrapRef});
+    if (proofId !== null) originSessions.set(this, Object.freeze({
+      control: this,
+      queryOriginProof: () => this.#queryOriginProof(proofId),
+    }));
+  }
+
+  async #queryOriginProof(proofId) {
+    assert(this.#accepted && this.#durableRef && !this.#closed &&
+      !this.#terminalError && !this.#originQueryAttempted,
+      'One origin query requires actual durable acceptance on this same session');
+    this.#originQueryAttempted = true;
+    try {
+      await this.#requireRealm();
+      assert(!this.#inFlight, 'A Root command is already in flight');
+      this.#inFlight = true;
+      let nativeResponse = null, nativeError = null;
+      try {
+        nativeResponse = await this.#page.cdp('Runtime.callFunctionOn', {
+          objectId: proofId,
+          functionDeclaration: 'function() { return this(); }',
+          arguments: [], objectGroup: this.#group,
+          awaitPromise: true, returnByValue: false,
+        });
+      } catch (error) { nativeError = errorText(error); }
+      finally { this.#inFlight = false; }
+      const exchange = {phase: 'origin-proof-query', correlation: this.#correlation,
+        nativeResponse, nativeError};
+      this.#exchanges.push(exchange);
+      assert(!nativeError && !nativeResponse?.exceptionDetails &&
+        nativeResponse?.result?.type === 'string' &&
+        typeof nativeResponse.result.value === 'string',
+        nativeError || 'Actual same-session origin literal unavailable');
+      // No proof field is decoded and no journal IO runs before the caller
+      // retains this exact actual string. The sibling worker owns durability.
+      return Object.freeze({literal: nativeResponse.result.value, exchange});
+    } catch (error) {
+      this.#terminalError ??= errorText(error);
+      throw error;
+    }
   }
 
   async #requireRealm() {
