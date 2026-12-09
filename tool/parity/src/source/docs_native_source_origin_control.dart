@@ -26,8 +26,8 @@ final class DocsNativeSourceOriginQuery {
       throw const FormatException('Closed Native origin query required.');
     }
     final data = value.cast<String, Object?>();
-    if (data.length != _keys.length ||
-        !_keys.every(data.containsKey) ||
+    if (data.length != _kKeys.length ||
+        !_kKeys.every(data.containsKey) ||
         data['namespace'] != namespace ||
         data['operation'] != 'query-origin' ||
         data['runId'] is! String ||
@@ -56,4 +56,4 @@ final class DocsNativeSourceOriginQuery {
   };
 }
 
-const _keys = {'namespace', 'operation', 'runId', 'originalKey', 'slot'};
+const _kKeys = {'namespace', 'operation', 'runId', 'originalKey', 'slot'};

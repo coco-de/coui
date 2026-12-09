@@ -27,7 +27,9 @@ void main() {
     expect(DocsNativeSourceOriginProjection.fromJson(data).toJson(), data);
     expect(data['platform'], 'flutter');
     expect(data['fields'], hasLength(17));
-    for (final gate in _gates) expect(data[gate], false);
+    for (final gate in _gates) {
+      expect(data[gate], false);
+    }
   });
   test('Native and Web historical envelopes cannot substitute platforms', () {
     final data = _data().toJson();

@@ -41,7 +41,7 @@ final class NativeDocsLiveSourceRootConfiguration {
   factory NativeDocsLiveSourceRootConfiguration.read({
     required String path,
     required String sha256,
-  }) => _read(
+  }) => NativeDocsLiveSourceRootConfiguration._read(
     path: path,
     sha256: sha256,
     namespace: DocsLiveSourceControlCommand.namespace,
@@ -50,13 +50,13 @@ final class NativeDocsLiveSourceRootConfiguration {
   factory NativeDocsLiveSourceRootConfiguration.readSourceOrigin({
     required String path,
     required String sha256,
-  }) => _read(
+  }) => NativeDocsLiveSourceRootConfiguration._read(
     path: path,
     sha256: sha256,
     namespace: DocsNativeSourceOriginQuery.namespace,
   );
 
-  static NativeDocsLiveSourceRootConfiguration _read({
+  factory NativeDocsLiveSourceRootConfiguration._read({
     required String path,
     required String sha256,
     required String namespace,
@@ -897,8 +897,9 @@ final class _NativeRootActor {
     if (waiter != null && !waiter.isCompleted) waiter.completeError(cause);
     final originWaiter = _originWaiter;
     _originWaiter = null;
-    if (originWaiter != null && !originWaiter.isCompleted)
+    if (originWaiter != null && !originWaiter.isCompleted) {
       originWaiter.completeError(cause);
+    }
   }
 
   _NativeSlot _requireActive() {

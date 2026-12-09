@@ -601,8 +601,9 @@ void main() {
           field.dependencies,
           scenario.binding.request.dependencies[field.field],
         );
-        if (field.sourceStatus != 'observed')
+        if (field.sourceStatus != 'observed') {
           expect(field.rejectionReason, isNotNull);
+        }
       }
       final local = scenario.localHistory();
       expect(local['status'], 'accepted');
@@ -705,11 +706,12 @@ void main() {
       final mounted = await scenario.mount(tester);
       final literal = mounted.endpoint.retainedSourceLiteral;
       addTearDown(() {
-        if (original != null)
+        if (original != null) {
           scenario.root.configuration.file.writeAsBytesSync(
             original!,
             flush: true,
           );
+        }
       });
       await expectLater(
         scenario.port.awaitRootDecisionAndRelease(tester),
