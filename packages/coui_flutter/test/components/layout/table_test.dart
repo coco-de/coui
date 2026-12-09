@@ -347,7 +347,7 @@ void main() {
       );
     });
 
-    testWidgets('cells pad 4 on each side', (tester) async {
+    testWidgets('cells pad 12 on each side', (tester) async {
       await tester.pumpWidget(_buildApp(Table(rows: _rows())));
       await tester.pumpAndSettle();
 
@@ -366,11 +366,11 @@ void main() {
 
       expect(
         padding('Header'),
-        const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
       );
       expect(
         padding('Cell'),
-        const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+        const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
       );
     });
   });

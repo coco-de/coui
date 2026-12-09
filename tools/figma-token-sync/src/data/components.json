@@ -66425,9 +66425,9 @@
         },
         "cellPadding": {
           "l": {
-            "v": 4.0,
-            "ref": "Primitives/space/4",
-            "via": "CoreSpace.space4"
+            "v": 12.0,
+            "ref": "Primitives/space/12",
+            "via": "CoreSpace.space12"
           },
           "t": {
             "v": 12.0,
@@ -66435,9 +66435,9 @@
             "via": "CoreSpace.space12"
           },
           "r": {
-            "v": 4.0,
-            "ref": "Primitives/space/4",
-            "via": "CoreSpace.space4"
+            "v": 12.0,
+            "ref": "Primitives/space/12",
+            "via": "CoreSpace.space12"
           },
           "b": {
             "v": 12.0,
@@ -66447,9 +66447,9 @@
         },
         "headerPadding": {
           "l": {
-            "v": 4.0,
-            "ref": "Primitives/space/4",
-            "via": "CoreSpace.space4"
+            "v": 12.0,
+            "ref": "Primitives/space/12",
+            "via": "CoreSpace.space12"
           },
           "t": {
             "v": 10.0,
@@ -66457,9 +66457,9 @@
             "via": "CoreSpace.space10"
           },
           "r": {
-            "v": 4.0,
-            "ref": "Primitives/space/4",
-            "via": "CoreSpace.space4"
+            "v": 12.0,
+            "ref": "Primitives/space/12",
+            "via": "CoreSpace.space12"
           },
           "b": {
             "v": 10.0,
