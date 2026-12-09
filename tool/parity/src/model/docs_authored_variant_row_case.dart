@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:coui_core/coui_core.dart' show CoreSurfaceRole;
 import 'package:docs_core/internal/preview/selection.dart';
 
 import 'docs_surface_capture_request.dart';
@@ -93,7 +94,7 @@ final class DocsAuthoredVariantRowCase {
         // They are never supplied as component/style overrides by this model.
         'size': 'md',
         'shape': 'rectangle',
-        'role': 'defaultRole',
+        'role': CoreSurfaceRole.defaultRole.name,
         'enabledDeclaration': null,
         'expanded': false,
         'href': null,

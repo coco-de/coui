@@ -173,7 +173,23 @@ void main() {
       // never a healthy prefix.
       await expectLater(
         scenario.port.awaitRootDecisionAndRelease(tester),
-        throwsStateError,
+        switch (mode) {
+          'positive-current' => throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              'DOCS_LIVE_NATIVE_ROOT_CLOSED_INCOMPLETE_ROSTER',
+            ),
+          ),
+          'query-replay' => throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              'DOCS_AUTHORED_CASE_QUERY_ORDER',
+            ),
+          ),
+          _ => throwsStateError,
+        },
       );
       expect(scenario.localHistory()['status'], 'accepted');
       expect(scenario.localHistory()['sourceLiteral'], before);
