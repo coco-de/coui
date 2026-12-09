@@ -28,7 +28,12 @@ FlutterPropPreviewBuilder? get propPreview =>
 /// 장면 이름(`swipe-actions/<장면>`) → 장면.
 final Map<String, Widget Function()> demos = {
   'swipe-actions/anatomy': () => _Frame(
-    child: _openRow(CoreSwipeSide.leading, page.demoAnatomyLeading, height: page.demoAnatomyHeight),
+    child: _openRow(
+      CoreSwipeSide.leading,
+      page.demoAnatomyLeading,
+      height: page.demoAnatomyHeight,
+      subtitle: page.demoAnatomySubtitle,
+    ),
   ),
   'swipe-actions/variants': () => _inline([
     _captioned('defaultVariant', _platterPicture(const [page.demoArchive])),
@@ -65,7 +70,12 @@ Widget _closedRow() => SwipeActions(
 );
 
 /// [side] 가 열린 행의 그림. [actions] 는 선언한 순서(첫 항목이 가장 바깥)다.
-Widget _openRow(CoreSwipeSide side, List<page.DemoSwipeAction> actions, {double height = page.demoPictureHeight}) {
+Widget _openRow(
+  CoreSwipeSide side,
+  List<page.DemoSwipeAction> actions, {
+  double height = page.demoPictureHeight,
+  String subtitle = page.demoPictureSubtitle,
+}) {
   final leading = side == CoreSwipeSide.leading;
   final platter = _platterPicture(leading ? actions : actions.reversed.toList());
   // 행은 발판의 폭만큼 밀려, 밀린 쪽의 반대 끝이 상자 밖으로 잘린다.
@@ -77,7 +87,7 @@ Widget _openRow(CoreSwipeSide side, List<page.DemoSwipeAction> actions, {double 
         maxWidth: page.demoRowWidth,
         minHeight: 0,
         maxHeight: double.infinity,
-        child: _mail(page.demoFirstTitle, page.demoPictureSubtitle),
+        child: _mail(page.demoFirstTitle, subtitle),
       ),
     ),
   );

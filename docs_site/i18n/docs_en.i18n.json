@@ -28289,6 +28289,7 @@
     "mdee484a7773dbf09": "Color of the circular track (⟦0:surfaceContainerHigh⟧).",
     "mdee7cee21b80f8ee": "Tabs documentation.",
     "mdee8b31bdd2f1747": "DOM order, which is the order of ⟦0:children⟧. CSS Grid only defines the visual position on the screen and does not change the DOM order. Therefore, even if the number of columns changes to 4, 2, or 1 with ⟦1:responsive⟧, the reading order remains the same.",
+    "mdee8e64bdc41e6e7": "Progress summary",
     "mdeedf79ba59e124c": "FileInput does not check file sizes. Check the size in ⟦0:onFilesSelected⟧ and notify if it exceeds.",
     "mdef1888332de0756": "A bundle that places items horizontally or vertically. It has no background or border.",
     "mdef3ba2a50d818da": "Overlaps the top of the box, moving up with the box when scrolled. If there is a floating header, it is drawn behind the header and gets obscured.",

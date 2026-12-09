@@ -89,6 +89,10 @@ const String demoSecondTitle = '디자인 리뷰 초대';
 /// 그림 속 행의 부제 — 끝 쪽이 열려 앞부분이 가려져도 글자가 남는 길이다.
 const String demoPictureSubtitle = '이번 주 진행 상황을 정리했어요';
 
+/// 구조 그림 속 행의 부제 — 시작 쪽이 열려 행이 밀려도 끝까지 보이는 길이다.
+/// 긴 부제가 밀려 잘리면 그림이 잘못 그려진 것으로 읽힌다.
+const String demoAnatomySubtitle = '진행 상황 정리';
+
 /// 미리보기 행의 폭(logical px).
 const double demoRowWidth = CoreLayout.layout320;
 

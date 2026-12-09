@@ -25,7 +25,13 @@ WebPropPreviewBuilder? get propPreview =>
 final Map<String, Component Function()> demos = {
   // 구조 — 좁은 화면에서는 왼쪽의 상자 번호가 들어갈 자리를 남기고 줄어든다.
   'swipe-actions/anatomy': () => _frame(
-    _openRow(CoreSwipeSide.leading, page.demoAnatomyLeading, height: page.demoAnatomyHeight, marked: true),
+    _openRow(
+      CoreSwipeSide.leading,
+      page.demoAnatomyLeading,
+      height: page.demoAnatomyHeight,
+      marked: true,
+      subtitle: page.demoAnatomySubtitle,
+    ),
     width: 'min(${pinnedLengthCss(page.demoRowWidth)}, calc(100vw - 8rem))',
   ),
   'swipe-actions/variants': () => _inline([
@@ -69,6 +75,7 @@ Component _openRow(
   List<page.DemoSwipeAction> actions, {
   double height = page.demoPictureHeight,
   bool marked = false,
+  String subtitle = page.demoPictureSubtitle,
 }) {
   final leading = side == CoreSwipeSide.leading;
   final platter = _platterPicture(leading ? actions : actions.reversed.toList(), marked: marked);
@@ -87,7 +94,7 @@ Component _openRow(
     ),
     [
       div(styles: Styles(raw: {'flex': '0 0 auto', 'width': pinnedLengthCss(page.demoRowWidth)}), [
-        _mail(page.demoFirstTitle, page.demoPictureSubtitle),
+        _mail(page.demoFirstTitle, subtitle),
       ]),
     ],
   );
