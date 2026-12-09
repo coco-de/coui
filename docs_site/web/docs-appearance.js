@@ -85,7 +85,7 @@
     const colors = Object.fromEntries(Object.entries(values).filter(([,v]) => typeof v === 'string'));
     settings.dataset.colors = JSON.stringify(colors);
     settings.dataset.previewTheme = JSON.stringify({colors, sizeScaling:values['size-40']/40,
-      radiusScaling:values['radius-16']/16, textScaling:values['text-body-medium-size']/16});
+      radiusScaling:values['radius-16']/16, textScaling:values['text-body-medium-size']/14});
     if (preset && preset.palette !== 'neutral') settings.dataset.palette = preset.palette;
     else delete settings.dataset.palette;
     if (preset) delete settings.dataset.preset;
