@@ -10,7 +10,6 @@ import '../../src/model/docs_scene_body_contract.dart';
 import '../../src/model/docs_surface_capture_request.dart';
 import '../../src/model/docs_surface_observation.dart';
 import '../../src/model/docs_surface_pair.dart';
-import '../../src/model/docs_surface_observation.dart';
 import '../../src/model/docs_variant_row_body.dart';
 import '../../src/model/matrix_entry.dart';
 import '../../src/model/parity_theme.dart';
@@ -568,7 +567,8 @@ void main() {
         field: observation[PropertyField.borderColor],
       ),
       startsWith(
-        'UNPROVED_SOURCE_DEPENDENCY:borderColor:SOURCE_FIELD_UNPROVED:borderWidthPx:',
+        'UNPROVED_SOURCE_DEPENDENCY:borderColor:'
+        'SOURCE_FIELD_UNPROVED:borderWidthPx:',
       ),
     );
     final changedDependencies = DocsObservedField(
@@ -612,7 +612,8 @@ void main() {
   });
 
   test(
-    'retained source tampering before binding rejects without acceptance rollback',
+    'retained source tampering before binding rejects '
+    'without acceptance rollback',
     () {
       final h = _Harness(
         _registry().supportedCases.first,

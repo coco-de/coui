@@ -40,7 +40,7 @@ void main() {
     for (final key in _kGates) {
       expect(parsed.toJson()[key], false, reason: key);
     }
-    expect(() => parsed.fields.clear(), throwsUnsupportedError);
+    expect(parsed.fields.clear, throwsUnsupportedError);
     expect(
       () => parsed.fields[PropertyField.borderColor.index].dependencies.clear(),
       throwsUnsupportedError,

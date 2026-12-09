@@ -13,7 +13,7 @@ import '../../src/model/property_field.dart';
 import 'fixtures/docs_source_origin_proof_controls.dart';
 
 void main() {
-  testClient('actual accepted original fields have a same-session origin query', (
+  testClient('accepted original fields have a same-session origin query', (
     _,
   ) async {
     final control = DocsSourceOriginProofControl.acquire();
