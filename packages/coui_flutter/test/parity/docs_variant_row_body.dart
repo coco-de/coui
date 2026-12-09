@@ -125,7 +125,7 @@ final class NativeDocsVariantRowBodyWitness {
     };
     // These are actual public constructor facts of this exact held child.
     // No computed style, private SDK access or inferred font/frame proof.
-    if (declaredTextInputs.values.any((value) => value != null) ) {
+    if (declaredTextInputs.values.any((value) => value != null)) {
       throw StateError('DOCS_AUTHORED_CASE_TEXT_OVERRIDE_UNSUPPORTED');
     }
     String? iconId(Object? value) {
@@ -135,6 +135,7 @@ final class NativeDocsVariantRowBodyWitness {
       }
       return value.icon.id;
     }
+
     final facts = <String, Object?>{
       'component': 'button',
       'variant': original.variant.name,

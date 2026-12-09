@@ -17,21 +17,28 @@ final class DocsNativeAuthoredCaseCommand {
     required this.slot,
   }) {
     if (runId.trim().isEmpty || originalKey.trim().isEmpty || slot < 0) {
-      throw const FormatException('Original authored-case correlation required.');
+      throw const FormatException(
+        'Original authored-case correlation required.',
+      );
     }
   }
 
   factory DocsNativeAuthoredCaseCommand.fromJson(Object? value) {
     const keys = {'namespace', 'operation', 'runId', 'originalKey', 'slot'};
-    if (value is! Map<String, Object?> || value.length != keys.length ||
-        !value.keys.toSet().containsAll(keys) || value['namespace'] != namespace ||
-        value['runId'] is! String || value['originalKey'] is! String ||
+    if (value is! Map<String, Object?> ||
+        value.length != keys.length ||
+        !value.keys.toSet().containsAll(keys) ||
+        value['namespace'] != namespace ||
+        value['runId'] is! String ||
+        value['originalKey'] is! String ||
         value['slot'] is! int) {
       throw const FormatException('Closed authored-case command required.');
     }
-    final operations = DocsNativeAuthoredCaseOperation.values.where(
-      (operation) => operation.wireName == value['operation'],
-    ).toList();
+    final operations = DocsNativeAuthoredCaseOperation.values
+        .where(
+          (operation) => operation.wireName == value['operation'],
+        )
+        .toList();
     if (operations.length != 1) {
       throw const FormatException('Unknown authored-case operation.');
     }

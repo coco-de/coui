@@ -44,7 +44,8 @@ import 'docs_variant_row_context.dart';
 import 'docs_variant_row_live_read_authority.dart';
 import 'native_live_source_root_actor.dart';
 import 'native_docs_authored_case_input.dart';
-import 'capture_docs_variant_row_authored_case.dart' show requireNativeVariantAuthoredCaseEnvironment;
+import 'capture_docs_variant_row_authored_case.dart'
+    show requireNativeVariantAuthoredCaseEnvironment;
 
 // These real-socket controls use a same-process unit Root and synthetic request
 // epochs. They do not prove the external parent's OS peer/launch admission.
@@ -67,33 +68,65 @@ Map<String, String> _liveEnvironment() => {
 };
 
 void main() {
-  test('CASE12 is closed, separate, and cannot nominate an admission/verifier', () {
-    final env = {for (final entry in _liveEnvironment().entries)
-      entry.key.replaceFirst('PARITY_VARIANT_LIVE_', 'PARITY_VARIANT_CASE_'): entry.value,
-      'PARITY_VARIANT_CASE_CASE_BOOK': '/unit/case-book.json',
-      'PARITY_VARIANT_CASE_CASE_BOOK_SHA256': 'f' * 64};
-    expect(requireNativeVariantAuthoredCaseEnvironment(env), env);
-    for (final key in env.keys) {
-      expect(() => requireNativeVariantAuthoredCaseEnvironment(Map.of(env)..remove(key)),
-          throwsFormatException);
-    }
-    for (final extra in ['ACCEPTED', 'VERIFIER', 'CASE_RECORD', 'FRAME_ID']) {
-      expect(() => requireNativeVariantAuthoredCaseEnvironment({...env,
-        'PARITY_VARIANT_CASE_$extra': 'true'}), throwsFormatException);
-    }
-    expect(() => requireNativeVariantSourceOriginEnvironment(env), throwsFormatException);
-    expect(() => requireNativeVariantLiveSourceEnvironment(env), throwsFormatException);
-  });
+  test(
+    'CASE12 is closed, separate, and cannot nominate an admission/verifier',
+    () {
+      final env = {
+        for (final entry in _liveEnvironment().entries)
+          entry.key.replaceFirst(
+            'PARITY_VARIANT_LIVE_',
+            'PARITY_VARIANT_CASE_',
+          ): entry.value,
+        'PARITY_VARIANT_CASE_CASE_BOOK': '/unit/case-book.json',
+        'PARITY_VARIANT_CASE_CASE_BOOK_SHA256': 'f' * 64,
+      };
+      expect(requireNativeVariantAuthoredCaseEnvironment(env), env);
+      for (final key in env.keys) {
+        expect(
+          () => requireNativeVariantAuthoredCaseEnvironment(
+            Map.of(env)..remove(key),
+          ),
+          throwsFormatException,
+        );
+      }
+      for (final extra in ['ACCEPTED', 'VERIFIER', 'CASE_RECORD', 'FRAME_ID']) {
+        expect(
+          () => requireNativeVariantAuthoredCaseEnvironment({
+            ...env,
+            'PARITY_VARIANT_CASE_$extra': 'true',
+          }),
+          throwsFormatException,
+        );
+      }
+      expect(
+        () => requireNativeVariantSourceOriginEnvironment(env),
+        throwsFormatException,
+      );
+      expect(
+        () => requireNativeVariantLiveSourceEnvironment(env),
+        throwsFormatException,
+      );
+    },
+  );
 
-  testWidgets('case query before acceptance leaves the normal factory unentered', (tester) async {
-    final scenario = await _Scenario.open(tester, (event, root) async {
-      if (event['event'] == 'opened') await root.queryCase();
-    }, authoredCase: true);
-    await expectLater(scenario.start(tester), throwsStateError);
-    expect(scenario.port.history()['visited'], isEmpty);
-  }, skip: !Platform.isMacOS);
+  testWidgets(
+    'case query before acceptance leaves the normal factory unentered',
+    (tester) async {
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        if (event['event'] == 'opened') await root.queryCase();
+      }, authoredCase: true);
+      await expectLater(scenario.start(tester), throwsStateError);
+      expect(scenario.port.history()['visited'], isEmpty);
+    },
+    skip: !Platform.isMacOS,
+  );
 
-  for (final mode in ['positive-current', 'query-replay', 'foreign-slot', 'case-file-mutation']) {
+  for (final mode in [
+    'positive-current',
+    'query-replay',
+    'foreign-slot',
+    'case-file-mutation',
+  ]) {
     testWidgets('actual normal case held Root control $mode', (tester) async {
       Map<String, Object?>? projection;
       Map<String, Object?>? currentness;
@@ -108,19 +141,28 @@ void main() {
             root.writeNew('case-Root-accepted.json', jsonEncode(event));
             await root.queryOrigin();
           case 'origin-projection':
-            root.writeNew('case-Root-origin.json', (event['payload']! as Map)['projectionLiteral']! as String);
+            root.writeNew(
+              'case-Root-origin.json',
+              (event['payload']! as Map)['projectionLiteral']! as String,
+            );
             if (mode == 'case-file-mutation') {
               root.authoredCaseInput.file.writeAsStringSync('{}', flush: true);
             }
             await root.queryCase(slot: mode == 'foreign-slot' ? 21 : null);
           case 'authored-case-projection':
-            final literal = (event['payload']! as Map)['projectionLiteral']! as String;
+            final literal =
+                (event['payload']! as Map)['projectionLiteral']! as String;
             projection = (jsonDecode(literal) as Map).cast<String, Object?>();
             root.writeNew('case-Root-projection.json', literal);
             await root.queryCase(current: mode != 'query-replay');
           case 'authored-case-current':
-            currentness = (jsonDecode((event['payload']! as Map)['currentnessLiteral']! as String)
-                as Map).cast<String, Object?>();
+            currentness =
+                (jsonDecode(
+                          (event['payload']! as Map)['currentnessLiteral']!
+                              as String,
+                        )
+                        as Map)
+                    .cast<String, Object?>();
             await root.command('close');
         }
       }, authoredCase: true);
@@ -128,17 +170,28 @@ void main() {
       final before = mounted.endpoint.retainedSourceLiteral;
       // This is a real mounted/socket first-row control. Whole70 close remains
       // mandatory; partial close is an expected failure, never a healthy prefix.
-      await expectLater(scenario.port.awaitRootDecisionAndRelease(tester), throwsStateError);
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsStateError,
+      );
       expect(scenario.localHistory()['status'], 'accepted');
       expect(scenario.localHistory()['sourceLiteral'], before);
       if (mode == 'positive-current') {
-        final row = scenario.root.authoredCaseInput.book.forOriginal(scenario.binding.bodyCase);
-        final actual = DocsAuthoredCaseProjection.fromJson(projection, authoredCase: row);
+        final row = scenario.root.authoredCaseInput.book.forOriginal(
+          scenario.binding.bodyCase,
+        );
+        final actual = DocsAuthoredCaseProjection.fromJson(
+          projection,
+          authoredCase: row,
+        );
         expect(actual.toJson()['semanticDeclaration'], row.semanticDeclaration);
-        expect(currentness!['projectionLiteralSha256'], docsSurfaceBytesSha256(
-            utf8.encode(jsonEncode(actual.toJson()))));
+        expect(
+          currentness!['projectionLiteralSha256'],
+          docsSurfaceBytesSha256(utf8.encode(jsonEncode(actual.toJson()))),
+        );
         for (final gate in docsAuthoredCaseUnprovedGates.keys) {
-          expect(projection![gate], false); expect(currentness![gate], false);
+          expect(projection![gate], false);
+          expect(currentness![gate], false);
         }
         expect(mounted.input.sceneFactoryCalls, 1);
       } else {
@@ -875,8 +928,12 @@ final class _Scenario {
     final originals = _Originals.create();
     final root = await _real(
       tester,
-      () => _UnitRoot.open(originals, action, sourceOrigin: sourceOrigin || authoredCase,
-          authoredCase: authoredCase),
+      () => _UnitRoot.open(
+        originals,
+        action,
+        sourceOrigin: sourceOrigin || authoredCase,
+        authoredCase: authoredCase,
+      ),
     );
     addTearDown(
       () => _real(tester, () async {
@@ -888,8 +945,10 @@ final class _Scenario {
       tester,
       () => authoredCase
           ? NativeDocsLiveSourceCapturePort.connectAuthoredCase(
-              configuration: root.configuration, registry: originals.registry,
-              originalEntries: originals.entries, authoredCaseInput: root.authoredCaseInput,
+              configuration: root.configuration,
+              registry: originals.registry,
+              originalEntries: originals.entries,
+              authoredCaseInput: root.authoredCaseInput,
             )
           : sourceOrigin
           ? NativeDocsLiveSourceCapturePort.connectSourceOrigin(
@@ -1091,10 +1150,19 @@ final class _UnitRoot {
               sha256: docsSurfaceBytesSha256(config.readAsBytesSync()),
             );
       if (authoredCase) {
-        final file = root.writeNew('case-book.json', jsonEncode(
-            DocsAuthoredVariantRowCaseBook(original: originals.registry.book).toJson()));
-        root.authoredCaseInput = NativeDocsAuthoredCaseInput.read(path: file.path,
-            sha256: docsSurfaceBytesSha256(file.readAsBytesSync()), original: originals.registry.book);
+        final file = root.writeNew(
+          'case-book.json',
+          jsonEncode(
+            DocsAuthoredVariantRowCaseBook(
+              original: originals.registry.book,
+            ).toJson(),
+          ),
+        );
+        root.authoredCaseInput = NativeDocsAuthoredCaseInput.read(
+          path: file.path,
+          sha256: docsSurfaceBytesSha256(file.readAsBytesSync()),
+          original: originals.registry.book,
+        );
       }
       root._serverSubscription = server.listen((client) {
         if (root._client != null) {
@@ -1172,10 +1240,20 @@ final class _UnitRoot {
     final client = _client;
     if (client == null) throw StateError('Unit Root client has not connected.');
     final binding = originals.registry.supportedCases.first;
-    client.writeln(jsonEncode(DocsNativeAuthoredCaseCommand(
-        operation: current ? DocsNativeAuthoredCaseOperation.requireCurrent : DocsNativeAuthoredCaseOperation.query,
-        runId: configuration.runId, originalKey: key ?? binding.key,
-        slot: slot ?? originals.entries.indexWhere((entry) => entry.key == binding.key)).toJson()));
+    client.writeln(
+      jsonEncode(
+        DocsNativeAuthoredCaseCommand(
+          operation: current
+              ? DocsNativeAuthoredCaseOperation.requireCurrent
+              : DocsNativeAuthoredCaseOperation.query,
+          runId: configuration.runId,
+          originalKey: key ?? binding.key,
+          slot:
+              slot ??
+              originals.entries.indexWhere((entry) => entry.key == binding.key),
+        ).toJson(),
+      ),
+    );
     await client.flush();
   }
 

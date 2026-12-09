@@ -13,11 +13,14 @@ final class DocsAuthoredCaseProjection {
     required Map<String, Object?> actualSemanticDeclaration,
     required this.normalSceneFactoryCalls,
   }) {
-    if (!authoredCase.supported || runId.trim().isEmpty ||
+    if (!authoredCase.supported ||
+        runId.trim().isEmpty ||
         !const {'flutter', 'web'}.contains(platform) ||
         !RegExp(r'^[0-9a-f]{64}$').hasMatch(sourceSha256) ||
         normalSceneFactoryCalls != 1) {
-      throw const FormatException('Exact original authored-case data required.');
+      throw const FormatException(
+        'Exact original authored-case data required.',
+      );
     }
     authoredCase.requireSemanticFacts(actualSemanticDeclaration);
   }
@@ -27,7 +30,8 @@ final class DocsAuthoredCaseProjection {
     required DocsAuthoredVariantRowCase authoredCase,
   }) {
     if (value is! Map<String, Object?> ||
-        value['runId'] is! String || value['platform'] is! String ||
+        value['runId'] is! String ||
+        value['platform'] is! String ||
         value['sourceSha256'] is! String ||
         value['semanticDeclaration'] is! Map<String, Object?> ||
         value['normalSceneFactoryCalls'] is! int) {
@@ -42,8 +46,11 @@ final class DocsAuthoredCaseProjection {
           value['semanticDeclaration']! as Map<String, Object?>,
       normalSceneFactoryCalls: value['normalSceneFactoryCalls']! as int,
     );
-    if (docsSurfaceJsonSha256(result.toJson()) != docsSurfaceJsonSha256(value)) {
-      throw const FormatException('Changed or unknown authored-case projection.');
+    if (docsSurfaceJsonSha256(result.toJson()) !=
+        docsSurfaceJsonSha256(value)) {
+      throw const FormatException(
+        'Changed or unknown authored-case projection.',
+      );
     }
     return result;
   }
@@ -70,7 +77,8 @@ final class DocsAuthoredCaseProjection {
     'requestSha256': authoredCase.request.sha256,
     'sourceSha256': sourceSha256,
     'normalEntry': platform == 'flutter'
-        ? 'renderFlutterScene' : 'renderWebScene',
+        ? 'renderFlutterScene'
+        : 'renderWebScene',
     'normalSceneFactoryCalls': normalSceneFactoryCalls,
     // The current normal stage does not instrument its internal props builder.
     'internalPropsFactoryCalls': 'unobserved',
@@ -91,7 +99,9 @@ final class DocsAuthoredCaseProjection {
     'authoredCaseSha256': authoredCase.sha256,
     'projectionValueSha256': sha256,
     // Byte correlation with the actual returned literal, never authority.
-    'projectionLiteralSha256': docsSurfaceBytesSha256(utf8.encode(jsonEncode(toJson()))),
+    'projectionLiteralSha256': docsSurfaceBytesSha256(
+      utf8.encode(jsonEncode(toJson())),
+    ),
     ...docsAuthoredCaseUnprovedGates,
   };
 }

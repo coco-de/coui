@@ -463,16 +463,23 @@ final class DocsLiveSourceAcceptedSourceBinding {
     final slot = _enrollment._slots[originalCase.key];
     if (slot == null ||
         !identical(_enrollment._controller, _controller) ||
-        !_controller._enrollments.any((value) => identical(value, _enrollment)) ||
+        !_controller._enrollments.any(
+          (value) => identical(value, _enrollment),
+        ) ||
         !identical(_enrollment._registration, _registration) ||
         !identical(_registration.endpoint, _endpoint) ||
         !identical(_registration.ownedChannel, _ownedChannel) ||
         !identical(_endpointRuns[_endpoint], _controller) ||
         !identical(slot.binding, originalCase) ||
-        slot.state != 'accepted' || slot.claim == null || slot.held == null ||
-        slot.failure != null || slot.retentionFailure != null ||
-        !identical(_controller.originAuthenticator._bindings[
-            sourceRecord.observation], this)) {
+        slot.state != 'accepted' ||
+        slot.claim == null ||
+        slot.held == null ||
+        slot.failure != null ||
+        slot.retentionFailure != null ||
+        !identical(
+          _controller.originAuthenticator._bindings[sourceRecord.observation],
+          this,
+        )) {
       throw StateError('DOCS_ACCEPTED_SOURCE_CURRENT_BINDING_REQUIRED');
     }
     final held = slot.held!;
@@ -490,24 +497,32 @@ final class DocsLiveSourceAcceptedSourceBinding {
     final literalHash = docsSurfaceJsonSha256(jsonDecode(sourceLiteral));
     _controller._requireOpen();
     if (!identical(_enrollment._controller, _controller) ||
-        !_controller._enrollments.any((value) => identical(value, _enrollment)) ||
+        !_controller._enrollments.any(
+          (value) => identical(value, _enrollment),
+        ) ||
         !identical(_enrollment._registration, _registration) ||
         !identical(_registration.endpoint, _endpoint) ||
         !identical(_registration.ownedChannel, _ownedChannel) ||
         !identical(_endpointRuns[_endpoint], _controller) ||
         !identical(_enrollment._slots[originalCase.key], slot) ||
-        !identical(slot.claim, claim) || !identical(slot.held, held) ||
+        !identical(slot.claim, claim) ||
+        !identical(slot.held, held) ||
         !identical(held.identity, _readIdentity) ||
         !identical(slot.source, sourceRecord) ||
         !identical(held.source, sourceRecord) ||
-        slot.literal != sourceLiteral || held.literal != sourceLiteral ||
-        slot.state != 'accepted' || slot.failure != null ||
+        slot.literal != sourceLiteral ||
+        held.literal != sourceLiteral ||
+        slot.state != 'accepted' ||
+        slot.failure != null ||
         slot.retentionFailure != null ||
-        !identical(_controller.originAuthenticator._bindings[
-            sourceRecord.observation], this) ||
+        !identical(
+          _controller.originAuthenticator._bindings[sourceRecord.observation],
+          this,
+        ) ||
         !_controller.originAuthenticator._boundSlots.contains(slot) ||
         requestHash != _requestValueSha256 ||
-        sourceHash != _sourceValueSha256 || literalHash != _sourceValueSha256) {
+        sourceHash != _sourceValueSha256 ||
+        literalHash != _sourceValueSha256) {
       throw StateError('DOCS_ACCEPTED_SOURCE_CHANGED_DURING_CURRENT_GUARD');
     }
   }

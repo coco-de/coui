@@ -154,19 +154,30 @@ void registerNativeVariantSourceOriginCapture({
 
 /// New fixed quantity, reusing the normal full original producer.
 void registerNativeVariantAuthoredCaseCapture({
-  required String manifestPath, required String manifestSha256,
-  required String bodyBookPath, required String bodyBookSha256,
-  required String sourceHead, required String sourceTree,
-  required String outputPath, required DocsNormalCaptureProfile contextProfile,
+  required String manifestPath,
+  required String manifestSha256,
+  required String bodyBookPath,
+  required String bodyBookSha256,
+  required String sourceHead,
+  required String sourceTree,
+  required String outputPath,
+  required DocsNormalCaptureProfile contextProfile,
   required NativeDocsLiveSourceRootConfiguration rootConfiguration,
-  required String authoredCasePath, required String authoredCaseSha256,
+  required String authoredCasePath,
+  required String authoredCaseSha256,
 }) => _registerNativeVariantSurfaceCapture(
-  manifestPath: manifestPath, manifestSha256: manifestSha256,
-  bodyBookPath: bodyBookPath, bodyBookSha256: bodyBookSha256,
-  sourceHead: sourceHead, sourceTree: sourceTree, outputPath: outputPath,
-  contextProfile: contextProfile, rootConfiguration: rootConfiguration,
+  manifestPath: manifestPath,
+  manifestSha256: manifestSha256,
+  bodyBookPath: bodyBookPath,
+  bodyBookSha256: bodyBookSha256,
+  sourceHead: sourceHead,
+  sourceTree: sourceTree,
+  outputPath: outputPath,
+  contextProfile: contextProfile,
+  rootConfiguration: rootConfiguration,
   rootLane: _NativeCaptureRootLane.authoredCase,
-  authoredCasePath: authoredCasePath, authoredCaseSha256: authoredCaseSha256,
+  authoredCasePath: authoredCasePath,
+  authoredCaseSha256: authoredCaseSha256,
 );
 
 enum _NativeCaptureRootLane { live, sourceOrigin, authoredCase }
@@ -244,7 +255,8 @@ void _registerNativeVariantSurfaceCapture({
               _NativeCaptureRootLane.authoredCase =>
                 NativeDocsLiveSourceCapturePort.connectAuthoredCase(
                   configuration: rootConfiguration,
-                  registry: registry, originalEntries: plan.entries,
+                  registry: registry,
+                  originalEntries: plan.entries,
                   authoredCaseInput: plan.authoredCaseInput!,
                 ),
             },
@@ -802,10 +814,13 @@ final class _Plan {
     if ((authoredCasePath == null) != (authoredCaseSha256 == null)) {
       throw const FormatException('Complete authored-case input required.');
     }
-    final authoredCaseInput = authoredCasePath == null ? null :
-        NativeDocsAuthoredCaseInput.read(
-          path: authoredCasePath, sha256: authoredCaseSha256!, original: book,
-        );
+    final authoredCaseInput = authoredCasePath == null
+        ? null
+        : NativeDocsAuthoredCaseInput.read(
+            path: authoredCasePath,
+            sha256: authoredCaseSha256!,
+            original: book,
+          );
     final scenes = <String, DocsScene>{};
     final parsed = <String, List<DocsScene>>{};
     for (final entry in entries) {

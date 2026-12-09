@@ -30,8 +30,10 @@ final class DocsAuthoredVariantRowCaseBook {
     return result;
   }
 
-  DocsAuthoredVariantRowCaseBook._(this.original, List<DocsAuthoredVariantRowCase> rows)
-    : rows = List.unmodifiable(rows);
+  DocsAuthoredVariantRowCaseBook._(
+    this.original,
+    List<DocsAuthoredVariantRowCase> rows,
+  ) : rows = List.unmodifiable(rows);
 
   static const quantity = 'docs-original-variant-row-authored-button-case-v1';
   final DocsVariantRowBodyBook original;
@@ -71,7 +73,12 @@ final class DocsAuthoredVariantRowCase {
           selection.name != null ||
           !selection.props.keys.every(const {'variant', 'leading'}.contains) ||
           !const {
-            'primary', 'secondary', 'tonal', 'outline', 'ghost', 'plain',
+            'primary',
+            'secondary',
+            'tonal',
+            'outline',
+            'ghost',
+            'plain',
             'destructive',
           }.contains(selection.props['variant']) ||
           (selection.props['leading'] != null &&
@@ -99,7 +106,8 @@ final class DocsAuthoredVariantRowCase {
         'disableFocusOutline': false,
         'disableHoverEffect': false,
         'leadingIconId': selection.props['leading'] == null
-            ? null : 'lucide:trash-2',
+            ? null
+            : 'lucide:trash-2',
         'trailingIconId': null,
         'childKind': 'plain-CoUI-Text',
         'childText': selection.label ?? '버튼',
@@ -154,7 +162,8 @@ final class DocsAuthoredVariantRowCase {
     'originalRequestValueSha256': request.sha256,
     'originalBodyCaseValueSha256': original.caseSha256,
     'originalSelection': supported
-        ? original.originalScene.selections.single.toJson() : null,
+        ? original.originalScene.selections.single.toJson()
+        : null,
     'semanticDeclaration': supported ? semanticDeclaration : null,
     'unsupportedReason': original.unsupportedReason,
   };

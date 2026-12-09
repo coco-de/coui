@@ -8,7 +8,8 @@ void main() {
   testClient('normal held authored case docs_authored_case_test', (_) async {
     final control = DocsAuthoredCaseControl.acquire();
     addTearDown(control.closeIfNeeded);
-    await control.open(); await control.start();
+    await control.open();
+    await control.start();
     final accepted = await control.accept();
     final origin = await control.queryOrigin();
     final projection = await control.queryCase();
@@ -16,11 +17,23 @@ void main() {
     expect(projection['originalKey'], origin['originalKey']);
     expect(projection['sourceSha256'], origin['sourceSha256']);
     expect(projection['normalSceneFactoryCalls'], 1);
-    expect((projection['semanticDeclaration']! as Map)['hasButtonStyleOverride'], false);
+    expect(
+      (projection['semanticDeclaration']! as Map)['hasButtonStyleOverride'],
+      false,
+    );
     expect(guard['authoredCaseSha256'], projection['authoredCaseSha256']);
-    for (final key in ['sourceAuthenticated','sharedCaseAuthenticated','sharedFrameProved',
-      'constraintCorrespondenceProved','textScaleEquivalenceProved','cropCorrespondenceProved',
-      'wholePaintExtentProved','pairEligible']) { expect(projection[key], false); }
+    for (final key in [
+      'sourceAuthenticated',
+      'sharedCaseAuthenticated',
+      'sharedFrameProved',
+      'constraintCorrespondenceProved',
+      'textScaleEquivalenceProved',
+      'cropCorrespondenceProved',
+      'wholePaintExtentProved',
+      'pairEligible',
+    ]) {
+      expect(projection[key], false);
+    }
     await expectLater(control.queryCase(), throwsA(anything));
     final closed = await control.close();
     expect(closed['history'], accepted['history']);

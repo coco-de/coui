@@ -140,7 +140,7 @@ final class WebDocsVariantRowBodyWitness {
     // These are actual public constructor facts of this exact held child.
     // No computed style, private SDK access or inferred font/frame proof.
     if (declaredTextInputs.values.any((value) => value != null) ||
-        child.styleBuilder != null ) {
+        child.styleBuilder != null) {
       throw StateError('DOCS_AUTHORED_CASE_TEXT_OVERRIDE_UNSUPPORTED');
     }
     String? iconId(Object? value) {
@@ -150,6 +150,7 @@ final class WebDocsVariantRowBodyWitness {
       }
       return value.icon.id;
     }
+
     final facts = <String, Object?>{
       'component': 'button',
       'variant': input.originalReturn.variant.name,
@@ -163,7 +164,8 @@ final class WebDocsVariantRowBodyWitness {
       'hasOnPressed': input.originalReturn.onPressed != null,
       'hasButtonStyleOverride': input.originalReturn.buttonStyle != null,
       'hasAlignmentOverride': input.originalReturn.alignment != null,
-      'hasMarginAlignmentOverride': input.originalReturn.marginAlignment != null,
+      'hasMarginAlignmentOverride':
+          input.originalReturn.marginAlignment != null,
       'disableTransition': input.originalReturn.disableTransition,
       'disableFocusOutline': input.originalReturn.disableFocusOutline,
       'disableHoverEffect': input.originalReturn.disableHoverEffect,

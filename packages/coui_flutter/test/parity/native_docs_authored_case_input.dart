@@ -10,7 +10,11 @@ import '../../../../tool/parity/src/model/docs_variant_row_body.dart';
 /// Pinned declaration data, not a verifier or an acceptance capability.
 final class NativeDocsAuthoredCaseInput {
   NativeDocsAuthoredCaseInput._(
-    this.file, this.sha256, this.literal, this.book, this._mode,
+    this.file,
+    this.sha256,
+    this.literal,
+    this.book,
+    this._mode,
   );
 
   factory NativeDocsAuthoredCaseInput.read({
@@ -23,7 +27,9 @@ final class NativeDocsAuthoredCaseInput {
         FileSystemEntity.typeSync(path, followLinks: false) !=
             FileSystemEntityType.file ||
         !RegExp(r'^[0-9a-f]{64}$').hasMatch(sha256)) {
-      throw const FormatException('Absolute regular authored-case input required.');
+      throw const FormatException(
+        'Absolute regular authored-case input required.',
+      );
     }
     final raw = file.readAsBytesSync();
     if (docsSurfaceBytesSha256(raw) != sha256) {
@@ -31,10 +37,15 @@ final class NativeDocsAuthoredCaseInput {
     }
     final literal = utf8.decode(raw);
     final book = DocsAuthoredVariantRowCaseBook.fromJson(
-      jsonDecode(literal), original: original,
+      jsonDecode(literal),
+      original: original,
     );
     return NativeDocsAuthoredCaseInput._(
-      file, sha256, literal, book, file.statSync().mode,
+      file,
+      sha256,
+      literal,
+      book,
+      file.statSync().mode,
     )..requireCurrent();
   }
 

@@ -47,7 +47,12 @@ final class DocsAuthoredCaseControl {
     expect(_frozen(facade), true);
     expect(
       _names(facade).toDart.map((name) => name.toDart).toList()..sort(),
-      ['command', 'queryAuthoredCase', 'queryOriginProof', 'requireAuthoredCaseCurrent'],
+      [
+        'command',
+        'queryAuthoredCase',
+        'queryOriginProof',
+        'requireAuthoredCaseCurrent',
+      ],
     );
     expect(_bootstrap, isNull);
     void takeAgain() {

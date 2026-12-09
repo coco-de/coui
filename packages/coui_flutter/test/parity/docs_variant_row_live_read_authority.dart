@@ -113,11 +113,14 @@ final class NativeDocsVariantRowLiveReadDelegate
   /// Only the actual pre-factory endpoint resolves its registered normal body.
   /// This readonly data method enrolls/accepts/mints nothing.
   ({Map<String, Object?> declaration, int normalSceneFactoryCalls})
-      readAuthoredButtonDeclaration() {
+  readAuthoredButtonDeclaration() {
     requireCurrentContext();
     final body = _body;
     final input = _input;
-    if (_revoked || !_ownerRegistered || body == null || input == null ||
+    if (_revoked ||
+        !_ownerRegistered ||
+        body == null ||
+        input == null ||
         !identical(body.input, input) ||
         !identical(input.bodyCase, binding.bodyCase)) {
       throw StateError('DOCS_AUTHORED_CASE_ORIGINAL_BODY_REQUIRED');

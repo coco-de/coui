@@ -10,7 +10,8 @@ import 'src/model/docs_normal_capture_context.dart';
 import 'src/model/docs_surface_capture_request.dart';
 import 'src/model/docs_variant_row_body.dart';
 import 'src/model/docs_authored_variant_row_case.dart';
-import 'src/model/docs_variant_row_surface_transport.dart' show kDocsVariantRowSurfaceHarnessPolicy;
+import 'src/model/docs_variant_row_surface_transport.dart'
+    show kDocsVariantRowSurfaceHarnessPolicy;
 import 'src/model/matrix_entry.dart';
 import 'src/web/local_fonts.dart';
 import 'src/web/local_icons.dart';
@@ -23,9 +24,18 @@ import 'src/web/web_capture_backend.dart';
 /// remain literal and complete. No factory, renderer or browser executes here.
 void main(List<String> args) {
   const names = {
-    'manifest', 'manifest-sha256', 'body-book', 'body-book-sha256',
-    'descriptor', 'javascript', 'javascript-sha256', 'out', 'context-profile',
-    'compiled-entry', 'case-book', 'case-book-sha256',
+    'manifest',
+    'manifest-sha256',
+    'body-book',
+    'body-book-sha256',
+    'descriptor',
+    'javascript',
+    'javascript-sha256',
+    'out',
+    'context-profile',
+    'compiled-entry',
+    'case-book',
+    'case-book-sha256',
   };
   final flags = <String, String>{};
   for (final argument in args) {
@@ -60,7 +70,9 @@ void main(List<String> args) {
   };
   final compiledEntry = flags['compiled-entry']!;
   if (!entriesAllowed.contains(compiledEntry)) {
-    throw const FormatException('One of the four fixed authored-case compiled entries required');
+    throw const FormatException(
+      'One of the four fixed authored-case compiled entries required',
+    );
   }
 
   final profile = DocsNormalCaptureProfile.fromName(flags['context-profile']!);
@@ -69,7 +81,9 @@ void main(List<String> args) {
   final descriptor = input('descriptor');
   final javascript = input('javascript');
   final root = findRepoRoot();
-  final compiledRoot = Directory.fromUri(Platform.script.resolve('../../')).resolveSymbolicLinksSync();
+  final compiledRoot = Directory.fromUri(
+    Platform.script.resolve('../../'),
+  ).resolveSymbolicLinksSync();
   if (!p.equals(root.resolveSymbolicLinksSync(), compiledRoot)) {
     throw const FormatException('Own Web checkout and operator imports differ');
   }
@@ -87,7 +101,8 @@ void main(List<String> args) {
     throw const FormatException('Actual literal input SHA changed');
   }
   final manifestJson = jsonDecode(utf8.decode(manifestBytes));
-  if (manifestJson is! Map || manifestJson.length != 1 ||
+  if (manifestJson is! Map ||
+      manifestJson.length != 1 ||
       manifestJson['entries'] is! List) {
     throw const FormatException('Whole original manifest required');
   }
@@ -101,14 +116,17 @@ void main(List<String> args) {
       entries: entries,
       actualManifestSha256: flags['manifest-sha256']!,
     );
-  if (entries.length != 280 || book.cases.length != 280 ||
+  if (entries.length != 280 ||
+      book.cases.length != 280 ||
       entries.any((row) => row.component != 'button') ||
       book.cases.where((row) => row.supportsBody).length != 70 ||
       book.cases.where((row) => !row.supportsBody).length != 210) {
     throw const FormatException('Whole original Button280/70+210 required');
   }
   final authoredCases = DocsAuthoredVariantRowCaseBook.fromJson(
-      jsonDecode(utf8.decode(caseBytes)), original: book);
+    jsonDecode(utf8.decode(caseBytes)),
+    original: book,
+  );
   if (authoredCases.rows.length != 280 ||
       authoredCases.rows.where((row) => row.supported).length != 70) {
     throw const FormatException('Whole authored280/70+210 required');
@@ -131,7 +149,8 @@ void main(List<String> args) {
     jsonDecode(descriptor.readAsStringSync()) as Map,
   );
   final entry = MatrixEntry.fromJson(original);
-  if (docsSurfaceJsonSha256(entry.toJson()) != docsSurfaceJsonSha256(original)) {
+  if (docsSurfaceJsonSha256(entry.toJson()) !=
+      docsSurfaceJsonSha256(original)) {
     throw const FormatException('Original descriptor shape changed');
   }
   final selected = book.caseFor(entry);
@@ -153,36 +172,50 @@ void main(List<String> args) {
   }
   void requireCurrentEpoch() {
     String git(List<String> arguments) {
-      final result = Process.runSync('git', arguments, workingDirectory: root.path,
-          environment: {...Platform.environment, 'GIT_OPTIONAL_LOCKS': '0'});
-      if (result.exitCode != 0) throw StateError('Actual source epoch read failed');
+      final result = Process.runSync(
+        'git',
+        arguments,
+        workingDirectory: root.path,
+        environment: {...Platform.environment, 'GIT_OPTIONAL_LOCKS': '0'},
+      );
+      if (result.exitCode != 0)
+        throw StateError('Actual source epoch read failed');
       return (result.stdout as String).trim();
     }
+
     if (git(['rev-parse', 'HEAD']) != heads.single ||
         git(['rev-parse', 'HEAD^{tree}']) != trees.single ||
         git(['status', '--porcelain=v1', '--untracked-files=all']).isNotEmpty ||
-        docsSurfaceBytesSha256(caseFile.readAsBytesSync()) != flags['case-book-sha256']) {
-      throw StateError('Current source/case input changed during normal author');
+        docsSurfaceBytesSha256(caseFile.readAsBytesSync()) !=
+            flags['case-book-sha256']) {
+      throw StateError(
+        'Current source/case input changed during normal author',
+      );
     }
   }
+
   requireCurrentEpoch();
   final script = utf8.decode(scriptBytes);
   if (docsSurfaceBytesSha256(utf8.encode(script)) !=
-      docsSurfaceBytesSha256(scriptBytes) ||
+          docsSurfaceBytesSha256(scriptBytes) ||
       script.toLowerCase().contains('</script')) {
     throw const FormatException('Exact UTF8 script must be safe to inline');
   }
-  String safe(String text) => text.replaceAll('<', r'\u003c').replaceAll('&', r'\u0026');
-  final payload = safe(jsonEncode({
-    'schemaVersion': 1,
-    'manifestLiteral': utf8.decode(manifestBytes),
-    'bodyBookLiteral': utf8.decode(bodyBytes),
-  }));
+  String safe(String text) =>
+      text.replaceAll('<', r'\u003c').replaceAll('&', r'\u0026');
+  final payload = safe(
+    jsonEncode({
+      'schemaVersion': 1,
+      'manifestLiteral': utf8.decode(manifestBytes),
+      'bodyBookLiteral': utf8.decode(bodyBytes),
+    }),
+  );
   const inertHeadId = '__COUI_DOCS_LIVE_SOURCE_INPUT_V1__';
   const inertHeadType = 'application/vnd.coui.docs-live-source+json';
   const caseHeadId = '__COUI_DOCS_AUTHORED_CASE_BOOK_V1__';
   const caseHeadType = 'application/vnd.coui.docs-authored-case+json';
-  final inert = '<script id="$inertHeadId" type="$inertHeadType">$payload</script>'
+  final inert =
+      '<script id="$inertHeadId" type="$inertHeadType">$payload</script>'
       '<script id="$caseHeadId" type="$caseHeadType">${safe(utf8.decode(caseBytes))}</script>';
   if (!p.isAbsolute(flags['out']!)) {
     throw ArgumentError('Fresh absolute output directory required');
@@ -193,7 +226,11 @@ void main(List<String> args) {
     sourceRoot: root,
     requestBook: bodyFile,
     additionalDisjointDirectories: [
-      manifest.parent, bodyFile.parent, descriptor.parent, javascript.parent, caseFile.parent,
+      manifest.parent,
+      bodyFile.parent,
+      descriptor.parent,
+      javascript.parent,
+      caseFile.parent,
     ],
   );
   final html = writeNormalDocsSurfaceHarnessFile(
@@ -209,8 +246,10 @@ void main(List<String> args) {
   if (normal.split('</head>').length != 2) {
     throw StateError('Exactly one normal harness HEAD required');
   }
-  html.writeAsStringSync(normal.replaceFirst('</head>', '$inert</head>'),
-      flush: true);
+  html.writeAsStringSync(
+    normal.replaceFirst('</head>', '$inert</head>'),
+    flush: true,
+  );
   final index = {
     'schemaVersion': 1,
     'kind': 'normal-fixed-entry-authored-case-document-inputs',
@@ -225,8 +264,13 @@ void main(List<String> args) {
     'originalSlot': entries.indexWhere((row) => row.key == entry.key),
     'inertHeadId': inertHeadId,
     'inertHeadType': inertHeadType,
-    'literalCarrierKeys': ['schemaVersion', 'manifestLiteral', 'bodyBookLiteral'],
-    'caseHeadId': caseHeadId, 'caseHeadType': caseHeadType,
+    'literalCarrierKeys': [
+      'schemaVersion',
+      'manifestLiteral',
+      'bodyBookLiteral',
+    ],
+    'caseHeadId': caseHeadId,
+    'caseHeadType': caseHeadType,
     'authoredCaseBookRef': _ref(caseFile),
     'wholeManifestAndBodyBookLiteralStringsPreserved': true,
     'compiledEntryRequiredByRootPreflight': compiledEntry,
