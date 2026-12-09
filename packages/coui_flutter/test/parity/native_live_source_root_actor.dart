@@ -41,14 +41,20 @@ final class NativeDocsLiveSourceRootConfiguration {
   factory NativeDocsLiveSourceRootConfiguration.read({
     required String path,
     required String sha256,
-  }) => _read(path: path, sha256: sha256,
-      namespace: DocsLiveSourceControlCommand.namespace);
+  }) => _read(
+    path: path,
+    sha256: sha256,
+    namespace: DocsLiveSourceControlCommand.namespace,
+  );
 
   factory NativeDocsLiveSourceRootConfiguration.readSourceOrigin({
     required String path,
     required String sha256,
-  }) => _read(path: path, sha256: sha256,
-      namespace: DocsNativeSourceOriginQuery.namespace);
+  }) => _read(
+    path: path,
+    sha256: sha256,
+    namespace: DocsNativeSourceOriginQuery.namespace,
+  );
 
   static NativeDocsLiveSourceRootConfiguration _read({
     required String path,
@@ -202,15 +208,23 @@ final class NativeDocsLiveSourceCapturePort {
     required NativeDocsLiveSourceRootConfiguration configuration,
     required DocsSharedVariantRowCaseRegistry registry,
     required List<MatrixEntry> originalEntries,
-  }) => _connect(configuration: configuration, registry: registry,
-      originalEntries: originalEntries, profile: _NativeRootProfile.live);
+  }) => _connect(
+    configuration: configuration,
+    registry: registry,
+    originalEntries: originalEntries,
+    profile: _NativeRootProfile.live,
+  );
 
   static Future<NativeDocsLiveSourceCapturePort> connectSourceOrigin({
     required NativeDocsLiveSourceRootConfiguration configuration,
     required DocsSharedVariantRowCaseRegistry registry,
     required List<MatrixEntry> originalEntries,
-  }) => _connect(configuration: configuration, registry: registry,
-      originalEntries: originalEntries, profile: _NativeRootProfile.sourceOrigin);
+  }) => _connect(
+    configuration: configuration,
+    registry: registry,
+    originalEntries: originalEntries,
+    profile: _NativeRootProfile.sourceOrigin,
+  );
 
   static Future<NativeDocsLiveSourceCapturePort> _connect({
     required NativeDocsLiveSourceRootConfiguration configuration,
@@ -222,7 +236,9 @@ final class NativeDocsLiveSourceCapturePort {
         ? DocsLiveSourceControlCommand.namespace
         : DocsNativeSourceOriginQuery.namespace;
     if (configuration._namespace != namespace) {
-      throw const FormatException('Fixed Native entry/configuration lane differs.');
+      throw const FormatException(
+        'Fixed Native entry/configuration lane differs.',
+      );
     }
     if (!Platform.isMacOS) {
       throw UnsupportedError('This explicit Native Root lane requires macOS.');
@@ -380,7 +396,8 @@ final class _NativeRootActor {
     try {
       if (profile == _NativeRootProfile.sourceOrigin) {
         final value = jsonDecode(literal);
-        if (value is Map && value['namespace'] == DocsNativeSourceOriginQuery.namespace) {
+        if (value is Map &&
+            value['namespace'] == DocsNativeSourceOriginQuery.namespace) {
           _receiveOriginQuery(DocsNativeSourceOriginQuery.fromJson(value));
           return;
         }
@@ -445,9 +462,12 @@ final class _NativeRootActor {
 
   void _receiveOriginQuery(DocsNativeSourceOriginQuery query) {
     final active = _requireActive();
-    if (_closed || _phase != 'awaiting-origin-query' ||
-        active.accepted == null || active.originQueryAttempted ||
-        query.runId != configuration.runId || query.originalKey != active.binding.key ||
+    if (_closed ||
+        _phase != 'awaiting-origin-query' ||
+        active.accepted == null ||
+        active.originQueryAttempted ||
+        query.runId != configuration.runId ||
+        query.originalKey != active.binding.key ||
         query.slot != active.ordinal) {
       throw StateError('DOCS_NATIVE_SOURCE_ORIGIN_QUERY_ORDER');
     }
@@ -649,7 +669,8 @@ final class _NativeRootActor {
     }
     // Preserve actual acceptance before the fallible acknowledgment/store phase.
     _phase = profile == _NativeRootProfile.sourceOrigin
-        ? 'awaiting-origin-query' : 'awaiting-release';
+        ? 'awaiting-origin-query'
+        : 'awaiting-release';
     await _io(tester, () async {
       await _send('accepted', _snapshot(active));
       return true;
@@ -666,14 +687,20 @@ final class _NativeRootActor {
   }
 
   Future<void> _queryOrigin(WidgetTester tester) async {
-    final queries = await _io<List<DocsNativeSourceOriginQuery?>>(tester, () async => [await _nextOriginQuery()]);
+    final queries = await _io<List<DocsNativeSourceOriginQuery?>>(
+      tester,
+      () async => [await _nextOriginQuery()],
+    );
     final query = queries.single;
     if (query == null) {
       throw StateError('DOCS_NATIVE_SOURCE_ORIGIN_CLOSED_BEFORE_QUERY');
     }
     final active = _requireActive();
-    if (_closed || _phase != 'origin-query-received' || active.accepted == null ||
-        query.slot != active.ordinal || query.originalKey != active.binding.key) {
+    if (_closed ||
+        _phase != 'origin-query-received' ||
+        active.accepted == null ||
+        query.slot != active.ordinal ||
+        query.originalKey != active.binding.key) {
       throw StateError('DOCS_NATIVE_SOURCE_ORIGIN_ACCEPTED_READ_REQUIRED');
     }
     configuration.requireCurrent();
@@ -705,7 +732,9 @@ final class _NativeRootActor {
             },
             dependencies: source.originalRequest.dependencies[field.field]!,
             rejectionReason: verifier.rejectionReason(
-              request: original, observation: observation, field: field,
+              request: original,
+              observation: observation,
+              field: field,
             ),
           ),
       ],
@@ -715,17 +744,24 @@ final class _NativeRootActor {
     final literal = jsonEncode(projection.toJson());
     // Final private state barrier after all callbacks/serialization, before IO.
     final enrollment = _controller.enrollmentFor(
-      endpoint: active.endpoint, ownedChannel: socket,
+      endpoint: active.endpoint,
+      ownedChannel: socket,
     );
-    if (_closed || _terminalCause != null || !identical(_active, active) ||
+    if (_closed ||
+        _terminalCause != null ||
+        !identical(_active, active) ||
         !identical(enrollment, active.enrollment) ||
-        _phase != 'origin-query-received' || active.accepted == null) {
+        _phase != 'origin-query-received' ||
+        active.accepted == null) {
       throw StateError('DOCS_NATIVE_SOURCE_ORIGIN_RETIRED_DURING_QUERY');
     }
     active.originProjectionLiteral = literal;
     _phase = 'awaiting-release';
     await _io(tester, () async {
-      await _send('origin-projection', {'projectionLiteral': literal, ..._kOriginUnproved});
+      await _send('origin-projection', {
+        'projectionLiteral': literal,
+        ..._kOriginUnproved,
+      });
       return true;
     });
   }
@@ -860,7 +896,8 @@ final class _NativeRootActor {
     if (waiter != null && !waiter.isCompleted) waiter.completeError(cause);
     final originWaiter = _originWaiter;
     _originWaiter = null;
-    if (originWaiter != null && !originWaiter.isCompleted) originWaiter.completeError(cause);
+    if (originWaiter != null && !originWaiter.isCompleted)
+      originWaiter.completeError(cause);
   }
 
   _NativeSlot _requireActive() {

@@ -8,9 +8,13 @@ final class DocsNativeSourceOriginQuery {
     required this.originalKey,
     required this.slot,
   }) {
-    if (runId.trim().isEmpty || originalKey.trim().isEmpty ||
-        slot < 0 || slot > 9007199254740991) {
-      throw const FormatException('Exact original Native query selector required.');
+    if (runId.trim().isEmpty ||
+        originalKey.trim().isEmpty ||
+        slot < 0 ||
+        slot > 9007199254740991) {
+      throw const FormatException(
+        'Exact original Native query selector required.',
+      );
     }
   }
 
@@ -22,9 +26,12 @@ final class DocsNativeSourceOriginQuery {
       throw const FormatException('Closed Native origin query required.');
     }
     final data = value.cast<String, Object?>();
-    if (data.length != _keys.length || !_keys.every(data.containsKey) ||
-        data['namespace'] != namespace || data['operation'] != 'query-origin' ||
-        data['runId'] is! String || data['originalKey'] is! String ||
+    if (data.length != _keys.length ||
+        !_keys.every(data.containsKey) ||
+        data['namespace'] != namespace ||
+        data['operation'] != 'query-origin' ||
+        data['runId'] is! String ||
+        data['originalKey'] is! String ||
         data['slot'] is! int) {
       throw const FormatException('Closed Native origin query required.');
     }

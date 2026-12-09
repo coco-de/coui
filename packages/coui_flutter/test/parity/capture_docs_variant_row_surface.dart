@@ -207,16 +207,18 @@ void _registerNativeVariantSurfaceCapture({
           );
           run.live = await tester.runAsync(
             () => switch (rootLane) {
-              _NativeCaptureRootLane.live => NativeDocsLiveSourceCapturePort.connect(
-                configuration: rootConfiguration,
-                registry: registry,
-                originalEntries: plan.entries,
-              ),
-              _NativeCaptureRootLane.sourceOrigin => NativeDocsLiveSourceCapturePort.connectSourceOrigin(
-                configuration: rootConfiguration,
-                registry: registry,
-                originalEntries: plan.entries,
-              ),
+              _NativeCaptureRootLane.live =>
+                NativeDocsLiveSourceCapturePort.connect(
+                  configuration: rootConfiguration,
+                  registry: registry,
+                  originalEntries: plan.entries,
+                ),
+              _NativeCaptureRootLane.sourceOrigin =>
+                NativeDocsLiveSourceCapturePort.connectSourceOrigin(
+                  configuration: rootConfiguration,
+                  registry: registry,
+                  originalEntries: plan.entries,
+                ),
             },
           );
           if (run.live == null) {

@@ -482,29 +482,62 @@ void main() {
     },
     skip: !Platform.isMacOS,
   );
-  test('ORIGIN10 stays separate and cannot nominate stored proof authority', () {
-    final env = {for (final entry in _liveEnvironment().entries)
-      entry.key.replaceFirst('PARITY_VARIANT_LIVE_', 'PARITY_VARIANT_ORIGIN_'): entry.value};
-    expect(requireNativeVariantSourceOriginEnvironment(env), env);
-    expect(() => requireNativeVariantLiveSourceEnvironment(env), throwsFormatException);
-    expect(() => requireNativeVariantSourceOriginEnvironment(_liveEnvironment()), throwsFormatException);
-    for (final key in env.keys) {
-      expect(() => requireNativeVariantSourceOriginEnvironment(Map.of(env)..remove(key)), throwsFormatException);
-    }
-    expect(() => requireNativeVariantSourceOriginEnvironment({...env,
-      'PARITY_VARIANT_ORIGIN_STORED': 'true'}), throwsFormatException);
-  });
+  test(
+    'ORIGIN10 stays separate and cannot nominate stored proof authority',
+    () {
+      final env = {
+        for (final entry in _liveEnvironment().entries)
+          entry.key.replaceFirst(
+            'PARITY_VARIANT_LIVE_',
+            'PARITY_VARIANT_ORIGIN_',
+          ): entry.value,
+      };
+      expect(requireNativeVariantSourceOriginEnvironment(env), env);
+      expect(
+        () => requireNativeVariantLiveSourceEnvironment(env),
+        throwsFormatException,
+      );
+      expect(
+        () => requireNativeVariantSourceOriginEnvironment(_liveEnvironment()),
+        throwsFormatException,
+      );
+      for (final key in env.keys) {
+        expect(
+          () => requireNativeVariantSourceOriginEnvironment(
+            Map.of(env)..remove(key),
+          ),
+          throwsFormatException,
+        );
+      }
+      expect(
+        () => requireNativeVariantSourceOriginEnvironment({
+          ...env,
+          'PARITY_VARIANT_ORIGIN_STORED': 'true',
+        }),
+        throwsFormatException,
+      );
+    },
+  );
 
-  testWidgets('Native sibling query cannot enter a factory before acceptance', (tester) async {
+  testWidgets('Native sibling query cannot enter a factory before acceptance', (
+    tester,
+  ) async {
     final scenario = await _Scenario.open(tester, (event, root) async {
       if (event['event'] == 'opened') await root.queryOrigin();
     }, sourceOrigin: true);
     await expectLater(scenario.start(tester), throwsStateError);
     expect(scenario.port.history()['visited'], isEmpty);
-    expect(scenario.root.events.where((event) => event['event'] == 'origin-projection'), isEmpty);
+    expect(
+      scenario.root.events.where(
+        (event) => event['event'] == 'origin-projection',
+      ),
+      isEmpty,
+    );
   }, skip: !Platform.isMacOS);
 
-  testWidgets('legacy Native lane rejects the sibling query before a factory', (tester) async {
+  testWidgets('legacy Native lane rejects the sibling query before a factory', (
+    tester,
+  ) async {
     final scenario = await _Scenario.open(tester, (event, root) async {
       if (event['event'] == 'opened') await root.queryOrigin();
     });
@@ -512,119 +545,224 @@ void main() {
     expect(scenario.port.history()['visited'], isEmpty);
   }, skip: !Platform.isMacOS);
 
-  testWidgets('real accepted original has all17 Native dispositions and direct origin positive', (tester) async {
-    DocsNativeSourceOriginProjection? actual;
-    final scenario = await _Scenario.open(tester, (event, root) async {
-      switch (event['event']) {
-        case 'opened': await root.command('start-case');
-        case 'pending': root.writeNew('Root-raw.json', jsonEncode(event)); await root.command('accept');
-        case 'accepted': root.writeNew('Root-accepted.json', jsonEncode(event)); await root.queryOrigin();
-        case 'origin-projection':
-          final payload = event['payload']! as Map;
-          actual = DocsNativeSourceOriginProjection.fromJson(jsonDecode(payload['projectionLiteral']! as String));
-          root.writeNew('Root-proof.json', payload['projectionLiteral']! as String);
-          await root.command('close');
+  testWidgets(
+    'real accepted original has all17 Native dispositions and direct origin positive',
+    (tester) async {
+      DocsNativeSourceOriginProjection? actual;
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        switch (event['event']) {
+          case 'opened':
+            await root.command('start-case');
+          case 'pending':
+            root.writeNew('Root-raw.json', jsonEncode(event));
+            await root.command('accept');
+          case 'accepted':
+            root.writeNew('Root-accepted.json', jsonEncode(event));
+            await root.queryOrigin();
+          case 'origin-projection':
+            final payload = event['payload']! as Map;
+            actual = DocsNativeSourceOriginProjection.fromJson(
+              jsonDecode(payload['projectionLiteral']! as String),
+            );
+            root.writeNew(
+              'Root-proof.json',
+              payload['projectionLiteral']! as String,
+            );
+            await root.command('close');
+        }
+      }, sourceOrigin: true);
+      final mounted = await scenario.mount(tester);
+      final sourceLiteral = mounted.endpoint.retainedSourceLiteral;
+      // Explicit first-row unit control: normal partial-close rejection is kept.
+      // This is not a successful full70 external-parent collection.
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsStateError,
+      );
+      expect(scenario.root.errors, isEmpty);
+      expect(actual, isNotNull);
+      final projection = actual!;
+      expect(projection.fields, hasLength(17));
+      expect(projection.originalKey, scenario.binding.key);
+      expect(projection.requestSha256, scenario.binding.request.sha256);
+      expect(
+        projection.sourceSha256,
+        docsSurfaceJsonSha256(mounted.endpoint.retainedSourceRecord!.toJson()),
+      );
+      final font = projection.fields.singleWhere(
+        (field) => field.field == PropertyField.fontSizePx,
+      );
+      expect(font.sourceStatus, 'observed');
+      expect(font.rejectionReason, isNull);
+      for (final field in projection.fields) {
+        expect(
+          field.dependencies,
+          scenario.binding.request.dependencies[field.field],
+        );
+        if (field.sourceStatus != 'observed')
+          expect(field.rejectionReason, isNotNull);
       }
-    }, sourceOrigin: true);
-    final mounted = await scenario.mount(tester);
-    final sourceLiteral = mounted.endpoint.retainedSourceLiteral;
-    // Explicit first-row unit control: normal partial-close rejection is kept.
-    // This is not a successful full70 external-parent collection.
-    await expectLater(scenario.port.awaitRootDecisionAndRelease(tester), throwsStateError);
-    expect(scenario.root.errors, isEmpty);
-    expect(actual, isNotNull);
-    final projection = actual!;
-    expect(projection.fields, hasLength(17));
-    expect(projection.originalKey, scenario.binding.key);
-    expect(projection.requestSha256, scenario.binding.request.sha256);
-    expect(projection.sourceSha256, docsSurfaceJsonSha256(mounted.endpoint.retainedSourceRecord!.toJson()));
-    final font = projection.fields.singleWhere((field) => field.field == PropertyField.fontSizePx);
-    expect(font.sourceStatus, 'observed');
-    expect(font.rejectionReason, isNull);
-    for (final field in projection.fields) {
-      expect(field.dependencies, scenario.binding.request.dependencies[field.field]);
-      if (field.sourceStatus != 'observed') expect(field.rejectionReason, isNotNull);
-    }
-    final local = scenario.localHistory();
-    expect(local['status'], 'accepted');expect(local['sourceLiteral'], sourceLiteral);
-    expect(mounted.input.sceneFactoryCalls, 1);
-    await mounted.unmount(tester);await scenario.port.confirmNormalUnmount(tester);
-  }, skip: !Platform.isMacOS);
+      final local = scenario.localHistory();
+      expect(local['status'], 'accepted');
+      expect(local['sourceLiteral'], sourceLiteral);
+      expect(mounted.input.sceneFactoryCalls, 1);
+      await mounted.unmount(tester);
+      await scenario.port.confirmNormalUnmount(tester);
+    },
+    skip: !Platform.isMacOS,
+  );
 
-  testWidgets('next-start before origin query fails closed without accepted rollback', (tester) async {
-    final scenario = await _Scenario.open(tester, (event, root) async {
-      switch (event['event']) {
-        case 'opened': await root.command('start-case');
-        case 'pending': await root.command('accept');
-        case 'accepted':
-          final next = root.originals.registry.supportedCases[1];
-          await root.command('start-case', key: next.key,
-            slot: root.originals.entries.indexWhere((entry) => entry.key == next.key));
-      }
-    }, sourceOrigin: true);
-    final mounted = await scenario.mount(tester);final literal = mounted.endpoint.retainedSourceLiteral;
-    await expectLater(scenario.port.awaitRootDecisionAndRelease(tester), throwsStateError);
-    expect(scenario.localHistory()['status'], 'accepted');
-    expect(scenario.localHistory()['sourceLiteral'], literal);
-    expect(scenario.root.events.where((event) => event['event'] == 'origin-projection'), isEmpty);
-    expect(mounted.input.sceneFactoryCalls, 1);
-  }, skip: !Platform.isMacOS);
+  testWidgets(
+    'next-start before origin query fails closed without accepted rollback',
+    (tester) async {
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        switch (event['event']) {
+          case 'opened':
+            await root.command('start-case');
+          case 'pending':
+            await root.command('accept');
+          case 'accepted':
+            final next = root.originals.registry.supportedCases[1];
+            await root.command(
+              'start-case',
+              key: next.key,
+              slot: root.originals.entries.indexWhere(
+                (entry) => entry.key == next.key,
+              ),
+            );
+        }
+      }, sourceOrigin: true);
+      final mounted = await scenario.mount(tester);
+      final literal = mounted.endpoint.retainedSourceLiteral;
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsStateError,
+      );
+      expect(scenario.localHistory()['status'], 'accepted');
+      expect(scenario.localHistory()['sourceLiteral'], literal);
+      expect(
+        scenario.root.events.where(
+          (event) => event['event'] == 'origin-projection',
+        ),
+        isEmpty,
+      );
+      expect(mounted.input.sceneFactoryCalls, 1);
+    },
+    skip: !Platform.isMacOS,
+  );
 
-  testWidgets('repeated Native query is terminal and preserves accepted source', (tester) async {
-    final scenario = await _Scenario.open(tester, (event, root) async {
-      switch (event['event']) {
-        case 'opened': await root.command('start-case');
-        case 'pending': await root.command('accept');
-        case 'accepted': await root.queryOrigin();
-        case 'origin-projection': await root.queryOrigin();
-      }
-    }, sourceOrigin: true);
-    final mounted = await scenario.mount(tester);final literal = mounted.endpoint.retainedSourceLiteral;
-    await expectLater(scenario.port.awaitRootDecisionAndRelease(tester), throwsStateError);
-    expect(scenario.root.events.where((event) => event['event'] == 'origin-projection'), hasLength(1));
-    expect(scenario.localHistory()['status'], 'accepted');
-    expect(scenario.localHistory()['sourceLiteral'], literal);
-  }, skip: !Platform.isMacOS);
+  testWidgets(
+    'repeated Native query is terminal and preserves accepted source',
+    (tester) async {
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        switch (event['event']) {
+          case 'opened':
+            await root.command('start-case');
+          case 'pending':
+            await root.command('accept');
+          case 'accepted':
+            await root.queryOrigin();
+          case 'origin-projection':
+            await root.queryOrigin();
+        }
+      }, sourceOrigin: true);
+      final mounted = await scenario.mount(tester);
+      final literal = mounted.endpoint.retainedSourceLiteral;
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsStateError,
+      );
+      expect(
+        scenario.root.events.where(
+          (event) => event['event'] == 'origin-projection',
+        ),
+        hasLength(1),
+      );
+      expect(scenario.localHistory()['status'], 'accepted');
+      expect(scenario.localHistory()['sourceLiteral'], literal);
+    },
+    skip: !Platform.isMacOS,
+  );
 
-  testWidgets('post-accept config mutation blocks origin and cannot recover by restore', (tester) async {
-    List<int>? original;
-    final scenario = await _Scenario.open(tester, (event, root) async {
-      switch (event['event']) {
-        case 'opened': await root.command('start-case');
-        case 'pending': await root.command('accept');
-        case 'accepted':
-          original = root.configuration.file.readAsBytesSync();
-          root.configuration.file.writeAsStringSync('{}', flush: true);
-          await root.queryOrigin();
-      }
-    }, sourceOrigin: true);
-    final mounted = await scenario.mount(tester);final literal = mounted.endpoint.retainedSourceLiteral;
-    addTearDown(() {if (original != null) scenario.root.configuration.file.writeAsBytesSync(original!, flush: true);});
-    await expectLater(scenario.port.awaitRootDecisionAndRelease(tester), throwsStateError);
-    scenario.root.configuration.file.writeAsBytesSync(original!, flush: true);
-    await expectLater(scenario.port.awaitRootDecisionAndRelease(tester), throwsStateError);
-    expect(scenario.localHistory()['status'], 'accepted');
-    expect(scenario.localHistory()['sourceLiteral'], literal);
-    expect(scenario.root.events.where((event) => event['event'] == 'origin-projection'), isEmpty);
-  }, skip: !Platform.isMacOS);
+  testWidgets(
+    'post-accept config mutation blocks origin and cannot recover by restore',
+    (tester) async {
+      List<int>? original;
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        switch (event['event']) {
+          case 'opened':
+            await root.command('start-case');
+          case 'pending':
+            await root.command('accept');
+          case 'accepted':
+            original = root.configuration.file.readAsBytesSync();
+            root.configuration.file.writeAsStringSync('{}', flush: true);
+            await root.queryOrigin();
+        }
+      }, sourceOrigin: true);
+      final mounted = await scenario.mount(tester);
+      final literal = mounted.endpoint.retainedSourceLiteral;
+      addTearDown(() {
+        if (original != null)
+          scenario.root.configuration.file.writeAsBytesSync(
+            original!,
+            flush: true,
+          );
+      });
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsStateError,
+      );
+      scenario.root.configuration.file.writeAsBytesSync(original!, flush: true);
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsStateError,
+      );
+      expect(scenario.localHistory()['status'], 'accepted');
+      expect(scenario.localHistory()['sourceLiteral'], literal);
+      expect(
+        scenario.root.events.where(
+          (event) => event['event'] == 'origin-projection',
+        ),
+        isEmpty,
+      );
+    },
+    skip: !Platform.isMacOS,
+  );
 
-  testWidgets('revoked actual mounted context cannot bind Native accepted origin', (tester) async {
-    NativeDocsVariantRowLiveReadDelegate? actualEndpoint;
-    final scenario = await _Scenario.open(tester, (event, root) async {
-      switch (event['event']) {
-        case 'opened': await root.command('start-case');
-        case 'pending': await root.command('accept');
-        case 'accepted': actualEndpoint!.revoke(); await root.queryOrigin();
-      }
-    }, sourceOrigin: true);
-    final mounted = await scenario.mount(tester);actualEndpoint = mounted.endpoint;
-    final literal = mounted.endpoint.retainedSourceLiteral;
-    await expectLater(scenario.port.awaitRootDecisionAndRelease(tester), throwsStateError);
-    expect(scenario.localHistory()['status'], 'accepted');
-    expect(scenario.localHistory()['sourceLiteral'], literal);
-    expect(scenario.root.events.where((event) => event['event'] == 'origin-projection'), isEmpty);
-  }, skip: !Platform.isMacOS);
-
+  testWidgets(
+    'revoked actual mounted context cannot bind Native accepted origin',
+    (tester) async {
+      NativeDocsVariantRowLiveReadDelegate? actualEndpoint;
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        switch (event['event']) {
+          case 'opened':
+            await root.command('start-case');
+          case 'pending':
+            await root.command('accept');
+          case 'accepted':
+            actualEndpoint!.revoke();
+            await root.queryOrigin();
+        }
+      }, sourceOrigin: true);
+      final mounted = await scenario.mount(tester);
+      actualEndpoint = mounted.endpoint;
+      final literal = mounted.endpoint.retainedSourceLiteral;
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsStateError,
+      );
+      expect(scenario.localHistory()['status'], 'accepted');
+      expect(scenario.localHistory()['sourceLiteral'], literal);
+      expect(
+        scenario.root.events.where(
+          (event) => event['event'] == 'origin-projection',
+        ),
+        isEmpty,
+      );
+    },
+    skip: !Platform.isMacOS,
+  );
 }
 
 final class _Scenario {
@@ -643,7 +781,10 @@ final class _Scenario {
     bool sourceOrigin = false,
   }) async {
     final originals = _Originals.create();
-    final root = await _real(tester, () => _UnitRoot.open(originals, action, sourceOrigin: sourceOrigin));
+    final root = await _real(
+      tester,
+      () => _UnitRoot.open(originals, action, sourceOrigin: sourceOrigin),
+    );
     addTearDown(
       () => _real(tester, () async {
         await root.close();
@@ -653,10 +794,16 @@ final class _Scenario {
     final port = await _real(
       tester,
       () => sourceOrigin
-        ? NativeDocsLiveSourceCapturePort.connectSourceOrigin(
-          configuration: root.configuration, registry: originals.registry, originalEntries: originals.entries)
-        : NativeDocsLiveSourceCapturePort.connect(
-          configuration: root.configuration, registry: originals.registry, originalEntries: originals.entries),
+          ? NativeDocsLiveSourceCapturePort.connectSourceOrigin(
+              configuration: root.configuration,
+              registry: originals.registry,
+              originalEntries: originals.entries,
+            )
+          : NativeDocsLiveSourceCapturePort.connect(
+              configuration: root.configuration,
+              registry: originals.registry,
+              originalEntries: originals.entries,
+            ),
     );
     addTearDown(() => port.dispose(tester));
     return _Scenario(originals, root, port);
@@ -817,7 +964,9 @@ final class _UnitRoot {
         'root.json',
         jsonEncode({
           'schemaVersion': 1,
-          'namespace': sourceOrigin ? DocsNativeSourceOriginQuery.namespace : DocsLiveSourceControlCommand.namespace,
+          'namespace': sourceOrigin
+              ? DocsNativeSourceOriginQuery.namespace
+              : DocsLiveSourceControlCommand.namespace,
           'runId': 'same-process-unit-Root-not-independent-peer-proof',
           'socketPath': address,
           'deadlineUnixMilliseconds': DateTime.now()
@@ -834,9 +983,13 @@ final class _UnitRoot {
       );
       root.configuration = sourceOrigin
           ? NativeDocsLiveSourceRootConfiguration.readSourceOrigin(
-              path: config.path, sha256: docsSurfaceBytesSha256(config.readAsBytesSync()))
+              path: config.path,
+              sha256: docsSurfaceBytesSha256(config.readAsBytesSync()),
+            )
           : NativeDocsLiveSourceRootConfiguration.read(
-              path: config.path, sha256: docsSurfaceBytesSha256(config.readAsBytesSync()));
+              path: config.path,
+              sha256: docsSurfaceBytesSha256(config.readAsBytesSync()),
+            );
       root._serverSubscription = server.listen((client) {
         if (root._client != null) {
           client.destroy();
@@ -895,10 +1048,17 @@ final class _UnitRoot {
     final client = _client;
     if (client == null) throw StateError('Unit Root client has not connected.');
     final binding = originals.registry.supportedCases.first;
-    client.writeln(jsonEncode(DocsNativeSourceOriginQuery(
-      runId: configuration.runId, originalKey: key ?? binding.key,
-      slot: slot ?? originals.entries.indexWhere((entry) => entry.key == binding.key),
-    ).toJson()));
+    client.writeln(
+      jsonEncode(
+        DocsNativeSourceOriginQuery(
+          runId: configuration.runId,
+          originalKey: key ?? binding.key,
+          slot:
+              slot ??
+              originals.entries.indexWhere((entry) => entry.key == binding.key),
+        ).toJson(),
+      ),
+    );
     await client.flush();
   }
 

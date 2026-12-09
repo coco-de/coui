@@ -141,4 +141,3 @@ String _hash(Object? value) {
   }
   return text;
 }
-
