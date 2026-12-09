@@ -51,6 +51,7 @@ final class DocsSourceOriginProofControl {
     void takeAgain() {
       take.callAsFunction();
     }
+
     expect(takeAgain, throwsStateError);
     expect(installWebDocsLiveSourceControlBootstrap, throwsStateError);
     expect(installWebDocsSourceOriginProofBootstrap, throwsStateError);
@@ -69,14 +70,21 @@ final class DocsSourceOriginProofControl {
   bool _closed = false;
 
   Future<JSAny?> _call(DocsLiveSourceControlOperation operation) {
-    final runLevel = operation == DocsLiveSourceControlOperation.open ||
+    final runLevel =
+        operation == DocsLiveSourceControlOperation.open ||
         operation == DocsLiveSourceControlOperation.close;
-    return _facade.command(jsonEncode(DocsLiveSourceControlCommand(
-      operation: operation,
-      runId: runId,
-      originalKey: runLevel ? null : key,
-      slot: runLevel ? null : slot,
-    ).toJson()).toJS).toDart;
+    return _facade
+        .command(
+          jsonEncode(
+            DocsLiveSourceControlCommand(
+              operation: operation,
+              runId: runId,
+              originalKey: runLevel ? null : key,
+              slot: runLevel ? null : slot,
+            ).toJson(),
+          ).toJS,
+        )
+        .toDart;
   }
 
   Future<Map<String, Object?>> open() async =>

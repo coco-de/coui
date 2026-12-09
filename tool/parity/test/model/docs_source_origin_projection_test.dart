@@ -16,7 +16,9 @@ void main() {
       for (final field in PropertyField.values)
         DocsSourceOriginFieldResult(
           field: field,
-          sourceStatus: field == PropertyField.heightPx ? 'unproved' : 'observed',
+          sourceStatus: field == PropertyField.heightPx
+              ? 'unproved'
+              : 'observed',
           dependencies: switch (field) {
             PropertyField.borderColor => {PropertyField.borderWidthPx},
             PropertyField.outlineOffsetPx => {PropertyField.outlineWidthPx},
@@ -69,14 +71,20 @@ void main() {
     }
     final partial = data();
     (partial['fields']! as List).removeLast();
-    expect(() => DocsSourceOriginProjection.fromJson(partial), throwsFormatException);
+    expect(
+      () => DocsSourceOriginProjection.fromJson(partial),
+      throwsFormatException,
+    );
   });
 
   test('all17 original field order cannot be substituted or duplicated', () {
     final value = data();
     final fields = value['fields']! as List;
     fields[1] = fields[0];
-    expect(() => DocsSourceOriginProjection.fromJson(value), throwsFormatException);
+    expect(
+      () => DocsSourceOriginProjection.fromJson(value),
+      throwsFormatException,
+    );
   });
 
   test('absence and unproved dispositions cannot become origin positives', () {
@@ -114,7 +122,12 @@ void main() {
 }
 
 const _kGates = [
-  'sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFrameProved',
-  'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
-  'cropCorrespondenceProved', 'wholePaintExtentProved', 'pairEligible',
+  'sourceAuthenticated',
+  'sharedCaseAuthenticated',
+  'sharedFrameProved',
+  'constraintCorrespondenceProved',
+  'textScaleEquivalenceProved',
+  'cropCorrespondenceProved',
+  'wholePaintExtentProved',
+  'pairEligible',
 ];

@@ -13,8 +13,9 @@ import '../../src/model/property_field.dart';
 import 'fixtures/docs_source_origin_proof_controls.dart';
 
 void main() {
-  testClient('actual accepted original fields have a same-session origin query',
-      (_) async {
+  testClient('actual accepted original fields have a same-session origin query', (
+    _,
+  ) async {
     final control = DocsSourceOriginProofControl.acquire();
     addTearDown(control.closeIfNeeded);
     final opened = await control.open();
@@ -28,9 +29,14 @@ void main() {
     expect(accepted['state'], 'accepted');
     expect(accepted['factoryCalls'], 1);
     final history = accepted['history'];
-    final carrier = web.document.getElementById('__COUI_DOCS_LIVE_SOURCE_INPUT_V1__')!;
-    final head = (jsonDecode(carrier.textContent!) as Map).cast<String, Object?>();
-    final book = DocsVariantRowBodyBook.fromJson(jsonDecode(head['bodyBookLiteral']! as String));
+    final carrier = web.document.getElementById(
+      '__COUI_DOCS_LIVE_SOURCE_INPUT_V1__',
+    )!;
+    final head = (jsonDecode(carrier.textContent!) as Map)
+        .cast<String, Object?>();
+    final book = DocsVariantRowBodyBook.fromJson(
+      jsonDecode(head['bodyBookLiteral']! as String),
+    );
     final request = book.cases[control.slot].originalRequest;
 
     // This is an in-browser origin-positive. External store/close qualification
@@ -43,8 +49,14 @@ void main() {
     expect(proof.requestSha256, request.sha256);
     expect(proof.sourceSha256, docsSurfaceJsonSha256(source));
     expect(proof.fields, hasLength(17));
-    expect(proof.fields[PropertyField.fontFamily.index].rejectionReason, isNull);
-    expect(proof.fields[PropertyField.borderColor.index].rejectionReason, isNull);
+    expect(
+      proof.fields[PropertyField.fontFamily.index].rejectionReason,
+      isNull,
+    );
+    expect(
+      proof.fields[PropertyField.borderColor.index].rejectionReason,
+      isNull,
+    );
     expect(
       proof.fields[PropertyField.borderColor.index].dependencies,
       {PropertyField.borderWidthPx},
@@ -60,7 +72,8 @@ void main() {
       expect(accepted[key], false, reason: key);
     }
     final observation = (source['observation']! as Map).cast<String, Object?>();
-    final evidence = (observation['localEvidence']! as Map).cast<String, Object?>();
+    final evidence = (observation['localEvidence']! as Map)
+        .cast<String, Object?>();
     expect(evidence['frameId'], isNull);
     expect(evidence['sourceProofId'], isNull);
 
@@ -77,12 +90,20 @@ void main() {
     expect(closed['history'], history);
     expect(closed['factoryCalls'], 1);
     expect(closed['cleanupError'], isNull);
-    expect(web.document.querySelectorAll('[data-docs-live-source-capture]').length, 0);
+    expect(
+      web.document.querySelectorAll('[data-docs-live-source-capture]').length,
+      0,
+    );
   });
 }
 
 const _kGates = [
-  'sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFrameProved',
-  'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
-  'cropCorrespondenceProved', 'wholePaintExtentProved', 'pairEligible',
+  'sourceAuthenticated',
+  'sharedCaseAuthenticated',
+  'sharedFrameProved',
+  'constraintCorrespondenceProved',
+  'textScaleEquivalenceProved',
+  'cropCorrespondenceProved',
+  'wholePaintExtentProved',
+  'pairEligible',
 ];

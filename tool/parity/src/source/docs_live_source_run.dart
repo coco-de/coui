@@ -468,17 +468,22 @@ final class DocsLiveSourceAcceptedSourceBinding {
       return 'FOREIGN_ACCEPTED_SOURCE_OBJECT';
     }
     if (!identical(_enrollment._controller, _controller) ||
-        !_controller._enrollments.any((value) => identical(value, _enrollment)) ||
+        !_controller._enrollments.any(
+          (value) => identical(value, _enrollment),
+        ) ||
         !identical(_enrollment._registration, _registration) ||
         !identical(_registration.endpoint, _endpoint) ||
         !identical(_registration.ownedChannel, _ownedChannel) ||
-        !identical(_enrollment._slots[originalCase.key]?.held?.identity,
-          _readIdentity)) {
+        !identical(
+          _enrollment._slots[originalCase.key]?.held?.identity,
+          _readIdentity,
+        )) {
       return 'ACCEPTED_SOURCE_BINDING_IDENTITY_CHANGED';
     }
     if (originalRequest.sha256 != _requestValueSha256 ||
         docsSurfaceJsonSha256(sourceRecord.toJson()) != _sourceValueSha256 ||
-        docsSurfaceJsonSha256(jsonDecode(sourceLiteral)) != _sourceValueSha256) {
+        docsSurfaceJsonSha256(jsonDecode(sourceLiteral)) !=
+            _sourceValueSha256) {
       return 'ACCEPTED_SOURCE_DATA_CHANGED';
     }
     final visited = <PropertyField>{};
@@ -506,6 +511,7 @@ final class DocsLiveSourceAcceptedSourceBinding {
       }
       return null;
     }
+
     return verify(field.field);
   }
 }
@@ -517,8 +523,10 @@ final class DocsLiveSourceAcceptedSourceBinding {
 final class DocsLiveSourceOriginAuthenticator
     implements DocsSurfaceProofAuthenticator {
   DocsLiveSourceOriginAuthenticator._(this._controller) {
-    final byPair = Map<DocsSurfacePairRequest, DocsSurfaceCaptureRequest>.identity();
-    final byOriginal = Map<DocsSurfaceCaptureRequest, DocsSurfacePairRequest>.identity();
+    final byPair =
+        Map<DocsSurfacePairRequest, DocsSurfaceCaptureRequest>.identity();
+    final byOriginal =
+        Map<DocsSurfaceCaptureRequest, DocsSurfacePairRequest>.identity();
     for (final original in _controller.registry.book.originalBook.requests) {
       final pair = DocsSurfacePairRequest(
         key: original.key,
@@ -537,7 +545,10 @@ final class DocsLiveSourceOriginAuthenticator
   late final Map<DocsSurfacePairRequest, DocsSurfaceCaptureRequest> _byPair;
   late final Map<DocsSurfaceCaptureRequest, DocsSurfacePairRequest> _byOriginal;
   final _bindings =
-      Map<DocsSurfaceObservation, DocsLiveSourceAcceptedSourceBinding>.identity();
+      Map<
+        DocsSurfaceObservation,
+        DocsLiveSourceAcceptedSourceBinding
+      >.identity();
   final _boundSlots = Set<_Slot>.identity();
 
   /// The pre-factory pair request for this exact original capture request.

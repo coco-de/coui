@@ -15,24 +15,33 @@ final class DocsSourceOriginProjection {
     _text(originalKey);
     _hash(requestSha256);
     _hash(sourceSha256);
-    if (slot < 0 || slot > 9007199254740991 ||
+    if (slot < 0 ||
+        slot > 9007199254740991 ||
         this.fields.length != PropertyField.values.length ||
         this.fields.indexed.any(
           (entry) => entry.$2.field != PropertyField.values[entry.$1],
         )) {
-      throw const FormatException('Original slot and all17 ordered fields required.');
+      throw const FormatException(
+        'Original slot and all17 ordered fields required.',
+      );
     }
   }
 
   factory DocsSourceOriginProjection.fromJson(Object? value) {
     final data = _object(value);
     _keys(data, _kProjectionKeys);
-    if (data['schemaVersion'] is! int || data['schemaVersion'] != 1 ||
-        data['namespace'] != namespace || data['kind'] != kind ||
-        data['scope'] != scope || data['platform'] != 'web' ||
-        data['slot'] is! int || data['fields'] is! List ||
+    if (data['schemaVersion'] is! int ||
+        data['schemaVersion'] != 1 ||
+        data['namespace'] != namespace ||
+        data['kind'] != kind ||
+        data['scope'] != scope ||
+        data['platform'] != 'web' ||
+        data['slot'] is! int ||
+        data['fields'] is! List ||
         _kUnproved.keys.any((key) => data[key] != false)) {
-      throw const FormatException('Closed origin-only historical projection required.');
+      throw const FormatException(
+        'Closed origin-only historical projection required.',
+      );
     }
     return DocsSourceOriginProjection(
       runId: _text(data['runId']),
@@ -40,7 +49,9 @@ final class DocsSourceOriginProjection {
       slot: data['slot']! as int,
       requestSha256: _hash(data['requestSha256']),
       sourceSha256: _hash(data['sourceSha256']),
-      fields: (data['fields']! as List).map(DocsSourceOriginFieldResult.fromJson),
+      fields: (data['fields']! as List).map(
+        DocsSourceOriginFieldResult.fromJson,
+      ),
     );
   }
 
@@ -79,28 +90,43 @@ final class DocsSourceOriginFieldResult {
     required Set<PropertyField> dependencies,
     required this.rejectionReason,
   }) : dependencies = Set.unmodifiable(dependencies) {
-    if (!const {'observed', 'verifiedAbsent', 'unproved'}.contains(sourceStatus) ||
+    if (!const {
+          'observed',
+          'verifiedAbsent',
+          'unproved',
+        }.contains(sourceStatus) ||
         (sourceStatus != 'observed' && rejectionReason == null) ||
         this.dependencies.contains(field)) {
-      throw const FormatException('Origin disposition cannot prove absent or unproved data.');
+      throw const FormatException(
+        'Origin disposition cannot prove absent or unproved data.',
+      );
     }
     if (rejectionReason != null) _text(rejectionReason);
   }
 
   factory DocsSourceOriginFieldResult.fromJson(Object? value) {
     final data = _object(value);
-    _keys(data, const {'field', 'sourceStatus', 'dependencies', 'rejectionReason'});
+    _keys(data, const {
+      'field',
+      'sourceStatus',
+      'dependencies',
+      'rejectionReason',
+    });
     final dependencies = data['dependencies'];
     if (dependencies is! List ||
-        (data['rejectionReason'] != null && data['rejectionReason'] is! String)) {
+        (data['rejectionReason'] != null &&
+            data['rejectionReason'] is! String)) {
       throw const FormatException('Original field dependency list required.');
     }
     final parsed = dependencies.map(_field).toList();
     if (parsed.toSet().length != parsed.length ||
         parsed.indexed.any(
-          (entry) => entry.$1 > 0 && parsed[entry.$1 - 1].index >= entry.$2.index,
+          (entry) =>
+              entry.$1 > 0 && parsed[entry.$1 - 1].index >= entry.$2.index,
         )) {
-      throw const FormatException('Dependencies must retain unique enum order.');
+      throw const FormatException(
+        'Dependencies must retain unique enum order.',
+      );
     }
     return DocsSourceOriginFieldResult(
       field: _field(data['field']),
@@ -137,11 +163,25 @@ const _kUnproved = <String, Object?>{
   'pairEligible': false,
 };
 const _kProjectionKeys = {
-  'schemaVersion', 'kind', 'namespace', 'runId', 'originalKey', 'slot',
-  'platform', 'scope', 'requestSha256', 'sourceSha256', 'fields',
-  'sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFrameProved',
-  'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
-  'cropCorrespondenceProved', 'wholePaintExtentProved', 'pairEligible',
+  'schemaVersion',
+  'kind',
+  'namespace',
+  'runId',
+  'originalKey',
+  'slot',
+  'platform',
+  'scope',
+  'requestSha256',
+  'sourceSha256',
+  'fields',
+  'sourceAuthenticated',
+  'sharedCaseAuthenticated',
+  'sharedFrameProved',
+  'constraintCorrespondenceProved',
+  'textScaleEquivalenceProved',
+  'cropCorrespondenceProved',
+  'wholePaintExtentProved',
+  'pairEligible',
 };
 
 Map<String, Object?> _object(Object? value) {

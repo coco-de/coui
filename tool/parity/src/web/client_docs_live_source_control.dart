@@ -124,12 +124,16 @@ void installWebDocsSourceOriginProofBootstrap() {
 }
 
 _WebRootSession _createSession({required bool originProof}) {
-  if (_bootstrapInstalled || _bootstrap != null ||
+  if (_bootstrapInstalled ||
+      _bootstrap != null ||
       (originProof && _originBootstrap != null)) {
     throw StateError('DOCS_LIVE_WEB_BOOTSTRAP_ALREADY_INSTALLED');
   }
   _bootstrapInstalled = true;
-  return _WebRootSession(_BootstrapInput.fromDocument(), originProof: originProof);
+  return _WebRootSession(
+    _BootstrapInput.fromDocument(),
+    originProof: originProof,
+  );
 }
 
 final class _BootstrapInput {
