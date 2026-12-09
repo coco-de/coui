@@ -58,6 +58,7 @@ ORIGIN_GATES = dict.fromkeys([
 class _RootProfile(Enum):
     live = "live"
     source_origin = "source-origin"
+    authored_case = "authored-case"
 
 
 class Failure(RuntimeError):
@@ -686,9 +687,10 @@ def run_source_origin(args: argparse.Namespace) -> int:
 
 
 def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
-    require(profile is _RootProfile.live or profile is _RootProfile.source_origin,
+    require(profile in {_RootProfile.live, _RootProfile.source_origin, _RootProfile.authored_case},
             "Fixed compiled Native parent profile required")
-    origin_profile = profile is _RootProfile.source_origin
+    case_profile = profile is _RootProfile.authored_case
+    origin_profile = profile is not _RootProfile.live
     for name in ["worktree", "flutter", "manifest", "book", "root_go", "output"]:
         selected = getattr(args, name)
         require(selected.is_absolute(), "All Root-selected paths must be absolute")
@@ -710,6 +712,15 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
     flutter_pin = PinnedFile.read(args.flutter, flutter_ref["sha256"])
     require(flutter_pin.ref() == flutter_ref, "Root-selected SDK executable changed")
     inputs.append(flutter_pin)
+    case_pin = None
+    if case_profile:
+        # This original external input is also protected by the Dart CASE12 plan.
+        # Never point CASE_BOOK at a copy beneath the producer's shared root.
+        args.case_book = args.case_book.parent.resolve(strict=True) / args.case_book.name
+        case_pin = PinnedFile.read(args.case_book, args.case_book_sha256)
+        require(go.get("authoredCaseBookSha256") == sha(case_pin.raw),
+                "Root must preselect the complete authored-case book")
+        inputs.append(case_pin)
     rows = roster(manifest, book)
     supported = [row for row in rows if row["supported"]]
     declared_profile = book["originalRequestBook"]["requests"][0]["context"]["constraintParameters"]
@@ -735,6 +746,8 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
     controls: Journal | None = None
     origin_journal: Journal | None = None
     origin: _NativeOriginArchive | None = None
+    case_journal: Journal | None = None
+    authored_case = None
     out = err = None
     previous_handlers = {}
     def interrupted(number: int, _frame: Any) -> None:
@@ -765,7 +778,8 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
         # disjoint sibling of producer, never their shared output root.
         controls = Journal(args.output / "control")
         require_disjoint_output(args.output / "producer",
-                                [controls.path, socket_directory, args.worktree])
+                                [controls.path, socket_directory, args.worktree,
+                                 *([] if case_pin is None else [case_pin.path.parent])])
         configuration = dict(schemaVersion=1, namespace=ORIGIN_NAMESPACE if origin_profile else NAMESPACE, runId=go["runId"],
                              socketPath=str(address),
                              deadlineUnixMilliseconds=args.deadline_unix_milliseconds,
@@ -776,18 +790,26 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
         config_ref = controls.publish("root-config.json", encoded(configuration))
         config_pin = PinnedFile.read(Path(config_ref["path"]), config_ref["sha256"])
         environment = os.environ.copy()
-        prefixes = ("PARITY_VARIANT_LIVE_", "PARITY_VARIANT_ORIGIN_") if origin_profile else ("PARITY_VARIANT_LIVE_",)
+        prefixes = (("PARITY_VARIANT_LIVE_", "PARITY_VARIANT_ORIGIN_", "PARITY_VARIANT_CASE_")
+                    if case_profile else (("PARITY_VARIANT_LIVE_", "PARITY_VARIANT_ORIGIN_")
+                    if origin_profile else ("PARITY_VARIANT_LIVE_",)))
         require(not any(key.startswith(prefixes) for key in environment),
                 "Inherited live-control namespace must be empty")
-        prefix = "PARITY_VARIANT_ORIGIN_" if origin_profile else "PARITY_VARIANT_LIVE_"
+        prefix = ("PARITY_VARIANT_CASE_" if case_profile else
+                  ("PARITY_VARIANT_ORIGIN_" if origin_profile else "PARITY_VARIANT_LIVE_"))
         environment.update({prefix + key: value for key, value in dict(
             MANIFEST=str(args.manifest), MANIFEST_SHA256=args.manifest_sha256,
             BOOK=str(args.book), BOOK_SHA256=args.book_sha256,
             SOURCE_HEAD=args.source_head, SOURCE_TREE=args.source_tree,
             OUT=str(args.output / "producer"), PROFILE=PROFILE,
             ROOT_CONFIG=str(config_pin.path), ROOT_CONFIG_SHA256=sha(config_pin.raw)).items()})
+        if case_pin is not None:
+            environment.update({prefix + "CASE_BOOK": str(case_pin.path),
+                                prefix + "CASE_BOOK_SHA256": sha(case_pin.raw)})
         argv = [str(args.flutter), "--suppress-analytics", "--no-version-check",
-                "test", "--no-pub", "--concurrency=1", "--reporter=json", ORIGIN_ENTRY if origin_profile else ENTRY]
+                "test", "--no-pub", "--concurrency=1", "--reporter=json",
+                ("test/parity/capture_docs_variant_row_authored_case.dart" if case_profile else
+                 (ORIGIN_ENTRY if origin_profile else ENTRY))]
         journal.publish("launch.json", encoded(dict(argv=argv,
             cwd=str(args.worktree / "packages/coui_flutter"),
             scope=dataclasses.asdict(scope), configurationRef=config_ref,
@@ -815,6 +837,12 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
             origin_journal = Journal(args.output / "origin")
             require_disjoint_output(args.output / "producer", [origin_journal.path])
             origin = _NativeOriginArchive(wire, origin_journal, book, rows)
+        if case_profile:
+            from tool.parity.src.source.native_docs_authored_case_parent import _NativeAuthoredCaseArchive
+            case_journal = Journal(args.output / "authored-case")
+            require_disjoint_output(args.output / "producer", [case_journal.path])
+            authored_case = _NativeAuthoredCaseArchive(
+                wire, case_journal, origin, scope, child, case_pin, rows)
         wire.send("open")
         opened, _ = wire.receive()
         payload = expect_event(opened, "opened", None)
@@ -852,6 +880,9 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
             else:
                 origin.persist_accepted_then_query(row, source_ref, actual_ack)
                 origin.require_release(row)
+            if authored_case is not None:
+                authored_case.query_store_admit_use(row)
+                authored_case.retire_before_release(row)
             # Source/accepted file fsync and exact readback completed while mounted.
             if index + 1 < len(supported):
                 wire.send("start-case", supported[index + 1])
@@ -864,6 +895,10 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
                     retirement["sourceLiteral"] == literal, "Normal retirement failed")
             if origin is not None:
                 origin.retire(row, actual_retired)
+            if authored_case is not None:
+                authored_case.observe_normal_retirement(row, actual_retired)
+        if authored_case is not None:
+            authored_case.require_complete()
         if origin is not None:
             origin.require_complete()
         event, _ = wire.receive(cleanup=True)
@@ -918,6 +953,8 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
         scope.require_current()
     except Exception as error:
         primary = error
+        if authored_case is not None:
+            authored_case.fail(error)
         if origin is not None:
             origin.fail(error)
     finally:
@@ -999,6 +1036,8 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
                 commandHistory=[] if wire is None else wire.commands,
                 **({"originProgress": origin.snapshot() if origin is not None else None,
                     **ORIGIN_GATES} if origin_profile else {}),
+                **({"authoredCaseProgress": authored_case.snapshot() if authored_case is not None else None,
+                    "centralCurrentAdmissionProved": False} if case_profile else {}),
                 originalRoster=rows, originalRosterCount=FULL_ROSTER,
                 outerOwnedProcessScopeRestorationProved=False,
                 wholePairedCohortQualified=False, **({} if origin_profile else GATES))))
@@ -1011,7 +1050,11 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
                     if origin_journal is not None:
                         origin_journal.close()
                 finally:
-                    journal.close()
+                    try:
+                        if case_journal is not None:
+                            case_journal.close()
+                    finally:
+                        journal.close()
             for number, previous in previous_handlers.items():
                 signal.signal(number, previous)
     if primary is not None:
@@ -1019,7 +1062,7 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
     return 0
 
 
-def _arguments() -> argparse.Namespace:
+def _arguments(*, authored_case: bool = False) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ["worktree", "flutter", "manifest", "book", "root-go", "output"]:
         parser.add_argument("--" + name, type=Path, required=True)
@@ -1027,7 +1070,14 @@ def _arguments() -> argparse.Namespace:
         parser.add_argument("--" + name, required=True)
     for name in ["deadline-unix-milliseconds", "cleanup-milliseconds", "maximum-frame-bytes"]:
         parser.add_argument("--" + name, type=int, required=True)
+    if authored_case:
+        parser.add_argument("--case-book", type=Path, required=True)
+        parser.add_argument("--case-book-sha256", required=True)
     args = parser.parse_args()
+    if authored_case:
+        require(args.case_book.is_absolute() and
+                re.fullmatch(r"[a-f0-9]{64}", args.case_book_sha256) is not None,
+                "Exact absolute authored-case input required")
     for name in ["manifest_sha256", "book_sha256", "root_go_sha256"]:
         require(re.fullmatch(r"[a-f0-9]{64}", getattr(args, name)) is not None,
                 "Exact input byte SHA required")

@@ -10,6 +10,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../tool/parity/src/manifest/capture_probes.dart';
+import '../../../../tool/parity/src/model/docs_authored_variant_row_case.dart';
+import '../../../../tool/parity/src/model/docs_authored_case_projection.dart';
 import '../../../../tool/parity/src/model/docs_scene_body_contract.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
 import '../../../../tool/parity/src/model/docs_surface_observation.dart';
@@ -194,6 +196,46 @@ Matcher _state(String message) => throwsA(
 );
 
 void main() {
+  test('pure authored declarations preserve280/70+210 and all original identities', () {
+    final book = DocsAuthoredVariantRowCaseBook(original: _originalBodyBook);
+    expect(book.rows, hasLength(280));
+    expect(book.rows.where((row) => row.supported).map((row) => row.slot),
+        List.generate(70, (i) => i + 20));
+    final copy = DocsAuthoredVariantRowCaseBook.fromJson(book.toJson(), original: _originalBodyBook);
+    expect(copy.toJson(), book.toJson());
+    final foreign = DocsVariantRowBodyBook.fromJson(_originalBodyBook.toJson());
+    expect(() => book.requireOriginal(foreign), throwsStateError);
+    expect(() => book.forOriginal(foreign.cases[20]), throwsStateError);
+    expect(() => book.forOriginal(_originalBodyBook.cases[0]), throwsStateError);
+    final changed = book.toJson();
+    (changed['originalRows']! as List).removeLast();
+    expect(() => DocsAuthoredVariantRowCaseBook.fromJson(changed,
+        original: _originalBodyBook), throwsFormatException);
+  });
+
+  test('pure case DTO never grants shared case/frame/source flags', () {
+    final book = DocsAuthoredVariantRowCaseBook(original: _originalBodyBook);
+    final row = book.rows[20];
+    final data = DocsAuthoredCaseProjection(authoredCase: row, runId: 'pure-unit-only',
+        platform: 'flutter', sourceSha256: 'd' * 64,
+        actualSemanticDeclaration: row.semanticDeclaration, normalSceneFactoryCalls: 1);
+    final copied = DocsAuthoredCaseProjection.fromJson(data.toJson(), authoredCase: row);
+    expect(copied.toJson(), data.toJson());
+    for (final key in docsAuthoredCaseUnprovedGates.keys) {
+      expect(data.toJson()[key], false);
+      expect(data.currentnessAcknowledgment()[key], false);
+    }
+    final changed = row.semanticDeclaration..['childText'] = 'forced matching label';
+    expect(() => row.requireSemanticFacts(changed), throwsStateError);
+    expect(row.semanticDeclaration['childText'], isNot('forced matching label'));
+    final styled = row.semanticDeclaration;
+    (styled['childDeclaredInputs']! as Map)['style'] = 'not-an-original-constructor-input';
+    expect(() => row.requireSemanticFacts(styled), throwsStateError);
+    final promoted = data.toJson()..['sharedCaseAuthenticated'] = true;
+    expect(() => DocsAuthoredCaseProjection.fromJson(promoted, authoredCase: row),
+        throwsFormatException);
+  });
+
   for (final bodyCase in _originalBodyBook.cases.where((c) => c.supportsBody)) {
     testWidgets('normal whole-source VariantRow family ${bodyCase.key}', (
       tester,
@@ -211,6 +253,14 @@ void main() {
         surfaceStyle: style,
       )).single;
       final row = _read(witness);
+      final authored = DocsAuthoredVariantRowCaseBook(original: _originalBodyBook)
+          .forOriginal(bodyCase);
+      final authoredFacts = witness.readAuthoredButtonDeclaration();
+      authored.requireSemanticFacts(authoredFacts);
+      expect(authoredFacts['childText'], input.scene.selections.single.label);
+      expect(authoredFacts['hasButtonStyleOverride'], false);
+      expect(authoredFacts['disableHoverEffect'], false);
+      expect((authoredFacts['childDeclaredInputs']! as Map).values, everyElement(isNull));
       final selected = witness.originalReturn as coui.Button;
       expect(witness.stageElement.widget, same(input.body.stage));
       expect(witness.returnElement.widget, same(selected));

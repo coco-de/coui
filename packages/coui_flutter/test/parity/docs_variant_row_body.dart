@@ -99,6 +99,74 @@ final class NativeDocsVariantRowBodyWitness {
   }
 
   /// Checkpoint values belong to the caller's actual local read barrier.
+  /// Reads this witness's actual normal return. These are data facts only;
+  /// no caller-provided declaration, verifier, renderer or component is used.
+  Map<String, Object?> readAuthoredButtonDeclaration() {
+    requireCurrent();
+    final original = _held.originalReturn;
+    if (original is! coui.Button) {
+      throw StateError('DOCS_AUTHORED_CASE_NORMAL_BUTTON_REQUIRED');
+    }
+    final child = original.child;
+    if (child is! coui.Text) {
+      throw StateError('DOCS_AUTHORED_CASE_ORIGINAL_TEXT_REQUIRED');
+    }
+    final declaredTextInputs = <String, Object?>{
+      'style': child.style,
+      'textSpan': child.textSpan,
+      'softWrap': child.softWrap,
+      'overflow': child.overflow,
+      'maxLines': child.maxLines,
+      'textAlign': child.textAlign,
+      'textDirection': child.textDirection,
+      'locale': child.locale,
+      'semanticsLabel': child.semanticsLabel,
+      'textScaler': child.textScaler,
+    };
+    // These are actual public constructor facts of this exact held child.
+    // No computed style, private SDK access or inferred font/frame proof.
+    if (declaredTextInputs.values.any((value) => value != null) ) {
+      throw StateError('DOCS_AUTHORED_CASE_TEXT_OVERRIDE_UNSUPPORTED');
+    }
+    String? iconId(Object? value) {
+      if (value == null) return null;
+      if (value is! coui.Icon || value.iconStyle != null) {
+        throw StateError('DOCS_AUTHORED_CASE_ORIGINAL_ICON_REQUIRED');
+      }
+      return value.icon.id;
+    }
+    final facts = <String, Object?>{
+      'component': 'button',
+      'variant': original.variant.name,
+      'size': original.size.name,
+      'shape': original.shape.name,
+      'role': original.role.name,
+      'enabledDeclaration': original.enabled,
+      'expanded': original.expanded,
+      'href': original.href,
+      'external': original.external,
+      'hasOnPressed': original.onPressed != null,
+      'hasButtonStyleOverride': original.buttonStyle != null,
+      'hasAlignmentOverride': original.alignment != null,
+      'hasMarginAlignmentOverride': original.marginAlignment != null,
+      'disableTransition': original.disableTransition,
+      'disableFocusOutline': original.disableFocusOutline,
+      'disableHoverEffect': original.disableHoverEffect,
+      'leadingIconId': iconId(original.leading),
+      'trailingIconId': iconId(original.trailing),
+      'childKind': 'plain-CoUI-Text',
+      'childText': child.data,
+      'childDeclaredInputs': declaredTextInputs,
+    };
+    final literal = jsonEncode(facts);
+    requireCurrent();
+    if (!identical(_held.originalReturn, original) ||
+        !identical(original.child, child)) {
+      throw StateError('DOCS_AUTHORED_CASE_ORIGINAL_RETURN_CHANGED');
+    }
+    return (jsonDecode(literal) as Map).cast<String, Object?>();
+  }
+
   DocsVariantRowBodyRow read({required Map<String, Object?> checkpoint}) {
     requireCurrent();
     final row = input.bodyCase.read(

@@ -5,7 +5,8 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
 import {createDocsLiveSourceRootJournal} from '../source/docs_live_source_root_journal.mjs';
-import {createWebDocsSourceOriginControlSession} from './ego_docs_live_source_control_worker.mjs';
+import {createWebDocsSourceOriginControlSession, createWebDocsAuthoredCaseControlSession}
+  from './ego_docs_live_source_control_worker.mjs';
 
 const namespace = 'docs-source-origin-proof-v1';
 const gateNames = ['sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFrameProved',
@@ -139,6 +140,15 @@ function overlaps(a, b) {
  * verifier callback. Stored projections are historical data, not portable
  * authenticators; all source/frame/pair gates remain false. */
 export async function createWebDocsSourceOriginRun(options) {
+  return createOriginRun(options, false);
+}
+
+/** Fixed sibling used only by the known authored-case Root consumer. */
+export async function createWebDocsAuthoredCaseOriginRun(options) {
+  return createOriginRun(options, true);
+}
+
+async function createOriginRun(options, authoredCase) {
   closed(options, ['rootJournalOptions', 'proofOutputDirectory'], 'Root origin run setup');
   const {rootJournalOptions, proofOutputDirectory} = options;
   const limits = {...rootJournalOptions.limits};
@@ -153,21 +163,42 @@ export async function createWebDocsSourceOriginRun(options) {
   try {
     const store = await OriginStore.create(proofOutputDirectory, protectedPaths, limits,
       setup.run, setup.roster, setupRef);
-    return new OriginRun(journal, store, setup);
+    return new OriginRun(journal, store, setup, authoredCase);
   } catch (error) {
     error.actualRootJournalProgress = journal.snapshot(); throw error;
   }
 }
 
+/** Fixed IO/data helper for the sibling case consumer. This owns fresh
+ * bounded fsync/readback files only; it has no admission or verifier method. */
+export async function createWebDocsAuthoredCaseEvidenceIO(options) {
+  closed(options, ['outputDirectory', 'protectedPaths', 'limits', 'sourceSetupRef',
+    'authoredCaseBookRef'], 'Root authored-case historical IO setup');
+  const {outputDirectory, protectedPaths, limits, sourceSetupRef, authoredCaseBookRef} = options;
+  const setupBytes = await readExact(sourceSetupRef, limits);
+  const caseBytes = await readExact(authoredCaseBookRef, limits);
+  const setup = parse(setupBytes, limits), book = parse(caseBytes, limits);
+  const store = await OriginStore.create(outputDirectory,
+    [...protectedPaths, authoredCaseBookRef.path, sourceSetupRef.path],
+    limits, setup.run, setup.roster, sourceSetupRef, 'authored-case');
+  return Object.freeze({setup, book, store,
+    readExact: ref => readExact(ref, limits),
+    parseLiteral: literal => parse(Buffer.from(literal, 'utf8'), limits),
+  });
+}
+
 class OriginStore {
   #root; #owner; #limits; #run; #rows; #sequence = 0; #previous = null;
-  constructor(root, owner, limits, run, roster) {
+  #quantity;
+  constructor(root, owner, limits, run, roster, quantity = 'source-origin') {
     this.#root = root; this.#owner = owner; this.#limits = limits; this.#run = run;
+    this.#quantity = quantity;
     this.#rows = roster.map(row => ({slot: row.slot, originalKey: row.originalKey,
       unsupportedReason: row.unsupportedReason, rawProofRef: null, proofRef: null,
       transportRef: null, normalCloseRef: null, failure: null}));
   }
-  static async create(output, protectedPaths, limits, run, roster, sourceSetupRef) {
+  static async create(output, protectedPaths, limits, run, roster, sourceSetupRef,
+    quantity = 'source-origin') {
     requireValue(typeof output === 'string' && path.isAbsolute(output) && await absent(output),
       'Origin output must be a new absolute directory');
     const root = await physicalFuture(output);
@@ -177,8 +208,9 @@ class OriginStore {
     requireValue(owner.isDirectory() && !owner.isSymbolicLink() && await fs.realpath(root) === root,
       'Owned physical origin output required');
     await syncDirectory(path.dirname(root));
-    const store = new OriginStore(root, owner, limits, run, roster);
-    await store.write('setup.json', {schemaVersion: 1, kind: 'Root-source-origin-store-setup',
+    const store = new OriginStore(root, owner, limits, run, roster, quantity);
+    await store.write('setup.json', {schemaVersion: 1,
+      kind: `Root-${quantity}-store-setup`,
       run, roster, sourceSetupRef, limits, ...unproved});
     await store.ledger(); return store;
   }
@@ -222,7 +254,7 @@ class OriginStore {
     if (this.#previous) await readExact(this.#previous, this.#limits);
     const name = `ledger-${String(this.#sequence).padStart(6, '0')}.json`;
     const staged = await this.write(`.${name}.${randomUUID()}.stage`, {
-      schemaVersion: 1, kind: 'historical-Root-source-origin-ledger',
+      schemaVersion: 1, kind: `historical-Root-${this.#quantity}-ledger`,
       revision: this.#sequence, ...this.snapshot()});
     await this.#owned(); const destination = path.join(this.#root, name);
     await fs.link(staged.path, destination); await syncDirectory(this.#root);
@@ -235,9 +267,11 @@ class OriginStore {
 
 class OriginRun {
   #journal; #store; #setup; #next = 0; #active = null; #failure = null;
-  #acquiring = false;
-  constructor(journal, store, setup) { this.#journal = journal; this.#store = store;
-    this.#setup = setup; }
+  #acquiring = false; #authoredCase;
+  constructor(journal, store, setup, authoredCase = false) {
+    this.#journal = journal; this.#store = store;
+    this.#setup = setup; this.#authoredCase = authoredCase;
+  }
   async acquireCase(options) {
     closed(options, ['task', 'page', 'expectedURL', 'originalKey', 'slot'], 'Root origin case selection');
     const {task, page, expectedURL, originalKey, slot} = options;
@@ -249,11 +283,14 @@ class OriginRun {
       'Origin acquisition must retain the full original supported order');
     this.#acquiring = true;
     try {
-      const session = await createWebDocsSourceOriginControlSession({task, page, expectedURL,
-        runId: this.#setup.run.runId, originalKey, slot, rootJournal: this.#journal});
+      const session = this.#authoredCase
+        ? await createWebDocsAuthoredCaseControlSession({task, page, expectedURL,
+            runId: this.#setup.run.runId, originalKey, slot, rootJournal: this.#journal})
+        : await createWebDocsSourceOriginControlSession({task, page, expectedURL,
+            runId: this.#setup.run.runId, originalKey, slot, rootJournal: this.#journal});
       this.#next++;
       return this.#active = new OriginCase(session, this.#journal, this.#store,
-        this.#setup, row);
+        this.#setup, row, this.#authoredCase);
     } catch (error) { this.#failure = errorText(error); throw error; }
     finally { this.#acquiring = false; }
   }
@@ -267,9 +304,10 @@ class OriginCase {
   #session; #journal; #store; #setup; #row; #busy = false; #active = null;
   #queryAttempted = false; #literal = null; #rawProof = null; #proof = null;
   #closed = false; #failure = null; #transport = null; #closeRef = null;
-  constructor(session, journal, store, setup, row) {
+  #authoredCase;
+  constructor(session, journal, store, setup, row, authoredCase = false) {
     this.#session = session; this.#journal = journal; this.#store = store;
-    this.#setup = setup; this.#row = row;
+    this.#setup = setup; this.#row = row; this.#authoredCase = authoredCase;
   }
   get complete() { return this.#closed && !!this.#proof && !!this.#transport &&
     !!this.#closeRef && !this.#failure && this.#session.control.history().completeDurabilityAndClose; }
@@ -318,6 +356,22 @@ class OriginCase {
         projection, ...unproved});
       await this.#store.update(this.#row.slot, {proofRef: this.#proof});
       return this.#proof;
+    });
+  }
+  queryAuthoredCase(...args) {
+    return this.#operate(async () => {
+      requireValue(this.#authoredCase && args.length === 0 && this.#proof,
+        'Case query requires the fixed sibling and actual durable origin proof');
+      await readExact(this.#proof, this.#setup.limits);
+      return this.#session.queryAuthoredCase();
+    });
+  }
+  requireAuthoredCaseCurrent(...args) {
+    return this.#operate(async () => {
+      requireValue(this.#authoredCase && args.length === 0 && this.#proof,
+        'Case guard requires this held actual origin session');
+      await readExact(this.#proof, this.#setup.limits);
+      return this.#session.requireAuthoredCaseCurrent();
     });
   }
   async close() {

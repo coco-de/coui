@@ -110,6 +110,27 @@ final class NativeDocsVariantRowLiveReadDelegate
     read.requireFor(body);
   }
 
+  /// Only the actual pre-factory endpoint resolves its registered normal body.
+  /// This readonly data method enrolls/accepts/mints nothing.
+  ({Map<String, Object?> declaration, int normalSceneFactoryCalls})
+      readAuthoredButtonDeclaration() {
+    requireCurrentContext();
+    final body = _body;
+    final input = _input;
+    if (_revoked || !_ownerRegistered || body == null || input == null ||
+        !identical(body.input, input) ||
+        !identical(input.bodyCase, binding.bodyCase)) {
+      throw StateError('DOCS_AUTHORED_CASE_ORIGINAL_BODY_REQUIRED');
+    }
+    final declaration = body.readAuthoredButtonDeclaration();
+    final calls = input.sceneFactoryCalls;
+    requireCurrentContext();
+    if (_revoked || !identical(_body, body) || !identical(_input, input)) {
+      throw StateError('DOCS_AUTHORED_CASE_BODY_RETIRED_DURING_READ');
+    }
+    return (declaration: declaration, normalSceneFactoryCalls: calls);
+  }
+
   /// Checks retained normal owners directly after the producer's real unmount.
   void requireOwnersUnmounted() {
     final body = _body;

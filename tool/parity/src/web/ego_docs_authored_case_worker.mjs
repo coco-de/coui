@@ -1,0 +1,313 @@
+import {isDeepStrictEqual} from 'node:util';
+import {createWebDocsAuthoredCaseOriginRun, createWebDocsAuthoredCaseEvidenceIO}
+  from './ego_docs_source_origin_worker.mjs';
+
+const quantity = 'docs-original-variant-row-authored-button-case-v1';
+const namespace = 'docs-authored-variant-row-case-v1';
+const gates = ['sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFrameProved',
+  'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
+  'cropCorrespondenceProved', 'wholePaintExtentProved', 'pairEligible'];
+const unproved = Object.freeze(Object.fromEntries(gates.map(key => [key, false])));
+const requireValue = (value, message) => { if (!value) throw new Error(message); };
+const errorText = value => String(value?.stack || value);
+const copy = value => JSON.parse(JSON.stringify(value));
+function closed(value, keys, name) {
+  requireValue(value && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key)),
+    `Closed ${name} required`);
+}
+function falseGates(value) {
+  requireValue(gates.every(key => value[key] === false), 'Case data cannot promote proof gates');
+}
+
+/** Known Root constructor only. No journal, verifier, renderer, candidate
+ * record or acquisition callback can be offered by a producer response. */
+export async function createWebDocsAuthoredCaseRun(options) {
+  closed(options, ['rootJournalOptions', 'originProofOutputDirectory',
+    'authoredCaseBookRef', 'caseOutputDirectory'], 'Root authored-case run');
+  const selected = copy(options);
+  const origin = await createWebDocsAuthoredCaseOriginRun({
+    rootJournalOptions: selected.rootJournalOptions,
+    proofOutputDirectory: selected.originProofOutputDirectory,
+  });
+  const history = origin.history();
+  const io = await createWebDocsAuthoredCaseEvidenceIO({
+    outputDirectory: selected.caseOutputDirectory,
+    protectedPaths: [...selected.rootJournalOptions.protectedPaths,
+      selected.rootJournalOptions.outputDirectory, selected.originProofOutputDirectory,
+      selected.rootJournalOptions.manifestRef.path, selected.rootJournalOptions.bodyBookRef.path],
+    limits: selected.rootJournalOptions.limits,
+    sourceSetupRef: history.journal.setupRef,
+    authoredCaseBookRef: selected.authoredCaseBookRef,
+  });
+  validateBook(io.book, io.setup);
+  await io.store.write('authored-case-book.json', io.book);
+  return new AuthoredCaseRun(origin, io, selected.authoredCaseBookRef);
+}
+
+function validateBook(book, setup) {
+  closed(book, ['schemaVersion', 'kind', 'originalBodyBookValueSha256',
+    'originalRows', ...gates], 'whole authored-case book');
+  requireValue(book.schemaVersion === 1 && book.kind === quantity &&
+    /^[a-f0-9]{64}$/.test(book.originalBodyBookValueSha256) &&
+    Array.isArray(book.originalRows) && book.originalRows.length === 280 &&
+    setup.roster.length === 280, 'Whole original280 case book required');
+  falseGates(book);
+  const supported = [];
+  for (const [slot, row] of book.originalRows.entries()) {
+    closed(row, ['quantityId', 'originalKey', 'slot', 'originalRequestValueSha256',
+      'originalBodyCaseValueSha256', 'originalSelection', 'semanticDeclaration',
+      'unsupportedReason', 'authoredCaseSha256', 'supported', ...gates], 'original case row');
+    const original = setup.roster[slot];
+    requireValue(row.quantityId === quantity && row.slot === slot &&
+      row.originalKey === original.originalKey &&
+      row.originalRequestValueSha256 === original.requestValueSha256 &&
+      /^[a-f0-9]{64}$/.test(row.originalBodyCaseValueSha256) &&
+      /^[a-f0-9]{64}$/.test(row.authoredCaseSha256) &&
+      row.unsupportedReason === original.unsupportedReason &&
+      row.supported === (original.unsupportedReason === null) &&
+      Object.keys(original.request.dependencies).length === 17 &&
+      original.fieldOrder.length === 17, 'Original authored roster/fields changed');
+    falseGates(row);
+    if (row.supported) {
+      requireValue(row.originalSelection?.kind === 'props' &&
+        row.originalSelection.component === 'button' && row.semanticDeclaration &&
+        row.semanticDeclaration.component === 'button', 'Actual singleton declaration required');
+      supported.push(slot);
+    } else requireValue(row.originalSelection === null && row.semanticDeclaration === null,
+      'Unsupported body cannot acquire an authored declaration');
+  }
+  requireValue(isDeepStrictEqual(supported, Array.from({length: 70}, (_, i) => i + 20)),
+    'Original70 and explicit unsupported210 required');
+}
+
+class AuthoredCaseRun {
+  #origin; #io; #bookRef; #cases = []; #active = null; #failure = null; #acquiring = false;
+  constructor(origin, io, bookRef) {
+    this.#origin = origin; this.#io = io; this.#bookRef = Object.freeze(bookRef);
+  }
+  async acquireCase(options) {
+    closed(options, ['task', 'page', 'expectedURL', 'originalKey', 'slot'], 'Root case selection');
+    requireValue(!this.#failure && !this.#acquiring && (!this.#active || this.#active.complete),
+      'Prior case must finish normally before another actual factory');
+    const row = this.#io.book.originalRows[options.slot];
+    const expectedSlot = 20 + this.#cases.length;
+    requireValue(row?.supported && row.slot === expectedSlot &&
+      row.originalKey === options.originalKey, 'Original case order changed');
+    this.#acquiring = true;
+    try {
+      await this.#io.readExact(this.#bookRef);
+      const origin = await this.#origin.acquireCase(options);
+      const current = new AuthoredCaseStage(origin, this.#io, this.#bookRef, row);
+      this.#cases.push(current); this.#active = current;
+      return current;
+    } catch (error) { this.#failure ??= errorText(error); throw error; }
+    finally { this.#acquiring = false; }
+  }
+  history() {
+    return {kind: 'historical-Root-authored-case-run',
+      origin: this.#origin.history(), caseStore: this.#io.store.snapshot(),
+      cases: this.#cases.map(stage => stage.history()), failure: this.#failure,
+      acquiredCases: this.#cases.length,
+      completedCases: this.#cases.filter(stage => stage.complete).length,
+      currentAdmissionReconstructableFromHistory: false,
+      centralCurrentAdmissionProved: false, outerProducerEOFObserved: false,
+      wholeCohortComplete: false, ...unproved};
+  }
+}
+
+class AuthoredCaseStage {
+  #origin; #io; #bookRef; #row; #busy = false; #active = null;
+  #queryAttempted = false; #literal = null; #projection = null; #raw = null; #proof = null;
+  #queryInvocation = null; #guardInvocations = []; #guards = []; #admission = null;
+  #used = null; #closed = false; #retired = false; #failure = null; #close = null;
+  constructor(origin, io, bookRef, row) {
+    this.#origin = origin; this.#io = io; this.#bookRef = bookRef; this.#row = row;
+  }
+  get complete() {
+    return this.#closed && this.#retired && !this.#failure &&
+      !!this.#proof && !!this.#used && !!this.#close && this.#origin.complete;
+  }
+  async #operate(action) {
+    if (this.#busy) this.#failure ??= 'Concurrent authored-case operation';
+    requireValue(!this.#busy && !this.#closed && !this.#retired && !this.#failure,
+      'Case operations are serial and terminal on failure');
+    this.#busy = true;
+    const active = Promise.resolve().then(action); this.#active = active;
+    try { return await active; }
+    catch (error) {
+      this.#failure ??= errorText(error); this.#retire(); throw error;
+    } finally { this.#busy = false; this.#active = null; }
+  }
+  #retire() { this.#retired = true; this.#admission = null; }
+  open() { return this.#operate(() => this.#origin.open()); }
+  startCaseAndRetainRaw() { return this.#operate(() => this.#origin.startCaseAndRetainRaw()); }
+  accept() { return this.#operate(() => this.#origin.accept()); }
+  persistAccepted() { return this.#operate(() => this.#origin.persistAccepted()); }
+  queryOriginAndPersistProof(...args) {
+    return this.#operate(() => this.#origin.queryOriginAndPersistProof(...args));
+  }
+  async queryAuthoredCaseAndPersist(...args) {
+    return this.#operate(async () => {
+      requireValue(args.length === 0 && !this.#queryAttempted,
+        'One zero-argument case query required');
+      this.#queryAttempted = true;
+      const before = this.#origin.history();
+      requireValue(before.durableProjectionRef && !before.failure,
+        'Actual durable origin proof must precede the case query');
+      await this.#io.readExact(before.durableProjectionRef);
+      await this.#io.readExact(this.#bookRef);
+      const invocation = await this.#origin.queryAuthoredCase();
+      this.#queryInvocation = invocation;
+      this.#literal = invocation.literal; // Before decode or any fallible IO.
+      const ordinal = String(this.#row.slot).padStart(6, '0');
+      this.#raw = await this.#io.store.bytes(`raw-case-${ordinal}.json`,
+        Buffer.from(this.#literal, 'utf8'));
+      const exchange = await this.#io.store.write(`case-query-${ordinal}.json`, invocation.exchange);
+      const projection = this.#io.parseLiteral(this.#literal);
+      const rawSource = this.#io.parseLiteral((await this.#io.readExact(before.control.rawRef)).toString('utf8'));
+      validateProjection(projection, this.#row, this.#io.setup.run, rawSource);
+      this.#projection = projection;
+      this.#proof = await this.#io.store.write(`case-proof-${ordinal}.json`, {
+        kind: 'Root-stored-historical-authored-case', originalKey: this.#row.originalKey,
+        slot: this.#row.slot, authoredCaseBookRef: this.#bookRef,
+        sourceRawRef: before.control.rawRef,
+        acceptedStorageRef: before.control.durableAcceptanceRef,
+        sourceOriginProofRef: before.durableProjectionRef,
+        rawProjectionRef: this.#raw, actualQueryExchangeRef: exchange,
+        projection, ...unproved,
+      });
+      await this.#io.store.update(this.#row.slot, {rawProofRef: this.#raw, proofRef: this.#proof});
+      return this.#proof;
+    });
+  }
+  async #guard(purpose) {
+    requireValue(this.#proof && this.#raw && this.#queryInvocation,
+      'This actual queried case must have completed durable storage');
+    await this.#io.readExact(this.#proof);
+    await this.#io.readExact(this.#raw);
+    await this.#io.readExact(this.#bookRef);
+    const invocation = await this.#origin.requireAuthoredCaseCurrent();
+    this.#guardInvocations.push(invocation); // Retain actual invocation identity.
+    const literal = invocation.literal;
+    const ordinal = String(this.#row.slot).padStart(6, '0');
+    const sequence = String(this.#guards.length).padStart(3, '0');
+    const raw = await this.#io.store.bytes(`guard-${ordinal}-${sequence}.json`,
+      Buffer.from(literal, 'utf8'));
+    const exchange = await this.#io.store.write(`guard-exchange-${ordinal}-${sequence}.json`, invocation.exchange);
+    const ack = this.#io.parseLiteral(literal);
+    closed(ack, ['schemaVersion', 'kind', 'namespace', 'runId', 'originalKey',
+      'slot', 'platform', 'authoredCaseSha256', 'projectionValueSha256',
+      'projectionLiteralSha256', ...gates], 'currentness acknowledgment');
+    requireValue(ack.schemaVersion === 1 && ack.kind === 'historical-docs-authored-case-currentness' &&
+      ack.namespace === namespace && ack.runId === this.#io.setup.run.runId &&
+      ack.originalKey === this.#row.originalKey && ack.slot === this.#row.slot &&
+      ack.platform === 'web' && ack.authoredCaseSha256 === this.#row.authoredCaseSha256 &&
+      /^[a-f0-9]{64}$/.test(ack.projectionValueSha256) &&
+      ack.projectionLiteralSha256 === this.#raw.sha256,
+      'Actual same-session currentness correlation changed');
+    falseGates(ack);
+    this.#guards.push({purpose, rawRef: raw, exchangeRef: exchange});
+    return {invocation, rawRef: raw, exchangeRef: exchange};
+  }
+  async admitCurrentAuthoredCase(...args) {
+    return this.#operate(async () => {
+      requireValue(args.length === 0 && !this.#admission,
+        'Only this held actual stage can admit its queried case once');
+      const guard = await this.#guard('admit-after-durable-case');
+      requireValue(!this.#closed && !this.#retired && !this.#failure,
+        'Case admission retired during currentness/storage');
+      // This private entry is never returned, decoded or made from a literal.
+      // Every use below performs the actual held session guard again.
+      this.#admission = {owner: this, origin: this.#origin, row: this.#row,
+        queryInvocation: this.#queryInvocation, guardInvocation: guard.invocation};
+      return Object.freeze({kind: 'historical-local-Root-case-admission-observed',
+        originalKey: this.#row.originalKey, slot: this.#row.slot,
+        liveAdmissionSerialized: false, centralCurrentAdmissionProved: false, ...unproved});
+    });
+  }
+  async consumeCurrentAuthoredCase(...args) {
+    return this.#operate(async () => {
+      const admitted = this.#admission;
+      requireValue(args.length === 0 && !this.#used && admitted?.owner === this &&
+        admitted.origin === this.#origin && admitted.row === this.#row &&
+        admitted.queryInvocation === this.#queryInvocation,
+        'Foreign/replayed/historical data cannot select a current local case');
+      const guard = await this.#guard('consume-while-held');
+      requireValue(!this.#retired && this.#admission === admitted,
+        'Case admission retired during its actual guard');
+      this.#used = await this.#io.store.write(`case-use-${String(this.#row.slot).padStart(6, '0')}.json`, {
+        kind: 'historical-local-Root-authored-case-use',
+        originalKey: this.#row.originalKey, slot: this.#row.slot,
+        authoredCaseSha256: this.#row.authoredCaseSha256,
+        caseProofRef: this.#proof, actualCurrentnessRawRef: guard.rawRef,
+        actualCurrentnessExchangeRef: guard.exchangeRef,
+        semanticDeclaration: this.#projection.semanticDeclaration,
+        currentAdmissionReconstructableFromHistory: false,
+        centralCurrentAdmissionProved: false, ...unproved,
+      });
+      await this.#io.store.update(this.#row.slot, {localCaseUseRef: this.#used});
+      return this.#used;
+    });
+  }
+  async close() {
+    requireValue(!this.#closed, 'Case close is one-shot');
+    this.#closed = true;
+    this.#retire(); // Synchronous local revocation before awaiting any in-flight IO.
+    if (this.#active) await this.#active.catch(() => {});
+    const errors = [];
+    try {
+      if (!this.#failure && this.#used) await this.#guard('before-normal-release');
+    } catch (error) { errors.push(error); }
+    // Actual session release below cannot reactivate the already retired entry.
+    let originClose;
+    try { originClose = await this.#origin.close(); }
+    catch (error) { errors.push(error); }
+    try {
+      requireValue(this.#proof && this.#used && !this.#failure && errors.length === 0,
+        'Case query/storage/current admission/use/normal-close incomplete');
+      this.#close = await this.#io.store.write(`case-close-${String(this.#row.slot).padStart(6, '0')}.json`, {
+        kind: 'historical-authored-case-normal-close', originalKey: this.#row.originalKey,
+        slot: this.#row.slot, caseProofRef: this.#proof, localCaseUseRef: this.#used,
+        originNormalCloseRef: originClose, currentnessRefs: this.#guards,
+        liveAdmissionRetired: true, liveAdmissionSerialized: false, ...unproved,
+      });
+      await this.#io.store.update(this.#row.slot, {normalCloseRef: this.#close});
+    } catch (error) { errors.push(error); }
+    if (errors.length) {
+      this.#failure ??= errorText(errors[0]);
+      try { await this.#io.store.update(this.#row.slot, {failure: this.#failure}); }
+      catch (error) { errors.push(error); }
+      throw new AggregateError(errors, 'Case outer close failed; accepted history retained');
+    }
+    return this.#close;
+  }
+  history() {
+    return {kind: 'historical-Root-authored-case-stage', originalKey: this.#row.originalKey,
+      slot: this.#row.slot, queryAttempted: this.#queryAttempted,
+      retainedCaseLiteral: this.#literal, rawProjectionRef: this.#raw,
+      durableCaseProofRef: this.#proof, localCaseUseRef: this.#used,
+      currentnessRefs: copy(this.#guards), normalCloseRef: this.#close,
+      retired: this.#retired, completeLocalCaseSequence: this.complete,
+      failure: this.#failure, liveAdmissionSerialized: false,
+      centralCurrentAdmissionProved: false, ...unproved};
+  }
+}
+
+function validateProjection(value, row, run, rawSource) {
+  closed(value, ['schemaVersion', 'kind', 'namespace', 'scope', 'runId',
+    'originalKey', 'slot', 'platform', 'authoredCaseSha256', 'requestSha256',
+    'sourceSha256', 'normalEntry', 'normalSceneFactoryCalls',
+    'internalPropsFactoryCalls', 'semanticDeclaration', ...gates], 'authored-case projection');
+  requireValue(value.schemaVersion === 1 && value.kind === 'historical-docs-authored-case-projection' &&
+    value.namespace === namespace && value.scope === 'accepted-normal-return-authored-case-only' &&
+    value.runId === run.runId && value.originalKey === row.originalKey && value.slot === row.slot &&
+    value.platform === 'web' && value.authoredCaseSha256 === row.authoredCaseSha256 &&
+    value.requestSha256 === row.originalRequestValueSha256 &&
+    value.sourceSha256 === rawSource.history.sourceRecordValueSha256 &&
+    value.normalEntry === 'renderWebScene' && value.normalSceneFactoryCalls === 1 &&
+    value.internalPropsFactoryCalls === 'unobserved' &&
+    isDeepStrictEqual(value.semanticDeclaration, row.semanticDeclaration),
+    'Actual original same-session authored declaration changed');
+  falseGates(value);
+}

@@ -355,6 +355,122 @@ void main() {
     },
   );
 
+  // Actual controller/state controls with port doubles, not platform origin.
+  test('held accepted binding currentness mints nothing and keeps accepted past', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final accepted = h.accept(h.prepare());
+    final before = accepted.history.toJson();
+    final binding = h.controller.bindAcceptedSource(accepted);
+    binding.requireCurrent();
+    binding.requireCurrent();
+    expect(accepted.history.toJson(), before);
+    expect(identical(binding.sourceRecord, accepted.sourceRecord), true);
+    expect(() => h.controller.bindAcceptedSource(accepted),
+        _error('DOCS_SOURCE_BINDING_ALREADY_MINTED'));
+  });
+
+  test('pending or decoded history cannot create a current accepted binding', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final claim = h.prepare();
+    final dynamic controller = h.controller;
+    expect(() => controller.bindAcceptedSource(claim), throwsA(isA<TypeError>()));
+    final historical = DocsLiveSourceHistory.fromJson(claim.history.toJson());
+    expect(() => controller.bindAcceptedSource(historical), throwsA(isA<TypeError>()));
+    final accepted = h.accept(claim);
+    final binding = h.controller.bindAcceptedSource(accepted);
+    binding.requireCurrent();
+    expect(accepted.history.toJson()['status'], 'accepted');
+  });
+
+  test('retired current read is rejected without rewriting accepted history', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final accepted = h.accept(h.prepare());
+    final before = accepted.history.toJson();
+    final binding = h.controller.bindAcceptedSource(accepted);
+    h.port.current = false;
+    expect(binding.requireCurrent, _error('UNIT_CURRENTNESS_REJECTED'));
+    expect(accepted.history.toJson(), before);
+    expect(binding.sourceLiteral, accepted.sourceLiteral);
+  });
+
+  test('controller close rejects currentness before invoking public guards', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final accepted = h.accept(h.prepare());
+    final before = accepted.history.toJson();
+    final binding = h.controller.bindAcceptedSource(accepted);
+    var callbacks = 0;
+    h.endpoint.beforeResolve = () => callbacks++;
+    h.port.beforeCurrent = () => callbacks++;
+    h.controller.close();
+    expect(binding.requireCurrent, _error('DOCS_LIVE_SOURCE_RUN_CLOSED'));
+    expect(callbacks, 0);
+    expect(accepted.history.toJson(), before);
+  });
+
+  test('changed context owner fails a previously bound currentness check', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final accepted = h.accept(h.prepare());
+    final before = accepted.history.toJson();
+    final binding = h.controller.bindAcceptedSource(accepted);
+    h.port.ownerValue = Object();
+    expect(binding.requireCurrent, _error('DOCS_LIVE_SOURCE_ORIGINAL_READ_CHANGED'));
+    expect(accepted.history.toJson(), before);
+  });
+
+  test('source-record replacement cannot reactivate an accepted binding', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final accepted = h.accept(h.prepare());
+    final before = accepted.history.toJson();
+    final binding = h.controller.bindAcceptedSource(accepted);
+    h.port.retainedSourceRecord = DocsSurfaceCaptureRecord.fromJson(
+      binding.sourceRecord.toJson(), request: h.binding.request,
+    );
+    expect(binding.requireCurrent, _error('DOCS_LIVE_SOURCE_ORIGINAL_READ_CHANGED'));
+    expect(accepted.history.toJson(), before);
+    expect(identical(binding.sourceRecord, accepted.sourceRecord), true);
+  });
+
+  test('changed exact source literal cannot pass currentness', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final accepted = h.accept(h.prepare());
+    final before = accepted.history.toJson();
+    final binding = h.controller.bindAcceptedSource(accepted);
+    h.port.retainedSourceLiteral = ' ${h.port.retainedSourceLiteral}';
+    expect(binding.requireCurrent, _error('DOCS_LIVE_SOURCE_ORIGINAL_READ_CHANGED'));
+    expect(accepted.history.toJson(), before);
+    expect(binding.sourceLiteral, accepted.sourceLiteral);
+  });
+
+  test('last currentness resolve closing Root fails after all callbacks', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final accepted = h.accept(h.prepare());
+    final binding = h.controller.bindAcceptedSource(accepted);
+    final before = accepted.history.toJson();
+    var resolves = 0;
+    h.endpoint.beforeResolve = () {
+      if (++resolves == 3) h.controller.close();
+    };
+    expect(binding.requireCurrent, _error('DOCS_LIVE_SOURCE_RUN_CLOSED'));
+    expect(resolves, 3);
+    expect(accepted.history.toJson(), before);
+    expect(binding.sourceLiteral, accepted.sourceLiteral);
+  });
+
+  test('last currentness public guard invalidating Root cannot return current', () {
+    final h = _Harness(_registry().supportedCases.first);
+    final accepted = h.accept(h.prepare());
+    final binding = h.controller.bindAcceptedSource(accepted);
+    final before = accepted.history.toJson();
+    var guards = 0;
+    h.port.beforeCurrent = () {
+      if (++guards == 2) h.controller.close();
+    };
+    expect(binding.requireCurrent, _error('DOCS_LIVE_SOURCE_RUN_CLOSED'));
+    expect(guards, 2);
+    expect(accepted.history.toJson(), before);
+    expect(binding.sourceLiteral, accepted.sourceLiteral);
+  });
+
   // These binding controls remain lifecycle/identity units with fake ports.
   // A genuine Root-selected normal endpoint is required for origin credit.
   test(
