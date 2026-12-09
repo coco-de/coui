@@ -217,11 +217,15 @@ Widget _anatomy() => _frame(
     semanticLabel: page.kSidebarPreviewLabel,
     header: _workspace(),
     search: _search(),
-    footer: const Card(
-      body: Progress(
-        value: page.kSidebarPreviewUsage,
-        label: Text(page.kSidebarPreviewUsageLabel),
-        valueLabel: Text(page.kSidebarPreviewUsageValue),
+    // Card 는 내용 폭으로 그려진다 — 사이드바 아랫단에서는 열 폭을 채운다.
+    footer: const SizedBox(
+      width: double.infinity,
+      child: Card(
+        body: Progress(
+          value: page.kSidebarPreviewUsage,
+          label: Text(page.kSidebarPreviewUsageLabel),
+          valueLabel: Text(page.kSidebarPreviewUsageValue),
+        ),
       ),
     ),
     help: _help(),
