@@ -541,7 +541,7 @@ void main() {
     final scenario = await _Scenario.open(tester, (event, root) async {
       if (event['event'] == 'opened') await root.queryOrigin();
     });
-    await expectLater(scenario.start(tester), throwsStateError);
+    await expectLater(scenario.start(tester), throwsFormatException);
     expect(scenario.port.history()['visited'], isEmpty);
   }, skip: !Platform.isMacOS);
 
