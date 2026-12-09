@@ -34,6 +34,7 @@ import subprocess
 import sys
 import time
 from typing import Any
+from enum import Enum
 import uuid
 
 
@@ -45,6 +46,18 @@ SUPPORTED_ROSTER = 70
 SOL_LOCAL = 0
 LOCAL_PEERPID = 0x002
 GATES = {"sourceAuthenticated": False, "pairEligible": False}
+
+ORIGIN_NAMESPACE = "docs-native-source-origin-proof-v1"
+ORIGIN_ENTRY = "test/parity/capture_docs_variant_row_source_origin.dart"
+ORIGIN_GATES = dict.fromkeys([
+    "sourceAuthenticated", "sharedCaseAuthenticated", "sharedFrameProved",
+    "constraintCorrespondenceProved", "textScaleEquivalenceProved",
+    "cropCorrespondenceProved", "wholePaintExtentProved", "pairEligible"], False)
+
+
+class _RootProfile(Enum):
+    live = "live"
+    source_origin = "source-origin"
 
 
 class Failure(RuntimeError):
@@ -470,7 +483,212 @@ def framework_eof(raw: bytes) -> dict[str, Any]:
     return dict(frameworkDriverTests=1, reporterDone=events[-1])
 
 
+class _NativeOriginArchive:
+    """Root's historical IO, never an authenticator decoded from data.
+
+    The fixed runner creates this only with its actual Wire after kernel peer
+    admission. Tests can exercise data/FS framing but cannot grant that origin.
+    """
+    def __init__(self, wire: Wire, journal: Journal, book: dict[str, Any],
+                 rows: list[dict[str, Any]]):
+        require(type(wire) is Wire and type(journal) is Journal,
+                "Known concrete Native Root wire/store required")
+        self.wire, self.journal, self.book = wire, journal, book
+        self.rows = [dict(**row, unsupportedReason=book["cases"][row["slot"]]["unsupportedReason"],
+                         queryAttempted=False, rawProjectionRef=None,
+                         proofRef=None, retirementRef=None, failure=None) for row in rows]
+        self.next = self.revision = 0
+        self.active: int | None = None
+        self.last_literal: str | None = None
+        self.failure: str | None = None
+        self.pins: dict[str, PinnedFile] = {}
+        self.accepted_pins: dict[str, tuple[PinnedFile, PinnedFile]] = {}
+        self.ledger()
+
+    def snapshot(self) -> dict[str, Any]:
+        return dict(kind="historical-external-Native-origin-progress",
+                    originalRoster=self.rows, originalRosterCount=FULL_ROSTER,
+                    supportedOriginalRows=SUPPORTED_ROSTER, explicitUnsupportedRows=210,
+                    activeSlot=self.active, completedRetirements=self.next,
+                    failure=self.failure, retainedProjectionLiteral=self.last_literal,
+                    wholePairedCohortQualified=False, **ORIGIN_GATES)
+
+    def ledger(self) -> None:
+        self.journal.publish(f"ledger-{self.revision:06d}.json", encoded(self.snapshot()))
+        self.revision += 1
+
+    def _pin(self, ref: dict[str, Any]) -> PinnedFile:
+        closed(ref, {"path", "sha256", "bytes", "mode"})
+        pin = PinnedFile.read(Path(ref["path"]), ref["sha256"])
+        require(pin.ref() == ref, "Exact actual Native publication changed")
+        return pin
+
+    def persist_accepted_then_query(self, row: dict[str, Any], source_ref: dict[str, Any],
+                                    actual_accepted_wire: bytes) -> dict[str, Any]:
+        # Called only by the fixed run after actual receive/admission. Publishing
+        # a collision or uncertain acknowledgment cannot invoke the Dart query.
+        accepted_ref = self.wire.journal.publish(
+            f"accepted-{row['slot']:03d}.json", actual_accepted_wire)
+        return self.query_after_durable_accept(row, source_ref, accepted_ref)
+
+    def query_after_durable_accept(self, row: dict[str, Any], source_ref: dict[str, Any],
+                                   accepted_ref: dict[str, Any]) -> dict[str, Any]:
+        supported = [value for value in self.rows if value["supported"]]
+        require(self.failure is None and self.active is None and
+                self.next < len(supported) and supported[self.next]["slot"] == row["slot"]
+                and supported[self.next]["originalKey"] == row["originalKey"],
+                "Original Native origin order/normal retirement changed")
+        source_pin, accepted_pin = self._pin(source_ref), self._pin(accepted_ref)
+        source_pin.require_current(); accepted_pin.require_current()
+        self.accepted_pins[str(row["slot"])] = (source_pin, accepted_pin)
+        accepted = decode(accepted_pin.raw)
+        payload = expect_event(accepted, "accepted", row)
+        require(accepted["namespace"] == NAMESPACE and accepted["runId"] == self.wire.run_id
+                and payload["localHistory"]["status"] == "accepted"
+                and payload["sourceLiteral"].encode("utf-8") == source_pin.raw
+                and payload["normalOwnersRetired"] is False
+                and all(payload.get(gate) is False and payload["localHistory"].get(gate) is False
+                        for gate in ORIGIN_GATES),
+                "Actual mounted accepted storage with all false gates required before origin query")
+        progress = self.rows[row["slot"]]
+        require(not progress["queryAttempted"], "Native origin query is one-shot")
+        progress["queryAttempted"] = True
+        self.active = row["slot"]
+        query = dict(namespace=ORIGIN_NAMESPACE, operation="query-origin",
+                     runId=self.wire.run_id, originalKey=row["originalKey"], slot=row["slot"])
+        raw_query = encoded(query)
+        self.wire.commands.append(query)  # Uncertain calls are never retried.
+        try:
+            self.wire.journal.publish(f"origin-query-{row['slot']:03d}.json", raw_query)
+            self.wire.connection.settimeout(self.wire.deadline.remaining())
+            self.wire.connection.sendall(raw_query)
+            event, actual_wire = self.wire.receive()
+            incoming = event["payload"]
+            require(type(incoming) is dict and type(incoming.get("projectionLiteral")) is str,
+                    "Exact actual Native projection literal missing")
+            # Complete wire was already durable in Wire.receive. Retain the exact
+            # inner literal before inspecting origin fields, status or any gates.
+            self.last_literal = incoming["projectionLiteral"]
+            progress["rawProjectionRef"] = self.journal.publish(
+                f"raw-{row['slot']:03d}.json", self.last_literal.encode("utf-8"))
+            payload = expect_event(event, "origin-projection", row)
+            closed(payload, {"projectionLiteral", *ORIGIN_GATES})
+            require(all(payload[key] is False for key in ORIGIN_GATES),
+                    "Native projection transport cannot promote proof gates")
+            projection = decode(self.last_literal.encode("utf-8"))
+            self._validate_projection(projection, row, payload=decode(accepted_pin.raw)["payload"],
+                                      source=decode(source_pin.raw))
+            source_pin.require_current(); accepted_pin.require_current()
+            proof = dict(schemaVersion=1, kind="Root-stored-historical-Native-source-origin",
+                runId=self.wire.run_id, originalKey=row["originalKey"], slot=row["slot"],
+                sourceRawRef=source_ref, acceptedStorageRef=accepted_ref,
+                rawProjectionRef=progress["rawProjectionRef"],
+                actualProjectionWireRef=PinnedFile.read(self.wire.journal.path /
+                    f"wire-{self.wire.sequence - 1:06d}.bin", sha(actual_wire)).ref(), projection=projection,
+                **ORIGIN_GATES)
+            progress["proofRef"] = self.journal.publish(f"proof-{row['slot']:03d}.json", encoded(proof))
+            self.pins[str(row["slot"])] = self._pin(progress["proofRef"])
+            self.ledger()
+            return progress["proofRef"]
+        except Exception as error:
+            self.failure = self.failure or repr(error)
+            progress["failure"] = self.failure
+            raise
+
+    def _validate_projection(self, value: Any, row: dict[str, Any], *,
+                             payload: dict[str, Any], source: dict[str, Any]) -> None:
+        closed(value, {"schemaVersion", "kind", "namespace", "runId", "originalKey",
+            "slot", "platform", "scope", "requestSha256", "sourceSha256", "fields", *ORIGIN_GATES})
+        case = self.book["cases"][row["slot"]]
+        request = self.book["originalRequestBook"]["requests"][row["slot"]]
+        require(type(value["schemaVersion"]) is int and value["schemaVersion"] == 1 and
+            value["kind"] == "historical-docs-native-source-origin-projection" and
+            value["namespace"] == ORIGIN_NAMESPACE and value["platform"] == "flutter" and
+            value["scope"] == "accepted-source-origin-only" and value["runId"] == self.wire.run_id and
+            type(value["slot"]) is int and value["slot"] == row["slot"] and
+            value["originalKey"] == row["originalKey"] and
+            value["requestSha256"] == case["originalRequestValueSha256"] and
+            value["sourceSha256"] == payload["localHistory"]["sourceRecordValueSha256"] and
+            all(value[key] is False for key in ORIGIN_GATES),
+            "Exact actual Native origin/request/source correlation changed")
+        order = list(request["dependencies"])
+        fields = value["fields"]
+        original_fields = source["observation"]["fields"]
+        require(len(order) == 17 and type(fields) is list and len(fields) == 17 and
+            [field["field"] for field in fields] == order and
+            [field["field"] for field in original_fields] == order,
+            "All17 original Native field positions/order required")
+        originals = {field["field"]: field for field in original_fields}
+        def observed(name: str, visited: set[str] | None = None) -> bool:
+            visited = set() if visited is None else visited
+            if name in visited:
+                return True
+            visited.add(name)
+            dependencies = request["dependencies"][name]
+            return originals[name]["status"] == "observed" and all(
+                observed(dependency, visited) for dependency in dependencies)
+        for field in fields:
+            closed(field, {"field", "sourceStatus", "dependencies", "rejectionReason"})
+            name = field["field"]
+            require(field["sourceStatus"] == originals[name]["status"] and
+                field["sourceStatus"] in {"observed", "verifiedAbsent", "unproved"} and
+                field["dependencies"] == [key for key in order if key in request["dependencies"][name]] and
+                ((field["rejectionReason"] is None) == observed(name)) and
+                (field["rejectionReason"] is None or
+                 (type(field["rejectionReason"]) is str and field["rejectionReason"])),
+                "Original Native field/dependency disposition changed")
+        evidence = source["observation"]["localEvidence"]
+        require(evidence["frameId"] is None and evidence["sourceProofId"] is None,
+                "Local Native origin cannot invent frame/source proof identities")
+
+    def require_release(self, row: dict[str, Any]) -> None:
+        require(self.active == row["slot"] and self.failure is None,
+                "Actual selected Native proof must precede release")
+        for pin in self.accepted_pins[str(row["slot"])]:
+            pin.require_current()
+        self.pins[str(row["slot"])].require_current()
+        self._pin(self.rows[row["slot"]]["rawProjectionRef"]).require_current()
+
+    def fail(self, cause: Exception) -> None:
+        self.failure = self.failure or repr(cause)
+        if self.active is not None:
+            self.rows[self.active]["failure"] = self.failure
+
+    def retire(self, row: dict[str, Any], actual_event: bytes) -> None:
+        require(self.active == row["slot"] and self.failure is None,
+                "Actual Native origin must complete before retirement")
+        progress = self.rows[row["slot"]]
+        self.pins[str(row["slot"])].require_current()
+        require(progress["proofRef"] is not None, "Durable Native proof required before release")
+        retired = expect_event(decode(actual_event), "case-closed", row)
+        require(retired["normalOwnersRetired"] is True and retired["localHistory"]["status"] == "accepted",
+                "Actual normal Native owner retirement required")
+        progress["retirementRef"] = self.journal.publish(f"retired-{row['slot']:03d}.json", actual_event)
+        self.next += 1; self.active = None
+        self.ledger()
+
+    def require_complete(self) -> None:
+        require(self.failure is None and self.active is None and self.next == SUPPORTED_ROSTER,
+                "Whole original70 Native origin closure required")
+        require(all(row["proofRef"] is not None and row["retirementRef"] is not None
+            for row in self.rows if row["supported"]) and
+            all(not row["queryAttempted"] and row["proofRef"] is None
+                for row in self.rows if not row["supported"]),
+            "All280 Native origin dispositions must remain explicit")
+
+
 def run(args: argparse.Namespace) -> int:
+    return _run(args, _RootProfile.live)
+
+
+def run_source_origin(args: argparse.Namespace) -> int:
+    return _run(args, _RootProfile.source_origin)
+
+
+def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
+    require(profile is _RootProfile.live or profile is _RootProfile.source_origin,
+            "Fixed compiled Native parent profile required")
+    origin_profile = profile is _RootProfile.source_origin
     for name in ["worktree", "flutter", "manifest", "book", "root_go", "output"]:
         selected = getattr(args, name)
         require(selected.is_absolute(), "All Root-selected paths must be absolute")
@@ -515,6 +733,8 @@ def run(args: argparse.Namespace) -> int:
     normal_eof: dict[str, Any] | None = None
     config_pin: PinnedFile | None = None
     controls: Journal | None = None
+    origin_journal: Journal | None = None
+    origin: _NativeOriginArchive | None = None
     out = err = None
     previous_handlers = {}
     def interrupted(number: int, _frame: Any) -> None:
@@ -546,7 +766,7 @@ def run(args: argparse.Namespace) -> int:
         controls = Journal(args.output / "control")
         require_disjoint_output(args.output / "producer",
                                 [controls.path, socket_directory, args.worktree])
-        configuration = dict(schemaVersion=1, namespace=NAMESPACE, runId=go["runId"],
+        configuration = dict(schemaVersion=1, namespace=ORIGIN_NAMESPACE if origin_profile else NAMESPACE, runId=go["runId"],
                              socketPath=str(address),
                              deadlineUnixMilliseconds=args.deadline_unix_milliseconds,
                              cleanupMilliseconds=args.cleanup_milliseconds,
@@ -556,16 +776,18 @@ def run(args: argparse.Namespace) -> int:
         config_ref = controls.publish("root-config.json", encoded(configuration))
         config_pin = PinnedFile.read(Path(config_ref["path"]), config_ref["sha256"])
         environment = os.environ.copy()
-        require(not any(key.startswith("PARITY_VARIANT_LIVE_") for key in environment),
+        prefixes = ("PARITY_VARIANT_LIVE_", "PARITY_VARIANT_ORIGIN_") if origin_profile else ("PARITY_VARIANT_LIVE_",)
+        require(not any(key.startswith(prefixes) for key in environment),
                 "Inherited live-control namespace must be empty")
-        environment.update({"PARITY_VARIANT_LIVE_" + key: value for key, value in dict(
+        prefix = "PARITY_VARIANT_ORIGIN_" if origin_profile else "PARITY_VARIANT_LIVE_"
+        environment.update({prefix + key: value for key, value in dict(
             MANIFEST=str(args.manifest), MANIFEST_SHA256=args.manifest_sha256,
             BOOK=str(args.book), BOOK_SHA256=args.book_sha256,
             SOURCE_HEAD=args.source_head, SOURCE_TREE=args.source_tree,
             OUT=str(args.output / "producer"), PROFILE=PROFILE,
             ROOT_CONFIG=str(config_pin.path), ROOT_CONFIG_SHA256=sha(config_pin.raw)).items()})
         argv = [str(args.flutter), "--suppress-analytics", "--no-version-check",
-                "test", "--no-pub", "--concurrency=1", "--reporter=json", ENTRY]
+                "test", "--no-pub", "--concurrency=1", "--reporter=json", ORIGIN_ENTRY if origin_profile else ENTRY]
         journal.publish("launch.json", encoded(dict(argv=argv,
             cwd=str(args.worktree / "packages/coui_flutter"),
             scope=dataclasses.asdict(scope), configurationRef=config_ref,
@@ -589,6 +811,10 @@ def run(args: argparse.Namespace) -> int:
             selected.require_current()
         config_pin.require_current()
         wire = Wire(connection, journal, deadline, go["runId"], args.maximum_frame_bytes)
+        if origin_profile:
+            origin_journal = Journal(args.output / "origin")
+            require_disjoint_output(args.output / "producer", [origin_journal.path])
+            origin = _NativeOriginArchive(wire, origin_journal, book, rows)
         wire.send("open")
         opened, _ = wire.receive()
         payload = expect_event(opened, "opened", None)
@@ -602,6 +828,10 @@ def run(args: argparse.Namespace) -> int:
         for index, row in enumerate(supported):
             pending, _ = wire.receive()
             literal, source_ref = retain_pending(journal, pending, row)
+            if origin is not None:
+                require(all(pending["payload"].get(gate) is False and
+                    pending["payload"]["localHistory"].get(gate) is False for gate in ORIGIN_GATES),
+                    "Native origin pending history cannot promote any proof gate")
             for selected in inputs:
                 selected.require_current()
             config_pin.require_current()
@@ -617,17 +847,25 @@ def run(args: argparse.Namespace) -> int:
                     all(ack.get(key) is None for key in
                         ["historyFailure", "proposalFailure", "contextFailure", "abortFailure"])
                     and ack["actorErrors"] == [], "Actual acceptance data failed")
-            journal.publish(f"accepted-{row['slot']:03d}.json", actual_ack)
+            if origin is None:
+                journal.publish(f"accepted-{row['slot']:03d}.json", actual_ack)
+            else:
+                origin.persist_accepted_then_query(row, source_ref, actual_ack)
+                origin.require_release(row)
             # Source/accepted file fsync and exact readback completed while mounted.
             if index + 1 < len(supported):
                 wire.send("start-case", supported[index + 1])
             else:
                 wire.send("close")
-            retired, _ = wire.receive(cleanup=wire.close_attempted)
+            retired, actual_retired = wire.receive(cleanup=wire.close_attempted)
             retirement = expect_event(retired, "case-closed", row)
             require(retirement["normalOwnersRetired"] is True and
                     retirement["localHistory"]["status"] == "accepted" and
                     retirement["sourceLiteral"] == literal, "Normal retirement failed")
+            if origin is not None:
+                origin.retire(row, actual_retired)
+        if origin is not None:
+            origin.require_complete()
         event, _ = wire.receive(cleanup=True)
         final = expect_event(event, "closed", None)
         eof, history = final["producerEOF"], final["controlHistory"]
@@ -680,6 +918,8 @@ def run(args: argparse.Namespace) -> int:
         scope.require_current()
     except Exception as error:
         primary = error
+        if origin is not None:
+            origin.fail(error)
     finally:
         deadline.begin_close()
         if wire is not None and not wire.close_attempted:
@@ -687,6 +927,19 @@ def run(args: argparse.Namespace) -> int:
                 wire.send("close")  # Dart revokes first, aborts only unaccepted pending.
             except Exception as error:
                 cleanup_errors.append("Root close: " + repr(error))
+        if origin_profile and primary is not None and wire is not None and child is not None:
+            try:
+                # No healthy-prefix credit: preserve actual retirement/closed
+                # evidence while permitting only the existing bounded cleanup.
+                observed_closed = False
+                for _ in range(3):
+                    event, _ = wire.receive(cleanup=True)
+                    if event["event"] == "closed":
+                        observed_closed = True
+                        break
+                require(observed_closed, "Origin failure normal close acknowledgment missing")
+            except Exception as error:
+                cleanup_errors.append("Origin failure close acknowledgment: " + repr(error))
         if connection is not None:
             connection.close()
         if listener is not None:
@@ -731,7 +984,7 @@ def run(args: argparse.Namespace) -> int:
             primary = Failure("Root cleanup incomplete")
         try:
             journal.publish("parent-EOF.json", encoded(dict(
-                kind="historical-external-Native-Root-control",
+                kind="historical-external-Native-Root-source-origin-control" if origin_profile else "historical-external-Native-Root-control",
                 terminal="failed" if primary else "completed-awaiting-outer-jobscope-EOF",
                 failure=None if primary is None else repr(primary),
                 cleanupErrors=cleanup_errors,
@@ -744,15 +997,21 @@ def run(args: argparse.Namespace) -> int:
                 lastRetainedWireBytesHex=None if wire is None else wire.last_raw.hex(),
                 retainedUnframedTailHex=None if wire is None else bytes(wire.buffer).hex(),
                 commandHistory=[] if wire is None else wire.commands,
+                **({"originProgress": origin.snapshot() if origin is not None else None,
+                    **ORIGIN_GATES} if origin_profile else {}),
                 originalRoster=rows, originalRosterCount=FULL_ROSTER,
                 outerOwnedProcessScopeRestorationProved=False,
-                wholePairedCohortQualified=False, **GATES)))
+                wholePairedCohortQualified=False, **({} if origin_profile else GATES))))
         finally:
             try:
                 if controls is not None:
                     controls.close()
             finally:
-                journal.close()
+                try:
+                    if origin_journal is not None:
+                        origin_journal.close()
+                finally:
+                    journal.close()
             for number, previous in previous_handlers.items():
                 signal.signal(number, previous)
     if primary is not None:
@@ -760,7 +1019,7 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
-def main() -> int:
+def _arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ["worktree", "flutter", "manifest", "book", "root-go", "output"]:
         parser.add_argument("--" + name, type=Path, required=True)
@@ -775,7 +1034,15 @@ def main() -> int:
     for name in ["source_head", "source_tree"]:
         require(re.fullmatch(r"[a-f0-9]{40}", getattr(args, name)) is not None,
                 "Exact source epoch required")
-    return run(args)
+    return args
+
+
+def main() -> int:
+    return run(_arguments())
+
+
+def main_source_origin() -> int:
+    return run_source_origin(_arguments())
 
 
 if __name__ == "__main__":
