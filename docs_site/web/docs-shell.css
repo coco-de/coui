@@ -201,23 +201,24 @@ a:is(:hover, :focus-visible) > .site-arrow { transform: translateX(var(--coui-sp
     background-color var(--site-duration-fast) var(--site-easing-move),
     color var(--site-duration-fast) var(--site-easing-move);
 }
+/* 트리거는 옆의 언어 버튼과 같은 상자다 — 높이 36 · 안쪽 여백 6 · 간격 4 · 모서리 8,
+   지금 테마 견본은 언어 버튼의 지구본과 같은 20 이고 셰브론도 같은 아이콘이다. */
 .surface-style-switcher [data-style-trigger] {
   display: inline-flex;
   align-items: center;
-  gap: var(--coui-space-8);
+  gap: var(--coui-space-4);
   height: var(--coui-size-36);
-  padding-inline: var(--coui-space-12) var(--coui-space-10);
-  border-radius: 0.625rem;
+  padding-inline: var(--coui-space-6);
+  border-radius: var(--coui-radius-8);
+  color: rgb(var(--site-ink));
   max-width: 100%;
 }
-.surface-style-switcher [data-style-trigger]:hover {
-  background: rgb(var(--coui-on-surface) / 3%);
-  color: rgb(var(--coui-on-surface));
-}
+.surface-style-switcher [data-style-trigger]:hover { background: rgb(var(--site-tile)); }
 .surface-style-switcher [data-style-trigger]:active {
   background: rgb(var(--coui-on-surface) / 12%);
 }
-.surface-style-caret { flex-shrink: 0; color: rgb(var(--coui-on-surface-subtle)); font-size: var(--coui-text-label-xs-size); line-height: 1; }
+/* 견본은 킷의 테마 고르기(sm, 지름 32)를 그대로 그리고 크기만 20 으로 줄인다. */
+.surface-style-switcher [data-style-trigger] > span { display: inline-flex; flex-shrink: 0; zoom: 0.625; }
 .surface-style-panel {
   position: absolute;
   top: calc(100% + var(--coui-space-4));
@@ -1392,13 +1393,12 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
 }
 .site-language [aria-current] { font-weight: 650; }
 .site-language [aria-current]::after { content: '✓'; }
-.site-language-chevron { width: var(--coui-size-16); }
+.site-tool-chevron { flex-shrink: 0; }
 .site-repository { font-variant-numeric: tabular-nums; text-decoration: none; }
 @media (max-width: 540px) {
   .site-gnb-inner, .site-tools { gap: var(--coui-space-2); }
-  .surface-style-switcher [data-style-trigger] { gap: var(--coui-space-4); padding-inline: var(--coui-space-6); }
-  .site-language-chevron { display: none; }
-  .site-language > summary, .site-repository { padding-inline: var(--coui-space-4); }
+  .site-tool-chevron { display: none; }
+  .site-language > summary, .surface-style-switcher [data-style-trigger], .site-repository { padding-inline: var(--coui-space-4); }
 }
 @media (max-width: 360px) {
   .site-brand .site-mark { display: none; }
@@ -1409,9 +1409,6 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
   margin: var(--coui-space-4) var(--coui-space-6);
   font-size: var(--coui-text-label-xs-size);
   color: rgb(var(--coui-on-surface-variant));
-}
-.surface-style-switcher [data-style-trigger] {
-  padding-inline: .25rem; gap: .1rem;
 }
 .site-current-swatch > div { min-width: 0 !important; }
 .site-current-swatch > div > :not([role="button"]) { display: none; }
