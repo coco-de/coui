@@ -67,11 +67,14 @@ void main(List<String> args) {
     'tool/parity/test/web/docs_authored_case_test.dart',
     'tool/parity/test/web/docs_authored_case_before_accept_test.dart',
     'tool/parity/test/web/docs_authored_case_unmount_test.dart',
+    'tool/parity/test/web/docs_authored_case_selected_root_changed_test.dart',
+    'tool/parity/test/web/docs_authored_case_selected_root_moved_test.dart',
+    'tool/parity/test/web/docs_authored_case_selected_root_reparent_test.dart',
   };
   final compiledEntry = flags['compiled-entry']!;
   if (!entriesAllowed.contains(compiledEntry)) {
     throw const FormatException(
-      'One of the four fixed authored-case compiled entries required',
+      'One of the fixed authored-case compiled entries required',
     );
   }
 

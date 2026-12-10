@@ -1,6 +1,7 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {lstat, readFile} from 'node:fs/promises';
 import path from 'node:path';
+import {inflateSync} from 'node:zlib';
 import {cdpFrameDocumentURL} from './docs_live_source_document_url.mjs';
 
 const namespace = 'docs-live-source-control-v1';
@@ -21,6 +22,100 @@ const replyKeys = ['schemaVersion', 'kind', 'namespace', 'operation', 'runId',
 const assert = (value, message) => { if (!value) throw new Error(message); };
 const errorText = error => String(error?.stack || error);
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+
+// Same finite border-quad recipe and rounding as element_capture.dart. In
+// particular, Math.round(-0.5) is not Dart's (-0.5).round(). No paint expansion.
+function selectedRootGeometry(model, view, domRect) {
+  const quad = model?.border;
+  assert(Array.isArray(quad) && quad.length === 8 && quad.every(Number.isFinite),
+    'Selected root requires its actual finite CDP border quad');
+  const xs = [quad[0], quad[2], quad[4], quad[6]], ys = [quad[1], quad[3], quad[5], quad[7]];
+  const left = Math.min(...xs), top = Math.min(...ys);
+  const width = Math.max(...xs) - left, height = Math.max(...ys) - top;
+  const round = value => value < 0 ? -Math.floor(-value + 0.5) : Math.floor(value + 0.5);
+  const documentLeft = left + view.scrollX, documentTop = top + view.scrollY;
+  const x = round(documentLeft), y = round(documentTop);
+  const clip = {x, y, width: round(width + documentLeft - x),
+    height: round(height + documentTop - y), scale: 1};
+  assert(width > 0 && height > 0 && Object.values(clip).every(Number.isSafeInteger) &&
+    clip.width > 0 && clip.height > 0, 'Selected root requires a finite nonempty border clip');
+  return {boxModel: structuredClone(model), borderQuad: [...quad],
+    borderBounds: {left, top, width, height}, view: {...view}, domRect: {...domRect}, clip,
+    rounding: 'Dart-round-ties-away-from-zero',
+    boundary: 'finite-original-Button-geometry-border-box',
+    ...Object.fromEntries(gates.map(key => [key, false]))};
+}
+
+// CDP emits ordinary non-interlaced 8-bit RGB/RGBA PNG. Decode the complete
+// bounded raster, including chunk CRC, zlib checksum and all scanline filters;
+// an IHDR alone is not an image decode. Preserve the original compressed bytes.
+function decodeSelectedRootPng(bytes, maxBytes) {
+  assert(bytes.length <= maxBytes && bytes.subarray(0, 8).equals(
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])), 'Selected root PNG signature/byte budget changed');
+  const crc = data => {
+    let value = 0xffffffff;
+    for (const byte of data) {
+      value ^= byte;
+      for (let bit = 0; bit < 8; bit++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
+    }
+    return (value ^ 0xffffffff) >>> 0;
+  };
+  let offset = 8, header = null, ended = false, dataEnded = false;
+  const chunks = [];
+  while (offset < bytes.length) {
+    assert(offset + 12 <= bytes.length && !ended, 'Selected root PNG chunk truncated');
+    const length = bytes.readUInt32BE(offset), end = offset + 12 + length;
+    assert(end <= bytes.length, 'Selected root PNG chunk length changed');
+    const typeBytes = bytes.subarray(offset + 4, offset + 8);
+    assert([...typeBytes].every(byte => byte >= 65 && byte <= 90 || byte >= 97 && byte <= 122) &&
+      typeBytes[2] >= 65 && typeBytes[2] <= 90,
+      'Selected root PNG chunk name/reserved bit changed');
+    const type = typeBytes.toString('ascii'); // Raw bytes are ASCII letters, with reserved bit zero.
+    const body = bytes.subarray(offset + 8, end - 4);
+    assert(crc(bytes.subarray(offset + 4, end - 4)) === bytes.readUInt32BE(end - 4),
+      'Selected root PNG CRC changed');
+    if (!header) {
+      assert(type === 'IHDR' && length === 13, 'Selected root PNG IHDR required');
+      const width = body.readUInt32BE(0), height = body.readUInt32BE(4);
+      assert(width > 0 && height > 0 && body[8] === 8 && [2, 6].includes(body[9]) &&
+        body[10] === 0 && body[11] === 0 && body[12] === 0,
+        'Selected root PNG requires ordinary non-interlaced RGB/RGBA');
+      header = {pixelWidth: width, pixelHeight: height, channels: body[9] === 2 ? 3 : 4};
+    } else if (type === 'IDAT') {
+      assert(!dataEnded, 'Selected root PNG IDAT order changed'); chunks.push(body);
+    } else if (type === 'IEND') {
+      assert(length === 0 && chunks.length > 0, 'Selected root PNG IEND required'); ended = true;
+    } else {
+      assert(type !== 'IHDR' && /^[a-z]/.test(type), 'Unknown critical selected root PNG chunk');
+      if (chunks.length) dataEnded = true;
+    }
+    offset = end;
+  }
+  assert(ended && header, 'Complete selected root PNG required');
+  const stride = header.pixelWidth * header.channels, size = stride * header.pixelHeight;
+  assert(Number.isSafeInteger(size) && size + header.pixelHeight <= Math.min(maxBytes * 16, 64 * 1024 * 1024),
+    'Selected root decoded PNG byte budget exceeded');
+  const compressed = Buffer.concat(chunks);
+  const inflated = inflateSync(compressed, {maxOutputLength: size + header.pixelHeight, info: true});
+  assert(inflated.engine.bytesWritten === compressed.length, 'Selected root PNG compressed tail changed');
+  const decoded = inflated.buffer;
+  assert(decoded.length === size + header.pixelHeight, 'Selected root PNG raster dimensions changed');
+  const pixels = Buffer.alloc(size);
+  for (let row = 0; row < header.pixelHeight; row++) {
+    const start = row * (stride + 1), filter = decoded[start];
+    assert(filter <= 4, 'Selected root PNG scanline filter changed');
+    for (let x = 0; x < stride; x++) {
+      const index = row * stride + x, a = x >= header.channels ? pixels[index - header.channels] : 0;
+      const b = row ? pixels[index - stride] : 0;
+      const c = row && x >= header.channels ? pixels[index - stride - header.channels] : 0;
+      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
+      const prediction = filter === 0 ? 0 : filter === 1 ? a : filter === 2 ? b :
+        filter === 3 ? Math.floor((a + b) / 2) : pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      pixels[index] = (decoded[start + 1 + x] + prediction) & 255;
+    }
+  }
+  return {...header, decodedRasterSha256: sha(pixels)};
+}
 
 /**
  * Required Root-owned journal interface, selected before this factory:
@@ -290,6 +385,8 @@ class WebDocsLiveSourceControlChannel {
   #originQuerySucceeded = false;
   #caseQueryAttempted = false;
   #caseQuerySucceeded = false;
+  #caseLiteral = null;
+  #rasterAttempted = false; #rasterRetired = false;
 
   constructor(task, page, journal, correlation, group, facadeId, commandId, bootstrapRef,
     acquisitionHistory, proofId = null, caseId = null, caseGuardId = null) {
@@ -307,6 +404,8 @@ class WebDocsLiveSourceControlChannel {
         queryOriginProof: () => this.#queryOriginProof(proofId),
         queryAuthoredCase: () => this.#queryCase(caseId, true),
         requireAuthoredCaseCurrent: () => this.#queryCase(caseGuardId, false),
+        captureSelectedRootRaster: maxBytes => this.#captureSelectedRootRaster(caseGuardId, maxBytes),
+        retireSelectedRootRaster: () => { this.#rasterRetired = true; },
       }));
     }
   }
@@ -355,6 +454,7 @@ class WebDocsLiveSourceControlChannel {
     if (query) this.#caseQueryAttempted = true;
     try {
       await this.#requireRealm();
+      if (this.#rasterAttempted) this.#requireNoBufferedErrors();
       assert(!this.#closed && !this.#terminalError && !this.#inFlight,
         'Case invocation was closed or concurrent during its realm guard');
       this.#inFlight = true;
@@ -374,12 +474,149 @@ class WebDocsLiveSourceControlChannel {
         nativeResponse?.result?.type === 'string' &&
         typeof nativeResponse.result.value === 'string',
         nativeError || 'Actual same-session authored-case literal unavailable');
-      if (query) this.#caseQuerySucceeded = true;
+      if (this.#rasterAttempted) {
+        await this.#requireRealm(); this.#requireNoBufferedErrors();
+      }
+      if (query) { this.#caseQuerySucceeded = true; this.#caseLiteral = nativeResponse.result.value; }
       return Object.freeze({literal: nativeResponse.result.value, exchange});
     } catch (error) {
       this.#terminalError ??= errorText(error);
       throw error;
     }
+  }
+
+  #requireNoBufferedErrors() {
+    for (const exchange of this.#exchanges) {
+      if (!Object.hasOwn(exchange, 'nativeResult')) continue;
+      const events = Array.isArray(exchange.nativeResult) ? exchange.nativeResult : exchange.nativeResult?.events;
+      assert(Array.isArray(events) && !events.some(event => event?.method === 'Runtime.exceptionThrown' ||
+        event?.method === 'Runtime.consoleAPICalled' && event.params?.type === 'error'),
+        'Selected-root capture observed an uncaught/error event');
+    }
+  }
+
+  async #captureSelectedRootRaster(functionId, maxBytes) {
+    assert(this.#accepted && this.#durableRef && this.#originQuerySucceeded && this.#caseQuerySucceeded &&
+      !this.#rasterAttempted && !this.#rasterRetired && !this.#closed && !this.#terminalError &&
+      !this.#inFlight && Number.isSafeInteger(maxBytes) && maxBytes > 0,
+      'One fixed selected-root capture requires this accepted current case');
+    this.#rasterAttempted = true;
+    this.#inFlight = true;
+    const capture = {geometry: null, rootRect: null, pngBytes: null, decoded: null, guards: [],
+      validated: false, failure: null, cleanupErrors: []};
+    let lease = null, node = null, primary = null;
+    const current = () => assert(!this.#closed && !this.#terminalError && !this.#rasterRetired,
+      'Selected-root capture retired during its actual operation');
+    const call = async (phase, method, params, cleanup = false) => {
+      if (!cleanup) current();
+      let nativeResponse = null, nativeError = null;
+      try { nativeResponse = await this.#page.cdp(method, params); }
+      catch (error) { nativeError = errorText(error); }
+      this.#exchanges.push({phase, correlation: this.#correlation, nativeResponse, nativeError});
+      assert(!nativeError && !nativeResponse?.exceptionDetails,
+        nativeError || nativeResponse?.exceptionDetails?.text || 'Selected-root native capture failed');
+      return nativeResponse;
+    };
+    const guard = async () => {
+      await this.#requireRealm(); current();
+      this.#requireNoBufferedErrors();
+      const response = await call('selected-root-currentness', 'Runtime.callFunctionOn', {
+        objectId: lease, functionDeclaration: 'function(){return this.requireCurrent();}',
+        objectGroup: this.#group, returnByValue: true});
+      current();
+      assert(response.result?.type === 'string', 'Selected-root actual guard literal required');
+      capture.guards.push(response.result.value);
+      const value = JSON.parse(response.result.value), ack = value.currentness, view = value.view;
+      const rect = value.rootRect;
+      assert(ack?.namespace === 'docs-authored-variant-row-case-v1' && ack.runId === this.#correlation.runId &&
+        ack.originalKey === this.#correlation.originalKey && ack.slot === this.#correlation.slot &&
+        ack.platform === 'web' && ack.projectionLiteralSha256 === sha(Buffer.from(this.#caseLiteral)) &&
+        gates.every(key => ack[key] === false && value[key] === false) &&
+        value.target === 'retained-original-Button-geometry-border-box' &&
+        Number.isSafeInteger(view?.logicalWidth) && view.logicalWidth > 0 &&
+        Number.isSafeInteger(view.logicalHeight) && view.logicalHeight > 0 &&
+        view.devicePixelRatio === 1 && Number.isFinite(view.scrollX) && Number.isFinite(view.scrollY),
+        'Selected-root current case/view correlation changed');
+      assert(rect && Object.keys(rect).length === 6 &&
+        ['left', 'top', 'right', 'bottom', 'width', 'height'].every(key => Number.isFinite(rect[key])) &&
+        rect.width > 0 && rect.height > 0, 'Selected-root actual DOM rectangle required');
+      if (capture.rootRect) assert(JSON.stringify(rect) === JSON.stringify(capture.rootRect),
+        'Selected-root DOM rectangle changed');
+      else capture.rootRect = {...rect};
+      if (capture.geometry) assert(JSON.stringify(capture.geometry.view) === JSON.stringify(view),
+        'Selected-root consumed viewport/scroll changed');
+      if (capture.geometry) {
+        const box = await call('selected-root-box-currentness', 'DOM.getBoxModel', {objectId: node});
+        const actual = selectedRootGeometry(box.model, view, rect);
+        capture.geometry.boxChecks.push({guard: capture.guards.length,
+          boxModel: actual.boxModel, borderQuad: actual.borderQuad, clip: actual.clip});
+        assert(JSON.stringify(actual.borderQuad) === JSON.stringify(capture.geometry.borderQuad) &&
+          JSON.stringify(actual.clip) === JSON.stringify(capture.geometry.clip),
+          'Selected-root actual border quad/clip changed');
+        current();
+      }
+      return view;
+    };
+    try {
+      await this.#requireRealm(); current();
+      const acquired = await call('selected-root-acquire', 'Runtime.callFunctionOn', {
+        objectId: functionId, functionDeclaration: 'function(){return this("capture-selected-root-raster");}',
+        arguments: [], objectGroup: this.#group, awaitPromise: true, returnByValue: false});
+      lease = acquired.result?.objectId;
+      assert(acquired.result?.type === 'object' && typeof lease === 'string', 'Actual selected-root lease required');
+      const held = await call('selected-root-node', 'Runtime.callFunctionOn', {
+        objectId: lease, functionDeclaration: `function(){
+          const keys=Object.getOwnPropertyNames(this);
+          if(!Object.isFrozen(this)||Object.getOwnPropertySymbols(this).length||keys.length!==3||
+            !['node','requireCurrent','finish'].every(key=>keys.includes(key))||
+            typeof this.requireCurrent!=='function'||typeof this.finish!=='function'||
+            !(this.node instanceof Element))throw new Error('Actual selected-root lease changed');
+          this.requireCurrent();return this.node;
+        }`, objectGroup: this.#group, returnByValue: false});
+      node = held.result?.objectId;
+      assert(typeof node === 'string', 'Actual retained selected-root DOM handle required');
+      const view = await guard();
+      const box = await call('selected-root-box', 'DOM.getBoxModel', {objectId: node});
+      capture.geometry = {...selectedRootGeometry(box.model, view, capture.rootRect), boxChecks: []};
+      await guard();
+      const shot = await call('selected-root-png', 'Page.captureScreenshot', {
+        format: 'png', fromSurface: true, captureBeyondViewport: true, clip: capture.geometry.clip});
+      assert(typeof shot.data === 'string' && shot.data.length <= Math.ceil(maxBytes / 3) * 4,
+        'Selected-root screenshot byte budget exceeded');
+      capture.pngBytes = Buffer.from(shot.data, 'base64'); // Retain before a fallible post-guard/decode.
+      await guard();
+      capture.decoded = decodeSelectedRootPng(capture.pngBytes, maxBytes);
+      assert(capture.decoded.pixelWidth === capture.geometry.clip.width &&
+        capture.decoded.pixelHeight === capture.geometry.clip.height, 'Selected-root PNG/clip dimensions changed');
+    } catch (error) { primary = error; }
+    finally {
+      if (lease) {
+        try {
+          await call('selected-root-finish', 'Runtime.callFunctionOn', {objectId: lease,
+            functionDeclaration: 'function(completed){return this.finish(completed);}',
+            arguments: [{value: !primary && !this.#rasterRetired}], objectGroup: this.#group,
+            returnByValue: true}, true);
+        } catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
+      }
+      for (const objectId of new Set([node, lease].filter(Boolean))) {
+        try { await call('selected-root-release', 'Runtime.releaseObject', {objectId}, true); }
+        catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
+      }
+      if (!primary) {
+        try { await this.#requireRealm(); current(); this.#requireNoBufferedErrors(); }
+        catch (error) { primary = error; }
+      }
+      this.#inFlight = false;
+    }
+    if (!primary) {
+      try { current(); } catch (error) { primary = error; }
+    }
+    if (primary) {
+      capture.failure = errorText(primary); this.#terminalError ??= capture.failure;
+      primary.selectedRootRaster = capture; throw primary;
+    }
+    capture.validated = true;
+    return capture;
   }
 
   async #requireRealm() {
@@ -550,6 +787,7 @@ class WebDocsLiveSourceControlChannel {
 
   async close() {
     assert(!this.#closed, 'Root close is one-shot');
+    this.#rasterRetired = true;
     let reply = null, closeError = null;
     try {
       reply = await this.#request('close');
