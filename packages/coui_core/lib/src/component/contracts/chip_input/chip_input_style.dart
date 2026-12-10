@@ -140,20 +140,35 @@ class CoreChipInputStyle implements CoreStyle<CoreChipInputStyle> {
   /// on the quiet grey fill.
   static const CoreChipEmphasis chipEmphasis = CoreChipEmphasis.low;
 
-  /// Size row the composed `Chip` badges take — `sm` (28 floor, corner 6,
-  /// 10×2 padding, 4 label gap, `labelSmall` label).
+  /// Size row the composed `Chip` badges take — `sm`, with the badge's own
+  /// geometry over it ([defaultChipStyle]).
   static const CoreChipSize chipSize = CoreChipSize.sm;
 
   /// Default chip chrome — a partial [CoreChipStyle] carrying only the
   /// values where the ChipInput badge diverges from the standalone `Chip`
-  /// `sm` row: a 16px close affordance (the row's is 18) with a 12px glyph
-  /// (the row's is 16), so the remove button stays a small mark beside the
-  /// label instead of the tallest thing in the badge. Raw-forwarded to the
-  /// composed `Chip` as `defaultChipStyle.merge(chipStyle)`. Everything not
-  /// set here — fill, corner, padding, label role and ink, the ghost close
-  /// button and its idle / disabled colours — flows from the Chip's own
-  /// resolver.
+  /// `sm` row:
+  ///
+  /// - a 28 floor with a 10 inset and a 6 corner — the badge keeps the size
+  ///   the frame was drawn around (6 + 28 + 6 inside its border, 2 over the
+  ///   `md` `TextField` beside it), so a one-line ChipInput does not grow
+  ///   with the standalone `sm` chip, which is 32. The corner is the
+  ///   frame's 12 less that inset, so the badge and the frame share a
+  ///   centre;
+  /// - a 16px close affordance (the row's is 18) with a 12px glyph (the
+  ///   row's is 16), so the remove button stays a small mark beside the
+  ///   label instead of the tallest thing in the badge.
+  ///
+  /// Raw-forwarded to the composed `Chip` as
+  /// `defaultChipStyle.merge(chipStyle)`. Everything not set here — fill,
+  /// label role and ink, the ghost close button and its idle / disabled
+  /// colours — flows from the Chip's own resolver.
   static const CoreChipStyle defaultChipStyle = CoreChipStyle(
+    minHeight: CoreSize.size28,
+    padding: CoreEdgeInsets.symmetric(
+      horizontal: CoreSpace.space10,
+      vertical: CoreSpace.space2,
+    ),
+    borderRadius: CoreBorderRadius.all(CoreRadius.radius6),
     closeIconStyle: CoreIconStyle(size: CoreIconSize.size12),
     closeButtonStyle: CoreButtonStyle(
       height: CoreSize.size16,

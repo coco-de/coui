@@ -1,4 +1,4 @@
-/// A chip's corners (6 · 8 · 10) sit on the radius band a density moves, its
+/// A chip's corners (8 · 8 · 10) sit on the radius band a density moves, its
 /// heights do not — the chip is a row on its own ladder, and a density moves
 /// a row's height only for a row on the control ladder.
 library;
@@ -27,7 +27,7 @@ void main() {
               CoreChipStyle.defaultsBySize[size]!.borderRadius!.topLeft,
             ),
         ],
-        [6, 8, 8],
+        [8, 8, 8],
       );
     });
 
@@ -39,7 +39,7 @@ void main() {
               CoreChipStyle.defaultsBySize[size]!.borderRadius!.topLeft,
             ),
         ],
-        [8, 10, 12],
+        [10, 10, 12],
       );
     });
 
@@ -55,14 +55,14 @@ void main() {
 
     test('the heights are stated floors, not rows of the control ladder', () {
       // The corner moves with the density; the height does not, because the
-      // chip's heights are its own (28 · 32 · 40) and `controlHeight` is only
+      // chip's heights are its own (32 · 36 · 40) and `controlHeight` is only
       // for a row on the control ladder.
       expect(
         [
           for (final size in CoreChipSize.values)
             CoreChipStyle.defaultsBySize[size]!.minHeight,
         ],
-        [CoreSize.size28, CoreSize.size32, CoreSize.size40],
+        [CoreSize.size32, CoreSize.size36, CoreSize.size40],
       );
     });
   });

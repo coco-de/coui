@@ -1,7 +1,7 @@
 // The Web half of the chip label ladder: each size emits its own role
-// class (`text-label-small` / `text-label-medium` / `text-label-large`) and
-// no `font-size` overlay — the role carries size, line-height and
-// letter-spacing together. The weight is the role's own 500 too, so
+// class (`text-body-xs` / `text-body-small` / `text-body-medium`) and no
+// `font-size` overlay — the role carries size, line-height and
+// letter-spacing together. The weight is the role's own 400 too, so
 // nothing typographic rides inline.
 import 'package:coui_web/coui_web.dart';
 import 'package:jaspr_test/jaspr_test.dart';
@@ -44,9 +44,9 @@ void main() {
     ) async {
       final context = _themedContext(tester);
       const roles = {
-        CoreChipSize.sm: CoreTextStyles.labelSmall,
-        CoreChipSize.md: CoreTextStyles.labelMedium,
-        CoreChipSize.lg: CoreTextStyles.labelLarge,
+        CoreChipSize.sm: CoreTextStyles.bodyXs,
+        CoreChipSize.md: CoreTextStyles.bodySmall,
+        CoreChipSize.lg: CoreTextStyles.bodyMedium,
       };
       for (final size in CoreChipSize.values) {
         final label = _resolve(context, size).label;
@@ -82,12 +82,12 @@ void main() {
       }
     });
 
-    testComponents('sm is not labelMedium with a smaller font', (tester) async {
+    testComponents('sm is not bodySmall with a smaller font', (tester) async {
       final context = _themedContext(tester);
       final sm = _resolve(context, CoreChipSize.sm).label;
       expect(
         sm.className,
-        isNot(contains('text-${CoreTextStyles.labelMedium.name}')),
+        isNot(contains('text-${CoreTextStyles.bodySmall.name}')),
       );
     });
   });

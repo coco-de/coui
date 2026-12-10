@@ -35,7 +35,7 @@ enum CoreCommandSize {
   };
 
   /// The rung the scope `Chip` takes — `Chip` owns its own three-step
-  /// ladder (28 / 32 / 40) rather than the shared six, and the names line
+  /// ladder (32 / 36 / 40) rather than the shared six, and the names line
   /// up one to one with the palette's.
   CoreChipSize toChipSize() => switch (this) {
     sm => CoreChipSize.sm,

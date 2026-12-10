@@ -16,7 +16,7 @@ import 'package:coui_core/src/size/size.dart';
 /// alignment automatically rather than needing its own entry.
 ///
 /// Deliberately NOT applied to: Chip (its own intentionally different
-/// height ladder — 28 · 32 · 40), Checkbox · Radio · Toggle (no
+/// height ladder — 32 · 36 · 40), Checkbox · Radio · Toggle (no
 /// row-alignment contract), Tabs (navigation, not a form control).
 ///
 /// Component styles reference these members *directly* as their height
