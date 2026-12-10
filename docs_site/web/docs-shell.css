@@ -1007,6 +1007,8 @@ a.docs-card--filled:is(:hover, :focus-visible) { background: rgb(var(--site-sele
   padding: var(--coui-space-16) 0;
   border-bottom: var(--coui-stroke-width-1) solid rgb(var(--site-line));
 }
+/* 화면 폭 막대(BottomActionBar 류) — 막대의 기본 폭(22.5rem)이 무대 안에 그대로 들어가는 칸. */
+.docs-variant-row--wide { grid-template-columns: 24.5rem minmax(0, 1fr); }
 .docs-variant-name { color: rgb(var(--site-ink)); font-family: var(--coui-font-family-mono); font-size: var(--coui-text-body-medium-size); }
 .docs-variant-body { margin-top: var(--coui-space-6); color: rgb(var(--site-ink-muted)); font-size: var(--coui-text-body-medium-size); line-height: 1.6; word-break: keep-all; }
 .docs-variant-body > :first-child { margin-top: 0; }
