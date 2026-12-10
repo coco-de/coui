@@ -486,12 +486,17 @@ ResolvedToast resolveToast(
 ///   ├─ child                                  // the app
 ///   └─ Position.fill > SafeArea               // per location with entries
 ///        └─ Padding (padding)
-///             └─ Align > MouseRegion > Stacks
+///             └─ Align > MouseRegion > ConstrainedBox (toastWidth) > Stacks
 ///                  └─ ToastEntryLayout        // fanned out by spacing
+///                       └─ ConstrainedBox (toastWidth) > the toast
 /// ```
 class ResolvedToastLayer {
   /// Creates a [ResolvedToastLayer].
-  const ResolvedToastLayer({required this.padding, required this.spacing});
+  const ResolvedToastLayer({
+    required this.padding,
+    required this.spacing,
+    this.toastWidth = CoreToastStyle.defaultToastWidth,
+  });
 
   /// Room between the stacks and the edges of the screen (scaling
   /// pre-applied; the theme density moves the default, a caller's own
@@ -501,18 +506,27 @@ class ResolvedToastLayer {
   /// Gap between expanded toasts (logical px, the theme density and
   /// scaling pre-applied).
   final double spacing;
+
+  /// Width the layer lays each toast out at (logical px, scaling
+  /// pre-applied). A screen with less room narrows the toast to it.
+  ///
+  /// [resolveToastLayer] always states it. The default — the unscaled
+  /// `CoreToastStyle.defaultToastWidth` — only keeps a value built by hand
+  /// compiling.
+  final double toastWidth;
 }
 
 /// Resolves [ResolvedToastLayer] for the given [context].
 ///
 /// The layer's values come from its own parameters — [spacing] (always
-/// stated: the parameter defaults to `CoreToastStyle.defaultStackSpacing`)
-/// and an optional [padding] — not from a toast's style, which cannot state
-/// the room between all of them.
+/// stated: the parameter defaults to `CoreToastStyle.defaultStackSpacing`),
+/// an optional [padding] and an optional [toastWidth] — not from a toast's
+/// style, which cannot state the room between all of them.
 ResolvedToastLayer resolveToastLayer(
   BuildContext context, {
   required double spacing,
   EdgeInsetsGeometry? padding,
+  double? toastWidth,
 }) {
   final theme = Theme.of(context);
   final scaling = theme.scaling;
@@ -529,6 +543,17 @@ ResolvedToastLayer resolveToastLayer(
             geometry: theme.geometry,
           )) *
       scaling;
+  // guard-nested-override: toastWidth — the override is the layer's own
+  // [toastWidth] parameter (`CoUIApp.toastWidth` feeds the app's root
+  // layer), chained right below; a toast's style has no field for it
+  // because the layer lays every toast it stacks out at one width. A stated
+  // width is a size like the default, so the scaling applies to both.
+  final resolvedToastWidth =
+      (toastWidth ?? CoreToastStyle.defaultToastWidth) * scaling;
 
-  return ResolvedToastLayer(padding: resolvedPadding, spacing: resolvedSpacing);
+  return ResolvedToastLayer(
+    padding: resolvedPadding,
+    spacing: resolvedSpacing,
+    toastWidth: resolvedToastWidth,
+  );
 }

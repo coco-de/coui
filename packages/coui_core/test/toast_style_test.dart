@@ -284,6 +284,11 @@ void main() {
         );
       },
     );
+
+    test('a toast layer lays each toast out 320 wide', () {
+      expect(CoreToastStyle.defaultToastWidth, 320);
+      expect(CoreToastStyle.defaultToastWidth, CoreLayout.layout320);
+    });
   });
 
   group('the bubble is the inverse pair', () {

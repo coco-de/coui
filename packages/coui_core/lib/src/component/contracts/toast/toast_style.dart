@@ -19,6 +19,7 @@ import 'package:coui_core/src/shape/radius_role.dart';
 import 'package:coui_core/src/shape/radius_scale.dart';
 import 'package:coui_core/src/shape/stroke_width.dart';
 import 'package:coui_core/src/size/icon_size.dart';
+import 'package:coui_core/src/size/layout.dart' show CoreLayout;
 import 'package:coui_core/src/size/size.dart' show CoreSize;
 import 'package:coui_core/src/spacing/edge_insets.dart';
 import 'package:coui_core/src/spacing/spacing.dart';
@@ -144,6 +145,14 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
   static const CoreEdgeInsets defaultLayerPadding = CoreEdgeInsets.all(
     CoreSpace.space24,
   );
+
+  /// Default width a toast layer lays each toast out at (320 logical px)
+  /// — the layer's `toastWidth` default. A screen with less room than that
+  /// inside the layer's padding narrows the toast to the room it has.
+  ///
+  /// Size: the layer's resolver multiplies it — and a caller's own width —
+  /// by the theme scaling, the way every size moves.
+  static const double defaultToastWidth = CoreLayout.layout320;
 
   /// Default panel elevation shadow — the `shadow-sm` elevation stack
   /// (single source of truth shared with the Web Tailwind `shadow-sm`

@@ -219,7 +219,7 @@ toast.close();
 
 - 왼쪽 · 오른쪽은 화면의 실제 방향입니다. 오른쪽에서 왼쪽으로 읽는 언어에서도 뒤집히지 않습니다.
 - 층은 안전 영역 안에서 화면 가장자리를 24 띄웁니다(`padding`). 밀도를 compact로 바꾸면 20, spacious는 28입니다.
-- 층 안의 토스트 폭은 기본 320(테마 배율을 곱한 값)이고, 화면이 좁으면 남는 폭까지 줄어듭니다(`toastConstraints`).
+- 층 안의 토스트 폭은 기본 320(테마 배율을 곱한 값)이고, 화면이 좁으면 남는 폭까지 줄어듭니다. 폭은 `toastWidth`로 바꾸고, 준 값에도 테마 배율을 곱합니다. `CoUIApp`이 세운 층은 `CoUIApp(toastWidth: …)`로 바꿉니다. `toastConstraints`를 주면 `toastWidth`보다 우선하고, 준 값을 배율 없이 그대로 씁니다.
 - 새 토스트는 500ms 동안, 아래쪽 자리는 아래에서 · 위쪽 자리는 위에서 미끄러져 들어오며 나타납니다. 닫을 때는 거꾸로 움직입니다. 모션 줄이기를 켜면 움직임 없이 바로 바뀝니다.
 
 ### 쌓임과 펼침
@@ -241,7 +241,17 @@ toast.close();
 
 ### 층 설정 바꾸기
 
-`CoUIApp`에는 `ToastLayer`의 설정을 바꾸는 파라미터가 없습니다. 최대 개수 · 펼침 방식 · 여백 등을 바꾸려면 `ToastLayer`를 하나 더 세웁니다. `showToast`는 부른 자리에서 가장 가까운 층을 씁니다.
+`CoUIApp`이 세운 층에서 바꿀 수 있는 것은 토스트 폭 하나입니다. 디자인의 토스트 폭이 320이 아니면 `CoUIApp`에 `toastWidth`를 줍니다. 배율 전의 값을 주면 층이 테마 배율을 곱합니다. 대화상자 안에서 부른 토스트도 이 층에 올라가므로 같은 폭으로 그려집니다.
+
+```dart
+CoUIApp(
+  theme: appTheme,
+  toastWidth: 420,
+  home: HomePage(),
+)
+```
+
+최대 개수 · 펼침 방식 · 여백 등을 바꾸려면 `ToastLayer`를 하나 더 세웁니다. `showToast`는 부른 자리에서 가장 가까운 층을 씁니다.
 
 ```dart
 CoUIApp(
@@ -613,7 +623,8 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 | `expandMode` | `ExpandMode` | `ExpandMode.expandOnHover` | 쌓인 토스트를 펼치는 방식. `expandOnHover` 또는 `alwaysExpanded` |
 | `padding` | `EdgeInsetsGeometry?` | `null` | 화면 가장자리와의 여백. 없으면 네 변 24이고 밀도를 따릅니다. 직접 준 값에는 밀도를 적용하지 않습니다. |
 | `spacing` | `double` | `8` | 펼친 토스트 사이의 간격(높이가 같은 토스트끼리). 밀도를 따릅니다. |
-| `toastConstraints` | `BoxConstraints?` | `null` | 토스트 하나의 크기. 없으면 폭 320(테마 배율을 곱합니다) |
+| `toastConstraints` | `BoxConstraints?` | `null` | 토스트 하나의 크기. 준 값을 배율 없이 그대로 쓰고, `toastWidth`보다 우선합니다. 없으면 `toastWidth`의 폭 |
+| `toastWidth` | `double?` | `null` | 토스트 하나의 폭(배율 전). 없으면 320. 테마 배율은 직접 준 값에도 곱하고, 화면이 좁으면 남는 폭까지 줄어듭니다. `CoUIApp`이 세운 층은 `CoUIApp.toastWidth`로 줍니다. |
 | `collapsedOffset` | `Offset?` | `null` | 접힌 뒤 토스트를 한 단계마다 옮기는 세로 거리. 가로 값은 반영되지 않습니다. 없으면 12이고, 테마 배율은 직접 준 값에도 곱합니다. |
 | `collapsedScale` | `double` | `0.9` | 접힌 뒤 토스트가 한 단계마다 작아지는 배율 |
 | `collapsedOpacity` | `double` | `1` | 접힌 뒤 토스트가 한 단계마다 곱해 가는 불투명도 |

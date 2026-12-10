@@ -22,9 +22,6 @@ const _kDefaultMaxStackedEntries = 3;
 /// Default vertical offset between stacked toasts.
 const _kDefaultCollapsedOffsetY = 12.0;
 
-/// Default toast width.
-const _kDefaultToastWidth = 320.0;
-
 /// Delay before collapsing toast stack after mouse exit.
 const _kHoverExitDelay = Duration(milliseconds: CoreDuration.moderate);
 
@@ -286,6 +283,8 @@ class ToastLayer extends StatefulWidget {
   /// - [entryOpacity] (double, default: 0.0): Toast entrance starting opacity.
   /// - [spacing] (double, default: 8.0): Gap between expanded toast entries.
   /// - [toastConstraints] (BoxConstraints?, optional): Individual toast size limits.
+  /// - [toastWidth] (double?, optional): Width each toast is laid out at,
+  ///   before scaling (default: `CoreToastStyle.defaultToastWidth`, 320).
   ///
   /// Example:
   /// ```dart
@@ -310,6 +309,7 @@ class ToastLayer extends StatefulWidget {
     this.padding,
     this.spacing = CoreToastStyle.defaultStackSpacing,
     this.toastConstraints,
+    this.toastWidth,
   });
 
   /// The child widget to wrap with toast functionality.
@@ -384,9 +384,21 @@ class ToastLayer extends StatefulWidget {
 
   /// Size constraints for individual toast notifications.
   ///
-  /// Type: `BoxConstraints?`. If null, uses responsive width based on screen.
-  /// Size and theme scaling. Defines maximum and minimum toast dimensions.
+  /// Type: `BoxConstraints?`. If null, each toast is laid out at
+  /// [toastWidth] (theme scaling applied), and a screen with less room
+  /// narrows it. Stated constraints are used as given — the theme scaling
+  /// does not apply to them — and win over [toastWidth].
   final BoxConstraints? toastConstraints;
+
+  /// Width each toast is laid out at, before scaling.
+  ///
+  /// Type: `double?`. If null, uses `CoreToastStyle.defaultToastWidth`
+  /// (320). The theme scaling multiplies a stated width the way it
+  /// multiplies the default, so a design width is stated as is. A screen
+  /// with less room inside [padding] narrows the toast to the room it has.
+  /// Ignored when [toastConstraints] is given. `CoUIApp.toastWidth` states
+  /// it for the layer the app mounts.
+  final double? toastWidth;
 
   @override
   State<ToastLayer> createState() => _ToastLayerState();
@@ -455,11 +467,12 @@ class _ToastLayerState extends State<ToastLayer> {
       context,
       spacing: widget.spacing,
       padding: widget.padding,
+      toastWidth: widget.toastWidth,
     );
     final padding = layer.padding;
     final toastConstraints =
         widget.toastConstraints ??
-        BoxConstraints.tightFor(width: scaling * _kDefaultToastWidth);
+        BoxConstraints.tightFor(width: layer.toastWidth);
     final collapsedScale = widget.collapsedScale;
     final expandingCurve = widget.expandingCurve;
     final expandingDuration = widget.expandingDuration;
