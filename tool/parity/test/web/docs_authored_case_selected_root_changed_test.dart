@@ -20,7 +20,8 @@ void main() {
     await control.queryCase();
     final raster = await control.captureSelectedRootRaster();
     raster.node.setAttribute('style', 'opacity:0.5');
-    expect(() => raster.requireCurrent(), throwsA(anything));
+    JSString requireRetiredRasterCurrent() => raster.requireCurrent();
+    expect(requireRetiredRasterCurrent, throwsA(anything));
     expect(() => raster.finish(false.toJS), throwsA(anything));
     final closed = await control.close();
     expect(closed['state'], 'failed');

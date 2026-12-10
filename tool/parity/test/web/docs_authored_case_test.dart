@@ -53,7 +53,8 @@ void main() {
     ]) {
       expect(projection[key], false);
     }
-    expect(() => raster.requireCurrent(), throwsA(anything));
+    JSString requireRetiredRasterCurrent() => raster.requireCurrent();
+    expect(requireRetiredRasterCurrent, throwsA(anything));
     await expectLater(control.queryCase(), throwsA(anything));
     final closed = await control.close();
     expect(closed['history'], accepted['history']);

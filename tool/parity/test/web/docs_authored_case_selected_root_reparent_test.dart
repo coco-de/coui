@@ -23,7 +23,8 @@ void main() {
     final node = raster.node;
     final parent = node.parentNode!;
     web.document.body!.appendChild(node);
-    expect(() => raster.requireCurrent(), throwsA(anything));
+    JSString requireRetiredRasterCurrent() => raster.requireCurrent();
+    expect(requireRetiredRasterCurrent, throwsA(anything));
     // Return the displaced original to its owner before normal unmount.
     parent.appendChild(node);
     expect(() => raster.finish(false.toJS), throwsA(anything));
