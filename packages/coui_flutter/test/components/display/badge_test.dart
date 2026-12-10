@@ -449,11 +449,16 @@ void main() {
         // because the test font sets every glyph a full em wide and would
         // make the badge wide for the wrong reason.
         const narrow = SizedBox(width: 2, height: 2);
-        Future<Size> boxOf(CoreBadgeForm form) async {
+        Future<Size> boxOf(CoreBadgeForm form, {CoreBadgeStyle? style}) async {
           await tester.pumpWidget(
             _buildApp(
               Center(
-                child: Badge(form: form, size: size, child: narrow),
+                child: Badge(
+                  form: form,
+                  size: size,
+                  badgeStyle: style,
+                  child: narrow,
+                ),
               ),
             ),
           );
@@ -465,7 +470,12 @@ void main() {
         expect(count.height, row.minHeight);
         expect(count.width, row.minHeight, reason: 'one digit is a circle');
         // The control: a label holding the same content has no width floor.
-        final label = await boxOf(CoreBadgeForm.label);
+        // Its padding is zeroed — the label's own padding alone reaches the
+        // step's height on the small rows, which would hide a floor.
+        final label = await boxOf(
+          CoreBadgeForm.label,
+          style: const CoreBadgeStyle(padding: CoreEdgeInsets.zero),
+        );
         expect(label.width, lessThan(row.minHeight!));
 
         final (:resolved, theme: _) = await _resolve(
@@ -532,21 +542,29 @@ void main() {
   });
 
   group('typography — the step role with the form weight', () {
-    testWidgets('a label is set at 500, a count at 600, same role size', (
-      tester,
-    ) async {
+    testWidgets('a label is set at 500 on the step role, a count at 600 on '
+        "its own smaller role", (tester) async {
       final label = await _resolve(tester);
       final count = await _resolve(tester, form: CoreBadgeForm.count);
-      final role = CoreBadgeStyle
-          .defaultsBySize[CoreComponentSize.md]!
-          .labelStyle!
-          .toValue(theme: label.theme);
+      final labelRole = CoreBadgeStyle.defaultsFor(
+        CoreComponentSize.md,
+        CoreBadgeForm.label,
+      ).labelStyle!.toValue(theme: label.theme);
+      final countRole = CoreBadgeStyle.defaultsFor(
+        CoreComponentSize.md,
+        CoreBadgeForm.count,
+      ).labelStyle!.toValue(theme: count.theme);
 
       expect(label.resolved.labelTextStyle.fontWeight, FontWeight.w500);
       expect(count.resolved.labelTextStyle.fontWeight, FontWeight.w600);
-      expect(label.resolved.labelTextStyle.fontSize, role.fontSize);
-      expect(count.resolved.labelTextStyle.fontSize, role.fontSize);
-      expect(label.resolved.labelTextStyle.height, role.height);
+      expect(label.resolved.labelTextStyle.fontSize, labelRole.fontSize);
+      expect(count.resolved.labelTextStyle.fontSize, countRole.fontSize);
+      expect(
+        count.resolved.labelTextStyle.fontSize,
+        lessThan(label.resolved.labelTextStyle.fontSize!),
+        reason: 'md: a word reads at 13, a figure stays at 12',
+      );
+      expect(label.resolved.labelTextStyle.height, labelRole.height);
     });
 
     testWidgets("a caller's label weight still wins", (tester) async {

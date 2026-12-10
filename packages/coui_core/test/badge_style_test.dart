@@ -22,12 +22,16 @@ const _kPaddingMedium = CoreEdgeInsets.symmetric(horizontal: 12, vertical: 4);
 const _kPaddingLarge = CoreEdgeInsets.symmetric(horizontal: 12, vertical: 6);
 const double _kIconSize = 16;
 
-/// One step of the size table (display §1-3), as the spec states it.
+/// One step of the size table (display §1-3), as the spec states it — the
+/// label's role and padding, and the count's, which stay tighter.
 typedef _SizeRow = ({
   double height,
   CoreTextStyleToken role,
   double roleFontSize,
   double horizontalPadding,
+  CoreTextStyleToken countRole,
+  double countRoleFontSize,
+  double countPadding,
   double gap,
   double labelRadius,
   double icon,
@@ -40,7 +44,10 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
     height: 18,
     role: CoreTextStyles.labelXs,
     roleFontSize: 11,
-    horizontalPadding: 6,
+    horizontalPadding: 8,
+    countRole: CoreTextStyles.labelXs,
+    countRoleFontSize: 11,
+    countPadding: 6,
     gap: 4,
     labelRadius: 4,
     icon: 10,
@@ -49,9 +56,12 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
   ),
   CoreComponentSize.sm: (
     height: 20,
-    role: CoreTextStyles.labelXs,
-    roleFontSize: 11,
-    horizontalPadding: 6,
+    role: CoreTextStyles.labelSmall,
+    roleFontSize: 12,
+    horizontalPadding: 10,
+    countRole: CoreTextStyles.labelXs,
+    countRoleFontSize: 11,
+    countPadding: 6,
     gap: 4,
     labelRadius: 4,
     icon: 12,
@@ -60,9 +70,12 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
   ),
   CoreComponentSize.md: (
     height: 24,
-    role: CoreTextStyles.labelSmall,
-    roleFontSize: 12,
-    horizontalPadding: 8,
+    role: CoreTextStyles.labelMedium,
+    roleFontSize: 13,
+    horizontalPadding: 12,
+    countRole: CoreTextStyles.labelSmall,
+    countRoleFontSize: 12,
+    countPadding: 8,
     gap: 4,
     labelRadius: 6,
     icon: 14,
@@ -71,9 +84,12 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
   ),
   CoreComponentSize.lg: (
     height: 28,
-    role: CoreTextStyles.labelMedium,
-    roleFontSize: 13,
-    horizontalPadding: 10,
+    role: CoreTextStyles.labelLarge,
+    roleFontSize: 14,
+    horizontalPadding: 14,
+    countRole: CoreTextStyles.labelMedium,
+    countRoleFontSize: 13,
+    countPadding: 10,
     gap: 4,
     labelRadius: 6,
     icon: 16,
@@ -84,7 +100,10 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
     height: 32,
     role: CoreTextStyles.labelLarge,
     roleFontSize: 14,
-    horizontalPadding: 12,
+    horizontalPadding: 16,
+    countRole: CoreTextStyles.labelLarge,
+    countRoleFontSize: 14,
+    countPadding: 12,
     gap: 6,
     labelRadius: 8,
     icon: 16,
@@ -95,7 +114,10 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
     height: 36,
     role: CoreTextStyles.labelXl,
     roleFontSize: 15,
-    horizontalPadding: 12,
+    horizontalPadding: 18,
+    countRole: CoreTextStyles.labelXl,
+    countRoleFontSize: 15,
+    countPadding: 12,
     gap: 6,
     labelRadius: 8,
     icon: 18,
@@ -112,7 +134,7 @@ const Map<CoreBadgeTone, CoreBadgeToneStyle> _kToneTable = {
     filledForegroundColor: CoreColor.token(CoreColors.onSurfaceVariant),
     tonalBackgroundColor: CoreColor.token(CoreColors.surfaceContainerHigh),
     tonalForegroundColor: CoreColor.token(CoreColors.onSurfaceVariant),
-    outlinedBorderColor: CoreColor.token(CoreColors.outline),
+    outlinedBorderColor: CoreColor.token(CoreColors.outlineVariant),
     outlinedForegroundColor: CoreColor.token(CoreColors.onSurface),
     dotColor: CoreColor.token(CoreColors.outline),
   ),
@@ -121,7 +143,10 @@ const Map<CoreBadgeTone, CoreBadgeToneStyle> _kToneTable = {
     filledForegroundColor: CoreColor.token(CoreColors.onPrimary),
     tonalBackgroundColor: CoreColor.token(CoreColors.primaryContainer),
     tonalForegroundColor: CoreColor.token(CoreColors.onPrimaryContainer),
-    outlinedBorderColor: CoreColor.token(CoreColors.primary),
+    outlinedBorderColor: CoreColor.token(
+      CoreColors.primary,
+      opacity: CoreOpacity.opacity40,
+    ),
     outlinedForegroundColor: CoreColor.token(CoreColors.primaryText),
     dotColor: CoreColor.token(CoreColors.primary),
   ),
@@ -130,7 +155,10 @@ const Map<CoreBadgeTone, CoreBadgeToneStyle> _kToneTable = {
     filledForegroundColor: CoreColor.token(CoreColors.onInfo),
     tonalBackgroundColor: CoreColor.token(CoreColors.infoContainer),
     tonalForegroundColor: CoreColor.token(CoreColors.onInfoContainer),
-    outlinedBorderColor: CoreColor.token(CoreColors.info),
+    outlinedBorderColor: CoreColor.token(
+      CoreColors.info,
+      opacity: CoreOpacity.opacity40,
+    ),
     outlinedForegroundColor: CoreColor.token(CoreColors.onInfoContainer),
     outlinedMarkColor: CoreColor.token(CoreColors.info),
     dotColor: CoreColor.token(CoreColors.info),
@@ -140,7 +168,10 @@ const Map<CoreBadgeTone, CoreBadgeToneStyle> _kToneTable = {
     filledForegroundColor: CoreColor.token(CoreColors.onSuccess),
     tonalBackgroundColor: CoreColor.token(CoreColors.successContainer),
     tonalForegroundColor: CoreColor.token(CoreColors.onSuccessContainer),
-    outlinedBorderColor: CoreColor.token(CoreColors.success),
+    outlinedBorderColor: CoreColor.token(
+      CoreColors.success,
+      opacity: CoreOpacity.opacity40,
+    ),
     outlinedForegroundColor: CoreColor.token(CoreColors.onSuccessContainer),
     outlinedMarkColor: CoreColor.token(CoreColors.success),
     dotColor: CoreColor.token(CoreColors.success),
@@ -150,7 +181,10 @@ const Map<CoreBadgeTone, CoreBadgeToneStyle> _kToneTable = {
     filledForegroundColor: CoreColor.token(CoreColors.onWarning),
     tonalBackgroundColor: CoreColor.token(CoreColors.warningContainer),
     tonalForegroundColor: CoreColor.token(CoreColors.onWarningContainer),
-    outlinedBorderColor: CoreColor.token(CoreColors.warning),
+    outlinedBorderColor: CoreColor.token(
+      CoreColors.warning,
+      opacity: CoreOpacity.opacity40,
+    ),
     outlinedForegroundColor: CoreColor.token(CoreColors.onWarningContainer),
     outlinedMarkColor: CoreColor.token(CoreColors.warning),
     dotColor: CoreColor.token(CoreColors.warning),
@@ -160,7 +194,10 @@ const Map<CoreBadgeTone, CoreBadgeToneStyle> _kToneTable = {
     filledForegroundColor: CoreColor.token(CoreColors.onError),
     tonalBackgroundColor: CoreColor.token(CoreColors.errorContainer),
     tonalForegroundColor: CoreColor.token(CoreColors.onErrorContainer),
-    outlinedBorderColor: CoreColor.token(CoreColors.error),
+    outlinedBorderColor: CoreColor.token(
+      CoreColors.error,
+      opacity: CoreOpacity.opacity40,
+    ),
     outlinedForegroundColor: CoreColor.token(CoreColors.onErrorContainer),
     outlinedMarkColor: CoreColor.token(CoreColors.error),
     dotColor: CoreColor.token(CoreColors.error),
@@ -249,11 +286,9 @@ CoreBadgeStyle _base({
   required CoreBadgeTone tone,
   required CoreBadgeVariant variant,
 }) {
-  return CoreBadgeStyle.defaultsBySize[size]!
-      .merge(CoreBadgeStyle.defaultsByForm[form])
-      .merge(
-        CoreBadgeStyle.defaultsByTone[tone]!.restingStyleFor(variant, form),
-      );
+  return CoreBadgeStyle.defaultsFor(size, form).merge(
+    CoreBadgeStyle.defaultsByTone[tone]!.restingStyleFor(variant, form),
+  );
 }
 
 void main() {
@@ -437,25 +472,24 @@ void main() {
         for (final formEntry in weights.entries) {
           final size = sizeEntry.key;
           final form = formEntry.key;
-          test('${size.name} ${form.name} — '
-              '${sizeEntry.value.roleFontSize} / ${formEntry.value}', () {
-            final merged = CoreBadgeStyle.defaultsBySize[size]!.labelStyle!
-                .merge(
-                  CoreBadgeStyle.defaultsByForm[form]!.labelStyle,
-                );
+          test('${size.name} ${form.name} / ${formEntry.value}', () {
+            final merged = CoreBadgeStyle.defaultsFor(size, form).labelStyle!;
+            final role = form == CoreBadgeForm.count
+                ? sizeEntry.value.countRole
+                : sizeEntry.value.role;
+            final fontSize = form == CoreBadgeForm.count
+                ? sizeEntry.value.countRoleFontSize
+                : sizeEntry.value.roleFontSize;
 
             // The token survives the weight overlay, so the role's tracking
             // and line height still come with it.
-            expect(merged.token, sizeEntry.value.role);
+            expect(merged.token, role);
             expect(
               merged.fontWeight ??
                   CoreTypography.coui.resolve(merged).fontWeight,
               formEntry.value,
             );
-            expect(
-              CoreTypography.coui.resolve(merged).fontSize,
-              sizeEntry.value.roleFontSize,
-            );
+            expect(CoreTypography.coui.resolve(merged).fontSize, fontSize);
           });
         }
       }
@@ -547,7 +581,7 @@ void main() {
     }
   });
 
-  group('the three tables merge size, then form, then tone', () {
+  group('the tables merge size, then form, then form × size, then tone', () {
     test("the default badge is a 24px neutral tonal label at the role's "
         'weight', () {
       final base = _base(
@@ -561,7 +595,7 @@ void main() {
       expect(base.borderRadius, const CoreBorderRadius.all(CoreRadius.radius6));
       expect(
         base.labelStyle,
-        const CoreTextStyle.token(CoreTextStyles.labelSmall),
+        const CoreTextStyle.token(CoreTextStyles.labelMedium),
       );
       expect(
         base.backgroundColor,
@@ -592,6 +626,46 @@ void main() {
       }
     });
 
+    test("a count keeps its step's tighter padding, a label grows", () {
+      for (final entry in _kSizeTable.entries) {
+        final count = _base(
+          size: entry.key,
+          form: CoreBadgeForm.count,
+          tone: CoreBadgeTone.neutral,
+          variant: CoreBadgeVariant.tonal,
+        );
+        final label = _base(
+          size: entry.key,
+          form: CoreBadgeForm.label,
+          tone: CoreBadgeTone.neutral,
+          variant: CoreBadgeVariant.tonal,
+        );
+        expect(
+          count.padding,
+          CoreEdgeInsets.symmetric(horizontal: entry.value.countPadding),
+          reason: entry.key.name,
+        );
+        expect(
+          label.padding,
+          CoreEdgeInsets.symmetric(horizontal: entry.value.horizontalPadding),
+          reason: entry.key.name,
+        );
+        // The height, icon and gap are the step's for both forms.
+        expect(count.minHeight, label.minHeight, reason: entry.key.name);
+      }
+    });
+
+    test('only a count has rows over the size table', () {
+      expect(
+        CoreBadgeStyle.defaultsByFormSize.keys,
+        [CoreBadgeForm.count],
+      );
+      expect(
+        CoreBadgeStyle.defaultsByFormSize[CoreBadgeForm.count]!.keys,
+        unorderedEquals(CoreComponentSize.values),
+      );
+    });
+
     test("a dot is the pill in its tone's dot colour", () {
       final base = _base(
         size: CoreComponentSize.xs,
@@ -616,7 +690,13 @@ void main() {
         base.backgroundColor,
         CoreBadgeStyle.defaultOutlinedBackgroundColor,
       );
-      expect(base.borderColor, const CoreColor.token(CoreColors.error));
+      expect(
+        base.borderColor,
+        const CoreColor.token(
+          CoreColors.error,
+          opacity: CoreBadgeStyle.defaultOutlinedLineOpacity,
+        ),
+      );
       expect(
         base.foregroundColor,
         const CoreColor.token(CoreColors.onErrorContainer),

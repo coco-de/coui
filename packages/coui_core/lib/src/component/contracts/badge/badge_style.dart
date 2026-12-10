@@ -39,6 +39,8 @@ import 'package:meta/meta.dart';
 ///   dot diameters and the label form's corner.
 /// - [defaultsByForm] — what the form changes on top of the step: the
 ///   label's weight, and the pill corner a number and a dot take.
+/// - [defaultsByFormSize] — what a form changes on one step: a count's
+///   tighter padding and smaller role.
 /// - [defaultsByTone] — each tone's colours for all three strengths and
 ///   for the dot.
 ///
@@ -47,7 +49,8 @@ import 'package:meta/meta.dart';
 /// widget parameter; this style only describes chrome micro-tweaks.
 ///
 /// ```text
-/// defaultsBySize[size] → defaultsByForm[form] → defaultsByTone[tone] × variant
+/// defaultsBySize[size] → defaultsByForm[form] → defaultsByFormSize[form][size]
+///   → defaultsByTone[tone] × variant
 ///   → CoreBadgeTheme.style                       // 프로젝트 공통
 ///   → CoreBadgeTheme.toneStyles[tone]
 ///   → CoreBadgeTheme.variantStyles[variant]
@@ -90,6 +93,14 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
   /// Border stroke width — drawn only where a border colour is stated,
   /// which by default is [CoreBadgeVariant.outlined].
   static const double defaultBorderWidth = CoreStrokeWidth.stroke1;
+
+  /// The strength of an outlined badge's line in a status tone (primary,
+  /// info, success, warning, destructive) — the tone's colour at 40%.
+  ///
+  /// The word carries the status in the tone's text colour; the line only
+  /// draws the shape, so at full strength it outweighed the text it frames.
+  /// Neutral reads `outlineVariant` instead and is not faded.
+  static const double defaultOutlinedLineOpacity = CoreOpacity.opacity40;
 
   /// The fill under an outlined badge — fully transparent, so the line
   /// alone carries the tone.
@@ -155,7 +166,7 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       minHeight: CoreSize.size18,
       dotSize: CoreSize.size4,
       leadingDotSize: CoreSize.size4,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space6),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space8),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius4),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
@@ -165,37 +176,37 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       minHeight: CoreSize.size20,
       dotSize: CoreSize.size6,
       leadingDotSize: CoreSize.size4,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space6),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space10),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius4),
-      labelStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
+      labelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
       iconStyle: CoreIconStyle(size: CoreIconSize.size12),
     ),
     CoreComponentSize.md: CoreBadgeStyle(
       minHeight: CoreSize.size24,
       dotSize: CoreSize.size8,
       leadingDotSize: CoreSize.size6,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space8),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius6),
-      labelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
+      labelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
       iconStyle: CoreIconStyle(size: CoreIconSize.size14),
     ),
     CoreComponentSize.lg: CoreBadgeStyle(
       minHeight: CoreSize.size28,
       dotSize: CoreSize.size12,
       leadingDotSize: CoreSize.size6,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space10),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space14),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius6),
-      labelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
+      labelStyle: CoreTextStyle.token(CoreTextStyles.labelLarge),
       iconStyle: CoreIconStyle(size: CoreIconSize.size16),
     ),
     CoreComponentSize.xl: CoreBadgeStyle(
       minHeight: CoreSize.size32,
       dotSize: CoreSize.size16,
       leadingDotSize: CoreSize.size6,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space16),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space6),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius8),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelLarge),
@@ -205,7 +216,7 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       minHeight: CoreSize.size36,
       dotSize: CoreSize.size16,
       leadingDotSize: CoreSize.size8,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space18),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space6),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius8),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelXl),
@@ -235,6 +246,60 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
     CoreBadgeForm.dot: CoreBadgeStyle(borderRadius: defaultBorderRadius),
   };
 
+  /// What a form changes on ONE step, over [defaultsBySize] and
+  /// [defaultsByForm].
+  ///
+  /// The size table is the label's: its padding and role grow with the
+  /// step so a short word reads at every size. A count keeps the tighter
+  /// padding and the smaller role of each step — a figure has to read at a
+  /// glance in a small box, and with the label's padding a single digit
+  /// would stretch from a circle into an oval. Only the count has rows;
+  /// the label and the dot read the size table as it is.
+  ///
+  /// Merged after [defaultsByForm], so a count keeps the form's weight
+  /// (600) over the role stated here.
+  static const Map<CoreBadgeForm, Map<CoreComponentSize, CoreBadgeStyle>>
+  defaultsByFormSize = {
+    CoreBadgeForm.count: {
+      CoreComponentSize.xs: CoreBadgeStyle(
+        padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space6),
+        labelStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
+      ),
+      CoreComponentSize.sm: CoreBadgeStyle(
+        padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space6),
+        labelStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
+      ),
+      CoreComponentSize.md: CoreBadgeStyle(
+        padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space8),
+        labelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
+      ),
+      CoreComponentSize.lg: CoreBadgeStyle(
+        padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space10),
+        labelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
+      ),
+      CoreComponentSize.xl: CoreBadgeStyle(
+        padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
+        labelStyle: CoreTextStyle.token(CoreTextStyles.labelLarge),
+      ),
+      CoreComponentSize.xl2: CoreBadgeStyle(
+        padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
+        labelStyle: CoreTextStyle.token(CoreTextStyles.labelXl),
+      ),
+    },
+  };
+
+  /// The defaults for one step and form, before the tone's colours:
+  /// [defaultsBySize], then [defaultsByForm], then [defaultsByFormSize].
+  ///
+  /// Both platforms' resolvers start from this one row, so the order the
+  /// three tables merge in is stated once.
+  static CoreBadgeStyle defaultsFor(
+    CoreComponentSize size,
+    CoreBadgeForm form,
+  ) => defaultsBySize[size]!
+      .merge(defaultsByForm[form])
+      .merge(defaultsByFormSize[form]?[size]);
+
   /// Each tone's colours — one row per [CoreBadgeTone], seven colours a
   /// row. [CoreBadgeToneStyle.restingStyleFor] picks the ones a variant
   /// and form paint.
@@ -243,8 +308,10 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
   ///
   /// - filled — the tone's colour behind its `on` colour;
   /// - tonal — the tone's container behind its container text;
-  /// - outlined — a line in the tone's colour, the container text on the
-  ///   page (primary reads `primaryText`, neutral `onSurface`), and for the
+  /// - outlined — a line in the tone's colour at
+  ///   [defaultOutlinedLineOpacity] (neutral: `outlineVariant`), the
+  ///   container text on the page (primary reads `primaryText`, neutral
+  ///   `onSurface`), and for the
   ///   status tones the icon and leading dot in the line's colour;
   /// - dot — the tone's colour (neutral reads `outline`).
   ///
@@ -259,7 +326,7 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       filledForegroundColor: CoreColor.token(CoreColors.onSurfaceVariant),
       tonalBackgroundColor: CoreColor.token(CoreColors.surfaceContainerHigh),
       tonalForegroundColor: CoreColor.token(CoreColors.onSurfaceVariant),
-      outlinedBorderColor: CoreColor.token(CoreColors.outline),
+      outlinedBorderColor: CoreColor.token(CoreColors.outlineVariant),
       outlinedForegroundColor: CoreColor.token(CoreColors.onSurface),
       dotColor: CoreColor.token(CoreColors.outline),
     ),
@@ -268,7 +335,10 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       filledForegroundColor: CoreColor.token(CoreColors.onPrimary),
       tonalBackgroundColor: CoreColor.token(CoreColors.primaryContainer),
       tonalForegroundColor: CoreColor.token(CoreColors.onPrimaryContainer),
-      outlinedBorderColor: CoreColor.token(CoreColors.primary),
+      outlinedBorderColor: CoreColor.token(
+        CoreColors.primary,
+        opacity: defaultOutlinedLineOpacity,
+      ),
       outlinedForegroundColor: CoreColor.token(CoreColors.primaryText),
       dotColor: CoreColor.token(CoreColors.primary),
     ),
@@ -277,7 +347,10 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       filledForegroundColor: CoreColor.token(CoreColors.onInfo),
       tonalBackgroundColor: CoreColor.token(CoreColors.infoContainer),
       tonalForegroundColor: CoreColor.token(CoreColors.onInfoContainer),
-      outlinedBorderColor: CoreColor.token(CoreColors.info),
+      outlinedBorderColor: CoreColor.token(
+        CoreColors.info,
+        opacity: defaultOutlinedLineOpacity,
+      ),
       outlinedForegroundColor: CoreColor.token(CoreColors.onInfoContainer),
       outlinedMarkColor: CoreColor.token(CoreColors.info),
       dotColor: CoreColor.token(CoreColors.info),
@@ -287,7 +360,10 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       filledForegroundColor: CoreColor.token(CoreColors.onSuccess),
       tonalBackgroundColor: CoreColor.token(CoreColors.successContainer),
       tonalForegroundColor: CoreColor.token(CoreColors.onSuccessContainer),
-      outlinedBorderColor: CoreColor.token(CoreColors.success),
+      outlinedBorderColor: CoreColor.token(
+        CoreColors.success,
+        opacity: defaultOutlinedLineOpacity,
+      ),
       outlinedForegroundColor: CoreColor.token(CoreColors.onSuccessContainer),
       outlinedMarkColor: CoreColor.token(CoreColors.success),
       dotColor: CoreColor.token(CoreColors.success),
@@ -297,7 +373,10 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       filledForegroundColor: CoreColor.token(CoreColors.onWarning),
       tonalBackgroundColor: CoreColor.token(CoreColors.warningContainer),
       tonalForegroundColor: CoreColor.token(CoreColors.onWarningContainer),
-      outlinedBorderColor: CoreColor.token(CoreColors.warning),
+      outlinedBorderColor: CoreColor.token(
+        CoreColors.warning,
+        opacity: defaultOutlinedLineOpacity,
+      ),
       outlinedForegroundColor: CoreColor.token(CoreColors.onWarningContainer),
       outlinedMarkColor: CoreColor.token(CoreColors.warning),
       dotColor: CoreColor.token(CoreColors.warning),
@@ -307,7 +386,10 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       filledForegroundColor: CoreColor.token(CoreColors.onError),
       tonalBackgroundColor: CoreColor.token(CoreColors.errorContainer),
       tonalForegroundColor: CoreColor.token(CoreColors.onErrorContainer),
-      outlinedBorderColor: CoreColor.token(CoreColors.error),
+      outlinedBorderColor: CoreColor.token(
+        CoreColors.error,
+        opacity: defaultOutlinedLineOpacity,
+      ),
       outlinedForegroundColor: CoreColor.token(CoreColors.onErrorContainer),
       outlinedMarkColor: CoreColor.token(CoreColors.error),
       dotColor: CoreColor.token(CoreColors.error),
@@ -339,8 +421,9 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
   /// number and a dot.
   final CoreBorderRadius? borderRadius;
 
-  /// Padding applied to the content row. `null` defers to
-  /// `CoreBadgeStyle.defaultsBySize[size]!.padding!`. Horizontal only by
+  /// Padding applied to the content row. `null` defers to the step and
+  /// form's row, `CoreBadgeStyle.defaultsFor(size, form).padding!` — a
+  /// count keeps a tighter padding than a label. Horizontal only by
   /// default — the height is [minHeight].
   final CoreEdgeInsets? padding;
 
@@ -362,9 +445,9 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
 
   // ── Slot Styles (nested) ─────────────────────
 
-  /// Label text style override. `null` defers to the step's role in
-  /// [defaultsBySize] with the form's weight from [defaultsByForm] laid
-  /// over it.
+  /// Label text style override. `null` defers to the step's role with the
+  /// form's weight laid over it ([defaultsFor]) — a count reads a role one
+  /// step smaller than a label from `sm` to `lg`.
   final CoreTextStyle? labelStyle;
 
   /// Leading / trailing icon style override (applied uniformly to
@@ -513,19 +596,13 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
     stateLayer,
   );
 
-  static CoreTextStyle? _mergeText(
-    CoreTextStyle? base,
-    CoreTextStyle? other,
-  ) {
+  static CoreTextStyle? _mergeText(CoreTextStyle? base, CoreTextStyle? other) {
     if (base == null) return other;
     if (other == null) return base;
     return base.merge(other);
   }
 
-  static CoreIconStyle? _mergeIcon(
-    CoreIconStyle? base,
-    CoreIconStyle? other,
-  ) {
+  static CoreIconStyle? _mergeIcon(CoreIconStyle? base, CoreIconStyle? other) {
     if (base == null) return other;
     if (other == null) return base;
     return base.merge(other);
@@ -540,10 +617,7 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
     return base.merge(other);
   }
 
-  static CoreGapStyle? _mergeGapStyle(
-    CoreGapStyle? base,
-    CoreGapStyle? other,
-  ) {
+  static CoreGapStyle? _mergeGapStyle(CoreGapStyle? base, CoreGapStyle? other) {
     if (base == null) return other;
     if (other == null) return base;
     return base.merge(other);

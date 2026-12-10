@@ -53,25 +53,39 @@ void main() {
   });
 
   group('Badge label ladder', () {
-    final expected = <CoreComponentSize, (CoreTextStyleToken, double)>{
-      .xs: (CoreTextStyles.labelXs, 11),
-      .sm: (CoreTextStyles.labelXs, 11),
-      .md: (CoreTextStyles.labelSmall, 12),
-      .lg: (CoreTextStyles.labelMedium, 13),
-      .xl: (CoreTextStyles.labelLarge, 14),
-      .xl2: (CoreTextStyles.labelXl, 15),
-    };
-    // The size row names the role; a word keeps the role's 500 and a
-    // figure takes 600, laid over it, so the pin is the two merged — what
-    // the badge draws.
+    // A word's role grows with the step; a figure keeps the step's smaller
+    // role so a lone digit still reads in a small box.
+    final expected =
+        <CoreBadgeForm, Map<CoreComponentSize, (CoreTextStyleToken, double)>>{
+          .label: {
+            .xs: (CoreTextStyles.labelXs, 11),
+            .sm: (CoreTextStyles.labelSmall, 12),
+            .md: (CoreTextStyles.labelMedium, 13),
+            .lg: (CoreTextStyles.labelLarge, 14),
+            .xl: (CoreTextStyles.labelLarge, 14),
+            .xl2: (CoreTextStyles.labelXl, 15),
+          },
+          .count: {
+            .xs: (CoreTextStyles.labelXs, 11),
+            .sm: (CoreTextStyles.labelXs, 11),
+            .md: (CoreTextStyles.labelSmall, 12),
+            .lg: (CoreTextStyles.labelMedium, 13),
+            .xl: (CoreTextStyles.labelLarge, 14),
+            .xl2: (CoreTextStyles.labelXl, 15),
+          },
+        };
+    // A word keeps the role's 500 and a figure takes 600, laid over it, so
+    // the pin is the merged row — what the badge draws.
     final formWeights = <CoreBadgeForm, int>{
       .label: CoreFontWeight.medium,
       .count: CoreFontWeight.semiBold,
     };
-    for (final entry in expected.entries) {
-      for (final form in formWeights.entries) {
-        final style = CoreBadgeStyle.defaultsBySize[entry.key]!.labelStyle!
-            .merge(CoreBadgeStyle.defaultsByForm[form.key]!.labelStyle);
+    for (final form in formWeights.entries) {
+      for (final entry in expected[form.key]!.entries) {
+        final style = CoreBadgeStyle.defaultsFor(
+          entry.key,
+          form.key,
+        ).labelStyle!;
         test(
           'Badge ${entry.key.name} ${form.key.name} reads '
           '${entry.value.$1.name} — ${entry.value.$2} / ${form.value}',

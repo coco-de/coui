@@ -133,10 +133,6 @@ standard light badge/warning dot on surface rest (>=3.0)
 standard light badge/warning dot on surface-bright rest (>=3.0)
 standard light badge/warning dot on surface-container rest (>=3.0)
 standard light badge/warning dot on surface-container-low rest (>=3.0)
-standard light badge/warning outlined line on surface rest (>=3.0)
-standard light badge/warning outlined line on surface-bright rest (>=3.0)
-standard light badge/warning outlined line on surface-container rest (>=3.0)
-standard light badge/warning outlined line on surface-container-low rest (>=3.0)
 
 ## Progress warning fill under the standard mapping — pending decision, not accepted by design
 # reason: a warning bar fills with the tone's own colour on the neutral

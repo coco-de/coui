@@ -301,7 +301,7 @@ const List<_ScrollbarThumbTone> _kScrollbarThumbTones = [
 
 /// The grounds a component with no fill of its own is drawn on — the audit
 /// scope for the couples whose face paints nothing, so the ink sits on
-/// whatever is behind the component: an outlined badge's label and line, a
+/// whatever is behind the component: an outlined badge's label, a
 /// badge dot, a plain radio row's description and an outlined chip's key.
 /// Narrower than [_kSurfaceTones] on purpose.
 ///
@@ -310,7 +310,7 @@ const List<_ScrollbarThumbTone> _kScrollbarThumbTones = [
 /// (`surface`), the chrome rung a title bar or a sidebar is filled with
 /// (`surfaceContainerLow`), a filled card (`surfaceContainer`) and a
 /// floating panel (`surfaceBright`) — the four grounds the design states a
-/// badge's outlined and dot ratios on.
+/// badge's outlined label and dot ratios on.
 ///
 /// The two rungs above them are faces, not grounds: they are what the
 /// neutral badge itself is filled with (`surfaceContainerHigh` tonal,
@@ -967,10 +967,17 @@ List<RenderedCouple> renderedCouples() {
   // [_kContentGroundTones] instead — composited onto the page, the
   // transparent fill would be skipped and the label never measured.
   //
-  // The line an outlined badge draws and the dot form are not text: they
-  // owe the component bar (WCAG 1.4.11) on each ground, in every mode —
-  // the same bar `outline` is held to, not the raised high-contrast line
-  // bar, which is for what a user has to find in that mode.
+  // The dot form is not text: it owes the component bar (WCAG 1.4.11) on
+  // each ground, in every mode — the same bar `outline` is held to, not
+  // the raised high-contrast line bar, which is for what a user has to
+  // find in that mode.
+  //
+  // The line an outlined badge draws is not measured. It only draws the
+  // shape: the word inside is what says the status, and it is held to the
+  // text bar on every ground above, so the line is not needed to identify
+  // the badge or what it says — 1.4.11 asks nothing of it. The design
+  // keeps it light on purpose (`CoreBadgeStyle.defaultOutlinedLineOpacity`)
+  // so the frame does not outweigh the word it frames.
   //
   // Rest only. A pressable badge's hover and pressed wash (its label's
   // colour over the fill, `CoreBadgeStyle.defaultStateLayer`) is not
@@ -995,19 +1002,6 @@ List<RenderedCouple> renderedCouples() {
             exempt: false,
           );
         }
-      }
-
-      final line = rest.borderColor;
-      if (line == null) continue;
-      for (final ground in _kContentGroundTones) {
-        out.add(
-          RenderedCouple(
-            'badge/$name line on ${ground.name} rest',
-            CoreColor.token(ground),
-            line,
-            _kComponentMinimum,
-          ),
-        );
       }
     }
 

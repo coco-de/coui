@@ -115,10 +115,9 @@ class ResolvedBadgeRules {
 ///
 /// - `merged` — theme style → theme tone row → theme variant row → the
 ///   instance's `badgeStyle`, on an empty base.
-/// - `chrome` — the step's row ([CoreBadgeStyle.defaultsBySize]), what
-///   the form changes on top of it
-///   ([CoreBadgeStyle.defaultsByForm]) and the tone's resting colours at
-///   this strength ([CoreBadgeToneStyle.restingStyleFor]).
+/// - `chrome` — the step and form's row ([CoreBadgeStyle.defaultsFor])
+///   and the tone's resting colours at this strength
+///   ([CoreBadgeToneStyle.restingStyleFor]).
 ///
 /// Shared by [resolveBadge] and [resolveBadgeRules] so the chrome and the
 /// scoped rules always read the same resolved values.
@@ -139,12 +138,9 @@ _BadgeLayers _resolveBadgeLayers(
     badgeTheme?.variantStyles?[variant],
     badgeStyle,
   ]);
-  final sizeRow = CoreBadgeStyle.defaultsBySize[size]!;
-  final chrome = sizeRow
-      .merge(CoreBadgeStyle.defaultsByForm[form])
-      .merge(
-        CoreBadgeStyle.defaultsByTone[tone]!.restingStyleFor(variant, form),
-      );
+  final chrome = CoreBadgeStyle.defaultsFor(size, form).merge(
+    CoreBadgeStyle.defaultsByTone[tone]!.restingStyleFor(variant, form),
+  );
   return (merged: merged, chrome: chrome);
 }
 
