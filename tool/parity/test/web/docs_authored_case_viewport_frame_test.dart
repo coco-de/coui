@@ -50,7 +50,8 @@ void main() {
         expect(facts[gate], isFalse);
       }
       lease.finish(true.toJS);
-      expect(lease.requireCurrent, throwsA(anything));
+      JSString requireRetiredFrameCurrent() => lease.requireCurrent();
+      expect(requireRetiredFrameCurrent, throwsA(anything));
       await expectLater(control.captureViewportFrame(), throwsA(anything));
       final closed = await control.close();
       expect(closed['factoryCalls'], 1);

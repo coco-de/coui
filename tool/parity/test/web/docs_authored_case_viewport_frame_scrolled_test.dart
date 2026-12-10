@@ -35,7 +35,8 @@ void main() {
       web.window.scrollTo(0.toJS, 1);
       expect(web.window.scrollY, isNot(0));
       expect(node.parentNode, same(parent));
-      expect(lease.requireCurrent, throwsA(anything));
+      JSString requireRetiredFrameCurrent() => lease.requireCurrent();
+      expect(requireRetiredFrameCurrent, throwsA(anything));
       expect(() => lease.finish(false.toJS), throwsA(anything));
       spacer.remove();
       web.window.scrollTo(0.toJS, 0);
