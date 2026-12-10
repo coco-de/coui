@@ -29,6 +29,27 @@ from tool.parity.test.source.native_docs_live_source_parent_test import OwnedRes
 from tool.parity.test.source import native_docs_source_origin_parent_test as origin_test_helpers
 
 
+def _original_button_props():
+    """Real authored semantic shape; synthetic values, never renderer output."""
+    return dict(component="button", variant="primary", size="md", shape="rectangle", role="content",
+        enabledDeclaration=None, expanded=False, href=None, external=False, hasOnPressed=True,
+        hasButtonStyleOverride=False, hasAlignmentOverride=False, hasMarginAlignmentOverride=False,
+        disableTransition=False, disableFocusOutline=False, disableHoverEffect=False,
+        leadingIconId=None, trailingIconId=None, childKind="plain-CoUI-Text",
+        childText="synthetic-unit-original", childDeclaredInputs=dict.fromkeys([
+            "style", "textSpan", "softWrap", "overflow", "maxLines", "textAlign", "textDirection",
+            "locale", "semanticsLabel", "textScaler"]))
+
+
+def _original_surface_roles(platform):
+    """Original docs_shared_variant_row_case.dart roles, separate from props."""
+    return dict(normalEntry="renderFlutterScene", geometry="original-Button-RenderBox",
+        paint="unique-production-DecoratedBox", padding="actual-retained-RenderPadding",
+        text="original-Button.child-Text-RichText-RenderParagraph") if platform == "flutter" else dict(
+        normalEntry="renderWebScene", geometry="original-Button-DomElement",
+        paint="same-original-Button-DomElement", text="original-Button.child-Text-own-leaf")
+
+
 class NativeCaseDataAndFilesystemTests(OwnedResources):
     def scenario(self, *, selected_root_raster=False, viewport_frame=False,
                  selected_logical_surface=False):
@@ -41,20 +62,26 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
             originalRows=[dict(quantityId=QUANTITY, originalKey=value["originalKey"], slot=value["slot"],
                 originalRequestValueSha256="a" * 64, originalBodyCaseValueSha256="c" * 64,
                 originalSelection=dict(kind="props", component="button") if value["supported"] else None,
-                semanticDeclaration=dict(component="button", childText="synthetic-unit-original") if value["supported"] else None,
+                semanticDeclaration=(_original_button_props() if selected_logical_surface else
+                    dict(component="button", childText="synthetic-unit-original")) if value["supported"] else None,
                 unsupportedReason=origin.rows[value["slot"]]["unsupportedReason"],
                 authoredCaseSha256="e" * 64, supported=value["supported"], **ORIGIN_GATES) for value in rows], **ORIGIN_GATES)
         if selected_logical_surface:
             for body in origin.book["cases"]:
                 body.update(sceneValueSha256="1" * 64, sceneMetadataSha256="2" * 64)
-            for item in cases["originalRows"]:
-                if item["supported"]:
-                    item["semanticDeclaration"].update(
-                        recipe="original-variant-row-Button-plainText-v1",
-                        roles=dict(flutter=dict(normalEntry="renderFlutterScene",
-                            geometry="original-Button-RenderBox", paint="unique-production-DecoratedBox",
-                            padding="actual-retained-RenderPadding",
-                            text="original-Button.child-Text-RichText-RenderParagraph")))
+            # The accepted record owns the recipe evidence. Never inject it,
+            # or source roles, into the authored Button constructor props.
+            original_source = decode(Path(source["path"]).read_bytes())
+            original_source["readEvent"] = dict(ownerEvidence=dict(
+                recipe="original-variant-row-Button-plainText-v1", key=row["originalKey"],
+                requestSha256="a" * 64, bodyCaseSha256="c" * 64,
+                sceneValueSha256="1" * 64, sceneMetadataSha256="2" * 64,
+                sourceAuthenticated=False, sharedCaseAuthenticated=False, sharedFrameProved=False,
+                pairEligible=False, cropCorrespondenceProved=False))
+            source = wire.journal.publish("unit-logical-source-020.json", encoded(original_source))
+            actual_accepted = decode(Path(accepted["path"]).read_bytes())
+            actual_accepted["payload"]["sourceLiteral"] = encoded(original_source).decode()
+            accepted = wire.journal.publish("unit-logical-accepted-020.json", encoded(actual_accepted))
         # Real pinned file + live retained child. Canonical scope is explicitly a
         # unit stand-in, never a production Scope.capture or kernel admission.
         case_journal = self.journal()
@@ -133,13 +160,8 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
             # admission or a claim that Flutter rendered this one-pixel PNG.
             logical_surface = dict(schemaVersion=1,
                 kind="historical-held-original-Button-logical-surface",
-                recipe=dict(recipe="original-variant-row-Button-plainText-v1",
-                    key=row["originalKey"], requestSha256="a" * 64,
-                    bodyCaseSha256="c" * 64, sceneValueSha256="1" * 64,
-                    sceneMetadataSha256="2" * 64, sourceAuthenticated=False,
-                    sharedCaseAuthenticated=False, sharedFrameProved=False,
-                    pairEligible=False, cropCorrespondenceProved=False),
-                roles=copy.deepcopy(book["originalRows"][20]["semanticDeclaration"]["roles"]["flutter"]),
+                recipe=copy.deepcopy(decode(o.accepted_pins[str(row["slot"])][0].raw)["readEvent"]["ownerEvidence"]),
+                roles=_original_surface_roles("flutter"),
                 sourceOrigin=decode(PinnedFile.read(Path(o.rows[20]["rawProjectionRef"]["path"])).raw),
                 **ORIGIN_GATES)
             metadata.update(kind="local-held-Native-selected-logical-surface",
@@ -161,7 +183,10 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
 
     def test_logical_surface_explicit_route_retains_all17_without_old_raster_alias(self):
         a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario(logical=True)
-        before=Path(accepted["path"]).read_bytes()
+        before=Path(accepted["path"]).read_bytes();book_before=a._case_pin.path.read_bytes()
+        semantic=book["originalRows"][20]["semanticDeclaration"]
+        self.assertEqual(set(semantic),set(_original_button_props()))
+        self.assertNotIn("recipe",semantic);self.assertNotIn("roles",semantic)
         finish=self._send_case_replies(p,prefix+encoded(raster())+encoded(event(True))*3)
         held=a.acquire_held_case(row);held.consume();held._retire_before_release();finish()
         progress=a.snapshot()["originalRows"][20]
@@ -173,7 +198,9 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
         logical=receipt["metadata"]["logicalSurface"]
         self.assertEqual(logical["sourceOrigin"],decode(Path(o.rows[20]["rawProjectionRef"]["path"]).read_bytes()))
         self.assertEqual(len(logical["sourceOrigin"]["fields"]),17)
-        self.assertEqual(logical["roles"],book["originalRows"][20]["semanticDeclaration"]["roles"]["flutter"])
+        self.assertEqual(logical["roles"],_original_surface_roles("flutter"))
+        self.assertEqual(logical["recipe"],decode(o.accepted_pins["20"][0].raw)["readEvent"]["ownerEvidence"])
+        self.assertEqual(a._case_pin.path.read_bytes(),book_before)
         self.assertTrue(all(logical[key] is False for key in ORIGIN_GATES))
         self.assertNotIn("pngBase64",receipt["metadata"]["raster"])
         self.assertFalse((a._journal.path/"selected-root-020.png").exists())
@@ -197,6 +224,12 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
             lambda v:v["afterLogicalSurface"]["recipe"].update(requestSha256="0"*64),
             lambda v:v["raster"]["logicalSurface"]["roles"].update(text="other-identical-label"),
             lambda v:v["beforeLogicalSurface"].update(pairEligible=True),
+            # Coherent foreign roles/recipe cannot pass only because before,
+            # after and raster agree with each other.
+            lambda v:[part["roles"].update(paint="coherent-foreign-paint") for part in
+                [v["beforeLogicalSurface"],v["afterLogicalSurface"],v["raster"]["logicalSurface"]]],
+            lambda v:[part["recipe"].update(recipe="coherent-foreign-recipe") for part in
+                [v["beforeLogicalSurface"],v["afterLogicalSurface"],v["raster"]["logicalSurface"]]],
             lambda v:v["afterLogicalSurface"]["sourceOrigin"]["fields"][0].update(
                 sourceStatus="verifiedAbsent",rejectionReason=None),
         ]

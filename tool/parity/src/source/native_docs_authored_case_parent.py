@@ -563,7 +563,8 @@ class _NativeAuthoredCaseArchive:
         closed(value, {"schemaVersion", "kind", "recipe", "roles", "sourceOrigin", *ORIGIN_GATES})
         item = self._book["originalRows"][row["slot"]]
         body = self._origin.book["cases"][row["slot"]]
-        expected_recipe = dict(recipe=item["semanticDeclaration"]["recipe"], key=row["originalKey"],
+        # Recipe/roles belong to the original fixed surface declaration, not Button props.
+        expected_recipe = dict(recipe="original-variant-row-Button-plainText-v1", key=row["originalKey"],
             requestSha256=item["originalRequestValueSha256"], bodyCaseSha256=item["originalBodyCaseValueSha256"],
             sceneValueSha256=body["sceneValueSha256"], sceneMetadataSha256=body["sceneMetadataSha256"],
             sourceAuthenticated=False, sharedCaseAuthenticated=False, sharedFrameProved=False,
@@ -574,7 +575,10 @@ class _NativeAuthoredCaseArchive:
         require(type(value["schemaVersion"]) is int and value["schemaVersion"] == 1 and
                 value["kind"] == "historical-held-original-Button-logical-surface" and
                 value["recipe"] == expected_recipe and
-                value["roles"] == item["semanticDeclaration"]["roles"]["flutter"] and
+                value["roles"] == dict(normalEntry="renderFlutterScene",
+                    geometry="original-Button-RenderBox", paint="unique-production-DecoratedBox",
+                    padding="actual-retained-RenderPadding",
+                    text="original-Button.child-Text-RichText-RenderParagraph") and
                 value["sourceOrigin"] == decode(origin_pin.raw) and
                 all(value[key] is False for key in ORIGIN_GATES),
                 "Original recipe/roles and the whole17 actual local source dispositions must remain current")

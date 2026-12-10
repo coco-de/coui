@@ -19,6 +19,9 @@ from tool.parity.src.source.native_docs_live_source_parent import (
     Failure, ORIGIN_GATES, PROFILE, PinnedFile, Scope, encoded, git_epoch,
 )
 from tool.parity.test.source.docs_authored_case_root_test import HTTPResources
+from tool.parity.test.source.native_docs_authored_case_parent_test import (
+    _original_button_props, _original_surface_roles,
+)
 
 
 class HeldRootTests(HTTPResources):
@@ -50,10 +53,8 @@ class HeldRootTests(HTTPResources):
             originalRequestBook=dict(requests=[dict(descriptor=e) for e in entries])))
         case = publish("case.json", dict(unitDataNotAdmission=True,
             **(dict(originalRows=[dict(originalRequestValueSha256="c"*64,
-                originalBodyCaseValueSha256="d"*64,semanticDeclaration=dict(
-                    recipe="original-variant-row-Button-plainText-v1",
-                    roles=dict(flutter=dict(geometry="synthetic-original-Native-Button"),
-                               web=dict(geometry="synthetic-original-Web-Button")))) for _ in entries]) if logical else {})))
+                originalBodyCaseValueSha256="d"*64,semanticDeclaration=_original_button_props())
+                for _ in entries]) if logical else {})))
         frame = None if logical else publish("frame.json", dict(schemaVersion=1, quantityId="variant-row-whole-viewport-frame-v1",
             profile=PROFILE, frame=dict(x=0, y=0, width=800, height=1200, pixelRatio=1),
             layoutPolicy="retain-original-normal-stage-and-host", coordinateSpace="actual-viewport-origin",
@@ -112,7 +113,6 @@ class HeldRootTests(HTTPResources):
         return root, c, resource
 
     def logical_data(self, root, row, platform):
-        case=json.loads(Path(root._args.case_book).read_bytes())["originalRows"][row["slot"]]
         fields=["fontFamily","fontWeight","fontSizePx","lineHeightPx","letterSpacingPx","color",
             "backgroundColor","borderColor","borderWidthPx","borderRadiusPx","paddingPx",
             "outlineWidthPx","outlineOffsetPx","boxShadow","opacity","widthPx","heightPx"]
@@ -121,7 +121,7 @@ class HeldRootTests(HTTPResources):
                 requestSha256="c"*64,bodyCaseSha256="d"*64,sceneValueSha256="a"*64,
                 sceneMetadataSha256="b"*64,sourceAuthenticated=False,sharedCaseAuthenticated=False,
                 sharedFrameProved=False,pairEligible=False,cropCorrespondenceProved=False),
-            roles=case["semanticDeclaration"]["roles"][platform],
+            roles=_original_surface_roles(platform),
             sourceOrigin=dict(platform=platform,fields=[dict(field=name,sourceStatus="unproved",
                 dependencies=["borderWidthPx"] if name=="borderColor" else
                     ["outlineWidthPx"] if name=="outlineOffsetPx" else [],
@@ -378,7 +378,13 @@ class HeldRootTests(HTTPResources):
 
     def test_logical_complete70_keeps_both_post_current_before_revoke_release_and_native_receipts(self):
         root,_,_=self.root_instance(logical=True);events,native,web=self.boundaries(root)
+        book_path=Path(root._args.case_book);book_before=book_path.read_bytes()
+        for row in root._rows:
+            semantic=json.loads(book_before)["originalRows"][row["slot"]]["semanticDeclaration"]
+            self.assertEqual(set(semantic),set(_original_button_props()))
+            self.assertNotIn("recipe",semantic);self.assertNotIn("roles",semantic)
         with native,web:self.assertEqual(root.run(),0)
+        self.assertEqual(book_path.read_bytes(),book_before)
         self.assertLess(events.index(("native-current",20)),events.index(("web-start",)))
         self.assertLess(events.index(("web-EOF",)),events.index(("native-EOF",)))
         for slot in range(20,90):

@@ -383,7 +383,8 @@ class _HeldRoot:
         item = casebook["originalRows"][row["slot"]]
         body = decode(self._selected_pin(next(ref for ref in self._c["requiredInputs"]
             if ref["path"] == self._c["nativeArguments"]["book"])).raw)["cases"][row["slot"]]
-        expected_recipe = dict(recipe=item["semanticDeclaration"]["recipe"], key=row["originalKey"],
+        # Recipe/roles belong to the original fixed surface declaration, not Button props.
+        expected_recipe = dict(recipe="original-variant-row-Button-plainText-v1", key=row["originalKey"],
             requestSha256=item["originalRequestValueSha256"], bodyCaseSha256=item["originalBodyCaseValueSha256"],
             sceneValueSha256=body["sceneValueSha256"], sceneMetadataSha256=body["sceneMetadataSha256"],
             sourceAuthenticated=False, sharedCaseAuthenticated=False, sharedFrameProved=False,
@@ -398,7 +399,9 @@ class _HeldRoot:
                 use["selectedLogicalSurfaceRef"] == selected["metadataRef"] and
                 logical["schemaVersion"] == 1 and type(logical["schemaVersion"]) is int and
                 logical["kind"] == "historical-held-original-Button-logical-surface" and
-                logical["recipe"] == expected_recipe and logical["roles"] == item["semanticDeclaration"]["roles"]["web"] and
+                logical["recipe"] == expected_recipe and logical["roles"] == dict(normalEntry="renderWebScene",
+                    geometry="original-Button-DomElement", paint="same-original-Button-DomElement",
+                    text="original-Button.child-Text-own-leaf") and
                 logical["sourceOrigin"] == origin and len(origin["fields"]) == 17 and
                 all(logical[key] is False and metadata[key] is False and use[key] is False for key in ORIGIN_GATES),
                 "Exact original Web logical roles/source17/use must remain current")
