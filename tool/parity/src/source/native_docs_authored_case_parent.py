@@ -118,6 +118,46 @@ def _validate_book(value: Any, rows: list[dict[str, Any]], origin: _NativeOrigin
             "All70 singleton originals and explicit210 unsupported rows required")
 
 
+class _HeldNativeAuthoredCase:
+    """The exact archive admission, never a decoded receipt or a Dart owner.
+
+    A parent session may retain this while the actual SDK/socket stay open.
+    Only the archive's currently registered instance can issue operations.
+    """
+    def __init__(self, archive: _NativeAuthoredCaseArchive, row: dict[str, Any],
+                 projection: dict[str, Any]):
+        self._archive, self._row, self._projection = archive, row, projection
+        self._admission = archive._admission
+        self._session = None
+
+    def _operate(self, operation: Any) -> None:
+        archive = self._archive
+        require(archive._held_case is self and self._admission is not None and
+                archive._admission is self._admission,
+                "This exact unretired held case is required")
+        try:
+            operation()
+        except Exception as error:
+            archive.fail(error)
+            if self._session is not None:
+                self._session._fail(error)
+            raise
+
+    def require_current(self) -> None:
+        self._operate(lambda: self._archive._guard(self._row, "held-session-current"))
+
+    def consume(self) -> None:
+        def consume() -> None:
+            require(self._archive._progress[self._row["slot"]]["useRef"] is None,
+                    "A held case can be consumed only once")
+            self._archive._consume(self._row, self._projection)
+            self._archive._ledger()
+        self._operate(consume)
+
+    def _retire_before_release(self) -> None:
+        self._operate(lambda: self._archive.retire_before_release(self._row))
+
+
 class _NativeAuthoredCaseArchive:
     def __init__(self, wire: Wire, journal: Journal, origin: _NativeOriginArchive,
                  scope: Scope, child: subprocess.Popen[bytes], case_pin: PinnedFile,
@@ -138,6 +178,7 @@ class _NativeAuthoredCaseArchive:
             failure=None) for row in rows]
         self._active = None
         self._admission = None
+        self._held_case = None
         self._query_invocation = None
         self._guards = []
         self._failure = None
@@ -198,6 +239,9 @@ class _NativeAuthoredCaseArchive:
         return (invocation, ref, decode(literal.encode("utf-8"))), actual_wire
 
     def query_store_admit_use(self, row: dict[str, Any]) -> None:
+        self.acquire_held_case(row).consume()
+
+    def acquire_held_case(self, row: dict[str, Any]) -> _HeldNativeAuthoredCase:
         require(self._active is None and row["slot"] == 20 + self._completed and
                 self._rows[row["slot"]] is row, "Whole original order/previous retirement required")
         self._active = row
@@ -222,8 +266,8 @@ class _NativeAuthoredCaseArchive:
             # This private entry refers to actual retained Python objects only.
             self._admission = (self, self._wire, self._scope, self._child, row,
                                self._query_invocation, guard)
-            self._consume(row, value)
-            self._ledger()
+            self._held_case = _HeldNativeAuthoredCase(self, row, value)
+            return self._held_case
         except Exception as error:
             self.fail(error)
             raise

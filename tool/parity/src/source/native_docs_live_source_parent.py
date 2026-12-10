@@ -686,7 +686,122 @@ def run_source_origin(args: argparse.Namespace) -> int:
     return _run(args, _RootProfile.source_origin)
 
 
+@dataclasses.dataclass(frozen=True)
+class _NativeSessionOpened:
+    wire: Wire
+    scope: Scope
+    child: subprocess.Popen[bytes]
+
+
+@dataclasses.dataclass(frozen=True)
+class _NativeCaseReleased:
+    held: Any
+
+
+class _NativeAuthoredCaseSession:
+    """Own the real parent execution across explicit case hold/release points.
+
+    The suspended driver retains its actual allocation/cleanup locals. No
+    transport, source record, child claim or capability is accepted from JSON.
+    Existing live/source-origin callers exhaust that same driver directly.
+    """
+    def __init__(self, args: argparse.Namespace):
+        self._driver = _native_parent_steps(args, _RootProfile.authored_case)
+        self._state = "new"
+        self._resources = self._held = None
+        self._released = 0
+
+    def _advance(self) -> Any:
+        try:
+            return next(self._driver)
+        except BaseException:
+            if self._driver.gi_frame is None:
+                self._state = "closed"
+            raise
+
+    def __enter__(self) -> _NativeAuthoredCaseSession:
+        require(self._state == "new", "Native session is one-shot")
+        opened = self._advance()
+        require(type(opened) is _NativeSessionOpened,
+                "Actual Native parent setup required")
+        self._resources = opened
+        self._state = "ready"
+        return self
+
+    def acquire_next(self) -> Any:
+        require(self._state == "ready" and self._released < SUPPORTED_ROSTER,
+                "Previous held case must release before the next original")
+        held = self._advance()
+        require(held._session is None and held._archive._wire is self._resources.wire and
+                held._archive._scope is self._resources.scope and
+                held._archive._child is self._resources.child and
+                held._row["slot"] == 20 + self._released,
+                "This parent session's actual next case is required")
+        held._session = self
+        self._held = held
+        self._state = "held"
+        return held
+
+    def release_current(self) -> None:
+        require(self._state == "held" and self._held is not None,
+                "This parent session has no held case to release")
+        held = self._held
+        # Revocation precedes sending start-next/close and waiting for unmount.
+        held._retire_before_release()
+        released = self._advance()
+        require(type(released) is _NativeCaseReleased and released.held is held,
+                "Actual normal retirement must precede the next case")
+        self._held = None
+        self._released += 1
+        self._state = "ready"
+
+    def finish(self) -> int:
+        require(self._state == "ready" and self._released == SUPPORTED_ROSTER,
+                "All original70 cases must release before Native EOF")
+        try:
+            self._advance()
+        except StopIteration as completed:
+            require(completed.value == 0, "Actual Native parent EOF required")
+            return 0
+        self._fail(Failure("Unexpected Native session continuation"))
+
+    def _fail(self, cause: BaseException) -> None:
+        if self._state != "closed":
+            try:
+                self._driver.throw(cause)
+            except BaseException as close_error:
+                if close_error is not cause:
+                    raise cause from close_error
+                raise
+            finally:
+                self._state = "closed"
+                self._held = None
+        raise cause
+
+    def __exit__(self, kind: Any, cause: BaseException | None, trace: Any) -> bool:
+        if self._state != "closed":
+            if cause is None:
+                self._fail(Failure("Native held session left before whole normal EOF"))
+            self._fail(cause)
+        return False
+
+
 def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
+    if profile is _RootProfile.authored_case:
+        with _NativeAuthoredCaseSession(args) as session:
+            for _ in range(SUPPORTED_ROSTER):
+                session.acquire_next().consume()
+                session.release_current()
+            return session.finish()
+    driver = _native_parent_steps(args, profile)
+    try:
+        next(driver)
+    except StopIteration as completed:
+        return completed.value
+    raise Failure("Only authored-case execution can expose a held session")
+
+
+def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile) -> Any:
     require(profile in {_RootProfile.live, _RootProfile.source_origin, _RootProfile.authored_case},
             "Fixed compiled Native parent profile required")
     case_profile = profile is _RootProfile.authored_case
@@ -745,7 +860,7 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
     connection: socket.socket | None = None
     accepted: dict[str, Any] = {}
     attempted: list[str] = []
-    primary: Exception | None = None
+    primary: BaseException | None = None
     cleanup_errors: list[str] = []
     normal_eof: dict[str, Any] | None = None
     config_pin: PinnedFile | None = None
@@ -861,6 +976,8 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
                 payload["manifestSha256"] == args.manifest_sha256 and
                 payload["bodyBookSha256"] == args.book_sha256,
                 "Actual opened epoch/whole cohort changed")
+        if authored_case is not None:
+            yield _NativeSessionOpened(wire, scope, child)
         wire.send("start-case", supported[0])
         for index, row in enumerate(supported):
             pending, _ = wire.receive()
@@ -890,8 +1007,12 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
                 origin.persist_accepted_then_query(row, source_ref, actual_ack)
                 origin.require_release(row)
             if authored_case is not None:
-                authored_case.query_store_admit_use(row)
-                authored_case.retire_before_release(row)
+                held = authored_case.acquire_held_case(row)
+                yield held
+                require(authored_case._admission is None and
+                        authored_case._progress[row["slot"]]["admissionRetired"] and
+                        authored_case._progress[row["slot"]]["useRef"] is not None,
+                        "Actual held use and admission retirement required before release")
             # Source/accepted file fsync and exact readback completed while mounted.
             if index + 1 < len(supported):
                 wire.send("start-case", supported[index + 1])
@@ -906,6 +1027,7 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
                 origin.retire(row, actual_retired)
             if authored_case is not None:
                 authored_case.observe_normal_retirement(row, actual_retired)
+                yield _NativeCaseReleased(held)
         if authored_case is not None:
             authored_case.require_complete()
         if origin is not None:
@@ -960,7 +1082,7 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
         require(git_epoch(args.worktree) == (args.source_head, args.source_tree),
                 "Native source EOF changed")
         scope.require_current()
-    except Exception as error:
+    except BaseException as error:
         primary = error
         if authored_case is not None:
             authored_case.fail(error)

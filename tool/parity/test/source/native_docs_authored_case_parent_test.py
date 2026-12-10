@@ -22,6 +22,7 @@ from tool.parity.src.source.native_docs_live_source_parent import (
 from tool.parity.src.source.native_docs_authored_case_parent import (
     NAMESPACE as CASE_NAMESPACE, QUANTITY, _NativeAuthoredCaseArchive, _validate_book,
     CONTROL_NAMESPACE, RASTER_POLICY, RASTER_LIMITATIONS, _png_dimensions,
+    _HeldNativeAuthoredCase,
 )
 from tool.parity.test.source.native_docs_live_source_parent_test import OwnedResources
 from tool.parity.test.source import native_docs_source_origin_parent_test as origin_test_helpers
@@ -271,6 +272,51 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
         with self.assertRaises(Failure): a.query_store_admit_use(dict(row))
         self.assertEqual(len(w.commands),count)
         self.assertIsNone(a._admission)
+
+    def test_held_case_waits_for_explicit_consume_and_uses_the_same_actual_channel(self):
+        a,o,w,p,row,book,event,accepted = self.scenario()
+        p.sendall(encoded(event()) + encoded(event(True)) + encoded(event(True)) +
+                  encoded(event(True)) + encoded(event(True)) + encoded(event(True)))
+        held = a.acquire_held_case(row)
+        self.assertIsNone(a._progress[20]["useRef"])
+        self.assertIs(held._admission[1], w)
+        self.assertIs(held._admission[3], a._child)
+        held.require_current()
+        held.require_current()
+        held.consume()
+        self.assertIsNotNone(a._progress[20]["useRef"])
+        self.assertFalse(a._progress[20]["admissionRetired"])
+        held._retire_before_release()
+        commands = len(w.commands)
+        for operation in (held.require_current, held.consume, held._retire_before_release):
+            with self.assertRaises(Failure): operation()
+        self.assertEqual(len(w.commands), commands)
+        self.assertIsNone(a._admission)
+        self.assertIsNone(a.snapshot()["failure"])
+
+    def test_equal_looking_held_instance_cannot_replace_the_registered_admission(self):
+        a,o,w,p,row,book,event,accepted = self.scenario()
+        p.sendall(encoded(event()) + encoded(event(True)))
+        held = a.acquire_held_case(row)
+        forged = _HeldNativeAuthoredCase(a, row, held._projection)
+        commands = len(w.commands)
+        with self.assertRaises(Failure): forged.require_current()
+        self.assertEqual(len(w.commands), commands)
+        self.assertIs(a._held_case, held)
+        self.assertIs(a._admission, held._admission)
+
+    def test_input_change_after_acquisition_retires_held_admission_before_any_new_command(self):
+        a,o,w,p,row,book,event,accepted = self.scenario()
+        p.sendall(encoded(event()) + encoded(event(True)))
+        held = a.acquire_held_case(row)
+        before = Path(accepted["path"]).read_bytes()
+        commands = len(w.commands)
+        a._case_pin.path.write_bytes(b"changed after the caller received the held case")
+        with self.assertRaises(Failure): held.require_current()
+        self.assertEqual(len(w.commands), commands)
+        self.assertIsNone(a._admission)
+        self.assertTrue(a._progress[20]["admissionRetired"])
+        self.assertEqual(Path(accepted["path"]).read_bytes(), before)
 
     def test_real_case_proof_collision_forbids_current_guard_and_preserves_accepted_past(self):
         a,o,w,p,row,book,event,accepted = self.scenario()

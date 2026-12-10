@@ -14,6 +14,7 @@ import socket
 import subprocess
 import sys
 import time
+import textwrap
 from types import SimpleNamespace
 import unittest
 from unittest import mock
@@ -449,6 +450,308 @@ class FailedCloseReporterTests(OwnedResources):
         self.assertTrue(any(error.startswith("Origin failure close/SDK EOF: ") and
                             "TimeoutExpired" in error for error in eof["cleanupErrors"]))
         self.assertFalse(any(decode(row).get("type") == "done" for row in output.splitlines()))
+
+
+class HeldSessionTests(OwnedResources):
+    """Real child/socket/FS with synthetic payloads; no Flutter qualification."""
+    def parent_fixture(self, *, blocked_guard=False, blocked_reporter=False):
+        root = self.root.resolve()
+        worktree = root / "worktree"
+        (worktree / "packages/coui_flutter").mkdir(parents=True)
+        manifest, book = FileAndWireTests.full_original_unit_fixture(self)
+        fields = manifest["entries"][0]["probes"][0]["fields"]
+        dependencies = {name: ["borderWidthPx"] if name == "borderColor" else [] for name in fields}
+        for slot, (case, request) in enumerate(zip(book["cases"], book["originalRequestBook"]["requests"])):
+            case.update(supportsBody=20 <= slot < 90,
+                unsupportedReason=None if 20 <= slot < 90 else "unit unsupported",
+                originalRequestValueSha256="a" * 64, caseValueSha256="c" * 64,
+                originalScene=dict(selections=[dict(kind="props", component="button")]))
+            request.update(dependencies=dependencies,
+                context=dict(constraintParameters=dict(profile=native_parent.PROFILE)))
+        from tool.parity.src.source.native_docs_authored_case_parent import QUANTITY
+        cases = dict(schemaVersion=1, kind=QUANTITY, originalBodyBookValueSha256="d" * 64,
+            originalRows=[dict(quantityId=QUANTITY, originalKey=case["key"], slot=slot,
+                originalRequestValueSha256="a" * 64, originalBodyCaseValueSha256="c" * 64,
+                originalSelection=dict(kind="props", component="button") if case["supportsBody"] else None,
+                semanticDeclaration=dict(component="button") if case["supportsBody"] else None,
+                unsupportedReason=case["unsupportedReason"], authoredCaseSha256="e" * 64,
+                supported=case["supportsBody"], **native_parent.ORIGIN_GATES)
+                for slot, case in enumerate(book["cases"])], **native_parent.ORIGIN_GATES)
+        (root / "inputs").mkdir()
+        paths = {}
+        for name, value in [("manifest", manifest), ("book", book), ("case-book", cases)]:
+            paths[name] = root / "inputs" / (name + ".json")
+            paths[name].write_bytes(encoded(value))
+        fixture = root / "unit-fixture.json"
+        fixture.write_bytes(encoded(dict(manifest=manifest, book=book, cases=cases,
+            reporter=FileAndWireTests.reporter_events(self), blockedGuard=blocked_guard,
+            blockedReporter=blocked_reporter)))
+        flutter = root / "unit-case-peer"
+        # This stand-in implements the closed case protocol, including real
+        # waits for caller release. It never invokes or represents Flutter.
+        flutter.write_text("#!" + sys.executable + "\n" + textwrap.dedent('''
+            import hashlib,json,os,signal,socket,sys
+            from pathlib import Path
+            def encoded(value):
+                return (json.dumps(value,ensure_ascii=False,separators=(',',':'))+'\\n').encode()
+            f=json.load(open(sys.argv[0]+'.fixture'))
+            c=json.load(open(os.environ['PARITY_VARIANT_CASE_ROOT_CONFIG']))
+            gates={key:False for key in f['cases'] if key not in
+                ['schemaVersion','kind','originalBodyBookValueSha256','originalRows']}
+            rows=[dict(originalKey=e['key'],slot=i,supported=20<=i<90)
+                for i,e in enumerate(f['manifest']['entries'])]
+            s=socket.socket(socket.AF_UNIX);s.connect(c['socketPath']);stream=s.makefile('rb')
+            namespace='docs-live-source-control-v1'
+            origin_namespace='docs-source-origin-query-v1'
+            case_namespace='docs-authored-variant-row-case-v1'
+            active=None; visited={}; starts=[]; guards=0; source=None; projection=None
+            def send(name,payload,row=None):
+                s.sendall(encoded(dict(namespace=namespace,event=name,runId=c['runId'],
+                    originalKey=None if row is None else row['originalKey'],
+                    slot=None if row is None else row['slot'],payload=payload)))
+            def snapshot(status,retired=False):
+                return dict(localHistory=dict(status=status,key=active['originalKey'],platform='flutter',
+                    sourceLiteral=source,sourceRecordValueSha256='b'*64,**gates),
+                    sourceLiteral=source,contextAudit={},normalOwnersRetired=retired,
+                    historyFailure=None,proposalFailure=None,contextFailure=None,abortFailure=None,
+                    actorErrors=[],**gates)
+            for raw in stream:
+                command=json.loads(raw);op=command['operation']
+                assert command['runId']==c['runId']
+                if op=='open':
+                    send('opened',dict(originalRoster=rows,profile=dict(profile=c['profile']),
+                        sourceHead=c['sourceHead'],sourceTree=c['sourceTree'],
+                        manifestSha256=c['manifestSha256'],bodyBookSha256=c['bodyBookSha256']))
+                elif op=='start-case':
+                    if active is not None:
+                        retired=snapshot('accepted',True);visited[active['originalKey']]=retired
+                        send('case-closed',retired,active)
+                    assert command['slot']==20+len(starts)
+                    active=rows[command['slot']];starts.append(active['originalKey']);guards=0
+                    dependencies=f['book']['originalRequestBook']['requests'][active['slot']]['dependencies']
+                    source=encoded(dict(observation=dict(fields=[dict(field=k,status='observed',
+                        dependencies=v) for k,v in dependencies.items()],
+                        localEvidence=dict(frameId=None,sourceProofId=None)))).decode()
+                    send('pending',snapshot('pending'),active)
+                elif op=='accept':
+                    send('accepted',snapshot('accepted'),active)
+                elif op=='query-origin':
+                    projection=dict(schemaVersion=1,kind='historical-docs-native-source-origin-projection',
+                        namespace=command['namespace'],runId=c['runId'],originalKey=active['originalKey'],
+                        slot=active['slot'],platform='flutter',scope='accepted-source-origin-only',
+                        requestSha256='a'*64,sourceSha256='b'*64,fields=[dict(field=k,
+                        sourceStatus='observed',dependencies=v,rejectionReason=None)
+                        for k,v in dependencies.items()],**gates)
+                    send('origin-projection',dict(projectionLiteral=encoded(projection).decode(),**gates),active)
+                elif op=='query-authored-case':
+                    projection=dict(schemaVersion=1,kind='historical-docs-authored-case-projection',
+                        namespace=case_namespace,scope='accepted-normal-return-authored-case-only',
+                        runId=c['runId'],originalKey=active['originalKey'],slot=active['slot'],platform='flutter',
+                        authoredCaseSha256='e'*64,requestSha256='a'*64,sourceSha256='b'*64,
+                        normalEntry='renderFlutterScene',normalSceneFactoryCalls=1,
+                        internalPropsFactoryCalls='unobserved',semanticDeclaration=dict(component='button'),**gates)
+                    send('authored-case-projection',dict(projectionLiteral=encoded(projection).decode(),**gates),active)
+                elif op=='require-case-current':
+                    guards+=1
+                    if f['blockedGuard'] and guards==2:
+                        continue
+                    value=dict(schemaVersion=1,kind='historical-docs-authored-case-currentness',
+                        namespace=case_namespace,runId=c['runId'],originalKey=active['originalKey'],
+                        slot=active['slot'],platform='flutter',authoredCaseSha256='e'*64,
+                        projectionValueSha256='f'*64,
+                        projectionLiteralSha256=hashlib.sha256(encoded(projection)).hexdigest(),**gates)
+                    send('authored-case-current',dict(currentnessLiteral=encoded(value).decode(),**gates),active)
+                elif op=='close':
+                    if active is not None:
+                        retired=snapshot('accepted',True);visited[active['originalKey']]=retired
+                        send('case-closed',retired,active)
+                    complete=len(starts)==70
+                    send('closed',dict(producerEOF=dict(terminal='completed' if complete else 'failed',
+                        terminalError=None,inputEOFStatus='unchanged',inputEOFError=None,cleanupError=None,
+                        frameworkDriverCount=1,PNGAttempted=False,cleanup={k:True for k in
+                        ['normalEmptyRootPumped','viewMetricsRestored','iconCacheDirectoryRestored',
+                         'ownedProcessIconMemoryCleared']}),controlHistory=dict(phase='closed',
+                        closeRequested=True,terminalError=None,errors=[],originalSupportedOrdinals=list(range(20,90)),
+                        visited=visited)))
+                    stream.close();s.close()
+                    if f['blockedReporter']:
+                        while True: signal.pause()
+                    output=Path(os.environ['PARITY_VARIANT_CASE_OUT']);output.mkdir()
+                    ledger=dict(terminal='completed' if complete else 'failed',failures={},
+                        originalEntries=f['manifest']['entries'],originalBodyBook=f['book'],packets=[{}]*280,
+                        attemptedKeys=starts,sourceHead=c['sourceHead'],sourceTree=c['sourceTree'],
+                        inputEOFStatus='unchanged',inputEOFError=None,cleanupError=None,rootControlError=None,
+                        contextProfile=dict(profile=c['profile']),**gates)
+                    (output/'ledger-000000.json').write_bytes(encoded(ledger))
+                    for event in f['reporter']:
+                        if not complete and event['type']=='testDone':event=dict(event,result='error')
+                        if not complete and event['type']=='done':event=dict(event,success=False)
+                        print(json.dumps(event),flush=True)
+                    raise SystemExit(0 if complete else 1)
+                else:
+                    raise AssertionError('Unexpected actual unit command: '+op)
+        '''))
+        flutter.chmod(0o755)
+        flutter.with_name(flutter.name + ".fixture").write_bytes(fixture.read_bytes())
+        head, tree = "a" * 40, "b" * 40
+        go = root / "RootGO.json"
+        go.write_bytes(encoded(dict(operator="Root", sourceHead=head, sourceTree=tree,
+            runId="synthetic-held-session", flutterRef=PinnedFile.read(flutter).ref(),
+            authoredCaseBookSha256=PinnedFile.read(paths["case-book"]).ref()["sha256"])))
+        args = SimpleNamespace(worktree=worktree, flutter=flutter,
+            manifest=paths["manifest"], manifest_sha256=PinnedFile.read(paths["manifest"]).ref()["sha256"],
+            book=paths["book"], book_sha256=PinnedFile.read(paths["book"]).ref()["sha256"],
+            case_book=paths["case-book"], case_book_sha256=PinnedFile.read(paths["case-book"]).ref()["sha256"],
+            root_go=go, root_go_sha256=PinnedFile.read(go).ref()["sha256"], output=root / "parent",
+            source_head=head, source_tree=tree, deadline_unix_milliseconds=int(time.time()*1000)+30000,
+            cleanup_milliseconds=300 if blocked_reporter else 2000, maximum_frame_bytes=1048576)
+        if blocked_guard: args.deadline_unix_milliseconds=int(time.time()*1000)+1000
+        scope = Scope(os.getpid(), os.getpgid(0), os.getsid(0), os.getpid(),
+                      process_identity(os.getpid())[1], str(self.root))
+        for patch in [mock.patch.object(Scope,"capture",return_value=scope),
+                      mock.patch.object(Scope,"require_current",return_value=None),
+                      mock.patch.object(native_parent,"git_epoch",return_value=(head,tree))]:
+            patch.start();self.addCleanup(patch.stop)
+        return args
+
+    def assert_failed_session(self, args, cause):
+        eof=decode((args.output/"parent-EOF.json").read_bytes())
+        self.assertEqual(eof["terminal"],"failed")
+        self.assertEqual(eof["failure"],repr(cause))
+        self.assertTrue(eof["socketDirectoryAbsent"])
+        self.assertFalse(eof["centralCurrentAdmissionProved"])
+        self.assertTrue(all(eof[key] is False for key in native_parent.ORIGIN_GATES))
+        return eof
+
+    def test_default_case_cli_drives_all70_through_the_real_owned_session(self):
+        args=self.parent_fixture()
+        self.assertEqual(native_parent._run(args,native_parent._RootProfile.authored_case),0)
+        eof=decode((args.output/"parent-EOF.json").read_bytes())
+        self.assertEqual(eof["childExitCode"],0)
+        self.assertEqual(eof["normalFrameworkEOF"]["frameworkDriverTests"],1)
+        self.assertEqual(eof["authoredCaseProgress"]["completedLocalUsesAndRetirements"],70)
+        self.assertEqual(len(eof["originalRoster"]),280)
+        self.assertEqual(len(eof["commandHistory"]),492)
+        self.assertEqual(sum(c["operation"]=="require-case-current" for c in eof["commandHistory"]),210)
+        self.assertTrue(eof["socketDirectoryAbsent"])
+
+    def test_session_holds_real_child_and_socket_until_explicit_use_and_normal_retirement(self):
+        args=self.parent_fixture()
+        with native_parent._NativeAuthoredCaseSession(args) as session:
+            self.children.append(session._resources.child)
+            first=session.acquire_next()
+            child=session._resources.child
+            self.assertIsNone(child.poll())
+            first.require_current();first.require_current()
+            self.assertEqual(sum(c["operation"]=="start-case" for c in session._resources.wire.commands),1)
+            self.assertIsNone(first._archive._progress[20]["useRef"])
+            first.consume();session.release_current()
+            self.assertTrue(first._archive._progress[20]["normalRetirementRef"])
+            count=len(session._resources.wire.commands)
+            with self.assertRaises(Failure):first.require_current()
+            self.assertEqual(len(session._resources.wire.commands),count)
+            for _ in range(69):
+                session.acquire_next().consume();session.release_current()
+            self.assertFalse((args.output/"parent-EOF.json").exists())
+            self.assertEqual(session.finish(),0)
+            self.assertEqual(child.poll(),0)
+
+    def test_caller_exception_retires_admission_and_keeps_the_original_failure(self):
+        args=self.parent_fixture();cause=RuntimeError("caller failed while this exact case was held")
+        with self.assertRaises(RuntimeError) as caught:
+            with native_parent._NativeAuthoredCaseSession(args) as session:
+                self.children.append(session._resources.child)
+                held=session.acquire_next();child=session._resources.child
+                raise cause
+        self.assertIs(caught.exception,cause)
+        eof=self.assert_failed_session(args,cause)
+        self.assertEqual(eof["childExitCode"],1)
+        self.assertEqual(eof["cleanupErrors"],[])
+        self.assertEqual(child.poll(),1)
+        self.assertIsNone(held._archive._admission)
+        self.assertEqual(eof["acceptedHistory"][held._row["originalKey"]]["payload"]["localHistory"]["status"],"accepted")
+
+    def test_early_context_exit_is_failed_not_successful_partial_eof(self):
+        args=self.parent_fixture()
+        with self.assertRaisesRegex(Failure,"left before whole normal EOF") as caught:
+            with native_parent._NativeAuthoredCaseSession(args) as session:
+                self.children.append(session._resources.child)
+                held=session.acquire_next();held.consume()
+        eof=self.assert_failed_session(args,caught.exception)
+        self.assertEqual(eof["authoredCaseProgress"]["completedLocalUsesAndRetirements"],0)
+        self.assertIsNone(eof["normalFrameworkEOF"])
+        self.assertIsNone(held._archive._admission)
+
+    def test_publication_failure_preserves_sentinel_accepted_bytes_and_natural_failure_exit(self):
+        args=self.parent_fixture()
+        with self.assertRaises(FileExistsError) as caught:
+            with native_parent._NativeAuthoredCaseSession(args) as session:
+                self.children.append(session._resources.child)
+                held=session.acquire_next()
+                accepted=(args.output/"accepted-020.json").read_bytes()
+                destination=args.output/"authored-case/use-020.json"
+                destination.write_bytes(b"original case-use sentinel")
+                held.consume()
+        eof=self.assert_failed_session(args,caught.exception)
+        self.assertEqual(destination.read_bytes(),b"original case-use sentinel")
+        self.assertEqual((args.output/"accepted-020.json").read_bytes(),accepted)
+        self.assertEqual(eof["childExitCode"],1)
+        self.assertEqual(eof["cleanupErrors"],[])
+
+    def test_guard_deadline_revokes_the_session_and_joins_its_actual_peer(self):
+        args=self.parent_fixture(blocked_guard=True);started=time.monotonic()
+        with self.assertRaises((Failure,socket.timeout)) as caught:
+            with native_parent._NativeAuthoredCaseSession(args) as session:
+                self.children.append(session._resources.child)
+                held=session.acquire_next();held.require_current()
+        eof=self.assert_failed_session(args,caught.exception)
+        self.assertLess(time.monotonic()-started,4)
+        self.assertIsNone(held._archive._admission)
+        self.assertEqual(eof["childExitCode"],1)
+
+    def test_cleanup_timeout_does_not_replace_the_callers_primary_failure(self):
+        args=self.parent_fixture(blocked_reporter=True);started=time.monotonic()
+        cause=RuntimeError("primary caller error before blocked reporter EOF")
+        with self.assertRaises(RuntimeError) as caught:
+            with native_parent._NativeAuthoredCaseSession(args) as session:
+                self.children.append(session._resources.child)
+                held=session.acquire_next();raise cause
+        self.assertIs(caught.exception,cause)
+        eof=self.assert_failed_session(args,cause)
+        self.assertTrue(any("Origin failure close/SDK EOF:" in error for error in eof["cleanupErrors"]))
+        self.assertLess(time.monotonic()-started,4)
+        self.children[-1].wait(timeout=5)  # Exact unit-owned final reap, never a healthy EOF claim.
+        self.assertNotEqual(self.children[-1].returncode,0)
+        self.assertIsNone(held._archive._admission)
+
+    def test_baseexception_exit_cannot_be_recorded_as_a_successful_generator_close(self):
+        args=self.parent_fixture();cause=KeyboardInterrupt("unit caller cancellation")
+        with self.assertRaises(KeyboardInterrupt) as caught:
+            with native_parent._NativeAuthoredCaseSession(args) as session:
+                self.children.append(session._resources.child)
+                held=session.acquire_next();raise cause
+        self.assertIs(caught.exception,cause)
+        eof=self.assert_failed_session(args,cause)
+        self.assertEqual(eof["childExitCode"],1)
+        self.assertIsNone(held._archive._admission)
+
+    def test_close_publication_obstruction_keeps_primary_and_the_existing_eof_bytes(self):
+        args=self.parent_fixture();cause=RuntimeError("caller failure before obstructed final publication")
+        with self.assertRaises(RuntimeError) as caught:
+            with native_parent._NativeAuthoredCaseSession(args) as session:
+                child=session._resources.child;self.children.append(child)
+                held=session.acquire_next()
+                destination=args.output/"parent-EOF.json"
+                destination.write_bytes(b"existing EOF destination sentinel")
+                raise cause
+        self.assertIs(caught.exception,cause)
+        self.assertIsInstance(cause.__cause__,FileExistsError)
+        self.assertEqual(destination.read_bytes(),b"existing EOF destination sentinel")
+        self.assertEqual(child.poll(),1)
+        self.assertIsNone(held._archive._admission)
+        resource=decode((args.output/"socket-resource-plan.json").read_bytes())
+        self.assertFalse(Path(resource["path"]).exists())
+        self.assertTrue((args.output/"accepted-020.json").exists())
 
 
 @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
