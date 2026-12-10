@@ -22,6 +22,10 @@ const _kEnvironmentNames = {
 };
 
 const _kRasterEnvironment = 'PARITY_VARIANT_CASE_SELECTED_ROOT_RASTER';
+const _kViewportFrameEnvironment = {
+  'PARITY_VARIANT_CASE_VIEWPORT_FRAME_SPEC',
+  'PARITY_VARIANT_CASE_VIEWPORT_FRAME_SPEC_SHA256',
+};
 
 /// A separate closed opt-in namespace.
 /// Old seven/eight-input entries stay exact.
@@ -32,7 +36,8 @@ Map<String, String> requireNativeVariantAuthoredCaseEnvironment(
     (name) =>
         name.startsWith('PARITY_VARIANT_CASE_') &&
         !_kEnvironmentNames.contains(name) &&
-        name != _kRasterEnvironment,
+        name != _kRasterEnvironment &&
+        !_kViewportFrameEnvironment.contains(name),
   )) {
     throw const FormatException('Unknown Native authored-case input.');
   }
@@ -52,10 +57,20 @@ Map<String, String> requireNativeVariantAuthoredCaseEnvironment(
       'Explicit selected-root raster opt-in required.',
     );
   }
+  final frameInputs = _kViewportFrameEnvironment.where(environment.containsKey);
+  if (frameInputs.isNotEmpty &&
+      (frameInputs.length != _kViewportFrameEnvironment.length ||
+          frameInputs.any((name) => environment[name]!.isEmpty) ||
+          environment.containsKey(_kRasterEnvironment))) {
+    throw const FormatException(
+      'Complete exclusive whole-viewport input required.',
+    );
+  }
   return Map<String, String>.unmodifiable({
     for (final name in _kEnvironmentNames) name: environment[name],
     if (environment.containsKey(_kRasterEnvironment))
       _kRasterEnvironment: environment[_kRasterEnvironment],
+    for (final name in frameInputs) name: environment[name],
   });
 }
 
@@ -74,6 +89,9 @@ void main() {
     authoredCasePath: env['PARITY_VARIANT_CASE_CASE_BOOK']!,
     authoredCaseSha256: env['PARITY_VARIANT_CASE_CASE_BOOK_SHA256']!,
     selectedRootRaster: env[_kRasterEnvironment] == '1',
+    viewportFrameSpecPath: env['PARITY_VARIANT_CASE_VIEWPORT_FRAME_SPEC'],
+    viewportFrameSpecSha256:
+        env['PARITY_VARIANT_CASE_VIEWPORT_FRAME_SPEC_SHA256'],
     contextProfile: DocsNormalCaptureProfile.fromName(
       env['PARITY_VARIANT_CASE_PROFILE']!,
     ),

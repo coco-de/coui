@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {deflateSync} from 'node:zlib';
 import {createWebDocsAuthoredCaseRun} from '../../src/web/ego_docs_authored_case_worker.mjs';
+import {parseViewportFrameSpec} from '../../src/web/ego_docs_live_source_control_worker.mjs';
 
 // Real temporary FS plus an explicitly synthetic native transport stand-in.
 // This does NOT execute CDP function bodies, mount Dart/DOM, authenticate an
@@ -24,6 +25,10 @@ const fields = ['backgroundColor', 'borderColor', 'borderRadiusPx', 'borderWidth
   'letterSpacingPx', 'lineHeightPx', 'opacity', 'outlineOffsetPx', 'outlineWidthPx',
   'paddingPx', 'widthPx'];
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const frameSpec = {schemaVersion: 1, quantityId: 'variant-row-whole-viewport-frame-v1',
+  profile: 'original-normal-variant-row-v1', frame: {x: 0, y: 0, width: 800, height: 1200, pixelRatio: 1},
+  layoutPolicy: 'retain-original-normal-stage-and-host', coordinateSpace: 'actual-viewport-origin',
+  extent: 'finite-viewport-only', ...gates};
 
 function pngChunk(name, body) {
   const kind = Buffer.from(name), data = Buffer.concat([kind, body]);
@@ -49,8 +54,8 @@ function rasterPng(width = 3, height = 2, filter = 0) {
     pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(pixels)), pngChunk('IEND', Buffer.alloc(0))]);
 }
 
-async function fixture(t, selectedRootRaster = false) {
-  const root = path.join(os.tmpdir(), `coui-origin-unit-${process.pid}-${randomUUID()}`);
+async function fixture(t, selectedRootRaster = false, viewportFrame = false) {
+  const root = path.join(await fs.realpath(os.tmpdir()), `coui-origin-unit-${process.pid}-${randomUUID()}`);
   console.log(JSON.stringify({kind: 'Origin-worker-unit-resource-claim', path: root,
     ownerPID: process.pid, soleReclaimOwner: 'Root'}));
   await fs.mkdir(root, {mode: 0o700}); const owner = await fs.lstat(root);
@@ -77,7 +82,7 @@ async function fixture(t, selectedRootRaster = false) {
     requestValueSha256: sha(Buffer.from(String(slot))), fieldOrder: fields,
     unsupportedReason: slot < 20 || slot >= 90 ? 'Synthetic explicit unsupported row.' : null};
   });
-  if (selectedRootRaster) {
+  if (selectedRootRaster || viewportFrame) {
     for (const row of roster) row.request.context.constraintParameters.view = {
       logicalWidth: 800, logicalHeight: 1200, devicePixelRatio: 1};
   }
@@ -101,6 +106,7 @@ async function fixture(t, selectedRootRaster = false) {
   if (selectedRootRaster) {
     options.selectedRootRaster = true;
   }
+  if (viewportFrame) options.viewportFrameSpecRef = await write('frame-spec.json', frameSpec);
   const caseBook = {schemaVersion: 1, kind: 'docs-original-variant-row-authored-button-case-v1',
     originalBodyBookValueSha256: 'e'.repeat(64), originalRows: roster.map(row => ({
       quantityId: 'docs-original-variant-row-authored-button-case-v1', originalKey: row.originalKey,
@@ -219,6 +225,25 @@ class NativeTransportStandIn {
     }
     if (params.objectId === 'original-command') return this.command(params.arguments[0].value);
     if (params.objectId === 'actual-slot') return {result: {type: 'string', value: this.raw}};
+    if (params.objectId === 'viewport-lease') {
+      if (params.functionDeclaration.includes('Object.isFrozen')) return {result: {type: 'boolean', value: true}};
+      if (params.functionDeclaration.includes('this.finish')) {
+        this.rasterFinishes.push(params.arguments[0].value);
+        return {result: {type: 'string', value: 'synthetic-finish'}};
+      }
+      this.rasterGuards++;
+      if (this.rejectRasterGuard === this.rasterGuards)
+        return {exceptionDetails: {text: 'Synthetic stale whole-viewport owner'}};
+      return {result: {type: 'string', value: JSON.stringify({
+        currentness: this.currentness(), spec: frameSpec,
+        frameSpecLiteralSha256: this.f.options.viewportFrameSpecRef.sha256,
+        frame: {x: 0, y: 0, width: 800, height: 1200},
+        view: {logicalWidth: 800, logicalHeight: 1200, devicePixelRatio: 1,
+          scrollX: this.frameScrollX ?? 0, scrollY: 0, visualScale: 1, visualOffsetLeft: 0, visualOffsetTop: 0},
+        rootRect: {...this.rootRect}, stageRect: {left: 0, top: 0, right: 800, bottom: 88, width: 800, height: 88},
+        documentURL: this.url, normalSceneFactoryCalls: this.factoryCalls,
+        target: 'same-held-VariantRow-whole-viewport', ...gates})}};
+    }
     if (params.objectId === 'raster-lease') {
       if (params.functionDeclaration.includes('return this.node'))
         return {result: {type: 'object', subtype: 'node', objectId: 'selected-Button-node'}};
@@ -254,6 +279,8 @@ class NativeTransportStandIn {
       return {result: {type: 'string', value: this.caseLiteral}};
     }
     assert.equal(params.objectId, 'original-guard');
+    if (params.functionDeclaration.includes('capture-viewport-frame'))
+      return {result: {type: 'object', objectId: 'viewport-lease'}};
     if (params.functionDeclaration.includes('capture-selected-root-raster')) {
       this.rasterAcquired = true;
       return {result: {type: 'object', objectId: 'raster-lease'}};
@@ -285,6 +312,155 @@ async function originAccepted(t, selectedRootRaster = false) {
   await f.channel.accept(); await f.channel.persistAccepted(); await f.channel.queryOriginAndPersistProof();
   return f;
 }
+
+async function frameAdmitted(t) {
+  const f = await fixture(t, false, true), run = await createWebDocsAuthoredCaseRun(f.options);
+  const page = new NativeTransportStandIn(f);
+  page.png = rasterPng(800, 1200);
+  const channel = await run.acquireCase({task: page.task(), page, expectedURL: page.url,
+    originalKey: f.roster[20].originalKey, slot: 20});
+  await channel.open(); await channel.startCaseAndRetainRaw(); await channel.accept();
+  await channel.persistAccepted(); await channel.queryOriginAndPersistProof();
+  await channel.queryAuthoredCaseAndPersist(); await channel.admitCurrentAuthoredCase();
+  return {...f, run, page, channel};
+}
+
+test('whole-viewport declaration rejects unknown geometry and every promoted gate', () => {
+  assert.deepEqual(parseViewportFrameSpec(JSON.stringify(frameSpec)), frameSpec);
+  for (const changed of [{extra: true}, {frame: {...frameSpec.frame, x: 1}},
+    {frame: {...frameSpec.frame, width: 801}}, {extent: 'whole-paint'},
+    ...Object.keys(gates).map(key => ({[key]: true}))])
+    assert.throws(() => parseViewportFrameSpec(JSON.stringify({...frameSpec, ...changed})));
+});
+
+test('opt-in whole-viewport uses fixed actual view clip and durable original PNG, with subpixel root preserved', async t => {
+  const f = await frameAdmitted(t);
+  const used = await f.channel.consumeCurrentAuthoredCase();
+  await f.channel.close();
+  const history = f.channel.history(), frame = history.viewportFrame;
+  assert.equal(history.completeLocalCaseSequence, true); assert.equal(frame.validated, true);
+  assert.equal(Object.hasOwn(history, 'selectedRootRaster'), false);
+  assert.deepEqual(await fs.readFile(frame.pngRef.path), f.page.png);
+  const geometry = JSON.parse(await fs.readFile(frame.geometryRef.path));
+  assert.deepEqual(geometry.rootRect, f.page.rootRect);
+  assert.deepEqual(f.page.shot.clip, {x: 0, y: 0, width: 800, height: 1200, scale: 1});
+  assert.equal(f.page.screenshotCalls, 1); assert.equal(f.page.boxCalls, 0);
+  assert.equal(f.page.factoryCalls, 1); assert.equal(f.page.rasterGuards, 3);
+  assert.deepEqual(f.page.rasterFinishes, [true]);
+  assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+  assert.deepEqual(JSON.parse(await fs.readFile(used.path)).viewportFrameRef, frame.metadataRef);
+  assert.equal(history.currentnessRefs.length, 5);
+  for (const [key, value] of Object.entries(gates)) assert.equal(geometry[key], value);
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase());
+});
+
+test('whole-viewport rejects actual scroll before screenshot and finishes/releases its lease', async t => {
+  const f = await frameAdmitted(t); f.page.frameScrollX = 1;
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /actual view\/source correlation/);
+  assert.equal(f.page.screenshotCalls, 0);
+  assert.equal(f.channel.history().localCaseUseRef, null);
+  assert.deepEqual(f.page.rasterFinishes, [false]);
+  assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+  await assert.rejects(() => f.channel.close());
+});
+
+test('whole-viewport post-screenshot owner failure keeps exact raw PNG and cannot publish use', async t => {
+  const f = await frameAdmitted(t); f.page.rejectRasterGuard = 3;
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /stale whole-viewport owner/);
+  const frame = f.channel.history().viewportFrame;
+  assert.equal(frame.validated, false); assert.equal(frame.metadataRef, null);
+  assert.deepEqual(await fs.readFile(frame.pngRef.path), f.page.png);
+  assert.equal(f.channel.history().localCaseUseRef, null);
+  assert.deepEqual(f.page.rasterFinishes, [false]);
+  assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+  await assert.rejects(() => f.channel.close());
+});
+
+test('whole-viewport predeclared file tampering rejects before screenshot', async t => {
+  const f = await frameAdmitted(t);
+  await fs.writeFile(f.options.viewportFrameSpecRef.path, 'changed');
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase());
+  assert.equal(f.page.screenshotCalls, 0);
+  assert.equal(f.channel.history().viewportFrame, null); // Guard rejects before capture is attempted.
+  assert.equal(f.channel.history().retired, true); assert.ok(f.channel.history().failure);
+  await assert.rejects(() => f.channel.close());
+});
+
+test('close during whole-viewport screenshot revokes before publication and preserves past bytes', async t => {
+  const f = await frameAdmitted(t), native = f.page.cdp.bind(f.page);
+  let closed;
+  f.page.cdp = async (method, params) => {
+    const result = await native(method, params);
+    if (method === 'Page.captureScreenshot') closed = f.channel.close().then(() => null, error => error);
+    return result;
+  };
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /retired/);
+  assert.ok(await closed);
+  const frame = f.channel.history().viewportFrame;
+  assert.equal(frame.validated, false); assert.equal(frame.metadataRef, null);
+  assert.deepEqual(await fs.readFile(frame.pngRef.path), f.page.png);
+  assert.equal(f.channel.history().localCaseUseRef, null);
+  assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+});
+
+test('whole-viewport exact PNG extent is verified without resizing', async t => {
+  const f = await frameAdmitted(t); f.page.png = rasterPng(799, 1200);
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /PNG extent changed/);
+  assert.deepEqual(await fs.readFile(f.channel.history().viewportFrame.pngRef.path), f.page.png);
+  assert.equal(f.channel.history().localCaseUseRef, null);
+  await assert.rejects(() => f.channel.close());
+});
+
+for (const phase of ['frame-ledger', 'use-ledger']) {
+  test(`whole-viewport declaration changed during real ${phase} await forbids healthy use/close`, async t => {
+    const f = await frameAdmitted(t);
+    const before = f.run.history().caseStore.lastLedgerRef;
+    const next = Number(path.basename(before.path).match(/^ledger-(\d+)\.json$/)[1]) + 1;
+    const ordinal = next + (phase === 'use-ledger' ? 1 : 0);
+    const target = path.join(f.options.caseOutputDirectory, `ledger-${String(ordinal).padStart(6, '0')}.json`);
+    const originalSpec = await fs.readFile(f.options.viewportFrameSpecRef.path);
+    const realLink = fsBuiltin.link;
+    let reached = false;
+    try {
+      // The original exclusive link/fsync/readback path still executes. Only
+      // the separately pinned declaration is changed during this real await.
+      fsBuiltin.link = async (...args) => {
+        const result = await realLink(...args);
+        if (args[1] === target) {
+          reached = true;
+          await fs.writeFile(f.options.viewportFrameSpecRef.path, 'changed during ledger await');
+        }
+        return result;
+      };
+      syncBuiltinESMExports();
+      await assert.rejects(() => f.channel.consumeCurrentAuthoredCase());
+    } finally { fsBuiltin.link = realLink; syncBuiltinESMExports(); }
+    assert.equal(reached, true);
+    const history = f.channel.history(), frame = history.viewportFrame;
+    assert.equal(history.retired, true); assert.equal(history.completeLocalCaseSequence, false);
+    assert.ok(history.failure); assert.equal(history.normalCloseRef, null);
+    assert.deepEqual(await fs.readFile(frame.pngRef.path), f.page.png);
+    if (phase === 'frame-ledger') {
+      assert.equal(frame.validated, false); assert.equal(history.localCaseUseRef, null);
+      await assert.rejects(fs.lstat(path.join(f.options.caseOutputDirectory, 'case-use-000020.json')), {code: 'ENOENT'});
+    }
+    // Restoring historical bytes cannot reactivate the retired local entry.
+    await fs.writeFile(f.options.viewportFrameSpecRef.path, originalSpec);
+    await assert.rejects(() => f.channel.consumeCurrentAuthoredCase());
+    await assert.rejects(() => f.channel.close());
+    assert.equal(f.channel.complete, false);
+  });
+}
+
+test('whole-viewport declaration changed before normal release forbids complete close', async t => {
+  const f = await frameAdmitted(t);
+  await f.channel.consumeCurrentAuthoredCase();
+  const frame = f.channel.history().viewportFrame;
+  await fs.writeFile(f.options.viewportFrameSpecRef.path, 'changed before release');
+  await assert.rejects(() => f.channel.close());
+  assert.equal(f.channel.complete, false); assert.equal(f.channel.history().normalCloseRef, null);
+  assert.deepEqual(await fs.readFile(frame.pngRef.path), f.page.png);
+});
 
 test('synthetic transport/real FS preserves whole280 and private held local admission order', async t => {
   const f = await originAccepted(t);

@@ -385,6 +385,17 @@ class OriginCase {
   retireSelectedRootRaster() {
     if (this.#authoredCase) this.#session.retireSelectedRootRaster();
   }
+  captureViewportFrame(spec, declarationSha256) {
+    return this.#operate(async () => {
+      requireValue(this.#authoredCase && this.#proof,
+        'Whole-viewport capture requires this actual accepted origin session');
+      await readExact(this.#proof, this.#setup.limits);
+      return this.#session.captureViewportFrame(spec, declarationSha256, this.#setup.limits.maxFileBytes);
+    });
+  }
+  retireViewportFrame() {
+    if (this.#authoredCase) this.#session.retireViewportFrame();
+  }
   async close() {
     requireValue(!this.#closed, 'Origin close is one-shot'); this.#closed = true;
     if (this.#active) await this.#active.catch(() => {});

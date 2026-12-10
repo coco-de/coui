@@ -29,6 +29,11 @@ extension type DocsSelectedRootRasterLease(JSObject _) implements JSObject {
   external JSString finish(JSBoolean completed);
 }
 
+extension type DocsViewportFrameLease(JSObject _) implements JSObject {
+  external JSString requireCurrent();
+  external JSString finish(JSBoolean completed);
+}
+
 extension type _Slot(JSObject _) implements JSObject {
   external JSString takeRawSnapshot();
 }
@@ -133,6 +138,22 @@ final class DocsAuthoredCaseControl {
     final lease = raw as JSObject;
     expect(_frozen(lease), true);
     return DocsSelectedRootRasterLease(lease);
+  }
+
+  Future<DocsViewportFrameLease> captureViewportFrame() async {
+    final raw = await _facade
+        .requireAuthoredCaseCurrent('capture-viewport-frame'.toJS)
+        .toDart;
+    if (raw == null || !raw.isA<JSObject>()) {
+      throw StateError('Actual held viewport lease required.');
+    }
+    final lease = raw as JSObject;
+    expect(_frozen(lease), true);
+    expect(_names(lease).toDart.map((name) => name.toDart).toList()..sort(), [
+      'finish',
+      'requireCurrent',
+    ]);
+    return DocsViewportFrameLease(lease);
   }
 
   Future<Map<String, Object?>> close() async {

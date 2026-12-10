@@ -23,6 +23,24 @@ const assert = (value, message) => { if (!value) throw new Error(message); };
 const errorText = error => String(error?.stack || error);
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
+/** Closed capture data only. It never represents an admitted source or frame. */
+export function parseViewportFrameSpec(literal) {
+  assert(typeof literal === 'string', 'Whole-viewport declaration literal required');
+  const value = JSON.parse(literal), frame = value?.frame;
+  const keys = ['schemaVersion', 'quantityId', 'profile', 'frame', 'layoutPolicy',
+    'coordinateSpace', 'extent', ...gates];
+  assert(value && Object.keys(value).length === keys.length && keys.every(k => Object.hasOwn(value, k)) &&
+    value.schemaVersion === 1 && value.quantityId === 'variant-row-whole-viewport-frame-v1' &&
+    value.profile === 'original-normal-variant-row-v1' &&
+    value.layoutPolicy === 'retain-original-normal-stage-and-host' &&
+    value.coordinateSpace === 'actual-viewport-origin' && value.extent === 'finite-viewport-only' &&
+    gates.every(k => value[k] === false) && frame && Object.keys(frame).length === 5 &&
+    ['x', 'y', 'width', 'height', 'pixelRatio'].every(k => Number.isSafeInteger(frame[k])) &&
+    frame.x === 0 && frame.y === 0 && frame.width === 800 && frame.height === 1200 && frame.pixelRatio === 1,
+    'Unknown whole-viewport declaration');
+  return Object.freeze({...value, frame: Object.freeze({...frame})});
+}
+
 // Same finite border-quad recipe and rounding as element_capture.dart. In
 // particular, Math.round(-0.5) is not Dart's (-0.5).round(). No paint expansion.
 function selectedRootGeometry(model, view, domRect) {
@@ -387,6 +405,7 @@ class WebDocsLiveSourceControlChannel {
   #caseQuerySucceeded = false;
   #caseLiteral = null;
   #rasterAttempted = false; #rasterRetired = false;
+  #viewportFrameAttempted = false; #viewportFrameRetired = false;
 
   constructor(task, page, journal, correlation, group, facadeId, commandId, bootstrapRef,
     acquisitionHistory, proofId = null, caseId = null, caseGuardId = null) {
@@ -406,6 +425,9 @@ class WebDocsLiveSourceControlChannel {
         requireAuthoredCaseCurrent: () => this.#queryCase(caseGuardId, false),
         captureSelectedRootRaster: maxBytes => this.#captureSelectedRootRaster(caseGuardId, maxBytes),
         retireSelectedRootRaster: () => { this.#rasterRetired = true; },
+        captureViewportFrame: (spec, declarationSha256, maxBytes) =>
+          this.#captureViewportFrame(caseGuardId, spec, declarationSha256, maxBytes),
+        retireViewportFrame: () => { this.#viewportFrameRetired = true; },
       }));
     }
   }
@@ -493,6 +515,114 @@ class WebDocsLiveSourceControlChannel {
         event?.method === 'Runtime.consoleAPICalled' && event.params?.type === 'error'),
         'Selected-root capture observed an uncaught/error event');
     }
+  }
+
+  async #captureViewportFrame(functionId, spec, declarationSha256, maxBytes) {
+    parseViewportFrameSpec(JSON.stringify(spec));
+    assert(/^[a-f0-9]{64}$/.test(declarationSha256), 'Actual frame declaration SHA required');
+    assert(this.#accepted && this.#durableRef && this.#originQuerySucceeded && this.#caseQuerySucceeded &&
+      !this.#viewportFrameAttempted && !this.#viewportFrameRetired && !this.#closed &&
+      !this.#terminalError && !this.#inFlight && Number.isSafeInteger(maxBytes) && maxBytes > 0,
+      'One whole-viewport capture requires this accepted current case');
+    this.#viewportFrameAttempted = true; this.#inFlight = true;
+    const capture = {geometry: null, pngBytes: null, decoded: null, guards: [],
+      validated: false, failure: null, cleanupErrors: []};
+    let lease = null, primary = null;
+    const current = () => assert(!this.#closed && !this.#terminalError && !this.#viewportFrameRetired,
+      'Whole-viewport capture retired during its operation');
+    const call = async (phase, method, params, cleanup = false) => {
+      if (!cleanup) current();
+      let nativeResponse = null, nativeError = null;
+      try { nativeResponse = await this.#page.cdp(method, params); }
+      catch (error) { nativeError = errorText(error); }
+      this.#exchanges.push({phase, correlation: this.#correlation, nativeResponse, nativeError});
+      assert(!nativeError && !nativeResponse?.exceptionDetails,
+        nativeError || nativeResponse?.exceptionDetails?.text || 'Whole-viewport native operation failed');
+      return nativeResponse;
+    };
+    const guard = async () => {
+      await this.#requireRealm(); current(); this.#requireNoBufferedErrors();
+      const response = await call('viewport-frame-currentness', 'Runtime.callFunctionOn', {
+        objectId: lease, functionDeclaration: 'function(){return this.requireCurrent();}',
+        objectGroup: this.#group, returnByValue: true});
+      current(); assert(response.result?.type === 'string', 'Actual whole-viewport guard required');
+      capture.guards.push(response.result.value);
+      const value = JSON.parse(response.result.value), ack = value.currentness, view = value.view;
+      parseViewportFrameSpec(JSON.stringify(value.spec));
+      assert(ack?.namespace === 'docs-authored-variant-row-case-v1' && ack.runId === this.#correlation.runId &&
+        ack.originalKey === this.#correlation.originalKey && ack.slot === this.#correlation.slot &&
+        ack.platform === 'web' && ack.projectionLiteralSha256 === sha(Buffer.from(this.#caseLiteral)) &&
+        gates.every(k => ack[k] === false && value[k] === false) &&
+        value.frameSpecLiteralSha256 === declarationSha256 &&
+        value.target === 'same-held-VariantRow-whole-viewport' && value.documentURL === this.#correlation.documentURL &&
+        value.normalSceneFactoryCalls === 1 && view?.logicalWidth === spec.frame.width &&
+        view.logicalHeight === spec.frame.height && view.devicePixelRatio === 1 &&
+        view.scrollX === 0 && view.scrollY === 0 && view.visualScale === 1 &&
+        view.visualOffsetLeft === 0 && view.visualOffsetTop === 0 &&
+        value.frame?.x === 0 && value.frame.y === 0 && value.frame.width === spec.frame.width &&
+        value.frame.height === spec.frame.height, 'Whole-viewport actual view/source correlation changed');
+      for (const rect of [value.rootRect, value.stageRect]) {
+        assert(rect && Object.keys(rect).length === 6 &&
+          ['left', 'top', 'right', 'bottom', 'width', 'height'].every(k => Number.isFinite(rect[k])) &&
+          rect.width > 0 && rect.height > 0, 'Whole-viewport actual normal owner geometry required');
+      }
+      const geometry = {...value}; delete geometry.currentness;
+      if (capture.geometry) assert(JSON.stringify(geometry) === JSON.stringify(capture.geometry),
+        'Whole-viewport geometry changed');
+      else capture.geometry = geometry;
+    };
+    try {
+      await this.#requireRealm(); current();
+      const acquired = await call('viewport-frame-acquire', 'Runtime.callFunctionOn', {
+        objectId: functionId, functionDeclaration: 'function(){return this("capture-viewport-frame");}',
+        arguments: [], objectGroup: this.#group, awaitPromise: true, returnByValue: false});
+      lease = acquired.result?.objectId;
+      assert(acquired.result?.type === 'object' && typeof lease === 'string', 'Actual viewport lease required');
+      const checked = await call('viewport-frame-lease', 'Runtime.callFunctionOn', {
+        objectId: lease, functionDeclaration: `function(){
+          const keys=Object.getOwnPropertyNames(this);
+          if(!Object.isFrozen(this)||Object.getOwnPropertySymbols(this).length||keys.length!==2||
+            !['requireCurrent','finish'].every(k=>keys.includes(k))||
+            typeof this.requireCurrent!=='function'||typeof this.finish!=='function')
+            throw new Error('Actual viewport lease changed');
+          return true;
+        }`, objectGroup: this.#group, returnByValue: true});
+      assert(checked.result?.value === true, 'Fixed viewport lease shape required');
+      await guard(); await guard();
+      const clip = {x: spec.frame.x, y: spec.frame.y, width: spec.frame.width, height: spec.frame.height, scale: 1};
+      const shot = await call('viewport-frame-png', 'Page.captureScreenshot', {
+        format: 'png', fromSurface: true, captureBeyondViewport: true, clip});
+      assert(typeof shot.data === 'string' && shot.data.length <= Math.ceil(maxBytes / 3) * 4,
+        'Whole-viewport PNG byte budget exceeded');
+      capture.pngBytes = Buffer.from(shot.data, 'base64');
+      assert(capture.pngBytes.toString('base64') === shot.data, 'Whole-viewport PNG base64 changed');
+      await guard();
+      capture.decoded = decodeSelectedRootPng(capture.pngBytes, maxBytes);
+      assert(capture.decoded.pixelWidth === spec.frame.width && capture.decoded.pixelHeight === spec.frame.height,
+        'Whole-viewport PNG extent changed');
+    } catch (error) { primary = error; }
+    finally {
+      if (lease) {
+        try { await call('viewport-frame-finish', 'Runtime.callFunctionOn', {objectId: lease,
+          functionDeclaration: 'function(completed){return this.finish(completed);}',
+          arguments: [{value: !primary && !this.#viewportFrameRetired}], objectGroup: this.#group,
+          returnByValue: true}, true); }
+        catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
+        try { await call('viewport-frame-release', 'Runtime.releaseObject', {objectId: lease}, true); }
+        catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
+      }
+      if (!primary) {
+        try { await this.#requireRealm(); current(); this.#requireNoBufferedErrors(); }
+        catch (error) { primary = error; }
+      }
+      this.#inFlight = false;
+    }
+    if (!primary) { try { current(); } catch (error) { primary = error; } }
+    if (primary) {
+      capture.failure = errorText(primary); this.#terminalError ??= capture.failure;
+      primary.viewportFrame = capture; throw primary;
+    }
+    capture.validated = true; return capture;
   }
 
   async #captureSelectedRootRaster(functionId, maxBytes) {

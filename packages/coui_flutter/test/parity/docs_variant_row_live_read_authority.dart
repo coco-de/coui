@@ -12,6 +12,7 @@ import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_surface.dart';
 import 'docs_variant_row_surface_capture.dart';
+import 'docs_variant_row_viewport_frame.dart';
 
 /// A Native endpoint chosen by the trusted controller before a normal factory.
 ///
@@ -30,6 +31,7 @@ final class NativeDocsVariantRowLiveReadDelegate
   NativeDocsVariantRowBodyWitness? _body;
   NativeDocsVariantRowSurface? _surface;
   NativeDocsSelectedRootRaster? _raster;
+  NativeDocsVariantRowViewportFrame? _viewportFrame;
   NativeDocsVariantRowSurfaceRead? _read;
   NativeDocsVariantRowSurfaceCaptureRead? _contextRead;
   _NativeOriginalLiveRead? _port;
@@ -68,6 +70,66 @@ final class NativeDocsVariantRowLiveReadDelegate
   Object? get retainedContextFailure => _contextFailure;
 
   Map<String, Object?>? get retainedSelectedRootRaster => _raster?.history();
+  Map<String, Object?>? get retainedViewportFrame => _viewportFrame?.history();
+
+  void retireViewportFrame() => _viewportFrame?.retire();
+
+  /// Capture/case-use guard only. Normal close retires this frame before the
+  /// separate original component/context guard, so close does not call it.
+  void requireViewportFrameCurrent({
+    NativeDocsVariantRowViewportFrameInput? expectedInput,
+  }) {
+    final frame = _viewportFrame;
+    if (_revoked ||
+        frame == null ||
+        !identical(frame.surface, _surface) ||
+        (expectedInput != null && !identical(frame.input, expectedInput))) {
+      throw StateError('DOCS_VIEWPORT_FRAME_OPT_IN_REQUIRED');
+    }
+    frame.requireCurrent();
+  }
+
+  void registerViewportFrame(NativeDocsVariantRowViewportFrame frame) {
+    if (_revoked ||
+        !_ownerRegistered ||
+        !identical(frame.surface, _surface) ||
+        _viewportFrame != null ||
+        _raster != null) {
+      throw StateError('DOCS_VIEWPORT_FRAME_OWNER_REQUIRED');
+    }
+    _viewportFrame = frame;
+  }
+
+  Future<Map<String, Object?>> captureViewportFrame() async {
+    final frame = _viewportFrame;
+    try {
+      requireCurrentContext();
+      requireViewportFrameCurrent();
+      if (_revoked || frame == null || !identical(frame.surface, _surface)) {
+        throw StateError('DOCS_VIEWPORT_FRAME_OPT_IN_REQUIRED');
+      }
+      final result = await frame.capture();
+      requireViewportFrameCurrent();
+      requireCurrentContext();
+      if (_revoked || !identical(_viewportFrame, frame)) {
+        throw StateError('DOCS_VIEWPORT_FRAME_RETIRED_DURING_CAPTURE');
+      }
+      requireViewportFrameCurrent();
+      return result;
+    } on Object catch (error) {
+      frame?.rejectCapture(error);
+      rethrow;
+    }
+  }
+
+  NativeDocsVariantRowSurface get currentSurface {
+    final surface = _surface;
+    if (_revoked || !_ownerRegistered || surface == null) {
+      throw StateError('DOCS_VIEWPORT_FRAME_NORMAL_SURFACE_REQUIRED');
+    }
+    surface.requireCurrent();
+    return surface;
+  }
 
   /// Trusted producer registration, after the sole initial normal mount.
   void registerSelectedRootRaster({
@@ -319,6 +381,7 @@ final class NativeDocsVariantRowLiveReadDelegate
   /// The caller still performs and verifies the real normal parent unmount.
   void revoke() {
     _revoked = true;
+    _viewportFrame?.retire();
   }
 }
 
