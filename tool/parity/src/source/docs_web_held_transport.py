@@ -240,6 +240,12 @@ class _HeldWebCase:
 
 
 class _WebHeldTransport:
+    """Own local control, not the host's final application audit.
+
+    After finish/close, the fixed Root caller must independently validate the
+    host's actual phase-EOF failure/cleanup and Native EOF. A whole-finish reply
+    and even CLI exit0 alone are not the combined run's qualification.
+    """
     def __init__(self, *, scope: Scope, deadline: Deadline, journal: Journal,
                  ego_cli: PinnedFile, configuration: dict[str, Any], inputs: list[PinnedFile]):
         self._scope, self._deadline, self._journal, self._ego = scope, deadline, journal, ego_cli
@@ -346,8 +352,10 @@ class _WebHeldTransport:
                     "Actual Ego CLI ended before whole70 finish")
 
     def start(self) -> _WebHeldTransport:
-        require(self._state == "new", "Web held transport start is one-shot")
-        self._state = "starting"
+        with self._lock:
+            require(self._state == "new" and not self._revoked and self._first_cause is None,
+                    "Web held transport start is one-shot")
+            self._state = "starting"
         try:
             require(sys.platform == "darwin", "Actual Darwin Web held peer observation required")
             self._current(child_required=False)
@@ -398,7 +406,10 @@ class _WebHeldTransport:
             require(hello["result"]["nodePID"] == self._peer["peerPID"],
                     "Hello PID must match the actual kernel peer; correlation only")
             self._current()
-            self._state = "ready"
+            with self._lock:
+                require(self._state == "starting" and not self._revoked and self._first_cause is None,
+                        "Web held start was revoked before readiness")
+                self._state = "ready"
             return self
         except BaseException as error:
             self._fail(error)
@@ -493,8 +504,11 @@ class _WebHeldTransport:
             self._child.wait(timeout=self._deadline.remaining())
             require(self._child.returncode == 0, "Actual whole70 Ego CLI EOF failed")
             self._current(child_required=False)
-            self._finished = True
-            self._state = "finished"
+            with self._lock:
+                require(self._state == "finishing" and not self._revoked and self._first_cause is None,
+                        "Web held finish was revoked before completion")
+                self._finished = True
+                self._state = "finished"
             return self.audit()
         except BaseException as error:
             self._fail(error)

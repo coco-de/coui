@@ -15,7 +15,7 @@ from tool.parity.src.source.docs_web_held_transport import (
     _HeldControlWire, _HeldWebCase, _OwnedWebSocket, _WebHeldTransport, _peer_observation,
 )
 from tool.parity.src.source.native_docs_live_source_parent import (
-    Deadline, Failure, ORIGIN_GATES, PinnedFile, Scope, encoded, process_identity,
+    Deadline, Failure, ORIGIN_GATES, PinnedFile, Scope, encoded, git_epoch, process_identity,
 )
 from tool.parity.test.source.native_docs_live_source_parent_test import OwnedResources
 
@@ -290,6 +290,19 @@ class HeldTransportPrelaunchTests(TransportResources):
         return dict(scope=self.unit_scope(), deadline=deadline, journal=journal, ego_cli=ego,
                     configuration=c, inputs=[pin, frame, ego]), host
 
+    def current_selection(self):
+        args, host = self.selection(); source = Path(args["configuration"]["sourceRoot"])
+        git = ["/usr/bin/git", "-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false",
+               "-c", "user.name=Owned transport unit", "-c", "user.email=transport-unit@example.invalid"]
+        for argv in [["init", "--quiet"], ["add", "--force", "."],
+                     ["commit", "--quiet", "-m", "Owned transport source fixture"]]:
+            subprocess.run(git + argv, cwd=source, check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        head, tree = git_epoch(source)
+        args["configuration"].update(sourceHead=head, sourceTree=tree)
+        args["configuration"]["caseRunOptions"]["rootJournalOptions"]["run"].update(sourceHead=head, sourceTree=tree)
+        return args, host
+
     def test_constructor_has_no_launch_or_output_and_configuration_cannot_nominate_a_program(self):
         args, _ = self.selection()
         owner = _WebHeldTransport(**args)
@@ -388,6 +401,95 @@ class HeldTransportPrelaunchTests(TransportResources):
         owner.close(primary)
         self.assertEqual(args["deadline"].first_close_end, first_end)
         self.assertFalse(owner.audit()["whole70ActualCLIEnded"])
+
+    def test_revoke_after_actual_child_wait_cannot_be_overwritten_by_finish(self):
+        args, _ = self.current_selection(); owner = _WebHeldTransport(**args)
+        wire, peer = self.wire(); peer.shutdown(socket.SHUT_WR)
+        child = subprocess.Popen([sys.executable, "-B", "-c", "pass"],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        self.children.append(child); self.assertEqual(child.wait(timeout=5), 0)
+        # Synthetic completion frontier only, not seventy rendered cases or Ego
+        # execution. Framing/child wait/currentness are real; earlier RPCs are
+        # outside this single final-state race regression.
+        owner._wire, owner._connection, owner._child = wire, wire.connection, child
+        owner._state, owner._completed, wire.sequence = "ready", 70, 350
+        entered = threading.Event(); resume = threading.Event(); errors = []; results = []
+        actual_wait = child.wait
+        def waited(timeout):
+            result = actual_wait(timeout=timeout)
+            entered.set()
+            if not resume.wait(timeout=5): raise AssertionError("unit finish barrier not released")
+            return result
+        def whole_finish(operation, row):
+            self.assertEqual((operation, row), ("whole-finish", None))
+            wire.sequence += 1
+            return {"syntheticCompletionFrontierOnly": True}
+        def finish():
+            try: results.append(owner.finish())
+            except BaseException as error: errors.append(error)
+        primary = RuntimeError("actual concurrent Root revocation")
+        with mock.patch.object(owner, "_request", side_effect=whole_finish), \
+                mock.patch.object(child, "wait", side_effect=waited):
+            thread = threading.Thread(target=finish); thread.start()
+            try:
+                self.assertTrue(entered.wait(timeout=5))
+                owner.revoke(primary)
+            finally:
+                resume.set(); thread.join(timeout=5)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(results, []); self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], Failure)
+        self.assertIs(owner._first_cause, primary)
+        self.assertFalse(owner._finished); self.assertEqual(owner._state, "closed")
+        self.assertFalse(owner.audit()["whole70ActualCLIEnded"])
+
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
+    def test_revoke_after_actual_hello_currentness_cannot_be_overwritten_by_start(self):
+        args, _ = self.current_selection()
+        # A real Python socket peer interprets only the fixed config literal.
+        # It executes no JavaScript, renderer or Ego service; kernel PID/scope,
+        # UDS ownership, hello framing and the production start path are real.
+        cli = self.root / "synthetic-python-hello-peer"
+        cli.write_text("#!" + sys.executable + "\n" +
+            "import json,os,socket,sys\n"
+            "program=sys.argv[-1]; prefix='runKnownWebDocsHeldCaseHost(task,page,'\n"
+            "ref=json.JSONDecoder().raw_decode(program.split(prefix,1)[1])[0]\n"
+            "c=json.load(open(ref['path'])); control=c['control']\n"
+            "s=socket.socket(socket.AF_UNIX);s.connect(control['socketPath'])\n"
+            "value=dict(schemaVersion=1,namespace=control['namespace'],runId=c['caseRunOptions']['rootJournalOptions']['run']['runId'],nonce=control['nonce'],sourceHead=c['sourceHead'],sourceTree=c['sourceTree'],sequence=0,operation='hello',slot=None,originalKey=None,status='ready',result=dict(nodePID=os.getpid()))\n"
+            "value.update(" + repr(ORIGIN_GATES) + ")\n"
+            "s.sendall((json.dumps(value)+'\\n').encode())\n"
+            "while s.recv(4096): pass\n"
+            "s.close()\n")
+        cli.chmod(0o700); args["ego_cli"] = PinnedFile.read(cli)
+        owner = _WebHeldTransport(**args)
+        current = owner._current
+        entered = threading.Event(); resume = threading.Event(); errors = []; results = []
+        def checked(*args, **kwargs):
+            current(*args, **kwargs)
+            if owner._peer is not None:
+                entered.set()
+                if not resume.wait(timeout=5): raise AssertionError("unit start barrier not released")
+        def start():
+            try: results.append(owner.start())
+            except BaseException as error: errors.append(error)
+        primary = RuntimeError("Root revoked after actual hello")
+        with mock.patch.object(owner, "_current", side_effect=checked):
+            thread = threading.Thread(target=start); thread.start()
+            try:
+                self.assertTrue(entered.wait(timeout=5))
+                owner.revoke(primary)
+            finally:
+                resume.set(); thread.join(timeout=5)
+                if owner._child is not None: self.children.append(owner._child)
+                owner.close(primary)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(results, []); self.assertEqual(len(errors), 1)
+        self.assertIsInstance(errors[0], Failure)
+        self.assertIs(owner._first_cause, primary)
+        self.assertEqual(owner._state, "closed")
+        self.assertTrue(owner.audit()["socketDirectoryAbsent"])
+        self.assertFalse(owner._finished)
 
 
 class DarwinHeldPeerTests(TransportResources):
