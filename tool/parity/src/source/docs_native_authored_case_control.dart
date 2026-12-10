@@ -2,7 +2,8 @@ import 'dart:convert';
 
 enum DocsNativeAuthoredCaseOperation {
   query('query-authored-case'),
-  requireCurrent('require-case-current');
+  requireCurrent('require-case-current'),
+  captureSelectedRootRaster('capture-selected-root-raster');
 
   const DocsNativeAuthoredCaseOperation(this.wireName);
   final String wireName;

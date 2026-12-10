@@ -8,6 +8,7 @@ import 'package:docs_core/markdown/repo_root.dart';
 import 'package:flutter/foundation.dart' show debugPrintSynchronously;
 import 'package:flutter/widgets.dart' show Size, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 
 import '../../../../tool/parity/src/manifest/capture_probes.dart';
@@ -41,6 +42,7 @@ import 'capture_docs_variant_row_surface.dart'
     show requireNativeVariantSurfaceEnvironment;
 import 'capture_host.dart';
 import 'capture_localizations.dart';
+import 'docs_selected_root_raster.dart';
 import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_live_read_authority.dart';
@@ -81,6 +83,22 @@ void main() {
         'PARITY_VARIANT_CASE_CASE_BOOK_SHA256': 'f' * 64,
       };
       expect(requireNativeVariantAuthoredCaseEnvironment(env), env);
+      expect(
+        requireNativeVariantAuthoredCaseEnvironment({
+          ...env,
+          'PARITY_VARIANT_CASE_SELECTED_ROOT_RASTER': '1',
+        })['PARITY_VARIANT_CASE_SELECTED_ROOT_RASTER'],
+        '1',
+      );
+      for (final invalid in ['', '0', 'true', 'false']) {
+        expect(
+          () => requireNativeVariantAuthoredCaseEnvironment({
+            ...env,
+            'PARITY_VARIANT_CASE_SELECTED_ROOT_RASTER': invalid,
+          }),
+          throwsFormatException,
+        );
+      }
       for (final key in env.keys) {
         expect(
           () => requireNativeVariantAuthoredCaseEnvironment(
@@ -120,6 +138,99 @@ void main() {
     },
     skip: !Platform.isMacOS,
   );
+
+  for (final mode in [
+    'raster',
+    'raster-replay',
+    'raster-default-off',
+    'raster-case-input-change',
+  ]) {
+    testWidgets('same held case command $mode', (tester) async {
+      Map<String, Object?>? raster;
+      final scenario = await _Scenario.open(
+        tester,
+        (event, root) async {
+          switch (event['event']) {
+            case 'opened':
+              await root.command('start-case');
+            case 'pending':
+              await root.command('accept');
+            case 'accepted':
+              await root.queryOrigin();
+            case 'origin-projection':
+              await root.queryCase();
+            case 'authored-case-projection':
+              if (mode == 'raster-case-input-change') {
+                root.authoredCaseInput.file.writeAsStringSync(
+                  '{}',
+                  flush: true,
+                );
+              }
+              await root.queryCase(raster: true);
+            case 'selected-root-raster':
+              raster =
+                  (jsonDecode(
+                            (event['payload']! as Map)['rasterLiteral']!
+                                as String,
+                          )
+                          as Map)
+                      .cast<String, Object?>();
+              if (mode == 'raster-replay') {
+                await root.queryCase(raster: true);
+              } else {
+                await root.command('close');
+              }
+          }
+        },
+        authoredCase: true,
+        selectedRootRaster: mode != 'raster-default-off',
+      );
+      final mounted = await scenario.mount(tester);
+      final before = mounted.endpoint.retainedSourceLiteral;
+      // An intentional first-row close is still a failed incomplete roster.
+      // A successful local raster never turns this into healthy70 credit.
+      await expectLater(
+        scenario.port.awaitRootDecisionAndRelease(tester),
+        throwsStateError,
+      );
+      expect(scenario.localHistory()['status'], 'accepted');
+      expect(mounted.endpoint.retainedSourceLiteral, before);
+      expect(mounted.input.sceneFactoryCalls, 1);
+      expect(
+        mounted.endpoint.retainedSourceRecord!.observation.fields,
+        hasLength(17),
+      );
+      expect(
+        mounted.endpoint.retainedSourceRecord!.observation.identity
+            .toJson()['sharedCaseId'],
+        isNull,
+      );
+      if (mode == 'raster' || mode == 'raster-replay') {
+        final local = raster!['raster']! as Map;
+        final bitmap = local['raster']! as Map;
+        final png = base64Decode(bitmap['pngBase64']! as String);
+        final decoded = img.decodePng(png)!;
+        expect(
+          [decoded.width, decoded.height],
+          [bitmap['width'], bitmap['height']],
+        );
+        expect(bitmap['pngSha256'], docsSurfaceBytesSha256(png));
+        for (final gate in kDocsAuthoredCaseUnprovedGates.keys) {
+          expect(raster![gate], false);
+          expect(local[gate], false);
+        }
+        final capture = mounted.endpoint.retainedSelectedRootRaster!;
+        expect(capture['completed'], true);
+        expect((capture['retainedRaster']! as Map)['raster'], bitmap);
+      } else {
+        expect(raster, isNull);
+        expect(
+          mounted.endpoint.retainedSelectedRootRaster?['attempted'],
+          mode == 'raster-default-off' ? isNull : isFalse,
+        );
+      }
+    }, skip: !Platform.isMacOS);
+  }
 
   for (final mode in [
     'positive-current',
@@ -927,10 +1038,11 @@ void main() {
 }
 
 final class _Scenario {
-  _Scenario(this.originals, this.root, this.port);
+  _Scenario(this.originals, this.root, this.port, this.selectedRootRaster);
   final _Originals originals;
   final _UnitRoot root;
   final NativeDocsLiveSourceCapturePort port;
+  final bool selectedRootRaster;
 
   DocsSharedVariantRowCase get binding =>
       originals.registry.supportedCases.first;
@@ -941,6 +1053,7 @@ final class _Scenario {
     Future<void> Function(Map<String, Object?> event, _UnitRoot root) action, {
     bool sourceOrigin = false,
     bool authoredCase = false,
+    bool selectedRootRaster = false,
   }) async {
     final originals = _Originals.create();
     final root = await _real(
@@ -966,6 +1079,7 @@ final class _Scenario {
               registry: originals.registry,
               originalEntries: originals.entries,
               authoredCaseInput: root.authoredCaseInput,
+              selectedRootRaster: selectedRootRaster,
             )
           : sourceOrigin
           ? NativeDocsLiveSourceCapturePort.connectSourceOrigin(
@@ -980,7 +1094,7 @@ final class _Scenario {
             ),
     );
     addTearDown(() => port.dispose(tester));
-    return _Scenario(originals, root, port);
+    return _Scenario(originals, root, port, selectedRootRaster);
   }
 
   Future<NativeDocsVariantRowLiveReadDelegate> start(WidgetTester tester) =>
@@ -1007,7 +1121,10 @@ final class _Scenario {
       ..devicePixelRatio = 1;
     final endpoint = await start(tester);
     final input = endpoint.createOriginalInput();
-    final content = captureHost(child: input.stage);
+    final boundary = selectedRootRaster
+        ? NativeDocsSelectedRootRasterBoundary(child: input.stage)
+        : null;
+    final content = captureHost(child: boundary ?? input.stage);
     final host = NativeDocsNormalCaptureHost(
       profile: DocsNormalCaptureProfile.originalVariantRowV1,
       child: content,
@@ -1037,9 +1154,14 @@ final class _Scenario {
       hostElement: tester.element(find.byWidget(host)),
       body: body,
     );
-    endpoint
-      ..registerMountedBody(body)
-      ..readActualSource(actualPhase: 'unit-real-socket-before-proposal');
+    endpoint.registerMountedBody(body);
+    if (boundary != null) {
+      endpoint.registerSelectedRootRaster(
+        boundary: boundary,
+        boundaryElement: tester.element(find.byWidget(boundary)),
+      );
+    }
+    endpoint.readActualSource(actualPhase: 'unit-real-socket-before-proposal');
     final mounted = _Mounted(endpoint, input, body);
     addTearDown(() => mounted.unmount(tester));
     if (prepare) {
@@ -1253,14 +1375,21 @@ final class _UnitRoot {
     await client.flush();
   }
 
-  Future<void> queryCase({bool current = false, String? key, int? slot}) async {
+  Future<void> queryCase({
+    bool current = false,
+    bool raster = false,
+    String? key,
+    int? slot,
+  }) async {
     final client = _client;
     if (client == null) throw StateError('Unit Root client has not connected.');
     final binding = originals.registry.supportedCases.first;
     client.writeln(
       jsonEncode(
         DocsNativeAuthoredCaseCommand(
-          operation: current
+          operation: raster
+              ? DocsNativeAuthoredCaseOperation.captureSelectedRootRaster
+              : current
               ? DocsNativeAuthoredCaseOperation.requireCurrent
               : DocsNativeAuthoredCaseOperation.query,
           runId: configuration.runId,

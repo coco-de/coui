@@ -19,6 +19,7 @@ import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import '../helpers/test_app.dart';
 import 'capture_host.dart';
 import 'capture_localizations.dart';
+import 'docs_selected_root_raster.dart';
 import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_live_read_authority.dart';
@@ -165,6 +166,7 @@ void registerNativeVariantAuthoredCaseCapture({
   required NativeDocsLiveSourceRootConfiguration rootConfiguration,
   required String authoredCasePath,
   required String authoredCaseSha256,
+  bool selectedRootRaster = false,
 }) => _registerNativeVariantSurfaceCapture(
   manifestPath: manifestPath,
   manifestSha256: manifestSha256,
@@ -178,6 +180,7 @@ void registerNativeVariantAuthoredCaseCapture({
   rootLane: _NativeCaptureRootLane.authoredCase,
   authoredCasePath: authoredCasePath,
   authoredCaseSha256: authoredCaseSha256,
+  selectedRootRaster: selectedRootRaster,
 );
 
 enum _NativeCaptureRootLane { live, sourceOrigin, authoredCase }
@@ -195,7 +198,13 @@ void _registerNativeVariantSurfaceCapture({
   _NativeCaptureRootLane rootLane = _NativeCaptureRootLane.live,
   String? authoredCasePath,
   String? authoredCaseSha256,
+  bool selectedRootRaster = false,
 }) {
+  if (selectedRootRaster && rootLane != _NativeCaptureRootLane.authoredCase) {
+    throw const FormatException(
+      'Selected-root raster requires authored-case lane.',
+    );
+  }
   final plan = _Plan.open(
     {
       'PARITY_VARIANT_SURFACE_MANIFEST': manifestPath,
@@ -258,6 +267,7 @@ void _registerNativeVariantSurfaceCapture({
                   registry: registry,
                   originalEntries: plan.entries,
                   authoredCaseInput: plan.authoredCaseInput!,
+                  selectedRootRaster: selectedRootRaster,
                 ),
             },
           );
@@ -301,7 +311,13 @@ void _registerNativeVariantSurfaceCapture({
           final bodyCase = plan.book.caseFor(entry);
           if (!bodyCase.supportsBody) continue;
           plan.requireInputsAndSource();
-          final mayContinue = await _capture(tester, run, entry, index);
+          final mayContinue = await _capture(
+            tester,
+            run,
+            entry,
+            index,
+            selectedRootRaster: selectedRootRaster,
+          );
           run.publish();
           if (!mayContinue) {
             throw StateError(
@@ -461,8 +477,9 @@ Future<bool> _capture(
   WidgetTester tester,
   _Run run,
   MatrixEntry entry,
-  int index,
-) async {
+  int index, {
+  bool selectedRootRaster = false,
+}) async {
   final plan = run.plan;
   NativeDocsVariantRowBody? input;
   NativeDocsVariantRowSurfaceCaptureRead? read;
@@ -501,7 +518,10 @@ Future<bool> _capture(
           : coui.CoreThemePresets.light,
     );
     final profile = plan.contextProfile;
-    final content = captureHost(child: input.stage);
+    final rasterBoundary = selectedRootRaster
+        ? NativeDocsSelectedRootRasterBoundary(child: input.stage)
+        : null;
+    final content = captureHost(child: rasterBoundary ?? input.stage);
     final host = profile == null
         ? null
         : NativeDocsNormalCaptureHost(profile: profile, child: content);
@@ -556,6 +576,12 @@ Future<bool> _capture(
       );
     } else {
       liveDelegate.registerMountedBody(witness);
+      if (rasterBoundary != null) {
+        liveDelegate.registerSelectedRootRaster(
+          boundary: rasterBoundary,
+          boundaryElement: tester.element(find.byWidget(rasterBoundary)),
+        );
+      }
       final source = liveDelegate.readActualSource(
         actualPhase: 'actual-normal-Native-VariantRow-selected-read',
       );

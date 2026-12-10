@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
@@ -7,6 +9,7 @@ import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/markdown/repo_root.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 import '../../../../tool/parity/src/manifest/capture_probes.dart';
 import '../../../../tool/parity/src/model/docs_scene_body_contract.dart';
@@ -20,7 +23,9 @@ import '../../../../tool/parity/src/model/property_field.dart';
 import '../../../../tool/parity/src/source/docs_capture_surface.dart';
 import '../../../../tool/parity/src/source/docs_variant_row_surface.dart';
 import '../helpers/test_app.dart';
+import 'capture_host.dart';
 import 'docs_button_consumed_sample.dart';
+import 'docs_selected_root_raster.dart';
 import 'docs_variant_row_body.dart';
 import 'docs_variant_row_surface.dart';
 
@@ -204,7 +209,220 @@ NativeDocsVariantRowSurface _surface(NativeDocsVariantRowBodyWitness body) =>
       body: body,
     );
 
+Future<
+  ({NativeDocsSelectedRootRaster raster, NativeDocsVariantRowSurface surface})
+>
+_mountRaster(WidgetTester tester, _Input input, {_Input? plain}) async {
+  final boundary = NativeDocsSelectedRootRasterBoundary(
+    child: input.body.stage,
+  );
+  final descriptor = input.bodyCase.originalRequest.descriptor;
+  await tester.pumpWidget(
+    buildTestApp(
+      captureHost(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (plain != null) plain.body.stage,
+            boundary,
+          ],
+        ),
+      ),
+      theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light),
+      surfaceStyle: coui.CoreSurfaceStyleId.values.byName(
+        descriptor['surfaceStyle']! as String,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  expect(tester.takeException(), isNull);
+  final body = input.body.bind(
+    stageElement: tester.element(find.byWidget(input.body.stage)),
+  );
+  final surface = _surface(body);
+  return (
+    surface: surface,
+    raster: NativeDocsSelectedRootRaster.bind(
+      surface: surface,
+      boundary: boundary,
+      boundaryElement: tester.element(find.byWidget(boundary)),
+    ),
+  );
+}
+
 void main() {
+  testWidgets(
+    'held logical root raster preserves normal owners and exact PNG',
+    (tester) async {
+      final plain = _input();
+      final input = _input();
+      final held = await _mountRaster(tester, input, plain: plain);
+      final normal = _surface(
+        plain.body.bind(
+          stageElement: tester.element(find.byWidget(plain.body.stage)),
+        ),
+      );
+      expect(held.surface.geometry.size, normal.geometry.size);
+      expect(held.surface.paint.decoration, normal.paint.decoration);
+      expect(held.surface.text.text, normal.text.text);
+      final originalReturn = held.surface.body.originalReturn;
+      final raster = (await tester.runAsync(held.raster.capture))!;
+      final bitmap = raster['raster']! as Map;
+      final raw = base64Decode(bitmap['pngBase64']! as String);
+      final decoded = img.decodePng(raw)!;
+      expect(
+        [decoded.width, decoded.height],
+        [
+          held.surface.geometry.size.width.ceil(),
+          held.surface.geometry.size.height.ceil(),
+        ],
+      );
+      expect(bitmap['pngBytes'], raw.length);
+      expect(bitmap['pngSha256'], docsSurfaceBytesSha256(raw));
+      expect(bitmap['pixelRatio'], 1);
+      final bounds = raster['rootBoundsInBoundary']! as Map;
+      final stage = raster['boundaryLogicalSize']! as Map;
+      expect(bounds['width'], held.surface.geometry.size.width);
+      expect(bounds['height'], held.surface.geometry.size.height);
+      expect(
+        bounds['left'],
+        closeTo(
+          ((stage['width']! as num) - (bounds['width']! as num)) / 2,
+          1e-8,
+        ),
+      );
+      expect(
+        bounds['top'],
+        closeTo(
+          ((stage['height']! as num) - (bounds['height']! as num)) / 2,
+          1e-8,
+        ),
+      );
+      expect(decoded.width, lessThan(stage['width']! as num));
+      expect(
+        identical(held.surface.body.originalReturn, originalReturn),
+        isTrue,
+      );
+      expect(input.body.sceneFactoryCalls, 1);
+      held.raster.requireCurrent();
+      for (final gate in NativeDocsSelectedRootRaster.unproved.keys) {
+        expect(raster[gate], isFalse);
+      }
+      await expectLater(held.raster.capture(), throwsStateError);
+      await tester.pumpWidget(const SizedBox.shrink());
+      expect(held.raster.requireCurrent, throwsStateError);
+      expect(
+        (held.raster.history()['retainedRaster']! as Map)['raster'],
+        bitmap,
+      );
+    },
+  );
+
+  testWidgets('foreign boundary cannot replace the original selected root', (
+    tester,
+  ) async {
+    final input = _input();
+    final plain = _input();
+    final held = await _mountRaster(tester, input, plain: plain);
+    final foreign = _surface(
+      plain.body.bind(
+        stageElement: tester.element(find.byWidget(plain.body.stage)),
+      ),
+    );
+    expect(
+      () => NativeDocsSelectedRootRaster.bind(
+        surface: foreign,
+        boundary: held.raster.boundary,
+        boundaryElement: held.raster.boundaryElement,
+      ),
+      _state('DOCS_SELECTED_ROOT_RASTER_ORIGINAL_BOUNDARY_REQUIRED'),
+    );
+    held.raster.requireCurrent();
+  });
+
+  testWidgets(
+    'paint dirtied during actual raster await rejects and disposes images',
+    (tester) async {
+      final input = _input();
+      final held = await _mountRaster(tester, input);
+      final original = held.surface.body.originalReturn;
+      final boundary = held.raster.boundaryElement.findRenderObject()!;
+      final created = <ui.Image>[];
+      final incomingOnCreate = ui.Image.onCreate;
+      var dirtied = false;
+      try {
+        // Observe genuine engine image handles; neither raster nor PNG is mocked.
+        ui.Image.onCreate = (image) {
+          created.add(image);
+          incomingOnCreate?.call(image);
+        };
+        expect(
+          await tester.runAsync(() async {
+            // capture runs synchronously through requireCurrent and calls toImage
+            // before yielding. This microtask therefore dirties that same owner
+            // during its real image/encode/decode awaits, without a repair pump.
+            final pending = held.raster.capture();
+            scheduleMicrotask(() {
+              expect(boundary.debugNeedsPaint, isFalse);
+              boundary.markNeedsPaint();
+              dirtied = true;
+            });
+            await expectLater(
+              pending,
+              _state('DOCS_SELECTED_ROOT_RASTER_PAINT_PENDING'),
+            );
+            return true;
+          }),
+          isTrue,
+        );
+      } finally {
+        ui.Image.onCreate = incomingOnCreate;
+      }
+      expect(dirtied, isTrue);
+      expect(boundary.debugNeedsPaint, isTrue);
+      held.surface.requireCurrent(); // Same source roles and values still hold.
+      expect(
+        held.raster.requireCurrent,
+        _state('DOCS_SELECTED_ROOT_RASTER_PAINT_PENDING'),
+      );
+      expect(held.surface.body.originalReturn, same(original));
+      expect(input.body.sceneFactoryCalls, 1);
+      final history = held.raster.history();
+      expect(history['completed'], isFalse);
+      expect(
+        history['failure'],
+        contains('DOCS_SELECTED_ROOT_RASTER_PAINT_PENDING'),
+      );
+      final bitmap = (history['retainedRaster']! as Map)['raster']! as Map;
+      final raw = base64Decode(bitmap['pngBase64']! as String);
+      expect(img.decodePng(raw), isNotNull);
+      expect(bitmap['pngSha256'], docsSurfaceBytesSha256(raw));
+      expect(created.length, greaterThanOrEqualTo(2));
+      expect(created.every((image) => image.debugDisposed), isTrue);
+      await expectLater(
+        held.raster.capture(),
+        _state('DOCS_SELECTED_ROOT_RASTER_ALREADY_ATTEMPTED'),
+      );
+    },
+  );
+
+  testWidgets('changed production paint rejects raster before bytes exist', (
+    tester,
+  ) async {
+    final held = await _mountRaster(tester, _input());
+    final before = held.surface.paint.decoration;
+    try {
+      held.surface.paint.decoration = (before as BoxDecoration).copyWith(
+        color: const Color(0xFF123456),
+      );
+      await expectLater(held.raster.capture(), throwsStateError);
+      expect(held.raster.history()['retainedRaster'], isNull);
+      expect(held.raster.history()['completed'], isFalse);
+    } finally {
+      held.surface.paint.decoration = before;
+    }
+  });
+
   for (final bodyCase in _originalBodyBook.cases.where((c) => c.supportsBody)) {
     testWidgets('actual VariantRow selected channels ${bodyCase.key}', (
       tester,

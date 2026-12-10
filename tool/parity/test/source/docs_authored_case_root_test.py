@@ -63,6 +63,61 @@ class RootOwnedHTTPTests(OwnedResources):
         finally:
             connection.close()
 
+    def _native_argument_root(self, options):
+        root = self._http_root()
+        root._source = root._journal.path
+        root._failure = None
+        root._completed = []
+        case_ref = root._journal.publish("unit-case-input.json", b"{\"unitOnly\":true}")
+        root._c.update(sourceHead="a" * 40, sourceTree="b" * 40,
+            deadlineUnixMilliseconds=root._deadline.unix_ms,
+            webPhase=dict(caseRunOptions=dict(authoredCaseBookRef=case_ref)),
+            nativeArguments={
+                "worktree": str(root._source), "flutter": "/unit-never-executed/flutter",
+                "manifest": case_ref["path"], "manifest-sha256": case_ref["sha256"],
+                "book": case_ref["path"], "book-sha256": case_ref["sha256"],
+                "root-go": case_ref["path"], "root-go-sha256": case_ref["sha256"],
+                "output": str(root._source / "unit-no-SDK-output"),
+                "source-head": "a" * 40, "source-tree": "b" * 40,
+                "case-book": case_ref["path"], "case-book-sha256": case_ref["sha256"],
+                "deadline-unix-milliseconds": root._deadline.unix_ms,
+                "cleanup-milliseconds": 60000, "maximum-frame-bytes": 1048576,
+                **options})
+        # run() closes this journal even when rejected before the process boundary.
+        self.journals.remove(root._journal)
+        return root
+
+    def test_selected_root_raster_is_explicit_opt_in_without_changing_default_arguments(self):
+        for option in ({}, {"selected-root-raster": False}, {"selected-root-raster": True}):
+            with self.subTest(option=option):
+                root = self._native_argument_root(option)
+                original = dict(root._c["nativeArguments"])
+                with mock.patch.object(root, "_phase",
+                        side_effect=RuntimeError("unit stops before any SDK process")) as phase:
+                    with self.assertRaisesRegex(RuntimeError, "unit stops before any SDK process"):
+                        root.run()
+                name, argv = phase.call_args.args
+                self.assertEqual(name, "Native")
+                self.assertEqual(root._c["nativeArguments"], original)
+                expected = [sys.executable, "-B", "-m",
+                    "tool.parity.src.source.native_docs_authored_case_parent"]
+                for key in sorted(original.keys() - {"selected-root-raster"}):
+                    expected += ["--" + key, str(original[key])]
+                if option.get("selected-root-raster", False):
+                    expected.append("--selected-root-raster")
+                self.assertEqual(argv, expected)
+                self.assertFalse((root._source / "unit-no-SDK-output").exists())
+
+    def test_selected_root_raster_rejects_non_boolean_before_any_process(self):
+        for value in (None, 0, 1, "true", "false", []):
+            with self.subTest(value=value):
+                root = self._native_argument_root({"selected-root-raster": value})
+                with mock.patch.object(root, "_phase") as phase:
+                    with self.assertRaisesRegex(Failure, "explicit boolean"):
+                        root.run()
+                phase.assert_not_called()
+                self.assertFalse((root._source / "unit-no-SDK-output").exists())
+
     def test_equal_payloads_keep_distinct_actual_path_pins(self):
         root = self._duplicate_http_root()
         fingerprints = {item["ref"]["path"]:

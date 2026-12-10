@@ -9,9 +9,13 @@ The later Python phase index is audit-only; central/frame proof is unproved.
 """
 from __future__ import annotations
 
+import base64
+import math
 from pathlib import Path
+import struct
 import subprocess
 from typing import Any
+import zlib
 
 from tool.parity.src.source.native_docs_live_source_parent import (
     Failure, FULL_ROSTER, SUPPORTED_ROSTER, ORIGIN_GATES, Journal, PinnedFile,
@@ -23,6 +27,62 @@ QUANTITY = "docs-original-variant-row-authored-button-case-v1"
 NAMESPACE = "docs-authored-variant-row-case-v1"
 CONTROL_NAMESPACE = "docs-native-authored-variant-row-case-control-v1"
 ENTRY = "test/parity/capture_docs_variant_row_authored_case.dart"
+RASTER_POLICY = "actual-held-Button-logical-root-rectangle-v1"
+RASTER_LIMITATIONS = [
+    "Exterior shadow and focus paint are unproved.",
+    "Ancestor backdrop and compositing correspondence are unproved.",
+    "Canonical constraint correspondence is unproved.",
+    "Cross-renderer scale and crop correspondence are unproved.",
+]
+
+
+def _png_dimensions(raw: bytes, width: int, height: int) -> None:
+    """Verify bounded PNG checksums/scanlines and original raster dimensions.
+
+    The held Dart reader also decodes the actual PNG with the engine codec.
+    """
+    require(raw.startswith(b"\x89PNG\r\n\x1a\n"), "Actual PNG signature required")
+    cursor, header, ended, data = 8, None, False, bytearray()
+    while cursor < len(raw):
+        require(cursor + 12 <= len(raw), "Truncated PNG chunk")
+        length = struct.unpack(">I", raw[cursor:cursor + 4])[0]
+        kind = raw[cursor + 4:cursor + 8]
+        end = cursor + 12 + length
+        require(end <= len(raw), "Truncated PNG payload")
+        payload = raw[cursor + 8:end - 4]
+        require(zlib.crc32(kind + payload) & 0xffffffff ==
+                struct.unpack(">I", raw[end - 4:end])[0], "PNG CRC changed")
+        if header is None:
+            require(kind == b"IHDR" and length == 13, "PNG starts with one IHDR")
+            header = struct.unpack(">IIBBBBB", payload)
+            w, h, depth, color, compression, filtering, interlace = header
+            require((w, h) == (width, height) and compression == filtering == interlace == 0 and
+                    color in {0, 2, 3, 4, 6} and
+                    depth in ({1, 2, 4, 8, 16} if color == 0 else
+                              {1, 2, 4, 8} if color == 3 else {8, 16}),
+                    "PNG decoded dimensions/format changed")
+        elif kind == b"IDAT":
+            data.extend(payload)
+        elif kind == b"IEND":
+            require(length == 0 and end == len(raw), "PNG trailing/terminal data changed")
+            ended = True
+        else:
+            require(kind != b"IHDR" and (kind == b"PLTE" or kind[0] & 32),
+                    "Unknown/repeated critical PNG chunk")
+        cursor = end
+    require(ended and header is not None and data, "Complete PNG data required")
+    _, _, depth, color, _, _, _ = header
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}[color]
+    stride = (width * depth * channels + 7) // 8 + 1
+    # Bound expansion before decompressing; this is the existing wire ceiling,
+    # not a new larger raster/resource budget.
+    require(stride * height <= 16777216, "PNG decoded bytes exceed retained frame bound")
+    decoder = zlib.decompressobj()
+    pixels = decoder.decompress(bytes(data), stride * height + 1)
+    require(len(pixels) == stride * height and decoder.eof and
+            not decoder.unused_data and not decoder.unconsumed_tail and
+            all(pixels[row * stride] <= 4 for row in range(height)),
+            "PNG scanline stream changed")
 
 
 def _validate_book(value: Any, rows: list[dict[str, Any]], origin: _NativeOriginArchive) -> None:
@@ -61,7 +121,7 @@ def _validate_book(value: Any, rows: list[dict[str, Any]], origin: _NativeOrigin
 class _NativeAuthoredCaseArchive:
     def __init__(self, wire: Wire, journal: Journal, origin: _NativeOriginArchive,
                  scope: Scope, child: subprocess.Popen[bytes], case_pin: PinnedFile,
-                 rows: list[dict[str, Any]]):
+                 rows: list[dict[str, Any]], *, selected_root_raster: bool = False):
         require(type(wire) is Wire and type(journal) is Journal and
                 type(origin) is _NativeOriginArchive and origin.wire is wire and
                 type(scope) is Scope and isinstance(child, subprocess.Popen) and
@@ -84,6 +144,12 @@ class _NativeAuthoredCaseArchive:
         self._revision = self._completed = 0
         self._pins: list[PinnedFile] = []
         self._last_literal = None
+        require(type(selected_root_raster) is bool, "Exact raster opt-in required")
+        self._selected_root_raster = selected_root_raster
+        if selected_root_raster:
+            for progress in self._progress:
+                progress["selectedRootRaster"] = dict(
+                    attempted=False, rawRef=None, pngRef=None, receiptRef=None)
         self._ledger()
 
     def _held(self, row: dict[str, Any]) -> None:
@@ -187,6 +253,12 @@ class _NativeAuthoredCaseArchive:
         result, _ = self._invoke(row, "require-case-current", "authored-case-current", "currentnessLiteral")
         invocation, ref, value = result
         self._guards.append(invocation)  # Actual invocation identity, never loaded from JSON.
+        self._validate_current(value, row)
+        progress["guardRefs"].append(dict(purpose=purpose, rawRef=ref))
+        return invocation
+
+    def _validate_current(self, value: Any, row: dict[str, Any]) -> None:
+        progress = self._progress[row["slot"]]
         closed(value, {"schemaVersion", "kind", "namespace", "runId", "originalKey", "slot",
             "platform", "authoredCaseSha256", "projectionValueSha256", "projectionLiteralSha256", *ORIGIN_GATES})
         require(value["schemaVersion"] == 1 and value["kind"] == "historical-docs-authored-case-currentness" and
@@ -196,8 +268,6 @@ class _NativeAuthoredCaseArchive:
                 value["authoredCaseSha256"] == self._book["originalRows"][row["slot"]]["authoredCaseSha256"] and
                 value["projectionLiteralSha256"] == progress["rawCaseRef"]["sha256"] and
                 all(value[key] is False for key in ORIGIN_GATES), "Actual held case currentness changed")
-        progress["guardRefs"].append(dict(purpose=purpose, rawRef=ref))
-        return invocation
 
     def _consume(self, row: dict[str, Any], projection: dict[str, Any]) -> None:
         entry = self._admission
@@ -208,10 +278,106 @@ class _NativeAuthoredCaseArchive:
         self._guard(row, "consume-while-held")
         self._held(row)
         require(self._admission is entry, "Admission retired during actual currentness")
+        if self._selected_root_raster:
+            self._capture_selected_root_raster(row)
+            self._held(row)
+            require(self._admission is entry, "Admission retired during raster storage")
         self._progress[row["slot"]]["useRef"] = self._publish(f"use-{row['slot']:03d}.json", encoded(dict(
             kind="historical-local-Native-Root-authored-case-use", originalKey=row["originalKey"], slot=row["slot"],
             semanticDeclaration=projection["semanticDeclaration"], caseProofRef=self._progress[row["slot"]]["proofRef"],
             actualGuardRef=self._progress[row["slot"]]["guardRefs"][-1],
+            **({"selectedRootRasterRef": self._progress[row["slot"]]["selectedRootRaster"]["receiptRef"]}
+               if self._selected_root_raster else {}),
+            liveAdmissionSerialized=False, centralCurrentAdmissionProved=False, **ORIGIN_GATES)))
+
+    def _capture_selected_root_raster(self, row: dict[str, Any]) -> None:
+        progress = self._progress[row["slot"]]["selectedRootRaster"]
+        require(not progress["attempted"] and self._admission is not None,
+                "One held admitted raster attempt required")
+        progress["attempted"] = True
+        result, actual_wire = self._invoke(row, "capture-selected-root-raster",
+                                          "selected-root-raster", "rasterLiteral")
+        invocation, raw_ref, value = result
+        progress["rawRef"] = raw_ref
+        actual_wire_ref = PinnedFile.read(self._wire.journal.path /
+            f"wire-{self._wire.sequence - 1:06d}.bin", sha(actual_wire)).ref()
+        closed(value, {"schemaVersion", "kind", "namespace", "runId", "originalKey", "slot",
+            "platform", "authoredCaseSha256", "requestSha256", "beforeCurrentnessLiteral",
+            "afterCurrentnessLiteral", "raster", *ORIGIN_GATES})
+        item = self._book["originalRows"][row["slot"]]
+        require(type(value["schemaVersion"]) is int and value["schemaVersion"] == 1 and value["kind"] == "historical-local-Native-selected-root-raster" and
+                value["namespace"] == CONTROL_NAMESPACE and value["runId"] == self._wire.run_id and
+                value["originalKey"] == row["originalKey"] and type(value["slot"]) is int and
+                value["slot"] == row["slot"] and value["platform"] == "flutter" and
+                value["authoredCaseSha256"] == item["authoredCaseSha256"] and
+                value["requestSha256"] == item["originalRequestValueSha256"] and
+                all(value[key] is False for key in ORIGIN_GATES), "Actual raster case changed")
+        for key in ["beforeCurrentnessLiteral", "afterCurrentnessLiteral"]:
+            require(type(value[key]) is str, "Whole actual raster guard literal required")
+            self._validate_current(decode(value[key].encode("utf-8")), row)
+        metadata = value["raster"]
+        closed(metadata, {"schemaVersion", "kind", "policy", "targetRole", "boundaryRole",
+            "sceneFactoryCalls", "logicalRootSize", "rootBoundsInBoundary",
+            "componentToBoundaryTransform", "boundaryLogicalSize", "rootConstraints",
+            "view", "raster", "limitations", *ORIGIN_GATES})
+        require(type(metadata["schemaVersion"]) is int and metadata["schemaVersion"] == 1 and metadata["kind"] == "local-held-Native-selected-root-raster" and
+                metadata["policy"] == RASTER_POLICY and
+                metadata["targetRole"] == "same-held-normal-Button.logical-root" and
+                metadata["boundaryRole"] == "initial-normal-stage-capture-infrastructure" and
+                type(metadata["sceneFactoryCalls"]) is int and metadata["sceneFactoryCalls"] == 1 and
+                metadata["limitations"] == RASTER_LIMITATIONS and
+                all(metadata[key] is False for key in ORIGIN_GATES), "Local raster policy changed")
+        def finite(value: Any) -> bool:
+            return type(value) in {int, float} and math.isfinite(value)
+        root = closed(metadata["logicalRootSize"], {"width", "height"})
+        boundary = closed(metadata["boundaryLogicalSize"], {"width", "height"})
+        bounds = closed(metadata["rootBoundsInBoundary"], {"left", "top", "width", "height"})
+        require(all(finite(v) for v in [*root.values(), *boundary.values(), *bounds.values()]) and
+                all(v > 0 for v in [*root.values(), *boundary.values()]) and
+                bounds["width"] == (bounds["left"] + root["width"]) - bounds["left"] and
+                bounds["height"] == (bounds["top"] + root["height"]) - bounds["top"] and
+                bounds["left"] >= 0 and bounds["top"] >= 0 and
+                bounds["left"] + bounds["width"] <= boundary["width"] and
+                bounds["top"] + bounds["height"] <= boundary["height"], "Actual root rectangle changed")
+        transform = metadata["componentToBoundaryTransform"]
+        require(type(transform) is list and len(transform) == 16 and all(finite(v) for v in transform) and
+                transform == [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, bounds["left"], bounds["top"], 0, 1],
+                "Root transform is not the declared translation-only quantity")
+        constraints = closed(metadata["rootConstraints"], {"minWidth", "maxWidth", "minHeight", "maxHeight"})
+        for axis in ["Width", "Height"]:
+            minimum, maximum = constraints["min" + axis], constraints["max" + axis]
+            require(finite(minimum) and minimum >= 0 and
+                    (maximum == "infinity" or finite(maximum) and maximum >= minimum) and
+                    root[axis.lower()] >= minimum and
+                    (maximum == "infinity" or root[axis.lower()] <= maximum),
+                    "Invalid actual root constraints")
+        view = closed(metadata["view"], {"physicalSize", "devicePixelRatio"})
+        size = closed(view["physicalSize"], {"width", "height"})
+        require(all(finite(v) for v in size.values()) and
+                finite(view["devicePixelRatio"]) and
+                size == {"width": 800, "height": 1200} and view["devicePixelRatio"] == 1,
+                "Original normal capture view changed")
+        raster = closed(metadata["raster"], {"pixelRatio", "rounding", "width", "height", "pngBytes", "pngSha256", "pngBase64"})
+        require(type(raster["pixelRatio"]) is int and raster["pixelRatio"] == 1 and
+                raster["rounding"] == "ceil-width-and-height" and
+                type(raster["width"]) is int and type(raster["height"]) is int and
+                (raster["width"], raster["height"]) == (math.ceil(bounds["width"]), math.ceil(bounds["height"])) and
+                type(raster["pngBase64"]) is str, "Actual raster dimensions changed")
+        png = base64.b64decode(raster["pngBase64"], validate=True)
+        require(base64.b64encode(png).decode("ascii") == raster["pngBase64"] and
+                type(raster["pngBytes"]) is int and len(png) == raster["pngBytes"] and
+                sha(png) == raster["pngSha256"], "Actual PNG literal bytes changed")
+        _png_dimensions(png, raster["width"], raster["height"])
+        self._held(row)
+        progress["pngRef"] = self._publish(f"selected-root-{row['slot']:03d}.png", png)
+        self._guard(row, "after-durable-selected-root-raster")
+        self._held(row)
+        metadata_without_bytes = {**metadata, "raster": {k: v for k, v in raster.items() if k != "pngBase64"}}
+        progress["receiptRef"] = self._publish(f"selected-root-{row['slot']:03d}.json", encoded(dict(
+            kind="historical-Root-stored-Native-selected-root-raster", originalKey=row["originalKey"],
+            slot=row["slot"], rawRasterRef=raw_ref, pngRef=progress["pngRef"], metadata=metadata_without_bytes,
+            actualWireRef=actual_wire_ref,
+            actualPostStoreGuardRef=self._progress[row["slot"]]["guardRefs"][-1],
             liveAdmissionSerialized=False, centralCurrentAdmissionProved=False, **ORIGIN_GATES)))
 
     def retire_before_release(self, row: dict[str, Any]) -> None:
@@ -262,6 +428,15 @@ class _NativeAuthoredCaseArchive:
                 all(not row["queryAttempted"] and row["proofRef"] is None and row["useRef"] is None
                     for row in self._progress if not row["supported"]),
                 "All280 original case dispositions required")
+        if self._selected_root_raster:
+            require(all(item["selectedRootRaster"]["attempted"] and
+                        item["selectedRootRaster"]["rawRef"] and
+                        item["selectedRootRaster"]["pngRef"] and
+                        item["selectedRootRaster"]["receiptRef"]
+                        for item in self._progress if item["supported"]) and
+                    all(not item["selectedRootRaster"]["attempted"]
+                        for item in self._progress if not item["supported"]),
+                    "Opt-in requires all70 stored local rasters and untouched210 unsupported rows")
 
 
 def main() -> int:

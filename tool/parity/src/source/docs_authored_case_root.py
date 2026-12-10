@@ -301,7 +301,13 @@ class _Root:
     def run(self) -> int:
         c = self._c
         try:
-            selected = closed(c["nativeArguments"], _NATIVE_ARGUMENTS)
+            arguments = c["nativeArguments"]
+            raster_option = {"selected-root-raster"} if (
+                isinstance(arguments, dict) and "selected-root-raster" in arguments) else set()
+            selected = closed(arguments, _NATIVE_ARGUMENTS | raster_option)
+            if raster_option:
+                require(type(selected["selected-root-raster"]) is bool,
+                        "Selected-root raster option must be an explicit boolean")
             require(selected["worktree"] == str(self._source) and
                     selected["source-head"] == c["sourceHead"] and selected["source-tree"] == c["sourceTree"] and
                     int(selected["deadline-unix-milliseconds"]) == c["deadlineUnixMilliseconds"],
@@ -314,8 +320,10 @@ class _Root:
             require(current_case.ref() == case_ref, "Shared declaration input changed")
             self._inputs.append(current_case)
             argv = [sys.executable, "-B", "-m", NATIVE_MODULE]
-            for key in sorted(selected):
+            for key in sorted(_NATIVE_ARGUMENTS):
                 argv += ["--" + key, str(selected[key])]
+            if selected.get("selected-root-raster", False):
+                argv.append("--selected-root-raster")
             self._phase("Native", argv)
             base = self._start_http()
             web = dict(c["webPhase"])
