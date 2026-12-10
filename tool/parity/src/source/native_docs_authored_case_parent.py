@@ -20,7 +20,7 @@ import zlib
 from tool.parity.src.source.native_docs_live_source_parent import (
     Failure, FULL_ROSTER, SUPPORTED_ROSTER, ORIGIN_GATES, Journal, PinnedFile,
     Scope, Wire, _NativeOriginArchive, _RootProfile, _arguments, _run,
-    closed, decode, encoded, expect_event, process_identity, require, sha,
+    _viewport_frame_spec, closed, decode, encoded, expect_event, process_identity, require, sha,
 )
 
 QUANTITY = "docs-original-variant-row-authored-button-case-v1"
@@ -152,6 +152,11 @@ class _HeldNativeAuthoredCase:
                     "A held case can be consumed only once")
             self._archive._consume(self._row, self._projection)
             self._archive._ledger()
+            if self._archive._frame_pin is not None:
+                self._archive._guard(self._row, "viewport-frame-after-ledger")
+                self._archive._held(self._row)
+                require(self._archive._admission is self._admission,
+                        "Viewport case retired during its actual ledger")
         self._operate(consume)
 
     def _retire_before_release(self) -> None:
@@ -161,7 +166,8 @@ class _HeldNativeAuthoredCase:
 class _NativeAuthoredCaseArchive:
     def __init__(self, wire: Wire, journal: Journal, origin: _NativeOriginArchive,
                  scope: Scope, child: subprocess.Popen[bytes], case_pin: PinnedFile,
-                 rows: list[dict[str, Any]], *, selected_root_raster: bool = False):
+                 rows: list[dict[str, Any]], *, selected_root_raster: bool = False,
+                 viewport_frame_pin: PinnedFile | None = None):
         require(type(wire) is Wire and type(journal) is Journal and
                 type(origin) is _NativeOriginArchive and origin.wire is wire and
                 type(scope) is Scope and isinstance(child, subprocess.Popen) and
@@ -187,6 +193,14 @@ class _NativeAuthoredCaseArchive:
         self._last_literal = None
         require(type(selected_root_raster) is bool, "Exact raster opt-in required")
         self._selected_root_raster = selected_root_raster
+        require(viewport_frame_pin is None or type(viewport_frame_pin) is PinnedFile and
+                not selected_root_raster, "Exclusive pinned whole-viewport mode required")
+        self._frame_pin = viewport_frame_pin
+        if viewport_frame_pin is not None:
+            self._frame_spec = _viewport_frame_spec(viewport_frame_pin.raw)
+            viewport_frame_pin.require_current()
+            for progress in self._progress:
+                progress["viewportFrame"] = dict(attempted=False, rawRef=None, pngRef=None, receiptRef=None)
         if selected_root_raster:
             for progress in self._progress:
                 progress["selectedRootRaster"] = dict(
@@ -202,6 +216,8 @@ class _NativeAuthoredCaseArchive:
                 process_identity(self._child.pid)[1] == self._child_birth,
                 "Retained SDK child lifetime changed")
         self._case_pin.require_current()
+        if self._frame_pin is not None:
+            self._frame_pin.require_current()
         self._origin.require_release(row)
         for pin in self._pins:
             pin.require_current()
@@ -326,13 +342,105 @@ class _NativeAuthoredCaseArchive:
             self._capture_selected_root_raster(row)
             self._held(row)
             require(self._admission is entry, "Admission retired during raster storage")
+        if self._frame_pin is not None:
+            self._capture_viewport_frame(row)
+            self._held(row)
+            require(self._admission is entry, "Admission retired during viewport storage")
         self._progress[row["slot"]]["useRef"] = self._publish(f"use-{row['slot']:03d}.json", encoded(dict(
             kind="historical-local-Native-Root-authored-case-use", originalKey=row["originalKey"], slot=row["slot"],
             semanticDeclaration=projection["semanticDeclaration"], caseProofRef=self._progress[row["slot"]]["proofRef"],
             actualGuardRef=self._progress[row["slot"]]["guardRefs"][-1],
             **({"selectedRootRasterRef": self._progress[row["slot"]]["selectedRootRaster"]["receiptRef"]}
                if self._selected_root_raster else {}),
+            **({"viewportFrameRef": self._progress[row["slot"]]["viewportFrame"]["receiptRef"]}
+               if self._frame_pin is not None else {}),
             liveAdmissionSerialized=False, centralCurrentAdmissionProved=False, **ORIGIN_GATES)))
+        if self._frame_pin is not None:
+            self._held(row)
+            require(self._admission is entry, "Viewport admission retired during use publication")
+
+    def _capture_viewport_frame(self, row: dict[str, Any]) -> None:
+        progress = self._progress[row["slot"]]["viewportFrame"]
+        require(not progress["attempted"] and self._admission is not None,
+                "One actual admitted whole-viewport capture required")
+        progress["attempted"] = True
+        result, actual_wire = self._invoke(row, "capture-viewport-frame", "viewport-frame", "frameLiteral")
+        _, raw_ref, value = result
+        progress["rawRef"] = raw_ref
+        wire_ref = PinnedFile.read(self._wire.journal.path /
+            f"wire-{self._wire.sequence - 1:06d}.bin", sha(actual_wire)).ref()
+        closed(value, {"schemaVersion", "kind", "namespace", "runId", "originalKey", "slot",
+            "platform", "authoredCaseSha256", "requestSha256", "beforeCurrentnessLiteral",
+            "afterCurrentnessLiteral", "frame", *ORIGIN_GATES})
+        item = self._book["originalRows"][row["slot"]]
+        require(type(value["schemaVersion"]) is int and value["schemaVersion"] == 1 and
+                value["kind"] == "historical-local-Native-VariantRow-viewport-frame" and
+                value["namespace"] == CONTROL_NAMESPACE and value["runId"] == self._wire.run_id and
+                value["originalKey"] == row["originalKey"] and type(value["slot"]) is int and
+                value["slot"] == row["slot"] and value["platform"] == "flutter" and
+                value["authoredCaseSha256"] == item["authoredCaseSha256"] and
+                value["requestSha256"] == item["originalRequestValueSha256"] and
+                all(value[key] is False for key in ORIGIN_GATES), "Original viewport envelope changed")
+        for name in ["beforeCurrentnessLiteral", "afterCurrentnessLiteral"]:
+            require(type(value[name]) is str, "Actual viewport currentness literal required")
+            self._validate_current(decode(value[name].encode("utf-8")), row)
+        frame = closed(value["frame"], {"schemaVersion", "kind", "quantityId", "spec", "frame",
+            "frameToViewTransform", "componentToFrameTransform", "logicalRootSize",
+            "actualFrameConstraints", "view", "normalSceneFactoryCalls", "requestValueSha256",
+            "bodyCaseValueSha256", "finiteBoundaryOnly", "raster", *ORIGIN_GATES})
+        require(type(frame["schemaVersion"]) is int and frame["schemaVersion"] == 1 and
+                frame["kind"] == "local-held-Native-VariantRow-viewport-frame" and
+                frame["quantityId"] == self._frame_spec["quantityId"] and
+                _viewport_frame_spec(encoded(frame["spec"])) == self._frame_spec and
+                type(frame["normalSceneFactoryCalls"]) is int and frame["normalSceneFactoryCalls"] == 1 and
+                frame["requestValueSha256"] == item["originalRequestValueSha256"] and
+                frame["bodyCaseValueSha256"] == item["originalBodyCaseValueSha256"] and
+                frame["finiteBoundaryOnly"] is True and
+                all(frame[key] is False for key in ORIGIN_GATES), "Held viewport owner/spec/source changed")
+        def finite(v: Any) -> bool:
+            return type(v) in {int, float} and math.isfinite(v)
+        rectangle = closed(frame["frame"], {"x", "y", "width", "height"})
+        require(all(finite(v) for v in rectangle.values()) and
+                rectangle == dict(x=0, y=0, width=800, height=1200), "Actual full viewport rectangle changed")
+        identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+        for name in ["frameToViewTransform", "componentToFrameTransform"]:
+            transform = frame[name]
+            require(type(transform) is list and len(transform) == 16 and all(finite(v) for v in transform),
+                    "Actual viewport transform required")
+        require(frame["frameToViewTransform"] == identity, "Actual viewport origin/scale changed")
+        logical_root = closed(frame["logicalRootSize"], {"width", "height"})
+        require(all(finite(v) and v > 0 for v in logical_root.values()), "Actual logical root size required")
+        constraints = closed(frame["actualFrameConstraints"], {"minWidth", "maxWidth", "minHeight", "maxHeight"})
+        require(all(finite(v) for v in constraints.values()) and
+                constraints == dict(minWidth=800, maxWidth=800, minHeight=1200, maxHeight=1200),
+                "Actual tight viewport constraints changed")
+        view = closed(frame["view"], {"physicalSize", "devicePixelRatio"})
+        physical = closed(view["physicalSize"], {"width", "height"})
+        require(all(finite(v) for v in physical.values()) and finite(view["devicePixelRatio"]) and
+                physical == dict(width=800, height=1200) and view["devicePixelRatio"] == 1,
+                "Actual 800x1200 DPR1 view required")
+        raster = closed(frame["raster"], {"pixelRatio", "width", "height", "pngBytes", "pngSha256", "pngBase64"})
+        require(all(type(raster[k]) is int for k in ["pixelRatio", "width", "height", "pngBytes"]) and
+                (raster["pixelRatio"], raster["width"], raster["height"]) == (1, 800, 1200) and
+                0 < raster["pngBytes"] <= 16777216 and type(raster["pngBase64"]) is str,
+                "Actual bounded viewport PNG required")
+        png = base64.b64decode(raster["pngBase64"], validate=True)
+        require(base64.b64encode(png).decode("ascii") == raster["pngBase64"] and
+                len(png) == raster["pngBytes"] and sha(png) == raster["pngSha256"],
+                "Actual viewport PNG literal changed")
+        _png_dimensions(png, 800, 1200)
+        self._held(row)
+        progress["pngRef"] = self._publish(f"viewport-frame-{row['slot']:03d}.png", png)
+        self._guard(row, "viewport-frame-after-storage")
+        self._held(row)
+        metadata = {**frame, "raster": {k: v for k, v in raster.items() if k != "pngBase64"}}
+        progress["receiptRef"] = self._publish(f"viewport-frame-{row['slot']:03d}.json", encoded(dict(
+            kind="historical-Root-stored-Native-VariantRow-viewport-frame", originalKey=row["originalKey"],
+            slot=row["slot"], viewportFrameSpecRef=self._frame_pin.ref(), rawFrameRef=raw_ref,
+            pngRef=progress["pngRef"], metadata=metadata, actualWireRef=wire_ref,
+            actualPostStoreGuardRef=self._progress[row["slot"]]["guardRefs"][-1],
+            liveAdmissionSerialized=False, centralCurrentAdmissionProved=False, **ORIGIN_GATES)))
+        self._held(row)
 
     def _capture_selected_root_raster(self, row: dict[str, Any]) -> None:
         progress = self._progress[row["slot"]]["selectedRootRaster"]
@@ -458,6 +566,7 @@ class _NativeAuthoredCaseArchive:
             originalRosterCount=FULL_ROSTER, completedLocalUsesAndRetirements=self._completed,
             activeSlot=None if self._active is None else self._active["slot"], failure=self._failure,
             retainedLastLiteral=self._last_literal, liveAdmissionSerialized=False,
+            **({"viewportFrameSpecRef": self._frame_pin.ref()} if self._frame_pin is not None else {}),
             centralCurrentAdmissionProved=False, wholePairedCohortQualified=False, **ORIGIN_GATES)
 
     def _ledger(self) -> None:
@@ -481,6 +590,13 @@ class _NativeAuthoredCaseArchive:
                     all(not item["selectedRootRaster"]["attempted"]
                         for item in self._progress if not item["supported"]),
                     "Opt-in requires all70 stored local rasters and untouched210 unsupported rows")
+        if self._frame_pin is not None:
+            self._frame_pin.require_current()
+            require(all(item["viewportFrame"]["attempted"] and item["viewportFrame"]["rawRef"] and
+                        item["viewportFrame"]["pngRef"] and item["viewportFrame"]["receiptRef"]
+                        for item in self._progress if item["supported"]) and
+                    all(not item["viewportFrame"]["attempted"] for item in self._progress if not item["supported"]),
+                    "Opt-in requires all70 stored viewport frames and untouched210 unsupported rows")
 
 
 def main() -> int:

@@ -454,7 +454,7 @@ class FailedCloseReporterTests(OwnedResources):
 
 class HeldSessionTests(OwnedResources):
     """Real child/socket/FS with synthetic payloads; no Flutter qualification."""
-    def parent_fixture(self, *, blocked_guard=False, blocked_reporter=False):
+    def parent_fixture(self, *, blocked_guard=False, blocked_reporter=False, viewport_frame=False):
         root = self.root.resolve()
         worktree = root / "worktree"
         (worktree / "packages/coui_flutter").mkdir(parents=True)
@@ -485,17 +485,30 @@ class HeldSessionTests(OwnedResources):
         fixture = root / "unit-fixture.json"
         fixture.write_bytes(encoded(dict(manifest=manifest, book=book, cases=cases,
             reporter=FileAndWireTests.reporter_events(self), blockedGuard=blocked_guard,
-            blockedReporter=blocked_reporter)))
+            blockedReporter=blocked_reporter,viewportFrame=viewport_frame)))
         flutter = root / "unit-case-peer"
         # This stand-in implements the closed case protocol, including real
         # waits for caller release. It never invokes or represents Flutter.
         flutter.write_text("#!" + sys.executable + "\n" + textwrap.dedent('''
-            import hashlib,json,os,signal,socket,sys
+            import base64,hashlib,json,os,signal,socket,struct,sys,zlib
             from pathlib import Path
             def encoded(value):
                 return (json.dumps(value,ensure_ascii=False,separators=(',',':'))+'\\n').encode()
             f=json.load(open(sys.argv[0]+'.fixture'))
             c=json.load(open(os.environ['PARITY_VARIANT_CASE_ROOT_CONFIG']))
+            frame_spec=None
+            if f['viewportFrame']:
+                raw=Path(os.environ['PARITY_VARIANT_CASE_VIEWPORT_FRAME_SPEC']).read_bytes()
+                assert hashlib.sha256(raw).hexdigest()==os.environ['PARITY_VARIANT_CASE_VIEWPORT_FRAME_SPEC_SHA256']
+                assert 'PARITY_VARIANT_CASE_SELECTED_ROOT_RASTER' not in os.environ
+                frame_spec=json.loads(raw)
+                def chunk(kind,data):
+                    return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
+                pixels=(b'\\0'+b'\\x12\\x34\\x56\\xff'*800)*1200
+                png=b'\\x89PNG\\r\\n\\x1a\\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',800,1200,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(pixels))+chunk(b'IEND',b'')
+            else:
+                assert 'PARITY_VARIANT_CASE_VIEWPORT_FRAME_SPEC' not in os.environ
+                assert 'PARITY_VARIANT_CASE_VIEWPORT_FRAME_SPEC_SHA256' not in os.environ
             gates={key:False for key in f['cases'] if key not in
                 ['schemaVersion','kind','originalBodyBookValueSha256','originalRows']}
             rows=[dict(originalKey=e['key'],slot=i,supported=20<=i<90)
@@ -561,6 +574,32 @@ class HeldSessionTests(OwnedResources):
                         projectionValueSha256='f'*64,
                         projectionLiteralSha256=hashlib.sha256(encoded(projection)).hexdigest(),**gates)
                     send('authored-case-current',dict(currentnessLiteral=encoded(value).decode(),**gates),active)
+                elif op=='capture-viewport-frame':
+                    assert frame_spec is not None
+                    current=dict(schemaVersion=1,kind='historical-docs-authored-case-currentness',
+                        namespace=case_namespace,runId=c['runId'],originalKey=active['originalKey'],
+                        slot=active['slot'],platform='flutter',authoredCaseSha256='e'*64,
+                        projectionValueSha256='f'*64,
+                        projectionLiteralSha256=hashlib.sha256(encoded(projection)).hexdigest(),**gates)
+                    identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
+                    frame=dict(schemaVersion=1,kind='local-held-Native-VariantRow-viewport-frame',
+                        quantityId=frame_spec['quantityId'],spec=frame_spec,
+                        frame=dict(x=0,y=0,width=800,height=1200),frameToViewTransform=identity,
+                        componentToFrameTransform=[*identity[:12],399.5,43.5,0,1],
+                        logicalRootSize=dict(width=1,height=1),
+                        actualFrameConstraints=dict(minWidth=800,maxWidth=800,minHeight=1200,maxHeight=1200),
+                        view=dict(physicalSize=dict(width=800,height=1200),devicePixelRatio=1),
+                        normalSceneFactoryCalls=1,requestValueSha256='a'*64,bodyCaseValueSha256='c'*64,
+                        finiteBoundaryOnly=True,raster=dict(pixelRatio=1,width=800,height=1200,
+                        pngBytes=len(png),pngSha256=hashlib.sha256(png).hexdigest(),
+                        pngBase64=base64.b64encode(png).decode()),**gates)
+                    value=dict(schemaVersion=1,kind='historical-local-Native-VariantRow-viewport-frame',
+                        namespace='docs-native-authored-variant-row-case-control-v1',runId=c['runId'],
+                        originalKey=active['originalKey'],slot=active['slot'],platform='flutter',
+                        authoredCaseSha256='e'*64,requestSha256='a'*64,
+                        beforeCurrentnessLiteral=encoded(current).decode(),afterCurrentnessLiteral=encoded(current).decode(),
+                        frame=frame,**gates)
+                    send('viewport-frame',dict(frameLiteral=encoded(value).decode(),**gates),active)
                 elif op=='close':
                     if active is not None:
                         retired=snapshot('accepted',True);visited[active['originalKey']]=retired
@@ -606,6 +645,16 @@ class HeldSessionTests(OwnedResources):
             source_head=head, source_tree=tree, deadline_unix_milliseconds=int(time.time()*1000)+30000,
             cleanup_milliseconds=300 if blocked_reporter else 2000, maximum_frame_bytes=1048576)
         if blocked_guard: args.deadline_unix_milliseconds=int(time.time()*1000)+1000
+        if viewport_frame:
+            spec=dict(schemaVersion=1,quantityId="variant-row-whole-viewport-frame-v1",
+                profile=native_parent.PROFILE,frame=dict(x=0,y=0,width=800,height=1200,pixelRatio=1),
+                layoutPolicy="retain-original-normal-stage-and-host",coordinateSpace="actual-viewport-origin",
+                extent="finite-viewport-only",**native_parent.ORIGIN_GATES)
+            spec_path=root/"inputs/viewport-frame.json";spec_path.write_bytes(encoded(spec))
+            args.viewport_frame_spec=spec_path;args.viewport_frame_spec_sha256=PinnedFile.read(spec_path).ref()["sha256"]
+            args.maximum_frame_bytes=16777216
+            go_value=decode(go.read_bytes());go_value["viewportFrameSpecRef"]=PinnedFile.read(spec_path).ref()
+            go.write_bytes(encoded(go_value));args.root_go_sha256=PinnedFile.read(go).ref()["sha256"]
         scope = Scope(os.getpid(), os.getpgid(0), os.getsid(0), os.getpid(),
                       process_identity(os.getpid())[1], str(self.root))
         for patch in [mock.patch.object(Scope,"capture",return_value=scope),
@@ -613,6 +662,49 @@ class HeldSessionTests(OwnedResources):
                       mock.patch.object(native_parent,"git_epoch",return_value=(head,tree))]:
             patch.start();self.addCleanup(patch.stop)
         return args
+
+    def test_viewport_optin_uses_the_real_private_session_env_and_all70_owned_frame_stores(self):
+        args=self.parent_fixture(viewport_frame=True)
+        self.assertEqual(native_parent._run(args,native_parent._RootProfile.authored_case),0)
+        eof=decode((args.output/"parent-EOF.json").read_bytes())
+        self.assertEqual(eof["childExitCode"],0)
+        self.assertEqual(eof["authoredCaseProgress"]["viewportFrameSpecRef"],PinnedFile.read(args.viewport_frame_spec).ref())
+        rows=eof["authoredCaseProgress"]["originalRows"]
+        self.assertEqual(sum(bool(r["viewportFrame"]["pngRef"]) for r in rows),70)
+        self.assertTrue(all(not r["viewportFrame"]["attempted"] for r in rows if not r["supported"]))
+        self.assertEqual(sum(c["operation"]=="capture-viewport-frame" for c in eof["commandHistory"]),70)
+        self.assertEqual(sum(c["operation"]=="require-case-current" for c in eof["commandHistory"]),350)
+        self.assertTrue(all(eof[k] is False for k in native_parent.ORIGIN_GATES))
+        self.assertTrue(eof["socketDirectoryAbsent"])
+
+    def test_viewport_go_cli_and_selected_root_conflicts_are_rejected_before_any_child(self):
+        for change in [lambda a:setattr(a,"viewport_frame_spec_sha256","0"*64),
+                       lambda a:setattr(a,"selected_root_raster",True),
+                       lambda a:setattr(a,"viewport_frame_spec",None)]:
+            case=self.root/("prelaunch-"+uuid.uuid4().hex[:6]);case.mkdir()
+            original,self.root=self.root,case
+            try:
+                args=self.parent_fixture(viewport_frame=True);change(args)
+                with mock.patch.object(native_parent.subprocess,"Popen") as launch:
+                    with self.assertRaises(Failure):native_parent._run(args,native_parent._RootProfile.authored_case)
+                launch.assert_not_called()
+                self.assertFalse(args.output.exists())
+            finally:self.root=original
+
+    def test_viewport_input_parent_overlap_is_rejected_before_launch_and_owned_socket_is_reclaimed(self):
+        args=self.parent_fixture(viewport_frame=True)
+        original=args.viewport_frame_spec.read_bytes()
+        overlapping=self.root.resolve()/"viewport-spec.json";overlapping.write_bytes(original)
+        args.viewport_frame_spec=overlapping
+        go=decode(args.root_go.read_bytes());go["viewportFrameSpecRef"]=PinnedFile.read(overlapping).ref()
+        args.root_go.write_bytes(encoded(go));args.root_go_sha256=PinnedFile.read(args.root_go).ref()["sha256"]
+        with mock.patch.object(native_parent.subprocess,"Popen") as launch:
+            with self.assertRaisesRegex(Failure,"overlaps") as caught:
+                native_parent._run(args,native_parent._RootProfile.authored_case)
+        launch.assert_not_called()
+        self.assertEqual(overlapping.read_bytes(),original)
+        eof=self.assert_failed_session(args,caught.exception)
+        self.assertIsNone(eof["childExitCode"])
 
     def assert_failed_session(self, args, cause):
         eof=decode((args.output/"parent-EOF.json").read_bytes())

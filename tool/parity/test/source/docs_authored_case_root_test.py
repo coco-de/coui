@@ -13,9 +13,10 @@ import threading
 import time
 import unittest
 from unittest import mock
+from urllib.parse import quote, unquote_to_bytes
 
-from tool.parity.src.source.docs_authored_case_root import _Root
-from tool.parity.src.source.native_docs_live_source_parent import Deadline, Failure, PinnedFile
+from tool.parity.src.source.docs_authored_case_root import _Root, _viewport_fragment
+from tool.parity.src.source.native_docs_live_source_parent import Deadline, Failure, PinnedFile, ORIGIN_GATES, encoded
 from tool.parity.test.source.native_docs_live_source_parent_test import OwnedResources
 
 
@@ -117,6 +118,72 @@ class RootOwnedHTTPTests(OwnedResources):
                         root.run()
                 phase.assert_not_called()
                 self.assertFalse((root._source / "unit-no-SDK-output").exists())
+
+    def _viewport_root(self):
+        root=self._native_argument_root({})
+        spec=dict(schemaVersion=1,quantityId="variant-row-whole-viewport-frame-v1",
+            profile="original-normal-variant-row-v1",frame=dict(x=0,y=0,width=800,height=1200,pixelRatio=1),
+            layoutPolicy="retain-original-normal-stage-and-host",coordinateSpace="actual-viewport-origin",
+            extent="finite-viewport-only",**ORIGIN_GATES)
+        ref=self.journal().publish("viewport-spec.json",encoded(spec))
+        root._c["viewportFrameSpecRef"]=ref;root._inputs.append(PinnedFile.read(Path(ref["path"]),ref["sha256"]))
+        go=self.journal().publish("NativeGO.json",encoded(dict(viewportFrameSpecRef=ref)))
+        root._c["nativeArguments"].update({"root-go":go["path"],"root-go-sha256":go["sha256"],
+                                          "maximum-frame-bytes":16777216})
+        root._c["documents"]=[]
+        for slot in range(20,90):
+            bootstrap=dict(schemaVersion=1,namespace="docs-live-source-control-v1",runId="unit-only-not-a-live-run",
+                sourceHead="a"*40,sourceTree="b"*40,manifestSha256="c"*64,bodyBookSha256="d"*64,
+                profile="original-normal-variant-row-v1",deadlineUnixMilliseconds=root._deadline.unix_ms,
+                cleanupMilliseconds=60000,originalKey="unit-original-"+str(slot),slot=slot)
+            root._c["documents"].append(dict(slot=slot,originalKey=bootstrap["originalKey"],route="/case-"+str(slot)+".html",
+                fragment=quote(encoded(dict(docsLiveSourceControl=bootstrap)).decode(),safe="")))
+        return root
+
+    def test_viewport_root_derives_exact_native_arguments_from_its_pinned_common_ref(self):
+        root=self._viewport_root();original=dict(root._c["nativeArguments"])
+        with mock.patch.object(root,"_phase",side_effect=RuntimeError("unit stops before real SDK")) as phase:
+            with self.assertRaisesRegex(RuntimeError,"unit stops before real SDK"):root.run()
+        name,argv=phase.call_args.args
+        self.assertEqual(name,"Native")
+        self.assertEqual(root._c["nativeArguments"],original)
+        self.assertEqual(argv[-4:],["--viewport-frame-spec",root._c["viewportFrameSpecRef"]["path"],
+            "--viewport-frame-spec-sha256",root._c["viewportFrameSpecRef"]["sha256"]])
+        self.assertNotIn("--selected-root-raster",argv)
+        self.assertIsNone(root._server)
+
+    def test_viewport_fragment_extends_only_the_existing_bootstrap_and_keeps_exact_literal_bytes(self):
+        root=self._viewport_root();row=root._c["documents"][0]
+        self.addCleanup(root._journal.close)
+        pin=next(p for p in root._inputs if p.path==Path(root._c["viewportFrameSpecRef"]["path"]))
+        before=json.loads(unquote_to_bytes(row["fragment"]))["docsLiveSourceControl"]
+        fragment=_viewport_fragment(row["fragment"],row,pin)
+        after=json.loads(unquote_to_bytes(fragment))["docsLiveSourceControl"]
+        self.assertEqual(after,{**before,"viewportFrameSpecLiteral":pin.raw.decode(),"viewportFrameSpecSha256":pin.ref()["sha256"]})
+        self.assertEqual(json.loads(unquote_to_bytes(row["fragment"]))["docsLiveSourceControl"],before)
+        pin.path.write_bytes(b"changed before normal URL publication")
+        with self.assertRaises(Failure):_viewport_fragment(row["fragment"],row,pin)
+
+    def test_viewport_conflicts_missing_pin_go_mismatch_and_subset_fail_before_native_phase(self):
+        for change in [lambda r:r._c["nativeArguments"].update({"selected-root-raster":True}),
+                       lambda r:r._c["webPhase"]["caseRunOptions"].update(selectedRootRaster=True),
+                       lambda r:r._c["webPhase"]["caseRunOptions"].update(viewportFrameSpecRef={}),
+                       lambda r:r._inputs.clear(),lambda r:r._c["documents"].pop(),
+                       lambda r:r._c["nativeArguments"].update({"root-go":r._c["viewportFrameSpecRef"]["path"],
+                           "root-go-sha256":r._c["viewportFrameSpecRef"]["sha256"]})]:
+            root=self._viewport_root();change(root)
+            with mock.patch.object(root,"_phase") as phase:
+                with self.assertRaises(Failure):root.run()
+            phase.assert_not_called();self.assertIsNone(root._server)
+
+    def test_viewport_option_cannot_start_http_while_the_actual_native_child_is_alive(self):
+        root=self._http_root()
+        child=subprocess.Popen([sys.executable,"-B","-c","import time;time.sleep(30)"],
+            stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        self.children.append(child)
+        root._completed=[("Native",child,["SYNTHETIC-live-child-no-SDK"])]
+        with self.assertRaisesRegex(Failure,"Native actual EOF"):root._start_http()
+        self.assertIsNone(root._server)
 
     def test_equal_payloads_keep_distinct_actual_path_pins(self):
         root = self._duplicate_http_root()

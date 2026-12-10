@@ -146,6 +146,35 @@ class PinnedFile:
                     mode=oct(stat.S_IMODE(self.fingerprint[2])))
 
 
+def _viewport_frame_spec(raw: bytes) -> dict[str, Any]:
+    """The fixed Dart/Node declaration as data; no typed-JSON trust port."""
+    value = closed(decode(raw), {"schemaVersion", "quantityId", "profile", "frame",
+        "layoutPolicy", "coordinateSpace", "extent", *ORIGIN_GATES})
+    frame = closed(value["frame"], {"x", "y", "width", "height", "pixelRatio"})
+    require(type(value["schemaVersion"]) is int and value["schemaVersion"] == 1 and
+            value["quantityId"] == "variant-row-whole-viewport-frame-v1" and
+            value["profile"] == PROFILE and
+            all(type(v) is int for v in frame.values()) and
+            frame == dict(x=0, y=0, width=800, height=1200, pixelRatio=1) and
+            value["layoutPolicy"] == "retain-original-normal-stage-and-host" and
+            value["coordinateSpace"] == "actual-viewport-origin" and
+            value["extent"] == "finite-viewport-only" and
+            all(value[key] is False for key in ORIGIN_GATES),
+            "Exact predeclared finite whole-viewport frame required")
+    return value
+
+
+def _viewport_frame_input(ref: Any) -> PinnedFile:
+    ref = closed(ref, {"path", "sha256", "bytes", "mode"})
+    require(type(ref["path"]) is str and Path(ref["path"]).is_absolute() and
+            type(ref["bytes"]) is int and ref["bytes"] > 0,
+            "Exact absolute viewport declaration ref required")
+    pin = PinnedFile.read(Path(ref["path"]), ref["sha256"])
+    require(pin.ref() == ref, "Viewport declaration input changed")
+    _viewport_frame_spec(pin.raw)
+    return pin
+
+
 class Journal:
     """Exclusive fsync + exact readback; a failure never removes evidence."""
 
@@ -842,6 +871,23 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile) -> Any
         require(go.get("authoredCaseBookSha256") == sha(case_pin.raw),
                 "Root must preselect the complete authored-case book")
         inputs.append(case_pin)
+    frame_path = getattr(args, "viewport_frame_spec", None)
+    frame_sha = getattr(args, "viewport_frame_spec_sha256", None)
+    require((frame_path is None) == (frame_sha is None) and
+            (frame_path is None or case_profile and not selected_root_raster),
+            "Complete exclusive authored-case viewport inputs required")
+    frame_pin = None
+    if frame_path is not None:
+        require(frame_path.is_absolute(), "Absolute viewport declaration path required")
+        args.viewport_frame_spec = frame_path.parent.resolve(strict=True) / frame_path.name
+        frame_pin = _viewport_frame_input(go.get("viewportFrameSpecRef"))
+        require(frame_pin.path == args.viewport_frame_spec and sha(frame_pin.raw) == frame_sha and
+                args.maximum_frame_bytes == 16777216,
+                "Viewport CLI and Root GO must select the same bounded input")
+        inputs.append(frame_pin)
+    else:
+        require("viewportFrameSpecRef" not in go,
+                "Viewport Root GO requires its explicit CLI inputs")
     rows = roster(manifest, book)
     supported = [row for row in rows if row["supported"]]
     declared_profile = book["originalRequestBook"]["requests"][0]["context"]["constraintParameters"]
@@ -900,7 +946,8 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile) -> Any
         controls = Journal(args.output / "control")
         require_disjoint_output(args.output / "producer",
                                 [controls.path, socket_directory, args.worktree,
-                                 *([] if case_pin is None else [case_pin.path.parent])])
+                                 *([] if case_pin is None else [case_pin.path.parent]),
+                                 *([] if frame_pin is None else [frame_pin.path.parent])])
         configuration = dict(schemaVersion=1, namespace=ORIGIN_NAMESPACE if origin_profile else NAMESPACE, runId=go["runId"],
                              socketPath=str(address),
                              deadlineUnixMilliseconds=args.deadline_unix_milliseconds,
@@ -929,6 +976,9 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile) -> Any
                                 prefix + "CASE_BOOK_SHA256": sha(case_pin.raw)})
             if selected_root_raster:
                 environment[prefix + "SELECTED_ROOT_RASTER"] = "1"
+            if frame_pin is not None:
+                environment[prefix + "VIEWPORT_FRAME_SPEC"] = str(frame_pin.path)
+                environment[prefix + "VIEWPORT_FRAME_SPEC_SHA256"] = sha(frame_pin.raw)
         argv = [str(args.flutter), "--suppress-analytics", "--no-version-check",
                 "test", "--no-pub", "--concurrency=1", "--reporter=json",
                 ("test/parity/capture_docs_variant_row_authored_case.dart" if case_profile else
@@ -966,7 +1016,7 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile) -> Any
             require_disjoint_output(args.output / "producer", [case_journal.path])
             authored_case = _NativeAuthoredCaseArchive(
                 wire, case_journal, origin, scope, child, case_pin, rows,
-                selected_root_raster=selected_root_raster)
+                selected_root_raster=selected_root_raster, viewport_frame_pin=frame_pin)
         wire.send("open")
         opened, _ = wire.receive()
         payload = expect_event(opened, "opened", None)
@@ -1209,11 +1259,18 @@ def _arguments(*, authored_case: bool = False) -> argparse.Namespace:
         parser.add_argument("--case-book", type=Path, required=True)
         parser.add_argument("--case-book-sha256", required=True)
         parser.add_argument("--selected-root-raster", action="store_true")
+        parser.add_argument("--viewport-frame-spec", type=Path)
+        parser.add_argument("--viewport-frame-spec-sha256")
     args = parser.parse_args()
     if authored_case:
         require(args.case_book.is_absolute() and
                 re.fullmatch(r"[a-f0-9]{64}", args.case_book_sha256) is not None,
                 "Exact absolute authored-case input required")
+        require((args.viewport_frame_spec is None) == (args.viewport_frame_spec_sha256 is None) and
+                (args.viewport_frame_spec is None or not args.selected_root_raster and
+                 args.viewport_frame_spec.is_absolute() and
+                 re.fullmatch(r"[a-f0-9]{64}", args.viewport_frame_spec_sha256) is not None),
+                "Complete exclusive viewport declaration arguments required")
     for name in ["manifest_sha256", "book_sha256", "root_go_sha256"]:
         require(re.fullmatch(r"[a-f0-9]{64}", getattr(args, name)) is not None,
                 "Exact input byte SHA required")
