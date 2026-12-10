@@ -854,6 +854,14 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile) -> Any
             type(go.get("selectedRootRaster", False)) is bool and
             go.get("selectedRootRaster", False) is selected_root_raster,
             "Selected-root raster requires matching explicit Root GO/profile")
+    # Only the fixed linked logical Root supplies this private in-process
+    # selection. Existing command-line profiles cannot opt into it via JSON.
+    selected_logical_surface = getattr(args, "selected_logical_surface", False)
+    require(type(selected_logical_surface) is bool and
+            (not selected_logical_surface or case_profile and selected_root_raster) and
+            type(go.get("selectedLogicalSurface", False)) is bool and
+            go.get("selectedLogicalSurface", False) is selected_logical_surface,
+            "Logical surface requires the actual fixed Root selection and matching GO")
     require(go["operator"] == "Root" and go["sourceHead"] == args.source_head and
             go["sourceTree"] == args.source_tree and type(go["runId"]) is str and
             go["runId"], "Root-preselected invocation data required")
@@ -1016,7 +1024,8 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile) -> Any
             require_disjoint_output(args.output / "producer", [case_journal.path])
             authored_case = _NativeAuthoredCaseArchive(
                 wire, case_journal, origin, scope, child, case_pin, rows,
-                selected_root_raster=selected_root_raster, viewport_frame_pin=frame_pin)
+                selected_root_raster=selected_root_raster, viewport_frame_pin=frame_pin,
+                **({"selected_logical_surface": True} if selected_logical_surface else {}))
         wire.send("open")
         opened, _ = wire.receive()
         payload = expect_event(opened, "opened", None)

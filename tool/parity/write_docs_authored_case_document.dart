@@ -74,6 +74,10 @@ void main(List<String> args) {
     'tool/parity/test/web/docs_authored_case_viewport_frame_closed_test.dart',
     'tool/parity/test/web/docs_authored_case_viewport_frame_default_off_test.dart',
     'tool/parity/test/web/docs_authored_case_viewport_frame_scrolled_test.dart',
+    'tool/parity/test/web/docs_authored_case_logical_surface_test.dart',
+    'tool/parity/test/web/docs_authored_case_logical_surface_text_test.dart',
+    'tool/parity/test/web/docs_authored_case_logical_surface_paint_test.dart',
+    'tool/parity/test/web/docs_authored_case_logical_surface_revoke_test.dart',
   };
   final compiledEntry = flags['compiled-entry']!;
   if (!entriesAllowed.contains(compiledEntry)) {
