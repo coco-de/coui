@@ -18,6 +18,7 @@ import '../model/docs_surface_capture_request.dart';
 import '../model/docs_surface_observation.dart';
 import '../model/docs_variant_row_body.dart';
 import '../model/docs_variant_row_surface_capture.dart';
+import '../model/docs_variant_row_viewport_frame.dart';
 import '../model/matrix_entry.dart';
 import '../source/docs_live_source_control.dart';
 import '../source/docs_live_source_run.dart';
@@ -27,6 +28,7 @@ import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_live_read_authority.dart';
 import 'docs_variant_row_surface.dart';
+import 'docs_variant_row_viewport_frame.dart';
 
 const _kBootstrapHeadId = '__COUI_DOCS_LIVE_SOURCE_INPUT_V1__';
 const _kBootstrapHeadType = 'application/vnd.coui.docs-live-source+json';
@@ -102,6 +104,13 @@ extension type _AuthoredCaseRootFacade._(JSObject _) implements JSObject {
 extension type _SelectedRootRasterLease._(JSObject _) implements JSObject {
   external factory _SelectedRootRasterLease({
     required web.Element node,
+    required JSFunction requireCurrent,
+    required JSFunction finish,
+  });
+}
+
+extension type _ViewportFrameLease._(JSObject _) implements JSObject {
+  external factory _ViewportFrameLease({
     required JSFunction requireCurrent,
     required JSFunction finish,
   });
@@ -196,6 +205,9 @@ _WebRootSession _createSession({
   }
   _bootstrapInstalled = true;
   final setup = _BootstrapInput.fromDocument();
+  if (!authoredCase && setup.viewportFrameSpec != null) {
+    throw StateError('DOCS_VIEWPORT_FRAME_AUTHORED_CASE_REQUIRED');
+  }
   return _WebRootSession(
     setup,
     originProof: originProof,
@@ -217,7 +229,30 @@ final class _BootstrapInput {
     final config = _closed(jsonDecode(Uri.decodeComponent(Uri.base.fragment)), {
       'docsLiveSourceControl',
     });
-    final values = _closed(config['docsLiveSourceControl'], _kBootstrapKeys);
+    final rawValues = _map(config['docsLiveSourceControl']);
+    final hasFrame =
+        rawValues.containsKey('viewportFrameSpecLiteral') ||
+        rawValues.containsKey('viewportFrameSpecSha256');
+    final values = _closed(rawValues, {
+      ..._kBootstrapKeys,
+      if (hasFrame) ...{'viewportFrameSpecLiteral', 'viewportFrameSpecSha256'},
+    });
+    if (hasFrame &&
+        (values['viewportFrameSpecLiteral'] is! String ||
+            !_hex(values['viewportFrameSpecSha256'], 64) ||
+            docsSurfaceBytesSha256(
+                  utf8.encode(values['viewportFrameSpecLiteral']! as String),
+                ) !=
+                values['viewportFrameSpecSha256'])) {
+      throw const FormatException(
+        'Exact predeclared whole-viewport frame literal required.',
+      );
+    }
+    if (hasFrame) {
+      DocsVariantRowViewportFrameSpec.fromLiteral(
+        values['viewportFrameSpecLiteral']! as String,
+      );
+    }
     final head = _HeldHead.read();
     final carrier = _closed(jsonDecode(head.text), {
       'schemaVersion',
@@ -313,6 +348,12 @@ final class _BootstrapInput {
   final DocsSharedVariantRowCase binding;
   final DocsNormalCaptureProfile profile;
   final String initialUrl;
+  DocsVariantRowViewportFrameSpec? get viewportFrameSpec =>
+      values.containsKey('viewportFrameSpecLiteral')
+      ? DocsVariantRowViewportFrameSpec.fromLiteral(
+          values['viewportFrameSpecLiteral']! as String,
+        )
+      : null;
   String get runId => values['runId']! as String;
   int get slot => values['slot']! as int;
   int get deadline => values['deadlineUnixMilliseconds']! as int;
@@ -385,6 +426,9 @@ final class _WebRootSession {
   bool _caseRetired = false;
   bool _selectedRootRasterAttempted = false;
   Completer<void>? _selectedRootRasterScope;
+  bool _viewportFrameAttempted = false;
+  Completer<void>? _viewportFrameScope;
+  WebDocsVariantRowViewportFrame? _viewportFrame;
   final Object _ownedChannel = Object();
   final _emptyReady = Completer<void>();
   late final ClientAppBinding binding;
@@ -568,7 +612,90 @@ final class _WebRootSession {
   Future<JSAny?> queryAuthoredCase() => _caseOperation(query: true);
   Future<JSAny?> requireAuthoredCaseCurrent({String? operation}) {
     if (operation == null) return _caseOperation(query: false);
+    if (operation == 'capture-viewport-frame') return _beginViewportFrame();
     return _beginSelectedRootRaster(operation);
+  }
+
+  Future<JSAny?> _beginViewportFrame() async {
+    Completer<void>? active;
+    try {
+      final spec = setup.viewportFrameSpec;
+      if (spec == null ||
+          _viewportFrameAttempted ||
+          _caseProjection == null ||
+          _active != null) {
+        throw StateError('DOCS_VIEWPORT_FRAME_ORDER');
+      }
+      _viewportFrameAttempted = true;
+      final scope = Completer<void>();
+      active = scope;
+      _active = scope;
+      _viewportFrameScope = scope;
+      final frame = _viewportFrame = WebDocsVariantRowViewportFrame.bind(
+        spec: spec,
+        read: _read,
+      );
+      var finished = false;
+      String current() {
+        if (finished || !identical(_active, scope)) {
+          throw StateError('DOCS_VIEWPORT_FRAME_RETIRED');
+        }
+        _requireAuthoredCaseLive();
+        final facts = frame.requireCurrent();
+        final literal = jsonEncode({
+          'currentness': _caseProjection!.currentnessAcknowledgment(),
+          'frameSpecLiteralSha256': setup.values['viewportFrameSpecSha256'],
+          ...facts,
+        });
+        _requireAuthoredCaseLive();
+        _requireAuthoredCaseBarrier();
+        return literal;
+      }
+
+      current();
+      return _freeze(
+        _ViewportFrameLease(
+          requireCurrent: (() {
+            try {
+              return current().toJS;
+            } on Object catch (error) {
+              _revoke(error);
+              rethrow;
+            }
+          }).toJS,
+          finish: ((JSBoolean completed) {
+            try {
+              final literal = current();
+              if (!completed.toDart) {
+                throw StateError('DOCS_VIEWPORT_FRAME_INCOMPLETE');
+              }
+              return literal.toJS;
+            } on Object catch (error) {
+              _revoke(error);
+              rethrow;
+            } finally {
+              finished = true;
+              frame.retire();
+              if (identical(_active, scope)) _active = null;
+              if (identical(_viewportFrameScope, scope)) {
+                _viewportFrameScope = null;
+              }
+              if (!scope.isCompleted) scope.complete();
+              if (_closed) unawaited(_finishClose());
+            }
+          }).toJS,
+        ),
+      );
+    } on Object catch (error, stack) {
+      if (active != null) {
+        if (identical(_active, active)) _active = null;
+        if (identical(_viewportFrameScope, active)) _viewportFrameScope = null;
+        if (!active.isCompleted) active.complete();
+      }
+      _revoke(error);
+      await _finishClose();
+      Error.throwWithStackTrace(error, stack);
+    }
   }
 
   /// The sole normal return is already bound and read. This temporary local
@@ -578,6 +705,7 @@ final class _WebRootSession {
     Completer<void>? active;
     try {
       if (operation != 'capture-selected-root-raster' ||
+          setup.viewportFrameSpec != null ||
           _selectedRootRasterAttempted ||
           _caseProjection == null ||
           _active != null) {
@@ -1024,6 +1152,13 @@ final class _WebRootSession {
     }
     _closed = true;
     _caseRetired = true;
+    _viewportFrame?.retire();
+    final frameScope = _viewportFrameScope;
+    if (frameScope != null) {
+      _viewportFrameScope = null;
+      if (identical(_active, frameScope)) _active = null;
+      if (!frameScope.isCompleted) frameScope.complete();
+    }
     // A native capture lease has no pending Dart work to await. Revocation
     // invalidates its local node/guards synchronously and must let normal
     // close/deadline unmount even if the native consumer never calls finish.

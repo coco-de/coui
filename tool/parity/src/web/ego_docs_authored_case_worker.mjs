@@ -1,4 +1,5 @@
 import {isDeepStrictEqual} from 'node:util';
+import {parseViewportFrameSpec} from './ego_docs_live_source_control_worker.mjs';
 import {createWebDocsAuthoredCaseOriginRun, createWebDocsAuthoredCaseEvidenceIO}
   from './ego_docs_source_origin_worker.mjs';
 
@@ -25,9 +26,13 @@ function falseGates(value) {
 export async function createWebDocsAuthoredCaseRun(options) {
   closed(options, ['rootJournalOptions', 'originProofOutputDirectory',
     'authoredCaseBookRef', 'caseOutputDirectory',
-    ...(Object.hasOwn(options, 'selectedRootRaster') ? ['selectedRootRaster'] : [])], 'Root authored-case run');
+    ...(Object.hasOwn(options, 'selectedRootRaster') ? ['selectedRootRaster'] : []),
+    ...(Object.hasOwn(options, 'viewportFrameSpecRef') ? ['viewportFrameSpecRef'] : [])], 'Root authored-case run');
   requireValue(options.selectedRootRaster === undefined || typeof options.selectedRootRaster === 'boolean',
     'Root selectedRootRaster must be an explicit boolean');
+  requireValue(!Object.hasOwn(options, 'viewportFrameSpecRef') ||
+    options.viewportFrameSpecRef && options.selectedRootRaster !== true,
+    'Whole-viewport and selected-root quantities are exclusive');
   const selected = copy(options);
   const origin = await createWebDocsAuthoredCaseOriginRun({
     rootJournalOptions: selected.rootJournalOptions,
@@ -38,14 +43,20 @@ export async function createWebDocsAuthoredCaseRun(options) {
     outputDirectory: selected.caseOutputDirectory,
     protectedPaths: [...selected.rootJournalOptions.protectedPaths,
       selected.rootJournalOptions.outputDirectory, selected.originProofOutputDirectory,
-      selected.rootJournalOptions.manifestRef.path, selected.rootJournalOptions.bodyBookRef.path],
+      selected.rootJournalOptions.manifestRef.path, selected.rootJournalOptions.bodyBookRef.path,
+      ...(selected.viewportFrameSpecRef ? [selected.viewportFrameSpecRef.path] : [])],
     limits: selected.rootJournalOptions.limits,
     sourceSetupRef: history.journal.setupRef,
     authoredCaseBookRef: selected.authoredCaseBookRef,
   });
   validateBook(io.book, io.setup);
+  const viewportFrame = selected.viewportFrameSpecRef ? Object.freeze({
+    ref: Object.freeze(selected.viewportFrameSpecRef),
+    spec: parseViewportFrameSpec((await io.readExact(selected.viewportFrameSpecRef)).toString('utf8')),
+  }) : null;
   await io.store.write('authored-case-book.json', io.book);
-  return new AuthoredCaseRun(origin, io, selected.authoredCaseBookRef, selected.selectedRootRaster === true);
+  return new AuthoredCaseRun(origin, io, selected.authoredCaseBookRef,
+    selected.selectedRootRaster === true, viewportFrame);
 }
 
 function validateBook(book, setup) {
@@ -86,10 +97,11 @@ function validateBook(book, setup) {
 
 class AuthoredCaseRun {
   #origin; #io; #bookRef; #cases = []; #active = null; #failure = null; #acquiring = false;
-  #selectedRootRaster;
-  constructor(origin, io, bookRef, selectedRootRaster) {
+  #selectedRootRaster; #viewportFrame;
+  constructor(origin, io, bookRef, selectedRootRaster, viewportFrame) {
     this.#origin = origin; this.#io = io; this.#bookRef = Object.freeze(bookRef);
     this.#selectedRootRaster = selectedRootRaster;
+    this.#viewportFrame = viewportFrame;
   }
   async acquireCase(options) {
     closed(options, ['task', 'page', 'expectedURL', 'originalKey', 'slot'], 'Root case selection');
@@ -103,7 +115,8 @@ class AuthoredCaseRun {
     try {
       await this.#io.readExact(this.#bookRef);
       const origin = await this.#origin.acquireCase(options);
-      const current = new AuthoredCaseStage(origin, this.#io, this.#bookRef, row, this.#selectedRootRaster);
+      const current = new AuthoredCaseStage(origin, this.#io, this.#bookRef, row,
+        this.#selectedRootRaster, this.#viewportFrame);
       this.#cases.push(current); this.#active = current;
       return current;
     } catch (error) { this.#failure ??= errorText(error); throw error; }
@@ -126,10 +139,11 @@ class AuthoredCaseStage {
   #queryAttempted = false; #literal = null; #projection = null; #raw = null; #proof = null;
   #queryInvocation = null; #guardInvocations = []; #guards = []; #admission = null;
   #used = null; #closed = false; #retired = false; #failure = null; #close = null;
-  #selectedRootRaster; #raster = null;
-  constructor(origin, io, bookRef, row, selectedRootRaster) {
+  #selectedRootRaster; #raster = null; #frameInput; #frame = null;
+  constructor(origin, io, bookRef, row, selectedRootRaster, viewportFrame) {
     this.#origin = origin; this.#io = io; this.#bookRef = bookRef; this.#row = row;
     this.#selectedRootRaster = selectedRootRaster;
+    this.#frameInput = viewportFrame;
   }
   get complete() {
     return this.#closed && this.#retired && !this.#failure &&
@@ -138,7 +152,7 @@ class AuthoredCaseStage {
   async #operate(action) {
     if (this.#busy) {
       this.#failure ??= 'Concurrent authored-case operation';
-      if (this.#selectedRootRaster) this.#retire();
+      if (this.#selectedRootRaster || this.#frameInput) this.#retire();
     }
     requireValue(!this.#busy && !this.#closed && !this.#retired && !this.#failure,
       'Case operations are serial and terminal on failure');
@@ -152,6 +166,16 @@ class AuthoredCaseStage {
   #retire() {
     this.#retired = true; this.#admission = null;
     if (this.#selectedRootRaster) this.#origin.retireSelectedRootRaster();
+    if (this.#frameInput) this.#origin.retireViewportFrame();
+  }
+  async #requireFrameInputCurrent() {
+    if (!this.#frameInput) return;
+    try { await this.#io.readExact(this.#frameInput.ref); }
+    catch (error) {
+      this.#failure ??= errorText(error);
+      this.#retire(); // A later file restoration cannot revive this entry.
+      throw error;
+    }
   }
   open() { return this.#operate(() => this.#origin.open()); }
   startCaseAndRetainRaw() { return this.#operate(() => this.#origin.startCaseAndRetainRaw()); }
@@ -200,6 +224,7 @@ class AuthoredCaseStage {
     await this.#io.readExact(this.#proof);
     await this.#io.readExact(this.#raw);
     await this.#io.readExact(this.#bookRef);
+    if (this.#frameInput) await this.#requireFrameInputCurrent();
     const invocation = await this.#origin.requireAuthoredCaseCurrent();
     this.#guardInvocations.push(invocation); // Retain actual invocation identity.
     const literal = invocation.literal;
@@ -220,6 +245,7 @@ class AuthoredCaseStage {
       ack.projectionLiteralSha256 === this.#raw.sha256,
       'Actual same-session currentness correlation changed');
     falseGates(ack);
+    if (this.#frameInput) await this.#requireFrameInputCurrent();
     this.#guards.push({purpose, rawRef: raw, exchangeRef: exchange});
     return {invocation, rawRef: raw, exchangeRef: exchange};
   }
@@ -250,7 +276,9 @@ class AuthoredCaseStage {
       requireValue(!this.#retired && this.#admission === admitted,
         'Case admission retired during its actual guard');
       if (this.#selectedRootRaster) await this.#captureSelectedRootRaster(admitted);
-      if (this.#selectedRootRaster) requireValue(!this.#closed && !this.#retired &&
+      if (this.#frameInput) await this.#captureViewportFrame(admitted);
+      if (this.#frameInput) await this.#requireFrameInputCurrent();
+      if (this.#selectedRootRaster || this.#frameInput) requireValue(!this.#closed && !this.#retired &&
         this.#admission === admitted && !this.#failure,
         'Selected-root case retired before use storage');
       this.#used = await this.#io.store.write(`case-use-${String(this.#row.slot).padStart(6, '0')}.json`, {
@@ -261,13 +289,16 @@ class AuthoredCaseStage {
         actualCurrentnessExchangeRef: guard.exchangeRef,
         semanticDeclaration: this.#projection.semanticDeclaration,
         ...(this.#selectedRootRaster ? {selectedRootRasterRef: this.#raster.metadataRef} : {}),
+        ...(this.#frameInput ? {viewportFrameRef: this.#frame.metadataRef} : {}),
         currentAdmissionReconstructableFromHistory: false,
         centralCurrentAdmissionProved: false, ...unproved,
       });
-      if (this.#selectedRootRaster) requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
+      if (this.#frameInput) await this.#requireFrameInputCurrent();
+      if (this.#selectedRootRaster || this.#frameInput) requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
         'Selected-root case retired during use storage');
       await this.#io.store.update(this.#row.slot, {localCaseUseRef: this.#used});
-      if (this.#selectedRootRaster) requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
+      if (this.#frameInput) await this.#requireFrameInputCurrent();
+      if (this.#selectedRootRaster || this.#frameInput) requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
         'Selected-root case retired during use ledger publication');
       return this.#used;
     });
@@ -336,6 +367,68 @@ class AuthoredCaseStage {
       throw primary;
     }
   }
+  async #captureViewportFrame(admitted) {
+    requireValue(this.#frame === null, 'Whole-viewport capture is one-shot');
+    const ordinal = String(this.#row.slot).padStart(6, '0');
+    const state = this.#frame = {geometryRef: null, pngRef: null, metadataRef: null,
+      validated: false, failure: null};
+    let captured = null, primary = null;
+    try {
+      await this.#requireFrameInputCurrent();
+      captured = await this.#origin.captureViewportFrame(this.#frameInput.spec, this.#frameInput.ref.sha256);
+    } catch (error) { primary = error; captured = error.viewportFrame ?? null; }
+    // Preserve the original response even if a later guard or decode rejects it.
+    if (captured?.geometry) {
+      try { state.geometryRef = await this.#io.store.write(`viewport-frame-geometry-${ordinal}.json`, captured.geometry); }
+      catch (error) { primary ??= error; }
+    }
+    if (captured?.pngBytes) {
+      try { state.pngRef = await this.#io.store.bytes(`viewport-frame-${ordinal}.png`, captured.pngBytes); }
+      catch (error) { primary ??= error; }
+    }
+    const current = () => requireValue(!this.#closed && !this.#retired &&
+      this.#admission === admitted && !this.#failure, 'Whole-viewport case retired during publication');
+    try {
+      if (primary) throw primary;
+      const original = this.#io.setup.roster[this.#row.slot].request.context.constraintParameters.view;
+      requireValue(captured.validated && state.pngRef && state.geometryRef && original &&
+        original.logicalWidth === this.#frameInput.spec.frame.width &&
+        original.logicalHeight === this.#frameInput.spec.frame.height &&
+        original.devicePixelRatio === this.#frameInput.spec.frame.pixelRatio,
+        'Whole-viewport capture must consume the unchanged original view');
+      await this.#requireFrameInputCurrent();
+      await this.#io.readExact(state.geometryRef);
+      requireValue((await this.#io.readExact(state.pngRef)).equals(captured.pngBytes),
+        'Whole-viewport PNG changed after publication');
+      await this.#guard('viewport-frame-after-storage'); current();
+      state.metadataRef = await this.#io.store.write(`viewport-frame-raster-${ordinal}.json`, {
+        kind: 'historical-local-VariantRow-whole-viewport-frame', originalKey: this.#row.originalKey,
+        slot: this.#row.slot, authoredCaseSha256: this.#row.authoredCaseSha256,
+        frameSpecRef: this.#frameInput.ref, geometryRef: state.geometryRef, pngRef: state.pngRef,
+        decoded: captured.decoded, currentnessLiterals: captured.guards,
+        cleanupErrors: captured.cleanupErrors, captureValidated: true,
+        target: 'same-held-VariantRow-whole-viewport', pairedSourceAuthority: false, ...unproved,
+      });
+      await this.#requireFrameInputCurrent();
+      current();
+      await this.#io.store.update(this.#row.slot, {viewportFrameRef: state.metadataRef});
+      await this.#requireFrameInputCurrent(); current();
+      await this.#guard('viewport-frame-after-ledger'); current();
+      state.validated = true;
+    } catch (error) {
+      primary ??= error; state.failure = errorText(primary);
+      try {
+        await this.#io.store.write(`viewport-frame-failure-${ordinal}.json`, {
+          kind: 'historical-local-VariantRow-viewport-frame-failure', originalKey: this.#row.originalKey,
+          slot: this.#row.slot, frameSpecRef: this.#frameInput.ref,
+          geometryRef: state.geometryRef, pngRef: state.pngRef, decoded: captured?.decoded ?? null,
+          currentnessLiterals: captured?.guards ?? [], cleanupErrors: captured?.cleanupErrors ?? [],
+          failure: state.failure, captureValidated: false, ...unproved,
+        });
+      } catch { /* Preserve the original capture/storage failure. */ }
+      throw primary;
+    }
+  }
   async close() {
     requireValue(!this.#closed, 'Case close is one-shot');
     this.#closed = true;
@@ -350,6 +443,7 @@ class AuthoredCaseStage {
     try { originClose = await this.#origin.close(); }
     catch (error) { errors.push(error); }
     try {
+      if (this.#frameInput) await this.#requireFrameInputCurrent();
       requireValue(this.#proof && this.#used && !this.#failure && errors.length === 0,
         'Case query/storage/current admission/use/normal-close incomplete');
       // Page.events is destructive; the control already retained its initial
@@ -370,13 +464,16 @@ class AuthoredCaseStage {
           'Normal document emitted an uncaught/error event in retained worker buffer');
       }
       requireValue(buffers > 0, 'Actual worker event buffers required');
+      if (this.#frameInput) await this.#requireFrameInputCurrent();
       this.#close = await this.#io.store.write(`case-close-${String(this.#row.slot).padStart(6, '0')}.json`, {
         kind: 'historical-authored-case-normal-close', originalKey: this.#row.originalKey,
         slot: this.#row.slot, caseProofRef: this.#proof, localCaseUseRef: this.#used,
         originNormalCloseRef: originClose, currentnessRefs: this.#guards,
         liveAdmissionRetired: true, liveAdmissionSerialized: false, ...unproved,
       });
+      if (this.#frameInput) await this.#requireFrameInputCurrent();
       await this.#io.store.update(this.#row.slot, {normalCloseRef: this.#close});
+      if (this.#frameInput) await this.#requireFrameInputCurrent();
     } catch (error) { errors.push(error); }
     if (errors.length) {
       this.#failure ??= errorText(errors[0]);
@@ -392,6 +489,7 @@ class AuthoredCaseStage {
       retainedCaseLiteral: this.#literal, rawProjectionRef: this.#raw,
       durableCaseProofRef: this.#proof, localCaseUseRef: this.#used,
       ...(this.#selectedRootRaster ? {selectedRootRaster: copy(this.#raster)} : {}),
+      ...(this.#frameInput ? {viewportFrame: copy(this.#frame)} : {}),
       currentnessRefs: copy(this.#guards), normalCloseRef: this.#close,
       retired: this.#retired, completeLocalCaseSequence: this.complete,
       failure: this.#failure, liveAdmissionSerialized: false,

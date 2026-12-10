@@ -14,6 +14,7 @@ import '../../../../tool/parity/src/model/docs_source_origin_projection.dart'
     show DocsSourceOriginFieldResult;
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
 import '../../../../tool/parity/src/model/docs_surface_observation.dart';
+import '../../../../tool/parity/src/model/docs_variant_row_viewport_frame.dart';
 import '../../../../tool/parity/src/model/matrix_entry.dart';
 import '../../../../tool/parity/src/source/docs_live_source_control.dart';
 import '../../../../tool/parity/src/source/docs_live_source_run.dart';
@@ -22,6 +23,7 @@ import '../../../../tool/parity/src/source/docs_native_source_origin_control.dar
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import 'docs_selected_root_raster.dart';
 import 'docs_variant_row_live_read_authority.dart';
+import 'docs_variant_row_viewport_frame.dart';
 import 'native_docs_authored_case_input.dart';
 
 /// A pinned launch description, not a substitute for Root's actual OS channel.
@@ -237,6 +239,7 @@ final class NativeDocsLiveSourceCapturePort {
     required List<MatrixEntry> originalEntries,
     required NativeDocsAuthoredCaseInput authoredCaseInput,
     bool selectedRootRaster = false,
+    NativeDocsVariantRowViewportFrameInput? viewportFrameInput,
   }) => _connect(
     configuration: configuration,
     registry: registry,
@@ -244,6 +247,7 @@ final class NativeDocsLiveSourceCapturePort {
     profile: _NativeRootProfile.authoredCase,
     authoredCaseInput: authoredCaseInput,
     selectedRootRaster: selectedRootRaster,
+    viewportFrameInput: viewportFrameInput,
   );
 
   static Future<NativeDocsLiveSourceCapturePort> _connect({
@@ -253,7 +257,15 @@ final class NativeDocsLiveSourceCapturePort {
     required _NativeRootProfile profile,
     NativeDocsAuthoredCaseInput? authoredCaseInput,
     bool selectedRootRaster = false,
+    NativeDocsVariantRowViewportFrameInput? viewportFrameInput,
   }) async {
+    if (viewportFrameInput != null &&
+        (selectedRootRaster || profile != _NativeRootProfile.authoredCase)) {
+      throw const FormatException(
+        'Exclusive whole-viewport authored-case mode required.',
+      );
+    }
+    viewportFrameInput?.requireCurrent();
     final namespace = profile == _NativeRootProfile.live
         ? DocsLiveSourceControlCommand.namespace
         : DocsNativeSourceOriginQuery.namespace;
@@ -290,6 +302,7 @@ final class NativeDocsLiveSourceCapturePort {
         profile,
         authoredCaseInput,
         selectedRootRaster,
+        viewportFrameInput,
       );
       await actor.open();
       return NativeDocsLiveSourceCapturePort._(actor);
@@ -348,6 +361,7 @@ final class _NativeRootActor {
     this.profile,
     this.authoredCaseInput,
     this.selectedRootRaster,
+    this.viewportFrameInput,
   ) : entries = List.unmodifiable(originalEntries) {
     final registrations = <DocsLiveSourceEndpointRegistration>[];
     for (final (index, entry) in entries.indexed) {
@@ -416,6 +430,9 @@ final class _NativeRootActor {
   final _NativeRootProfile profile;
   final NativeDocsAuthoredCaseInput? authoredCaseInput;
   final bool selectedRootRaster;
+  final NativeDocsVariantRowViewportFrameInput? viewportFrameInput;
+  DocsVariantRowViewportFrameSpec? get viewportFrameSpec =>
+      viewportFrameInput?.spec;
   final _slots = <int, _NativeSlot>{};
   final _commands = Queue<DocsLiveSourceControlCommand>();
   final _errors = <String>[];
@@ -595,6 +612,15 @@ final class _NativeRootActor {
         }
         active.rasterAttempted = true;
         _phase = 'case-raster-received';
+      case DocsNativeAuthoredCaseOperation.captureViewportFrame:
+        if (viewportFrameSpec == null ||
+            _phase != 'awaiting-release' ||
+            active.caseProjection == null ||
+            active.frameAttempted) {
+          throw StateError('DOCS_VIEWPORT_FRAME_COMMAND_ORDER');
+        }
+        active.frameAttempted = true;
+        _phase = 'case-frame-received';
     }
     final waiter = _caseWaiter;
     if (waiter == null) {
@@ -665,7 +691,7 @@ final class _NativeRootActor {
       'slot': _active?.ordinal,
       'payload': payload,
     });
-    if (selectedRootRaster &&
+    if ((selectedRootRaster || viewportFrameSpec != null) &&
         utf8.encode('$literal\n').length >
             NativeDocsSelectedRootRaster.maximumWireBytes) {
       throw StateError('DOCS_SELECTED_ROOT_RASTER_WIRE_LIMIT');
@@ -951,7 +977,13 @@ final class _NativeRootActor {
     }
     configuration.requireCurrent();
     authoredCaseInput!.requireCurrent();
+    viewportFrameInput?.requireCurrent();
     active.endpoint.requireCurrentContext();
+    if (viewportFrameInput != null) {
+      active.endpoint.requireViewportFrameCurrent(
+        expectedInput: viewportFrameInput,
+      );
+    }
     source.requireCurrent();
     final actual = active.endpoint.readAuthoredButtonDeclaration();
     row.requireSemanticFacts(actual.declaration);
@@ -970,9 +1002,16 @@ final class _NativeRootActor {
     );
     configuration.requireCurrent();
     authoredCaseInput!.requireCurrent();
+    viewportFrameInput?.requireCurrent();
     active.endpoint.requireCurrentContext();
     source
         .requireCurrent(); // Last callbacks/serialization before private barrier.
+    if (viewportFrameInput != null) {
+      active.endpoint.requireViewportFrameCurrent(
+        expectedInput: viewportFrameInput,
+      );
+    }
+    viewportFrameInput?.requireCurrent();
     final enrollment = _controller.enrollmentFor(
       endpoint: active.endpoint,
       ownedChannel: socket,
@@ -1025,6 +1064,9 @@ final class _NativeRootActor {
             selectedRelease ??
             await _io<DocsLiveSourceControlCommand>(tester, () => release);
         _completeCaseWaiter();
+        if (viewportFrameSpec != null && !active.frameCompleted) {
+          throw StateError('DOCS_VIEWPORT_FRAME_REQUIRED_BEFORE_RELEASE');
+        }
         active.caseRetired = true;
         if (active.accepted != null) active.endpoint.requireCurrentContext();
         if (command.operation == DocsLiveSourceControlOperation.startCase) {
@@ -1042,6 +1084,57 @@ final class _NativeRootActor {
           throw error;
         }
         return;
+      }
+      if (choice.authoredCase!.operation ==
+          DocsNativeAuthoredCaseOperation.captureViewportFrame) {
+        final before = _caseLiteral(
+          active,
+          query: false,
+          expectedPhase: 'case-frame-received',
+        );
+        final frame = await _io(tester, active.endpoint.captureViewportFrame);
+        final after = _caseLiteral(
+          active,
+          query: false,
+          expectedPhase: 'case-frame-received',
+        );
+        final literal = jsonEncode({
+          'schemaVersion': 1,
+          'kind': 'historical-local-Native-VariantRow-viewport-frame',
+          'namespace': DocsNativeAuthoredCaseCommand.namespace,
+          'runId': configuration.runId,
+          'originalKey': active.binding.key,
+          'slot': active.ordinal,
+          'platform': 'flutter',
+          'authoredCaseSha256': active.authoredCase!.sha256,
+          'requestSha256': active.binding.request.sha256,
+          'beforeCurrentnessLiteral': before,
+          'afterCurrentnessLiteral': after,
+          'frame': frame,
+          ..._kOriginUnproved,
+        });
+        _caseLiteral(
+          active,
+          query: false,
+          expectedPhase: 'case-frame-received',
+        );
+        await _io(tester, () async {
+          // tester.runAsync is itself an await boundary. Recheck the actual
+          // file/owner/paint/transform in its callback before writing the ACK.
+          _caseLiteral(
+            active,
+            query: false,
+            expectedPhase: 'case-frame-received',
+          );
+          active.frameCompleted = true;
+          _phase = 'awaiting-release';
+          await _send('viewport-frame', {
+            'frameLiteral': literal,
+            ..._kOriginUnproved,
+          });
+          return true;
+        });
+        continue;
       }
       if (choice.authoredCase!.operation ==
           DocsNativeAuthoredCaseOperation.captureSelectedRootRaster) {
@@ -1228,6 +1321,7 @@ final class _NativeRootActor {
     _deadline.cancel();
     for (final value in _slots.values) {
       value.caseRetired = true;
+      if (viewportFrameSpec != null) value.endpoint.retireViewportFrame();
       if (value.started && !value.retired && value.accepted == null) {
         _abort(value, cause);
       }
@@ -1305,6 +1399,13 @@ final class _NativeRootActor {
           'capture': value.endpoint.retainedSelectedRootRaster,
           ..._kOriginUnproved,
         },
+      if (viewportFrameSpec != null)
+        'viewportFrame': {
+          'attempted': value.frameAttempted,
+          'completed': value.frameCompleted,
+          'capture': value.endpoint.retainedViewportFrame,
+          ..._kOriginUnproved,
+        },
       'sourceAuthenticated': false,
       'pairEligible': false,
     };
@@ -1366,6 +1467,8 @@ final class _NativeSlot {
   int caseGuardCount = 0;
   bool rasterAttempted = false;
   bool rasterCompleted = false;
+  bool frameAttempted = false;
+  bool frameCompleted = false;
 }
 
 bool _sha(Object? value, int length) =>

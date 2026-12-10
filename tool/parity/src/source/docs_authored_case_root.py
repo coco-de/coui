@@ -21,10 +21,12 @@ import socket
 import sys
 import threading
 from typing import Any
+from urllib.parse import quote, unquote_to_bytes
 
 from tool.parity.src.source.native_docs_live_source_parent import (
     Deadline, Journal, ORIGIN_GATES, PinnedFile, Scope, closed, decode, encoded,
     git_epoch, require, require_disjoint_output, sha,
+    _viewport_frame_input,
 )
 
 NATIVE_MODULE = "tool.parity.src.source.native_docs_authored_case_parent"
@@ -32,6 +34,20 @@ WEB_MODULE = "tool/parity/src/web/ego_docs_authored_case_host.mjs"
 _NATIVE_ARGUMENTS = {"worktree", "flutter", "manifest", "manifest-sha256", "book", "book-sha256",
     "root-go", "root-go-sha256", "output", "source-head", "source-tree", "case-book",
     "case-book-sha256", "deadline-unix-milliseconds", "cleanup-milliseconds", "maximum-frame-bytes"}
+
+
+def _viewport_fragment(fragment: str, row: dict[str, Any], pin: PinnedFile) -> str:
+    """Extend only the fixed normal bootstrap; preserve every original value."""
+    value = closed(decode(unquote_to_bytes(fragment)), {"docsLiveSourceControl"})
+    bootstrap = closed(value["docsLiveSourceControl"], {"schemaVersion", "namespace", "runId",
+        "sourceHead", "sourceTree", "manifestSha256", "bodyBookSha256", "profile",
+        "deadlineUnixMilliseconds", "cleanupMilliseconds", "originalKey", "slot"})
+    require(type(bootstrap["slot"]) is int and bootstrap["slot"] == row["slot"] and
+            bootstrap["originalKey"] == row["originalKey"], "Original bootstrap case changed")
+    pin.require_current()
+    selected = {**bootstrap, "viewportFrameSpecLiteral": pin.raw.decode("utf-8"),
+                "viewportFrameSpecSha256": sha(pin.raw)}
+    return quote(encoded(dict(docsLiveSourceControl=selected)).decode("utf-8"), safe="")
 
 
 class _Root:
@@ -308,6 +324,29 @@ class _Root:
             if raster_option:
                 require(type(selected["selected-root-raster"]) is bool,
                         "Selected-root raster option must be an explicit boolean")
+            frame_pin = None
+            frame_ref = c.get("viewportFrameSpecRef")
+            web_options = c["webPhase"]["caseRunOptions"]
+            if "viewportFrameSpecRef" in c:
+                require("selectedRootRaster" not in web_options or
+                        type(web_options["selectedRootRaster"]) is bool,
+                        "Web selected-root option must remain an exact boolean")
+                require(not selected.get("selected-root-raster", False) and
+                        web_options.get("selectedRootRaster", False) is not True,
+                        "Viewport and selected-root capture are mutually exclusive")
+                frame_pin = _viewport_frame_input(frame_ref)
+                require(any(pin.ref() == frame_ref for pin in self._inputs),
+                        "Viewport declaration must be in canonical Root required inputs")
+                require("viewportFrameSpecRef" not in web_options or web_options["viewportFrameSpecRef"] == frame_ref,
+                        "Both renderers must select the same viewport declaration")
+                native_go = PinnedFile.read(Path(selected["root-go"]), selected["root-go-sha256"])
+                require(decode(native_go.raw).get("viewportFrameSpecRef") == frame_ref and
+                        int(selected["maximum-frame-bytes"]) == 16777216,
+                        "Native Root GO must preselect the same bounded viewport declaration")
+                self._inputs += [frame_pin, native_go]
+            else:
+                require("viewportFrameSpecRef" not in web_options,
+                        "Web viewport capture requires explicit common Root selection")
             require(selected["worktree"] == str(self._source) and
                     selected["source-head"] == c["sourceHead"] and selected["source-tree"] == c["sourceTree"] and
                     int(selected["deadline-unix-milliseconds"]) == c["deadlineUnixMilliseconds"],
@@ -324,15 +363,29 @@ class _Root:
                 argv += ["--" + key, str(selected[key])]
             if selected.get("selected-root-raster", False):
                 argv.append("--selected-root-raster")
+            if frame_pin is not None:
+                argv += ["--viewport-frame-spec", str(frame_pin.path),
+                         "--viewport-frame-spec-sha256", sha(frame_pin.raw)]
+                # Validate every normal fragment before launching either renderer.
+                require(type(c["documents"]) is list and len(c["documents"]) == 70 and
+                        [row["slot"] for row in c["documents"]] == list(range(20, 90)) and
+                        len({row["route"] for row in c["documents"]}) == 70 and
+                        len({row["originalKey"] for row in c["documents"]}) == 70,
+                        "Whole original70 viewport documents must retain their order")
+                fragments = [_viewport_fragment(row["fragment"], row, frame_pin) for row in c["documents"]]
             self._phase("Native", argv)
             base = self._start_http()
             web = dict(c["webPhase"])
+            if frame_pin is not None:
+                frame_pin.require_current()
+                web["caseRunOptions"] = {**web_options, "viewportFrameSpecRef": frame_ref}
             web.update(kind="Root-preselected-authored-case-Web-phase-v1", operator="Root",
                 automaticRetry=False, forcedKill=False, centralCurrentAdmissionProved=False,
                 sourceHead=c["sourceHead"], sourceTree=c["sourceTree"],
                 deadlineUnixMilliseconds=c["deadlineUnixMilliseconds"],
                 cases=[dict(slot=row["slot"], originalKey=row["originalKey"],
-                    url=base + row["route"] + "#" + row["fragment"]) for row in c["documents"]])
+                    url=base + row["route"] + "#" + (row["fragment"] if frame_pin is None else fragments[index]))
+                    for index, row in enumerate(c["documents"])])
             web_ref = self._journal.publish("Web-configuration.json", encoded(web))
             ego_ref = c["egoCLIRef"]
             ego = PinnedFile.read(Path(ego_ref["path"]), ego_ref["sha256"])

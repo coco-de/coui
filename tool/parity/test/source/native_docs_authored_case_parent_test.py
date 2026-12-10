@@ -18,17 +18,19 @@ import zlib
 
 from tool.parity.src.source.native_docs_live_source_parent import (
     Failure, NAMESPACE, ORIGIN_GATES, PinnedFile, Scope, decode, encoded, sha,
+    _viewport_frame_spec,
 )
 from tool.parity.src.source.native_docs_authored_case_parent import (
     NAMESPACE as CASE_NAMESPACE, QUANTITY, _NativeAuthoredCaseArchive, _validate_book,
     CONTROL_NAMESPACE, RASTER_POLICY, RASTER_LIMITATIONS, _png_dimensions,
+    _HeldNativeAuthoredCase,
 )
 from tool.parity.test.source.native_docs_live_source_parent_test import OwnedResources
 from tool.parity.test.source import native_docs_source_origin_parent_test as origin_test_helpers
 
 
 class NativeCaseDataAndFilesystemTests(OwnedResources):
-    def scenario(self, *, selected_root_raster=False):
+    def scenario(self, *, selected_root_raster=False, viewport_frame=False):
         origin, wire, peer, row, source, accepted, projection, event = origin_test_helpers.NativeOriginDataAndFilesystemTests.scenario(self)
         rows = [dict(originalKey=value["originalKey"], slot=value["slot"], supported=value["supported"])
                 for value in origin.rows]
@@ -55,8 +57,17 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
         scope = Scope(os.getpid(), os.getpgid(0), os.getsid(0), os.getpid(), "SYNTHETIC", "/unit-not-canonical")
         patch = mock.patch.object(Scope, "require_current", return_value=None)
         patch.start(); self.addCleanup(patch.stop)
+        frame_pin = None
+        if viewport_frame:
+            # The same closed declaration consumed by the Dart/Node entries.
+            spec = dict(schemaVersion=1, quantityId="variant-row-whole-viewport-frame-v1",
+                profile="original-normal-variant-row-v1", frame=dict(x=0,y=0,width=800,height=1200,pixelRatio=1),
+                layoutPolicy="retain-original-normal-stage-and-host", coordinateSpace="actual-viewport-origin",
+                extent="finite-viewport-only", **ORIGIN_GATES)
+            r=wire.journal.publish("unit-viewport-spec.json",encoded(spec))
+            frame_pin=PinnedFile.read(Path(r["path"]),r["sha256"])
         archive = _NativeAuthoredCaseArchive(wire, case_journal, origin, scope, child, pin, rows,
-                                           selected_root_raster=selected_root_raster)
+                                           selected_root_raster=selected_root_raster,viewport_frame_pin=frame_pin)
         peer.sendall(encoded(event(projection)))
         origin.query_after_durable_accept(row, source, accepted)
         row = rows[20]
@@ -108,6 +119,120 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
                 originalKey=row["originalKey"],slot=20,payload=dict(rasterLiteral=encoded(selected).decode(), **ORIGIN_GATES))
         prefix = encoded(event()) + encoded(event(True)) + encoded(event(True))
         return a,o,w,p,row,book,event,accepted,png,raster_event,prefix
+
+    def viewport_scenario(self):
+        a,o,w,p,row,book,event,accepted=self.scenario(viewport_frame=True)
+        def chunk(kind,data):
+            return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
+        pixels=(b"\0"+b"\x12\x34\x56\xff"*800)*1200
+        png=b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",800,1200,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(pixels))+chunk(b"IEND",b"")
+        identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
+        frame=dict(schemaVersion=1,kind="local-held-Native-VariantRow-viewport-frame",
+            quantityId="variant-row-whole-viewport-frame-v1",spec=decode(a._frame_pin.raw),
+            frame=dict(x=0,y=0,width=800,height=1200),frameToViewTransform=identity,
+            componentToFrameTransform=[*identity[:12],399.5,43.5,0,1],logicalRootSize=dict(width=1,height=1),
+            actualFrameConstraints=dict(minWidth=800,maxWidth=800,minHeight=1200,maxHeight=1200),
+            view=dict(physicalSize=dict(width=800,height=1200),devicePixelRatio=1),normalSceneFactoryCalls=1,
+            requestValueSha256="a"*64,bodyCaseValueSha256="c"*64,finiteBoundaryOnly=True,
+            raster=dict(pixelRatio=1,width=800,height=1200,pngBytes=len(png),pngSha256=sha(png),
+                pngBase64=base64.b64encode(png).decode()),**ORIGIN_GATES)
+        def frame_event(change=None):
+            value=dict(schemaVersion=1,kind="historical-local-Native-VariantRow-viewport-frame",
+                namespace=CONTROL_NAMESPACE,runId=w.run_id,originalKey=row["originalKey"],slot=20,
+                platform="flutter",authoredCaseSha256="e"*64,requestSha256="a"*64,
+                beforeCurrentnessLiteral=event(True)["payload"]["currentnessLiteral"],
+                afterCurrentnessLiteral=event(True)["payload"]["currentnessLiteral"],
+                frame=copy.deepcopy(frame),**ORIGIN_GATES)
+            if change:change(value)
+            return dict(namespace=NAMESPACE,event="viewport-frame",runId=w.run_id,originalKey=row["originalKey"],
+                slot=20,payload=dict(frameLiteral=encoded(value).decode(),**ORIGIN_GATES))
+        return a,o,w,p,row,event,accepted,png,frame_event
+
+    def test_viewport_held_consumer_stores_original_full_png_and_input_ref_without_root_crop(self):
+        a,o,w,p,row,event,accepted,png,frame=self.viewport_scenario()
+        finish=self._send_case_replies(p,encoded(event())+encoded(event(True))*2+encoded(frame())+encoded(event(True))*3)
+        held=a.acquire_held_case(row);held.consume();held._retire_before_release();finish()
+        progress=a._progress[20]["viewportFrame"]
+        self.assertEqual(Path(progress["pngRef"]["path"]).read_bytes(),png)
+        receipt=decode(Path(progress["receiptRef"]["path"]).read_bytes())
+        self.assertEqual(receipt["viewportFrameSpecRef"],a._frame_pin.ref())
+        self.assertEqual(receipt["metadata"]["frame"],dict(x=0,y=0,width=800,height=1200))
+        self.assertEqual(receipt["metadata"]["componentToFrameTransform"][12:14],[399.5,43.5])
+        self.assertNotIn("pngBase64",receipt["metadata"]["raster"])
+        self.assertTrue(all(receipt[k] is False for k in ORIGIN_GATES))
+        use=decode(Path(a._progress[20]["useRef"]["path"]).read_bytes())
+        self.assertEqual(use["viewportFrameRef"],progress["receiptRef"])
+        self.assertTrue(all(not r["viewportFrame"]["attempted"] for r in a._progress if not r["supported"]))
+        with self.assertRaises(Failure):held.require_current()
+
+    def test_viewport_source_pin_change_after_actual_reply_keeps_raw_but_forbids_png_and_use(self):
+        a,o,w,p,row,event,accepted,png,frame=self.viewport_scenario()
+        original=a._publish
+        def changed(name,raw):
+            r=original(name,raw)
+            if name.startswith("capture-viewport-frame-"):a._frame_pin.path.write_bytes(b"changed held declaration")
+            return r
+        finish=self._send_case_replies(p,encoded(event())+encoded(event(True))*2+encoded(frame()))
+        with mock.patch.object(a,"_publish",side_effect=changed):
+            with self.assertRaises(Failure):a.acquire_held_case(row).consume()
+        finish()
+        self.assertTrue(list(a._journal.path.glob("capture-viewport-frame-*.json")))
+        self.assertFalse((a._journal.path/"viewport-frame-020.png").exists())
+        self.assertIsNone(a._progress[20]["useRef"])
+        self.assertIsNone(a._admission)
+
+    def test_viewport_png_collision_keeps_actual_reply_accepted_source_and_sentinel(self):
+        a,o,w,p,row,event,accepted,png,frame=self.viewport_scenario()
+        before=Path(accepted["path"]).read_bytes();a._journal.publish("viewport-frame-020.png",b"viewport PNG sentinel")
+        finish=self._send_case_replies(p,encoded(event())+encoded(event(True))*2+encoded(frame()))
+        with self.assertRaises(FileExistsError):a.acquire_held_case(row).consume()
+        finish()
+        self.assertEqual((a._journal.path/"viewport-frame-020.png").read_bytes(),b"viewport PNG sentinel")
+        self.assertIsNotNone(a._progress[20]["viewportFrame"]["rawRef"])
+        self.assertIsNone(a._progress[20]["viewportFrame"]["pngRef"])
+        self.assertEqual(Path(accepted["path"]).read_bytes(),before)
+        self.assertIsNone(a._admission)
+
+    def test_viewport_source_change_during_each_real_publication_retires_without_discarding_png(self):
+        for destination in ["viewport-frame-020.png","viewport-frame-020.json","use-020.json","ledger-000001.json"]:
+            a,o,w,p,row,event,accepted,png,frame=self.viewport_scenario()
+            publish=a._journal.publish
+            def changed(name,raw):
+                r=publish(name,raw)
+                if name==destination:a._frame_pin.path.write_bytes(b"changed during actual durable publication")
+                return r
+            finish=self._send_case_replies(p,encoded(event())+encoded(event(True))*2+encoded(frame())+encoded(event(True))*2)
+            with mock.patch.object(a._journal,"publish",side_effect=changed):
+                with self.assertRaises(Failure):a.acquire_held_case(row).consume()
+            finish()
+            self.assertEqual((a._journal.path/"viewport-frame-020.png").read_bytes(),png)
+            self.assertIsNotNone(a._progress[20]["viewportFrame"]["rawRef"])
+            self.assertIsNone(a._admission)
+            self.assertTrue(a._progress[20]["admissionRetired"])
+            self.assertIsNotNone(a.snapshot()["failure"])
+
+    def test_viewport_rejects_changed_spec_extent_origin_decoded_png_or_authority(self):
+        changes=[lambda v:v["frame"]["spec"]["frame"].update(width=799),
+            lambda v:v["frame"]["frameToViewTransform"].__setitem__(12,1),
+            lambda v:v["frame"].update(finiteBoundaryOnly=False),
+            lambda v:v["frame"]["raster"].update(width=799),
+            lambda v:v["frame"]["raster"].update(pngSha256="0"*64),
+            lambda v:v.update(sharedFrameProved=True)]
+        for change in changes:
+            a,o,w,p,row,event,accepted,png,frame=self.viewport_scenario()
+            finish=self._send_case_replies(p,encoded(event())+encoded(event(True))*2+encoded(frame(change)))
+            with self.assertRaises(Failure):a.acquire_held_case(row).consume()
+            finish()
+            self.assertFalse((a._journal.path/"viewport-frame-020.png").exists())
+            self.assertIsNotNone(a._progress[20]["viewportFrame"]["rawRef"])
+            self.assertIsNone(a._admission)
+
+    def test_viewport_strict_declaration_cannot_accept_float_dimensions_or_extra_or_true_gates(self):
+        a,o,w,p,row,event,accepted,png,frame=self.viewport_scenario()
+        for change in [lambda s:s["frame"].update(width=800.0),lambda s:s.update(schemaVersion=True),
+                       lambda s:s.update(extra=True),lambda s:s.update(pairEligible=True)]:
+            spec=decode(a._frame_pin.raw);change(spec)
+            with self.assertRaises(Failure):_viewport_frame_spec(encoded(spec))
 
     def _send_case_replies(self, peer, payload):
         # A batch can exceed Darwin's socketpair buffer. Start its reader before
@@ -271,6 +396,51 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
         with self.assertRaises(Failure): a.query_store_admit_use(dict(row))
         self.assertEqual(len(w.commands),count)
         self.assertIsNone(a._admission)
+
+    def test_held_case_waits_for_explicit_consume_and_uses_the_same_actual_channel(self):
+        a,o,w,p,row,book,event,accepted = self.scenario()
+        p.sendall(encoded(event()) + encoded(event(True)) + encoded(event(True)) +
+                  encoded(event(True)) + encoded(event(True)) + encoded(event(True)))
+        held = a.acquire_held_case(row)
+        self.assertIsNone(a._progress[20]["useRef"])
+        self.assertIs(held._admission[1], w)
+        self.assertIs(held._admission[3], a._child)
+        held.require_current()
+        held.require_current()
+        held.consume()
+        self.assertIsNotNone(a._progress[20]["useRef"])
+        self.assertFalse(a._progress[20]["admissionRetired"])
+        held._retire_before_release()
+        commands = len(w.commands)
+        for operation in (held.require_current, held.consume, held._retire_before_release):
+            with self.assertRaises(Failure): operation()
+        self.assertEqual(len(w.commands), commands)
+        self.assertIsNone(a._admission)
+        self.assertIsNone(a.snapshot()["failure"])
+
+    def test_equal_looking_held_instance_cannot_replace_the_registered_admission(self):
+        a,o,w,p,row,book,event,accepted = self.scenario()
+        p.sendall(encoded(event()) + encoded(event(True)))
+        held = a.acquire_held_case(row)
+        forged = _HeldNativeAuthoredCase(a, row, held._projection)
+        commands = len(w.commands)
+        with self.assertRaises(Failure): forged.require_current()
+        self.assertEqual(len(w.commands), commands)
+        self.assertIs(a._held_case, held)
+        self.assertIs(a._admission, held._admission)
+
+    def test_input_change_after_acquisition_retires_held_admission_before_any_new_command(self):
+        a,o,w,p,row,book,event,accepted = self.scenario()
+        p.sendall(encoded(event()) + encoded(event(True)))
+        held = a.acquire_held_case(row)
+        before = Path(accepted["path"]).read_bytes()
+        commands = len(w.commands)
+        a._case_pin.path.write_bytes(b"changed after the caller received the held case")
+        with self.assertRaises(Failure): held.require_current()
+        self.assertEqual(len(w.commands), commands)
+        self.assertIsNone(a._admission)
+        self.assertTrue(a._progress[20]["admissionRetired"])
+        self.assertEqual(Path(accepted["path"]).read_bytes(), before)
 
     def test_real_case_proof_collision_forbids_current_guard_and_preserves_accepted_past(self):
         a,o,w,p,row,book,event,accepted = self.scenario()

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
@@ -20,6 +21,7 @@ import '../../../../tool/parity/src/model/docs_scene_body_contract.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
 import '../../../../tool/parity/src/model/docs_surface_observation.dart';
 import '../../../../tool/parity/src/model/docs_variant_row_body.dart';
+import '../../../../tool/parity/src/model/docs_variant_row_viewport_frame.dart';
 import '../../../../tool/parity/src/model/matrix_entry.dart';
 import '../../../../tool/parity/src/model/parity_theme.dart';
 import '../../../../tool/parity/src/model/parity_tier.dart';
@@ -46,6 +48,7 @@ import 'docs_selected_root_raster.dart';
 import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_live_read_authority.dart';
+import 'docs_variant_row_viewport_frame.dart';
 import 'native_docs_authored_case_input.dart';
 import 'native_live_source_root_actor.dart';
 
@@ -83,6 +86,31 @@ void main() {
         'PARITY_VARIANT_CASE_CASE_BOOK_SHA256': 'f' * 64,
       };
       expect(requireNativeVariantAuthoredCaseEnvironment(env), env);
+      final frameInputs = {
+        'PARITY_VARIANT_CASE_VIEWPORT_FRAME_SPEC': '/unit/viewport-frame.json',
+        'PARITY_VARIANT_CASE_VIEWPORT_FRAME_SPEC_SHA256': 'a' * 64,
+      };
+      expect(
+        requireNativeVariantAuthoredCaseEnvironment({...env, ...frameInputs}),
+        {...env, ...frameInputs},
+      );
+      for (final key in frameInputs.keys) {
+        expect(
+          () => requireNativeVariantAuthoredCaseEnvironment({
+            ...env,
+            key: frameInputs[key]!,
+          }),
+          throwsFormatException,
+        );
+      }
+      expect(
+        () => requireNativeVariantAuthoredCaseEnvironment({
+          ...env,
+          ...frameInputs,
+          'PARITY_VARIANT_CASE_SELECTED_ROOT_RASTER': '1',
+        }),
+        throwsFormatException,
+      );
       expect(
         requireNativeVariantAuthoredCaseEnvironment({
           ...env,
@@ -138,6 +166,203 @@ void main() {
     },
     skip: !Platform.isMacOS,
   );
+
+  for (final mode in [
+    'viewport-frame',
+    'viewport-frame-replay',
+    'viewport-frame-default-off',
+    'viewport-frame-spec-change',
+    'viewport-frame-dispose-paint',
+  ]) {
+    testWidgets('actual same held whole-view command $mode', (tester) async {
+      Map<String, Object?>? retained;
+      final scenario = await _Scenario.open(
+        tester,
+        (event, root) async {
+          switch (event['event']) {
+            case 'opened':
+              await root.command('start-case');
+            case 'pending':
+              await root.command('accept');
+            case 'accepted':
+              await root.queryOrigin();
+            case 'origin-projection':
+              await root.queryCase();
+            case 'authored-case-projection':
+              if (mode == 'viewport-frame-spec-change') {
+                root.viewportFrameInput.file.writeAsStringSync(
+                  '{}',
+                  flush: true,
+                );
+              }
+              await root.queryCase(frame: true);
+            case 'viewport-frame':
+              retained =
+                  (jsonDecode(
+                            (event['payload']! as Map)['frameLiteral']!
+                                as String,
+                          )
+                          as Map)
+                      .cast<String, Object?>();
+              if (mode == 'viewport-frame-replay') {
+                await root.queryCase(frame: true);
+              } else {
+                await root.command('close');
+              }
+          }
+        },
+        authoredCase: true,
+        viewportFrame: mode != 'viewport-frame-default-off',
+      );
+      final mounted = await scenario.mount(tester);
+      final original = mounted.body.originalReturn;
+      final incomingDispose = ui.Image.onDispose;
+      var dirtiedOnDispose = false;
+      if (mode == 'viewport-frame-dispose-paint') {
+        final render = tester
+            .element(find.byType(NativeDocsVariantRowViewportBoundary))
+            .findRenderObject()!;
+        ui.Image.onDispose = (image) {
+          incomingDispose?.call(image);
+          if (!dirtiedOnDispose) {
+            render.markNeedsPaint();
+            dirtiedOnDispose = true;
+          }
+        };
+      }
+      // Intentional first-row close/replay remains an incomplete whole roster.
+      try {
+        await expectLater(
+          scenario.port.awaitRootDecisionAndRelease(tester),
+          mode == 'viewport-frame'
+              ? throwsA(
+                  isA<StateError>().having(
+                    (error) => error.message,
+                    'message',
+                    'DOCS_LIVE_NATIVE_ROOT_CLOSED_INCOMPLETE_ROSTER',
+                  ),
+                )
+              : throwsStateError,
+        );
+      } finally {
+        ui.Image.onDispose = incomingDispose;
+      }
+      expect(mounted.input.sceneFactoryCalls, 1);
+      expect(mounted.body.originalReturn, same(original));
+      expect(
+        mounted.endpoint.retainedSourceRecord!.observation.fields,
+        hasLength(17),
+      );
+      expect(mounted.endpoint.retainedSelectedRootRaster, isNull);
+      if (mode == 'viewport-frame-dispose-paint') {
+        expect(dirtiedOnDispose, isTrue);
+        expect(
+          retained,
+          isNull,
+        ); // No frame ACK escaped after disposal callbacks.
+        final capture = mounted.endpoint.retainedViewportFrame!;
+        expect(capture['completed'], isFalse);
+        expect(capture['failure'], isNotNull);
+        final bitmap = (capture['retainedRaster']! as Map)['raster']! as Map;
+        expect(
+          img.decodePng(base64Decode(bitmap['pngBase64']! as String)),
+          isNotNull,
+        );
+      } else if (mode == 'viewport-frame-spec-change') {
+        expect(retained, isNull);
+        expect(
+          scenario.port.history()['terminalError'],
+          contains('DOCS_VIEWPORT_FRAME_INPUT_CHANGED'),
+        );
+        expect(mounted.endpoint.retainedViewportFrame!['attempted'], isFalse);
+      } else if (mode == 'viewport-frame-default-off') {
+        expect(retained, isNull);
+        expect(mounted.endpoint.retainedViewportFrame, isNull);
+      } else {
+        final frame = retained!['frame']! as Map;
+        final raster = frame['raster']! as Map;
+        final bytes = base64Decode(raster['pngBase64']! as String);
+        final image = img.decodePng(bytes)!;
+        expect([image.width, image.height], [800, 1200]);
+        expect(raster['pngSha256'], docsSurfaceBytesSha256(bytes));
+        expect(frame['frame'], {
+          'x': 0,
+          'y': 0,
+          'width': 800.0,
+          'height': 1200.0,
+        });
+        expect(frame['normalSceneFactoryCalls'], 1);
+        for (final gate in kDocsAuthoredCaseUnprovedGates.keys) {
+          expect(retained![gate], isFalse);
+          expect(frame[gate], isFalse);
+        }
+        expect(mounted.endpoint.retainedViewportFrame!['completed'], isTrue);
+      }
+    }, skip: !Platform.isMacOS);
+  }
+
+  for (final mode in ['pending-paint', 'revoked']) {
+    testWidgets(
+      'whole-view $mode during genuine image await '
+      'retains raw and disposes images',
+      (tester) async {
+        final scenario = await _Scenario.open(
+          tester,
+          (event, root) async {
+            if (event['event'] == 'opened') await root.command('start-case');
+          },
+          authoredCase: true,
+          viewportFrame: true,
+        );
+        final mounted = await scenario.mount(tester);
+        final render = tester
+            .element(find.byType(NativeDocsVariantRowViewportBoundary))
+            .findRenderObject()!;
+        final created = <ui.Image>[];
+        final incoming = ui.Image.onCreate;
+        try {
+          ui.Image.onCreate = (image) {
+            created.add(image);
+            incoming?.call(image);
+          };
+          expect(
+            await tester.runAsync(() async {
+              final pending = mounted.endpoint.captureViewportFrame();
+              scheduleMicrotask(() {
+                if (mode == 'pending-paint') {
+                  render.markNeedsPaint();
+                } else {
+                  mounted.endpoint.revoke();
+                }
+              });
+              await expectLater(pending, throwsStateError);
+              return true;
+            }),
+            isTrue,
+          );
+        } finally {
+          ui.Image.onCreate = incoming;
+        }
+        final history = mounted.endpoint.retainedViewportFrame!;
+        expect(history['completed'], isFalse);
+        final bitmap = (history['retainedRaster']! as Map)['raster']! as Map;
+        final bytes = base64Decode(bitmap['pngBase64']! as String);
+        expect(
+          [img.decodePng(bytes)!.width, img.decodePng(bytes)!.height],
+          [800, 1200],
+        );
+        expect(bitmap['pngSha256'], docsSurfaceBytesSha256(bytes));
+        expect(created.length, greaterThanOrEqualTo(2));
+        expect(created.every((image) => image.debugDisposed), isTrue);
+        expect(mounted.input.sceneFactoryCalls, 1);
+        await expectLater(
+          mounted.endpoint.captureViewportFrame(),
+          throwsStateError,
+        );
+      },
+      skip: !Platform.isMacOS,
+    );
+  }
 
   for (final mode in [
     'raster',
@@ -511,9 +736,7 @@ void main() {
 
   testWidgets(
     'pending config change fails before acceptance and stays terminal',
-    (
-      tester,
-    ) async {
+    (tester) async {
       List<int>? originalConfig;
       final scenario = await _Scenario.open(tester, (event, root) async {
         switch (event['event']) {
@@ -567,9 +790,7 @@ void main() {
 
   testWidgets(
     'Root stores a real acceptance before closing an incomplete run',
-    (
-      tester,
-    ) async {
+    (tester) async {
       final scenario = await _Scenario.open(tester, (event, root) async {
         switch (event['event']) {
           case 'opened':
@@ -612,9 +833,7 @@ void main() {
 
   testWidgets(
     'real raw publication failure retains source and forbids accept',
-    (
-      tester,
-    ) async {
+    (tester) async {
       final scenario = await _Scenario.open(tester, (event, root) async {
         switch (event['event']) {
           case 'opened':
@@ -680,9 +899,7 @@ void main() {
 
   testWidgets(
     'real source mutation before Root accept cannot recover by restore',
-    (
-      tester,
-    ) async {
+    (tester) async {
       String? originalLabel;
       var mutated = false;
       final scenario = await _Scenario.open(tester, (event, root) async {
@@ -751,9 +968,7 @@ void main() {
 
   testWidgets(
     'Root journal failure preserves accepted history and fails outer IO',
-    (
-      tester,
-    ) async {
+    (tester) async {
       final scenario = await _Scenario.open(tester, (event, root) async {
         switch (event['event']) {
           case 'opened':
@@ -847,75 +1062,71 @@ void main() {
     expect(scenario.port.history()['visited'], isEmpty);
   }, skip: !Platform.isMacOS);
 
-  testWidgets(
-    'real accepted original has all17 Native dispositions '
-    'and direct origin positive',
-    (tester) async {
-      DocsNativeSourceOriginProjection? actual;
-      final scenario = await _Scenario.open(tester, (event, root) async {
-        switch (event['event']) {
-          case 'opened':
-            await root.command('start-case');
-          case 'pending':
-            root.writeNew('Root-raw.json', jsonEncode(event));
-            await root.command('accept');
-          case 'accepted':
-            root.writeNew('Root-accepted.json', jsonEncode(event));
-            await root.queryOrigin();
-          case 'origin-projection':
-            final payload = event['payload']! as Map;
-            actual = DocsNativeSourceOriginProjection.fromJson(
-              jsonDecode(payload['projectionLiteral']! as String),
-            );
-            root.writeNew(
-              'Root-proof.json',
-              payload['projectionLiteral']! as String,
-            );
-            await root.command('close');
-        }
-      }, sourceOrigin: true);
-      final mounted = await scenario.mount(tester);
-      final sourceLiteral = mounted.endpoint.retainedSourceLiteral;
-      // Explicit first-row unit control: normal partial-close rejection is
-      // kept.
-      // This is not a successful full70 external-parent collection.
-      await expectLater(
-        scenario.port.awaitRootDecisionAndRelease(tester),
-        throwsStateError,
-      );
-      expect(scenario.root.errors, isEmpty);
-      expect(actual, isNotNull);
-      final projection = actual!;
-      expect(projection.fields, hasLength(17));
-      expect(projection.originalKey, scenario.binding.key);
-      expect(projection.requestSha256, scenario.binding.request.sha256);
-      expect(
-        projection.sourceSha256,
-        docsSurfaceJsonSha256(mounted.endpoint.retainedSourceRecord!.toJson()),
-      );
-      final font = projection.fields.singleWhere(
-        (field) => field.field == PropertyField.fontSizePx,
-      );
-      expect(font.sourceStatus, 'observed');
-      expect(font.rejectionReason, isNull);
-      for (final field in projection.fields) {
-        expect(
-          field.dependencies,
-          scenario.binding.request.dependencies[field.field],
-        );
-        if (field.sourceStatus != 'observed') {
-          expect(field.rejectionReason, isNotNull);
-        }
+  testWidgets('real accepted original has all17 Native dispositions '
+      'and direct origin positive', (tester) async {
+    DocsNativeSourceOriginProjection? actual;
+    final scenario = await _Scenario.open(tester, (event, root) async {
+      switch (event['event']) {
+        case 'opened':
+          await root.command('start-case');
+        case 'pending':
+          root.writeNew('Root-raw.json', jsonEncode(event));
+          await root.command('accept');
+        case 'accepted':
+          root.writeNew('Root-accepted.json', jsonEncode(event));
+          await root.queryOrigin();
+        case 'origin-projection':
+          final payload = event['payload']! as Map;
+          actual = DocsNativeSourceOriginProjection.fromJson(
+            jsonDecode(payload['projectionLiteral']! as String),
+          );
+          root.writeNew(
+            'Root-proof.json',
+            payload['projectionLiteral']! as String,
+          );
+          await root.command('close');
       }
-      final local = scenario.localHistory();
-      expect(local['status'], 'accepted');
-      expect(local['sourceLiteral'], sourceLiteral);
-      expect(mounted.input.sceneFactoryCalls, 1);
-      await mounted.unmount(tester);
-      await scenario.port.confirmNormalUnmount(tester);
-    },
-    skip: !Platform.isMacOS,
-  );
+    }, sourceOrigin: true);
+    final mounted = await scenario.mount(tester);
+    final sourceLiteral = mounted.endpoint.retainedSourceLiteral;
+    // Explicit first-row unit control: normal partial-close rejection is
+    // kept.
+    // This is not a successful full70 external-parent collection.
+    await expectLater(
+      scenario.port.awaitRootDecisionAndRelease(tester),
+      throwsStateError,
+    );
+    expect(scenario.root.errors, isEmpty);
+    expect(actual, isNotNull);
+    final projection = actual!;
+    expect(projection.fields, hasLength(17));
+    expect(projection.originalKey, scenario.binding.key);
+    expect(projection.requestSha256, scenario.binding.request.sha256);
+    expect(
+      projection.sourceSha256,
+      docsSurfaceJsonSha256(mounted.endpoint.retainedSourceRecord!.toJson()),
+    );
+    final font = projection.fields.singleWhere(
+      (field) => field.field == PropertyField.fontSizePx,
+    );
+    expect(font.sourceStatus, 'observed');
+    expect(font.rejectionReason, isNull);
+    for (final field in projection.fields) {
+      expect(
+        field.dependencies,
+        scenario.binding.request.dependencies[field.field],
+      );
+      if (field.sourceStatus != 'observed') {
+        expect(field.rejectionReason, isNotNull);
+      }
+    }
+    final local = scenario.localHistory();
+    expect(local['status'], 'accepted');
+    expect(local['sourceLiteral'], sourceLiteral);
+    expect(mounted.input.sceneFactoryCalls, 1);
+    await mounted.unmount(tester);
+    await scenario.port.confirmNormalUnmount(tester);
+  }, skip: !Platform.isMacOS);
 
   testWidgets(
     'next-start before origin query fails closed without accepted rollback',
@@ -1072,11 +1283,18 @@ void main() {
 }
 
 final class _Scenario {
-  _Scenario(this.originals, this.root, this.port, this.selectedRootRaster);
+  _Scenario(
+    this.originals,
+    this.root,
+    this.port, {
+    required this.selectedRootRaster,
+    required this.viewportFrame,
+  });
   final _Originals originals;
   final _UnitRoot root;
   final NativeDocsLiveSourceCapturePort port;
   final bool selectedRootRaster;
+  final bool viewportFrame;
 
   DocsSharedVariantRowCase get binding =>
       originals.registry.supportedCases.first;
@@ -1088,6 +1306,7 @@ final class _Scenario {
     bool sourceOrigin = false,
     bool authoredCase = false,
     bool selectedRootRaster = false,
+    bool viewportFrame = false,
   }) async {
     final originals = _Originals.create();
     final root = await _real(
@@ -1097,6 +1316,7 @@ final class _Scenario {
         action,
         sourceOrigin: sourceOrigin || authoredCase,
         authoredCase: authoredCase,
+        viewportFrame: viewportFrame,
       ),
     );
     addTearDown(
@@ -1114,6 +1334,9 @@ final class _Scenario {
               originalEntries: originals.entries,
               authoredCaseInput: root.authoredCaseInput,
               selectedRootRaster: selectedRootRaster,
+              viewportFrameInput: viewportFrame
+                  ? root.viewportFrameInput
+                  : null,
             )
           : sourceOrigin
           ? NativeDocsLiveSourceCapturePort.connectSourceOrigin(
@@ -1128,7 +1351,13 @@ final class _Scenario {
             ),
     );
     addTearDown(() => port.dispose(tester));
-    return _Scenario(originals, root, port, selectedRootRaster);
+    return _Scenario(
+      originals,
+      root,
+      port,
+      selectedRootRaster: selectedRootRaster,
+      viewportFrame: viewportFrame,
+    );
   }
 
   Future<NativeDocsVariantRowLiveReadDelegate> start(WidgetTester tester) =>
@@ -1163,21 +1392,23 @@ final class _Scenario {
       profile: DocsNormalCaptureProfile.originalVariantRowV1,
       child: content,
     );
-    await tester.pumpWidget(
-      captureLocalizations(
-        child: buildTestApp(
-          host,
-          theme: coui.ThemeData.fromCore(
-            binding.request.descriptor['theme'] == 'dark'
-                ? coui.CoreThemePresets.dark
-                : coui.CoreThemePresets.light,
-          ),
-          surfaceStyle: coui.CoreSurfaceStyleId.values.byName(
-            binding.request.descriptor['surfaceStyle']! as String,
-          ),
+    final originalApp = captureLocalizations(
+      child: buildTestApp(
+        host,
+        theme: coui.ThemeData.fromCore(
+          binding.request.descriptor['theme'] == 'dark'
+              ? coui.CoreThemePresets.dark
+              : coui.CoreThemePresets.light,
+        ),
+        surfaceStyle: coui.CoreSurfaceStyleId.values.byName(
+          binding.request.descriptor['surfaceStyle']! as String,
         ),
       ),
     );
+    final frameBoundary = viewportFrame
+        ? NativeDocsVariantRowViewportBoundary(child: originalApp)
+        : null;
+    await tester.pumpWidget(frameBoundary ?? originalApp);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     final body = input.bind(
@@ -1189,6 +1420,16 @@ final class _Scenario {
       body: body,
     );
     endpoint.registerMountedBody(body);
+    if (frameBoundary != null) {
+      endpoint.registerViewportFrame(
+        NativeDocsVariantRowViewportFrame.bind(
+          input: root.viewportFrameInput,
+          surface: endpoint.currentSurface,
+          boundary: frameBoundary,
+          boundaryElement: tester.element(find.byWidget(frameBoundary)),
+        ),
+      );
+    }
     if (boundary != null) {
       endpoint.registerSelectedRootRaster(
         boundary: boundary,
@@ -1260,12 +1501,14 @@ final class _UnitRoot {
   StreamSubscription<String>? _clientSubscription;
   late final NativeDocsLiveSourceRootConfiguration configuration;
   late final NativeDocsAuthoredCaseInput authoredCaseInput;
+  late final NativeDocsVariantRowViewportFrameInput viewportFrameInput;
 
   static Future<_UnitRoot> open(
     _Originals originals,
     Future<void> Function(Map<String, Object?> event, _UnitRoot root) action, {
     bool sourceOrigin = false,
     bool authoredCase = false,
+    bool viewportFrame = false,
   }) async {
     // Darwin sockaddr_un is short. Record the exact owned temporary resource
     // before creating it; normal/error teardown removes only this directory.
@@ -1335,6 +1578,16 @@ final class _UnitRoot {
           path: file.path,
           sha256: docsSurfaceBytesSha256(file.readAsBytesSync()),
           original: originals.registry.book,
+        );
+      }
+      if (viewportFrame) {
+        final file = root.writeNew(
+          'viewport-frame.json',
+          jsonEncode(DocsVariantRowViewportFrameSpec.originalNormalV1.toJson()),
+        );
+        root.viewportFrameInput = NativeDocsVariantRowViewportFrameInput.read(
+          path: file.path,
+          sha256: docsSurfaceBytesSha256(file.readAsBytesSync()),
         );
       }
       root._serverSubscription = server.listen((client) {
@@ -1412,6 +1665,7 @@ final class _UnitRoot {
   Future<void> queryCase({
     bool current = false,
     bool raster = false,
+    bool frame = false,
     String? key,
     int? slot,
   }) async {
@@ -1421,7 +1675,9 @@ final class _UnitRoot {
     client.writeln(
       jsonEncode(
         DocsNativeAuthoredCaseCommand(
-          operation: raster
+          operation: frame
+              ? DocsNativeAuthoredCaseOperation.captureViewportFrame
+              : raster
               ? DocsNativeAuthoredCaseOperation.captureSelectedRootRaster
               : current
               ? DocsNativeAuthoredCaseOperation.requireCurrent
