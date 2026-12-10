@@ -1,5 +1,5 @@
 // The Web half of the chip shape axis: `rounded` (the default) keeps the
-// size row's corner — the exact `var(--coui-radius-6|8|10)` it emitted
+// size row's corner — the exact `var(--coui-radius-8|8|10)` it emitted
 // before the axis existed — and `pill` states the full rung,
 // `var(--coui-radius-9999)` on every corner, which the browser scales down to
 // half the face's height. The composed `Clickable` is handed the same corner,
@@ -78,7 +78,7 @@ String _corners(int step) =>
 
 /// The corner each size row drew before the shape axis existed.
 const Map<CoreChipSize, int> _rowSteps = {
-  CoreChipSize.sm: 6,
+  CoreChipSize.sm: 8,
   CoreChipSize.md: 8,
   CoreChipSize.lg: 10,
 };
@@ -138,7 +138,7 @@ void main() {
   });
 
   group('rounded keeps the corner every size drew before (Web)', () {
-    testComponents('an omitted shape emits var(--coui-radius-6|8|10)', (
+    testComponents('an omitted shape emits var(--coui-radius-8|8|10)', (
       tester,
     ) async {
       final context = _themedContext(tester);
@@ -250,7 +250,7 @@ void main() {
       tester,
     ) async {
       // A pill is rounder than any close button corner, so none outgrows
-      // the face around it — the small row's 6 stays, md / lg state none.
+      // the face around it — no row states one.
       final context = _themedContext(tester);
       for (final size in CoreChipSize.values) {
         expect(

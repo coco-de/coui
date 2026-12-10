@@ -84,8 +84,10 @@ void main() {
       final selected = _bodyOf(radios[1])?.className ?? '';
 
       expect(selected, isNot(resting));
-      // Emphasis=low: 선택 칩은 solid primary 가 아니라 primaryContainer.
-      expect(selected, contains('bg-primary-container'));
+      // Emphasis=low · outlined: 선택 칩은 solid primary 가 아니라 surface 위
+      // primary 선.
+      expect(selected, contains('bg-surface'));
+      expect(selected, contains('border-primary'));
       expect(selected.split(' '), isNot(contains('bg-primary')));
       expect(resting, isNot(contains('bg-primary')));
     });

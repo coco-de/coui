@@ -74,7 +74,7 @@ import {
 } from '../compat/v1';
 import { parseVariantKey } from '../variant-safety';
 import { COMPONENTS } from '../data';
-import { forwardChipCloseBox } from '../chip-composition';
+import { forwardChipBox, forwardChipCloseBox } from '../chip-composition';
 import {
   axisSpecsOf,
   composeVariantName,
@@ -3196,11 +3196,12 @@ const kChipInputEntryPlaceholder = '태그를 입력해 주세요';
 // `filled` · `low` chip on the `sm` step, unselected (a badge never takes the
 // selected state), neutral, `rounded`, and `State` follows the field's own
 // `Enabled` (`enabled: widget.enabled`). The member carries the fill
-// (`surface-container-high`), the corner (6), the padding (10 × 2), the gap (4)
-// and the label (`labelSmall`, `on-surface-variant`; `disabled-content` when
-// disabled) from the Chip's own `sm` row — `CoreChipInputStyle.defaultChipStyle`
-// no longer restates any of them, which is why this builder does not paint
-// over the instance. Requesting every axis the Chip set has matters:
+// (`surface-container-high`), the gap and the label (`bodyXs`,
+// `on-surface-variant`; `disabled-content` when disabled) from the Chip's own
+// `sm` row. The box is the badge's own — `CoreChipInputStyle.defaultChipStyle`
+// states a 28 floor, a 10 × 2 inset and a 6 corner so the frame keeps its
+// height when the `sm` chip grows to 32, and `forwardChipBox` lays those
+// three on the instance. Requesting every axis the Chip set has matters:
 // `bestVariantName` only scores, so an axis left out is settled by enumeration
 // order.
 //
@@ -3305,6 +3306,14 @@ function buildChipInput(page: PageNode, lk: VarLookup): ComponentSetNode {
       // Each badge is a different value — two chips both reading Chip's own
       // default label looked like a duplicate entry.
       setInstanceTextNamed(badge, 'Child', kChipInputBadges[i]);
+      // The badge's box — 28 tall with a 10 inset and a 6 corner, against
+      // the `sm` row's 32 — so the frame keeps the height it was drawn at
+      // (`CoreChipInputStyle.defaultChipStyle`).
+      forwardChipBox(badge, lk, {
+        minHeight: f.chipStyle.minHeight,
+        padding: f.chipStyle.padding,
+        corner: f.chipStyle.borderRadius.topLeft,
+      });
       // `Chip(onRemove: …)` — every badge the widget builds is removable, and
       // an enabled chip with a handler draws its close button. A disabled chip
       // draws none whatever the handler is, so the disabled member keeps the

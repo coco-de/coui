@@ -10,13 +10,17 @@ library;
 /// Three axes, three jobs, one each:
 ///
 /// - **variant** — how an *unselected* chip is drawn: [outlined] or [filled].
-/// - **emphasis** — how a *selected* chip is drawn: a quiet tint (`low`) or a
+/// - **emphasis** — how a *selected* chip is drawn: quietly (`low`) or as a
 ///   solid fill (`high`).
 /// - **chipColor** — which colour a *selected* chip takes: `neutral` or
 ///   `primary`.
 ///
-/// The variant never touches a selected chip, and never touches a disabled
-/// one: disabled follows its own tokens whatever the variant says.
+/// The variant reaches a selected chip in one place: at `low`, an
+/// [outlined] chip marks its selection with a dark line round the page's
+/// surface, and a [filled] one with a quiet tint — each the change its own
+/// resting look can show (`CoreChipColorStyle.selectedColorsFor`). At
+/// `high` the variant does not matter, and it never touches a disabled
+/// chip: disabled follows its own tokens whatever the variant says.
 ///
 /// **[filled] is only for `CoreChipEmphasis.high`.** A filled unselected chip
 /// and a `low`-selected chip differ by a few percent of lightness — the

@@ -102,12 +102,13 @@ void main() {
       }
     });
 
-    testWidgets('low + selected tints from the colour container', (
+    testWidgets('low + selected on filled tints from the colour container', (
       tester,
     ) async {
       final low = await _resolve(
         tester,
         chipColor: CoreChipColor.primary,
+        variant: CoreChipVariant.filled,
         emphasis: CoreChipEmphasis.low,
         selected: true,
       );
@@ -122,10 +123,53 @@ void main() {
       );
     });
 
+    testWidgets('low + selected on outlined is a line round the surface', (
+      tester,
+    ) async {
+      final primary = await _resolve(
+        tester,
+        chipColor: CoreChipColor.primary,
+        emphasis: CoreChipEmphasis.low,
+        selected: true,
+      );
+      expect(
+        primary.resolved.containerStyle.backgroundColor,
+        const CoreColor.token(CoreColors.surface),
+      );
+      expect(
+        primary.resolved.containerStyle.borderColor,
+        const CoreColor.token(CoreColors.primary),
+      );
+      expect(
+        primary.resolved.foregroundColor,
+        _token(primary.scheme, CoreColors.primaryText),
+      );
+
+      // Neutral reads no brand colour — its line is the text ink.
+      final neutral = await _resolve(
+        tester,
+        chipColor: CoreChipColor.neutral,
+        emphasis: CoreChipEmphasis.low,
+        selected: true,
+      );
+      expect(
+        neutral.resolved.containerStyle.backgroundColor,
+        const CoreColor.token(CoreColors.surface),
+      );
+      expect(
+        neutral.resolved.containerStyle.borderColor,
+        const CoreColor.token(CoreColors.onSurface),
+      );
+      expect(
+        neutral.resolved.foregroundColor,
+        _token(neutral.scheme, CoreColors.onSurface),
+      );
+    });
+
     testWidgets('low + unselected states no colour — the same chip for all', (
       tester,
     ) async {
-      // A resting low chip is neutral whatever its colour: the quiet
+      // A resting low chip is neutral whatever its colour: the quietest
       // hairline and `onSurfaceVariant` on the label. The colour first
       // appears when the chip is selected.
       for (final color in CoreChipColor.values) {
@@ -139,7 +183,7 @@ void main() {
 
         expect(
           low.resolved.containerStyle.borderColor,
-          const CoreColor.token(CoreColors.outlineVariant),
+          const CoreColor.token(CoreColors.outlineSubtle),
           reason: '$color',
         );
         expect(
@@ -255,8 +299,8 @@ void main() {
     // `emphasis` entirely and the low values simply happened to match.
     testWidgets('low actually renders differently from high', (tester) async {
       // Selected: the fill and the label both change register. Unselected:
-      // both volumes sit on the same quiet hairline, so the label — darker
-      // at high — is the only part that differs.
+      // low sits on the quietest hairline and high on the quiet one, and the
+      // label is darker at high.
       final lowSel = await _resolve(
         tester,
         chipColor: CoreChipColor.primary,
@@ -288,7 +332,11 @@ void main() {
       );
       expect(
         lowUn.resolved.containerStyle.borderColor,
+        const CoreColor.token(CoreColors.outlineSubtle),
+      );
+      expect(
         highUn.resolved.containerStyle.borderColor,
+        const CoreColor.token(CoreColors.outlineVariant),
       );
       expect(
         lowUn.resolved.foregroundColor,
@@ -421,7 +469,7 @@ void main() {
       );
       expect(
         lowUnselected.resolved.containerStyle.borderColor,
-        const CoreColor.token(CoreColors.outlineVariant),
+        const CoreColor.token(CoreColors.outlineSubtle),
       );
     });
 
@@ -528,13 +576,15 @@ void main() {
       );
     });
 
-    testWidgets('variant never touches a selected or a disabled chip', (
+    testWidgets('variant touches no disabled chip and no high selected one', (
       tester,
     ) async {
       for (final color in [CoreChipColor.neutral, CoreChipColor.primary]) {
         for (final emphasis in CoreChipEmphasis.values) {
           for (final (selected, enabled) in [
-            (true, true),
+            // At low a selected chip is its variant's register — see
+            // 'low + selected on outlined is a line round the surface'.
+            if (emphasis == CoreChipEmphasis.high) (true, true),
             (true, false),
             (false, false),
           ]) {

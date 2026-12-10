@@ -54,7 +54,7 @@ source: form/chip_input
 | 부분 | 기본값 |
 | --- | --- |
 | 프레임 | 면 `surface`, 테두리 `outlineVariant` 1px, 모서리 12. 안쪽 여백은 위 · 아래 6, 시작 10, 끝 14 이고 시작 · 끝은 읽기 방향을 따릅니다. 최소 높이는 컨트롤 사다리의 `md` 행(40)입니다. 칩이 한 줄 들어가면 칩 28 에 위 · 아래 여백 6 과 테두리 1 이 더해져 42 가 되어, 옆의 `md` TextField(40)보다 2 높습니다. |
-| 칩 | Chip 의 `sm` 행(높이 28, 모서리 6, `labelSmall` 글자)을 `filled` · `low` 로 그립니다 — 면 `surfaceContainerHigh`, 글자 `onSurfaceVariant`, 따로 보이는 테두리는 없습니다. 칩끼리, 줄끼리 6 떨어집니다. |
+| 칩 | Chip 의 `sm` 행을 `filled` · `low` 로 그리되, 상자는 높이 28 · 좌우 여백 10 · 모서리 6 으로 따로 정합니다(Chip `sm` 은 32 · 12 · 8). 그래서 틀 높이가 Chip 사다리를 따라 커지지 않습니다. 글자는 `sm` 행의 `bodyXs` 입니다 — 면 `surfaceContainerHigh`, 글자 `onSurfaceVariant`, 따로 보이는 테두리는 없습니다. 칩끼리, 줄끼리 6 떨어집니다. |
 | 지우기 버튼 | 칩 끝의 16×16 `ghost` 버튼에 12 크기 `x` 아이콘. |
 | 입력 칸 | 테두리 · 면이 없는 `plain` TextField 입니다. 칩 간격(6)에 입력 칸 앞 여백(4)이 더해져 마지막 칩과 10 떨어져 시작하고, 글자는 `bodyMedium` · `onSurface` 입니다. |
 
