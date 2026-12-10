@@ -93,7 +93,8 @@ export async function runKnownWebDocsAuthoredCaseCohort(task, page, configuratio
   await retain('native-before.json', before);
   requireValue(isDeepStrictEqual(before, native.qualifiedNative), 'Actual native environment changed before case phase');
   const run = await createWebDocsAuthoredCaseRun(c.caseRunOptions);
-  let active = null, failure = null; const results = [], cleanupErrors = [];
+  let active = null, failure = null, metricsAttempted = false, maskAttempted = false;
+  const results = [], cleanupErrors = [];
   const wholeEvents = [];
   async function events(label) {
     const result = await page.events();
@@ -108,6 +109,26 @@ export async function runKnownWebDocsAuthoredCaseCohort(task, page, configuratio
     return ref;
   }
   try {
+    const journal = c.caseRunOptions.rootJournalOptions;
+    const contexts = c.cases.map(original =>
+      journal.roster[original.slot]?.request?.context?.constraintParameters);
+    const view = contexts[0]?.view;
+    requireValue(view && Number.isSafeInteger(view.logicalWidth) && view.logicalWidth > 0 &&
+      Number.isSafeInteger(view.logicalHeight) && view.logicalHeight > 0 &&
+      Number.isFinite(view.devicePixelRatio) && view.devicePixelRatio > 0 &&
+      contexts.every(context => context?.schemaVersion === 1 &&
+        context.profile === journal.run.profile && isDeepStrictEqual(context.view, view) &&
+        context.allocation?.availableWidth === view.logicalWidth),
+      'One declared viewport/allocation for the selected original cohort required');
+    await retain('viewport-selection.json', {profile: journal.run.profile, view,
+      source: 'validated-original-roster', nativeBefore: before, ...gates});
+    maskAttempted = true;
+    await page.cdp('egoAutomated.disable');
+    metricsAttempted = true;
+    await page.cdp('Emulation.setDeviceMetricsOverride', {
+      width: view.logicalWidth, height: view.logicalHeight,
+      deviceScaleFactor: view.devicePixelRatio, mobile: false,
+    });
     for (const original of c.cases) {
       requireValue(Date.now() < c.deadlineUnixMilliseconds, 'Absolute Root deadline exhausted');
       for (const ref of c.requiredInputs) await checked(ref);
@@ -135,6 +156,13 @@ export async function runKnownWebDocsAuthoredCaseCohort(task, page, configuratio
     // The controller closes/unmounts first; full raw results remain separate
     // before the compact final index. No stringification of70 repeated runs.
     try { await events('final'); } catch (error) { cleanupErrors.push(String(error?.stack || error)); }
+    try { await page.cdp('Runtime.disable'); } catch (error) { cleanupErrors.push(String(error?.stack || error)); }
+    try {
+      if (metricsAttempted) await page.cdp('Emulation.clearDeviceMetricsOverride');
+    } catch (error) { cleanupErrors.push(String(error?.stack || error)); }
+    try {
+      if (maskAttempted) await page.cdp('egoAutomated.enable');
+    } catch (error) { cleanupErrors.push(String(error?.stack || error)); }
     try {
       const after = await page.evaluate(environment);
       await retain('native-after.json', after);
