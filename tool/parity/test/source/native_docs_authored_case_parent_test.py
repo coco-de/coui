@@ -11,6 +11,7 @@ from pathlib import Path
 import subprocess
 import struct
 import sys
+import threading
 import unittest
 from unittest import mock
 import zlib
@@ -108,10 +109,50 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
         prefix = encoded(event()) + encoded(event(True)) + encoded(event(True))
         return a,o,w,p,row,book,event,accepted,png,raster_event,prefix
 
+    def _send_case_replies(self, peer, payload):
+        # A batch can exceed Darwin's socketpair buffer. Start its reader before
+        # waiting for the whole write; keep the original literal and wire order.
+        errors = []
+        completed = threading.Event()
+        peer.settimeout(5)
+
+        def send():
+            try:
+                peer.sendall(payload)
+            except BaseException as error:
+                errors.append(error)
+            finally:
+                completed.set()
+
+        sender = threading.Thread(target=send, name="unit-case-replies")
+        sender.start()
+        joined = False
+
+        def finish():
+            nonlocal joined
+            if joined:
+                return
+            sender.join(timeout=5)
+            if sender.is_alive():
+                # This peer is registered in OwnedResources.sockets. Closing it
+                # also bounds cleanup after an unexpected early consumer error.
+                peer.close()
+                sender.join(timeout=5)
+            self.assertFalse(sender.is_alive(), "Owned reply sender did not join")
+            joined = True
+            self.assertTrue(completed.is_set(), "Reply sender did not complete")
+            self.assertEqual(errors, [], "Reply sender failed")
+
+        # OwnedResources.tearDown closes both sockets before addCleanup runs;
+        # a consumer exception therefore cannot strand this owned sender.
+        self.addCleanup(finish)
+        return finish
+
     def test_opt_in_raster_durably_stores_exact_png_while_original_admission_is_held(self):
         a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
-        p.sendall(prefix+encoded(raster())+encoded(event(True))+encoded(event(True)))
+        finish_send = self._send_case_replies(p, prefix+encoded(raster())+encoded(event(True))+encoded(event(True)))
         a.query_store_admit_use(row)
+        finish_send()
         progress=a.snapshot()["originalRows"][20]["selectedRootRaster"]
         self.assertEqual(PinnedFile.read(Path(progress["pngRef"]["path"])).raw,png)
         receipt=decode(PinnedFile.read(Path(progress["receiptRef"]["path"])).raw)
@@ -128,8 +169,9 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
         a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
         before=Path(accepted["path"]).read_bytes()
         a._journal.publish("selected-root-020.png",b"original PNG destination sentinel")
-        p.sendall(prefix+encoded(raster()))
+        finish_send = self._send_case_replies(p, prefix+encoded(raster()))
         with self.assertRaises(FileExistsError):a.query_store_admit_use(row)
+        finish_send()
         state=a.snapshot()["originalRows"][20]
         self.assertEqual((a._journal.path/"selected-root-020.png").read_bytes(),b"original PNG destination sentinel")
         self.assertIsNotNone(state["selectedRootRaster"]["rawRef"])
@@ -143,8 +185,9 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
     def test_raster_receipt_eexist_preserves_completed_png_and_primary_failure(self):
         a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
         a._journal.publish("selected-root-020.json",b"original receipt destination sentinel")
-        p.sendall(prefix+encoded(raster())+encoded(event(True)))
+        finish_send = self._send_case_replies(p, prefix+encoded(raster())+encoded(event(True)))
         with self.assertRaises(FileExistsError):a.query_store_admit_use(row)
+        finish_send()
         state=a.snapshot()["originalRows"][20]
         self.assertEqual(Path(state["selectedRootRaster"]["pngRef"]["path"]).read_bytes(),png)
         self.assertEqual((a._journal.path/"selected-root-020.json").read_bytes(),b"original receipt destination sentinel")
@@ -154,8 +197,9 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
 
     def test_raster_rejects_changed_post_store_guard_after_preserving_actual_png(self):
         a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
-        p.sendall(prefix+encoded(raster())+encoded(event(True,{"projectionLiteralSha256":"0"*64})))
+        finish_send = self._send_case_replies(p, prefix+encoded(raster())+encoded(event(True,{"projectionLiteralSha256":"0"*64})))
         with self.assertRaises(Failure):a.query_store_admit_use(row)
+        finish_send()
         state=a.snapshot()["originalRows"][20]
         self.assertEqual(Path(state["selectedRootRaster"]["pngRef"]["path"]).read_bytes(),png)
         self.assertIsNone(state["selectedRootRaster"]["receiptRef"])
@@ -170,9 +214,10 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
             if name.startswith("capture-selected-root-raster-"):
                 a._case_pin.path.write_bytes(b"changed original case book during raster reply")
             return ref
-        p.sendall(prefix+encoded(raster()))
+        finish_send = self._send_case_replies(p, prefix+encoded(raster()))
         with mock.patch.object(a._journal,"publish",side_effect=changed):
             with self.assertRaises(Failure):a.query_store_admit_use(row)
+        finish_send()
         self.assertFalse((a._journal.path/"selected-root-020.png").exists())
         self.assertTrue(list(a._journal.path.glob("capture-selected-root-raster-*.json")))
         self.assertIsNone(a._admission)
@@ -193,8 +238,9 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
                        lambda v:v.update(afterCurrentnessLiteral=encoded({
                            **decode(v["afterCurrentnessLiteral"].encode()),"projectionLiteralSha256":"0"*64}).decode())]:
             a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
-            p.sendall(prefix+encoded(raster(change)))
+            finish_send = self._send_case_replies(p, prefix+encoded(raster(change)))
             with self.assertRaises(Failure):a.query_store_admit_use(row)
+            finish_send()
             self.assertFalse((a._journal.path/"selected-root-020.png").exists())
             self.assertIsNotNone(a._progress[20]["selectedRootRaster"]["rawRef"])
             self.assertIsNone(a._admission)
