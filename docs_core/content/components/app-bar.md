@@ -89,7 +89,7 @@ source: layout/app_bar
 
 <VariantRow name="prominent" component="app-bar" props="variant=prominent;divider">
 
-높이 56의 한 줄에 큰 제목(`headlineSmall` · 600)을 앞쪽에 둡니다. 굵기는 바의 다른 제목처럼 600 에서 멈춥니다. 제목 크기는 기본 설정에서 화면 폭 1024 이상이면 24, 768 이상이면 20, 그보다 좁으면 16입니다([화면 폭에 따른 단계](/guides/typography#화면-폭에-따른-단계)). 탭의 첫 화면처럼 뒤로 가기가 없는 화면에 씁니다. 좌우 여백 4에 제목 여백 16이 더해져 제목은 가장자리에서 20 안쪽에서 시작합니다. 끝에 `ghost` 글자 버튼을 두면 버튼의 안쪽 여백 16과 합쳐 글자도 20 안쪽에서 끝납니다. 스크롤하면 접히는 제목은 없습니다.
+높이 56의 한 줄에 화면 제목(`titleSmall` · 16 · 600)을 앞쪽에 둡니다. 제목 역할은 `compact`와 같고, 화면 폭과 상관없이 16입니다. 탭의 첫 화면처럼 뒤로 가기가 없는 화면에 씁니다. 좌우 여백 4에 제목 여백 16이 더해져 제목은 가장자리에서 20 안쪽에서 시작합니다. 끝에 `ghost` 글자 버튼을 두면 버튼의 안쪽 여백 16과 합쳐 글자도 20 안쪽에서 끝납니다. 스크롤하면 접히는 제목은 없습니다.
 
 </VariantRow>
 
@@ -576,7 +576,7 @@ class AppBarChainExample extends StatelessComponent {
 | 필드 | `standard` | `compact` | `medium` | `dense` | `prominent` |
 |------|------|------|------|------|------|
 | `height` | size64 | size56 | size112 | size48 | size56 |
-| `titleStyle` | CoreTextStyle.token(CoreTextStyles.titleMedium, color: CoreCo… | CoreTextStyle.token(CoreTextStyles.titleSmall, color: CoreCol… | CoreTextStyle.token(CoreTextStyles.titleMedium, color: CoreCo… | CoreTextStyle.token(CoreTextStyles.labelLarge, color: CoreCol… | CoreTextStyle.token(CoreTextStyles.headlineSmall, color: Core… |
+| `titleStyle` | CoreTextStyle.token(CoreTextStyles.titleMedium, color: CoreCo… | CoreTextStyle.token(CoreTextStyles.titleSmall, color: CoreCol… | CoreTextStyle.token(CoreTextStyles.titleMedium, color: CoreCo… | CoreTextStyle.token(CoreTextStyles.labelLarge, color: CoreCol… | CoreTextStyle.token(CoreTextStyles.titleSmall, color: CoreCol… |
 | `titlePadding` | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space8) | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space8) | CoreEdgeInsets.only(left: CoreSpace.space16, right: CoreSpace… | zero | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space16) |
 | `padding` | — | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space16) | — | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space16) | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space4) |
 | `backgroundColor` | — | — | — | surfaceContainerLow | — |

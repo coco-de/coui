@@ -1527,8 +1527,7 @@
               }
             },
             "titleStyle": {
-              "role": "headlineSmall",
-              "fontWeight": 600,
+              "role": "titleSmall",
               "color": {
                 "ref": "Semantic/color/on-surface",
                 "argb": 4280229921,

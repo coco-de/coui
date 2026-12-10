@@ -355,7 +355,7 @@ void main() {
   });
 
   // Prominent is a single row at the compact height whose title is the
-  // screen's heading — a large, start-aligned `headlineSmall`. It states the
+  // screen's heading — a start-aligned `titleSmall`. It states the
   // title's 20 inset itself (a 4 bar padding plus a 16 title inset) and no
   // face or cluster gaps, so it stays on `surface` like the other touch bars.
   group('CoreAppBarStyle.defaultsByVariant — prominent', () {
@@ -366,14 +366,13 @@ void main() {
       expect(prominent.height, _kHeightCompact);
     });
 
-    test('title is headlineSmall on onSurface at semibold', () {
+    test('title is titleSmall on onSurface, with no overlay', () {
       final title = prominent.titleStyle!;
-      expect(title.token, CoreTextStyles.headlineSmall);
+      expect(title.token, CoreTextStyles.titleSmall);
       expect(title.color, _kOnSurface);
-      // The weight stops at 600 like every other title in the bar; the role
-      // carries size, leading and tracking whole, so the heading keeps its
-      // size on every screen width.
-      expect(title.fontWeight, CoreFontWeight.semiBold);
+      // The role carries size, weight (600), leading and tracking whole —
+      // 16 on every screen width, as the canvas draws it.
+      expect(title.fontWeight, isNull);
       expect(title.fontSize, isNull);
       expect(title.lineHeight, isNull);
       expect(title.letterSpacing, isNull);

@@ -9731,15 +9731,17 @@ if (!/^\d+ dense bar\(s\) draw/.test(appBarDense)) {
 }
 console.log(`AppBar dense drill: ${appBarDense}.`);
 
-// ─── AppBar Variant=prominent draws the one-line large title ────────────────
+// ─── AppBar Variant=prominent draws the one-line heading ────────────────────
 //
 // `prominent` is a single row at the compact height whose title is the screen's
-// heading: a `headlineSmall` title, a 4 bar inset and a 16 title inset (so the
+// heading: a `titleSmall` title, a 4 bar inset and a 16 title inset (so the
 // title starts 20 in from the edge). It states no face and no gaps, so those
 // two read the shared fields. `buildAppBar` reads every value off the export,
 // so the member is right only if it read THIS row and not the compact or the
 // standard one — the drill therefore insists the row differs from both on what
-// it asserts, or a member that read the wrong row would pass. The variant is
+// it asserts, or a member that read the wrong row would pass. The title role
+// is the compact row's too, so against compact the insets are what tell the
+// rows apart. The variant is
 // also an ADDITION to the Variant axis: the four older values keep their place
 // and `prominent` comes last, because a member's name is its identity.
 function appBarProminentDrill(): string {
@@ -9786,7 +9788,6 @@ function appBarProminentDrill(): string {
   ];
   // The row must differ from the rows a wrong read would land on.
   if (
-    prominent.titleStyle.role === compact.titleStyle.role ||
     prominent.titleStyle.role === standard.titleStyle.role ||
     samePads(statedPads(prominent.titlePadding), statedPads(compact.titlePadding)) ||
     samePads(statedPads(prominent.padding), statedPads(flat.padding)) ||

@@ -231,10 +231,6 @@ void main() {
     });
   });
 
-  // prominent — 탭 첫 화면의 한 줄 큰 제목. compact 와 같은 56 높이에
-  // headlineSmall 제목이고, 제목이 바 가장자리에서 20 에서 시작한다
-  // (바 padding 4 + 제목 inset 16). 단일행 분기를 공유하므로 여기서는
-  // 이 변형 자신의 값만 본다.
   group('AppBar — 아이콘', () {
     testComponents('앞 · 뒤 항목은 크기 24 의 IconTheme 아래에 놓인다', (
       tester,
@@ -257,6 +253,10 @@ void main() {
     });
   });
 
+  // prominent — 탭 첫 화면의 한 줄 제목. compact 와 같은 56 높이에
+  // titleSmall 제목이고, 제목이 바 가장자리에서 20 에서 시작한다
+  // (바 padding 4 + 제목 inset 16). 단일행 분기를 공유하므로 여기서는
+  // 이 변형 자신의 값만 본다.
   group('AppBar — prominent', () {
     testComponents('h-size56 + 바 inset 4 + surface 면, 단일행', (tester) async {
       pumpWithTheme(
@@ -281,7 +281,7 @@ void main() {
       expect(_divWithClass('bg-surface-container-low'), findsNothing);
     });
 
-    testComponents('제목은 headlineSmall 역할 + 굵기 600 + inset 16', (
+    testComponents('제목은 titleSmall 역할 그대로 + inset 16', (
       tester,
     ) async {
       pumpWithTheme(
@@ -292,42 +292,36 @@ void main() {
 
       expect(
         _divWithClasses([
-          'text-headline-small',
+          'text-title-small',
           'text-on-surface',
           'pl-space16',
           'pr-space16',
         ]),
         findsOneComponent,
       );
-      // 역할이 크기 · 행간 · 자간을 통째로 들고 오고 굵기만 600 으로
-      // 얹는다 — 바의 다른 제목처럼 600 에서 멈춘다. 그 밖의 inline 값이
-      // 나오면 제목이 타입 스케일 밖으로 나간 것이다.
+      // 역할이 크기 · 굵기 · 행간 · 자간을 통째로 들고 오므로, 역할 위에
+      // 얹은 inline 값이 나오면 제목이 타입 스케일 밖으로 나간 것이다.
       final overlay = find.byComponentPredicate((c) {
         if (c is! div) return false;
         final props = c.styles?.properties ?? const <String, String>{};
         return props.containsKey('font-size') ||
+            props.containsKey('font-weight') ||
             props.containsKey('line-height') ||
             props.containsKey('letter-spacing');
       });
       expect(overlay, findsNothing);
-      final weight = find.byComponentPredicate(
-        (c) =>
-            c is div &&
-            (c.classes?.split(' ').contains('text-headline-small') ?? false) &&
-            c.styles?.properties['font-weight'] == '600',
-      );
-      expect(weight, findsOneComponent);
+      expect(_divWithClass('text-headline-small'), findsNothing);
     });
 
     testComponents('다른 변형의 제목 역할은 그대로', (tester) async {
       pumpWithTheme(
         tester,
-        const AppBar(variant: .compact, title: Text('Title')),
+        const AppBar(title: Text('Title')),
       );
       await tester.pump();
 
-      expect(_divWithClass('text-title-small'), findsOneComponent);
-      expect(_divWithClass('text-headline-small'), findsNothing);
+      expect(_divWithClass('text-title-medium'), findsOneComponent);
+      expect(_divWithClass('text-title-small'), findsNothing);
     });
   });
 }

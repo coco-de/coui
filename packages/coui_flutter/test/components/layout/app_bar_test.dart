@@ -508,7 +508,7 @@ void main() {
   });
 
   // Prominent is a single row at the compact height whose title is the
-  // screen's heading — a large `headlineSmall`, start-aligned, 20 in from the
+  // screen's heading — a `titleSmall`, start-aligned, 20 in from the
   // bar edge — for the first screen of a tab. It rides the same single-row
   // render branch as standard / compact / dense, so these tests pin what is
   // its own: the height, the title role and the two 20 insets.
@@ -556,12 +556,12 @@ void main() {
       );
     });
 
-    testWidgets('title is headlineSmall in onSurface at semibold', (
+    testWidgets('title is titleSmall in onSurface — the role whole', (
       tester,
     ) async {
       final pumped = await pumpProminent(tester);
       final role = const CoreTextStyle.token(
-        CoreTextStyles.headlineSmall,
+        CoreTextStyles.titleSmall,
       ).toValue(theme: pumped.theme);
       final drawn = tester
           .renderObject<RenderParagraph>(find.text('Title'))
@@ -569,8 +569,7 @@ void main() {
           .style!;
 
       expect(drawn.fontSize, role.fontSize);
-      // The weight stops at 600 like every other title in the bar.
-      expect(drawn.fontWeight, FontWeight.w600);
+      expect(drawn.fontWeight, role.fontWeight);
       expect(drawn.height, role.height);
       expect(drawn.letterSpacing, role.letterSpacing);
       expect(
@@ -578,15 +577,6 @@ void main() {
         pumped.theme.colorScheme
             .resolve(const CoreColor.token(CoreColors.onSurface))
             .toValue(),
-      );
-      expect(
-        drawn.fontSize,
-        greaterThan(
-          const CoreTextStyle.token(
-            CoreTextStyles.titleLarge,
-          ).toValue(theme: pumped.theme).fontSize!,
-        ),
-        reason: 'the heading is larger than the medium bar title',
       );
     });
 

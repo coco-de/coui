@@ -179,9 +179,8 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
   /// leave it unset and read [defaultPadding].
   ///
   /// Prominent is the one-line large title of a tab's first screen: the
-  /// compact height (56) with a `headlineSmall` title at semibold — the
-  /// role keeps its size on every screen width, and the weight stops at
-  /// 600 like every other title in the bar. The title starts 20
+  /// compact height (56) with a `titleSmall` title (16 · 600) on every
+  /// screen width — the same role as compact. The title starts 20
   /// in from the bar edge — a 4 bar `padding` plus a 16 title inset — so a
   /// words-only action (a ghost `Button`, whose own inset is 16) ends 20
   /// in from the other edge. The bar states no face or gap of its own.
@@ -191,8 +190,8 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
   /// instead of `surface`, spreads its clusters 14 apart with 8 between
   /// actions, sets a `labelLarge` title at semibold, and states no title
   /// inset — the cluster gap is the only distance between the title and
-  /// its neighbours. The semibold overlays (dense, prominent) are why this
-  /// map is `final`.
+  /// its neighbours. The semibold overlay (dense) is why this map is
+  /// `final`.
   static final Map<CoreAppBarVariant, CoreAppBarStyle> defaultsByVariant = {
     CoreAppBarVariant.standard: const CoreAppBarStyle(
       height: CoreSize.size64,
@@ -235,14 +234,14 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
       ).copyWith(fontWeight: CoreFontWeight.semiBold),
       titlePadding: CoreEdgeInsets.zero,
     ),
-    CoreAppBarVariant.prominent: CoreAppBarStyle(
+    CoreAppBarVariant.prominent: const CoreAppBarStyle(
       height: CoreSize.size56,
-      padding: const CoreEdgeInsets.symmetric(horizontal: CoreSpace.space4),
-      titleStyle: const CoreTextStyle.token(
-        CoreTextStyles.headlineSmall,
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space4),
+      titleStyle: CoreTextStyle.token(
+        CoreTextStyles.titleSmall,
         color: CoreColor.token(CoreColors.onSurface),
-      ).copyWith(fontWeight: CoreFontWeight.semiBold),
-      titlePadding: const CoreEdgeInsets.symmetric(
+      ),
+      titlePadding: CoreEdgeInsets.symmetric(
         horizontal: CoreSpace.space16,
       ),
     ),
