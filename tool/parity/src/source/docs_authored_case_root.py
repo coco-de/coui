@@ -116,6 +116,7 @@ class _Root:
         require(len(self._completed) == 1 and self._completed[0][0] == "Native" and
                 self._completed[0][1].poll() == 0, "Native actual EOF must precede browser/HTTP phase")
         resources = {}
+        payloads = {}
         for item in self._c["httpResources"]:
             closed(item, {"route", "ref", "contentType"})
             route = item["route"]
@@ -125,9 +126,30 @@ class _Root:
             ref = item["ref"]
             selected = PinnedFile.read(Path(ref["path"]), ref["sha256"])
             require(selected.ref() == ref, "Exact normal HTML/asset input required")
+            payload = payloads.setdefault(ref["sha256"], selected.raw)
+            require(payload == selected.raw, "Pinned resource payload changed")
+            selected = dataclasses.replace(selected, raw=payload)
             self._inputs.append(selected)
             resources[route] = (selected, item["contentType"])
         root = self
+        body_files = {}
+        def retain_body(sequence: int, body: bytes) -> dict[str, Any]:
+            digest = sha(body)
+            with root._lock:
+                root._journal.require_current()
+                stored = body_files.get(digest)
+                if stored is None:
+                    ref = root._journal.publish(f"HTTP-{sequence:05d}.body", body)
+                    actual = PinnedFile.read(Path(ref["path"]), digest)
+                    require(actual.ref() == ref and actual.raw == body,
+                            "Retained HTTP body changed")
+                    body_files[digest] = dataclasses.replace(actual, raw=body)
+                    return ref
+                actual = PinnedFile.read(stored.path, digest)
+                require(actual.fingerprint == stored.fingerprint and
+                        actual.ref() == stored.ref() and actual.raw == body,
+                        "Cached retained HTTP body changed")
+                return stored.ref()
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, _format: str, *args: Any) -> None:
                 pass
@@ -181,7 +203,7 @@ class _Root:
                     body = b"" if head or favicon else selected[0].raw
                     row.update(status=status, bodySha256=sha(body), bodyBytes=len(body),
                         originalResourceRef=None if selected is None else selected[0].ref())
-                    row["retainedBodyRef"] = root._journal.publish(f"HTTP-{sequence:05d}.body", body)
+                    row["retainedBodyRef"] = retain_body(sequence, body)
                     root._journal.publish(f"HTTP-{sequence:05d}-before.json", encoded(row))
                     self.send_response(status)
                     self.send_header("Content-Type", "text/plain" if selected is None else selected[1])

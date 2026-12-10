@@ -5,6 +5,7 @@ exercise the actual owned HTTP boundary without running the coordinator phases.
 """
 import http.client
 import json
+from pathlib import Path
 import socket
 import subprocess
 import sys
@@ -43,6 +44,103 @@ class RootOwnedHTTPTests(OwnedResources):
             else: root._server.server_close()
         self.addCleanup(owned_cleanup)
         return root
+
+    def _duplicate_http_root(self):
+        root = self._http_root()
+        original = root._c["httpResources"][0]
+        duplicate = self.journal().publish("duplicate.html",
+            Path(original["ref"]["path"]).read_bytes())
+        root._c["httpResources"].append(dict(route="/duplicate.html", ref=duplicate,
+            contentType=original["contentType"]))
+        return root
+
+    def _get(self, root, route):
+        connection = http.client.HTTPConnection(*root._server.server_address, timeout=5)
+        try:
+            connection.request("GET", route)
+            response = connection.getresponse()
+            return response.status, response.read()
+        finally:
+            connection.close()
+
+    def test_equal_payloads_keep_distinct_actual_path_pins(self):
+        root = self._duplicate_http_root()
+        fingerprints = {item["ref"]["path"]:
+            PinnedFile.read(Path(item["ref"]["path"])).fingerprint
+            for item in root._c["httpResources"]}
+        root._start_http()
+        first, second = root._inputs
+        self.assertIsNot(first, second)
+        self.assertNotEqual(first.path, second.path)
+        self.assertIs(first.raw, second.raw)
+        for selected in root._inputs:
+            self.assertEqual(selected.fingerprint, fingerprints[str(selected.path)])
+            selected.require_current()
+
+    def test_concurrent_duplicate_GETs_keep_exchange_rows_and_reuse_exact_body_ref(self):
+        root = self._duplicate_http_root(); root._start_http()
+        ready = threading.Barrier(3)
+        results = []; errors = []
+        def get(route):
+            try:
+                ready.wait(timeout=5)
+                results.append(self._get(root, route))
+            except Exception as error:
+                errors.append(error)
+        threads = [threading.Thread(target=get, args=(route,))
+            for route in ["/normal.html", "/duplicate.html"]]
+        for thread in threads: thread.start()
+        ready.wait(timeout=5)
+        for thread in threads:
+            thread.join(timeout=5)
+            self.assertFalse(thread.is_alive())
+        root._close_http()
+        self.assertEqual(errors, [])
+        self.assertEqual(results, [(200, b"<html><body>ordinary unit bytes</body></html>")] * 2)
+        self.assertEqual([row["sequence"] for row in root._http], [0, 1])
+        self.assertEqual({row["originalResourceRef"]["path"] for row in root._http},
+            {item["ref"]["path"] for item in root._c["httpResources"]})
+        first, second = root._http
+        self.assertEqual(first["retainedBodyRef"], second["retainedBodyRef"])
+        stored = PinnedFile.read(Path(first["retainedBodyRef"]["path"]))
+        self.assertEqual(stored.ref(), first["retainedBodyRef"])
+        self.assertEqual(stored.raw, results[0][1])
+        self.assertEqual(len(list(root._journal.path.glob("HTTP-*.body"))), 1)
+        for row in root._http:
+            prefix = root._journal.path / f"HTTP-{row['sequence']:05d}"
+            self.assertEqual(json.loads(Path(str(prefix) + "-before.json").read_bytes()),
+                dict(row, responseFinished=False))
+            self.assertEqual(json.loads(Path(str(prefix) + "-finished.json").read_bytes()), row)
+        root._require_http_complete()
+
+    def test_shared_payload_keeps_each_input_path_currentness_guard(self):
+        root = self._duplicate_http_root(); root._start_http()
+        self._get(root, "/normal.html")
+        duplicate = Path(root._c["httpResources"][1]["ref"]["path"])
+        changed = b"x" * duplicate.stat().st_size
+        duplicate.write_bytes(changed)
+        with self.assertRaises((http.client.RemoteDisconnected, ConnectionResetError)):
+            self._get(root, "/duplicate.html")
+        root._close_http()
+        self.assertEqual(duplicate.read_bytes(), changed)
+        self.assertFalse(root._http[-1]["responseFinished"])
+        self.assertTrue(root._http_errors)
+        with self.assertRaises(Failure): root._require_http_complete()
+
+    def test_cached_durable_body_tamper_fails_closed_without_republishing(self):
+        root = self._duplicate_http_root(); root._start_http()
+        self._get(root, "/normal.html")
+        stored = Path(root._http[0]["retainedBodyRef"]["path"])
+        changed = b"x" * stored.stat().st_size
+        stored.write_bytes(changed)
+        with self.assertRaises((http.client.RemoteDisconnected, ConnectionResetError)):
+            self._get(root, "/duplicate.html")
+        root._close_http()
+        self.assertEqual(stored.read_bytes(), changed)
+        self.assertEqual(len(list(root._journal.path.glob("HTTP-*.body"))), 1)
+        self.assertFalse(root._http[-1]["responseFinished"])
+        self.assertTrue(root._http_errors)
+        with self.assertRaises(Failure): root._require_http_complete()
 
     def test_healthy_HTTP_does_not_start_cleanup_clock_and_retains_exact_bytes(self):
         root = self._http_root(); root._start_http()
