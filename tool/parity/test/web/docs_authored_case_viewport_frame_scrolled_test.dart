@@ -10,7 +10,8 @@ import 'fixtures/docs_authored_case_controls.dart';
 
 void main() {
   testClient(
-    'whole-view lease rejects actual document scroll without recapturing its owner',
+    'whole-view lease rejects actual document scroll '
+    'without recapturing its owner',
     (_) async {
       final control = DocsAuthoredCaseControl.acquire();
       addTearDown(control.closeIfNeeded);
@@ -20,23 +21,24 @@ void main() {
       await control.queryOrigin();
       await control.queryCase();
       final lease = await control.captureViewportFrame();
-      final node = web.document.querySelector('button')!,
-          parent = node.parentNode;
+      final node = web.document.querySelector('button')!;
+      final parent = node.parentNode;
       // Deliberate external document invalidation; the production adapter never
-      // changes document size, scroll, style or viewport to satisfy its contract.
+      // changes document size, scroll, style or viewport to satisfy its
+      // contract.
       final spacer = web.HTMLDivElement()..style.height = '2400px';
       web.document.body!.appendChild(spacer);
       addTearDown(() {
         spacer.remove();
-        web.window.scrollTo(0, 0);
+        web.window.scrollTo(0.toJS, 0);
       });
-      web.window.scrollTo(0, 1);
+      web.window.scrollTo(0.toJS, 1);
       expect(web.window.scrollY, isNot(0));
       expect(node.parentNode, same(parent));
-      expect(() => lease.requireCurrent(), throwsA(anything));
+      expect(lease.requireCurrent, throwsA(anything));
       expect(() => lease.finish(false.toJS), throwsA(anything));
       spacer.remove();
-      web.window.scrollTo(0, 0);
+      web.window.scrollTo(0.toJS, 0);
       final closed = await control.close();
       expect(closed['state'], 'failed');
       expect(closed['factoryCalls'], 1);

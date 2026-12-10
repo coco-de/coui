@@ -281,8 +281,8 @@ void main() {
       } else {
         final frame = retained!['frame']! as Map;
         final raster = frame['raster']! as Map;
-        final bytes = base64Decode(raster['pngBase64']! as String),
-            image = img.decodePng(bytes)!;
+        final bytes = base64Decode(raster['pngBase64']! as String);
+        final image = img.decodePng(bytes)!;
         expect([image.width, image.height], [800, 1200]);
         expect(raster['pngSha256'], docsSurfaceBytesSha256(bytes));
         expect(frame['frame'], {
@@ -303,7 +303,8 @@ void main() {
 
   for (final mode in ['pending-paint', 'revoked']) {
     testWidgets(
-      'whole-view $mode during genuine image await retains raw and disposes images',
+      'whole-view $mode during genuine image await '
+      'retains raw and disposes images',
       (tester) async {
         final scenario = await _Scenario.open(
           tester,
@@ -1285,10 +1286,10 @@ final class _Scenario {
   _Scenario(
     this.originals,
     this.root,
-    this.port,
-    this.selectedRootRaster,
-    this.viewportFrame,
-  );
+    this.port, {
+    required this.selectedRootRaster,
+    required this.viewportFrame,
+  });
   final _Originals originals;
   final _UnitRoot root;
   final NativeDocsLiveSourceCapturePort port;
@@ -1350,7 +1351,13 @@ final class _Scenario {
             ),
     );
     addTearDown(() => port.dispose(tester));
-    return _Scenario(originals, root, port, selectedRootRaster, viewportFrame);
+    return _Scenario(
+      originals,
+      root,
+      port,
+      selectedRootRaster: selectedRootRaster,
+      viewportFrame: viewportFrame,
+    );
   }
 
   Future<NativeDocsVariantRowLiveReadDelegate> start(WidgetTester tester) =>

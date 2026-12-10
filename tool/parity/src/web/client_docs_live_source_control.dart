@@ -637,8 +637,9 @@ final class _WebRootSession {
       );
       var finished = false;
       String current() {
-        if (finished || !identical(_active, scope))
+        if (finished || !identical(_active, scope)) {
           throw StateError('DOCS_VIEWPORT_FRAME_RETIRED');
+        }
         _requireAuthoredCaseLive();
         final facts = frame.requireCurrent();
         final literal = jsonEncode({
@@ -665,8 +666,9 @@ final class _WebRootSession {
           finish: ((JSBoolean completed) {
             try {
               final literal = current();
-              if (!completed.toDart)
+              if (!completed.toDart) {
                 throw StateError('DOCS_VIEWPORT_FRAME_INCOMPLETE');
+              }
               return literal.toJS;
             } on Object catch (error) {
               _revoke(error);
@@ -675,8 +677,9 @@ final class _WebRootSession {
               finished = true;
               frame.retire();
               if (identical(_active, scope)) _active = null;
-              if (identical(_viewportFrameScope, scope))
+              if (identical(_viewportFrameScope, scope)) {
                 _viewportFrameScope = null;
+              }
               if (!scope.isCompleted) scope.complete();
               if (_closed) unawaited(_finishClose());
             }

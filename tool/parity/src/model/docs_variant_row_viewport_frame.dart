@@ -8,20 +8,6 @@ import 'docs_surface_capture_request.dart';
 final class DocsVariantRowViewportFrameSpec {
   const DocsVariantRowViewportFrameSpec._();
 
-  static const originalNormalV1 = DocsVariantRowViewportFrameSpec._();
-  static const quantity = 'variant-row-whole-viewport-frame-v1';
-  static const maximumWireBytes = 16777216;
-  static const unproved = <String, Object?>{
-    'sourceAuthenticated': false,
-    'sharedCaseAuthenticated': false,
-    'sharedFrameProved': false,
-    'constraintCorrespondenceProved': false,
-    'textScaleEquivalenceProved': false,
-    'cropCorrespondenceProved': false,
-    'wholePaintExtentProved': false,
-    'pairEligible': false,
-  };
-
   factory DocsVariantRowViewportFrameSpec.fromJson(Object? value) {
     final raw = _object(value);
     final frame = _object(raw['frame']);
@@ -36,6 +22,20 @@ final class DocsVariantRowViewportFrameSpec {
 
   factory DocsVariantRowViewportFrameSpec.fromLiteral(String literal) =>
       DocsVariantRowViewportFrameSpec.fromJson(jsonDecode(literal));
+
+  static const originalNormalV1 = DocsVariantRowViewportFrameSpec._();
+  static const quantity = 'variant-row-whole-viewport-frame-v1';
+  static const maximumWireBytes = 16777216;
+  static const unproved = <String, Object?>{
+    'sourceAuthenticated': false,
+    'sharedCaseAuthenticated': false,
+    'sharedFrameProved': false,
+    'constraintCorrespondenceProved': false,
+    'textScaleEquivalenceProved': false,
+    'cropCorrespondenceProved': false,
+    'wholePaintExtentProved': false,
+    'pairEligible': false,
+  };
 
   int get width => DocsNormalCaptureProfile.originalVariantRowV1.logicalWidth;
   int get height => DocsNormalCaptureProfile.originalVariantRowV1.logicalHeight;

@@ -10,11 +10,11 @@ import '../../../../tool/parity/src/model/docs_authored_case_projection.dart';
 import '../../../../tool/parity/src/model/docs_authored_variant_row_case.dart';
 import '../../../../tool/parity/src/model/docs_native_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_normal_capture_context.dart';
-import '../../../../tool/parity/src/model/docs_variant_row_viewport_frame.dart';
 import '../../../../tool/parity/src/model/docs_source_origin_projection.dart'
     show DocsSourceOriginFieldResult;
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
 import '../../../../tool/parity/src/model/docs_surface_observation.dart';
+import '../../../../tool/parity/src/model/docs_variant_row_viewport_frame.dart';
 import '../../../../tool/parity/src/model/matrix_entry.dart';
 import '../../../../tool/parity/src/source/docs_live_source_control.dart';
 import '../../../../tool/parity/src/source/docs_live_source_run.dart';
@@ -23,8 +23,8 @@ import '../../../../tool/parity/src/source/docs_native_source_origin_control.dar
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import 'docs_selected_root_raster.dart';
 import 'docs_variant_row_live_read_authority.dart';
-import 'native_docs_authored_case_input.dart';
 import 'docs_variant_row_viewport_frame.dart';
+import 'native_docs_authored_case_input.dart';
 
 /// A pinned launch description, not a substitute for Root's actual OS channel.
 /// The external Root admits its actual worker peer before sending `open`.
@@ -979,10 +979,11 @@ final class _NativeRootActor {
     authoredCaseInput!.requireCurrent();
     viewportFrameInput?.requireCurrent();
     active.endpoint.requireCurrentContext();
-    if (viewportFrameInput != null)
+    if (viewportFrameInput != null) {
       active.endpoint.requireViewportFrameCurrent(
         expectedInput: viewportFrameInput,
       );
+    }
     source.requireCurrent();
     final actual = active.endpoint.readAuthoredButtonDeclaration();
     row.requireSemanticFacts(actual.declaration);
@@ -1005,10 +1006,11 @@ final class _NativeRootActor {
     active.endpoint.requireCurrentContext();
     source
         .requireCurrent(); // Last callbacks/serialization before private barrier.
-    if (viewportFrameInput != null)
+    if (viewportFrameInput != null) {
       active.endpoint.requireViewportFrameCurrent(
         expectedInput: viewportFrameInput,
       );
+    }
     viewportFrameInput?.requireCurrent();
     final enrollment = _controller.enrollmentFor(
       endpoint: active.endpoint,

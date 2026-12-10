@@ -14,7 +14,8 @@ import 'fixtures/docs_authored_case_controls.dart';
 // No test callback, declaration or decoded data can supply the retained owner.
 void main() {
   testClient(
-    'same normal held document exposes actual whole-view facts and retires the fixed lease',
+    'same normal held document exposes actual whole-view facts '
+    'and retires the fixed lease',
     (_) async {
       final control = DocsAuthoredCaseControl.acquire();
       addTearDown(control.closeIfNeeded);
@@ -24,7 +25,8 @@ void main() {
       await control.queryOrigin();
       final projection = await control.queryCase();
       final node = web.document.querySelector('button')!;
-      final before = node.getBoundingClientRect(), parent = node.parentNode;
+      final before = node.getBoundingClientRect();
+      final parent = node.parentNode;
       final lease = await control.captureViewportFrame();
       final facts = jsonDecode(lease.requireCurrent().toDart) as Map;
       expect(
@@ -44,10 +46,11 @@ void main() {
         [after.left, after.top, after.width, after.height],
         [before.left, before.top, before.width, before.height],
       );
-      for (final gate in DocsVariantRowViewportFrameSpec.unproved.keys)
+      for (final gate in DocsVariantRowViewportFrameSpec.unproved.keys) {
         expect(facts[gate], isFalse);
+      }
       lease.finish(true.toJS);
-      expect(() => lease.requireCurrent(), throwsA(anything));
+      expect(lease.requireCurrent, throwsA(anything));
       await expectLater(control.captureViewportFrame(), throwsA(anything));
       final closed = await control.close();
       expect(closed['factoryCalls'], 1);

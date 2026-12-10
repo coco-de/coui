@@ -20,7 +20,7 @@ void main() {
       await control.queryCase();
       final lease = await control.captureViewportFrame();
       final pending = control.close();
-      expect(() => lease.requireCurrent(), throwsA(anything));
+      expect(lease.requireCurrent, throwsA(anything));
       expect(() => lease.finish(false.toJS), throwsA(anything));
       final closed = await pending;
       expect(closed['state'], 'failed');
