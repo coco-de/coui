@@ -20,7 +20,7 @@ import 'package:coui_core/src/component/contracts/chip/chip_style.dart';
 /// (`chipStyle.borderRadius`, or the theme's) wins over both shapes.
 enum CoreChipShape {
   /// The size row's own corner — the chip's height × 0.25 on a `CoreRadius`
-  /// rung (6 · 8 · 10). The default, and the look every chip drew before this
+  /// rung (8 · 8 · 10). The default, and the look every chip drew before this
   /// axis existed.
   rounded,
 

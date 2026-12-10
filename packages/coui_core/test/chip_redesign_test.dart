@@ -1,7 +1,8 @@
 /// Chip 리디자인 — 캔버스가 정한 것을 Core 표가 그대로 진술하는지 본다.
 /// (2026-09-08 사다리·disabled, 2026-10-13 꺼진 칩 무채·neutral 반전 선택,
-/// 2026-10-14 색 축 둘로 정리·모양 축 variant, 2026-10-19 반경 6 · 8 · 10 ·
-/// 패딩 8 · 10 · 12 · 라벨 역할 12 / 13 / 14 (500) · 아이콘 12 / 14 / 14)
+/// 2026-10-14 색 축 둘로 정리·모양 축 variant, 2026-12-10 사다리 32 · 36 · 40 ·
+/// 반경 8 · 8 · 10 · 패딩 12 · 16 · 20 · 본문 역할 12 / 13 / 14 (400) ·
+/// outlined · low 선택은 surface 위 선)
 library;
 
 import 'package:coui_core/coui_core.dart';
@@ -9,12 +10,23 @@ import 'package:test/test.dart';
 
 void main() {
   group('Chip 리디자인 — 캔버스 실측과 같은 표', () {
-    test('사다리는 셋 — 28 / 32 / 40, 아이콘 12 / 14 / 16', () {
-      // 24 는 Badge 의 자리, 48·56 은 Button 의 자리 (8월 결정의 실행).
+    test('사다리는 셋 — 32 / 36 / 40, 아이콘 12 / 14 / 16', () {
+      // 4 씩 고르게 오른다. 24 · 28 은 Badge 의 자리, 48·56 은 Button 의
+      // 자리이고, 40 은 같은 줄의 md Button 과 높이가 맞는다.
       const heights = {
-        CoreChipSize.sm: CoreSize.size28,
-        CoreChipSize.md: CoreSize.size32,
+        CoreChipSize.sm: CoreSize.size32,
+        CoreChipSize.md: CoreSize.size36,
         CoreChipSize.lg: CoreSize.size40,
+      };
+      const paddings = {
+        CoreChipSize.sm: CoreSpace.space12,
+        CoreChipSize.md: CoreSpace.space16,
+        CoreChipSize.lg: CoreSpace.space20,
+      };
+      const gaps = {
+        CoreChipSize.sm: CoreSpace.space4,
+        CoreChipSize.md: CoreSpace.space6,
+        CoreChipSize.lg: CoreSpace.space6,
       };
       const icons = {
         CoreChipSize.sm: CoreIconSize.size12,
@@ -37,6 +49,16 @@ void main() {
       for (final size in CoreChipSize.values) {
         final row = CoreChipStyle.defaultsBySize[size]!;
         expect(row.minHeight, heights[size], reason: '${size.name} 높이');
+        expect(
+          row.padding!.left,
+          paddings[size],
+          reason: '${size.name} 좌우 여백',
+        );
+        expect(
+          row.iconLabelGapStyle!.size,
+          gaps[size],
+          reason: '${size.name} 아이콘-글자 간격',
+        );
         expect(
           row.leadingIconStyle!.size,
           icons[size],
@@ -97,10 +119,10 @@ void main() {
           reason: color.name,
         );
       }
-      // 테두리는 전 색이 공유하는 옅은 hairline.
+      // 테두리는 전 색이 공유하는 가장 옅은 hairline.
       expect(
         CoreChipStyle.defaultLowUnselectedBorderColor,
-        const CoreColor.token(CoreColors.outlineVariant),
+        const CoreColor.token(CoreColors.outlineSubtle),
       );
     });
 
@@ -329,22 +351,22 @@ void main() {
       );
     });
 
-    test('라벨 사다리는 역할이다 — 12 / 13 / 14 가 labelSmall / Medium / Large', () {
+    test('라벨 사다리는 역할이다 — 12 / 13 / 14 가 bodyXs / Small / Medium', () {
       // `fontSize` 스칼라를 역할 위에 덮던 자리. 역할로 진술하면 그
-      // 역할의 자간 · 행간이 크기와 함께 따라온다 — 세 라벨 역할은 모두
-      // 20px 아래라 자간 −1%, 행간 140% 를 같이 진술한다. 굵기도 역할의
-      // 것이다 — 아래 '라벨은 역할의 500' 테스트.
+      // 역할의 자간 · 행간이 크기와 함께 따라온다 — 세 본문 역할은 모두
+      // 20px 아래라 자간 −1%, 행간 150% 를 같이 진술한다. 굵기도 역할의
+      // 것이다 — 아래 '라벨은 본문 역할의 400' 테스트.
       const roles = {
-        CoreChipSize.sm: CoreTextStyles.labelSmall,
-        CoreChipSize.md: CoreTextStyles.labelMedium,
-        CoreChipSize.lg: CoreTextStyles.labelLarge,
+        CoreChipSize.sm: CoreTextStyles.bodyXs,
+        CoreChipSize.md: CoreTextStyles.bodySmall,
+        CoreChipSize.lg: CoreTextStyles.bodyMedium,
       };
       const sizes = {
         CoreChipSize.sm: CoreFontSize.s12,
         CoreChipSize.md: CoreFontSize.s13,
         CoreChipSize.lg: CoreFontSize.s14,
       };
-      final base = CoreTextStyles.labelLarge.read(CoreTypography.coui);
+      final base = CoreTextStyles.bodyMedium.read(CoreTypography.coui);
       for (final size in CoreChipSize.values) {
         final slot = CoreChipStyle.defaultsBySize[size]!.labelStyle!;
         expect(slot.token, roles[size], reason: '${size.name} 역할');
@@ -352,7 +374,7 @@ void main() {
         expect(slot.fontSize, isNull, reason: '${size.name} fontSize overlay');
         final role = slot.token!.read(CoreTypography.coui);
         expect(role.fontSize, sizes[size], reason: '${size.name} 크기');
-        // 역할 자신의 굵기는 셋이 같다(500).
+        // 역할 자신의 굵기는 셋이 같다(400).
         expect(role.fontWeight, base.fontWeight, reason: '${size.name} 굵기');
         expect(role.lineHeight, base.lineHeight, reason: '${size.name} 행간');
         // 사다리 base 위에 merge 해도 역할이 이긴다 (merge: other.token 우선).
@@ -372,9 +394,10 @@ void main() {
       }
     });
 
-    test('라벨은 역할의 500 — 기본값과 세 크기 행 모두 굵기를 덮지 않는다', () {
-      // 옆의 Button 라벨과 같은 굵기. 기본값은 기본 크기(md) 행과 같은
-      // 역할이다 — 행을 건너뛴 호출자가 떨어지는 자리.
+    test('라벨은 본문 역할의 400 — 기본값과 세 크기 행 모두 굵기를 덮지 않는다', () {
+      // 칩은 고르는 값을 이름하므로 글처럼 읽힌다 — 옆 Button 라벨(500)보다
+      // 가볍다. 기본값은 기본 크기(md) 행과 같은 역할이다 — 행을 건너뛴
+      // 호출자가 떨어지는 자리.
       expect(CoreChipStyle.defaultLabelStyle.fontWeight, isNull);
       expect(
         CoreChipStyle.defaultLabelStyle.token,
@@ -389,12 +412,12 @@ void main() {
         expect(slot.fontSize, isNull, reason: '${size.name} fontSize');
         expect(slot.letterSpacing, isNull, reason: '${size.name} 자간');
         expect(slot.token, isNotNull, reason: '${size.name} 역할');
-        // 합성한 최종 라벨이 그리는 굵기도 역할의 500 이다.
+        // 합성한 최종 라벨이 그리는 굵기도 역할의 400 이다.
         expect(
           CoreTypography.coui
               .resolve(CoreChipStyle.defaultLabelStyle.merge(slot))
               .fontWeight,
-          CoreFontWeight.medium,
+          CoreFontWeight.regular,
           reason: '${size.name} merge',
         );
       }
@@ -402,8 +425,8 @@ void main() {
 
     test('ChipInput 배지는 Chip sm 행의 라벨을 그대로 그린다 (#5831)', () {
       // 배지는 자기 라벨을 진술하지 않는다: 글자 크기 · 굵기 · 자간은 Chip
-      // sm 행의 역할(labelSmall)이 정한다. 예전처럼 14px · 400 을 박아 두면
-      // 같은 크기의 Chip 과 라벨이 갈린다.
+      // sm 행의 역할(bodyXs)이 정한다. 박아 두면 같은 크기의 Chip 과 라벨이
+      // 갈린다.
       expect(CoreChipInputStyle.defaultChipStyle.labelStyle, isNull);
       expect(CoreChipInputStyle.chipSize, CoreChipSize.sm);
 
@@ -414,8 +437,28 @@ void main() {
       final finalLabel = CoreChipStyle.defaultLabelStyle.merge(
         composed.labelStyle,
       );
-      expect(finalLabel.token, CoreTextStyles.labelSmall);
+      expect(finalLabel.token, CoreTextStyles.bodyXs);
       expect(finalLabel.fontSize, isNull, reason: '크기는 역할이 정한다');
+    });
+
+    test('ChipInput 배지는 28 높이 · 10 여백 · 6 모서리 — 틀이 커지지 않는다', () {
+      // 틀의 위아래 6 + 배지 28 + 6 = 40 (테두리 안쪽). 칩 sm 이 32 로
+      // 커져도 ChipInput 틀은 그대로다. 모서리는 틀 12 에서 그 6 을 뺀
+      // 값이라 틀과 중심을 공유한다.
+      final chip = CoreChipInputStyle.defaultChipStyle;
+      expect(chip.minHeight, CoreSize.size28);
+      expect(chip.padding!.left, CoreSpace.space10);
+      expect(chip.padding!.right, CoreSpace.space10);
+      expect(
+        chip.borderRadius,
+        const CoreBorderRadius.all(CoreRadius.radius6),
+      );
+      expect(
+        CoreChipInputStyle.defaultPadding.top +
+            chip.minHeight! +
+            CoreChipInputStyle.defaultPadding.bottom,
+        CoreSize.size40,
+      );
     });
 
     test('ChipInput 배지의 지우기 버튼은 16 정사각, 글리프 12', () {
@@ -426,6 +469,44 @@ void main() {
         CoreChipInputStyle.defaultChipStyle.closeIconStyle!.size,
         CoreIconSize.size12,
       );
+    });
+
+    test('outlined · low 선택은 surface 위 선 — 중립은 무채, primary 는 브랜드', () {
+      final neutral = CoreChipStyle.defaultsByColor[CoreChipColor.neutral]!;
+      final primary = CoreChipStyle.defaultsByColor[CoreChipColor.primary]!;
+      final n = neutral.selectedColorsFor(
+        emphasis: CoreChipEmphasis.low,
+        variant: CoreChipVariant.outlined,
+      );
+      expect(n.background, const CoreColor.token(CoreColors.surface));
+      expect(n.border, const CoreColor.token(CoreColors.onSurface));
+      expect(n.foreground, const CoreColor.token(CoreColors.onSurface));
+      final p = primary.selectedColorsFor(
+        emphasis: CoreChipEmphasis.low,
+        variant: CoreChipVariant.outlined,
+      );
+      expect(p.background, const CoreColor.token(CoreColors.surface));
+      expect(p.border, const CoreColor.token(CoreColors.primary));
+      expect(p.foreground, const CoreColor.token(CoreColors.primaryText));
+      // filled · low 와 high 는 채움이 선택을 말하고 선은 채움을 따른다.
+      for (final row in [neutral, primary]) {
+        final filledLow = row.selectedColorsFor(
+          emphasis: CoreChipEmphasis.low,
+          variant: CoreChipVariant.filled,
+        );
+        expect(filledLow.background, row.lowSelectedBg);
+        expect(filledLow.border, row.lowSelectedBg);
+        expect(filledLow.foreground, row.lowSelectedFg);
+        for (final variant in CoreChipVariant.values) {
+          final high = row.selectedColorsFor(
+            emphasis: CoreChipEmphasis.high,
+            variant: variant,
+          );
+          expect(high.background, row.selectedBg);
+          expect(high.border, row.selectedBg);
+          expect(high.foreground, row.selectedFg);
+        }
+      }
     });
 
     test('disabled 는 두 줄 — 선택은 채우고, 미선택은 surface 위 hairline', () {

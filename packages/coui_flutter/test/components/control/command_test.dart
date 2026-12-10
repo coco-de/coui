@@ -470,9 +470,11 @@ void main() {
     testWidgets('the inline panel is as tall as the canvas draws it', (
       tester,
     ) async {
+      // The scope row holds a `Chip` at the palette's own step — 32 / 36 /
+      // 40 tall — so the panel grows with the chip ladder.
       const expected = {
-        CoreCommandSize.sm: 315.0,
-        CoreCommandSize.md: 331.0,
+        CoreCommandSize.sm: 319.0,
+        CoreCommandSize.md: 335.0,
         CoreCommandSize.lg: 369.0,
       };
       for (final MapEntry(key: size, value: height) in expected.entries) {
@@ -481,8 +483,12 @@ void main() {
           tester,
           Align(
             alignment: Alignment.topLeft,
+            // Wider than the canvas's 360: the test font sets every glyph
+            // a full em wide, so at lg the three scope chips would wrap onto
+            // a second row the shipped font keeps on one. The height does
+            // not depend on the width otherwise.
             child: SizedBox(
-              width: 360,
+              width: 420,
               child: Command(
                 onSelect: (_) {},
                 size: size,

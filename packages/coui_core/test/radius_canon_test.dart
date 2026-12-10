@@ -32,8 +32,8 @@ const Map<CoreComponentSize, double> _kControlHeight = {
 /// A chip's heights are its own three-tier ladder (not the shared six), so
 /// they are stated here too — against the contract, not against the rows.
 const Map<CoreChipSize, double> _kChipHeight = {
-  CoreChipSize.sm: CoreSize.size28,
-  CoreChipSize.md: CoreSize.size32,
+  CoreChipSize.sm: CoreSize.size32,
+  CoreChipSize.md: CoreSize.size36,
   CoreChipSize.lg: CoreSize.size40,
 };
 
@@ -100,11 +100,11 @@ void main() {
     test(
       'every Chip size row states its height × 0.25, snapped onto a rung',
       () {
-        // A chip is on its own ladder (28 · 32 · 40), so the exact ratio is 7 ·
-        // 8 · 10. 8 and 10 are rungs of `CoreRadius.steps`; 7 is not, and a
+        // A chip is on its own ladder (32 · 36 · 40), so the exact ratio is 8
+        // · 9 · 10. 8 and 10 are rungs of `CoreRadius.steps`; 9 is not, and a
         // corner off the ladder would miss the preset and the Web
         // `--coui-radius-*` variable path — so it takes the rung below it,
-        // 6. The exception is stated by the shape ("the ratio is not a
+        // 8. The exception is stated by the shape ("the ratio is not a
         // rung"), not by naming the size.
         for (final size in CoreChipSize.values) {
           final row = CoreChipStyle.defaultsBySize[size]!;
@@ -124,7 +124,7 @@ void main() {
             for (final size in CoreChipSize.values)
               CoreChipStyle.defaultsBySize[size]!.borderRadius!.topLeft,
           ],
-          [6, 8, 10],
+          [8, 8, 10],
         );
       },
     );
@@ -211,9 +211,9 @@ void main() {
 
     test('a Chip close button is no rounder than its chip at every size', () {
       // The close button is `Button(variant: ghost, size: sm)` inside the
-      // chip. The row states the chip's corner on it where the button's own
-      // (8) would be rounder — only the small chip — and leaves it to the
-      // button elsewhere.
+      // chip. A row would state the chip's corner on it where the button's
+      // own (8) would be rounder; on the 32 · 36 · 40 ladder no chip is
+      // rounder than 8, so every row leaves it to the button.
       final ghost = CoreButtonStyle.defaultsByVariant[CoreButtonVariant.ghost]!;
       for (final size in CoreChipSize.values) {
         final row = CoreChipStyle.defaultsBySize[size]!;
@@ -229,13 +229,13 @@ void main() {
           reason: 'Chip $size',
         );
       }
-      expect(
-        CoreChipStyle
-            .defaultsBySize[CoreChipSize.sm]!
-            .closeButtonStyle!
-            .borderRadius,
-        CoreChipStyle.defaultsBySize[CoreChipSize.sm]!.borderRadius,
-      );
+      for (final size in CoreChipSize.values) {
+        expect(
+          CoreChipStyle.defaultsBySize[size]!.closeButtonStyle!.borderRadius,
+          isNull,
+          reason: 'Chip $size',
+        );
+      }
     });
 
     test('Menu rows take the copy’s 8 within the 12 panel; Select keeps 6', () {

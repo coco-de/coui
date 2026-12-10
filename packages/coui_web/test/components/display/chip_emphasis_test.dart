@@ -86,12 +86,13 @@ void main() {
       }
     });
 
-    testComponents('low + selected tints from the colour container', (
+    testComponents('low + selected on filled tints from the colour container', (
       tester,
     ) async {
       final resolved = _resolve(
         _themedContext(tester),
         chipColor: CoreChipColor.primary,
+        variant: CoreChipVariant.filled,
         emphasis: CoreChipEmphasis.low,
         selected: true,
       );
@@ -102,6 +103,31 @@ void main() {
       );
     });
 
+    testComponents('low + selected on outlined is a line round the surface', (
+      tester,
+    ) async {
+      final context = _themedContext(tester);
+      final primary = _resolve(
+        context,
+        chipColor: CoreChipColor.primary,
+        emphasis: CoreChipEmphasis.low,
+        selected: true,
+      ).root.className.split(' ');
+      expect(primary, contains('bg-${CoreColors.surface.name}'));
+      expect(primary, contains('border-${CoreColors.primary.name}'));
+      expect(primary, contains('text-${CoreColors.primaryText.name}'));
+
+      final neutral = _resolve(
+        context,
+        chipColor: CoreChipColor.neutral,
+        emphasis: CoreChipEmphasis.low,
+        selected: true,
+      ).root.className.split(' ');
+      expect(neutral, contains('bg-${CoreColors.surface.name}'));
+      expect(neutral, contains('border-${CoreColors.onSurface.name}'));
+      expect(neutral, contains('text-${CoreColors.onSurface.name}'));
+    });
+
     testComponents(
       'low + unselected states no colour — the same chip for all',
       (
@@ -109,7 +135,7 @@ void main() {
       ) async {
         final context = _themedContext(tester);
 
-        // A resting low chip is neutral whatever its colour: the quiet
+        // A resting low chip is neutral whatever its colour: the quietest
         // hairline and `on-surface-variant` on the label. The colour first
         // appears when the chip is selected.
         for (final color in CoreChipColor.values) {
@@ -123,7 +149,7 @@ void main() {
 
           expect(
             resolved.root.className,
-            contains('border-${CoreColors.outlineVariant.name}'),
+            contains('border-${CoreColors.outlineSubtle.name}'),
             reason: '$color',
           );
           expect(
@@ -472,45 +498,50 @@ void main() {
       );
     });
 
-    testComponents('variant never touches a selected or a disabled chip', (
-      tester,
-    ) async {
-      final context = _themedContext(tester);
+    testComponents(
+      'variant touches no disabled chip and no high selected one',
+      (
+        tester,
+      ) async {
+        final context = _themedContext(tester);
 
-      for (final color in [CoreChipColor.neutral, CoreChipColor.primary]) {
-        for (final emphasis in CoreChipEmphasis.values) {
-          for (final (selected, enabled) in [
-            (true, true),
-            (true, false),
-            (false, false),
-          ]) {
-            final outlined = _resolve(
-              context,
-              chipColor: color,
-              emphasis: emphasis,
-              selected: selected,
-              enabled: enabled,
-            );
-            final filled = _resolve(
-              context,
-              chipColor: color,
-              variant: CoreChipVariant.filled,
-              emphasis: emphasis,
-              selected: selected,
-              enabled: enabled,
-            );
-            final reason =
-                '${color.name} ${emphasis.name} selected=$selected '
-                'enabled=$enabled';
-            expect(
-              filled.root.className,
-              outlined.root.className,
-              reason: reason,
-            );
+        for (final color in [CoreChipColor.neutral, CoreChipColor.primary]) {
+          for (final emphasis in CoreChipEmphasis.values) {
+            for (final (selected, enabled) in [
+              // At low a selected chip is its variant's register — see
+              // 'low + selected on outlined is a line round the surface'.
+              if (emphasis == CoreChipEmphasis.high) (true, true),
+              (true, false),
+              (false, false),
+            ]) {
+              final outlined = _resolve(
+                context,
+                chipColor: color,
+                emphasis: emphasis,
+                selected: selected,
+                enabled: enabled,
+              );
+              final filled = _resolve(
+                context,
+                chipColor: color,
+                variant: CoreChipVariant.filled,
+                emphasis: emphasis,
+                selected: selected,
+                enabled: enabled,
+              );
+              final reason =
+                  '${color.name} ${emphasis.name} selected=$selected '
+                  'enabled=$enabled';
+              expect(
+                filled.root.className,
+                outlined.root.className,
+                reason: reason,
+              );
+            }
           }
         }
-      }
-    });
+      },
+    );
 
     testComponents('a filled pill is a surface; an outlined one is not', (
       tester,
