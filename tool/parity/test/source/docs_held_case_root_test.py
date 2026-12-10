@@ -60,7 +60,7 @@ class HeldRootTests(HTTPResources):
             runId=run["runId"], viewportFrameSpecRef=frame, authoredCaseBookSha256=case["sha256"], flutterRef=flutter))
         # This actual HTML is deliberately not duplicated among critical inputs.
         resource = inputs.publish("normal.html", b"<html><body>owned synthetic HTTP bytes</body></html>")
-        out = self.root / "Root-output"
+        out = self.root.resolve() / "Root-output"
         deadline = int(time.time() * 1000) + 120000
         documents = []
         for slot in range(20, 90):
