@@ -140,6 +140,23 @@ final class DocsAuthoredCaseControl {
     return DocsSelectedRootRasterLease(lease);
   }
 
+  Future<DocsSelectedRootRasterLease> captureSelectedLogicalSurface() async {
+    final raw = await _facade
+        .requireAuthoredCaseCurrent('capture-selected-logical-surface'.toJS)
+        .toDart;
+    if (raw == null || !raw.isA<JSObject>()) {
+      throw StateError('Actual held selected logical-surface lease required.');
+    }
+    final lease = raw as JSObject;
+    expect(_frozen(lease), true);
+    expect(_names(lease).toDart.map((name) => name.toDart).toList()..sort(), [
+      'finish',
+      'node',
+      'requireCurrent',
+    ]);
+    return DocsSelectedRootRasterLease(lease);
+  }
+
   Future<DocsViewportFrameLease> captureViewportFrame() async {
     final raw = await _facade
         .requireAuthoredCaseCurrent('capture-viewport-frame'.toJS)

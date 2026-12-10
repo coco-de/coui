@@ -704,7 +704,8 @@ final class _WebRootSession {
   Future<JSAny?> _beginSelectedRootRaster(String operation) async {
     Completer<void>? active;
     try {
-      if (operation != 'capture-selected-root-raster' ||
+      final logicalSurface = operation == 'capture-selected-logical-surface';
+      if ((!logicalSurface && operation != 'capture-selected-root-raster') ||
           setup.viewportFrameSpec != null ||
           _selectedRootRasterAttempted ||
           _caseProjection == null ||
@@ -716,9 +717,60 @@ final class _WebRootSession {
       active = operationScope;
       _active = operationScope;
       _selectedRootRasterScope = operationScope;
-      final surface = _read.surface;
+      final read = _read;
+      final surface = read.surface;
+      // These remain the already-accepted local objects. The optional data
+      // projection below does not mint a second source or enroll a new read.
+      final source = logicalSurface ? _caseSource! : null;
+      final controller = logicalSurface ? _controller! : null;
+      final verifier = controller?.originAuthenticator;
+      final request = source?.originalRequest;
+      final pairRequest = request == null
+          ? null
+          : verifier!.pairRequestFor(request);
+      final observation = source?.sourceRecord.observation;
       final node = surface.geometry.node;
       final parent = node.parentNode;
+      Map<String, Object?> logicalSurfaceFacts() {
+        final actualSource = source!;
+        final actualRequest = request!;
+        final actualObservation = observation!;
+        final declaration = setup.binding.declaration()['declaration']! as Map;
+        final roles = declaration['roles']! as Map;
+        final origin = DocsSourceOriginProjection(
+          runId: setup.runId,
+          originalKey: setup.binding.key,
+          slot: setup.slot,
+          requestSha256: actualRequest.sha256,
+          sourceSha256: docsSurfaceJsonSha256(actualSource.sourceRecord.toJson()),
+          fields: [
+            for (final field in actualObservation.fields)
+              DocsSourceOriginFieldResult(
+                field: field.field,
+                sourceStatus: switch (field) {
+                  DocsObservedField() => 'observed',
+                  DocsAbsentField() => 'verifiedAbsent',
+                  DocsUnprovedField() => 'unproved',
+                },
+                dependencies: actualRequest.dependencies[field.field]!,
+                rejectionReason: verifier!.rejectionReason(
+                  request: pairRequest!,
+                  observation: actualObservation,
+                  field: field,
+                ),
+              ),
+          ],
+        );
+        return {
+          'schemaVersion': 1,
+          'kind': 'historical-held-original-Button-logical-surface',
+          'recipe': surface.recipe.declaration(),
+          'roles': roles['web'],
+          'sourceOrigin': origin.toJson(),
+          ..._kUnproved,
+        };
+      }
+
       Map<String, double> rootRect() {
         final rect = node.getBoundingClientRect();
         return {
@@ -758,10 +810,28 @@ final class _WebRootSession {
             'scrollY': web.window.scrollY,
           },
           'target': 'retained-original-Button-geometry-border-box',
+          if (logicalSurface) 'logicalSurface': logicalSurfaceFacts(),
           ..._kUnproved,
         });
         _requireAuthoredCaseLive();
         _requireAuthoredCaseBarrier();
+        // No public port, serialization or DOM callback follows this barrier.
+        // A last source/role guard may synchronously close the actual session.
+        if (logicalSurface &&
+            (finished ||
+                _closed ||
+                _caseRetired ||
+                !identical(_active, operationScope) ||
+                !identical(_selectedRootRasterScope, operationScope) ||
+                !identical(_controller, controller) ||
+                !identical(_caseSource, source) ||
+                !identical(_read, read) ||
+                !identical(read.surface, surface) ||
+                source == null ||
+                !identical(source.originalRequest, request) ||
+                !identical(source.sourceRecord.observation, observation))) {
+          throw StateError('DOCS_LOGICAL_SURFACE_RETIRED_DURING_CURRENT');
+        }
         return literal;
       }
 

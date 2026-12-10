@@ -31,6 +31,7 @@ void main() {
     expect(node.localName, 'button');
     expect(node.isConnected, true);
     final rasterGuard = jsonDecode(raster.requireCurrent().toDart) as Map;
+    expect(rasterGuard.containsKey('logicalSurface'), false);
     expect(
       (rasterGuard['currentness'] as Map)['authoredCaseSha256'],
       projection['authoredCaseSha256'],

@@ -13,6 +13,8 @@ import 'package:jaspr/dom.dart' show Style;
 import 'package:jaspr_test/client_test.dart';
 import 'package:universal_web/web.dart' as web;
 
+import '../../src/model/docs_surface_capture_request.dart';
+import '../../src/model/docs_surface_observation.dart';
 import '../../src/source/docs_live_source_run.dart';
 import '../../src/source/docs_shared_variant_row_case.dart';
 import '../../src/web/capture_settling.dart';
@@ -249,6 +251,8 @@ void main() {
     'same-endpoint-new-run',
     'closed-root-pending',
     'closed-root-before-factory',
+    'accepted-source-local17',
+    'foreign-source-local17',
   ]) {
     testClient('actual normal live source foundation $command', (tester) async {
       final mounted = _Mounted(DocsVariantRowBodyFixtureInput.fromDocument());
@@ -389,6 +393,90 @@ void main() {
             _state('DOCS_LIVE_SOURCE_RUN_CLOSED'),
           );
           expect(endpoint.retainedSourceLiteral, isNull);
+        case 'accepted-source-local17':
+          final accepted = mounted.accept(mounted.propose());
+          final binding = mounted.controller.bindAcceptedSource(accepted);
+          final verifier = mounted.controller.originAuthenticator;
+          final request = verifier.pairRequestFor(mounted.original.request);
+          final observation = binding.sourceRecord.observation;
+          binding.requireCurrent();
+          expect(identical(binding.sourceRecord, source), true);
+          expect(observation.fields, hasLength(17));
+          for (final field in observation.fields) {
+            final reason = verifier.rejectionReason(
+              request: request,
+              observation: observation,
+              field: field,
+            );
+            if (field is DocsUnprovedField) {
+              expect(reason, startsWith('SOURCE_FIELD_UNPROVED:'));
+            } else {
+              expect(
+                field.dependencies,
+                mounted.original.request.dependencies[field.field],
+              );
+            }
+          }
+          binding.requireCurrent();
+          final history = accepted.history.toJson();
+          mounted.controller.close();
+          for (final field in observation.fields) {
+            expect(
+              verifier.rejectionReason(
+                request: request,
+                observation: observation,
+                field: field,
+              ),
+              'DOCS_SOURCE_ORIGIN_RUN_CLOSED',
+            );
+          }
+          expect(accepted.history.toJson(), history);
+          expect(binding.sourceLiteral, literal);
+        case 'foreign-source-local17':
+          final accepted = mounted.accept(mounted.propose());
+          final binding = mounted.controller.bindAcceptedSource(accepted);
+          final verifier = mounted.controller.originAuthenticator;
+          final request = verifier.pairRequestFor(binding.originalRequest);
+          final observation = binding.sourceRecord.observation;
+          final foreignRequest = DocsSurfaceCaptureRequest.fromJson(
+            jsonDecode(jsonEncode(binding.originalRequest.toJson())),
+          );
+          final foreignObservation = DocsSurfaceObservation.fromJson(
+            jsonDecode(jsonEncode(observation.toJson())),
+          );
+          expect(foreignRequest.toJson(), binding.originalRequest.toJson());
+          expect(foreignObservation.toJson(), observation.toJson());
+          for (final field in observation.fields) {
+            final foreignField = DocsFieldObservation.fromJson(
+              jsonDecode(jsonEncode(field.toJson())),
+            );
+            expect(
+              binding.sourceFieldRejectionReason(
+                request: foreignRequest,
+                observation: observation,
+                field: field,
+              ),
+              'FOREIGN_ACCEPTED_SOURCE_OBJECT',
+            );
+            expect(
+              binding.sourceFieldRejectionReason(
+                request: binding.originalRequest,
+                observation: observation,
+                field: foreignField,
+              ),
+              'FOREIGN_ACCEPTED_SOURCE_OBJECT',
+            );
+            expect(
+              verifier.rejectionReason(
+                request: request,
+                observation: foreignObservation,
+                field: foreignObservation[field.field],
+              ),
+              'DOCS_SOURCE_ORIGIN_UNBOUND_OBSERVATION',
+            );
+          }
+          binding.requireCurrent();
+          expect(binding.sourceLiteral, literal);
       }
       expect(mounted.delegate.retainedSourceLiteral, literal);
       expect(identical(mounted.read.record, source), true);

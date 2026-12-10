@@ -7,6 +7,7 @@ import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/markdown/repo_root.dart';
 import 'package:flutter/foundation.dart' show debugPrintSynchronously;
+import 'package:flutter/painting.dart' show BoxDecoration, TextSpan;
 import 'package:flutter/widgets.dart' show Size, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -362,6 +363,137 @@ void main() {
       },
       skip: !Platform.isMacOS,
     );
+  }
+
+  for (final mode in [
+    'logical', 'logical-replay', 'logical-default-off',
+    'logical-dispose-paint', 'logical-dispose-text', 'logical-source-revoke',
+  ]) {
+    testWidgets('new selected logical surface keeps exact owners $mode', (
+      tester,
+    ) async {
+      Map<String, Object?>? retained;
+      final scenario = await _Scenario.open(tester, (event, root) async {
+        switch (event['event']) {
+          case 'opened':
+            await root.command('start-case');
+          case 'pending':
+            await root.command('accept');
+          case 'accepted':
+            await root.queryOrigin();
+          case 'origin-projection':
+            await root.queryCase();
+          case 'authored-case-projection':
+            await root.queryCase(logical: true);
+          case 'selected-logical-surface':
+            retained = (jsonDecode(
+              (event['payload']! as Map)['rasterLiteral']! as String,
+            ) as Map).cast<String, Object?>();
+            if (mode == 'logical-replay') {
+              await root.queryCase(logical: true);
+            } else {
+              await root.command('close');
+            }
+        }
+      }, authoredCase: true,
+        selectedRootRaster: mode != 'logical-default-off');
+      final mounted = await scenario.mount(tester);
+      final original = mounted.body.originalReturn;
+      final source = mounted.endpoint.retainedSourceRecord!;
+      final literal = mounted.endpoint.retainedSourceLiteral;
+      final surface = mounted.endpoint.currentSurface;
+      final paint = surface.paint.decoration;
+      final text = surface.text.text;
+      final incomingDispose = ui.Image.onDispose;
+      var changed = false;
+      if (mode == 'logical-dispose-paint' || mode == 'logical-dispose-text' ||
+          mode == 'logical-source-revoke') {
+        ui.Image.onDispose = (image) {
+          incomingDispose?.call(image);
+          if (changed) return;
+          expect(mounted.endpoint.retainedSelectedRootRaster!['completed'],
+            isFalse);
+          changed = true;
+          if (mode == 'logical-dispose-paint') {
+            final replacement = (paint as BoxDecoration).copyWith();
+            expect(replacement, paint); // Equal paint, different actual input.
+            expect(replacement, isNot(same(paint)));
+            surface.paint.decoration = replacement;
+          } else if (mode == 'logical-dispose-text') {
+            final replacement = TextSpan(
+              text: text.toPlainText(), style: text.style,
+            );
+            expect(replacement.toPlainText(), text.toPlainText());
+            expect(replacement.style, text.style);
+            expect(replacement, isNot(same(text)));
+            surface.text.text = replacement;
+          } else {
+            mounted.endpoint.revoke();
+          }
+        };
+      }
+      try {
+        await expectLater(scenario.port.awaitRootDecisionAndRelease(tester),
+          mode == 'logical'
+            ? throwsA(isA<StateError>().having((error) => error.message,
+                'message', 'DOCS_LIVE_NATIVE_ROOT_CLOSED_INCOMPLETE_ROSTER'))
+            : throwsStateError);
+      } finally {
+        ui.Image.onDispose = incomingDispose;
+      }
+      expect(mounted.input.sceneFactoryCalls, 1);
+      expect(mounted.body.originalReturn, same(original));
+      expect(mounted.endpoint.retainedSourceRecord, same(source));
+      expect(mounted.endpoint.retainedSourceLiteral, literal);
+      expect(source.observation.fields, hasLength(17));
+      expect(source.observation.identity.toJson()['sharedCaseId'], isNull);
+      expect(source.observation.identity.toJson()['sharedCaseSha256'], isNull);
+      if (mode == 'logical' || mode == 'logical-replay') {
+        expect(retained!['kind'],
+          'historical-local-Native-selected-logical-surface');
+        expect(retained!['beforeLogicalSurface'],
+          retained!['afterLogicalSurface']);
+        final raster = retained!['raster']! as Map;
+        expect(raster['kind'], 'local-held-Native-selected-logical-surface');
+        expect(raster['logicalSurface'], retained!['afterLogicalSurface']);
+        final logical = raster['logicalSurface']! as Map;
+        expect((logical['sourceOrigin']! as Map)['fields'], hasLength(17));
+        final visited = scenario.port.history()['visited']! as Map;
+        final active = visited[scenario.binding.key]! as Map;
+        expect(logical['sourceOrigin'],
+          jsonDecode(active['originProjectionLiteral']! as String));
+        final bitmap = raster['raster']! as Map;
+        final png = base64Decode(bitmap['pngBase64']! as String);
+        final image = img.decodePng(png)!;
+        expect([image.width, image.height], [bitmap['width'], bitmap['height']]);
+        expect(bitmap['rounding'], 'ceil-width-and-height');
+        expect(bitmap['pngSha256'], docsSurfaceBytesSha256(png));
+        for (final gate in kDocsAuthoredCaseUnprovedGates.keys) {
+          expect(logical[gate], isFalse);
+          expect(raster[gate], isFalse);
+          expect(retained![gate], isFalse);
+        }
+        expect(mounted.endpoint.retainedSelectedRootRaster!['completed'],
+          isTrue);
+      } else {
+        expect(retained, isNull); // No logical ACK can escape a stale owner.
+        final capture = mounted.endpoint.retainedSelectedRootRaster;
+        if (mode == 'logical-default-off') {
+          expect(capture, isNull);
+        } else {
+          expect(changed, isTrue);
+          expect(capture!['completed'], isFalse);
+          expect(capture['failure'], isNotNull);
+          final bitmap = (capture['retainedRaster']! as Map)['raster']! as Map;
+          expect(img.decodePng(base64Decode(bitmap['pngBase64']! as String)),
+            isNotNull); // The actual raw capture survives rejection.
+          final events = scenario.root.events.length;
+          await expectLater(scenario.port.awaitRootDecisionAndRelease(tester),
+            throwsStateError);
+          expect(scenario.root.events, hasLength(events));
+        }
+      }
+    }, skip: !Platform.isMacOS);
   }
 
   for (final mode in [
@@ -1666,6 +1798,7 @@ final class _UnitRoot {
     bool current = false,
     bool raster = false,
     bool frame = false,
+    bool logical = false,
     String? key,
     int? slot,
   }) async {
@@ -1675,7 +1808,9 @@ final class _UnitRoot {
     client.writeln(
       jsonEncode(
         DocsNativeAuthoredCaseCommand(
-          operation: frame
+          operation: logical
+              ? DocsNativeAuthoredCaseOperation.captureSelectedLogicalSurface
+              : frame
               ? DocsNativeAuthoredCaseOperation.captureViewportFrame
               : raster
               ? DocsNativeAuthoredCaseOperation.captureSelectedRootRaster

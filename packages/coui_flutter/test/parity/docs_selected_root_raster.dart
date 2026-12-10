@@ -81,7 +81,12 @@ final class NativeDocsSelectedRootRaster {
   }
 
   /// Called inside the actor's existing runAsync barrier, without another pump.
-  Future<Map<String, Object?>> capture() async {
+  Future<Map<String, Object?>> capture() =>
+      _capture(completeBeforeDisposal: true);
+
+  Future<Map<String, Object?>> _capture({
+    required bool completeBeforeDisposal,
+  }) async {
     if (_attempted) {
       throw StateError('DOCS_SELECTED_ROOT_RASTER_ALREADY_ATTEMPTED');
     }
@@ -115,7 +120,7 @@ final class NativeDocsSelectedRootRaster {
       }
       requireCurrent();
       final result = _result();
-      _completed = true;
+      _completed = completeBeforeDisposal;
       return result;
     } on Object catch (error) {
       _failure = error;
@@ -125,6 +130,29 @@ final class NativeDocsSelectedRootRaster {
       codec?.dispose();
       image?.dispose();
     }
+  }
+
+  /// Explicit logical mode keeps the original crop math and bytes. Its final
+  /// role guard runs after image-disposal callbacks, before the caller may
+  /// publish its separate local-source/role literal. The old path is unchanged.
+  Future<Map<String, Object?>> captureSelectedLogicalSurface() async {
+    try {
+      final result = await _capture(completeBeforeDisposal: false);
+      requireCurrent();
+      _completed = true;
+      return result;
+    } on Object catch (error, stack) {
+      // The old encoder may already have retained a primary error before an
+      // image-disposal callback threw. New logical mode keeps that first cause.
+      final primary = _failure ?? error;
+      rejectCapture(primary);
+      Error.throwWithStackTrace(primary, stack);
+    }
+  }
+
+  void rejectCapture(Object error) {
+    _failure ??= error;
+    _completed = false;
   }
 
   Map<String, Object?> _result() => {
