@@ -310,12 +310,19 @@ class _WebHeldTransport:
                     type(ref["sha256"]) is str and type(ref["bytes"]) is int and ref["bytes"] >= 0 and
                     type(ref["mode"]) is str, "Typed absolute Web critical ref required")
             require(any(pin.ref() == ref for pin in self._inputs), "Web critical input must be an actual caller pin")
-        frame_ref = c["caseRunOptions"].get("viewportFrameSpecRef")
-        require(type(frame_ref) is dict and frame_ref in c["requiredInputs"] and
-                ("selectedRootRaster" not in c["caseRunOptions"] or
-                 type(c["caseRunOptions"]["selectedRootRaster"]) is bool) and
-                c["caseRunOptions"].get("selectedRootRaster", False) is not True,
-                "Held Web mode requires the directly pinned exclusive viewport declaration")
+        options = c["caseRunOptions"]
+        logical = options.get("selectedLogicalSurface", False)
+        require(type(logical) is bool and
+                ("selectedRootRaster" not in options or type(options["selectedRootRaster"]) is bool) and
+                options.get("selectedRootRaster", False) is not True,
+                "Held Web capture selection must be exclusive exact booleans")
+        if logical:
+            require("viewportFrameSpecRef" not in options,
+                    "Logical held Web mode cannot retain a viewport declaration")
+        else:
+            frame_ref = options.get("viewportFrameSpecRef")
+            require(type(frame_ref) is dict and frame_ref in c["requiredInputs"],
+                    "Held Web mode requires the directly pinned exclusive viewport declaration")
         require(any(pin.ref() == c["nativeQualificationRef"] for pin in self._inputs),
                 "Actual Root native qualification input must be critically pinned")
         hosts = [pin for pin in self._inputs if pin.path == self._source / _HOST]

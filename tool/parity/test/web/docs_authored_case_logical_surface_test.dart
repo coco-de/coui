@@ -45,7 +45,7 @@ void main() {
     ((logical['sourceOrigin']! as Map)['fields']! as List).clear();
     expect(
       ((jsonDecode(lease.requireCurrent().toDart) as Map)['logicalSurface']!
-              as Map)['sourceOrigin'],
+          as Map)['sourceOrigin'],
       origin,
     );
     final finished = jsonDecode(lease.finish(true.toJS).toDart) as Map;

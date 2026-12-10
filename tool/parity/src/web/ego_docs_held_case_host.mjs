@@ -96,6 +96,7 @@ export async function runKnownWebDocsHeldCaseHost(task, page, configurationRef) 
     'auditOutputDirectory', 'cases', 'control', ...gateNames], 'Held Web configuration');
   closed(c.control, ['socketPath', 'nonce', 'namespace', 'maximumFrameBytes'], 'Held Root socket');
   const runId = c.caseRunOptions.rootJournalOptions.run.runId;
+  const logicalSurface = c.caseRunOptions.selectedLogicalSurface === true;
   requireValue(c.kind === 'Root-preselected-authored-case-held-Web-phase-v1' && c.operator === 'Root' &&
     c.centralCurrentAdmissionProved === false && c.automaticRetry === false && c.forcedKill === false &&
     gateNames.every(key => c[key] === false) && Number.isSafeInteger(c.deadlineUnixMilliseconds) &&
@@ -117,11 +118,14 @@ export async function runKnownWebDocsHeldCaseHost(task, page, configurationRef) 
   requireValue(Array.isArray(c.requiredInputs) && c.cases.length === 70 &&
     isDeepStrictEqual(c.cases.map(row => row.slot), Array.from({length: 70}, (_, i) => i + 20)) &&
     new Set(c.cases.map(row => row.url)).size === 70 &&
-    c.caseRunOptions.viewportFrameSpecRef && c.caseRunOptions.selectedRootRaster !== true,
-    'All original70 documents and exclusive viewport mode required');
+    (logicalSurface ? !Object.hasOwn(c.caseRunOptions, 'viewportFrameSpecRef') && c.caseRunOptions.selectedRootRaster !== true
+      : c.caseRunOptions.viewportFrameSpecRef && c.caseRunOptions.selectedRootRaster !== true) &&
+    (!Object.hasOwn(c.caseRunOptions, 'selectedLogicalSurface') || typeof c.caseRunOptions.selectedLogicalSurface === 'boolean'),
+    logicalSurface ? 'All original70 documents and exclusive logical surface mode required'
+      : 'All original70 documents and exclusive viewport mode required');
   for (const row of c.cases) closed(row, ['slot', 'originalKey', 'url'], 'Original document');
   for (const ref of c.requiredInputs) await checked(ref);
-  requireValue(c.requiredInputs.some(ref => isDeepStrictEqual(ref, c.caseRunOptions.viewportFrameSpecRef)),
+  requireValue(logicalSurface || c.requiredInputs.some(ref => isDeepStrictEqual(ref, c.caseRunOptions.viewportFrameSpecRef)),
     'Viewport declaration must remain a direct required input');
   const root = c.auditOutputDirectory;
   requireValue(path.isAbsolute(root) && path.join(await fs.realpath(path.dirname(root)), path.basename(root)) === root,
@@ -287,7 +291,7 @@ export async function runKnownWebDocsHeldCaseHost(task, page, configurationRef) 
     for (const invoke of [() => stage.open(), () => stage.startCaseAndRetainRaw(), () => stage.accept(),
       () => stage.persistAccepted(), () => stage.queryOriginAndPersistProof(),
       () => stage.queryAuthoredCaseAndPersist(), () => stage.admitCurrentAuthoredCase()]) await operation(invoke());
-    active.held = await operation(stage.beginHeldViewportFrame());
+    active.held = await operation(logicalSurface ? stage.beginHeldSelectedLogicalSurface() : stage.beginHeldViewportFrame());
     phase = 'pre-current';
     return {historyRef: await retain(`case-${original.slot}-held.json`, stage.history())};
   }
@@ -408,7 +412,8 @@ export async function runKnownWebDocsHeldCaseHost(task, page, configurationRef) 
     }
     if (!primary && cleanupErrors.length) primary = new Error('Held host cleanup/publication failed');
     await cleanup('phase EOF', async () => {
-      phaseEOFRef = await retain('phase-EOF.json', {kind: 'historical-known-held-Web-authored-case-phase',
+      phaseEOFRef = await retain('phase-EOF.json', {kind: logicalSurface ? 'historical-known-held-logical-surface-Web-authored-case-phase'
+          : 'historical-known-held-Web-authored-case-phase',
         sourceHead: c.sourceHead, sourceTree: c.sourceTree, failure: primary ? errorText(primary) : null,
         cleanupErrors, completeLocalCases: results.length, originalRows: 280, explicitUnsupportedRows: 210,
         commands, responses, results, eventRefs, wholeFinishRequested: wholeFinish !== null,

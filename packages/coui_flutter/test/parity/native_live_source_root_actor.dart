@@ -1062,7 +1062,8 @@ final class _NativeRootActor {
   Map<String, Object?> _logicalSurface(_NativeSlot active) {
     final source = active.caseSource;
     final value = active.endpoint.readSelectedLogicalSurface(
-      runId: configuration.runId, slot: active.ordinal,
+      runId: configuration.runId,
+      slot: active.ordinal,
     );
     if (jsonEncode(value['sourceOrigin']) != active.originProjectionLiteral) {
       throw StateError('DOCS_LOGICAL_SURFACE_ORIGINAL_DISPOSITIONS_CHANGED');
@@ -1071,10 +1072,14 @@ final class _NativeRootActor {
     authoredCaseInput!.requireCurrent();
     active.endpoint.requireSelectedLogicalSurfaceCurrent();
     final enrollment = _controller.enrollmentFor(
-      endpoint: active.endpoint, ownedChannel: socket,
+      endpoint: active.endpoint,
+      ownedChannel: socket,
     );
-    if (_closed || _terminalCause != null || !identical(_active, active) ||
-        active.caseRetired || !identical(active.caseSource, source) ||
+    if (_closed ||
+        _terminalCause != null ||
+        !identical(_active, active) ||
+        active.caseRetired ||
+        !identical(active.caseSource, source) ||
         !identical(enrollment, active.enrollment) ||
         _phase != 'case-logical-surface-received') {
       throw StateError('DOCS_LOGICAL_SURFACE_RETIRED_DURING_GUARD');
@@ -1183,21 +1188,27 @@ final class _NativeRootActor {
             authenticator: _controller.originAuthenticator,
           );
           final before = _caseLiteral(
-            active, query: false,
+            active,
+            query: false,
             expectedPhase: 'case-logical-surface-received',
           );
           final beforeLogical = _logicalSurface(active);
-          final raster = await _io(tester, () =>
-            active.endpoint.captureSelectedLogicalSurface(
-              runId: configuration.runId, slot: active.ordinal,
-            ));
+          final raster = await _io(
+            tester,
+            () => active.endpoint.captureSelectedLogicalSurface(
+              runId: configuration.runId,
+              slot: active.ordinal,
+            ),
+          );
           final after = _caseLiteral(
-            active, query: false,
+            active,
+            query: false,
             expectedPhase: 'case-logical-surface-received',
           );
           final afterLogical = _logicalSurface(active);
           if (jsonEncode(beforeLogical) != jsonEncode(afterLogical) ||
-              jsonEncode(raster['logicalSurface']) != jsonEncode(afterLogical)) {
+              jsonEncode(raster['logicalSurface']) !=
+                  jsonEncode(afterLogical)) {
             throw StateError('DOCS_LOGICAL_SURFACE_CHANGED_DURING_CAPTURE');
           }
           final literal = jsonEncode({
@@ -1217,20 +1228,28 @@ final class _NativeRootActor {
             'raster': raster,
             ..._kOriginUnproved,
           });
-          _caseLiteral(active, query: false,
-            expectedPhase: 'case-logical-surface-received');
+          _caseLiteral(
+            active,
+            query: false,
+            expectedPhase: 'case-logical-surface-received',
+          );
           await _io(tester, () async {
             // The actual runAsync entry is another await frontier. These
             // retained local guards finish before completion or the wire ACK.
-            _caseLiteral(active, query: false,
-              expectedPhase: 'case-logical-surface-received');
-            if (jsonEncode(_logicalSurface(active)) != jsonEncode(afterLogical)) {
+            _caseLiteral(
+              active,
+              query: false,
+              expectedPhase: 'case-logical-surface-received',
+            );
+            if (jsonEncode(_logicalSurface(active)) !=
+                jsonEncode(afterLogical)) {
               throw StateError('DOCS_LOGICAL_SURFACE_CHANGED_BEFORE_ACK');
             }
             active.rasterCompleted = true;
             _phase = 'awaiting-release';
             await _send('selected-logical-surface', {
-              'rasterLiteral': literal, ..._kOriginUnproved,
+              'rasterLiteral': literal,
+              ..._kOriginUnproved,
             });
             return true;
           });

@@ -94,6 +94,7 @@ final class NativeDocsSelectedRootRaster {
     ui.Image? image;
     ui.Codec? codec;
     ui.FrameInfo? decoded;
+    Object? primary;
     try {
       requireCurrent();
       if ((_held.bounds.width.ceil() * 4 + 1) * _held.bounds.height.ceil() >
@@ -124,11 +125,41 @@ final class NativeDocsSelectedRootRaster {
       return result;
     } on Object catch (error) {
       _failure = error;
+      primary = error;
       rethrow;
     } finally {
-      decoded?.image.dispose();
-      codec?.dispose();
-      image?.dispose();
+      if (completeBeforeDisposal) {
+        decoded?.image.dispose();
+        codec?.dispose();
+        image?.dispose();
+      } else {
+        // Logical mode cannot strand later actual handles when an earlier
+        // engine/framework disposal callback throws. Keep the first cause.
+        Object? cleanupError;
+        StackTrace? cleanupStack;
+        try {
+          decoded?.image.dispose();
+        } on Object catch (error, stack) {
+          cleanupError = error;
+          cleanupStack = stack;
+        }
+        try {
+          codec?.dispose();
+        } on Object catch (error, stack) {
+          cleanupError ??= error;
+          cleanupStack ??= stack;
+        }
+        try {
+          image?.dispose();
+        } on Object catch (error, stack) {
+          cleanupError ??= error;
+          cleanupStack ??= stack;
+        }
+        if (primary == null && cleanupError != null) {
+          _failure ??= cleanupError;
+          Error.throwWithStackTrace(cleanupError, cleanupStack!);
+        }
+      }
     }
   }
 

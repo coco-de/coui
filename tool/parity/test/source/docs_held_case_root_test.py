@@ -22,8 +22,8 @@ from tool.parity.test.source.docs_authored_case_root_test import HTTPResources
 
 
 class HeldRootTests(HTTPResources):
-    def configuration(self, change=None):
-        source = self.root / "source"
+    def configuration(self, change=None, *, logical=False):
+        source = self.root / ("logical-source-" + str(self._next_journal_id) if logical else "source")
         source.mkdir()
         refs = []
         for name in module._FIXED_SOURCES:
@@ -44,10 +44,17 @@ class HeldRootTests(HTTPResources):
         entries = [dict(key="unit-original-" + str(slot)) for slot in range(280)]
         manifest = publish("manifest.json", dict(entries=entries))
         body = publish("body.json", dict(cases=[dict(key=e["key"], originalDescriptor=e,
-            supportsBody=20 <= slot < 90) for slot, e in enumerate(entries)],
+            supportsBody=20 <= slot < 90,
+            **(dict(sceneValueSha256="a"*64,sceneMetadataSha256="b"*64) if logical else {}))
+            for slot, e in enumerate(entries)],
             originalRequestBook=dict(requests=[dict(descriptor=e) for e in entries])))
-        case = publish("case.json", dict(unitDataNotAdmission=True))
-        frame = publish("frame.json", dict(schemaVersion=1, quantityId="variant-row-whole-viewport-frame-v1",
+        case = publish("case.json", dict(unitDataNotAdmission=True,
+            **(dict(originalRows=[dict(originalRequestValueSha256="c"*64,
+                originalBodyCaseValueSha256="d"*64,semanticDeclaration=dict(
+                    recipe="original-variant-row-Button-plainText-v1",
+                    roles=dict(flutter=dict(geometry="synthetic-original-Native-Button"),
+                               web=dict(geometry="synthetic-original-Web-Button")))) for _ in entries]) if logical else {})))
+        frame = None if logical else publish("frame.json", dict(schemaVersion=1, quantityId="variant-row-whole-viewport-frame-v1",
             profile=PROFILE, frame=dict(x=0, y=0, width=800, height=1200, pixelRatio=1),
             layoutPolicy="retain-original-normal-stage-and-host", coordinateSpace="actual-viewport-origin",
             extent="finite-viewport-only", **ORIGIN_GATES))
@@ -57,10 +64,11 @@ class HeldRootTests(HTTPResources):
         native = publish("native.json", dict(qualifiedNative=self.native_view))
         run = dict(runId="synthetic-held-root-not-authority", sourceHead=head, sourceTree=tree, profile=PROFILE)
         go = publish("NativeGO.json", dict(operator="Root", sourceHead=head, sourceTree=tree,
-            runId=run["runId"], viewportFrameSpecRef=frame, authoredCaseBookSha256=case["sha256"], flutterRef=flutter))
+            runId=run["runId"], **(dict(selectedRootRaster=True,selectedLogicalSurface=True) if logical else
+            dict(viewportFrameSpecRef=frame)), authoredCaseBookSha256=case["sha256"], flutterRef=flutter))
         # This actual HTML is deliberately not duplicated among critical inputs.
         resource = inputs.publish("normal.html", b"<html><body>owned synthetic HTTP bytes</body></html>")
-        out = self.root.resolve() / "Root-output"
+        out = self.root.resolve() / ("logical-Root-output-" + str(self._next_journal_id) if logical else "Root-output")
         deadline = int(time.time() * 1000) + 120000
         documents = []
         for slot in range(20, 90):
@@ -71,35 +79,53 @@ class HeldRootTests(HTTPResources):
                 slot=slot, originalKey=entries[slot]["key"])
             documents.append(dict(slot=slot, originalKey=bootstrap["originalKey"], route=f"/case-{slot}.html",
                 fragment=quote(encoded(dict(docsLiveSourceControl=bootstrap)).decode(), safe="")))
-        c = dict(kind="Root-preselected-authored-case-held-v1", operator="Root", automaticRetry=False,
+        c = dict(kind="Root-preselected-authored-case-held-logical-surface-v1" if logical else
+            "Root-preselected-authored-case-held-v1", operator="Root", automaticRetry=False,
             forcedKill=False, centralCurrentAdmissionProved=False, **ORIGIN_GATES,
             sourceRoot=str(source), sourceHead=head, sourceTree=tree, requiredInputs=refs,
             outputDirectory=str(out), deadlineUnixMilliseconds=deadline, cleanupMilliseconds=60000,
-            viewportFrameSpecRef=frame, egoCLIRef=ego, documents=documents,
+            **({} if logical else dict(viewportFrameSpecRef=frame)), egoCLIRef=ego, documents=documents,
             httpResources=[dict(route=d["route"], ref=resource, contentType="text/html") for d in documents],
             faviconRoutes=["/favicon.ico"], webPhase=dict(space=1, page="p1", nativeQualificationRef=native,
-                requiredInputs=[frame, native, *refs[:len(module._FIXED_SOURCES)]],
+                requiredInputs=([native] if logical else [frame,native]) + refs[:len(module._FIXED_SOURCES)],
                 auditOutputDirectory=str(out / "Web-audit"), caseRunOptions=dict(authoredCaseBookRef=case,
-                    viewportFrameSpecRef=frame, rootJournalOptions=dict(run=run, outputDirectory=str(out / "Web-journal")),
+                    **(dict(selectedLogicalSurface=True) if logical else dict(viewportFrameSpecRef=frame)),
+                    rootJournalOptions=dict(run=run, outputDirectory=str(out / "Web-journal")),
                     originProofOutputDirectory=str(out / "Web-origin"), caseOutputDirectory=str(out / "Web-case"))),
             nativeArguments={"worktree":str(source), "flutter":flutter["path"], "manifest":manifest["path"],
                 "manifest-sha256":manifest["sha256"], "book":body["path"], "book-sha256":body["sha256"],
                 "case-book":case["path"], "case-book-sha256":case["sha256"], "root-go":go["path"],
                 "root-go-sha256":go["sha256"], "output":str(out / "Native"), "source-head":head,
                 "source-tree":tree, "deadline-unix-milliseconds":deadline, "cleanup-milliseconds":60000,
-                "maximum-frame-bytes":16777216})
+                "maximum-frame-bytes":16777216, **({"selected-root-raster":True} if logical else {})})
         if change:
             change(c)
         pin = inputs.publish("configuration.json", encoded(c))
         return PinnedFile.read(Path(pin["path"]), pin["sha256"]), c, resource
 
-    def root_instance(self, change=None):
-        pin, c, resource = self.configuration(change)
+    def root_instance(self, change=None, *, logical=False):
+        pin, c, resource = self.configuration(change,logical=logical)
         with mock.patch.object(Scope, "capture", return_value=self.unit_scope()):
             root = module._HeldRoot(pin)
         self.http_owners.append(root._http)
         self.addCleanup(lambda: root._journal.close() if root._state != "closed" else None)
         return root, c, resource
+
+    def logical_data(self, root, row, platform):
+        case=json.loads(Path(root._args.case_book).read_bytes())["originalRows"][row["slot"]]
+        fields=["fontFamily","fontWeight","fontSizePx","lineHeightPx","letterSpacingPx","color",
+            "backgroundColor","borderColor","borderWidthPx","borderRadiusPx","paddingPx",
+            "outlineWidthPx","outlineOffsetPx","boxShadow","opacity","widthPx","heightPx"]
+        return dict(schemaVersion=1,kind="historical-held-original-Button-logical-surface",
+            recipe=dict(recipe="original-variant-row-Button-plainText-v1",key=row["originalKey"],
+                requestSha256="c"*64,bodyCaseSha256="d"*64,sceneValueSha256="a"*64,
+                sceneMetadataSha256="b"*64,sourceAuthenticated=False,sharedCaseAuthenticated=False,
+                sharedFrameProved=False,pairEligible=False,cropCorrespondenceProved=False),
+            roles=case["semanticDeclaration"]["roles"][platform],
+            sourceOrigin=dict(platform=platform,fields=[dict(field=name,sourceStatus="unproved",
+                dependencies=["borderWidthPx"] if name=="borderColor" else
+                    ["outlineWidthPx"] if name=="outlineOffsetPx" else [],
+                rejectionReason="SYNTHETIC-unproved-origin-channel")for name in fields],**ORIGIN_GATES),**ORIGIN_GATES)
 
     def boundaries(self, root, fail=None, phase_change=None):
         """The fake owners are not claimed to be Native/Wire/Ego execution."""
@@ -120,6 +146,26 @@ class HeldRootTests(HTTPResources):
                     test.assertTrue(web.revoked)
                     events.append(("native-drain", self._row["slot"]))
                     raise error
+                if root._logical_surface:
+                    held=self;row=self._row;journal=self.owner.journal
+                    logical=test.logical_data(root,row,"flutter")
+                    raw=journal.publish(f"logical-raw-{row['slot']}.json",encoded(logical))
+                    png=journal.publish(f"logical-{row['slot']}.bin",b"synthetic bytes; not an SDK PNG")
+                    receipt=journal.publish(f"logical-receipt-{row['slot']}.json",encoded(dict(
+                        kind="historical-Root-stored-Native-selected-logical-surface",slot=row["slot"],
+                        originalKey=row["originalKey"],pngRef=png,rawRasterRef=raw,
+                        metadata=dict(logicalSurface=logical,**ORIGIN_GATES),**ORIGIN_GATES)))
+                    class Archive:
+                        _selected_logical_surface=True
+                        def _held(self,actual):
+                            test.assertIs(actual,row);test.assertIs(root._native._held,held)
+                            test.assertIs(self._admission,held._admission)
+                        def _validate_logical_surface(self,value,actual):
+                            self._held(actual);test.assertEqual(value,logical)
+                    self._archive=Archive();self._admission=object()
+                    self._archive._admission=self._admission;self._archive._held_case=self
+                    self._archive._progress={row["slot"]:dict(useRef=raw,admissionRetired=False,
+                        selectedLogicalSurfaceRaster=dict(attempted=True,rawRef=raw,pngRef=png,receiptRef=receipt))}
         class Native:
             def __init__(self, args, *, deadline, notify_failure):
                 test.assertIs(deadline, root._deadline); test.assertIsInstance(args, argparse.Namespace)
@@ -127,7 +173,14 @@ class HeldRootTests(HTTPResources):
                 self.child = mock.Mock(pid=123456789)
                 self.child.poll.return_value = None
                 self._resources = argparse.Namespace(scope=root._scope, child=self.child)
-            def __enter__(self): self._state="ready"; events.append(("native-open",)); return self
+            def __enter__(self):
+                self._state="ready";events.append(("native-open",))
+                if root._logical_surface:
+                    test.assertIs(root._args.selected_root_raster,True)
+                    test.assertIs(root._args.selected_logical_surface,True)
+                    test.assertFalse(hasattr(root._args,"viewport_frame_spec"))
+                    self.journal=module.Journal(root._args.output)
+                return self
             def acquire_next(self):
                 test.assertIsNone(self._held)
                 self._held = NativeHeld(self, root._rows[self.index]); self._state="held"
@@ -143,6 +196,7 @@ class HeldRootTests(HTTPResources):
                 if cause:
                     test.assertTrue(web is None or web.revoked)
                     events.append(("native-error-drain",)); self.child.poll.return_value=1
+                if root._logical_surface:self.journal.close()
                 self._state="closed"; return False
         class WebHeld:
             def __init__(self, owner, row): self.owner, self.row = owner, row; self.slot=row["slot"]; self.original_key=row["originalKey"]
@@ -151,6 +205,9 @@ class HeldRootTests(HTTPResources):
                 events.append(("web-capture",self.slot))
                 web.journal.publish("raw-"+str(self.slot)+".bin",b"synthetic raw retained on failure")
                 if fail == "web-capture": raise FileExistsError("synthetic capture EEXIST primary")
+                if fail == "native-receipt-tamper":
+                    progress=root._native._held._archive._progress[self.slot]["selectedLogicalSurfaceRaster"]
+                    Path(progress["receiptRef"]["path"]).write_bytes(b"changed actual retained Native receipt")
                 return {}
         class Web:
             def __init__(self, **kwargs):
@@ -181,12 +238,40 @@ class HeldRootTests(HTTPResources):
                     retired=True,failure=None,heldViewportFrame=dict(captureStored=True,remoteFinished=True,
                         completed=True,postCaptureCurrentObserved=True,cleanupErrors=[],**ORIGIN_GATES),**ORIGIN_GATES)
                     for r in root._rows]
-                phase=dict(kind="historical-known-held-Web-authored-case-phase",sourceHead=root._c["sourceHead"],
+                origin_rows=[dict(proofRef=None)for _ in range(280)]
+                if root._logical_surface:
+                    for row,result,case in zip(root._rows,self.results,cases):
+                        slot=row["slot"];logical=test.logical_data(root,row,"web")
+                        origin_rows[slot]["proofRef"]=self.journal.publish(f"origin-{slot}.json",
+                            encoded(dict(projection=logical["sourceOrigin"])))
+                        geometry=self.journal.publish(f"logical-geometry-{slot}.json",encoded(dict(syntheticOnly=True)))
+                        png=self.journal.publish(f"logical-{slot}.bin",b"synthetic Web raw; not a browser PNG")
+                        metadata=self.journal.publish(f"logical-metadata-{slot}.json",encoded(dict(
+                            kind="historical-local-VariantRow-selected-logical-surface",
+                            target="same-held-original-Button-logical-surface",captureValidated=True,
+                            pairedSourceAuthority=False,cleanupErrors=[],geometryRef=geometry,pngRef=png,
+                            logicalSurface=logical,**ORIGIN_GATES)))
+                        raw=self.journal.publish(f"logical-raw-{slot}.json",encoded(dict(
+                            kind="historical-held-selected-logical-surface-raw-capture",logicalSurface=logical,
+                            pngRef=png,captureValidated=False,remoteLeaseFinishObserved=False,**ORIGIN_GATES)))
+                        guard=self.journal.publish(f"logical-current-{slot}.json",encoded(dict(logicalSurface=logical,**ORIGIN_GATES)))
+                        exchange=self.journal.publish(f"logical-exchange-{slot}.json",encoded(dict(syntheticOnly=True)))
+                        case["heldSelectedLogicalSurface"]=dict(case.pop("heldViewportFrame"),
+                            rawCaptureRef=raw,liveAdmissionSerialized=False,
+                            currentnessRefs=[dict(purpose="synthetic-local-current",rawRef=guard,exchangeRef=exchange)])
+                        case["selectedLogicalSurface"]=dict(geometryRef=geometry,pngRef=png,
+                            metadataRef=metadata,validated=True,failure=None)
+                        result["useRef"]=self.journal.publish(f"logical-use-{slot}.json",
+                            encoded(dict(selectedLogicalSurfaceRef=metadata,**ORIGIN_GATES)))
+                        result["historyRef"]=self.journal.publish(f"logical-case-{slot}.json",encoded(case))
+                phase=dict(kind="historical-known-held-logical-surface-Web-authored-case-phase" if root._logical_surface else
+                    "historical-known-held-Web-authored-case-phase",sourceHead=root._c["sourceHead"],
                     sourceTree=root._c["sourceTree"],failure=None,cleanupErrors=[],completeLocalCases=70,
                     originalRows=280,explicitUnsupportedRows=210,wholeFinishRequested=True,ownedControlSocketClosed=True,
                     commands=commands,responses=[{}]*352,results=self.results,**ORIGIN_GATES)
                 history=dict(kind="historical-Root-authored-case-run",failure=None,acquiredCases=70,completedCases=70,
                     cases=cases,**ORIGIN_GATES)
+                if root._logical_surface:history["origin"]=dict(originStore=dict(rows=origin_rows))
                 if phase_change: phase_change(phase,history)
                 for name,value in [("phase-EOF",phase),("run-history",history),
                                    ("native-before",test.native_view),("native-after",test.native_view)]:
@@ -279,6 +364,68 @@ class HeldRootTests(HTTPResources):
         with mock.patch.object(Scope,"capture",return_value=self.unit_scope()),self.assertRaises(Failure):
             module._HeldRoot(pin)
         self.assertFalse(Path(c["outputDirectory"]).exists())
+
+    def test_logical_mode_is_closed26_explicit_native_flags_and_unchanged_original_urls(self):
+        root,c,_=self.root_instance(logical=True)
+        self.assertEqual(len(c),26);self.assertNotIn("viewportFrameSpecRef",c)
+        self.assertIsNone(root._frame)
+        self.assertIs(root._args.selected_root_raster,True)
+        self.assertIs(root._args.selected_logical_surface,True)
+        self.assertFalse(hasattr(root._args,"viewport_frame_spec"))
+        self.assertEqual(root._fragments,[d["fragment"]for d in c["documents"]])
+        self.assertNotIn("viewportFrameSpecRef",c["webPhase"]["caseRunOptions"])
+        self.assertTrue(c["webPhase"]["caseRunOptions"]["selectedLogicalSurface"])
+
+    def test_logical_complete70_keeps_both_post_current_before_revoke_release_and_native_receipts(self):
+        root,_,_=self.root_instance(logical=True);events,native,web=self.boundaries(root)
+        with native,web:self.assertEqual(root.run(),0)
+        self.assertLess(events.index(("native-current",20)),events.index(("web-start",)))
+        self.assertLess(events.index(("web-EOF",)),events.index(("native-EOF",)))
+        for slot in range(20,90):
+            segment=[e[0]for e in events if len(e)==2 and e[1]==slot]
+            self.assertEqual(segment,(["native-acquire","native-current"]if slot==20 else["native-acquire"])+
+                ["web-acquire","native-current","web-current","native-capture","web-capture",
+                 "native-current","web-current","web-finish","native-release"])
+        eof=json.loads((root._journal.path/"held-Root-EOF.json").read_bytes())
+        self.assertIsNone(eof["failure"]);self.assertEqual(len(eof["cases"]),70)
+        for case in eof["cases"]:
+            receipt=json.loads(Path(case["nativeLogicalSurfaceRef"]["path"]).read_bytes())
+            self.assertEqual(len(receipt["metadata"]["logicalSurface"]["sourceOrigin"]["fields"]),17)
+        self.assertTrue(eof["actualNativeWholeEOFReturned"]and eof["actualWebWholeEOFVerified"])
+        self.assertTrue(all(eof[key] is False for key in ORIGIN_GATES))
+
+    def test_logical_capture_failure_still_retires_web_before_native_drain(self):
+        for failure in ["native-capture","web-capture","native-receipt-tamper"]:
+            with self.subTest(failure=failure):
+                root,_,_=self.root_instance(logical=True);events,native,web=self.boundaries(root,fail=failure)
+                with native,web,self.assertRaises((Failure,FileExistsError)):root.run()
+                drain=("native-drain",20)if failure=="native-capture"else("native-error-drain",)
+                self.assertLess(events.index(("web-revoke",)),events.index(drain))
+                self.assertIsNone(root._active_control);self.assertEqual(root._completed,[])
+
+    def test_logical_configuration_cannot_select_viewport_legacy_raster_or_untyped_opt_in(self):
+        changes=[lambda c:c.update(viewportFrameSpecRef={}),
+            lambda c:c["nativeArguments"].pop("selected-root-raster"),
+            lambda c:c["nativeArguments"].update({"selected-root-raster":False}),
+            lambda c:c["webPhase"]["caseRunOptions"].update(selectedLogicalSurface="true"),
+            lambda c:c["webPhase"]["caseRunOptions"].update(viewportFrameSpecRef=None),
+            lambda c:c["webPhase"]["caseRunOptions"].update(selectedRootRaster=True)]
+        for change in changes:
+            with self.subTest(change=changes.index(change)):
+                pin,c,_=self.configuration(change,logical=True)
+                with mock.patch.object(Scope,"capture",return_value=self.unit_scope()),self.assertRaises(Failure):
+                    module._HeldRoot(pin)
+                self.assertFalse(Path(c["outputDirectory"]).exists())
+
+    def test_logical_whole_ack_cannot_hide_old_phase_or_incomplete_new_capsule(self):
+        changes=[lambda p,h:p.update(kind="historical-known-held-Web-authored-case-phase"),
+            lambda p,h:h["cases"][0]["heldSelectedLogicalSurface"].update(remoteFinished=False),
+            lambda p,h:h["cases"][0]["selectedLogicalSurface"].update(validated=False)]
+        for change in changes:
+            with self.subTest(change=changes.index(change)):
+                root,_,_=self.root_instance(logical=True);_,native,web=self.boundaries(root,phase_change=change)
+                with native,web,self.assertRaises(Failure):root.run()
+                self.assertFalse(root._web_finished);self.assertFalse(root._native_finished)
 
 
 if __name__ == "__main__":

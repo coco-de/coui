@@ -742,7 +742,9 @@ final class _WebRootSession {
           originalKey: setup.binding.key,
           slot: setup.slot,
           requestSha256: actualRequest.sha256,
-          sourceSha256: docsSurfaceJsonSha256(actualSource.sourceRecord.toJson()),
+          sourceSha256: docsSurfaceJsonSha256(
+            actualSource.sourceRecord.toJson(),
+          ),
           fields: [
             for (final field in actualObservation.fields)
               DocsSourceOriginFieldResult(

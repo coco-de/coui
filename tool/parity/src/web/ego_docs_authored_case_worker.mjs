@@ -27,12 +27,18 @@ export async function createWebDocsAuthoredCaseRun(options) {
   closed(options, ['rootJournalOptions', 'originProofOutputDirectory',
     'authoredCaseBookRef', 'caseOutputDirectory',
     ...(Object.hasOwn(options, 'selectedRootRaster') ? ['selectedRootRaster'] : []),
+    ...(Object.hasOwn(options, 'selectedLogicalSurface') ? ['selectedLogicalSurface'] : []),
     ...(Object.hasOwn(options, 'viewportFrameSpecRef') ? ['viewportFrameSpecRef'] : [])], 'Root authored-case run');
   requireValue(options.selectedRootRaster === undefined || typeof options.selectedRootRaster === 'boolean',
     'Root selectedRootRaster must be an explicit boolean');
   requireValue(!Object.hasOwn(options, 'viewportFrameSpecRef') ||
     options.viewportFrameSpecRef && options.selectedRootRaster !== true,
     'Whole-viewport and selected-root quantities are exclusive');
+  requireValue(!Object.hasOwn(options, 'selectedLogicalSurface') || typeof options.selectedLogicalSurface === 'boolean',
+    'Root selectedLogicalSurface must be an explicit boolean');
+  requireValue(options.selectedLogicalSurface !== true ||
+    options.selectedRootRaster !== true && !Object.hasOwn(options, 'viewportFrameSpecRef'),
+    'Selected logical surface is exclusive with viewport and selected-root quantities');
   const selected = copy(options);
   const origin = await createWebDocsAuthoredCaseOriginRun({
     rootJournalOptions: selected.rootJournalOptions,
@@ -56,7 +62,7 @@ export async function createWebDocsAuthoredCaseRun(options) {
   }) : null;
   await io.store.write('authored-case-book.json', io.book);
   return new AuthoredCaseRun(origin, io, selected.authoredCaseBookRef,
-    selected.selectedRootRaster === true, viewportFrame);
+    selected.selectedRootRaster === true, viewportFrame, selected.selectedLogicalSurface === true);
 }
 
 function validateBook(book, setup) {
@@ -97,11 +103,11 @@ function validateBook(book, setup) {
 
 class AuthoredCaseRun {
   #origin; #io; #bookRef; #cases = []; #active = null; #failure = null; #acquiring = false;
-  #selectedRootRaster; #viewportFrame;
-  constructor(origin, io, bookRef, selectedRootRaster, viewportFrame) {
+  #selectedRootRaster; #viewportFrame; #selectedLogicalSurface;
+  constructor(origin, io, bookRef, selectedRootRaster, viewportFrame, selectedLogicalSurface) {
     this.#origin = origin; this.#io = io; this.#bookRef = Object.freeze(bookRef);
     this.#selectedRootRaster = selectedRootRaster;
-    this.#viewportFrame = viewportFrame;
+    this.#viewportFrame = viewportFrame; this.#selectedLogicalSurface = selectedLogicalSurface;
   }
   async acquireCase(options) {
     closed(options, ['task', 'page', 'expectedURL', 'originalKey', 'slot'], 'Root case selection');
@@ -116,7 +122,7 @@ class AuthoredCaseRun {
       await this.#io.readExact(this.#bookRef);
       const origin = await this.#origin.acquireCase(options);
       const current = new AuthoredCaseStage(origin, this.#io, this.#bookRef, row,
-        this.#selectedRootRaster, this.#viewportFrame);
+        this.#selectedRootRaster, this.#viewportFrame, this.#selectedLogicalSurface);
       this.#cases.push(current); this.#active = current;
       return current;
     } catch (error) { this.#failure ??= errorText(error); throw error; }
@@ -141,10 +147,11 @@ class AuthoredCaseStage {
   #used = null; #closed = false; #retired = false; #failure = null; #close = null;
   #selectedRootRaster; #raster = null; #frameInput; #frame = null;
   #heldViewport = null; #heldGuards = []; #heldCleanupErrors = [];
-  constructor(origin, io, bookRef, row, selectedRootRaster, viewportFrame) {
+  #selectedLogicalSurface; #logical = null; #heldLogical = null; #logicalGuards = []; #logicalCleanupErrors = [];
+  constructor(origin, io, bookRef, row, selectedRootRaster, viewportFrame, selectedLogicalSurface) {
     this.#origin = origin; this.#io = io; this.#bookRef = bookRef; this.#row = row;
     this.#selectedRootRaster = selectedRootRaster;
-    this.#frameInput = viewportFrame;
+    this.#frameInput = viewportFrame; this.#selectedLogicalSurface = selectedLogicalSurface;
   }
   get complete() {
     return this.#closed && this.#retired && !this.#failure &&
@@ -153,7 +160,7 @@ class AuthoredCaseStage {
   async #operate(action) {
     if (this.#busy) {
       this.#failure ??= 'Concurrent authored-case operation';
-      if (this.#selectedRootRaster || this.#frameInput) this.#retire();
+      if (this.#selectedRootRaster || this.#frameInput || this.#selectedLogicalSurface) this.#retire();
     }
     requireValue(!this.#busy && !this.#closed && !this.#retired && !this.#failure,
       'Case operations are serial and terminal on failure');
@@ -163,6 +170,7 @@ class AuthoredCaseStage {
     catch (error) {
       this.#failure ??= errorText(error); this.#retire();
       await this.#cancelHeldViewport();
+      await this.#cancelHeldLogical();
       throw error;
     } finally { this.#busy = false; this.#active = null; }
   }
@@ -170,6 +178,7 @@ class AuthoredCaseStage {
     this.#retired = true; this.#admission = null;
     if (this.#selectedRootRaster) this.#origin.retireSelectedRootRaster();
     if (this.#frameInput) this.#origin.retireViewportFrame();
+    if (this.#selectedLogicalSurface) this.#origin.retireSelectedLogicalSurface();
   }
   async #requireFrameInputCurrent() {
     if (!this.#frameInput) return;
@@ -274,7 +283,7 @@ class AuthoredCaseStage {
   async consumeCurrentAuthoredCase(...args) {
     return this.#operate(async () => {
       const admitted = this.#admission;
-      requireValue(args.length === 0 && !this.#used && !this.#heldViewport && admitted?.owner === this &&
+      requireValue(args.length === 0 && !this.#selectedLogicalSurface && !this.#used && !this.#heldViewport && admitted?.owner === this &&
         admitted.origin === this.#origin && admitted.row === this.#row &&
         admitted.queryInvocation === this.#queryInvocation,
         'Foreign/replayed/historical data cannot select a current local case');
@@ -288,7 +297,7 @@ class AuthoredCaseStage {
   }
   async #publishCaseUse(admitted, guard) {
       if (this.#frameInput) await this.#requireFrameInputCurrent();
-      if (this.#selectedRootRaster || this.#frameInput) requireValue(!this.#closed && !this.#retired &&
+      if (this.#selectedRootRaster || this.#frameInput || this.#selectedLogicalSurface) requireValue(!this.#closed && !this.#retired &&
         this.#admission === admitted && !this.#failure,
         'Selected-root case retired before use storage');
       this.#used = await this.#io.store.write(`case-use-${String(this.#row.slot).padStart(6, '0')}.json`, {
@@ -300,15 +309,16 @@ class AuthoredCaseStage {
         semanticDeclaration: this.#projection.semanticDeclaration,
         ...(this.#selectedRootRaster ? {selectedRootRasterRef: this.#raster.metadataRef} : {}),
         ...(this.#frameInput ? {viewportFrameRef: this.#frame.metadataRef} : {}),
+        ...(this.#selectedLogicalSurface ? {selectedLogicalSurfaceRef: this.#logical.metadataRef} : {}),
         currentAdmissionReconstructableFromHistory: false,
         centralCurrentAdmissionProved: false, ...unproved,
       });
       if (this.#frameInput) await this.#requireFrameInputCurrent();
-      if (this.#selectedRootRaster || this.#frameInput) requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
+      if (this.#selectedRootRaster || this.#frameInput || this.#selectedLogicalSurface) requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
         'Selected-root case retired during use storage');
       await this.#io.store.update(this.#row.slot, {localCaseUseRef: this.#used});
       if (this.#frameInput) await this.#requireFrameInputCurrent();
-      if (this.#selectedRootRaster || this.#frameInput) requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
+      if (this.#selectedRootRaster || this.#frameInput || this.#selectedLogicalSurface) requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
         'Selected-root case retired during use ledger publication');
       return this.#used;
   }
@@ -488,6 +498,188 @@ class AuthoredCaseStage {
     const use = await this.#publishCaseUse(entry.admitted, entry.consumeGuard);
     entry.completed = true; return use;
   }
+  #requireHeldLogical(entry) {
+    requireValue(this.#heldLogical === entry && !this.#closed && !this.#retired && !this.#failure &&
+      this.#admission === entry.admitted && !entry.remoteFinished && entry.admitted.owner === this &&
+      entry.admitted.origin === this.#origin && entry.admitted.row === this.#row &&
+      entry.admitted.queryInvocation === this.#queryInvocation,
+      'The same actual held logical surface/admission must remain current');
+  }
+  async #cancelHeldLogical() {
+    const entry = this.#heldLogical;
+    if (!entry || entry.remoteFinished) return;
+    try { await entry.remote.finish(false); }
+    catch (error) { this.#logicalCleanupErrors.push(errorText(error)); }
+    finally { entry.remoteFinished = true; }
+  }
+  #validateLogical(proof, entry) {
+    closed(proof, ['schemaVersion', 'kind', 'recipe', 'roles', 'sourceOrigin', ...gates], 'logical surface');
+    falseGates(proof);
+    requireValue(proof.schemaVersion === 1 && proof.kind === 'historical-held-original-Button-logical-surface' &&
+      isDeepStrictEqual(proof.recipe, entry.expected.recipe) && isDeepStrictEqual(proof.roles, entry.expected.roles) &&
+      isDeepStrictEqual(proof.sourceOrigin, entry.expected.sourceOrigin),
+      'Logical surface must keep the actual source recipe/roles and all17 origin dispositions');
+  }
+  async #heldLogicalGuard(entry, purpose) {
+    this.#requireHeldLogical(entry);
+    await this.#io.readExact(this.#proof); await this.#io.readExact(this.#raw); await this.#io.readExact(this.#bookRef);
+    this.#requireHeldLogical(entry);
+    const invocation = await entry.remote.requireCurrent();
+    entry.guardInvocations.push(invocation);
+    const ordinal = String(this.#row.slot).padStart(6, '0'), sequence = String(this.#logicalGuards.length).padStart(3, '0');
+    const raw = await this.#io.store.bytes(`held-logical-current-${ordinal}-${sequence}.json`, Buffer.from(invocation.literal));
+    const exchange = await this.#io.store.write(`held-logical-exchange-${ordinal}-${sequence}.json`, invocation.exchange);
+    const facts = this.#io.parseLiteral(invocation.literal);
+    this.#validateCurrentAck(facts.currentness); falseGates(facts); this.#validateLogical(facts.logicalSurface, entry);
+    this.#requireHeldLogical(entry);
+    const retained = {purpose, rawRef: raw, exchangeRef: exchange}; this.#logicalGuards.push(retained);
+    return copy(retained);
+  }
+  beginHeldSelectedLogicalSurface(...args) {
+    return this.#operate(async () => {
+      const admitted = this.#admission;
+      requireValue(args.length === 0 && this.#selectedLogicalSurface && !this.#selectedRootRaster && !this.#frameInput &&
+        !this.#heldLogical && !this.#used && !this.#logical && admitted?.owner === this &&
+        admitted.origin === this.#origin && admitted.row === this.#row && admitted.queryInvocation === this.#queryInvocation,
+        'An actual admitted logical surface may begin one held capture');
+      const consumeGuard = await this.#guard('consume-while-held');
+      const history = this.#origin.history();
+      const raw = this.#io.parseLiteral((await this.#io.readExact(history.control.rawRef)).toString('utf8'));
+      const source = this.#io.parseLiteral(raw.sourceLiteral), evidence = source.readEvent?.ownerEvidence;
+      const recipeKeys = ['recipe', 'key', 'requestSha256', 'bodyCaseSha256', 'sceneValueSha256', 'sceneMetadataSha256',
+        'sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFrameProved', 'pairEligible', 'cropCorrespondenceProved'];
+      requireValue(evidence && recipeKeys.every(key => Object.hasOwn(evidence, key)),
+        'Actual accepted source must retain its selected logical recipe');
+      const expected = {
+        recipe: Object.fromEntries(recipeKeys.map(key => [key, evidence[key]])),
+        roles: {normalEntry: 'renderWebScene', geometry: 'original-Button-DomElement',
+          paint: 'same-original-Button-DomElement', text: 'original-Button.child-Text-own-leaf'},
+        sourceOrigin: this.#io.parseLiteral(history.retainedOriginLiteral),
+      };
+      requireValue(expected.recipe.recipe === 'original-variant-row-Button-plainText-v1' &&
+        expected.recipe.key === this.#row.originalKey && expected.recipe.requestSha256 === this.#row.originalRequestValueSha256 &&
+        expected.recipe.bodyCaseSha256 === this.#row.originalBodyCaseValueSha256,
+        'Logical capture must use the original predeclared Button source');
+      requireValue(!this.#retired && !this.#closed && this.#admission === admitted && !this.#failure,
+        'Case admission retired before logical surface acquisition');
+      const remote = await this.#origin.beginSelectedLogicalSurface();
+      const entry = {admitted, remote, consumeGuard, expected, captureStored: false, remoteFinished: false,
+        completed: false, postCaptureCurrentObserved: false, captureRef: null, guardInvocations: []};
+      this.#heldLogical = entry;
+      const owner = this; let capsule;
+      capsule = Object.freeze({
+        requireCurrent(...values) {
+          requireValue(this === capsule && values.length === 0, 'Only this private logical capsule can require currentness');
+          return owner.#operate(async () => {
+            const result = await owner.#heldLogicalGuard(entry, 'held-logical-current');
+            if (entry.captureStored) entry.postCaptureCurrentObserved = true;
+            return result;
+          });
+        },
+        captureAndStore(...values) {
+          requireValue(this === capsule && values.length === 0, 'Only this private logical capsule can capture');
+          return owner.#operate(() => owner.#captureHeldLogical(entry));
+        },
+        finish(...values) {
+          requireValue(this === capsule && values.length === 0, 'Only this private logical capsule can finish');
+          return owner.#operate(() => owner.#finishHeldLogical(entry));
+        },
+      });
+      this.#requireHeldLogical(entry); return capsule;
+    });
+  }
+  async #captureHeldLogical(entry) {
+    this.#requireHeldLogical(entry);
+    requireValue(!entry.captureStored && this.#logical === null, 'Held logical surface capture is one-shot');
+    const ordinal = String(this.#row.slot).padStart(6, '0');
+    const state = this.#logical = {geometryRef: null, pngRef: null, metadataRef: null, validated: false, failure: null};
+    let captured = null, primary = null;
+    try { captured = await entry.remote.capture(); }
+    catch (error) { primary = error; captured = error.selectedLogicalSurface ?? null;
+      this.#failure ??= errorText(error); this.#retire(); }
+    if (captured?.geometry) {
+      try { state.geometryRef = await this.#io.store.write(`selected-logical-geometry-${ordinal}.json`, captured.geometry); }
+      catch (error) { primary ??= error; }
+    }
+    if (captured?.pngBytes) {
+      try { state.pngRef = await this.#io.store.bytes(`selected-logical-${ordinal}.png`, captured.pngBytes); }
+      catch (error) { primary ??= error; }
+    }
+    try {
+      if (primary) throw primary;
+      this.#requireHeldLogical(entry); this.#validateLogical(captured.logicalSurface, entry);
+      const original = this.#io.setup.roster[this.#row.slot].request.context.constraintParameters.view;
+      const actual = captured.geometry.view;
+      requireValue(original && original.logicalWidth === actual.logicalWidth &&
+        original.logicalHeight === actual.logicalHeight && original.devicePixelRatio === actual.devicePixelRatio,
+        'Selected logical surface must consume the unchanged original view');
+      requireValue(captured.decoded && state.geometryRef && state.pngRef &&
+        captured.decoded.pixelWidth === captured.geometry.clip.width &&
+        captured.decoded.pixelHeight === captured.geometry.clip.height, 'Actual decoded logical border-box capture required');
+      await this.#io.readExact(state.geometryRef);
+      requireValue((await this.#io.readExact(state.pngRef)).equals(captured.pngBytes), 'Held logical PNG changed after publication');
+      await this.#heldLogicalGuard(entry, 'held-logical-after-storage');
+      entry.captureRef = await this.#io.store.write(`selected-logical-held-capture-${ordinal}.json`, {
+        kind: 'historical-held-selected-logical-surface-raw-capture', originalKey: this.#row.originalKey, slot: this.#row.slot,
+        geometryRef: state.geometryRef, pngRef: state.pngRef, decoded: captured.decoded, logicalSurface: captured.logicalSurface,
+        remoteLeaseFinishObserved: false, captureValidated: false, ...unproved,
+      });
+      this.#requireHeldLogical(entry);
+      await this.#io.store.update(this.#row.slot, {selectedLogicalSurfaceHeldCaptureRef: entry.captureRef});
+      await this.#heldLogicalGuard(entry, 'held-logical-after-ledger');
+      entry.captureStored = true; return entry.captureRef;
+    } catch (error) {
+      state.failure = errorText(error); this.#failure ??= state.failure; this.#retire();
+      try { await this.#io.store.write(`selected-logical-failure-${ordinal}.json`, {
+        kind: 'historical-local-VariantRow-selected-logical-surface-failure', originalKey: this.#row.originalKey, slot: this.#row.slot,
+        geometryRef: state.geometryRef, pngRef: state.pngRef, decoded: captured?.decoded ?? null,
+        logicalSurface: captured?.logicalSurface ?? null, currentnessLiterals: captured?.guards ?? [],
+        cleanupErrors: captured?.cleanupErrors ?? [], failure: state.failure, captureValidated: false, ...unproved,
+      }); } catch { /* Retain the first actual capture/storage error. */ }
+      throw error;
+    }
+  }
+  async #finishHeldLogical(entry) {
+    this.#requireHeldLogical(entry);
+    requireValue(entry.captureStored && entry.postCaptureCurrentObserved && entry.captureRef && this.#logical && !this.#used,
+      'A durable actual logical capture and post-current must precede successful finish');
+    await this.#io.readExact(entry.captureRef); this.#requireHeldLogical(entry);
+    let captured;
+    try { captured = await entry.remote.finish(true); }
+    finally { entry.remoteFinished = true; }
+    requireValue(!this.#closed && !this.#retired && !this.#failure && this.#admission === entry.admitted,
+      'Held logical surface retired during actual finish');
+    this.#validateLogical(captured.logicalSurface, entry);
+    const initialGeometry = this.#io.parseLiteral((await this.#io.readExact(this.#logical.geometryRef)).toString('utf8'));
+    const invariant = value => { const result = {...value}; delete result.boxChecks; return result; };
+    requireValue(captured.validated && captured.cleanupErrors.length === 0 &&
+      isDeepStrictEqual(invariant(initialGeometry), invariant(captured.geometry)) &&
+      isDeepStrictEqual(captured.geometry.boxChecks.slice(0, initialGeometry.boxChecks.length), initialGeometry.boxChecks) &&
+      (await this.#io.readExact(this.#logical.pngRef)).equals(captured.pngBytes), 'Finished logical bytes/owner changed');
+    // Preserve the additional actual quad guards without overwriting the first raw geometry.
+    this.#logical.geometryRef = await this.#io.store.write(`selected-logical-final-geometry-${String(this.#row.slot).padStart(6, '0')}.json`, captured.geometry);
+    await this.#guard('logical-surface-after-storage');
+    requireValue(!this.#closed && !this.#retired && !this.#failure && this.#admission === entry.admitted,
+      'Held logical surface retired before final metadata publication');
+    this.#logical.metadataRef = await this.#io.store.write(`selected-logical-raster-${String(this.#row.slot).padStart(6, '0')}.json`, {
+      kind: 'historical-local-VariantRow-selected-logical-surface', originalKey: this.#row.originalKey, slot: this.#row.slot,
+      authoredCaseSha256: this.#row.authoredCaseSha256, geometryRef: this.#logical.geometryRef, pngRef: this.#logical.pngRef,
+      decoded: captured.decoded, logicalSurface: captured.logicalSurface, currentnessLiterals: captured.guards,
+      cleanupErrors: captured.cleanupErrors, captureValidated: true, target: 'same-held-original-Button-logical-surface',
+      pairedSourceAuthority: false, ...unproved,
+    });
+    requireValue(!this.#closed && !this.#retired && !this.#failure && this.#admission === entry.admitted,
+      'Held logical surface retired during final metadata publication');
+    await this.#io.store.update(this.#row.slot, {selectedLogicalSurfaceRef: this.#logical.metadataRef});
+    await this.#guard('logical-surface-after-ledger');
+    requireValue(!this.#closed && !this.#retired && !this.#failure && this.#admission === entry.admitted,
+      'Held logical surface retired during final ledger publication');
+    this.#logical.validated = true;
+    const use = await this.#publishCaseUse(entry.admitted, entry.consumeGuard);
+    requireValue(!this.#closed && !this.#retired && !this.#failure && this.#admission === entry.admitted,
+      'Held logical surface retired during use publication');
+    entry.completed = true; return use;
+  }
   async #captureSelectedRootRaster(admitted) {
     requireValue(this.#raster === null, 'Selected-root raster is one-shot');
     const ordinal = String(this.#row.slot).padStart(6, '0');
@@ -620,6 +812,7 @@ class AuthoredCaseStage {
     this.#retire(); // Synchronous local revocation before awaiting any in-flight IO.
     if (this.#active) await this.#active.catch(() => {});
     await this.#cancelHeldViewport();
+    await this.#cancelHeldLogical();
     const errors = [];
     try {
       if (!this.#failure && this.#used) await this.#guard('before-normal-release');
@@ -676,6 +869,12 @@ class AuthoredCaseStage {
       durableCaseProofRef: this.#proof, localCaseUseRef: this.#used,
       ...(this.#selectedRootRaster ? {selectedRootRaster: copy(this.#raster)} : {}),
       ...(this.#frameInput ? {viewportFrame: copy(this.#frame)} : {}),
+      ...(this.#selectedLogicalSurface ? {selectedLogicalSurface: copy(this.#logical)} : {}),
+      ...(this.#heldLogical ? {heldSelectedLogicalSurface: {
+        captureStored: this.#heldLogical.captureStored, remoteFinished: this.#heldLogical.remoteFinished,
+        completed: this.#heldLogical.completed, postCaptureCurrentObserved: this.#heldLogical.postCaptureCurrentObserved,
+        rawCaptureRef: this.#heldLogical.captureRef, currentnessRefs: copy(this.#logicalGuards),
+        cleanupErrors: [...this.#logicalCleanupErrors], liveAdmissionSerialized: false, ...unproved}} : {}),
       ...(this.#heldViewport ? {heldViewportFrame: {
         captureStored: this.#heldViewport.captureStored, remoteFinished: this.#heldViewport.remoteFinished,
         completed: this.#heldViewport.completed, postCaptureCurrentObserved: this.#heldViewport.postCaptureCurrentObserved,

@@ -189,8 +189,12 @@ final class NativeDocsVariantRowLiveReadDelegate
     final authenticator = _logicalAuthenticator;
     final read = _read;
     final surface = _surface;
-    if (_revoked || !_ownerRegistered || source == null ||
-        authenticator == null || read == null || surface == null ||
+    if (_revoked ||
+        !_ownerRegistered ||
+        source == null ||
+        authenticator == null ||
+        read == null ||
+        surface == null ||
         !identical(source.originalCase, binding) ||
         !identical(source.originalRequest, binding.request) ||
         !identical(source.sourceRecord, read.record) ||
@@ -208,19 +212,26 @@ final class NativeDocsVariantRowLiveReadDelegate
     final pair = authenticator.pairRequestFor(request);
     for (final field in observation.fields) {
       final reason = source.sourceFieldRejectionReason(
-        request: request, observation: observation, field: field,
+        request: request,
+        observation: observation,
+        field: field,
       );
       if (authenticator.rejectionReason(
-        request: pair, observation: observation, field: field,
-      ) != reason) {
+            request: pair,
+            observation: observation,
+            field: field,
+          ) !=
+          reason) {
         throw StateError('DOCS_LOGICAL_SURFACE_FOREIGN_AUTHENTICATOR');
       }
     }
     source.requireCurrent();
     // All payload/role callbacks have returned before this private barrier.
-    if (_revoked || !identical(_logicalSource, source) ||
+    if (_revoked ||
+        !identical(_logicalSource, source) ||
         !identical(_logicalAuthenticator, authenticator) ||
-        !identical(_read, read) || !identical(_surface, surface) ||
+        !identical(_read, read) ||
+        !identical(_surface, surface) ||
         !identical(read.record, source.sourceRecord)) {
       throw StateError('DOCS_LOGICAL_SURFACE_RETIRED_DURING_GUARD');
     }
@@ -240,7 +251,9 @@ final class NativeDocsVariantRowLiveReadDelegate
     final observation = source.sourceRecord.observation;
     final original = authenticator.pairRequestFor(request);
     final projection = DocsNativeSourceOriginProjection(
-      runId: runId, originalKey: binding.key, slot: slot,
+      runId: runId,
+      originalKey: binding.key,
+      slot: slot,
       requestSha256: request.sha256,
       sourceSha256: docsSurfaceJsonSha256(source.sourceRecord.toJson()),
       fields: [
@@ -254,7 +267,9 @@ final class NativeDocsVariantRowLiveReadDelegate
             },
             dependencies: request.dependencies[field.field]!,
             rejectionReason: authenticator.rejectionReason(
-              request: original, observation: observation, field: field,
+              request: original,
+              observation: observation,
+              field: field,
             ),
           ),
       ],
@@ -292,8 +307,11 @@ final class NativeDocsVariantRowLiveReadDelegate
       if (_revoked || !identical(_raster, raster)) {
         throw StateError('DOCS_LOGICAL_SURFACE_RETIRED_DURING_CAPTURE');
       }
-      return {...result, 'kind': 'local-held-Native-selected-logical-surface',
-        'logicalSurface': logical};
+      return {
+        ...result,
+        'kind': 'local-held-Native-selected-logical-surface',
+        'logicalSurface': logical,
+      };
     } on Object catch (error) {
       raster?.rejectCapture(error);
       rethrow;

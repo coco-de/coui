@@ -54,17 +54,21 @@ def _no_runtime_errors(value: Any) -> None:
 
 class _HeldRoot:
     def __init__(self, configuration: PinnedFile):
-        c = closed(decode(configuration.raw), {"kind", "operator", "automaticRetry", "forcedKill",
+        value = decode(configuration.raw)
+        logical = value.get("kind") == "Root-preselected-authored-case-held-logical-surface-v1" if type(value) is dict else False
+        c = closed(value, {"kind", "operator", "automaticRetry", "forcedKill",
             "centralCurrentAdmissionProved", "deadlineUnixMilliseconds", "cleanupMilliseconds",
             "sourceRoot", "sourceHead", "sourceTree", "requiredInputs", "outputDirectory",
             "httpResources", "faviconRoutes", "nativeArguments", "webPhase", "egoCLIRef",
-            "documents", "viewportFrameSpecRef", *ORIGIN_GATES})
-        require(c["kind"] == "Root-preselected-authored-case-held-v1" and c["operator"] == "Root" and
+            "documents", *({"viewportFrameSpecRef"} if not logical else set()), *ORIGIN_GATES})
+        require(c["kind"] in {"Root-preselected-authored-case-held-v1",
+                "Root-preselected-authored-case-held-logical-surface-v1"} and c["operator"] == "Root" and
                 c["automaticRetry"] is False and c["forcedKill"] is False and
                 c["centralCurrentAdmissionProved"] is False and
                 all(c[key] is False for key in ORIGIN_GATES) and c["cleanupMilliseconds"] == 60000,
                 "Explicit bounded non-authoritative held Root selection required")
         self._c, self._source = c, Path(c["sourceRoot"])
+        self._logical_surface = logical
         self._scope = Scope.capture()
         self._deadline = Deadline(c["deadlineUnixMilliseconds"], c["cleanupMilliseconds"])
         require(self._source.is_absolute() and git_epoch(self._source) == (c["sourceHead"], c["sourceTree"]),
@@ -77,8 +81,9 @@ class _HeldRoot:
                 "Critical input paths must be unique")
         require({self._source / path for path in _FIXED_SOURCES} <= {pin.path for pin in self._inputs},
                 "All fixed consumer/transport sources must be directly pinned")
-        self._frame = _viewport_frame_input(c["viewportFrameSpecRef"])
-        self._selected_pin(c["viewportFrameSpecRef"])
+        self._frame = None if logical else _viewport_frame_input(c["viewportFrameSpecRef"])
+        if not logical:
+            self._selected_pin(c["viewportFrameSpecRef"])
         self._web_selection = closed(c["webPhase"], _WEB_SELECTION)
         self._args, self._rows, self._fragments = self._prepare()
         output = Path(c["outputDirectory"])
@@ -117,8 +122,10 @@ class _HeldRoot:
         c, web = self._c, self._web_selection
         optional = {"selected-root-raster"} if "selected-root-raster" in c["nativeArguments"] else set()
         selected = closed(c["nativeArguments"], _NATIVE_ARGUMENTS | optional)
-        require(not optional or type(selected["selected-root-raster"]) is bool and
-                selected["selected-root-raster"] is False, "Held mode requires exclusive viewport capture")
+        require((self._logical_surface and optional and selected["selected-root-raster"] is True) or
+                (not self._logical_surface and (not optional or
+                 type(selected["selected-root-raster"]) is bool and selected["selected-root-raster"] is False)),
+                "Held mode requires its exact exclusive capture selection")
         require(selected["worktree"] == str(self._source) and selected["source-head"] == c["sourceHead"] and
                 selected["source-tree"] == c["sourceTree"] and
                 selected["deadline-unix-milliseconds"] == c["deadlineUnixMilliseconds"] and
@@ -128,8 +135,11 @@ class _HeldRoot:
         args = argparse.Namespace(**{key.replace("-", "_"): value for key, value in selected.items()})
         for key in ["worktree", "flutter", "manifest", "book", "root_go", "output", "case_book"]:
             setattr(args, key, Path(getattr(args, key)))
-        args.selected_root_raster = False
-        args.viewport_frame_spec, args.viewport_frame_spec_sha256 = self._frame.path, sha(self._frame.raw)
+        args.selected_root_raster = self._logical_surface
+        if self._logical_surface:
+            args.selected_logical_surface = True  # Fixed private caller, never a config-selected callback.
+        else:
+            args.viewport_frame_spec, args.viewport_frame_spec_sha256 = self._frame.path, sha(self._frame.raw)
         def selected_input(name):
             path, digest = selected[name], selected[name + "-sha256"]
             pins = [pin for pin in self._inputs if str(pin.path) == path and sha(pin.raw) == digest]
@@ -140,21 +150,33 @@ class _HeldRoot:
         run = web["caseRunOptions"]["rootJournalOptions"]["run"]
         require(go["operator"] == "Root" and go["sourceHead"] == c["sourceHead"] and
                 go["sourceTree"] == c["sourceTree"] and go["runId"] == run["runId"] and
-                go.get("viewportFrameSpecRef") == self._frame.ref() and
-                go.get("selectedRootRaster", False) is False and
                 go["authoredCaseBookSha256"] == sha(case.raw), "Matching actual Native GO selection required")
+        if self._logical_surface:
+            require(go.get("selectedLogicalSurface") is True and go.get("selectedRootRaster") is True and
+                    "viewportFrameSpecRef" not in go, "Explicit same-run logical Native GO required")
+        else:
+            require(go.get("viewportFrameSpecRef") == self._frame.ref() and
+                    go.get("selectedRootRaster", False) is False and
+                    go.get("selectedLogicalSurface", False) is False, "Matching viewport Native GO required")
         self._selected_pin(go["flutterRef"])
         require(go["flutterRef"]["path"] == str(args.flutter), "Actual Native SDK selection changed")
         options = web["caseRunOptions"]
         require(options["authoredCaseBookRef"] == case.ref() and
-                options["viewportFrameSpecRef"] == self._frame.ref() and
                 ("selectedRootRaster" not in options or type(options["selectedRootRaster"]) is bool and
                  options["selectedRootRaster"] is False) and
                 run["sourceHead"] == c["sourceHead"] and run["sourceTree"] == c["sourceTree"] and
                 run["profile"] == PROFILE, "Both actual consumers must select the same complete original inputs")
+        if self._logical_surface:
+            require(options.get("selectedLogicalSurface") is True and "viewportFrameSpecRef" not in options,
+                    "Web logical mode must exclude the viewport declaration")
+        else:
+            require(options["viewportFrameSpecRef"] == self._frame.ref() and
+                    options.get("selectedLogicalSurface", False) is False,
+                    "Web viewport selection cannot become another capture mode")
         for ref in [*web["requiredInputs"], web["nativeQualificationRef"], c["egoCLIRef"]]:
             self._selected_pin(ref)
-        require(self._frame.ref() in web["requiredInputs"], "Web must directly guard the same actual frame input")
+        if not self._logical_surface:
+            require(self._frame.ref() in web["requiredInputs"], "Web must directly guard the same actual frame input")
         rows = [row for row in roster(decode(manifest.raw), decode(body.raw)) if row["supported"]]
         docs = c["documents"]
         require(type(docs) is list and len(docs) == 70 and [row["slot"] for row in rows] == list(range(20, 90)),
@@ -176,7 +198,8 @@ class _HeldRoot:
                 bodyBookSha256=sha(body.raw), profile=PROFILE, deadlineUnixMilliseconds=self._deadline.unix_ms,
                 cleanupMilliseconds=self._deadline.cleanup_ms, originalKey=row["originalKey"], slot=row["slot"]),
                 "Actual normal URL bootstrap must retain this same preselected run and input bytes")
-            fragments.append(_viewport_fragment(doc["fragment"], doc, self._frame))
+            fragments.append(doc["fragment"] if self._logical_surface else
+                             _viewport_fragment(doc["fragment"], doc, self._frame))
         require(len({doc["route"] for doc in docs}) == 70, "All70 distinct normal URLs required")
         output = Path(c["outputDirectory"])
         stores = [args.output, Path(web["auditOutputDirectory"]),
@@ -230,20 +253,52 @@ class _HeldRoot:
             web_held.require_current()
             self._current()
             native_held.consume()
+            native_logical = self._verify_native_logical_case(native_held, row) if self._logical_surface else None
             web_held.capture_and_store()
             native_held.require_current()
             web_held.require_current()
             self._current()
+            if self._logical_surface:
+                require(self._verify_native_logical_case(native_held, row) == native_logical,
+                        "The same stored Native logical capture must remain held through Web post-current")
             require(self._active_control is control, "Root held control was revoked")
             self._active_control = None  # Before either producer may finish/release.
             self._web.finish_case(web_held)
             self._native.release_current()
             self._completed.append(dict(slot=row["slot"], originalKey=row["originalKey"],
                 actualBothPostCurrentReturned=True, rootControlRetiredBeforeEitherRelease=True,
+                **({"nativeLogicalSurfaceRef": native_logical} if self._logical_surface else {}),
                 liveAdmissionSerialized=False, **ORIGIN_GATES))
             self._journal.publish(f"held-case-{row['slot']:03d}.json", encoded(self._completed[-1]))
         finally:
             self._active_control = None
+
+    def _verify_native_logical_case(self, held: Any, row: dict[str, Any]) -> dict[str, Any]:
+        # The actual fixed session still owns this private archive/admission.
+        # A receipt is inspected only as data; it cannot create either object.
+        archive = held._archive
+        require(self._native._held is held and archive._held_case is held and
+                held._admission is archive._admission and archive._admission is not None and
+                archive._selected_logical_surface is True, "Actual held logical Native owner required")
+        archive._held(row)
+        progress = archive._progress[row["slot"]]
+        raster = progress["selectedLogicalSurfaceRaster"]
+        require(progress["useRef"] is not None and progress["admissionRetired"] is False and
+                raster["attempted"] is True and all(raster[key] is not None
+                for key in ["rawRef", "pngRef", "receiptRef"]), "Actual stored logical Native capture required")
+        receipt = decode(self._read_ref(raster["receiptRef"]).raw)
+        require(receipt["kind"] == "historical-Root-stored-Native-selected-logical-surface" and
+                receipt["slot"] == row["slot"] and receipt["originalKey"] == row["originalKey"] and
+                receipt["pngRef"] == raster["pngRef"] and receipt["rawRasterRef"] == raster["rawRef"] and
+                all(receipt[key] is False and receipt["metadata"][key] is False for key in ORIGIN_GATES),
+                "Exact Native logical receipt changed")
+        for key in ["rawRef", "pngRef"]:
+            self._read_ref(raster[key])
+        archive._validate_logical_surface(receipt["metadata"]["logicalSurface"], row)
+        require(len(receipt["metadata"]["logicalSurface"]["sourceOrigin"]["fields"]) == 17,
+                "All17 original Native source dispositions required")
+        archive._held(row)
+        return raster["receiptRef"]
 
     def _verify_web_eof(self) -> dict[str, Any]:
         root = Path(self._web_selection["auditOutputDirectory"])
@@ -251,7 +306,9 @@ class _HeldRoot:
                 for name in ["phase-EOF", "run-history", "native-before", "native-after"]}
         phase, history, before, after = (decode(pins[name].raw)
             for name in ["phase-EOF", "run-history", "native-before", "native-after"])
-        require(phase["kind"] == "historical-known-held-Web-authored-case-phase" and
+        expected_kind = ("historical-known-held-logical-surface-Web-authored-case-phase"
+                         if self._logical_surface else "historical-known-held-Web-authored-case-phase")
+        require(phase["kind"] == expected_kind and
                 phase["sourceHead"] == self._c["sourceHead"] and phase["sourceTree"] == self._c["sourceTree"] and
                 phase["failure"] is None and phase["cleanupErrors"] == [] and
                 phase["completeLocalCases"] == 70 and phase["originalRows"] == 280 and
@@ -270,7 +327,7 @@ class _HeldRoot:
                 len(history["cases"]) == 70 and all(history[key] is False for key in ORIGIN_GATES),
                 "Actual whole held Web run history failed")
         for row, result, case in zip(self._rows, phase["results"], history["cases"]):
-            held = case["heldViewportFrame"]
+            held = case["heldSelectedLogicalSurface" if self._logical_surface else "heldViewportFrame"]
             require(result["slot"] == case["slot"] == row["slot"] and
                     result["originalKey"] == case["originalKey"] == row["originalKey"] and
                     case["completeLocalCaseSequence"] is True and case["retired"] is True and
@@ -281,6 +338,8 @@ class _HeldRoot:
                     "Every actual Web held case must capture/check/finish/retire completely")
             for key in ["historyRef", "useRef"]:
                 self._read_ref(result[key])
+            if self._logical_surface:
+                self._verify_web_logical_case(row, result, case, history)
         qualification = decode(self._selected_pin(self._web_selection["nativeQualificationRef"]).raw)
         require(before == after == qualification["qualifiedNative"], "Actual Web native observables were not restored")
         _no_runtime_errors(phase)
@@ -291,6 +350,58 @@ class _HeldRoot:
             actualHostWhole70EOFVerified=True, actualNativeBeforeAfterEqualsQualification=True,
             fixedHostMetricsAndMaskRestoreAwaitedWithoutCleanupError=True,
             independentMaskStateObservableClaimed=False, **ORIGIN_GATES)
+
+    def _verify_web_logical_case(self, row: dict[str, Any], result: dict[str, Any],
+                                 case: dict[str, Any], history: dict[str, Any]) -> None:
+        selected = case["selectedLogicalSurface"]
+        require(selected["validated"] is True and selected["failure"] is None,
+                "Actual complete logical Web capture required")
+        for key in ["geometryRef", "pngRef", "metadataRef"]:
+            self._read_ref(selected[key])
+        metadata = decode(self._read_ref(selected["metadataRef"]).raw)
+        use = decode(self._read_ref(result["useRef"]).raw)
+        require(decode(self._read_ref(result["historyRef"]).raw) == case,
+                "Actual current logical Web history must match its typed result")
+        held = case["heldSelectedLogicalSurface"]
+        raw_capture = decode(self._read_ref(held["rawCaptureRef"]).raw)
+        require(raw_capture["kind"] == "historical-held-selected-logical-surface-raw-capture" and
+                raw_capture["captureValidated"] is raw_capture["remoteLeaseFinishObserved"] is False and
+                raw_capture["pngRef"] == selected["pngRef"] and
+                raw_capture["logicalSurface"] == metadata["logicalSurface"] and
+                all(raw_capture[key] is False for key in ORIGIN_GATES) and
+                held["liveAdmissionSerialized"] is False and type(held["currentnessRefs"]) is list and
+                len(held["currentnessRefs"]) > 0, "Actual raw and current held logical Web capture required")
+        for guard in held["currentnessRefs"]:
+            self._read_ref(guard["exchangeRef"])
+            literal = decode(self._read_ref(guard["rawRef"]).raw)
+            require(literal["logicalSurface"] == metadata["logicalSurface"] and
+                    all(literal[key] is False for key in ORIGIN_GATES),
+                    "Every actual held current guard must retain the same logical source17")
+        logical = closed(metadata["logicalSurface"],
+            {"schemaVersion", "kind", "recipe", "roles", "sourceOrigin", *ORIGIN_GATES})
+        casebook = decode(self._selected_pin(self._web_selection["caseRunOptions"]["authoredCaseBookRef"]).raw)
+        item = casebook["originalRows"][row["slot"]]
+        body = decode(self._selected_pin(next(ref for ref in self._c["requiredInputs"]
+            if ref["path"] == self._c["nativeArguments"]["book"])).raw)["cases"][row["slot"]]
+        expected_recipe = dict(recipe=item["semanticDeclaration"]["recipe"], key=row["originalKey"],
+            requestSha256=item["originalRequestValueSha256"], bodyCaseSha256=item["originalBodyCaseValueSha256"],
+            sceneValueSha256=body["sceneValueSha256"], sceneMetadataSha256=body["sceneMetadataSha256"],
+            sourceAuthenticated=False, sharedCaseAuthenticated=False, sharedFrameProved=False,
+            pairEligible=False, cropCorrespondenceProved=False)
+        proof_ref = history["origin"]["originStore"]["rows"][row["slot"]]["proofRef"]
+        origin = decode(self._read_ref(proof_ref).raw)["projection"]
+        require(metadata["kind"] == "historical-local-VariantRow-selected-logical-surface" and
+                metadata["target"] == "same-held-original-Button-logical-surface" and
+                metadata["captureValidated"] is True and metadata["pairedSourceAuthority"] is False and
+                metadata["cleanupErrors"] == [] and metadata["pngRef"] == selected["pngRef"] and
+                metadata["geometryRef"] == selected["geometryRef"] and
+                use["selectedLogicalSurfaceRef"] == selected["metadataRef"] and
+                logical["schemaVersion"] == 1 and type(logical["schemaVersion"]) is int and
+                logical["kind"] == "historical-held-original-Button-logical-surface" and
+                logical["recipe"] == expected_recipe and logical["roles"] == item["semanticDeclaration"]["roles"]["web"] and
+                logical["sourceOrigin"] == origin and len(origin["fields"]) == 17 and
+                all(logical[key] is False and metadata[key] is False and use[key] is False for key in ORIGIN_GATES),
+                "Exact original Web logical roles/source17/use must remain current")
 
     def run(self) -> int:
         require(self._state == "new", "Held Root execution is one-shot")

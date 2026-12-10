@@ -2,6 +2,7 @@ import {createHash, randomUUID} from 'node:crypto';
 import {lstat, readFile} from 'node:fs/promises';
 import path from 'node:path';
 import {inflateSync} from 'node:zlib';
+import {isDeepStrictEqual} from 'node:util';
 import {cdpFrameDocumentURL} from './docs_live_source_document_url.mjs';
 
 const namespace = 'docs-live-source-control-v1';
@@ -401,10 +402,11 @@ class WebDocsLiveSourceControlChannel {
   #closeAck = false; #closeError = null; #releaseError = null;
   #originQueryAttempted = false;
   #originQuerySucceeded = false;
+  #originLiteral = null;
   #caseQueryAttempted = false;
   #caseQuerySucceeded = false;
   #caseLiteral = null;
-  #rasterAttempted = false; #rasterRetired = false;
+  #rasterAttempted = false; #rasterRetired = false; #rasterLease = null;
   #viewportFrameAttempted = false; #viewportFrameRetired = false; #viewportFrameLease = null;
 
   constructor(task, page, journal, correlation, group, facadeId, commandId, bootstrapRef,
@@ -425,6 +427,8 @@ class WebDocsLiveSourceControlChannel {
         requireAuthoredCaseCurrent: () => this.#queryCase(caseGuardId, false),
         captureSelectedRootRaster: maxBytes => this.#captureSelectedRootRaster(caseGuardId, maxBytes),
         retireSelectedRootRaster: () => { this.#rasterRetired = true; },
+        beginSelectedLogicalSurface: maxBytes => this.#beginSelectedRootRaster(caseGuardId, maxBytes, true),
+        retireSelectedLogicalSurface: () => { this.#rasterRetired = true; },
         captureViewportFrame: (spec, declarationSha256, maxBytes) =>
           this.#captureViewportFrame(caseGuardId, spec, declarationSha256, maxBytes),
         beginViewportFrame: (spec, declarationSha256, maxBytes) =>
@@ -462,7 +466,7 @@ class WebDocsLiveSourceControlChannel {
         nativeError || 'Actual same-session origin literal unavailable');
       // No proof field is decoded and no journal IO runs before the caller
       // retains this exact actual string. The sibling worker owns durability.
-      this.#originQuerySucceeded = true;
+      this.#originQuerySucceeded = true; this.#originLiteral = nativeResponse.result.value;
       return Object.freeze({literal: nativeResponse.result.value, exchange});
     } catch (error) {
       this.#terminalError ??= errorText(error);
@@ -695,17 +699,50 @@ class WebDocsLiveSourceControlChannel {
   }
 
   async #captureSelectedRootRaster(functionId, maxBytes) {
+    const held = await this.#beginSelectedRootRaster(functionId, maxBytes, false);
+    let primary = null;
+    try { await held.capture(); } catch (error) { primary = error; }
+    try { return await held.finish(primary === null); }
+    catch (error) { throw primary ?? error; }
+  }
+
+  async #beginSelectedRootRaster(functionId, maxBytes, logicalSurface) {
     assert(this.#accepted && this.#durableRef && this.#originQuerySucceeded && this.#caseQuerySucceeded &&
       !this.#rasterAttempted && !this.#rasterRetired && !this.#closed && !this.#terminalError &&
       !this.#inFlight && Number.isSafeInteger(maxBytes) && maxBytes > 0,
       'One fixed selected-root capture requires this accepted current case');
-    this.#rasterAttempted = true;
-    this.#inFlight = true;
+    this.#rasterAttempted = true; this.#inFlight = true;
     const capture = {geometry: null, rootRect: null, pngBytes: null, decoded: null, guards: [],
-      validated: false, failure: null, cleanupErrors: []};
-    let lease = null, node = null, primary = null;
-    const current = () => assert(!this.#closed && !this.#terminalError && !this.#rasterRetired,
-      'Selected-root capture retired during its actual operation');
+      validated: false, failure: null, cleanupErrors: [], ...(logicalSurface ? {logicalSurface: null} : {})};
+    let lease = null, node = null, primary = null, active = null, busy = false;
+    let captured = false, finishing = false, finished = false, capsule, guardExchange = null;
+    let startupDone;
+    const startup = new Promise(resolve => { startupDone = resolve; });
+    let finishTask = null;
+    const entry = {}; this.#rasterLease = entry;
+    const snapshot = () => ({...capture, geometry: structuredClone(capture.geometry),
+      rootRect: structuredClone(capture.rootRect), pngBytes: capture.pngBytes ? Buffer.from(capture.pngBytes) : null,
+      decoded: structuredClone(capture.decoded), guards: [...capture.guards],
+      cleanupErrors: [...capture.cleanupErrors],
+      ...(logicalSurface ? {logicalSurface: structuredClone(capture.logicalSurface)} : {})});
+    const current = () => assert(!this.#closed && !this.#terminalError && !this.#rasterRetired &&
+      this.#rasterLease === entry && !finished, 'Selected-root capture retired during its actual operation');
+    const fail = error => {
+      primary ??= error; capture.failure = errorText(primary);
+      this.#terminalError ??= capture.failure; this.#rasterRetired = true;
+      primary[logicalSurface ? 'selectedLogicalSurface' : 'selectedRootRaster'] = snapshot(); return primary;
+    };
+    const logical = value => {
+      const proof = value.logicalSurface, keys = ['schemaVersion', 'kind', 'recipe', 'roles', 'sourceOrigin', ...gates];
+      assert(proof && Object.keys(proof).length === keys.length && keys.every(k => Object.hasOwn(proof, k)) &&
+        proof.schemaVersion === 1 && proof.kind === 'historical-held-original-Button-logical-surface' &&
+        gates.every(k => proof[k] === false) && proof.recipe && proof.roles &&
+        isDeepStrictEqual(proof.sourceOrigin, JSON.parse(this.#originLiteral)),
+        'Logical surface must retain this actual queried source origin and all17 dispositions');
+      if (capture.logicalSurface) assert(isDeepStrictEqual(proof, capture.logicalSurface),
+        'Logical source/recipe/roles changed while the actual lease was held');
+      else capture.logicalSurface = structuredClone(proof);
+    };
     const call = async (phase, method, params, cleanup = false) => {
       if (!cleanup) current();
       let nativeResponse = null, nativeError = null;
@@ -724,9 +761,11 @@ class WebDocsLiveSourceControlChannel {
         objectGroup: this.#group, returnByValue: true});
       current();
       assert(response.result?.type === 'string', 'Selected-root actual guard literal required');
+      guardExchange = structuredClone(this.#exchanges.at(-1));
       capture.guards.push(response.result.value);
       const value = JSON.parse(response.result.value), ack = value.currentness, view = value.view;
       const rect = value.rootRect;
+      if (logicalSurface) logical(value);
       assert(ack?.namespace === 'docs-authored-variant-row-case-v1' && ack.runId === this.#correlation.runId &&
         ack.originalKey === this.#correlation.originalKey && ack.slot === this.#correlation.slot &&
         ack.platform === 'web' && ack.projectionLiteralSha256 === sha(Buffer.from(this.#caseLiteral)) &&
@@ -756,10 +795,100 @@ class WebDocsLiveSourceControlChannel {
       }
       return view;
     };
+    const operate = async (receiver, action) => {
+      if (receiver !== capsule || busy || finishing || finished)
+        throw fail(new Error('Selected-root lease is private, serial and one-shot'));
+      current(); busy = true; active = Promise.resolve().then(action);
+      try { return await active; }
+      catch (error) { throw fail(error); }
+      finally { busy = false; active = null; }
+    };
+    const finish = completed => {
+      assert(typeof completed === 'boolean' && !finished, 'Selected-root finish is one-shot');
+      if (finishing) {
+        assert(!completed, 'Selected-root successful finish is one-shot');
+        return finishTask;
+      }
+      finishing = true;
+      if (!completed) {
+        this.#rasterRetired = true; primary ??= new Error('Selected-root capture incomplete');
+      } else {
+        try { current(); assert(captured && capture.decoded && !busy,
+          'Completed actual capture is required before selected-root finish'); }
+        catch (error) { fail(error); }
+      }
+      finishTask = (async () => {
+        await startup; // A cancelled acquisition must register any late actual handles before release.
+        if (active) await active.catch(() => {});
+        if (lease) {
+          try {
+            const response = await call('selected-root-finish', 'Runtime.callFunctionOn', {objectId: lease,
+              functionDeclaration: 'function(completed){return this.finish(completed);}',
+              arguments: [{value: completed && !primary && !this.#rasterRetired}], objectGroup: this.#group,
+              returnByValue: true}, true);
+            if (logicalSurface && completed && !primary) {
+              assert(response.result?.type === 'string', 'Actual logical finish literal required');
+              const value = JSON.parse(response.result.value);
+              assert(isDeepStrictEqual(value, JSON.parse(capture.guards.at(-1))),
+                'Actual logical finish source/currentness changed');
+              logical(value); capture.guards.push(response.result.value);
+            }
+          } catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
+        }
+        for (const objectId of new Set([node, lease].filter(Boolean))) {
+          try { await call('selected-root-release', 'Runtime.releaseObject', {objectId}, true); }
+          catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
+        }
+        if (!primary) {
+          try { await this.#requireRealm(); current(); this.#requireNoBufferedErrors(); }
+          catch (error) { primary = error; }
+        }
+        if (!primary) { try { current(); } catch (error) { primary = error; } }
+        finished = true; this.#inFlight = false;
+        if (primary) throw fail(primary);
+        capture.validated = true; return snapshot();
+      })();
+      return finishTask;
+    };
+    entry.finish = finish; entry.isFinished = () => finished;
+    capsule = Object.freeze({
+      requireCurrent(...args) {
+        return operate(this, async () => {
+          assert(args.length === 0, 'Selected-root current is zero-argument'); await guard();
+          return Object.freeze({literal: capture.guards.at(-1),
+            exchange: structuredClone(guardExchange)});
+        });
+      },
+      capture(...args) {
+        return operate(this, async () => {
+          assert(args.length === 0 && !captured, 'Selected-root capture is one-shot and zero-argument');
+          captured = true;
+          const view = await guard();
+          const box = await call('selected-root-box', 'DOM.getBoxModel', {objectId: node});
+          capture.geometry = {...selectedRootGeometry(box.model, view, capture.rootRect), boxChecks: []};
+          await guard();
+          const shot = await call('selected-root-png', 'Page.captureScreenshot', {
+            format: 'png', fromSurface: true, captureBeyondViewport: true, clip: capture.geometry.clip});
+          assert(typeof shot.data === 'string' && shot.data.length <= Math.ceil(maxBytes / 3) * 4,
+            'Selected-root screenshot byte budget exceeded');
+          capture.pngBytes = Buffer.from(shot.data, 'base64'); // Retain before a fallible post-guard/decode.
+          await guard();
+          capture.decoded = decodeSelectedRootPng(capture.pngBytes, maxBytes);
+          assert(capture.decoded.pixelWidth === capture.geometry.clip.width &&
+            capture.decoded.pixelHeight === capture.geometry.clip.height, 'Selected-root PNG/clip dimensions changed');
+          return snapshot();
+        });
+      },
+      finish(completed) {
+        assert(this === capsule, 'Only this actual selected-root lease can finish');
+        return finish(completed);
+      },
+    });
     try {
       await this.#requireRealm(); current();
       const acquired = await call('selected-root-acquire', 'Runtime.callFunctionOn', {
-        objectId: functionId, functionDeclaration: 'function(){return this("capture-selected-root-raster");}',
+        objectId: functionId, functionDeclaration: logicalSurface ? 'function(){return this("capture-selected-logical-surface");}'
+          : 'function(){return this("capture-selected-root-raster");}',
         arguments: [], objectGroup: this.#group, awaitPromise: true, returnByValue: false});
       lease = acquired.result?.objectId;
       assert(acquired.result?.type === 'object' && typeof lease === 'string', 'Actual selected-root lease required');
@@ -774,48 +903,12 @@ class WebDocsLiveSourceControlChannel {
         }`, objectGroup: this.#group, returnByValue: false});
       node = held.result?.objectId;
       assert(typeof node === 'string', 'Actual retained selected-root DOM handle required');
-      const view = await guard();
-      const box = await call('selected-root-box', 'DOM.getBoxModel', {objectId: node});
-      capture.geometry = {...selectedRootGeometry(box.model, view, capture.rootRect), boxChecks: []};
-      await guard();
-      const shot = await call('selected-root-png', 'Page.captureScreenshot', {
-        format: 'png', fromSurface: true, captureBeyondViewport: true, clip: capture.geometry.clip});
-      assert(typeof shot.data === 'string' && shot.data.length <= Math.ceil(maxBytes / 3) * 4,
-        'Selected-root screenshot byte budget exceeded');
-      capture.pngBytes = Buffer.from(shot.data, 'base64'); // Retain before a fallible post-guard/decode.
-      await guard();
-      capture.decoded = decodeSelectedRootPng(capture.pngBytes, maxBytes);
-      assert(capture.decoded.pixelWidth === capture.geometry.clip.width &&
-        capture.decoded.pixelHeight === capture.geometry.clip.height, 'Selected-root PNG/clip dimensions changed');
-    } catch (error) { primary = error; }
-    finally {
-      if (lease) {
-        try {
-          await call('selected-root-finish', 'Runtime.callFunctionOn', {objectId: lease,
-            functionDeclaration: 'function(completed){return this.finish(completed);}',
-            arguments: [{value: !primary && !this.#rasterRetired}], objectGroup: this.#group,
-            returnByValue: true}, true);
-        } catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
-      }
-      for (const objectId of new Set([node, lease].filter(Boolean))) {
-        try { await call('selected-root-release', 'Runtime.releaseObject', {objectId}, true); }
-        catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
-      }
-      if (!primary) {
-        try { await this.#requireRealm(); current(); this.#requireNoBufferedErrors(); }
-        catch (error) { primary = error; }
-      }
-      this.#inFlight = false;
+      current(); startupDone(); return capsule;
+    } catch (error) {
+      fail(error); startupDone();
+      try { await finish(false); } catch { /* Keep the first acquisition failure and raw history. */ }
+      throw fail(error);
     }
-    if (!primary) {
-      try { current(); } catch (error) { primary = error; }
-    }
-    if (primary) {
-      capture.failure = errorText(primary); this.#terminalError ??= capture.failure;
-      primary.selectedRootRaster = capture; throw primary;
-    }
-    capture.validated = true;
-    return capture;
   }
 
   async #requireRealm() {
@@ -988,6 +1081,10 @@ class WebDocsLiveSourceControlChannel {
     assert(!this.#closed, 'Root close is one-shot');
     this.#rasterRetired = true;
     this.#viewportFrameRetired = true;
+    if (this.#rasterLease && !this.#rasterLease.isFinished()) {
+      try { await this.#rasterLease.finish(false); }
+      catch (error) { this.#terminalError ??= errorText(error); }
+    }
     if (this.#viewportFrameLease && !this.#viewportFrameLease.isFinished()) {
       try { await this.#viewportFrameLease.finish(false); }
       catch (error) { this.#terminalError ??= errorText(error); }

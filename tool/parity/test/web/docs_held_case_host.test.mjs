@@ -18,7 +18,7 @@ const namespace = 'docs-held-viewport-frame-control-v1';
 const sourceRoot = fileURLToPath(new URL('../../../../', import.meta.url)).replace(/\/$/, '');
 const digest = raw => createHash('sha256').update(raw).digest('hex');
 
-async function fixture(t, selection) {
+async function fixture(t, selection, logicalSurface = false, change = null) {
   const root = await fs.mkdtemp(path.join(await fs.realpath('/tmp'), `coui-held-host-${process.pid}-`));
   const identity = await fs.lstat(root), sockets = new Set(), calls = [], serverErrors = [];
   console.log(JSON.stringify({kind: 'Held-host-unit-resource-claim', path: root,
@@ -80,6 +80,12 @@ async function fixture(t, selection) {
     cases: Array.from({length: 70}, (_, i) => ({slot: i + 20, originalKey: `original-${i + 20}`,
       url: `http://127.0.0.1:1/original-${i + 20}`})),
     control: {namespace, socketPath, nonce: 'c'.repeat(64), maximumFrameBytes: 16777216}, ...gates};
+  if (logicalSurface) {
+    config.caseRunOptions.selectedLogicalSurface = true;
+    delete config.caseRunOptions.viewportFrameSpecRef;
+    config.requiredInputs = [nativeQualificationRef];
+  }
+  if (change) change(config);
   const ref = await write('config.json', config);
   const task = {spaceId: 23, ownership: 'agent', tabs: async () => [{label: 'p1', openedBy: 'agent'}]};
   const page = {label: 'p1', evaluate: async () => structuredClone(native), events: async () => [],
@@ -170,3 +176,27 @@ test('a pre-existing phase EOF keeps its original bytes and the primary Root EOF
   assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.root, 'audit/native-after.json'))),
     JSON.parse(await fs.readFile(path.join(f.root, 'audit/native-before.json'))));
 });
+
+
+test('explicit logical held host uses its honest phase kind and cleans up actual wire EOF without a frame alias', async t => {
+  const f = await fixture(t, socket => socket.end(), true);
+  const audit = await failedAndRestored(f, /Root peer EOF|control socket closed/);
+  assert.equal(audit.kind, 'historical-known-held-logical-surface-Web-authored-case-phase');
+  assert.equal(Object.hasOwn(f.config.caseRunOptions, 'viewportFrameSpecRef'), false);
+  assert.equal(f.config.caseRunOptions.selectedLogicalSurface, true);
+  assert.equal(audit.completeLocalCases, 0);
+});
+
+for (const [name, change] of [
+  ['mixed-viewport', config => { config.caseRunOptions.viewportFrameSpecRef = config.nativeQualificationRef; }],
+  ['mixed-selected-root', config => { config.caseRunOptions.selectedRootRaster = true; }],
+  ['nonboolean', config => { config.caseRunOptions.selectedLogicalSurface = 'true'; }],
+]) {
+  test(`held host rejects ${name} logical mode before output, metrics or socket use`, async t => {
+    const f = await fixture(t, () => assert.fail('Invalid selection must not connect'), true, change);
+    const outcome = await f.start(); assert.ok(outcome.error);
+    assert.deepEqual(f.calls, []);
+    await assert.rejects(fs.lstat(path.join(f.root, 'audit')), {code: 'ENOENT'});
+    assert.deepEqual(f.serverErrors, []);
+  });
+}
