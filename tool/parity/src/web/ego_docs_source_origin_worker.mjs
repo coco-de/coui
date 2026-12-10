@@ -304,7 +304,7 @@ class OriginCase {
   #session; #journal; #store; #setup; #row; #busy = false; #active = null;
   #queryAttempted = false; #literal = null; #rawProof = null; #proof = null;
   #closed = false; #failure = null; #transport = null; #closeRef = null;
-  #authoredCase;
+  #authoredCase; #viewportLease = null; #viewportCleanupErrors = [];
   constructor(session, journal, store, setup, row, authoredCase = false) {
     this.#session = session; this.#journal = journal; this.#store = store;
     this.#setup = setup; this.#row = row; this.#authoredCase = authoredCase;
@@ -318,8 +318,15 @@ class OriginCase {
     this.#busy = true;
     const active = Promise.resolve().then(action); this.#active = active;
     try { return await active; }
-    catch (error) { this.#failure ??= errorText(error); throw error; }
-    finally { this.#busy = false; this.#active = null; }
+    catch (error) {
+      this.#failure ??= errorText(error);
+      if (this.#viewportLease && !this.#viewportLease.finished) {
+        this.#session.retireViewportFrame();
+        try { await this.#finishViewportFrame(this.#viewportLease, false); }
+        catch (cleanup) { this.#viewportCleanupErrors.push(errorText(cleanup)); }
+      }
+      throw error;
+    } finally { this.#busy = false; this.#active = null; }
   }
   open() { return this.#operate(() => this.#session.control.open()); }
   startCaseAndRetainRaw() { return this.#operate(() => this.#session.control.startCaseAndRetainRaw()); }
@@ -393,13 +400,63 @@ class OriginCase {
       return this.#session.captureViewportFrame(spec, declarationSha256, this.#setup.limits.maxFileBytes);
     });
   }
+  beginViewportFrame(spec, declarationSha256) {
+    return this.#operate(async () => {
+      requireValue(this.#authoredCase && this.#proof && !this.#viewportLease,
+        'Held viewport requires this actual accepted origin session once');
+      await readExact(this.#proof, this.#setup.limits);
+      const control = await this.#session.beginViewportFrame(spec, declarationSha256,
+        this.#setup.limits.maxFileBytes);
+      const owner = this, entry = {control, finished: false};
+      let capsule;
+      capsule = Object.freeze({
+        requireCurrent(...args) {
+          requireValue(this === capsule && args.length === 0,
+            'Only this held origin viewport can require currentness');
+          return owner.#operate(async () => {
+            await readExact(owner.#proof, owner.#setup.limits);
+            return control.requireCurrent();
+          });
+        },
+        capture(...args) {
+          requireValue(this === capsule && args.length === 0,
+            'Only this held origin viewport can capture');
+          return owner.#operate(async () => {
+            await readExact(owner.#proof, owner.#setup.limits);
+            return control.capture();
+          });
+        },
+        finish(completed) {
+          requireValue(this === capsule && typeof completed === 'boolean',
+            'Only this held origin viewport can finish');
+          return completed ? owner.#operate(() => owner.#finishViewportFrame(entry, true))
+            : owner.#finishViewportFrame(entry, false);
+        },
+      });
+      this.#viewportLease = entry;
+      return capsule;
+    });
+  }
+  async #finishViewportFrame(entry, completed) {
+    requireValue(this.#viewportLease === entry && (!entry.finished || !completed),
+      'The actual origin viewport cannot be replayed or replaced');
+    if (entry.finished) return;
+    if (!completed) this.#session.retireViewportFrame();
+    try { return await entry.control.finish(completed); }
+    finally { entry.finished = true; }
+  }
   retireViewportFrame() {
     if (this.#authoredCase) this.#session.retireViewportFrame();
   }
   async close() {
     requireValue(!this.#closed, 'Origin close is one-shot'); this.#closed = true;
+    if (this.#viewportLease) this.#session.retireViewportFrame();
     if (this.#active) await this.#active.catch(() => {});
     const errors = []; let closeRef;
+    if (this.#viewportLease && !this.#viewportLease.finished) {
+      try { await this.#finishViewportFrame(this.#viewportLease, false); }
+      catch (error) { errors.push(error); }
+    }
     try { closeRef = await this.#session.control.close(); }
     catch (error) { errors.push(error); }
     try {
@@ -429,6 +486,8 @@ class OriginCase {
     durableProjectionRef: this.#proof, transportRef: this.#transport,
     normalCloseRef: this.#closeRef, failure: this.#failure,
     completeLocalOriginSequence: this.complete, control: this.#session.control.history(),
+    ...(this.#viewportLease ? {heldViewportFrame: {finished: this.#viewportLease.finished,
+      cleanupErrors: [...this.#viewportCleanupErrors], liveAdmissionSerialized: false, ...unproved}} : {}),
     outerProducerEOFObserved: false, wholeCohortComplete: false, ...unproved}; }
 }
 
