@@ -1014,7 +1014,8 @@ test('duplicate held viewport operation revokes a pending real currentness call 
   const reached = new Promise(resolve => { entered = resolve; });
   const blocked = new Promise(resolve => { resume = resolve; });
   f.page.cdp = async (method, params) => {
-    if (params?.objectId === 'viewport-lease' && params.functionDeclaration.includes('this.requireCurrent')) {
+    if (method === 'Runtime.callFunctionOn' && params?.objectId === 'viewport-lease' &&
+        typeof params.functionDeclaration === 'string' && params.functionDeclaration.includes('this.requireCurrent')) {
       entered(); await blocked;
     }
     return native(method, params);
@@ -1040,7 +1041,9 @@ test('close during real held capture ledger link keeps raw past and never permit
       return result;
     };
     syncBuiltinESMExports();
-    await assert.rejects(() => f.held.captureAndStore(), /retired/);
+    await assert.rejects(() => f.held.captureAndStore(), {
+      message: 'The same actual held viewport/admission must remain current',
+    });
   } finally {
     fsBuiltin.link = realLink; syncBuiltinESMExports();
     if (!close) close = f.channel.close().then(() => null, error => error);
@@ -1048,6 +1051,7 @@ test('close during real held capture ledger link keeps raw past and never permit
   }
   assert.equal(reached, true); assert.ok(await close);
   const history = f.channel.history();
+  assert.equal(history.retired, true);
   assert.equal(history.heldViewportFrame.completed, false); assert.equal(history.viewportFrame.validated, false);
   assert.equal(history.localCaseUseRef, null); assert.equal(history.viewportFrame.metadataRef, null);
   assert.deepEqual(await fs.readFile(history.viewportFrame.pngRef.path), f.page.png);
