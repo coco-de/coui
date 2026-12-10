@@ -98,19 +98,19 @@ void main() {
 
     test('every row states its corner · padding · icons (the ladder)', () {
       // The corner is the chip's own height × 0.25 on a `CoreRadius` rung
-      // (28 → 6, 32 → 8, 40 → 10); the inline padding 10 · 12 · 14; the 2px
+      // (32 → 8, 36 → 8, 40 → 10); the inline padding 12 · 16 · 20; the 2px
       // vertical padding on every tier; the leading and trailing icons
       // 12 · 14 · 16. Stated per row, so a resolver reads
       // `merged.borderRadius` and never needs a size-independent fallback.
       const corners = {
-        CoreChipSize.sm: CoreRadius.radius6,
+        CoreChipSize.sm: CoreRadius.radius8,
         CoreChipSize.md: CoreRadius.radius8,
         CoreChipSize.lg: CoreRadius.radius10,
       };
       const inline = {
-        CoreChipSize.sm: CoreSpace.space10,
-        CoreChipSize.md: CoreSpace.space12,
-        CoreChipSize.lg: CoreSpace.space14,
+        CoreChipSize.sm: CoreSpace.space12,
+        CoreChipSize.md: CoreSpace.space16,
+        CoreChipSize.lg: CoreSpace.space20,
       };
       for (final size in CoreChipSize.values) {
         final row = CoreChipStyle.defaultsBySize[size]!;

@@ -97,11 +97,11 @@ void main() {
           closeTo(role.letterSpacing! * role.fontSize!, 1e-9),
           reason: '${size.name} tracking',
         );
-        // The value beside it is the role's 500 too — the key is the
-        // smaller half.
+        // The value beside it is the body role's 400 — the key is the
+        // smaller, firmer half.
         expect(
           r.resolved.labelTextStyle.fontWeight,
-          fontWeightFromInt(CoreFontWeight.medium),
+          fontWeightFromInt(CoreFontWeight.regular),
         );
       }
     });

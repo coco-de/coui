@@ -193,13 +193,22 @@ class AppBar extends StatelessWidget implements CoreAppBarContract<Widget> {
         );
 
     final glass = resolved.actionCapsuleStyle != null;
+    // The items are the caller's widgets, rendered as handed: the bar
+    // states their glyph size as the ambient icon style around them, so an
+    // `Icon` that names no size of its own draws at the bar's.
+    Widget withIcons(Widget row) => IconTheme.merge(
+      data: IconThemeData(size: resolved.iconSize, color: resolved.iconColor),
+      child: row,
+    );
     Widget? cluster(List<Widget> actions) {
       if (actions.isEmpty) return null;
       if (!glass) {
-        return Row(
-          mainAxisSize: .min,
-          spacing: resolved.actionSpacing,
-          children: actions,
+        return withIcons(
+          Row(
+            mainAxisSize: .min,
+            spacing: resolved.actionSpacing,
+            children: actions,
+          ),
         );
       }
       // Explicit groups already own their optical surface. Only contiguous
@@ -233,9 +242,11 @@ class AppBar extends StatelessWidget implements CoreAppBarContract<Widget> {
         children: groups,
       );
       final surfaceStyle = resolved.actionCapsuleStyle?.surfaceStyle;
-      return surfaceStyle == null
-          ? row
-          : SurfaceTheme(surfaceStyle: surfaceStyle, child: row);
+      return withIcons(
+        surfaceStyle == null
+            ? row
+            : SurfaceTheme(surfaceStyle: surfaceStyle, child: row),
+      );
     }
 
     // Once the actions stand in a column beside the content the bar keeps

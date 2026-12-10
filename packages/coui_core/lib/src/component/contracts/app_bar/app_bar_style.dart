@@ -4,12 +4,14 @@ library;
 import 'package:coui_core/src/color/core_color.dart';
 import 'package:coui_core/src/color/core_color_token.dart';
 import 'package:coui_core/src/component/contracts/app_bar/app_bar_variant.dart';
+import 'package:coui_core/src/component/contracts/icon/icon_style.dart';
 import 'package:coui_core/src/component/contracts/popup/popup_style.dart';
 import 'package:coui_core/src/component/core_style.dart';
 import 'package:coui_core/src/effect/shadow_scale.dart';
 import 'package:coui_core/src/shape/border_radius.dart';
 import 'package:coui_core/src/shape/radius_scale.dart';
 import 'package:coui_core/src/shape/stroke_width.dart';
+import 'package:coui_core/src/size/icon_size.dart';
 import 'package:coui_core/src/size/size.dart';
 import 'package:coui_core/src/spacing/edge_insets.dart';
 import 'package:coui_core/src/spacing/spacing.dart';
@@ -47,6 +49,7 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
     this.topRowHeight,
     this.titleStyle,
     this.titlePadding,
+    this.iconStyle,
     this.dividerColor,
     this.dividerWidth,
     this.elevatedShadow,
@@ -128,13 +131,25 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
   /// only by the medium render branch.
   static const double defaultTopRowHeight = CoreSize.size48;
 
-  /// Default colour of the bottom hairline — the designer set fills the
-  /// divider rectangle with `color/outline-variant`. Same shape as
-  /// `CoreScaffoldStyle.defaultHeaderBorderColor` (hairline is border
-  /// chrome, not a composed `Divider`).
+  /// Default colour of the bottom hairline — `color/outline-subtle`, the
+  /// quietest line: the divider is off by default and turned on where a
+  /// screen needs the edge (content scrolled under the bar, a list
+  /// screen), and even then it should mark the edge rather than cut the
+  /// screen in two — faint on a white page, near-invisible on a grey one.
+  /// Hairline is border chrome, not a composed `Divider`.
   static const CoreColor defaultDividerColor = CoreColor.token(
-    CoreColors.outlineVariant,
-    fallbacks: [CoreColors.outline],
+    CoreColors.outlineSubtle,
+    fallbacks: [CoreColors.outlineVariant, CoreColors.outline],
+  );
+
+  /// Default size of the glyphs the bar's `leading` and `trailing` items
+  /// draw — 24. Both are caller slots the bar renders as handed, so the bar
+  /// states the size as the ambient icon size around them (`IconTheme` on
+  /// both platforms); an `Icon` the caller sizes itself, or a composed
+  /// control that sizes its own glyph (a `Button`), keeps its own. The
+  /// pressable area around a glyph is the caller's widget, not the bar's.
+  static const CoreIconStyle defaultIconStyle = CoreIconStyle(
+    size: CoreIconSize.size24,
   );
 
   /// Default thickness of the bottom hairline (logical px) — the
@@ -155,14 +170,17 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
   /// itself so the flat slot fields stay 1:1 with the per-variant
   /// defaults (checkbox `defaultsBySize` precedent). Heights and title
   /// typography are the designer set's measurements: standard 64 /
-  /// compact 56 / medium 112 / dense 48, title `titleMedium` (standard /
-  /// compact) vs `titleLarge` bottom-aligned with a 16/16/12 inset
-  /// (medium) — those three use the code typography roles verbatim.
+  /// compact 56 / medium 112 / dense 48, title `titleMedium` (standard),
+  /// `titleSmall` (compact — the 56 bar a mobile header is, one step
+  /// under standard so the two forms stay apart) and `titleMedium`
+  /// bottom-aligned with a 16/16/12 inset (medium) — those three use the
+  /// code typography roles verbatim.
   /// Compact and dense state a bar `padding` (16); standard and medium
   /// leave it unset and read [defaultPadding].
   ///
   /// Prominent is the one-line large title of a tab's first screen: the
-  /// compact height (56) with a `headlineSmall` title. The title starts 20
+  /// compact height (56) with a `titleSmall` title (16 · 600) on every
+  /// screen width — the same role as compact. The title starts 20
   /// in from the bar edge — a 4 bar `padding` plus a 16 title inset — so a
   /// words-only action (a ghost `Button`, whose own inset is 16) ends 20
   /// in from the other edge. The bar states no face or gap of its own.
@@ -172,7 +190,8 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
   /// instead of `surface`, spreads its clusters 14 apart with 8 between
   /// actions, sets a `labelLarge` title at semibold, and states no title
   /// inset — the cluster gap is the only distance between the title and
-  /// its neighbours. The semibold overlay is why this map is `final`.
+  /// its neighbours. The semibold overlay (dense) is why this map is
+  /// `final`.
   static final Map<CoreAppBarVariant, CoreAppBarStyle> defaultsByVariant = {
     CoreAppBarVariant.standard: const CoreAppBarStyle(
       height: CoreSize.size64,
@@ -186,7 +205,7 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
       height: CoreSize.size56,
       padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space16),
       titleStyle: CoreTextStyle.token(
-        CoreTextStyles.titleMedium,
+        CoreTextStyles.titleSmall,
         color: CoreColor.token(CoreColors.onSurface),
       ),
       titlePadding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space8),
@@ -194,7 +213,7 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
     CoreAppBarVariant.medium: const CoreAppBarStyle(
       height: CoreSize.size112,
       titleStyle: CoreTextStyle.token(
-        CoreTextStyles.titleLarge,
+        CoreTextStyles.titleMedium,
         color: CoreColor.token(CoreColors.onSurface),
       ),
       titlePadding: CoreEdgeInsets.only(
@@ -219,10 +238,12 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
       height: CoreSize.size56,
       padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space4),
       titleStyle: CoreTextStyle.token(
-        CoreTextStyles.headlineSmall,
+        CoreTextStyles.titleSmall,
         color: CoreColor.token(CoreColors.onSurface),
       ),
-      titlePadding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space16),
+      titlePadding: CoreEdgeInsets.symmetric(
+        horizontal: CoreSpace.space16,
+      ),
     ),
   };
 
@@ -269,6 +290,13 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
   /// entry in [defaultsByVariant].
   final CoreEdgeInsets? titlePadding;
 
+  /// Size (and colour) of a bare `Icon` placed in the bar's `leading` and
+  /// `trailing` items. A `Button`'s own icon keeps the button's size.
+  /// `null` (or any unset field) defers to [defaultIconStyle].
+  ///
+  /// The bar lays this around both clusters as the ambient `IconTheme`.
+  final CoreIconStyle? iconStyle;
+
   /// Bottom hairline colour override. `null` defers to
   /// [defaultDividerColor].
   final CoreColor? dividerColor;
@@ -282,8 +310,8 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
   final List<CoreShadowLayer>? elevatedShadow;
 
   /// Returns a copy with non-null fields from [other] overriding the
-  /// matching fields here. The nested [titleStyle] slot is merged
-  /// recursively so a partial override only affects the fields it
+  /// matching fields here. The nested [titleStyle] and [iconStyle] slots
+  /// are merged recursively so a partial override only affects the fields it
   /// specifies.
   @override
   CoreAppBarStyle merge(CoreAppBarStyle? other) {
@@ -298,6 +326,7 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
       topRowHeight: other.topRowHeight ?? topRowHeight,
       titleStyle: titleStyle?.merge(other.titleStyle) ?? other.titleStyle,
       titlePadding: other.titlePadding ?? titlePadding,
+      iconStyle: iconStyle?.merge(other.iconStyle) ?? other.iconStyle,
       dividerColor: other.dividerColor ?? dividerColor,
       dividerWidth: other.dividerWidth ?? dividerWidth,
       elevatedShadow: other.elevatedShadow ?? elevatedShadow,
@@ -316,6 +345,7 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
     double? topRowHeight,
     CoreTextStyle? titleStyle,
     CoreEdgeInsets? titlePadding,
+    CoreIconStyle? iconStyle,
     CoreColor? dividerColor,
     double? dividerWidth,
     List<CoreShadowLayer>? elevatedShadow,
@@ -330,6 +360,7 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
       topRowHeight: topRowHeight ?? this.topRowHeight,
       titleStyle: titleStyle ?? this.titleStyle,
       titlePadding: titlePadding ?? this.titlePadding,
+      iconStyle: iconStyle ?? this.iconStyle,
       dividerColor: dividerColor ?? this.dividerColor,
       dividerWidth: dividerWidth ?? this.dividerWidth,
       elevatedShadow: elevatedShadow ?? this.elevatedShadow,
@@ -350,6 +381,7 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
           topRowHeight == other.topRowHeight &&
           titleStyle == other.titleStyle &&
           titlePadding == other.titlePadding &&
+          iconStyle == other.iconStyle &&
           dividerColor == other.dividerColor &&
           dividerWidth == other.dividerWidth &&
           _shadowEq(elevatedShadow, other.elevatedShadow);
@@ -365,6 +397,7 @@ class CoreAppBarStyle implements CoreStyle<CoreAppBarStyle> {
     topRowHeight,
     titleStyle,
     titlePadding,
+    iconStyle,
     dividerColor,
     dividerWidth,
     elevatedShadow == null ? null : Object.hashAll(elevatedShadow!),

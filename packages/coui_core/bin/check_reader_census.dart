@@ -646,6 +646,10 @@ Map<String, int> _computeG4(Map<String, DiscoveredClass> classesByName) {
     // `defaultsByLayout` dispatches `DefinitionList` on `layout:`
     // (`CoreDefinitionLayout`) — a shape axis, not debt.
     'defaultsByLayout',
+    // `defaultsByFormSize` dispatches `Badge` on `form:` × `size:` — what
+    // one form changes on one step (a count's tighter padding and role),
+    // a two-axis table the reader flattens to `form/size` keys, not debt.
+    'defaultsByFormSize',
     // `defaultsByForm` dispatches `Badge` on `form:` (`CoreBadgeForm`) —
     // what a badge holds (a word, a number, nothing), not debt.
     'defaultsByForm',

@@ -12,6 +12,8 @@ import {
   setIconGlyph,
 } from './helpers';
 import { colorData, dimVal, Color, Dim } from './compat/v1';
+import { bindPad, bindRadiusN, PadData } from './box';
+import { roundSurfaceLayers } from './surface-material';
 import { COMPONENTS } from './data';
 export const CHIP = COMPONENTS.chip;
 
@@ -88,6 +90,28 @@ export function forwardChipCloseBox(
   setCentringInset(cell, dimVal(o.width), dimVal(o.height), side);
 }
 
+/**
+ * Restates the box of a composed `Chip` instance at the floor, inset and corner
+ * its host forwards (`chipStyle.minHeight` / `padding` / `borderRadius`) —
+ * `ChipInput`'s 28-tall badge, against the `sm` row's 32.
+ *
+ * All three are things an instance carries as its own override: the root's
+ * padding and min height, and its corners. The corner is laid on the surface
+ * layers under the face too (`roundSurfaceLayers`), so a material the chip
+ * paints follows the badge's corner rather than the row's.
+ */
+export function forwardChipBox(
+  chip: InstanceNode,
+  lk: VarLookup,
+  o: { minHeight: number | Dim; padding: PadData; corner: number | Dim },
+): void {
+  bindPad(chip, lk, o.padding);
+  chip.minHeight = dimVal(o.minHeight);
+  chip.setBoundVariable('minHeight', lk.spaceLadder(dimVal(o.minHeight)));
+  bindRadiusN(chip, lk, o.corner);
+  roundSurfaceLayers(chip, lk, o.corner);
+}
+
 /** The close cell's name — the node `forwardChipCloseBox` restates. */
 export const kChipCloseName = 'close';
 
@@ -100,8 +124,10 @@ export type ChipEmphasis = 'low' | 'high';
 
 // `chip_style.dart`'s table branch, in the resolver's own precedence order:
 // disabled wins over selected, selected over resting, and `emphasis` picks the
-// register inside the two enabled branches. The selected border is the
-// selected fill (Web parity: `border-${variantStyle.selectedBg}`). The
+// register inside the two enabled branches. The selected register is
+// `CoreChipColorStyle.selectedColorsFor`: at `high`, and at `low` on `filled`,
+// the line mirrors the fill; at `low` on `outlined` the chip is the surface
+// behind a dark line in the colour's own ink. The
 // unselected + low border is authored once on the style rather than per
 // colour; its label is the row's `lowUnselectedFg`, neutral on every row. The
 // `filled` variant swaps the unselected fill and border for the style's grey
@@ -117,6 +143,9 @@ export function chipTableColors(
     selectedFg: Color;
     lowSelectedBg: Color;
     lowSelectedFg: Color;
+    outlinedLowSelectedBg: Color;
+    outlinedLowSelectedFg: Color;
+    outlinedLowSelectedBorder: Color;
     unselectedBg: Color;
     unselectedFg: Color;
     borderColor: Color;
@@ -143,6 +172,13 @@ export function chipTableColors(
     };
   }
   if (selected) {
+    if (low && !filled) {
+      return {
+        bg: colorData(v.outlinedLowSelectedBg),
+        fg: colorData(v.outlinedLowSelectedFg),
+        border: colorData(v.outlinedLowSelectedBorder),
+      };
+    }
     const fill = low ? v.lowSelectedBg : v.selectedBg;
     return {
       bg: colorData(fill),

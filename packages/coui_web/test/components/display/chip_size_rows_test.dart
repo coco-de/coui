@@ -97,10 +97,10 @@ void main() {
       }
     });
 
-    testComponents('the three corners are three different values', (
+    testComponents('the corners are not one value', (
       tester,
     ) async {
-      // The 6 · 8 · 10 ladder reaches the CSS: a resolver that read one row
+      // The 8 · 8 · 10 ladder reaches the CSS: a resolver that read one row
       // for every size would emit one string three times.
       final context = _themedContext(tester);
       final corners = {
@@ -110,7 +110,7 @@ void main() {
             size,
           ).root.inlineStyles?.properties['border-radius'],
       };
-      expect(corners, hasLength(CoreChipSize.values.length));
+      expect(corners.length, greaterThan(1));
     });
 
     testComponents('the focus ring follows the corner the face is drawn with', (
@@ -169,15 +169,13 @@ void main() {
       );
     });
 
-    testComponents('the small chip keeps its close button no rounder than it', (
+    testComponents('no chip states a corner on its close button', (
       tester,
     ) async {
+      // `Button` sm draws 8 and no chip is less round (8 · 8 · 10), so the
+      // button is never rounder than the chip around it.
       final context = _themedContext(tester);
-      expect(
-        _resolve(context, CoreChipSize.sm).closeButtonStyle?.borderRadius,
-        const CoreBorderRadius.all(CoreRadius.radius6),
-      );
-      for (final size in [CoreChipSize.md, CoreChipSize.lg]) {
+      for (final size in CoreChipSize.values) {
         expect(
           _resolve(context, size).closeButtonStyle?.borderRadius,
           isNull,
@@ -214,13 +212,13 @@ void main() {
 
   group('Chip corner reaches the stylesheet as a variable (Web)', () {
     const steps = {
-      CoreChipSize.sm: 6,
+      CoreChipSize.sm: 8,
       CoreChipSize.md: 8,
       CoreChipSize.lg: 10,
     };
 
     testComponents(
-      'each size row draws its corner as var(--coui-radius-6|8|10)',
+      'each size row draws its corner as var(--coui-radius-8|8|10)',
       (tester) async {
         final context = _themedContext(tester);
         for (final MapEntry(key: size, value: step) in steps.entries) {

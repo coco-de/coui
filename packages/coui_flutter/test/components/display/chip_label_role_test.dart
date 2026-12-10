@@ -1,9 +1,9 @@
-// The chip label ladder is three ROLES (`labelSmall` / `labelMedium` /
-// `labelLarge` — 12 / 13 / 14), not one role with a `fontSize` overlay per
-// size. Below 20px every label role states the same tracking ratio (−1%) and
+// The chip label ladder is three ROLES (`bodyXs` / `bodySmall` /
+// `bodyMedium` — 12 / 13 / 14), not one role with a `fontSize` overlay per
+// size. Below 20px every body role states the same tracking ratio (−1%) and
 // the same line-height, so the three roles part on size alone — and the
 // tracking the row draws is that ratio times the role's OWN size, so it is a
-// different pixel value on every row. The weight is the role's own 500 too —
+// different pixel value on every row. The weight is the role's own 400 too —
 // no row states one over its role.
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/material.dart' as material;
@@ -44,9 +44,9 @@ void main() {
   group('Chip label role ladder', () {
     testWidgets('each size materialises its own label role', (tester) async {
       final roles = {
-        CoreChipSize.sm: (CoreTypography t) => t.labelSmall,
-        CoreChipSize.md: (CoreTypography t) => t.labelMedium,
-        CoreChipSize.lg: (CoreTypography t) => t.labelLarge,
+        CoreChipSize.sm: (CoreTypography t) => t.bodyXs,
+        CoreChipSize.md: (CoreTypography t) => t.bodySmall,
+        CoreChipSize.lg: (CoreTypography t) => t.bodyMedium,
       };
       for (final size in CoreChipSize.values) {
         final r = await _resolve(tester, size: size);
@@ -56,7 +56,7 @@ void main() {
         // The role's own weight — no row states one on top.
         expect(
           label.fontWeight,
-          fontWeightFromInt(CoreFontWeight.medium),
+          fontWeightFromInt(CoreFontWeight.regular),
           reason: '${size.name} weight',
         );
         expect(label.height, role.lineHeight, reason: '${size.name} height');
@@ -80,16 +80,16 @@ void main() {
       }
     });
 
-    testWidgets("sm tracking is its own size's, not labelMedium's pixels", (
+    testWidgets("sm tracking is its own size's, not bodySmall's pixels", (
       tester,
     ) async {
       // The ratio is shared below 20px, so what keeps sm apart is the size
-      // the ratio is multiplied by: labelSmall's own, not the md row's.
+      // the ratio is multiplied by: bodyXs's own, not the md row's.
       // A conversion that reused one row's pixels for every row would draw
       // md's tracking on sm.
       final r = await _resolve(tester, size: CoreChipSize.sm);
-      final own = r.typography.labelSmall;
-      final md = r.typography.labelMedium;
+      final own = r.typography.bodyXs;
+      final md = r.typography.bodySmall;
       expect(
         own.fontSize,
         isNot(md.fontSize),

@@ -117,25 +117,21 @@ void main() {
       );
     });
 
-    testWidgets(
-      'the small chip keeps its close button no rounder than itself',
-      (
-        tester,
-      ) async {
-        // `Button` sm draws 8; the sm chip is 6. The row states the chip's
-        // corner on the button there, and states nothing where the button's
-        // own is already no rounder (md 8 = 8, lg 10 > 8).
-        final sm = await _resolve(tester, CoreChipSize.sm);
+    testWidgets('no chip states a corner on its close button', (
+      tester,
+    ) async {
+      // `Button` sm draws 8, and no chip on the 32 · 36 · 40 ladder is less
+      // round than that (8 · 8 · 10), so no row restates the button's
+      // corner: the button is never rounder than the chip around it.
+      for (final size in CoreChipSize.values) {
+        final r = await _resolve(tester, size);
         expect(
-          sm.resolved.closeButtonStyle?.borderRadius,
-          const CoreBorderRadius.all(CoreRadius.radius6),
+          r.resolved.closeButtonStyle?.borderRadius,
+          isNull,
+          reason: size.name,
         );
-        for (final size in [CoreChipSize.md, CoreChipSize.lg]) {
-          final r = await _resolve(tester, size);
-          expect(r.resolved.closeButtonStyle?.borderRadius, isNull);
-        }
-      },
-    );
+      }
+    });
 
     testWidgets('padding and leading / trailing icons are the row values', (
       tester,

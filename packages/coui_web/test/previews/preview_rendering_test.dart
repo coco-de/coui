@@ -192,7 +192,7 @@ void main() {
         };
         expect(classes, contains(fill));
         if (variant == CoreBadgeVariant.outlined) {
-          expect(classes, contains('border-outline'));
+          expect(classes, contains('border-outline-variant'));
         }
         expect(find.text(variant.name), findsOneComponent);
       });

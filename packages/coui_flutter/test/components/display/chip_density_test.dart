@@ -1,5 +1,5 @@
 // A chip's corners (6 · 8 · 10) sit on the radius band a density moves; its
-// height (28 · 32 · 40) is a floor of its own ladder and does not move.
+// height (32 · 36 · 40) is a floor of its own ladder and does not move.
 //
 // Read back from what the resolver hands the painter — the cast's baked
 // corner — under a real `CoUIApp(density: …)`, not from the theme that
@@ -54,9 +54,9 @@ Future<ResolvedChip> _resolve(
 
 void main() {
   for (final (density, corners) in [
-    (CoreDensity.compact, [6.0, 8.0, 8.0]),
-    (CoreDensity.standard, [6.0, 8.0, 10.0]),
-    (CoreDensity.spacious, [8.0, 10.0, 12.0]),
+    (CoreDensity.compact, [8.0, 8.0, 8.0]),
+    (CoreDensity.standard, [8.0, 8.0, 10.0]),
+    (CoreDensity.spacious, [10.0, 10.0, 12.0]),
   ]) {
     testWidgets('chip corners are $corners under ${density.name}', (
       tester,
@@ -72,14 +72,14 @@ void main() {
       }
     });
 
-    testWidgets('chip heights stay 28 · 32 · 40 under ${density.name}', (
+    testWidgets('chip heights stay 32 · 36 · 40 under ${density.name}', (
       tester,
     ) async {
       final heights = [
         for (final size in CoreChipSize.values)
           (await _resolve(tester, size, density)).minHeight,
       ];
-      expect(heights, [28.0, 32.0, 40.0]);
+      expect(heights, [32.0, 36.0, 40.0]);
     });
   }
 }
