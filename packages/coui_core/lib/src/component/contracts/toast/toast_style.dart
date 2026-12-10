@@ -73,6 +73,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
     this.actionButtonStyle,
     this.plainActionButtonStyle,
     this.closeButtonStyle,
+    this.actionTouchTargetSize,
   });
 
   // ── Design-system defaults (Epic #1696 Phase 5) ──
@@ -276,6 +277,11 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
   static const CoreButtonStyle defaultPlainActionButtonStyle = CoreButtonStyle(
     padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space6),
   );
+
+  /// Default [actionTouchTargetSize] — no floor. The action accepts a
+  /// pointer where it is drawn, as it always has; an app that owes a touch
+  /// target (for example `CoreA11ySize.touchTarget`, 48) states it.
+  static const double defaultActionTouchTargetSize = CoreSpace.space0;
 
   /// Description-text foreground opacity the first inverse-surface toast
   /// used (90 %).
@@ -523,6 +529,21 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
   /// owns the resting-opacity / hover-fade / foreground semantics).
   final CoreButtonStyle? closeButtonStyle;
 
+  /// Smallest region, on either axis, around the action that accepts a
+  /// pointer — before scaling.
+  ///
+  /// Hit testing only: what the action draws and the room it takes do not
+  /// change, and neither does the panel. The region is centred on the
+  /// action and reaches into the panel's padding, never past the panel; the
+  /// dismiss button, drawn above, keeps its own area where the two meet. A
+  /// region smaller than the action changes nothing. Falls back to
+  /// [defaultActionTouchTargetSize] (no floor).
+  ///
+  /// On Web the region rides the action's own root element (the kit's
+  /// pointer-target marker), so an action that is not a CoUI component
+  /// passes through untouched there.
+  final double? actionTouchTargetSize;
+
   /// Returns a copy of this style with non-null fields from [other]
   /// overriding the matching fields here. Nested slot styles are
   /// merged recursively.
@@ -568,6 +589,8 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
         closeButtonStyle,
         other.closeButtonStyle,
       ),
+      actionTouchTargetSize:
+          other.actionTouchTargetSize ?? actionTouchTargetSize,
     );
   }
 
@@ -593,6 +616,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
     CoreButtonStyle? actionButtonStyle,
     CoreButtonStyle? plainActionButtonStyle,
     CoreButtonStyle? closeButtonStyle,
+    double? actionTouchTargetSize,
   }) {
     return CoreToastStyle(
       panelBackgroundColor: panelBackgroundColor ?? this.panelBackgroundColor,
@@ -618,6 +642,8 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
       plainActionButtonStyle:
           plainActionButtonStyle ?? this.plainActionButtonStyle,
       closeButtonStyle: closeButtonStyle ?? this.closeButtonStyle,
+      actionTouchTargetSize:
+          actionTouchTargetSize ?? this.actionTouchTargetSize,
     );
   }
 
@@ -644,7 +670,8 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
           descriptionStyle == other.descriptionStyle &&
           actionButtonStyle == other.actionButtonStyle &&
           plainActionButtonStyle == other.plainActionButtonStyle &&
-          closeButtonStyle == other.closeButtonStyle;
+          closeButtonStyle == other.closeButtonStyle &&
+          actionTouchTargetSize == other.actionTouchTargetSize;
 
   @override
   int get hashCode => Object.hash(
@@ -667,6 +694,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
     actionButtonStyle,
     plainActionButtonStyle,
     closeButtonStyle,
+    actionTouchTargetSize,
   );
 
   static CoreTextStyle? _mergeText(

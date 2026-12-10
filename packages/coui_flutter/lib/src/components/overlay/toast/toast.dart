@@ -1,4 +1,6 @@
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:flutter/rendering.dart'
+    show BoxHitTestEntry, BoxHitTestResult, RenderFlex;
 
 /// A unified toast notification card.
 ///
@@ -114,6 +116,36 @@ class Toast extends StatelessWidget implements CoreToastContract<Widget> {
     // reserve a gap for one it never draws.
     final iconStyle = resolved.iconStyle;
 
+    // Action widget — a `Button` action gets the resolved action chrome
+    // merged UNDER its own `buttonStyle` (variant foreground for the slab;
+    // the caller's fields win). Any other widget passes through (asChild).
+    // Same shape as Web; this side used to drop the slot on the floor, so a
+    // caller override could not fix the contrast here even when it did on
+    // Web.
+    final currentAction = action;
+    var actionWidget = switch (currentAction) {
+      null => null,
+      final Button button => button.copyWith(
+        buttonStyle:
+            (button.variant == CoreButtonVariant.plain
+                    ? resolved.plainActionButtonStyle
+                    : resolved.actionButtonStyle)
+                .merge(button.buttonStyle),
+      ),
+      final Widget other => other,
+    };
+    // The action's touch target, when the style states one: hit testing
+    // only, so the action draws and takes room exactly as before. The row
+    // it sits in has to let the widened region through (`_ReachingRow`).
+    final reachesPastRow =
+        actionWidget != null && resolved.actionTouchTargetSize > 0;
+    if (reachesPastRow) {
+      actionWidget = TouchTarget(
+        minimum: resolved.actionTouchTargetSize,
+        child: actionWidget,
+      );
+    }
+
     // The style's rim rides over the panel, clipped to its corners — the
     // twin of the `kSurfaceRimVar` layer the Web panel appends to its own
     // `box-shadow`. Empty (and so no wrapper at all) under every style that
@@ -148,7 +180,7 @@ class Toast extends StatelessWidget implements CoreToastContract<Widget> {
               constraints: BoxConstraints(minHeight: resolved.minHeight),
               child: Padding(
                 padding: resolved.padding,
-                child: Row(
+                child: (reachesPastRow ? _ReachingRow.new : Row.new)(
                   children: [
                     // No glyph means no gap either — an invisible glyph would
                     // still occupy its width and its spacer. `showIcon` off
@@ -182,27 +214,9 @@ class Toast extends StatelessWidget implements CoreToastContract<Widget> {
                         ],
                       ),
                     ),
-                    // Action widget — a `Button` action gets the resolved
-                    // action chrome merged UNDER its own `buttonStyle`
-                    // (variant foreground for the slab; the caller's fields
-                    // win). Any other widget passes through (asChild). Same
-                    // shape as Web; this side used to drop the slot on the
-                    // floor, so a caller override could not fix the
-                    // contrast here even when it did on Web.
-                    if (action != null) ...[
+                    if (actionWidget != null) ...[
                       Gap(gapStyle: resolved.contentActionGapStyle),
-                      if (action case final Button button)
-                        button.copyWith(
-                          buttonStyle:
-                              (button.variant == CoreButtonVariant.plain
-                                      ? resolved.plainActionButtonStyle
-                                      : resolved.actionButtonStyle)
-                                  .merge(
-                                    button.buttonStyle,
-                                  ),
-                        )
-                      else
-                        action!,
+                      actionWidget,
                     ],
                   ],
                 ),
@@ -306,4 +320,63 @@ extension ToastStyleChain on Toast {
   /// [toastStyle] (patch fields win on conflict).
   Toast withStyle(CoreToastStyle patch) =>
       copyWith(toastStyle: (toastStyle ?? const CoreToastStyle()).merge(patch));
+}
+
+/// The content row of a toast whose action reaches past it.
+///
+/// A [TouchTarget] widens where its child accepts a pointer, but only as far
+/// as every box above it lets a position through — and a `RenderFlex` drops
+/// a position outside its own box before any child is asked. By default the
+/// row is exactly as tall as the action, so a target around the action
+/// would stop at the action's own edges and leave the panel's padding
+/// around it dead.
+///
+/// This row asks its children wherever the position is. Each still decides
+/// by its own box, so only the target — which widens its own — takes a
+/// position outside the row. The panel bounds the reach: a position outside
+/// the panel never arrives here, and the dismiss button, hit-tested before
+/// the content, keeps its own area. Built only when the target is on, so a
+/// toast that states none keeps the plain [Row].
+class _ReachingRow extends Row {
+  const _ReachingRow({required super.children});
+
+  @override
+  RenderFlex createRenderObject(BuildContext context) => _RenderReachingRow(
+    direction: direction,
+    mainAxisAlignment: mainAxisAlignment,
+    mainAxisSize: mainAxisSize,
+    crossAxisAlignment: crossAxisAlignment,
+    textDirection: getEffectiveTextDirection(context),
+    verticalDirection: verticalDirection,
+    textBaseline: textBaseline,
+    clipBehavior: clipBehavior,
+    spacing: spacing,
+  );
+}
+
+class _RenderReachingRow extends RenderFlex {
+  _RenderReachingRow({
+    super.direction,
+    super.mainAxisAlignment,
+    super.mainAxisSize,
+    super.crossAxisAlignment,
+    super.textDirection,
+    super.verticalDirection,
+    super.textBaseline,
+    super.clipBehavior,
+    super.spacing,
+  });
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (size.contains(position)) {
+      return super.hitTest(result, position: position);
+    }
+    // Outside the row only a child that reaches past its own box can take
+    // the position; the row is still on the path to it.
+    if (!hitTestChildren(result, position: position)) return false;
+    result.add(BoxHitTestEntry(this, position));
+
+    return true;
+  }
 }

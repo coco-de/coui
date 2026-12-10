@@ -74270,6 +74270,11 @@
             }
           }
         },
+        "actionTouchTargetSize": {
+          "v": 0.0,
+          "ref": "Primitives/space/0",
+          "via": "CoreSpace.space0"
+        },
         "transitionDuration": {
           "v": 200.0,
           "ref": "Primitives/duration/200",

@@ -24,6 +24,7 @@ import 'package:coui_flutter/coui_flutter.dart';
 ///                  │    │         └─ Text (description)   // rendered only when description != null
 ///                  │    ├─ Gap (contentActionGapStyle)  // when action != null
 ///                  │    └─ action                         // rendered only when action != null
+///                  │         (in TouchTarget when actionTouchTargetSize > 0)
 ///                  └─ Position > Button.plain         // rendered only when onDismiss != null
 ///                       └─ Icon (closeButtonStyle.leadingIconStyle)
 /// ```
@@ -66,6 +67,7 @@ class ResolvedToast {
     required this.surfaceSheen,
     required this.insetBoxShadow,
     this.castOutsideBox = false,
+    this.actionTouchTargetSize = CoreToastStyle.defaultActionTouchTargetSize,
   });
 
   /// Backdrop blur sigma for the toast panel, `null` when the active
@@ -201,6 +203,14 @@ class ResolvedToast {
   /// [actionButtonStyle] plus the inline inset a `plain` action needs —
   /// the bundle the widget forwards when the action is a `plain` `Button`.
   final CoreButtonStyle plainActionButtonStyle;
+
+  /// Smallest region, on either axis, around the action that accepts a
+  /// pointer (logical px, scaling pre-applied). `0` — the default — wraps
+  /// nothing; above it the widget wraps the action in a `TouchTarget`.
+  ///
+  /// [resolveToast] always states it. The default only keeps a value built
+  /// by hand compiling.
+  final double actionTouchTargetSize;
 }
 
 // ═══════════════════════════════════════════════════
@@ -394,6 +404,12 @@ ResolvedToast resolveToast(
     context,
     merged.transitionDuration ?? CoreToastStyle.defaultTransitionDuration,
   );
+  // A size like the action it surrounds, so the scaling applies — the
+  // floor an app states (48) is the one its controls are drawn against.
+  final actionTouchTargetSize =
+      (merged.actionTouchTargetSize ??
+          CoreToastStyle.defaultActionTouchTargetSize) *
+      scaling;
 
   // ─── Slot typography (paint-ready TextStyle) ──────────
   // EMIT Stage 2 (Flutter) — `default.merge(override).toValue(theme:,
@@ -464,6 +480,7 @@ ResolvedToast resolveToast(
     descriptionStyle: descriptionStyle,
     actionButtonStyle: actionButtonStyle,
     plainActionButtonStyle: plainActionButtonStyle,
+    actionTouchTargetSize: actionTouchTargetSize,
     surfaceBlur: surfaceBlur,
     surfaceSaturation: surfaceSaturation,
     surfaceBackdropBrightness: surfaceBackdropBrightness,

@@ -166,18 +166,36 @@ class Toast extends UiComponent implements CoreToastContract<Component> {
     final currentAction = action;
     if (currentAction != null) {
       contentChildren.add(Gap(gapStyle: resolved.contentActionGapStyle));
+      final styledAction = currentAction is Button
+          ? currentAction.copyWith(
+              buttonStyle:
+                  (currentAction.variant == CoreButtonVariant.plain
+                          ? resolved.plainActionButtonStyle
+                          : resolved.actionButtonStyle)
+                      .merge(
+                        currentAction.buttonStyle,
+                      ),
+            )
+          : currentAction;
+      // The action's pointer floor, when the style states one — laid on
+      // the action's own root (its outer attributes only, the contract
+      // `UiComponent.copyWith` exists for), under the action's own classes
+      // and styles, so a floor the action states itself still wins. A
+      // component that is not a CoUI one passes through untouched.
+      final touchTarget = resolved.actionTouchTarget;
       contentChildren.add(
-        currentAction is Button
-            ? currentAction.copyWith(
-                buttonStyle:
-                    (currentAction.variant == CoreButtonVariant.plain
-                            ? resolved.plainActionButtonStyle
-                            : resolved.actionButtonStyle)
-                        .merge(
-                          currentAction.buttonStyle,
-                        ),
+        touchTarget != null && styledAction is UiComponent
+            ? styledAction.copyWith(
+                classes: [
+                  ?styledAction.classes,
+                  touchTarget.className,
+                ].join(' '),
+                css: Styles.combine([
+                  ?touchTarget.inlineStyles,
+                  ?styledAction.css,
+                ]),
               )
-            : currentAction,
+            : styledAction,
       );
     }
 
