@@ -1,10 +1,13 @@
 import 'dart:convert';
 
+import 'package:flutter/widgets.dart' show Element, RepaintBoundary;
+
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
 import '../../../../tool/parity/src/model/docs_variant_row_surface_capture.dart';
 import '../../../../tool/parity/src/source/docs_live_source_run.dart';
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import '../../../../tool/parity/src/source/docs_variant_row_surface.dart';
+import 'docs_selected_root_raster.dart';
 import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_surface.dart';
@@ -26,6 +29,7 @@ final class NativeDocsVariantRowLiveReadDelegate
   NativeDocsVariantRowBody? _input;
   NativeDocsVariantRowBodyWitness? _body;
   NativeDocsVariantRowSurface? _surface;
+  NativeDocsSelectedRootRaster? _raster;
   NativeDocsVariantRowSurfaceRead? _read;
   NativeDocsVariantRowSurfaceCaptureRead? _contextRead;
   _NativeOriginalLiveRead? _port;
@@ -62,6 +66,38 @@ final class NativeDocsVariantRowLiveReadDelegate
       _contextRead?.retainedPacket;
 
   Object? get retainedContextFailure => _contextFailure;
+
+  Map<String, Object?>? get retainedSelectedRootRaster => _raster?.history();
+
+  /// Trusted producer registration, after the sole initial normal mount.
+  void registerSelectedRootRaster({
+    required RepaintBoundary boundary,
+    required Element boundaryElement,
+  }) {
+    final surface = _surface;
+    if (_revoked || !_ownerRegistered || surface == null || _raster != null) {
+      throw StateError('DOCS_SELECTED_ROOT_RASTER_OWNER_REQUIRED');
+    }
+    _raster = NativeDocsSelectedRootRaster.bind(
+      surface: surface,
+      boundary: boundary,
+      boundaryElement: boundaryElement,
+    );
+  }
+
+  Future<Map<String, Object?>> captureSelectedRootRaster() async {
+    requireCurrentContext();
+    final raster = _raster;
+    if (_revoked || raster == null || !identical(raster.surface, _surface)) {
+      throw StateError('DOCS_SELECTED_ROOT_RASTER_OPT_IN_REQUIRED');
+    }
+    final result = await raster.capture();
+    requireCurrentContext();
+    if (_revoked || !identical(_raster, raster)) {
+      throw StateError('DOCS_SELECTED_ROOT_RASTER_RETIRED_DURING_CAPTURE');
+    }
+    return result;
+  }
 
   /// Uses the sole selected read held by this endpoint, never a DTO argument.
   NativeDocsVariantRowSurfaceCaptureRead completedReadForContext() {
@@ -108,6 +144,7 @@ final class NativeDocsVariantRowLiveReadDelegate
       throw StateError('DOCS_LIVE_NATIVE_CURRENT_CONTEXT_REQUIRED');
     }
     read.requireFor(body);
+    _raster?.requireCurrent();
   }
 
   /// Only the actual pre-factory endpoint resolves its registered normal body.

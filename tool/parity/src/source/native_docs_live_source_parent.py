@@ -704,6 +704,12 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
               PinnedFile.read(args.book, args.book_sha256),
               PinnedFile.read(args.root_go, args.root_go_sha256)]
     manifest, book, go = (decode(selected.raw) for selected in inputs)
+    selected_root_raster = getattr(args, "selected_root_raster", False)
+    require(type(selected_root_raster) is bool and
+            (not selected_root_raster or case_profile) and
+            type(go.get("selectedRootRaster", False)) is bool and
+            go.get("selectedRootRaster", False) is selected_root_raster,
+            "Selected-root raster requires matching explicit Root GO/profile")
     require(go["operator"] == "Root" and go["sourceHead"] == args.source_head and
             go["sourceTree"] == args.source_tree and type(go["runId"]) is str and
             go["runId"], "Root-preselected invocation data required")
@@ -806,6 +812,8 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
         if case_pin is not None:
             environment.update({prefix + "CASE_BOOK": str(case_pin.path),
                                 prefix + "CASE_BOOK_SHA256": sha(case_pin.raw)})
+            if selected_root_raster:
+                environment[prefix + "SELECTED_ROOT_RASTER"] = "1"
         argv = [str(args.flutter), "--suppress-analytics", "--no-version-check",
                 "test", "--no-pub", "--concurrency=1", "--reporter=json",
                 ("test/parity/capture_docs_variant_row_authored_case.dart" if case_profile else
@@ -842,7 +850,8 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
             case_journal = Journal(args.output / "authored-case")
             require_disjoint_output(args.output / "producer", [case_journal.path])
             authored_case = _NativeAuthoredCaseArchive(
-                wire, case_journal, origin, scope, child, case_pin, rows)
+                wire, case_journal, origin, scope, child, case_pin, rows,
+                selected_root_raster=selected_root_raster)
         wire.send("open")
         opened, _ = wire.receive()
         payload = expect_event(opened, "opened", None)
@@ -1077,6 +1086,7 @@ def _arguments(*, authored_case: bool = False) -> argparse.Namespace:
     if authored_case:
         parser.add_argument("--case-book", type=Path, required=True)
         parser.add_argument("--case-book-sha256", required=True)
+        parser.add_argument("--selected-root-raster", action="store_true")
     args = parser.parse_args()
     if authored_case:
         require(args.case_book.is_absolute() and

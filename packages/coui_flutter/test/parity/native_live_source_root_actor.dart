@@ -20,6 +20,7 @@ import '../../../../tool/parity/src/source/docs_live_source_run.dart';
 import '../../../../tool/parity/src/source/docs_native_authored_case_control.dart';
 import '../../../../tool/parity/src/source/docs_native_source_origin_control.dart';
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
+import 'docs_selected_root_raster.dart';
 import 'docs_variant_row_live_read_authority.dart';
 import 'native_docs_authored_case_input.dart';
 
@@ -235,12 +236,14 @@ final class NativeDocsLiveSourceCapturePort {
     required DocsSharedVariantRowCaseRegistry registry,
     required List<MatrixEntry> originalEntries,
     required NativeDocsAuthoredCaseInput authoredCaseInput,
+    bool selectedRootRaster = false,
   }) => _connect(
     configuration: configuration,
     registry: registry,
     originalEntries: originalEntries,
     profile: _NativeRootProfile.authoredCase,
     authoredCaseInput: authoredCaseInput,
+    selectedRootRaster: selectedRootRaster,
   );
 
   static Future<NativeDocsLiveSourceCapturePort> _connect({
@@ -249,6 +252,7 @@ final class NativeDocsLiveSourceCapturePort {
     required List<MatrixEntry> originalEntries,
     required _NativeRootProfile profile,
     NativeDocsAuthoredCaseInput? authoredCaseInput,
+    bool selectedRootRaster = false,
   }) async {
     final namespace = profile == _NativeRootProfile.live
         ? DocsLiveSourceControlCommand.namespace
@@ -285,6 +289,7 @@ final class NativeDocsLiveSourceCapturePort {
         socket,
         profile,
         authoredCaseInput,
+        selectedRootRaster,
       );
       await actor.open();
       return NativeDocsLiveSourceCapturePort._(actor);
@@ -342,6 +347,7 @@ final class _NativeRootActor {
     this.socket,
     this.profile,
     this.authoredCaseInput,
+    this.selectedRootRaster,
   ) : entries = List.unmodifiable(originalEntries) {
     final registrations = <DocsLiveSourceEndpointRegistration>[];
     for (final (index, entry) in entries.indexed) {
@@ -409,6 +415,7 @@ final class _NativeRootActor {
   final Socket socket;
   final _NativeRootProfile profile;
   final NativeDocsAuthoredCaseInput? authoredCaseInput;
+  final bool selectedRootRaster;
   final _slots = <int, _NativeSlot>{};
   final _commands = Queue<DocsLiveSourceControlCommand>();
   final _errors = <String>[];
@@ -579,6 +586,15 @@ final class _NativeRootActor {
           throw StateError('DOCS_AUTHORED_CASE_CURRENT_GUARD_ORDER');
         }
         _phase = 'case-current-received';
+      case DocsNativeAuthoredCaseOperation.captureSelectedRootRaster:
+        if (!selectedRootRaster ||
+            _phase != 'awaiting-release' ||
+            active.caseProjection == null ||
+            active.rasterAttempted) {
+          throw StateError('DOCS_SELECTED_ROOT_RASTER_COMMAND_ORDER');
+        }
+        active.rasterAttempted = true;
+        _phase = 'case-raster-received';
     }
     final waiter = _caseWaiter;
     if (waiter == null) {
@@ -641,16 +657,20 @@ final class _NativeRootActor {
     if (_socketEnded || _disposed) {
       throw StateError('DOCS_LIVE_NATIVE_ROOT_CHANNEL_CLOSED');
     }
-    socket.writeln(
-      jsonEncode({
-        'namespace': DocsLiveSourceControlCommand.namespace,
-        'event': event,
-        'runId': configuration.runId,
-        'originalKey': _active?.binding.key,
-        'slot': _active?.ordinal,
-        'payload': payload,
-      }),
-    );
+    final literal = jsonEncode({
+      'namespace': DocsLiveSourceControlCommand.namespace,
+      'event': event,
+      'runId': configuration.runId,
+      'originalKey': _active?.binding.key,
+      'slot': _active?.ordinal,
+      'payload': payload,
+    });
+    if (selectedRootRaster &&
+        utf8.encode('$literal\n').length >
+            NativeDocsSelectedRootRaster.maximumWireBytes) {
+      throw StateError('DOCS_SELECTED_ROOT_RASTER_WIRE_LIMIT');
+    }
+    socket.writeln(literal);
     await socket.flush().timeout(
       _closed
           ? configuration.cleanupRemaining(closedAt: _closedAt)
@@ -792,18 +812,20 @@ final class _NativeRootActor {
       await _send('accepted', _snapshot(active));
       return true;
     });
-    if (profile != _NativeRootProfile.live) {
-      try {
+    try {
+      if (profile != _NativeRootProfile.live) {
         await _queryOrigin(tester);
         if (profile == _NativeRootProfile.authoredCase) {
           await _queryAuthoredCase(tester);
         }
-      } on Object catch (error) {
-        invalidate(error);
-        rethrow;
       }
+      // A held-case guard may fail after the release waiter was installed.
+      // Retire that waiter here, before returning the original failure.
+      await _release(tester, active);
+    } on Object catch (error) {
+      invalidate(error);
+      rethrow;
     }
-    await _release(tester, active);
   }
 
   Future<void> _queryOrigin(WidgetTester tester) async {
@@ -913,7 +935,11 @@ final class _NativeRootActor {
     });
   }
 
-  String _caseLiteral(_NativeSlot active, {required bool query}) {
+  String _caseLiteral(
+    _NativeSlot active, {
+    required bool query,
+    String? expectedPhase,
+  }) {
     final row = active.authoredCase;
     final source = active.caseSource;
     if (row == null ||
@@ -963,7 +989,9 @@ final class _NativeRootActor {
         !identical(source.originalRequest, active.binding.request) ||
         !identical(source.sourceRecord, active.endpoint.retainedSourceRecord) ||
         source.sourceLiteral != active.endpoint.retainedSourceLiteral ||
-        _phase != (query ? 'case-query-received' : 'case-current-received')) {
+        _phase !=
+            (expectedPhase ??
+                (query ? 'case-query-received' : 'case-current-received'))) {
       throw StateError('DOCS_AUTHORED_CASE_RETIRED_DURING_GUARD');
     }
     if (query) {
@@ -1014,6 +1042,54 @@ final class _NativeRootActor {
           throw error;
         }
         return;
+      }
+      if (choice.authoredCase!.operation ==
+          DocsNativeAuthoredCaseOperation.captureSelectedRootRaster) {
+        final before = _caseLiteral(
+          active,
+          query: false,
+          expectedPhase: 'case-raster-received',
+        );
+        final raster = await _io(
+          tester,
+          active.endpoint.captureSelectedRootRaster,
+        );
+        final after = _caseLiteral(
+          active,
+          query: false,
+          expectedPhase: 'case-raster-received',
+        );
+        final literal = jsonEncode({
+          'schemaVersion': 1,
+          'kind': 'historical-local-Native-selected-root-raster',
+          'namespace': DocsNativeAuthoredCaseCommand.namespace,
+          'runId': configuration.runId,
+          'originalKey': active.binding.key,
+          'slot': active.ordinal,
+          'platform': 'flutter',
+          'authoredCaseSha256': active.authoredCase!.sha256,
+          'requestSha256': active.binding.request.sha256,
+          'beforeCurrentnessLiteral': before,
+          'afterCurrentnessLiteral': after,
+          'raster': raster,
+          ..._kOriginUnproved,
+        });
+        // Serialization above grants nothing. Check again before publication.
+        _caseLiteral(
+          active,
+          query: false,
+          expectedPhase: 'case-raster-received',
+        );
+        active.rasterCompleted = true;
+        _phase = 'awaiting-release';
+        await _io(tester, () async {
+          await _send('selected-root-raster', {
+            'rasterLiteral': literal,
+            ..._kOriginUnproved,
+          });
+          return true;
+        });
+        continue;
       }
       if (choice.authoredCase!.operation !=
           DocsNativeAuthoredCaseOperation.requireCurrent) {
@@ -1222,6 +1298,13 @@ final class _NativeRootActor {
           'retired': value.caseRetired,
           ..._kOriginUnproved,
         },
+      if (selectedRootRaster)
+        'selectedRootRaster': {
+          'attempted': value.rasterAttempted,
+          'completed': value.rasterCompleted,
+          'capture': value.endpoint.retainedSelectedRootRaster,
+          ..._kOriginUnproved,
+        },
       'sourceAuthenticated': false,
       'pairEligible': false,
     };
@@ -1281,6 +1364,8 @@ final class _NativeSlot {
   bool caseQueryAttempted = false;
   bool caseRetired = false;
   int caseGuardCount = 0;
+  bool rasterAttempted = false;
+  bool rasterCompleted = false;
 }
 
 bool _sha(Object? value, int length) =>
