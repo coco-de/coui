@@ -817,8 +817,9 @@ final class _Plan {
       final controls = [
         rootConfiguration.file.resolveSymbolicLinksSync(),
         p.join(
-          Directory(p.dirname(rootConfiguration.socketPath))
-              .resolveSymbolicLinksSync(),
+          Directory(
+            p.dirname(rootConfiguration.socketPath),
+          ).resolveSymbolicLinksSync(),
           p.basename(rootConfiguration.socketPath),
         ),
       ];

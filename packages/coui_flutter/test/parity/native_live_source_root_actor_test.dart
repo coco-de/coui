@@ -197,9 +197,13 @@ void main() {
               }
               await root.queryCase(frame: true);
             case 'viewport-frame':
-              retained = (jsonDecode(
-                (event['payload']! as Map)['frameLiteral']! as String,
-              ) as Map).cast<String, Object?>();
+              retained =
+                  (jsonDecode(
+                            (event['payload']! as Map)['frameLiteral']!
+                                as String,
+                          )
+                          as Map)
+                      .cast<String, Object?>();
               if (mode == 'viewport-frame-replay') {
                 await root.queryCase(frame: true);
               } else {
@@ -388,9 +392,13 @@ void main() {
               }
               await root.queryCase(raster: true);
             case 'selected-root-raster':
-              raster = (jsonDecode(
-                (event['payload']! as Map)['rasterLiteral']! as String,
-              ) as Map).cast<String, Object?>();
+              raster =
+                  (jsonDecode(
+                            (event['payload']! as Map)['rasterLiteral']!
+                                as String,
+                          )
+                          as Map)
+                      .cast<String, Object?>();
               if (mode == 'raster-replay') {
                 await root.queryCase(raster: true);
               } else {
@@ -517,9 +525,13 @@ void main() {
             root.writeNew('case-Root-projection.json', literal);
             await root.queryCase(current: mode != 'query-replay');
           case 'authored-case-current':
-            currentness = (jsonDecode(
-              (event['payload']! as Map)['currentnessLiteral']! as String,
-            ) as Map).cast<String, Object?>();
+            currentness =
+                (jsonDecode(
+                          (event['payload']! as Map)['currentnessLiteral']!
+                              as String,
+                        )
+                        as Map)
+                    .cast<String, Object?>();
             await root.command('close');
         }
       }, authoredCase: true);
@@ -977,8 +989,9 @@ void main() {
       expect(scenario.localHistory()['status'], 'accepted');
       expect(scenario.localHistory()['sourceLiteral'], literal);
       expect(
-        File('${scenario.root.directory.path}/Root-accepted.json')
-            .readAsStringSync(),
+        File(
+          '${scenario.root.directory.path}/Root-accepted.json',
+        ).readAsStringSync(),
         'keep existing Root journal',
       );
       await mounted.unmount(tester);
@@ -1549,8 +1562,9 @@ final class _UnitRoot {
         final file = root.writeNew(
           'case-book.json',
           jsonEncode(
-            DocsAuthoredVariantRowCaseBook(original: originals.registry.book)
-                .toJson(),
+            DocsAuthoredVariantRowCaseBook(
+              original: originals.registry.book,
+            ).toJson(),
           ),
         );
         root.authoredCaseInput = NativeDocsAuthoredCaseInput.read(

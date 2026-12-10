@@ -1003,7 +1003,8 @@ final class _NativeRootActor {
     authoredCaseInput!.requireCurrent();
     viewportFrameInput?.requireCurrent();
     active.endpoint.requireCurrentContext();
-    source.requireCurrent(); // Last callbacks/serialization before private barrier.
+    source
+        .requireCurrent(); // Last callbacks/serialization before private barrier.
     if (viewportFrameInput != null)
       active.endpoint.requireViewportFrameCurrent(
         expectedInput: viewportFrameInput,
