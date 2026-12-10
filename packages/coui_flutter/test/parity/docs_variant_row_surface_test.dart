@@ -351,15 +351,15 @@ void main() {
       final incomingOnCreate = ui.Image.onCreate;
       var dirtied = false;
       try {
-        // Observe genuine engine image handles; neither raster nor PNG is mocked.
+        // Observe genuine engine image handles. Raster and PNG are not mocked.
         ui.Image.onCreate = (image) {
           created.add(image);
           incomingOnCreate?.call(image);
         };
         expect(
           await tester.runAsync(() async {
-            // capture runs synchronously through requireCurrent and calls toImage
-            // before yielding. This microtask therefore dirties that same owner
+            // capture runs through requireCurrent and calls toImage before
+            // yielding. This microtask therefore dirties that same owner
             // during its real image/encode/decode awaits, without a repair pump.
             final pending = held.raster.capture();
             scheduleMicrotask(() {
