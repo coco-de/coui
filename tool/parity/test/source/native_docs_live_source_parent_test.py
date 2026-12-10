@@ -663,8 +663,12 @@ class HeldSessionTests(OwnedResources):
             patch.start();self.addCleanup(patch.stop)
         return args
 
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
     def test_viewport_optin_uses_the_real_private_session_env_and_all70_owned_frame_stores(self):
         args=self.parent_fixture(viewport_frame=True)
+        # All70 durable PNG/ledger publications need a bounded functional-test
+        # budget on hosted disks; deadline-failure controls keep their short limits.
+        args.deadline_unix_milliseconds=int(time.time()*1000)+120000
         self.assertEqual(native_parent._run(args,native_parent._RootProfile.authored_case),0)
         eof=decode((args.output/"parent-EOF.json").read_bytes())
         self.assertEqual(eof["childExitCode"],0)
@@ -715,6 +719,7 @@ class HeldSessionTests(OwnedResources):
         self.assertTrue(all(eof[key] is False for key in native_parent.ORIGIN_GATES))
         return eof
 
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
     def test_default_case_cli_drives_all70_through_the_real_owned_session(self):
         args=self.parent_fixture()
         self.assertEqual(native_parent._run(args,native_parent._RootProfile.authored_case),0)
@@ -727,6 +732,7 @@ class HeldSessionTests(OwnedResources):
         self.assertEqual(sum(c["operation"]=="require-case-current" for c in eof["commandHistory"]),210)
         self.assertTrue(eof["socketDirectoryAbsent"])
 
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
     def test_session_holds_real_child_and_socket_until_explicit_use_and_normal_retirement(self):
         args=self.parent_fixture()
         with native_parent._NativeAuthoredCaseSession(args) as session:
@@ -748,6 +754,7 @@ class HeldSessionTests(OwnedResources):
             self.assertEqual(session.finish(),0)
             self.assertEqual(child.poll(),0)
 
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
     def test_caller_exception_retires_admission_and_keeps_the_original_failure(self):
         args=self.parent_fixture();cause=RuntimeError("caller failed while this exact case was held")
         with self.assertRaises(RuntimeError) as caught:
@@ -763,6 +770,7 @@ class HeldSessionTests(OwnedResources):
         self.assertIsNone(held._archive._admission)
         self.assertEqual(eof["acceptedHistory"][held._row["originalKey"]]["payload"]["localHistory"]["status"],"accepted")
 
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
     def test_early_context_exit_is_failed_not_successful_partial_eof(self):
         args=self.parent_fixture()
         with self.assertRaisesRegex(Failure,"left before whole normal EOF") as caught:
@@ -774,6 +782,7 @@ class HeldSessionTests(OwnedResources):
         self.assertIsNone(eof["normalFrameworkEOF"])
         self.assertIsNone(held._archive._admission)
 
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
     def test_publication_failure_preserves_sentinel_accepted_bytes_and_natural_failure_exit(self):
         args=self.parent_fixture()
         with self.assertRaises(FileExistsError) as caught:
@@ -790,6 +799,7 @@ class HeldSessionTests(OwnedResources):
         self.assertEqual(eof["childExitCode"],1)
         self.assertEqual(eof["cleanupErrors"],[])
 
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
     def test_guard_deadline_revokes_the_session_and_joins_its_actual_peer(self):
         args=self.parent_fixture(blocked_guard=True);started=time.monotonic()
         with self.assertRaises((Failure,socket.timeout)) as caught:
@@ -801,6 +811,7 @@ class HeldSessionTests(OwnedResources):
         self.assertIsNone(held._archive._admission)
         self.assertEqual(eof["childExitCode"],1)
 
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
     def test_cleanup_timeout_does_not_replace_the_callers_primary_failure(self):
         args=self.parent_fixture(blocked_reporter=True);started=time.monotonic()
         cause=RuntimeError("primary caller error before blocked reporter EOF")
@@ -816,6 +827,7 @@ class HeldSessionTests(OwnedResources):
         self.assertNotEqual(self.children[-1].returncode,0)
         self.assertIsNone(held._archive._admission)
 
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
     def test_baseexception_exit_cannot_be_recorded_as_a_successful_generator_close(self):
         args=self.parent_fixture();cause=KeyboardInterrupt("unit caller cancellation")
         with self.assertRaises(KeyboardInterrupt) as caught:
@@ -827,6 +839,7 @@ class HeldSessionTests(OwnedResources):
         self.assertEqual(eof["childExitCode"],1)
         self.assertIsNone(held._archive._admission)
 
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
     def test_close_publication_obstruction_keeps_primary_and_the_existing_eof_bytes(self):
         args=self.parent_fixture();cause=RuntimeError("caller failure before obstructed final publication")
         with self.assertRaises(RuntimeError) as caught:
