@@ -619,8 +619,9 @@ final class _NativeRootActor {
             active.rasterAttempted) {
           throw StateError('DOCS_LOGICAL_SURFACE_COMMAND_ORDER');
         }
-        active.rasterAttempted = true;
-        active.logicalSurfaceAttempted = true;
+        active
+          ..rasterAttempted = true
+          ..logicalSurfaceAttempted = true;
         _phase = 'case-logical-surface-received';
       case DocsNativeAuthoredCaseOperation.captureViewportFrame:
         if (viewportFrameSpec == null ||
