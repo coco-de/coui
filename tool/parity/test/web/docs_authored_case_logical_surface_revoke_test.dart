@@ -42,12 +42,19 @@ void main() {
     final descriptor = _ownDescriptor(node, key);
     final original = _method(node, key);
     var calls = 0;
+    var synchronousCloseReads = 0;
     int? closeAt;
     Future<Map<String, Object?>>? closing;
     JSAny? readAndClose() {
       final result = original.callAsFunction(node);
       calls++;
-      if (calls == closeAt) closing = control.close();
+      if (calls == closeAt) {
+        final beforeClose = calls;
+        closing = control.close();
+        // The real close synchronously checks retained owners before awaiting.
+        // Keep those native reads separate from this lease guard's traversal.
+        synchronousCloseReads = calls - beforeClose;
+      }
       return result;
     }
 
@@ -75,7 +82,7 @@ void main() {
       closeAt = calls + callsPerCurrent;
       JSString requireClosingCurrent() => lease.requireCurrent();
       expect(requireClosingCurrent, throwsA(anything));
-      expect(calls, closeAt);
+      expect(calls - synchronousCloseReads, closeAt);
       expect(closing, isNotNull);
     } finally {
       expect(
