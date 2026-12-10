@@ -74310,6 +74310,11 @@
             "ref": "Primitives/space/24",
             "via": "CoreSpace.space24"
           }
+        },
+        "toastWidth": {
+          "v": 320.0,
+          "ref": "Primitives/layout/320",
+          "via": "CoreLayout.layout320"
         }
       },
       "constantsUnroutable": [],
