@@ -703,6 +703,9 @@ async function paintText(
   const out: string[] = [];
   for (const p of paints) {
     if (p.visible === false) continue;
+    // A 0% paint draws nothing; the builder leaves one on a host whose translucent
+    // border is its own layer, so the box keeps the border's width in its size.
+    if (p.opacity === 0) continue;
     if (p.type !== 'SOLID') {
       out.push(p.type.toLowerCase());
       continue;

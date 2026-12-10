@@ -9844,6 +9844,42 @@ if (!/^\d+ prominent bar\(s\) draw/.test(appBarProminent)) {
 }
 console.log(`AppBar prominent drill: ${appBarProminent}.`);
 
+// ─── A translucent border drawn as a layer keeps its width in the box ───────
+//
+// A container's translucent token border is drawn as its own `tint border`
+// layer (a faded host would fade its contents). The host then has to keep a
+// stroke of the same weight that paints nothing: auto layout counts strokes in
+// the box only while a visible paint is there, and without one the box came out
+// two border widths narrower than the code (an outlined Badge tone at md drew
+// 47 against 49). The fake canvas does not size boxes, so this reads the
+// statement the size depends on — and fails if no such layer was drawn at all.
+function translucentBorderWidthDrill(): string {
+  const missing: string[] = [];
+  let examined = 0;
+  for (const [entry, built] of builtByName) {
+    for (const node of descendantsOf(built)) {
+      if (node.name !== 'tint border') continue;
+      const host = node.parent as FakeNode | null | undefined;
+      if (host == null) continue;
+      examined += 1;
+      const strokes = (host.strokes as { opacity?: number; visible?: boolean }[] | undefined) ?? [];
+      const counted = strokes.some((p) => p.opacity === 0 && p.visible !== false);
+      if (!counted || host.strokeWeight !== node.strokeWeight) {
+        missing.push(`${entry} "${String(host.name)}" (strokes ${strokes.length}, weight ${String(host.strokeWeight)} vs ${String(node.strokeWeight)})`);
+      }
+    }
+  }
+  if (examined === 0) return 'no `tint border` layer was drawn, so the check compared nothing';
+  if (missing.length > 0) return `${missing.length} host(s) of a translucent border keep no counted stroke: ${missing.slice(0, 6).join(', ')}`;
+  return `${examined} translucent border host(s) keep a counted empty stroke`;
+}
+const translucentBorderWidth = translucentBorderWidthDrill();
+if (!/^\d+ translucent border host\(s\) keep/.test(translucentBorderWidth)) {
+  console.error(`✗ translucent border width drill: ${translucentBorderWidth}`);
+  process.exit(1);
+}
+console.log(`Translucent border width drill: ${translucentBorderWidth}.`);
+
 // ─── CommandSearch: a borderless trigger on the size row ────────────────────
 //
 // The trigger is a button, not an input — the glyph, the hint and the key cap
