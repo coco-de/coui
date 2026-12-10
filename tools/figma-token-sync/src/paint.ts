@@ -972,8 +972,24 @@ export function borderData(
     radius: cornerOf(node),
     stroke: strokeN,
   });
+  // The host keeps a stroke of the same weight that paints nothing. An auto
+  // layout that counts strokes in its size (`strokesIncludedInLayout`) counts
+  // them only while a visible paint is there: with no stroke the box came out
+  // two border widths narrower than the code, which keeps its border in the box
+  // on both platforms (an outlined Badge tone at md read 47 against 49). A 0%
+  // paint is counted and draws nothing; a paint with `visible: false` is not
+  // counted (both measured on a scratch frame, 2026-12). It is a literal: a
+  // bound colour replaces the paint's alpha with its own (see `solid`).
+  node.strokes = [kCountedEmptyStroke];
   applyStrokeSides(node, lk, strokeN, sides);
 }
+
+/** A stroke paint that auto layout counts in the box and that draws nothing. */
+export const kCountedEmptyStroke: SolidPaint = {
+  type: 'SOLID',
+  color: { r: 0, g: 0, b: 0 },
+  opacity: 0,
+};
 
 export function pinInFlow(
   host: { layoutMode?: string },
