@@ -26,7 +26,8 @@ void main() {
       final rule = web.HTMLStyleElement()
         ..textContent = '.docs-stage { justify-content:flex-end !important; }';
       web.document.head!.appendChild(rule);
-      addTearDown(rule.remove);
+      void removeMovementRule() => rule.remove();
+      addTearDown(removeMovementRule);
       final moved = node.getBoundingClientRect();
       expect(node.parentNode, same(parent));
       expect(moved.width, before.width);
