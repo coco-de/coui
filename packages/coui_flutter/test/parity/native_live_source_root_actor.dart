@@ -812,18 +812,20 @@ final class _NativeRootActor {
       await _send('accepted', _snapshot(active));
       return true;
     });
-    if (profile != _NativeRootProfile.live) {
-      try {
+    try {
+      if (profile != _NativeRootProfile.live) {
         await _queryOrigin(tester);
         if (profile == _NativeRootProfile.authoredCase) {
           await _queryAuthoredCase(tester);
         }
-      } on Object catch (error) {
-        invalidate(error);
-        rethrow;
       }
+      // A held-case guard may fail after the release waiter was installed.
+      // Retire that waiter here, before returning the original failure.
+      await _release(tester, active);
+    } on Object catch (error) {
+      invalidate(error);
+      rethrow;
     }
-    await _release(tester, active);
   }
 
   Future<void> _queryOrigin(WidgetTester tester) async {

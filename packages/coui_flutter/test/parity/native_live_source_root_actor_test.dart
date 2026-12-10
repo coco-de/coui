@@ -191,7 +191,9 @@ void main() {
       // A successful local raster never turns this into healthy70 credit.
       await expectLater(
         scenario.port.awaitRootDecisionAndRelease(tester),
-        throwsStateError,
+        mode == 'raster-case-input-change'
+            ? _state('DOCS_AUTHORED_CASE_INPUT_CHANGED')
+            : throwsStateError,
       );
       expect(scenario.localHistory()['status'], 'accepted');
       expect(mounted.endpoint.retainedSourceLiteral, before);
@@ -205,6 +207,26 @@ void main() {
             .toJson()['sharedCaseId'],
         isNull,
       );
+      if (mode == 'raster-case-input-change') {
+        // Inspect immediately, before any outer failure handler or teardown.
+        // The normal testWidgets pending-timer invariant remains enabled.
+        final history = scenario.port.history();
+        expect(
+          history['terminalError'],
+          'Bad state: DOCS_AUTHORED_CASE_INPUT_CHANGED',
+        );
+        final visited = history['visited']! as Map;
+        final active = visited[scenario.binding.key]! as Map;
+        expect((active['authoredCase']! as Map)['retired'], isTrue);
+        expect(active['normalOwnersRetired'], isFalse);
+        final events = scenario.root.events.length;
+        await expectLater(
+          scenario.port.awaitRootDecisionAndRelease(tester),
+          _state('DOCS_AUTHORED_CASE_INPUT_CHANGED'),
+        );
+        expect(scenario.root.events, hasLength(events));
+        expect(mounted.input.sceneFactoryCalls, 1);
+      }
       if (mode == 'raster' || mode == 'raster-replay') {
         final local = raster!['raster']! as Map;
         final bitmap = local['raster']! as Map;
