@@ -133,6 +133,7 @@ class NativeTransportStandIn {
     this.borderQuad = [-0.5, 2.25, 1.5, 2.25, 1.5, 4.25, -0.5, 4.25]; this.boxCalls = 0;
     this.rootRect = {left: -0.5, top: 2.25, right: 1.5, bottom: 4.25, width: 2, height: 2};
     this.releasedObjects = []; this.rasterFinishes = [];
+    this.viewportLeaseActive = false; this.viewportLeaseCalls = [];
   }
   task() { return {spaceId: 1, ownership: 'agent',
     tabs: async () => [{label: this.label, openedBy: 'agent'}]}; }
@@ -200,6 +201,7 @@ class NativeTransportStandIn {
     }
     if (method === 'Page.captureScreenshot') {
       this.screenshotCalls++; this.shot = params;
+      if (this.viewportLeaseActive) this.viewportLeaseCalls.push('capture');
       return {data: this.png.toString('base64')};
     }
     if (method === 'Runtime.enable' || method === 'Runtime.releaseObjectGroup') return {};
@@ -229,8 +231,12 @@ class NativeTransportStandIn {
       if (params.functionDeclaration.includes('Object.isFrozen')) return {result: {type: 'boolean', value: true}};
       if (params.functionDeclaration.includes('this.finish')) {
         this.rasterFinishes.push(params.arguments[0].value);
+        this.viewportLeaseCalls.push('finish:' + params.arguments[0].value);
+        this.viewportLeaseActive = false;
         return {result: {type: 'string', value: 'synthetic-finish'}};
       }
+      assert.equal(this.viewportLeaseActive, true, 'The actual synthetic lease must still be held');
+      this.viewportLeaseCalls.push('current');
       this.rasterGuards++;
       if (this.rejectRasterGuard === this.rasterGuards)
         return {exceptionDetails: {text: 'Synthetic stale whole-viewport owner'}};
@@ -242,6 +248,8 @@ class NativeTransportStandIn {
           scrollX: this.frameScrollX ?? 0, scrollY: 0, visualScale: 1, visualOffsetLeft: 0, visualOffsetTop: 0},
         rootRect: {...this.rootRect}, stageRect: {left: 0, top: 0, right: 800, bottom: 88, width: 800, height: 88},
         documentURL: this.url, normalSceneFactoryCalls: this.factoryCalls,
+        requestValueSha256: this.f.caseBook.originalRows[this.row.slot].originalRequestValueSha256,
+        bodyCaseValueSha256: this.f.caseBook.originalRows[this.row.slot].originalBodyCaseValueSha256,
         target: 'same-held-VariantRow-whole-viewport', ...gates})}};
     }
     if (params.objectId === 'raster-lease') {
@@ -279,12 +287,16 @@ class NativeTransportStandIn {
       return {result: {type: 'string', value: this.caseLiteral}};
     }
     assert.equal(params.objectId, 'original-guard');
-    if (params.functionDeclaration.includes('capture-viewport-frame'))
+    if (params.functionDeclaration.includes('capture-viewport-frame')) {
+      this.viewportLeaseActive = true; this.viewportLeaseCalls.push('begin');
       return {result: {type: 'object', objectId: 'viewport-lease'}};
+    }
     if (params.functionDeclaration.includes('capture-selected-root-raster')) {
       this.rasterAcquired = true;
       return {result: {type: 'object', objectId: 'raster-lease'}};
     }
+    assert.equal(this.viewportLeaseActive, false,
+      'Ordinary case operations must not run while the Dart frame scope is active');
     this.guardCalls++;
     if (this.guardRejected) return {exceptionDetails: {text: 'Synthetic held stage retired'}};
     return {result: {type: 'string', value: JSON.stringify(this.currentness())}};
@@ -875,4 +887,225 @@ test('close during real raster-ledger link prevents promotion and never starts c
   assert.ok(raster.geometryRef); assert.ok(raster.metadataRef);
   assert.deepEqual(await Promise.all(refs.map(ref => fs.readFile(ref.path))), prior);
   assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+});
+
+
+// The following are real-FS / synthetic-CDP lifecycle checks only. The capsule
+// never crosses a serialized boundary and these are not two-producer proof.
+async function heldFrame(t) {
+  const f = await frameAdmitted(t);
+  return {...f, held: await f.channel.beginHeldViewportFrame()};
+}
+
+test('private held viewport remains live across durable capture and post-current until explicit finish', async t => {
+  const f = await heldFrame(t);
+  assert.ok(Object.isFrozen(f.held));
+  assert.deepEqual(Object.keys(f.held).sort(), ['captureAndStore', 'finish', 'requireCurrent']);
+  assert.equal(f.page.viewportLeaseActive, true); assert.equal(f.page.guardCalls, 2);
+  await f.held.requireCurrent();
+  const raw = await f.held.captureAndStore();
+  const candidate = JSON.parse(await fs.readFile(raw.path));
+  assert.equal(candidate.captureValidated, false); assert.equal(candidate.remoteLeaseFinishObserved, false);
+  assert.equal(f.page.viewportLeaseActive, true);
+  assert.deepEqual(f.page.rasterFinishes, []); assert.deepEqual(f.page.releasedObjects, []);
+  assert.equal(f.page.guardCalls, 2, 'No case op is legal inside the actual frame lease');
+  let history = f.channel.history();
+  assert.equal(history.localCaseUseRef, null); assert.equal(history.viewportFrame.validated, false);
+  assert.equal(history.viewportFrame.metadataRef, null); assert.equal(history.heldViewportFrame.completed, false);
+  assert.deepEqual(await fs.readFile(history.viewportFrame.pngRef.path), f.page.png);
+  await f.held.requireCurrent();
+  assert.equal(f.page.viewportLeaseActive, true);
+  const used = await f.held.finish();
+  assert.deepEqual(f.page.rasterFinishes, [true]);
+  assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+  assert.equal(f.page.viewportLeaseActive, false);
+  await f.channel.close(); history = f.channel.history();
+  assert.equal(f.channel.complete, true); assert.equal(history.heldViewportFrame.completed, true);
+  assert.equal(history.heldViewportFrame.remoteFinished, true);
+  assert.deepEqual(history.heldViewportFrame.currentnessRefs.map(x => x.purpose),
+    ['held-viewport-current', 'held-viewport-after-storage', 'held-viewport-after-ledger', 'held-viewport-current']);
+  assert.deepEqual(history.currentnessRefs.map(x => x.purpose), ['admit-after-durable-case',
+    'consume-while-held', 'viewport-frame-after-storage', 'viewport-frame-after-ledger', 'before-normal-release']);
+  assert.deepEqual(JSON.parse(await fs.readFile(used.path)).viewportFrameRef, history.viewportFrame.metadataRef);
+  assert.equal(f.page.factoryCalls, 1); assert.equal(f.page.caseCalls, 1); assert.equal(f.page.screenshotCalls, 1);
+  for (const key of Object.keys(gates)) assert.equal(history[key], false);
+  await assert.rejects(() => f.held.requireCurrent());
+});
+
+test('held viewport capsule cannot be forged from a history or used with a foreign receiver', async t => {
+  const f = await heldFrame(t);
+  await assert.rejects(async () => f.held.requireCurrent.call({...f.held}));
+  await assert.rejects(async () => f.held.captureAndStore.call(f.channel.history()));
+  assert.equal(f.page.screenshotCalls, 0); assert.equal(f.page.viewportLeaseActive, true);
+  await assert.rejects(() => f.channel.close());
+  assert.deepEqual(f.page.rasterFinishes, [false]);
+  assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+  await assert.rejects(() => f.held.captureAndStore());
+});
+
+test('held viewport finish before capture revokes the real lease and cannot complete a case', async t => {
+  const f = await heldFrame(t);
+  await assert.rejects(() => f.held.finish(), /durable actual held capture/);
+  assert.equal(f.channel.history().retired, true); assert.equal(f.channel.history().localCaseUseRef, null);
+  assert.deepEqual(f.page.rasterFinishes, [false]); assert.equal(f.page.screenshotCalls, 0);
+  await assert.rejects(() => f.channel.close());
+});
+
+for (const mutation of ['scroll', 'owner']) {
+  test(`held viewport ${mutation} change after capture preserves raw PNG and rejects post-current`, async t => {
+    const f = await heldFrame(t); await f.held.captureAndStore();
+    const before = await fs.readFile(f.channel.history().viewportFrame.pngRef.path);
+    if (mutation === 'scroll') f.page.frameScrollX = 1;
+    else f.page.rejectRasterGuard = f.page.rasterGuards + 1;
+    await assert.rejects(() => f.held.requireCurrent());
+    assert.equal(f.channel.history().retired, true); assert.equal(f.channel.history().localCaseUseRef, null);
+    assert.equal(f.channel.history().viewportFrame.validated, false);
+    assert.deepEqual(await fs.readFile(f.channel.history().viewportFrame.pngRef.path), before);
+    assert.deepEqual(f.page.rasterFinishes, [false]);
+    assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+    await assert.rejects(() => f.held.finish()); await assert.rejects(() => f.channel.close());
+  });
+}
+
+for (const name of ['viewport-frame-geometry-000020.json', 'viewport-frame-000020.png',
+  'viewport-frame-held-capture-000020.json']) {
+  test(`held viewport ${name} EEXIST preserves the primary error and closes the actual lease`, async t => {
+    const f = await heldFrame(t), target = path.join(f.options.caseOutputDirectory, name);
+    const sentinel = Buffer.from('existing owned payload must not be overwritten');
+    await fs.writeFile(target, sentinel, {flag: 'wx'});
+    await assert.rejects(() => f.held.captureAndStore(), {code: 'EEXIST'});
+    assert.deepEqual(await fs.readFile(target), sentinel);
+    assert.match(f.channel.history().failure, /EEXIST/);
+    assert.equal(f.channel.history().localCaseUseRef, null); assert.equal(f.channel.history().viewportFrame.validated, false);
+    assert.deepEqual(f.page.rasterFinishes, [false]); assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+    await assert.rejects(() => f.channel.close());
+    const transportRef = f.run.history().origin.originStore.rows[20].transportRef;
+    const transport = JSON.parse(await fs.readFile(transportRef.path));
+    const rawShot = transport.actualTransportHistory.find(x => x.phase === 'viewport-frame-png');
+    assert.equal(rawShot.nativeResponse.data, f.page.png.toString('base64'));
+  });
+}
+
+test('close during pending held viewport screenshot revokes before IO drains and preserves returned raw PNG', async t => {
+  const f = await heldFrame(t), native = f.page.cdp.bind(f.page);
+  let entered, resume;
+  const reached = new Promise(resolve => { entered = resolve; });
+  const blocked = new Promise(resolve => { resume = resolve; });
+  f.page.cdp = async (method, params) => {
+    const result = await native(method, params);
+    if (method === 'Page.captureScreenshot') { entered(); await blocked; }
+    return result;
+  };
+  const capture = f.held.captureAndStore();
+  await reached;
+  const close = f.channel.close().then(() => null, error => error);
+  assert.equal(f.channel.history().retired, true); assert.deepEqual(f.page.rasterFinishes, []);
+  resume();
+  await assert.rejects(() => capture, /retired/); assert.ok(await close);
+  const history = f.channel.history();
+  assert.equal(history.localCaseUseRef, null); assert.equal(history.heldViewportFrame.completed, false);
+  assert.deepEqual(await fs.readFile(history.viewportFrame.pngRef.path), f.page.png);
+  assert.deepEqual(f.page.rasterFinishes, [false]); assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+});
+
+test('duplicate held viewport operation revokes a pending real currentness call without a second capture', async t => {
+  const f = await heldFrame(t), native = f.page.cdp.bind(f.page);
+  let entered, resume;
+  const reached = new Promise(resolve => { entered = resolve; });
+  const blocked = new Promise(resolve => { resume = resolve; });
+  f.page.cdp = async (method, params) => {
+    if (method === 'Runtime.callFunctionOn' && params?.objectId === 'viewport-lease' &&
+        typeof params.functionDeclaration === 'string' && params.functionDeclaration.includes('this.requireCurrent')) {
+      entered(); await blocked;
+    }
+    return native(method, params);
+  };
+  const active = f.held.requireCurrent(); await reached;
+  await assert.rejects(() => f.held.captureAndStore(), /serial/);
+  assert.equal(f.channel.history().retired, true); resume();
+  await assert.rejects(() => active); assert.equal(f.page.screenshotCalls, 0);
+  assert.deepEqual(f.page.rasterFinishes, [false]); assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+  await assert.rejects(() => f.channel.close());
+});
+
+test('close during real held capture ledger link keeps raw past and never permits successful finish', async t => {
+  const f = await heldFrame(t);
+  const before = path.basename(f.run.history().caseStore.lastLedgerRef.path);
+  const ordinal = Number(before.match(/^ledger-(\d+)\.json$/)[1]) + 1;
+  const target = path.join(f.options.caseOutputDirectory, `ledger-${String(ordinal).padStart(6, '0')}.json`);
+  const realLink = fsBuiltin.link; let close, reached = false;
+  try {
+    fsBuiltin.link = async (...args) => {
+      const result = await realLink(...args);
+      if (args[1] === target) { reached = true; close = f.channel.close().then(() => null, error => error); }
+      return result;
+    };
+    syncBuiltinESMExports();
+    await assert.rejects(() => f.held.captureAndStore(), {
+      message: 'The same actual held viewport/admission must remain current',
+    });
+  } finally {
+    fsBuiltin.link = realLink; syncBuiltinESMExports();
+    if (!close) close = f.channel.close().then(() => null, error => error);
+    await close;
+  }
+  assert.equal(reached, true); assert.ok(await close);
+  const history = f.channel.history();
+  assert.equal(history.retired, true);
+  assert.equal(history.heldViewportFrame.completed, false); assert.equal(history.viewportFrame.validated, false);
+  assert.equal(history.localCaseUseRef, null); assert.equal(history.viewportFrame.metadataRef, null);
+  assert.deepEqual(await fs.readFile(history.viewportFrame.pngRef.path), f.page.png);
+  assert.deepEqual(f.page.rasterFinishes, [false]); assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+  await assert.rejects(() => f.held.finish());
+});
+
+
+test('held viewport cannot finish from stored PNG without a subsequent actual capsule currentness', async t => {
+  const f = await heldFrame(t); await f.held.captureAndStore();
+  await assert.rejects(() => f.held.finish(), /durable actual held capture/);
+  assert.equal(f.channel.history().heldViewportFrame.postCaptureCurrentObserved, false);
+  assert.equal(f.channel.history().heldViewportFrame.completed, false);
+  assert.equal(f.channel.history().localCaseUseRef, null);
+  assert.deepEqual(f.page.rasterFinishes, [false]);
+  assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+  await assert.rejects(() => f.channel.close());
+});
+
+
+test('a second held capture cannot reuse its durable PNG or revive the admission', async t => {
+  const f = await heldFrame(t); const raw = await f.held.captureAndStore();
+  const before = await fs.readFile(f.channel.history().viewportFrame.pngRef.path);
+  await assert.rejects(() => f.held.captureAndStore(), /one-shot/);
+  assert.equal(f.page.screenshotCalls, 1); assert.equal(f.channel.history().retired, true);
+  assert.equal(f.channel.history().localCaseUseRef, null);
+  assert.deepEqual(await fs.readFile(f.channel.history().viewportFrame.pngRef.path), before);
+  assert.ok(await fs.readFile(raw.path));
+  assert.deepEqual(f.page.rasterFinishes, [false]); assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+  await assert.rejects(() => f.held.requireCurrent()); await assert.rejects(() => f.channel.close());
+});
+
+test('held declaration mutation during real capture ledger IO revokes before post-current and preserves raw PNG', async t => {
+  const f = await heldFrame(t);
+  const before = path.basename(f.run.history().caseStore.lastLedgerRef.path);
+  const ordinal = Number(before.match(/^ledger-(\d+)\.json$/)[1]) + 1;
+  const target = path.join(f.options.caseOutputDirectory, `ledger-${String(ordinal).padStart(6, '0')}.json`);
+  const original = await fs.readFile(f.options.viewportFrameSpecRef.path);
+  const realLink = fsBuiltin.link; let reached = false;
+  try {
+    fsBuiltin.link = async (...args) => {
+      const result = await realLink(...args);
+      if (args[1] === target) {
+        reached = true; await fs.writeFile(f.options.viewportFrameSpecRef.path, 'changed while actual lease held');
+      }
+      return result;
+    };
+    syncBuiltinESMExports(); await assert.rejects(() => f.held.captureAndStore());
+  } finally { fsBuiltin.link = realLink; syncBuiltinESMExports(); }
+  assert.equal(reached, true); assert.equal(f.channel.history().retired, true);
+  assert.equal(f.channel.history().localCaseUseRef, null); assert.equal(f.channel.history().viewportFrame.validated, false);
+  assert.deepEqual(await fs.readFile(f.channel.history().viewportFrame.pngRef.path), f.page.png);
+  assert.deepEqual(f.page.rasterFinishes, [false]); assert.deepEqual(f.page.releasedObjects, ['viewport-lease']);
+  await fs.writeFile(f.options.viewportFrameSpecRef.path, original);
+  await assert.rejects(() => f.held.requireCurrent()); await assert.rejects(() => f.held.finish());
+  await assert.rejects(() => f.channel.close());
 });

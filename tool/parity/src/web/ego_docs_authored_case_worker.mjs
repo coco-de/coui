@@ -140,6 +140,7 @@ class AuthoredCaseStage {
   #queryInvocation = null; #guardInvocations = []; #guards = []; #admission = null;
   #used = null; #closed = false; #retired = false; #failure = null; #close = null;
   #selectedRootRaster; #raster = null; #frameInput; #frame = null;
+  #heldViewport = null; #heldGuards = []; #heldCleanupErrors = [];
   constructor(origin, io, bookRef, row, selectedRootRaster, viewportFrame) {
     this.#origin = origin; this.#io = io; this.#bookRef = bookRef; this.#row = row;
     this.#selectedRootRaster = selectedRootRaster;
@@ -160,7 +161,9 @@ class AuthoredCaseStage {
     const active = Promise.resolve().then(action); this.#active = active;
     try { return await active; }
     catch (error) {
-      this.#failure ??= errorText(error); this.#retire(); throw error;
+      this.#failure ??= errorText(error); this.#retire();
+      await this.#cancelHeldViewport();
+      throw error;
     } finally { this.#busy = false; this.#active = null; }
   }
   #retire() {
@@ -234,6 +237,12 @@ class AuthoredCaseStage {
       Buffer.from(literal, 'utf8'));
     const exchange = await this.#io.store.write(`guard-exchange-${ordinal}-${sequence}.json`, invocation.exchange);
     const ack = this.#io.parseLiteral(literal);
+    this.#validateCurrentAck(ack);
+    if (this.#frameInput) await this.#requireFrameInputCurrent();
+    this.#guards.push({purpose, rawRef: raw, exchangeRef: exchange});
+    return {invocation, rawRef: raw, exchangeRef: exchange};
+  }
+  #validateCurrentAck(ack) {
     closed(ack, ['schemaVersion', 'kind', 'namespace', 'runId', 'originalKey',
       'slot', 'platform', 'authoredCaseSha256', 'projectionValueSha256',
       'projectionLiteralSha256', ...gates], 'currentness acknowledgment');
@@ -245,9 +254,6 @@ class AuthoredCaseStage {
       ack.projectionLiteralSha256 === this.#raw.sha256,
       'Actual same-session currentness correlation changed');
     falseGates(ack);
-    if (this.#frameInput) await this.#requireFrameInputCurrent();
-    this.#guards.push({purpose, rawRef: raw, exchangeRef: exchange});
-    return {invocation, rawRef: raw, exchangeRef: exchange};
   }
   async admitCurrentAuthoredCase(...args) {
     return this.#operate(async () => {
@@ -268,7 +274,7 @@ class AuthoredCaseStage {
   async consumeCurrentAuthoredCase(...args) {
     return this.#operate(async () => {
       const admitted = this.#admission;
-      requireValue(args.length === 0 && !this.#used && admitted?.owner === this &&
+      requireValue(args.length === 0 && !this.#used && !this.#heldViewport && admitted?.owner === this &&
         admitted.origin === this.#origin && admitted.row === this.#row &&
         admitted.queryInvocation === this.#queryInvocation,
         'Foreign/replayed/historical data cannot select a current local case');
@@ -277,6 +283,10 @@ class AuthoredCaseStage {
         'Case admission retired during its actual guard');
       if (this.#selectedRootRaster) await this.#captureSelectedRootRaster(admitted);
       if (this.#frameInput) await this.#captureViewportFrame(admitted);
+      return this.#publishCaseUse(admitted, guard);
+    });
+  }
+  async #publishCaseUse(admitted, guard) {
       if (this.#frameInput) await this.#requireFrameInputCurrent();
       if (this.#selectedRootRaster || this.#frameInput) requireValue(!this.#closed && !this.#retired &&
         this.#admission === admitted && !this.#failure,
@@ -301,7 +311,182 @@ class AuthoredCaseStage {
       if (this.#selectedRootRaster || this.#frameInput) requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
         'Selected-root case retired during use ledger publication');
       return this.#used;
+  }
+  #requireHeldViewport(entry) {
+    requireValue(this.#heldViewport === entry && !this.#closed && !this.#retired &&
+      !this.#failure && this.#admission === entry.admitted && !entry.remoteFinished &&
+      entry.admitted.owner === this && entry.admitted.origin === this.#origin &&
+      entry.admitted.row === this.#row && entry.admitted.queryInvocation === this.#queryInvocation,
+      'The same actual held viewport/admission must remain current');
+  }
+  async #cancelHeldViewport() {
+    const entry = this.#heldViewport;
+    if (!entry || entry.remoteFinished) return;
+    // #retire was called synchronously before entering this awaiting cleanup.
+    try { await entry.remote.finish(false); }
+    catch (error) { this.#heldCleanupErrors.push(errorText(error)); }
+    finally { entry.remoteFinished = true; }
+  }
+  async #heldViewportGuard(entry, purpose) {
+    this.#requireHeldViewport(entry);
+    await this.#io.readExact(this.#proof); await this.#io.readExact(this.#raw);
+    await this.#io.readExact(this.#bookRef); await this.#requireFrameInputCurrent();
+    this.#requireHeldViewport(entry);
+    const invocation = await entry.remote.requireCurrent();
+    entry.guardInvocations.push(invocation); // Actual invocation identity, never decoded admission.
+    const ordinal = String(this.#row.slot).padStart(6, '0');
+    const sequence = String(this.#heldGuards.length).padStart(3, '0');
+    const raw = await this.#io.store.bytes(`held-frame-current-${ordinal}-${sequence}.json`,
+      Buffer.from(invocation.literal, 'utf8'));
+    const exchange = await this.#io.store.write(`held-frame-exchange-${ordinal}-${sequence}.json`, invocation.exchange);
+    const facts = this.#io.parseLiteral(invocation.literal);
+    this.#validateCurrentAck(facts.currentness); falseGates(facts);
+    requireValue(facts.frameSpecLiteralSha256 === this.#frameInput.ref.sha256 &&
+      isDeepStrictEqual(facts.spec, this.#frameInput.spec) &&
+      facts.requestValueSha256 === this.#row.originalRequestValueSha256 &&
+      facts.bodyCaseValueSha256 === this.#row.originalBodyCaseValueSha256,
+      'The held viewport source/spec changed');
+    await this.#requireFrameInputCurrent(); this.#requireHeldViewport(entry);
+    const retained = {purpose, rawRef: raw, exchangeRef: exchange};
+    this.#heldGuards.push(retained); return copy(retained);
+  }
+  beginHeldViewportFrame(...args) {
+    return this.#operate(async () => {
+      const admitted = this.#admission;
+      requireValue(args.length === 0 && this.#frameInput && !this.#selectedRootRaster &&
+        !this.#heldViewport && !this.#used && !this.#frame && admitted?.owner === this &&
+        admitted.origin === this.#origin && admitted.row === this.#row &&
+        admitted.queryInvocation === this.#queryInvocation,
+        'An actual admitted viewport stage can begin one held frame');
+      const consumeGuard = await this.#guard('consume-while-held');
+      requireValue(!this.#retired && this.#admission === admitted,
+        'Case admission retired before viewport acquisition');
+      const remote = await this.#origin.beginViewportFrame(this.#frameInput.spec, this.#frameInput.ref.sha256);
+      const entry = {admitted, remote, consumeGuard, captureStored: false,
+        remoteFinished: false, completed: false, postCaptureCurrentObserved: false, captureRef: null, guardInvocations: []};
+      const owner = this; let capsule;
+      capsule = Object.freeze({
+        requireCurrent(...values) {
+          requireValue(this === capsule && values.length === 0,
+            'Only this private held-frame capsule can require currentness');
+          return owner.#operate(async () => {
+            const retained = await owner.#heldViewportGuard(entry, 'held-viewport-current');
+            if (entry.captureStored) entry.postCaptureCurrentObserved = true;
+            return retained;
+          });
+        },
+        captureAndStore(...values) {
+          requireValue(this === capsule && values.length === 0,
+            'Only this private held-frame capsule can capture');
+          return owner.#operate(() => owner.#captureHeldViewport(entry));
+        },
+        finish(...values) {
+          requireValue(this === capsule && values.length === 0,
+            'Only this private held-frame capsule can finish');
+          return owner.#operate(() => owner.#finishHeldViewport(entry));
+        },
+      });
+      this.#heldViewport = entry;
+      this.#requireHeldViewport(entry);
+      return capsule;
     });
+  }
+  async #captureHeldViewport(entry) {
+    this.#requireHeldViewport(entry);
+    requireValue(!entry.captureStored && this.#frame === null, 'Held viewport capture is one-shot');
+    const ordinal = String(this.#row.slot).padStart(6, '0');
+    const state = this.#frame = {geometryRef: null, pngRef: null, metadataRef: null,
+      validated: false, failure: null};
+    let captured = null, primary = null;
+    try { captured = await entry.remote.capture(); }
+    catch (error) {
+      primary = error; captured = error.viewportFrame ?? null;
+      this.#failure ??= errorText(error); this.#retire();
+    }
+    if (captured?.geometry) {
+      try { state.geometryRef = await this.#io.store.write(`viewport-frame-geometry-${ordinal}.json`, captured.geometry); }
+      catch (error) { primary ??= error; }
+    }
+    if (captured?.pngBytes) {
+      try { state.pngRef = await this.#io.store.bytes(`viewport-frame-${ordinal}.png`, captured.pngBytes); }
+      catch (error) { primary ??= error; }
+    }
+    try {
+      if (primary) throw primary;
+      this.#requireHeldViewport(entry); await this.#requireFrameInputCurrent();
+      requireValue(captured.decoded && state.geometryRef && state.pngRef &&
+        captured.decoded.pixelWidth === this.#frameInput.spec.frame.width &&
+        captured.decoded.pixelHeight === this.#frameInput.spec.frame.height,
+        'An actual decoded viewport capture is required');
+      await this.#io.readExact(state.geometryRef);
+      requireValue((await this.#io.readExact(state.pngRef)).equals(captured.pngBytes),
+        'Held viewport PNG changed after publication');
+      await this.#heldViewportGuard(entry, 'held-viewport-after-storage');
+      entry.captureRef = await this.#io.store.write(`viewport-frame-held-capture-${ordinal}.json`, {
+        kind: 'historical-held-viewport-raw-capture', originalKey: this.#row.originalKey,
+        slot: this.#row.slot, frameSpecRef: this.#frameInput.ref,
+        geometryRef: state.geometryRef, pngRef: state.pngRef, decoded: captured.decoded,
+        remoteLeaseFinishObserved: false, captureValidated: false, ...unproved,
+      });
+      this.#requireHeldViewport(entry); await this.#requireFrameInputCurrent();
+      await this.#io.store.update(this.#row.slot, {viewportFrameHeldCaptureRef: entry.captureRef});
+      await this.#heldViewportGuard(entry, 'held-viewport-after-ledger');
+      entry.captureStored = true;
+      return entry.captureRef; // Historical bytes, never the private admission.
+    } catch (error) {
+      state.failure = errorText(error); this.#failure ??= state.failure; this.#retire();
+      try {
+        await this.#io.store.write(`viewport-frame-failure-${ordinal}.json`, {
+          kind: 'historical-local-VariantRow-viewport-frame-failure', originalKey: this.#row.originalKey,
+          slot: this.#row.slot, frameSpecRef: this.#frameInput.ref,
+          geometryRef: state.geometryRef, pngRef: state.pngRef, decoded: captured?.decoded ?? null,
+          currentnessLiterals: captured?.guards ?? [], cleanupErrors: captured?.cleanupErrors ?? [],
+          failure: state.failure, captureValidated: false, ...unproved,
+        });
+      } catch { /* Preserve the original capture/storage failure. */ }
+      throw error;
+    }
+  }
+  async #finishHeldViewport(entry) {
+    this.#requireHeldViewport(entry);
+    requireValue(entry.captureStored && entry.postCaptureCurrentObserved && entry.captureRef && this.#frame && !this.#used,
+      'A durable actual held capture must precede successful finish');
+    await this.#io.readExact(entry.captureRef); await this.#requireFrameInputCurrent();
+    this.#requireHeldViewport(entry);
+    let captured;
+    try { captured = await entry.remote.finish(true); }
+    finally { entry.remoteFinished = true; }
+    requireValue(!this.#closed && !this.#retired && !this.#failure && this.#admission === entry.admitted,
+      'Held viewport retired during its actual finish');
+    await this.#requireFrameInputCurrent();
+    requireValue(captured.validated && captured.cleanupErrors.length === 0 &&
+      isDeepStrictEqual(this.#io.parseLiteral((await this.#io.readExact(this.#frame.geometryRef)).toString('utf8')), captured.geometry) &&
+      (await this.#io.readExact(this.#frame.pngRef)).equals(captured.pngBytes),
+      'Finished viewport bytes/owner changed');
+    // The remote finish cleared Dart's active frame scope. Ordinary case
+    // operations are legal only from here onward, never while the lease held it.
+    await this.#guard('viewport-frame-after-storage');
+    requireValue(!this.#closed && !this.#retired && !this.#failure && this.#admission === entry.admitted,
+      'Held viewport retired before final metadata publication');
+    const ordinal = String(this.#row.slot).padStart(6, '0');
+    this.#frame.metadataRef = await this.#io.store.write(`viewport-frame-raster-${ordinal}.json`, {
+      kind: 'historical-local-VariantRow-whole-viewport-frame', originalKey: this.#row.originalKey,
+      slot: this.#row.slot, authoredCaseSha256: this.#row.authoredCaseSha256,
+      frameSpecRef: this.#frameInput.ref, geometryRef: this.#frame.geometryRef, pngRef: this.#frame.pngRef,
+      decoded: captured.decoded, currentnessLiterals: captured.guards,
+      cleanupErrors: captured.cleanupErrors, captureValidated: true,
+      target: 'same-held-VariantRow-whole-viewport', pairedSourceAuthority: false, ...unproved,
+    });
+    await this.#requireFrameInputCurrent();
+    requireValue(!this.#retired && this.#admission === entry.admitted && !this.#failure,
+      'Held viewport retired during final metadata publication');
+    await this.#io.store.update(this.#row.slot, {viewportFrameRef: this.#frame.metadataRef});
+    await this.#guard('viewport-frame-after-ledger');
+    requireValue(!this.#closed && !this.#retired && this.#admission === entry.admitted && !this.#failure,
+      'Held viewport retired during final ledger publication');
+    this.#frame.validated = true;
+    const use = await this.#publishCaseUse(entry.admitted, entry.consumeGuard);
+    entry.completed = true; return use;
   }
   async #captureSelectedRootRaster(admitted) {
     requireValue(this.#raster === null, 'Selected-root raster is one-shot');
@@ -434,6 +619,7 @@ class AuthoredCaseStage {
     this.#closed = true;
     this.#retire(); // Synchronous local revocation before awaiting any in-flight IO.
     if (this.#active) await this.#active.catch(() => {});
+    await this.#cancelHeldViewport();
     const errors = [];
     try {
       if (!this.#failure && this.#used) await this.#guard('before-normal-release');
@@ -490,6 +676,12 @@ class AuthoredCaseStage {
       durableCaseProofRef: this.#proof, localCaseUseRef: this.#used,
       ...(this.#selectedRootRaster ? {selectedRootRaster: copy(this.#raster)} : {}),
       ...(this.#frameInput ? {viewportFrame: copy(this.#frame)} : {}),
+      ...(this.#heldViewport ? {heldViewportFrame: {
+        captureStored: this.#heldViewport.captureStored, remoteFinished: this.#heldViewport.remoteFinished,
+        completed: this.#heldViewport.completed, postCaptureCurrentObserved: this.#heldViewport.postCaptureCurrentObserved,
+        rawCaptureRef: this.#heldViewport.captureRef,
+        currentnessRefs: copy(this.#heldGuards), cleanupErrors: [...this.#heldCleanupErrors],
+        liveAdmissionSerialized: false, ...unproved}} : {}),
       currentnessRefs: copy(this.#guards), normalCloseRef: this.#close,
       retired: this.#retired, completeLocalCaseSequence: this.complete,
       failure: this.#failure, liveAdmissionSerialized: false,

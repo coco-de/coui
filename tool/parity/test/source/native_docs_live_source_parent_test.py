@@ -454,6 +454,22 @@ class FailedCloseReporterTests(OwnedResources):
 
 class HeldSessionTests(OwnedResources):
     """Real child/socket/FS with synthetic payloads; no Flutter qualification."""
+    def test_linked_options_reject_data_and_changed_or_closing_clock_before_driver(self):
+        args=SimpleNamespace(deadline_unix_milliseconds=int(time.time()*1000)+30000,
+                                cleanup_milliseconds=2000)
+        with mock.patch.object(native_parent,"_native_parent_steps") as driver:
+            with self.assertRaises(Failure):
+                native_parent._NativeAuthoredCaseSession(args,notify_failure={"revoke":True})
+            with self.assertRaises(Failure):
+                native_parent._NativeAuthoredCaseSession(args,deadline={"unix_ms":args.deadline_unix_milliseconds})
+            with self.assertRaises(Failure):
+                native_parent._NativeAuthoredCaseSession(args,
+                    deadline=Deadline(args.deadline_unix_milliseconds+1,args.cleanup_milliseconds))
+            clock=Deadline(args.deadline_unix_milliseconds,args.cleanup_milliseconds)
+            clock.begin_close()
+            with self.assertRaises(Failure):native_parent._NativeAuthoredCaseSession(args,deadline=clock)
+            driver.assert_not_called()
+
     def parent_fixture(self, *, blocked_guard=False, blocked_reporter=False, viewport_frame=False):
         root = self.root.resolve()
         worktree = root / "worktree"
@@ -769,6 +785,56 @@ class HeldSessionTests(OwnedResources):
         self.assertEqual(child.poll(),1)
         self.assertIsNone(held._archive._admission)
         self.assertEqual(eof["acceptedHistory"][held._row["originalKey"]]["payload"]["localHistory"]["status"],"accepted")
+
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
+    def test_linked_revocation_precedes_native_close_wait_and_shares_cleanup_clock(self):
+        args=self.parent_fixture(blocked_reporter=True)
+        clock=Deadline(args.deadline_unix_milliseconds,args.cleanup_milliseconds)
+        cause=RuntimeError("linked Root cancellation before reporter drain")
+        notified=[]
+        def revoke(error):
+            notified.append(dict(cause=error,admission=held._archive._admission,
+                close_attempted=session._resources.wire.close_attempted,
+                child_exit=child.poll(),close_end=clock.first_close_end))
+        with self.assertRaises(RuntimeError) as caught:
+            with native_parent._NativeAuthoredCaseSession(args,deadline=clock,
+                    notify_failure=revoke) as session:
+                child=session._resources.child;self.children.append(child)
+                self.assertIs(session._resources.wire.deadline,clock)
+                held=session.acquire_next()
+                raise cause
+        self.assertIs(caught.exception,cause)
+        self.assertEqual(len(notified),1)
+        event=notified[0]
+        self.assertIs(event["cause"],cause)
+        self.assertIsNone(event["admission"])
+        self.assertIsNone(event["child_exit"])
+        self.assertFalse(event["close_attempted"])
+        self.assertIsNotNone(event["close_end"])
+        self.assertEqual(clock.first_close_end,event["close_end"])
+        eof=self.assert_failed_session(args,cause)
+        self.assertTrue(any("Origin failure close/SDK EOF:" in e for e in eof["cleanupErrors"]))
+        child.wait(timeout=5)  # Exact unit-owned reap; not healthy producer credit.
+        self.assertNotEqual(child.returncode,0)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
+    def test_linked_notifier_error_preserves_primary_and_still_drains_native(self):
+        args=self.parent_fixture();cause=RuntimeError("primary linked caller failure");notifications=[]
+        def revoke(error):
+            notifications.append(error)
+            raise ValueError("linked notifier secondary error")
+        with self.assertRaises(RuntimeError) as caught:
+            with native_parent._NativeAuthoredCaseSession(args,notify_failure=revoke) as session:
+                child=session._resources.child;self.children.append(child)
+                held=session.acquire_next()
+                raise cause
+        self.assertIs(caught.exception,cause)
+        self.assertEqual(notifications,[cause])
+        self.assertIsNone(held._archive._admission)
+        eof=self.assert_failed_session(args,cause)
+        self.assertTrue(any("Linked Root revocation:" in e and
+            "linked notifier secondary error" in e for e in eof["cleanupErrors"]))
+        self.assertEqual(child.poll(),1)
 
     @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
     def test_early_context_exit_is_failed_not_successful_partial_eof(self):
