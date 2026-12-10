@@ -14,6 +14,7 @@ import '../../../../tool/parity/src/model/docs_normal_capture_context.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
 import '../../../../tool/parity/src/model/docs_variant_row_body.dart';
 import '../../../../tool/parity/src/model/docs_variant_row_surface_capture.dart';
+import '../../../../tool/parity/src/model/docs_variant_row_viewport_frame.dart';
 import '../../../../tool/parity/src/model/matrix_entry.dart';
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import '../helpers/test_app.dart';
@@ -24,6 +25,7 @@ import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_live_read_authority.dart';
 import 'docs_variant_row_surface_capture.dart';
+import 'docs_variant_row_viewport_frame.dart';
 import 'native_docs_authored_case_input.dart';
 import 'native_live_source_root_actor.dart';
 import 'parity_capture_binding.dart';
@@ -167,6 +169,8 @@ void registerNativeVariantAuthoredCaseCapture({
   required String authoredCasePath,
   required String authoredCaseSha256,
   bool selectedRootRaster = false,
+  String? viewportFrameSpecPath,
+  String? viewportFrameSpecSha256,
 }) => _registerNativeVariantSurfaceCapture(
   manifestPath: manifestPath,
   manifestSha256: manifestSha256,
@@ -181,6 +185,8 @@ void registerNativeVariantAuthoredCaseCapture({
   authoredCasePath: authoredCasePath,
   authoredCaseSha256: authoredCaseSha256,
   selectedRootRaster: selectedRootRaster,
+  viewportFrameSpecPath: viewportFrameSpecPath,
+  viewportFrameSpecSha256: viewportFrameSpecSha256,
 );
 
 enum _NativeCaptureRootLane { live, sourceOrigin, authoredCase }
@@ -199,10 +205,20 @@ void _registerNativeVariantSurfaceCapture({
   String? authoredCasePath,
   String? authoredCaseSha256,
   bool selectedRootRaster = false,
+  String? viewportFrameSpecPath,
+  String? viewportFrameSpecSha256,
 }) {
   if (selectedRootRaster && rootLane != _NativeCaptureRootLane.authoredCase) {
     throw const FormatException(
       'Selected-root raster requires authored-case lane.',
+    );
+  }
+  if ((viewportFrameSpecPath == null) != (viewportFrameSpecSha256 == null) ||
+      (viewportFrameSpecPath != null &&
+          (selectedRootRaster ||
+              rootLane != _NativeCaptureRootLane.authoredCase))) {
+    throw const FormatException(
+      'Whole-viewport frame requires its own authored-case mode.',
     );
   }
   final plan = _Plan.open(
@@ -219,6 +235,8 @@ void _registerNativeVariantSurfaceCapture({
     rootConfiguration: rootConfiguration,
     authoredCasePath: authoredCasePath,
     authoredCaseSha256: authoredCaseSha256,
+    viewportFrameSpecPath: viewportFrameSpecPath,
+    viewportFrameSpecSha256: viewportFrameSpecSha256,
   );
   testWidgets(
     rootConfiguration != null
@@ -226,9 +244,7 @@ void _registerNativeVariantSurfaceCapture({
         : contextProfile == null
         ? 'whole original ordinary selected-surface roster'
         : 'whole original declared normal-context selected-surface roster',
-    (
-      tester,
-    ) async {
+    (tester) async {
       final run = _Run(plan);
       final incomingSize = tester.view.physicalSize;
       final incomingDpr = tester.view.devicePixelRatio;
@@ -268,6 +284,7 @@ void _registerNativeVariantSurfaceCapture({
                   originalEntries: plan.entries,
                   authoredCaseInput: plan.authoredCaseInput!,
                   selectedRootRaster: selectedRootRaster,
+                  viewportFrameInput: plan.viewportFrameInput,
                 ),
             },
           );
@@ -525,15 +542,17 @@ Future<bool> _capture(
     final host = profile == null
         ? null
         : NativeDocsNormalCaptureHost(profile: profile, child: content);
-    await tester.pumpWidget(
-      captureLocalizations(
-        child: buildTestApp(
-          host ?? content,
-          theme: theme,
-          surfaceStyle: entry.surfaceStyle,
-        ),
+    final originalApp = captureLocalizations(
+      child: buildTestApp(
+        host ?? content,
+        theme: theme,
+        surfaceStyle: entry.surfaceStyle,
       ),
     );
+    final frameBoundary = plan.viewportFrameSpec == null
+        ? null
+        : NativeDocsVariantRowViewportBoundary(child: originalApp);
+    await tester.pumpWidget(frameBoundary ?? originalApp);
     final pumps = await tester.pumpAndSettle(
       _kSettlePump,
       EnginePhase.sendSemanticsUpdate,
@@ -576,6 +595,16 @@ Future<bool> _capture(
       );
     } else {
       liveDelegate.registerMountedBody(witness);
+      if (frameBoundary != null) {
+        liveDelegate.registerViewportFrame(
+          NativeDocsVariantRowViewportFrame.bind(
+            input: plan.viewportFrameInput!,
+            surface: liveDelegate.currentSurface,
+            boundary: frameBoundary,
+            boundaryElement: tester.element(find.byWidget(frameBoundary)),
+          ),
+        );
+      }
       if (rasterBoundary != null) {
         liveDelegate.registerSelectedRootRaster(
           boundary: rasterBoundary,
@@ -616,10 +645,7 @@ Future<bool> _capture(
       'rasterAcquisitionPerformed': false,
     };
     final packet = liveDelegate == null
-        ? read.readContext(
-            normalContext: normalContext,
-            checkpoint: checkpoint,
-          )
+        ? read.readContext(normalContext: normalContext, checkpoint: checkpoint)
         : liveDelegate.readContext(
             normalContext: normalContext!,
             checkpoint: checkpoint,
@@ -722,7 +748,7 @@ Future<bool> _capture(
       'cleanupError': cleanupError,
       'inputEOFError': inputError,
       if (run.live != null) 'rootControlError': rootControlError,
-      'noRasterOrPNG': true,
+      'noRasterOrPNG': plan.viewportFrameSpec == null,
     };
   }
   return !publicationFailed &&
@@ -748,6 +774,7 @@ final class _Plan {
     this.contextProfile,
     this.rootConfiguration, {
     this.authoredCaseInput,
+    this.viewportFrameInput,
   });
 
   factory _Plan.open(
@@ -756,6 +783,8 @@ final class _Plan {
     NativeDocsLiveSourceRootConfiguration? rootConfiguration,
     String? authoredCasePath,
     String? authoredCaseSha256,
+    String? viewportFrameSpecPath,
+    String? viewportFrameSpecSha256,
   }) {
     File input(String key) {
       final path = env[key]!;
@@ -788,9 +817,8 @@ final class _Plan {
       final controls = [
         rootConfiguration.file.resolveSymbolicLinksSync(),
         p.join(
-          Directory(
-            p.dirname(rootConfiguration.socketPath),
-          ).resolveSymbolicLinksSync(),
+          Directory(p.dirname(rootConfiguration.socketPath))
+              .resolveSymbolicLinksSync(),
           p.basename(rootConfiguration.socketPath),
         ),
       ];
@@ -847,6 +875,18 @@ final class _Plan {
             sha256: authoredCaseSha256!,
             original: book,
           );
+    File? viewportFrameFile;
+    NativeDocsVariantRowViewportFrameInput? viewportFrameInput;
+    if (viewportFrameSpecPath != null) {
+      viewportFrameInput = NativeDocsVariantRowViewportFrameInput.read(
+        path: viewportFrameSpecPath,
+        sha256: viewportFrameSpecSha256!,
+      );
+      viewportFrameFile = viewportFrameInput.file;
+      for (final bodyCase in book.cases) {
+        viewportFrameInput.spec.requireRequest(bodyCase.originalRequest);
+      }
+    }
     final scenes = <String, DocsScene>{};
     final parsed = <String, List<DocsScene>>{};
     for (final entry in entries) {
@@ -887,10 +927,12 @@ final class _Plan {
         _inputRef(bodyFile),
         if (rootConfiguration != null) _inputRef(rootConfiguration.file),
         if (authoredCaseInput != null) _inputRef(authoredCaseInput.file),
+        if (viewportFrameInput != null) viewportFrameInput.ref,
       ],
       contextProfile,
       rootConfiguration,
       authoredCaseInput: authoredCaseInput,
+      viewportFrameInput: viewportFrameInput,
     )..requireInputsAndSource();
     final output = prepareDocsSurfaceOutputDirectory(
       output: pending.output,
@@ -901,6 +943,7 @@ final class _Plan {
         manifest.parent,
         bodyFile.parent,
         if (authoredCaseInput != null) authoredCaseInput.file.parent,
+        if (viewportFrameFile != null) viewportFrameFile.parent,
         if (rootConfiguration != null) rootConfiguration.file.parent,
         if (rootConfiguration != null)
           Directory(p.dirname(rootConfiguration.socketPath)),
@@ -922,6 +965,7 @@ final class _Plan {
       contextProfile,
       rootConfiguration,
       authoredCaseInput: authoredCaseInput,
+      viewportFrameInput: viewportFrameInput,
     );
   }
 
@@ -940,10 +984,14 @@ final class _Plan {
   final DocsNormalCaptureProfile? contextProfile;
   final NativeDocsLiveSourceRootConfiguration? rootConfiguration;
   final NativeDocsAuthoredCaseInput? authoredCaseInput;
+  final NativeDocsVariantRowViewportFrameInput? viewportFrameInput;
+  DocsVariantRowViewportFrameSpec? get viewportFrameSpec =>
+      viewportFrameInput?.spec;
 
   void requireInputsAndSource() {
     rootConfiguration?.requireCurrent();
     authoredCaseInput?.requireCurrent();
+    viewportFrameInput?.requireCurrent();
     String git(List<String> args) {
       final result = Process.runSync('git', args, workingDirectory: root.path);
       if (result.exitCode != 0) throw StateError('Source Git check failed.');

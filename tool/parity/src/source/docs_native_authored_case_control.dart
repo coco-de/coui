@@ -3,7 +3,8 @@ import 'dart:convert';
 enum DocsNativeAuthoredCaseOperation {
   query('query-authored-case'),
   requireCurrent('require-case-current'),
-  captureSelectedRootRaster('capture-selected-root-raster');
+  captureSelectedRootRaster('capture-selected-root-raster'),
+  captureViewportFrame('capture-viewport-frame');
 
   const DocsNativeAuthoredCaseOperation(this.wireName);
   final String wireName;
@@ -36,9 +37,7 @@ final class DocsNativeAuthoredCaseCommand {
       throw const FormatException('Closed authored-case command required.');
     }
     final operations = DocsNativeAuthoredCaseOperation.values
-        .where(
-          (operation) => operation.wireName == value['operation'],
-        )
+        .where((operation) => operation.wireName == value['operation'])
         .toList();
     if (operations.length != 1) {
       throw const FormatException('Unknown authored-case operation.');
