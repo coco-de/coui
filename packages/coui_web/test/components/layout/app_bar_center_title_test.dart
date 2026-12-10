@@ -68,7 +68,7 @@ void main() {
   group('centerTitle — 세 칸 grid', () {
     for (final (variant, heightClass, roleClass) in [
       (CoreAppBarVariant.standard, 'h-size64', 'text-title-medium'),
-      (CoreAppBarVariant.compact, 'h-size56', 'text-title-medium'),
+      (CoreAppBarVariant.compact, 'h-size56', 'text-title-small'),
       (CoreAppBarVariant.dense, 'h-size48', 'text-label-large'),
     ]) {
       for (final surfaceStyle in [

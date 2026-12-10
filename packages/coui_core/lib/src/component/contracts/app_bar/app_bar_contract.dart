@@ -23,7 +23,7 @@ import 'package:coui_core/src/component/contracts/scrollable_client/core_axis.da
 abstract interface class CoreAppBarContract<W> {
   // Behaviour defaults shared by both platforms — the constructors bind
   // their flags to these so Flutter ↔ Web stay in sync. Values match the
-  // designer set's component-property defaults (divider=true,
+  // designer set's component-property defaults (divider=false,
   // elevated=false, align=start).
 
   /// Default for letting the trailing cluster take the remaining width.
@@ -33,8 +33,10 @@ abstract interface class CoreAppBarContract<W> {
   /// defaults to `start`.
   static const bool defaultCenterTitle = false;
 
-  /// Default for the bottom hairline divider — on in the designer set.
-  static const bool defaultShowDivider = true;
+  /// Default for the bottom hairline divider — off. A bar is drawn
+  /// without an edge by default; a screen that needs one (content scrolled
+  /// under the bar, a list screen) turns it on.
+  static const bool defaultShowDivider = false;
 
   /// Default for the elevated drop shadow — off in the designer set.
   static const bool defaultElevated = false;

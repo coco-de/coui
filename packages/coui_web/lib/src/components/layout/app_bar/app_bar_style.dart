@@ -49,6 +49,7 @@ class ResolvedAppBar implements WebResolvedChrome {
     required this.leadingCluster,
     required this.titleWrapper,
     required this.trailingCluster,
+    required this.iconStyle,
     @Deprecated(
       'Pass railGroup (since 0.190) — the rail column takes the gap as '
       'chrome.',
@@ -141,6 +142,12 @@ class ResolvedAppBar implements WebResolvedChrome {
   /// (`trailingExpanded`) or `flex flex-row items-center shrink-0`,
   /// plus the action spacing, always emitted inline as `gap`.
   final WebElementChrome trailingCluster;
+
+  /// The ambient icon style laid around the leading and trailing items —
+  /// raw-forwarded to `IconTheme`, so an `Icon` that names no size of its
+  /// own draws at the bar's ([CoreAppBarStyle.defaultIconStyle] under the
+  /// caller's `iconStyle`).
+  final CoreIconStyle iconStyle;
 }
 
 // ═══════════════════════════════════════════════════
@@ -439,8 +446,12 @@ ResolvedAppBar resolveAppBar(
         : actionSpacingInline,
   );
 
+  // ─── The items' ambient icon style (nested slot, raw-forward) ───
+  final iconStyle = CoreAppBarStyle.defaultIconStyle.merge(merged.iconStyle);
+
   // ─── Compose paint-ready chrome ───────────────────────
   return ResolvedAppBar(
+    iconStyle: iconStyle,
     // Still filled while the field is in its deprecation window — a caller
     // that reads it keeps the value it had.
     railGroupSpacing: spacingCss,

@@ -18,7 +18,7 @@ BoxDecoration _barDecoration(WidgetTester tester) {
 
 void main() {
   group('AppBar chrome', () {
-    testWidgets('default render draws the divider and stands 64 tall', (
+    testWidgets('default render stands 64 tall with no divider', (
       tester,
     ) async {
       await pumpTestApp(
@@ -29,10 +29,7 @@ void main() {
       expect(tester.getSize(find.byType(AppBar)).height, 64);
 
       final decoration = _barDecoration(tester);
-      final border = decoration.border;
-      expect(border, isA<Border>(), reason: 'divider renders as a border');
-      final bottom = (border! as Border).bottom;
-      expect(bottom.width, 1, reason: 'hairline divider is stroke1');
+      expect(decoration.border, isNull, reason: 'the divider is off');
       expect(
         decoration.boxShadow,
         isNull,
@@ -40,13 +37,50 @@ void main() {
       );
     });
 
-    testWidgets('showDivider: false drops the bottom border', (tester) async {
+    testWidgets('showDivider: true draws a quiet hairline', (tester) async {
       await pumpTestApp(
         tester,
-        const AppBar(title: Text('Title'), showDivider: false),
+        const AppBar(title: Text('Title'), showDivider: true),
       );
 
-      expect(_barDecoration(tester).border, isNull);
+      final border = _barDecoration(tester).border;
+      expect(border, isA<Border>(), reason: 'divider renders as a border');
+      final bottom = (border! as Border).bottom;
+      expect(bottom.width, 1, reason: 'hairline divider is stroke1');
+      final theme = Theme.of(tester.element(find.byType(AppBar)));
+      expect(
+        bottom.color,
+        theme.colorScheme
+            .resolve(const CoreColor.token(CoreColors.outlineSubtle))
+            .toValue(),
+      );
+    });
+
+    testWidgets('a bare Icon in leading and trailing draws at 24', (
+      tester,
+    ) async {
+      await pumpTestApp(
+        tester,
+        const AppBar(
+          title: Text('Title'),
+          leading: [Icon(LucideIcons.arrowLeft)],
+          trailing: [Icon(LucideIcons.settings)],
+        ),
+      );
+      final theme = Theme.of(tester.element(find.byType(AppBar)));
+      final icons = find.byType(Icon);
+      expect(icons, findsNWidgets(2));
+      for (final element in icons.evaluate()) {
+        expect(
+          IconTheme.of(element).size,
+          CoreIconSize.size24 * theme.scaling,
+        );
+        // And the glyph is drawn at it.
+        expect(
+          (element.renderObject! as RenderBox).size,
+          Size.square(CoreIconSize.size24 * theme.scaling),
+        );
+      }
     });
 
     testWidgets('variant compact renders 56 tall', (tester) async {
@@ -474,7 +508,7 @@ void main() {
   });
 
   // Prominent is a single row at the compact height whose title is the
-  // screen's heading — a large `headlineSmall`, start-aligned, 20 in from the
+  // screen's heading — a `titleSmall`, start-aligned, 20 in from the
   // bar edge — for the first screen of a tab. It rides the same single-row
   // render branch as standard / compact / dense, so these tests pin what is
   // its own: the height, the title role and the two 20 insets.
@@ -504,11 +538,11 @@ void main() {
       return (theme: theme, scaling: theme.scaling);
     }
 
-    testWidgets('renders 56 tall and keeps the divider', (tester) async {
+    testWidgets('renders 56 tall with no divider by default', (tester) async {
       await pumpProminent(tester);
 
       expect(tester.getSize(find.byType(AppBar)).height, 56);
-      expect(_barDecoration(tester).border, isA<Border>());
+      expect(_barDecoration(tester).border, isNull);
     });
 
     testWidgets('paints the surface face, not the chrome tier', (tester) async {
@@ -522,12 +556,12 @@ void main() {
       );
     });
 
-    testWidgets('title is headlineSmall in onSurface — the role whole', (
+    testWidgets('title is titleSmall in onSurface — the role whole', (
       tester,
     ) async {
       final pumped = await pumpProminent(tester);
       final role = const CoreTextStyle.token(
-        CoreTextStyles.headlineSmall,
+        CoreTextStyles.titleSmall,
       ).toValue(theme: pumped.theme);
       final drawn = tester
           .renderObject<RenderParagraph>(find.text('Title'))
@@ -543,15 +577,6 @@ void main() {
         pumped.theme.colorScheme
             .resolve(const CoreColor.token(CoreColors.onSurface))
             .toValue(),
-      );
-      expect(
-        drawn.fontSize,
-        greaterThan(
-          const CoreTextStyle.token(
-            CoreTextStyles.titleLarge,
-          ).toValue(theme: pumped.theme).fontSize!,
-        ),
-        reason: 'the heading is larger than the medium bar title',
       );
     });
 
