@@ -147,33 +147,46 @@ class _HeldControlWire:
 
 
 class _OwnedWebSocket:
-    def __init__(self, scope: Scope, deadline: Deadline, journal: Journal):
+    def __init__(self, scope: Scope, deadline: Deadline, journal: Journal,
+                 cancelled: threading.Event | None = None):
         self.scope, self.deadline, self.journal = scope, deadline, journal
+        self._cancelled = threading.Event() if cancelled is None else cancelled
         self.directory = Path("/tmp").resolve() / ("cwh-" + secrets.token_hex(8))
         self.path = self.directory / "control.sock"
         self.listener: socket.socket | None = None
         self.directory_identity = self.socket_identity = None
+        self._directory_reclaimed = False
+
+    def _live(self) -> None:
+        require(not self._cancelled.is_set(), "Owned Web socket startup was revoked")
 
     def open(self) -> None:
+        self._live()
         self.scope.require_current()
         require(self.directory_identity is None, "Owned Web socket is one-shot")
         self.journal.publish("Web-held-socket-plan.json", encoded(dict(
             directory=str(self.directory), socketPath=str(self.path), ownerPID=os.getpid(),
             directoryMode="0o700", socketMode="0o600", allocated=False)))
+        self._live()
         self.directory.mkdir(mode=0o700)
         info = self.directory.lstat()
         self.directory_identity = (info.st_dev, info.st_ino)
         self.require_current(socket_required=False)
+        self._live()
         self.listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self._live()
         self.listener.bind(str(self.path))
         info = self.path.lstat()
         self.socket_identity = (info.st_dev, info.st_ino)
+        self._live()
         os.chmod(self.path, 0o600)
         self.require_current()
+        self._live()
         self.listener.listen(1)
         self.journal.publish("Web-held-socket-created.json", encoded(dict(
             directory=str(self.directory), socketPath=str(self.path), ownerPID=os.getpid(),
             directoryIdentity=list(self.directory_identity), socketIdentity=list(self.socket_identity))))
+        self._live()
 
     def require_current(self, socket_required: bool = True) -> None:
         info = self.directory.lstat()
@@ -189,7 +202,7 @@ class _OwnedWebSocket:
     def close(self) -> None:
         if self.listener is not None:
             self.listener.close()
-        if self.directory_identity is not None:
+        if self.directory_identity is not None and not self._directory_reclaimed:
             self.require_current(socket_required=False)
             if os.path.lexists(self.path):
                 info = self.path.lstat()
@@ -198,6 +211,7 @@ class _OwnedWebSocket:
                         "Owned Web socket path identity changed during cleanup")
                 self.path.unlink()
             self.directory.rmdir()  # Never sweep an unexpected child or another directory.
+            self._directory_reclaimed = True
 
 
 def _peer_observation(connection: socket.socket, scope: Scope,
@@ -313,7 +327,13 @@ class _WebHeldTransport:
             require(control["socketPath"] is None and control["nonce"] is None and
                     control["namespace"] == _NAMESPACE and type(control["maximumFrameBytes"]) is int and
                     control["maximumFrameBytes"] == _MAXIMUM, "Disabled control cannot nominate a previous connection")
-        self._socket = _OwnedWebSocket(scope, deadline, journal)
+        self._cancelled = threading.Event()
+        self._startup_done = threading.Event()
+        self._startup_done.set()
+        self._startup_thread: int | None = None
+        self._close_done = threading.Event()
+        self._closing_thread: int | None = None
+        self._socket = _OwnedWebSocket(scope, deadline, journal, cancelled=self._cancelled)
         self._connection = self._child = self._wire = self._configuration = self._peer = None
         self._stdout = self._stderr = None
         self._stream_identities: dict[str, tuple[int, int]] = {}
@@ -330,7 +350,19 @@ class _WebHeldTransport:
         self._terminated = False
         self._observations: list[dict[str, Any]] = []
 
+    def _live(self) -> None:
+        with self._lock:
+            require(not self._revoked and self._first_cause is None and
+                    self._state not in {"revoked", "closing", "closed"},
+                    "Held Web transport was revoked")
+
+    def _starting(self) -> None:
+        with self._lock:
+            require(self._state == "starting" and not self._revoked and self._first_cause is None,
+                    "Held Web startup was revoked before resource acquisition")
+
     def _current(self, *, child_required: bool = True) -> None:
+        self._live()
         self._scope.require_current()
         self._journal.require_current()
         self._deadline.remaining()
@@ -350,29 +382,37 @@ class _WebHeldTransport:
         if child_required:
             require(self._child is not None and self._child.poll() is None,
                     "Actual Ego CLI ended before whole70 finish")
+        self._live()
 
     def start(self) -> _WebHeldTransport:
         with self._lock:
             require(self._state == "new" and not self._revoked and self._first_cause is None,
                     "Web held transport start is one-shot")
             self._state = "starting"
+            self._startup_thread = threading.get_ident()
+            self._startup_done.clear()
         try:
             require(sys.platform == "darwin", "Actual Darwin Web held peer observation required")
             self._current(child_required=False)
             require_disjoint_output(self._socket.directory,
                 [self._source, self._journal.path, *[pin.path for pin in self._inputs]])
+            self._starting()
             self._socket.open()
+            self._starting()
             nonce = secrets.token_hex(32)
             configuration = {**self._c, "control": dict(socketPath=str(self._socket.path), nonce=nonce,
                 namespace=_NAMESPACE, maximumFrameBytes=_MAXIMUM)}
             ref = self._journal.publish("Web-held-configuration.json", encoded(configuration))
             self._configuration = PinnedFile.read(Path(ref["path"]), ref["sha256"])
+            self._starting()
             script = self._program(ref)
             self._journal.publish("Web-held-invocation.mjs", script.encode())
             argv = [str(self._ego.path), "nodejs", "-e", script]
             self._journal.publish("Web-held-CLI-intent.json", encoded(dict(argv=argv, cwd=str(self._source),
                 ownerPID=os.getpid(), sourceAuthenticated=False, pairEligible=False)))
+            self._starting()
             for name in ["stdout", "stderr"]:
+                self._starting()
                 fd = os.open(self._journal.path / ("Web-held-CLI." + name),
                              os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
                 try:
@@ -383,8 +423,13 @@ class _WebHeldTransport:
                     raise
                 self._stream_identities[name] = (info.st_dev, info.st_ino)
                 setattr(self, "_" + name, stream)
+                self._starting()
+            self._starting()
             self._child = subprocess.Popen(argv, cwd=self._source, env=os.environ.copy(),
                 stdin=subprocess.DEVNULL, stdout=self._stdout, stderr=self._stderr, start_new_session=False)
+            # Retain even a launch that raced with revoke; close waits for this
+            # startup frontier before collecting all actually acquired handles.
+            self._starting()
             require(os.getpgid(self._child.pid) == self._scope.pgid and os.getsid(self._child.pid) == self._scope.sid,
                     "Actual retained Ego CLI must inherit the Root scope")
             self._journal.publish("Web-held-CLI-started.json", encoded(dict(pid=self._child.pid,
@@ -394,6 +439,7 @@ class _WebHeldTransport:
                 self._socket.listener.settimeout(min(0.2, self._deadline.remaining()))
                 try:
                     self._connection, _ = self._socket.listener.accept()
+                    self._starting()
                     break
                 except socket.timeout:
                     continue  # Wait on this one retained launch, never retry it.
@@ -414,6 +460,8 @@ class _WebHeldTransport:
         except BaseException as error:
             self._fail(error)
             raise
+        finally:
+            self._startup_done.set()
 
     def _program(self, configuration_ref: dict[str, Any]) -> str:
         return ("const task=await taskSpace(" + str(self._c["space"]) + ");"
@@ -537,12 +585,18 @@ class _WebHeldTransport:
             if self._first_cause is None and not self._finished:
                 self._first_cause = Failure("Held Web transport revoked before whole70 actual EOF")
             self._revoked = True
+            self._cancelled.set()
             if self._active is not None:
                 self._active._revoked = True
             self._active = None
             if self._state not in {"closing", "closed"}:
                 self._state = "revoked"
             self._deadline.begin_close()
+        self._signal_eof()
+
+    def _signal_eof(self) -> None:
+        # Reconciliation is also used after an in-flight accept has registered
+        # a socket that did not yet exist at the first nonblocking revoke.
         def record(error):
             self._cleanup_errors.append(repr(error))
             if self._first_cause is None:
@@ -565,19 +619,32 @@ class _WebHeldTransport:
                 record(error)
 
     def close(self, cause: BaseException | None = None) -> None:
+        current_thread = threading.get_ident()
+        wait_for_closer = False
+        late_start_cleanup = False
         with self._lock:
             if self._state == "closed":
-                if cause is None and self._first_cause is not None:
-                    raise self._first_cause
-                return
+                # A timed-out external close must not orphan a handle whose OS
+                # acquisition only now returned to the original startup thread.
+                late_start_cleanup = (self._startup_thread == current_thread and
+                                      not self._startup_done.is_set())
+                if not late_start_cleanup:
+                    if cause is None and self._first_cause is not None:
+                        raise self._first_cause
+                    return
             if self._state == "closing":
-                return
+                if current_thread in {self._closing_thread, self._startup_thread}:
+                    return  # The external closer waits for startup's finally.
+                wait_for_closer = True
             if cause is not None and self._first_cause is None:
                 self._first_cause = cause
             incomplete = cause is None and not self._finished
             if incomplete and self._first_cause is None:
                 self._first_cause = Failure("Held Web transport closed before whole70 actual EOF")
-            self._state = "closing"
+            if not wait_for_closer:
+                self._state = "closing"
+                self._closing_thread = current_thread
+                self._close_done.clear()
         self.revoke(cause)
         def record_cleanup(error):
             self._cleanup_errors.append(repr(error))
@@ -588,6 +655,16 @@ class _WebHeldTransport:
                 action()
             except BaseException as error:
                 record_cleanup(error)
+        if wait_for_closer:
+            cleanup(lambda: require(self._close_done.wait(timeout=self._deadline.remaining(True)),
+                                    "Existing Web transport close did not settle"))
+            if cause is None and self._first_cause is not None:
+                raise self._first_cause
+            return
+        if self._startup_thread != current_thread and not self._startup_done.is_set():
+            cleanup(lambda: require(self._startup_done.wait(timeout=self._deadline.remaining(True)),
+                                    "In-flight Web startup did not settle within cleanup"))
+        self._signal_eof()
         if self._child is not None:
             try:
                 if self._child.poll() is None:
@@ -607,7 +684,17 @@ class _WebHeldTransport:
         for name, stream in [("stdout", self._stdout), ("stderr", self._stderr)]:
             if stream is not None:
                 try:
-                    stream.flush(); os.fsync(stream.fileno())
+                    if stream.closed:
+                        fd = os.open(self._journal.path / ("Web-held-CLI." + name), os.O_RDONLY | os.O_NOFOLLOW)
+                        try:
+                            info = os.fstat(fd)
+                            require((info.st_dev, info.st_ino) == self._stream_identities[name],
+                                    "Retained Ego CLI output path identity changed")
+                            os.fsync(fd)
+                        finally:
+                            os.close(fd)
+                    else:
+                        stream.flush(); os.fsync(stream.fileno())
                     selected = PinnedFile.read(self._journal.path / ("Web-held-CLI." + name))
                     require(selected.fingerprint[:2] == self._stream_identities[name],
                             "Retained Ego CLI output path identity changed")
@@ -616,8 +703,11 @@ class _WebHeldTransport:
                     record_cleanup(error)
                 finally:
                     cleanup(stream.close)
-        self._state = "closed"
-        cleanup(lambda: self._journal.publish("Web-held-transport-EOF.json", encoded(self.audit())))
+        with self._lock:
+            self._state = "closed"
+        name = "Web-held-late-start-EOF.json" if late_start_cleanup else "Web-held-transport-EOF.json"
+        cleanup(lambda: self._journal.publish(name, encoded(self.audit())))
+        self._close_done.set()
         if cause is None:
             if self._first_cause is not None:
                 raise self._first_cause

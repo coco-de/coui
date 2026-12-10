@@ -218,6 +218,15 @@ class OwnedWebSocketTests(TransportResources):
     def owner(self):
         return _OwnedWebSocket(self.unit_scope(), self.deadline(), self.journal())
 
+    def test_pre_revoked_socket_owner_allocates_no_directory_listener_or_plan(self):
+        cancelled = threading.Event(); cancelled.set()
+        journal = self.journal()
+        owner = _OwnedWebSocket(self.unit_scope(), self.deadline(), journal, cancelled=cancelled)
+        with self.assertRaisesRegex(Failure, "startup was revoked"): owner.open()
+        owner.close()
+        self.assertFalse(owner.directory.exists()); self.assertIsNone(owner.listener)
+        self.assertEqual(list(journal.path.iterdir()), [])
+
     def test_real_private_directory_and_socket_modes_identity_and_cleanup(self):
         owner = self.owner()
         try:
@@ -302,6 +311,23 @@ class HeldTransportPrelaunchTests(TransportResources):
         args["configuration"].update(sourceHead=head, sourceTree=tree)
         args["configuration"]["caseRunOptions"]["rootJournalOptions"]["run"].update(sourceHead=head, sourceTree=tree)
         return args, host
+
+    def hello_cli(self, args):
+        """Real Python protocol peer only; no JavaScript, renderer or Ego service."""
+        cli = self.root / "synthetic-python-hello-peer"
+        cli.write_text("#!" + sys.executable + "\n" +
+            "import json,os,socket,sys\n"
+            "program=sys.argv[-1]; prefix='runKnownWebDocsHeldCaseHost(task,page,'\n"
+            "ref=json.JSONDecoder().raw_decode(program.split(prefix,1)[1])[0]\n"
+            "c=json.load(open(ref['path'])); control=c['control']\n"
+            "s=socket.socket(socket.AF_UNIX);s.connect(control['socketPath'])\n"
+            "value=dict(schemaVersion=1,namespace=control['namespace'],runId=c['caseRunOptions']['rootJournalOptions']['run']['runId'],nonce=control['nonce'],sourceHead=c['sourceHead'],sourceTree=c['sourceTree'],sequence=0,operation='hello',slot=None,originalKey=None,status='ready',result=dict(nodePID=os.getpid()))\n"
+            "value.update(" + repr(ORIGIN_GATES) + ")\n"
+            "s.sendall((json.dumps(value)+'\\n').encode())\n"
+            "while s.recv(4096): pass\n"
+            "s.close()\n")
+        cli.chmod(0o700); args["ego_cli"] = PinnedFile.read(cli)
+        return cli
 
     def test_constructor_has_no_launch_or_output_and_configuration_cannot_nominate_a_program(self):
         args, _ = self.selection()
@@ -449,19 +475,7 @@ class HeldTransportPrelaunchTests(TransportResources):
         # A real Python socket peer interprets only the fixed config literal.
         # It executes no JavaScript, renderer or Ego service; kernel PID/scope,
         # UDS ownership, hello framing and the production start path are real.
-        cli = self.root / "synthetic-python-hello-peer"
-        cli.write_text("#!" + sys.executable + "\n" +
-            "import json,os,socket,sys\n"
-            "program=sys.argv[-1]; prefix='runKnownWebDocsHeldCaseHost(task,page,'\n"
-            "ref=json.JSONDecoder().raw_decode(program.split(prefix,1)[1])[0]\n"
-            "c=json.load(open(ref['path'])); control=c['control']\n"
-            "s=socket.socket(socket.AF_UNIX);s.connect(control['socketPath'])\n"
-            "value=dict(schemaVersion=1,namespace=control['namespace'],runId=c['caseRunOptions']['rootJournalOptions']['run']['runId'],nonce=control['nonce'],sourceHead=c['sourceHead'],sourceTree=c['sourceTree'],sequence=0,operation='hello',slot=None,originalKey=None,status='ready',result=dict(nodePID=os.getpid()))\n"
-            "value.update(" + repr(ORIGIN_GATES) + ")\n"
-            "s.sendall((json.dumps(value)+'\\n').encode())\n"
-            "while s.recv(4096): pass\n"
-            "s.close()\n")
-        cli.chmod(0o700); args["ego_cli"] = PinnedFile.read(cli)
+        self.hello_cli(args)
         owner = _WebHeldTransport(**args)
         current = owner._current
         entered = threading.Event(); resume = threading.Event(); errors = []; results = []
@@ -490,6 +504,100 @@ class HeldTransportPrelaunchTests(TransportResources):
         self.assertEqual(owner._state, "closed")
         self.assertTrue(owner.audit()["socketDirectoryAbsent"])
         self.assertFalse(owner._finished)
+
+    def startup_cancellation(self, boundary, also_close):
+        args, _ = self.current_selection()
+        if boundary in {"popen", "accept"}: self.hello_cli(args)
+        owner = _WebHeldTransport(**args)
+        entered = threading.Event(); resume = threading.Event(); close_entered = threading.Event()
+        errors = []; results = []; close_errors = []; launches = []
+        current = owner._current; socket_open = owner._socket.open; popen = subprocess.Popen
+        socket_accept = socket.socket.accept
+        def barrier():
+            entered.set()
+            if not resume.wait(timeout=5): raise AssertionError("unit acquisition barrier not released")
+        def checked(*a, **kw):
+            result = current(*a, **kw)
+            if boundary == "current": barrier()
+            return result
+        def opened():
+            result = socket_open()
+            if boundary == "socket": barrier()
+            return result
+        def launched(argv, *a, **kw):
+            if argv[0] != str(args["ego_cli"].path): return popen(argv, *a, **kw)
+            launches.append(argv)
+            if boundary not in {"popen", "accept"}: raise AssertionError("revoked startup must not launch CLI")
+            child = popen(argv, *a, **kw); self.children.append(child)
+            if boundary == "popen": barrier()  # OS child exists before its retained registration.
+            return child
+        def accepted(listener, *a, **kw):
+            result = socket_accept(listener, *a, **kw)
+            if boundary == "accept" and listener is owner._socket.listener: barrier()
+            return result
+        def start():
+            try: results.append(owner.start())
+            except BaseException as error: errors.append(error)
+        primary = RuntimeError("Root cancelled in-flight " + boundary)
+        def close():
+            close_entered.set()
+            try: owner.close(primary)
+            except BaseException as error: close_errors.append(error)
+        with mock.patch.object(owner, "_current", side_effect=checked), \
+                mock.patch.object(owner._socket, "open", side_effect=opened), \
+                mock.patch("tool.parity.src.source.docs_web_held_transport.subprocess.Popen", side_effect=launched), \
+                mock.patch.object(socket.socket, "accept", new=accepted):
+            thread = threading.Thread(target=start); closer = None; thread.start()
+            try:
+                self.assertTrue(entered.wait(timeout=5))
+                owner.revoke(primary); close_end = args["deadline"].first_close_end
+                if also_close:
+                    closer = threading.Thread(target=close); closer.start()
+                    self.assertTrue(close_entered.wait(timeout=5))
+                    close_started = time.monotonic() + 5
+                    while owner._state not in {"closing", "closed"} and time.monotonic() < close_started:
+                        time.sleep(0.005)
+                    self.assertIn(owner._state, {"closing", "closed"})
+            finally:
+                resume.set(); thread.join(timeout=5)
+                if closer is not None: closer.join(timeout=5)
+                owner.close(primary)
+        self.assertFalse(thread.is_alive())
+        if closer is not None: self.assertFalse(closer.is_alive())
+        self.assertEqual(results, []); self.assertEqual(len(errors), 1); self.assertEqual(close_errors, [])
+        self.assertEqual(len(launches), 1 if boundary in {"popen", "accept"} else 0)
+        self.assertEqual(args["deadline"].first_close_end, close_end)
+        self.assertIs(owner._first_cause, primary)
+        self.assertFalse(owner._finished); self.assertEqual(owner._state, "closed")
+        self.assertFalse(owner._socket.directory.exists())
+        if owner._socket.listener is not None: self.assertEqual(owner._socket.listener.fileno(), -1)
+        if owner._child is not None:
+            self.assertEqual(owner._child.pid, self.children[-1].pid)
+            self.assertIsNotNone(owner._child.poll())
+        self.assertTrue(owner.audit()["actualConnectionClosed"])
+        if boundary == "current":
+            self.assertFalse((args["journal"].path / "Web-held-socket-plan.json").exists())
+        self.assertEqual((args["journal"].path / "Web-held-CLI-started.json").exists(), boundary == "accept")
+
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin transport startup tests")
+    def test_cancel_during_initial_currentness_prevents_all_resource_acquisition(self):
+        for also_close in [False, True]:
+            with self.subTest(also_close=also_close): self.startup_cancellation("current", also_close)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin transport startup tests")
+    def test_cancel_after_actual_socket_creation_prevents_cli_and_reclaims_socket(self):
+        for also_close in [False, True]:
+            with self.subTest(also_close=also_close): self.startup_cancellation("socket", also_close)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin transport startup tests")
+    def test_cancel_during_actual_popen_retains_and_reaps_the_inflight_child(self):
+        for also_close in [False, True]:
+            with self.subTest(also_close=also_close): self.startup_cancellation("popen", also_close)
+
+    @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin transport startup tests")
+    def test_cancel_during_actual_accept_closes_the_late_registered_connection(self):
+        for also_close in [False, True]:
+            with self.subTest(also_close=also_close): self.startup_cancellation("accept", also_close)
 
 
 class DarwinHeldPeerTests(TransportResources):
