@@ -2853,6 +2853,11 @@
         }
       },
       "constants": {
+        "outlinedLineOpacity": {
+          "v": 0.4,
+          "ref": "Primitives/opacity/40",
+          "via": "CoreOpacity.opacity40"
+        },
         "outlinedBackgroundColor": {
           "ref": "Semantic/color/surface",
           "argb": 4294967295,
@@ -2920,6 +2925,170 @@
             }
           }
         },
+        "defaultsByFormSize": {
+          "count/xs": {
+            "padding": {
+              "l": {
+                "v": 6.0,
+                "ref": "Primitives/space/6",
+                "via": "CoreSpace.space6"
+              },
+              "t": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "r": {
+                "v": 6.0,
+                "ref": "Primitives/space/6",
+                "via": "CoreSpace.space6"
+              },
+              "b": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              }
+            },
+            "labelStyle": {
+              "role": "labelXs"
+            }
+          },
+          "count/sm": {
+            "padding": {
+              "l": {
+                "v": 6.0,
+                "ref": "Primitives/space/6",
+                "via": "CoreSpace.space6"
+              },
+              "t": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "r": {
+                "v": 6.0,
+                "ref": "Primitives/space/6",
+                "via": "CoreSpace.space6"
+              },
+              "b": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              }
+            },
+            "labelStyle": {
+              "role": "labelXs"
+            }
+          },
+          "count/md": {
+            "padding": {
+              "l": {
+                "v": 8.0,
+                "ref": "Primitives/space/8",
+                "via": "CoreSpace.space8"
+              },
+              "t": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "r": {
+                "v": 8.0,
+                "ref": "Primitives/space/8",
+                "via": "CoreSpace.space8"
+              },
+              "b": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              }
+            },
+            "labelStyle": {
+              "role": "labelSmall"
+            }
+          },
+          "count/lg": {
+            "padding": {
+              "l": {
+                "v": 10.0,
+                "ref": "Primitives/space/10",
+                "via": "CoreSpace.space10"
+              },
+              "t": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "r": {
+                "v": 10.0,
+                "ref": "Primitives/space/10",
+                "via": "CoreSpace.space10"
+              },
+              "b": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              }
+            },
+            "labelStyle": {
+              "role": "labelMedium"
+            }
+          },
+          "count/xl": {
+            "padding": {
+              "l": {
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
+              },
+              "t": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "r": {
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
+              },
+              "b": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              }
+            },
+            "labelStyle": {
+              "role": "labelLarge"
+            }
+          },
+          "count/xl2": {
+            "padding": {
+              "l": {
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
+              },
+              "t": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "r": {
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
+              },
+              "b": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              }
+            },
+            "labelStyle": {
+              "role": "labelXl"
+            }
+          }
+        },
         "defaultsByTone": {
           "neutral": {
             "filledBackgroundColor": {
@@ -2947,8 +3116,8 @@
               "fallbacks": []
             },
             "outlinedBorderColor": {
-              "ref": "Semantic/color/outline",
-              "argb": 4285756534,
+              "ref": "Semantic/color/outline-variant",
+              "argb": 4291875282,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -2993,7 +3162,7 @@
             "outlinedBorderColor": {
               "ref": "Semantic/color/primary",
               "argb": 4280953644,
-              "opacity": 1.0,
+              "opacity": 0.4,
               "fallbacks": []
             },
             "outlinedForegroundColor": {
@@ -3037,7 +3206,7 @@
             "outlinedBorderColor": {
               "ref": "Semantic/color/info",
               "argb": 4278218449,
-              "opacity": 1.0,
+              "opacity": 0.4,
               "fallbacks": []
             },
             "outlinedForegroundColor": {
@@ -3087,7 +3256,7 @@
             "outlinedBorderColor": {
               "ref": "Semantic/color/success",
               "argb": 4278222643,
-              "opacity": 1.0,
+              "opacity": 0.4,
               "fallbacks": []
             },
             "outlinedForegroundColor": {
@@ -3137,7 +3306,7 @@
             "outlinedBorderColor": {
               "ref": "Semantic/color/warning",
               "argb": 4288373248,
-              "opacity": 1.0,
+              "opacity": 0.4,
               "fallbacks": []
             },
             "outlinedForegroundColor": {
@@ -3187,7 +3356,7 @@
             "outlinedBorderColor": {
               "ref": "Semantic/color/error",
               "argb": 4292288034,
-              "opacity": 1.0,
+              "opacity": 0.4,
               "fallbacks": []
             },
             "outlinedForegroundColor": {
@@ -3231,9 +3400,9 @@
             },
             "padding": {
               "l": {
-                "v": 6.0,
-                "ref": "Primitives/space/6",
-                "via": "CoreSpace.space6"
+                "v": 8.0,
+                "ref": "Primitives/space/8",
+                "via": "CoreSpace.space8"
               },
               "t": {
                 "v": 0.0,
@@ -3241,9 +3410,9 @@
                 "via": null
               },
               "r": {
-                "v": 6.0,
-                "ref": "Primitives/space/6",
-                "via": "CoreSpace.space6"
+                "v": 8.0,
+                "ref": "Primitives/space/8",
+                "via": "CoreSpace.space8"
               },
               "b": {
                 "v": 0.0,
@@ -3309,9 +3478,9 @@
             },
             "padding": {
               "l": {
-                "v": 6.0,
-                "ref": "Primitives/space/6",
-                "via": "CoreSpace.space6"
+                "v": 10.0,
+                "ref": "Primitives/space/10",
+                "via": "CoreSpace.space10"
               },
               "t": {
                 "v": 0.0,
@@ -3319,9 +3488,9 @@
                 "via": null
               },
               "r": {
-                "v": 6.0,
-                "ref": "Primitives/space/6",
-                "via": "CoreSpace.space6"
+                "v": 10.0,
+                "ref": "Primitives/space/10",
+                "via": "CoreSpace.space10"
               },
               "b": {
                 "v": 0.0,
@@ -3359,7 +3528,7 @@
               }
             },
             "labelStyle": {
-              "role": "labelXs"
+              "role": "labelSmall"
             },
             "iconStyle": {
               "size": {
@@ -3387,9 +3556,9 @@
             },
             "padding": {
               "l": {
-                "v": 8.0,
-                "ref": "Primitives/space/8",
-                "via": "CoreSpace.space8"
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
               },
               "t": {
                 "v": 0.0,
@@ -3397,87 +3566,9 @@
                 "via": null
               },
               "r": {
-                "v": 8.0,
-                "ref": "Primitives/space/8",
-                "via": "CoreSpace.space8"
-              },
-              "b": {
-                "v": 0.0,
-                "ref": null,
-                "via": null
-              }
-            },
-            "iconLabelGapStyle": {
-              "size": {
-                "v": 4.0,
-                "ref": "Primitives/space/4",
-                "via": "CoreSpace.space4"
-              }
-            },
-            "borderRadius": {
-              "topLeft": {
-                "v": 6.0,
-                "ref": "Primitives/radius/6",
-                "via": "CoreRadius.radius6"
-              },
-              "topRight": {
-                "v": 6.0,
-                "ref": "Primitives/radius/6",
-                "via": "CoreRadius.radius6"
-              },
-              "bottomLeft": {
-                "v": 6.0,
-                "ref": "Primitives/radius/6",
-                "via": "CoreRadius.radius6"
-              },
-              "bottomRight": {
-                "v": 6.0,
-                "ref": "Primitives/radius/6",
-                "via": "CoreRadius.radius6"
-              }
-            },
-            "labelStyle": {
-              "role": "labelSmall"
-            },
-            "iconStyle": {
-              "size": {
-                "v": 14.0,
-                "ref": "Component/icon-size/14",
-                "via": "CoreIconSize.size14 -> CoreSize.size14"
-              }
-            }
-          },
-          "lg": {
-            "minHeight": {
-              "v": 28.0,
-              "ref": "Primitives/size/28",
-              "via": "CoreSize.size28"
-            },
-            "dotSize": {
-              "v": 12.0,
-              "ref": "Primitives/size/12",
-              "via": "CoreSize.size12"
-            },
-            "leadingDotSize": {
-              "v": 6.0,
-              "ref": "Primitives/size/6",
-              "via": "CoreSize.size6"
-            },
-            "padding": {
-              "l": {
-                "v": 10.0,
-                "ref": "Primitives/space/10",
-                "via": "CoreSpace.space10"
-              },
-              "t": {
-                "v": 0.0,
-                "ref": null,
-                "via": null
-              },
-              "r": {
-                "v": 10.0,
-                "ref": "Primitives/space/10",
-                "via": "CoreSpace.space10"
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
               },
               "b": {
                 "v": 0.0,
@@ -3519,6 +3610,84 @@
             },
             "iconStyle": {
               "size": {
+                "v": 14.0,
+                "ref": "Component/icon-size/14",
+                "via": "CoreIconSize.size14 -> CoreSize.size14"
+              }
+            }
+          },
+          "lg": {
+            "minHeight": {
+              "v": 28.0,
+              "ref": "Primitives/size/28",
+              "via": "CoreSize.size28"
+            },
+            "dotSize": {
+              "v": 12.0,
+              "ref": "Primitives/size/12",
+              "via": "CoreSize.size12"
+            },
+            "leadingDotSize": {
+              "v": 6.0,
+              "ref": "Primitives/size/6",
+              "via": "CoreSize.size6"
+            },
+            "padding": {
+              "l": {
+                "v": 14.0,
+                "ref": "Primitives/space/14",
+                "via": "CoreSpace.space14"
+              },
+              "t": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "r": {
+                "v": 14.0,
+                "ref": "Primitives/space/14",
+                "via": "CoreSpace.space14"
+              },
+              "b": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              }
+            },
+            "iconLabelGapStyle": {
+              "size": {
+                "v": 4.0,
+                "ref": "Primitives/space/4",
+                "via": "CoreSpace.space4"
+              }
+            },
+            "borderRadius": {
+              "topLeft": {
+                "v": 6.0,
+                "ref": "Primitives/radius/6",
+                "via": "CoreRadius.radius6"
+              },
+              "topRight": {
+                "v": 6.0,
+                "ref": "Primitives/radius/6",
+                "via": "CoreRadius.radius6"
+              },
+              "bottomLeft": {
+                "v": 6.0,
+                "ref": "Primitives/radius/6",
+                "via": "CoreRadius.radius6"
+              },
+              "bottomRight": {
+                "v": 6.0,
+                "ref": "Primitives/radius/6",
+                "via": "CoreRadius.radius6"
+              }
+            },
+            "labelStyle": {
+              "role": "labelLarge"
+            },
+            "iconStyle": {
+              "size": {
                 "v": 16.0,
                 "ref": "Component/icon-size/16",
                 "via": "CoreIconSize.size16 -> CoreSize.size16"
@@ -3543,9 +3712,9 @@
             },
             "padding": {
               "l": {
-                "v": 12.0,
-                "ref": "Primitives/space/12",
-                "via": "CoreSpace.space12"
+                "v": 16.0,
+                "ref": "Primitives/space/16",
+                "via": "CoreSpace.space16"
               },
               "t": {
                 "v": 0.0,
@@ -3553,9 +3722,9 @@
                 "via": null
               },
               "r": {
-                "v": 12.0,
-                "ref": "Primitives/space/12",
-                "via": "CoreSpace.space12"
+                "v": 16.0,
+                "ref": "Primitives/space/16",
+                "via": "CoreSpace.space16"
               },
               "b": {
                 "v": 0.0,
@@ -3621,9 +3790,9 @@
             },
             "padding": {
               "l": {
-                "v": 12.0,
-                "ref": "Primitives/space/12",
-                "via": "CoreSpace.space12"
+                "v": 18.0,
+                "ref": "Primitives/space/18",
+                "via": "CoreSpace.space18"
               },
               "t": {
                 "v": 0.0,
@@ -3631,9 +3800,9 @@
                 "via": null
               },
               "r": {
-                "v": 12.0,
-                "ref": "Primitives/space/12",
-                "via": "CoreSpace.space12"
+                "v": 18.0,
+                "ref": "Primitives/space/18",
+                "via": "CoreSpace.space18"
               },
               "b": {
                 "v": 0.0,

@@ -212,7 +212,11 @@ void main() {
   testWidgets('long labels stay natural in unbounded and intrinsic layouts', (
     tester,
   ) async {
-    const badge = Badge(child: Text('Available for a new conversation'));
+    // Long enough to set wider than any other test's label, short enough
+    // that at scale 2 its natural width stays inside the 800 test view — a
+    // label wider than the view wraps under `IntrinsicWidth` for that
+    // reason alone.
+    const badge = Badge(child: Text('Available for a new chat'));
     await _pump(
       tester,
       const SingleChildScrollView(

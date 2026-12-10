@@ -166,8 +166,7 @@ void main() {
     });
 
     test('holds every text couple to the body-text floor', () {
-      // Text is held to 1.4.3. The scrollbar thumb, a badge's line and a
-      // badge dot, a progress fill and a step's status glyph are not text and
+      // Text is held to 1.4.3. The scrollbar thumb, a badge dot, a progress fill and a step's status glyph are not text and
       // owe the component bar instead — see the groups below.
       final text = couples.where(
         (c) => !c.name.endsWith('disabled') && !_isUiMark(c),
@@ -591,16 +590,21 @@ void main() {
         expect(byName, contains('badge/$t tonal rest'));
         for (final ground in _kContentGrounds) {
           expect(byName, contains('badge/$t outlined on $ground rest'));
-          expect(byName, contains('badge/$t outlined line on $ground rest'));
           expect(byName, contains('badge/$t dot on $ground rest'));
+          // The outlined line only draws the shape — the word says the
+          // status — so it is not held to the component bar.
+          expect(
+            byName,
+            isNot(contains('badge/$t outlined line on $ground rest')),
+          );
         }
       }
-      // Two filled strengths, then three couples per ground: the outlined
-      // label, its line, and the dot.
+      // Two filled strengths, then two couples per ground: the outlined
+      // label and the dot.
       expect(
         badge,
         hasLength(
-          CoreBadgeTone.values.length * (2 + 3 * _kContentGrounds.length),
+          CoreBadgeTone.values.length * (2 + 2 * _kContentGrounds.length),
         ),
       );
     });
@@ -622,10 +626,6 @@ void main() {
           expect(
             byName['badge/$t outlined on $ground rest']!.label,
             row.outlinedForegroundColor,
-          );
-          expect(
-            byName['badge/$t outlined line on $ground rest']!.label,
-            row.outlinedBorderColor,
           );
           expect(byName['badge/$t dot on $ground rest']!.label, row.dotColor);
         }
@@ -690,12 +690,14 @@ void main() {
       final light = coui.singleWhere(
         (s) => s.key == '$kCouiSchemePrefix light',
       );
-      final info = CoreBadgeStyle.defaultsByTone[CoreBadgeTone.info]!;
       const highCard = CoreColor.token(CoreColors.surfaceContainerHigh);
-      final lineAsText = RenderedCouple(
+      // The tone's own colour at full strength — what the label would read if
+      // it took the line's hue. The line itself is drawn lighter than this
+      // (`CoreBadgeStyle.defaultOutlinedLineOpacity`).
+      const lineAsText = RenderedCouple(
         'badge/info line colour as text on surface-container-high',
         highCard,
-        info.outlinedBorderColor,
+        CoreColor.token(CoreColors.info),
         4.5,
       );
       final ratio = renderedRatio(light.scheme, lineAsText)!;

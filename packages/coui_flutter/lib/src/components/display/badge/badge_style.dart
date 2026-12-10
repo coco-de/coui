@@ -193,7 +193,7 @@ class ResolvedBadge {
 /// Merge chain:
 ///
 /// ```text
-/// defaultsBySize[size] → defaultsByForm[form]
+/// defaultsBySize[size] → defaultsByForm[form] → defaultsByFormSize[form][size]
 ///   → defaultsByTone[tone].restingStyleFor(variant, form)   // defaults
 ///   → CoreBadgeTheme.style
 ///   → CoreBadgeTheme.toneStyles[tone]
@@ -232,13 +232,10 @@ ResolvedBadge resolveBadge(
 
   // ─── Design-system defaults for this size × form × tone × variant ───
   // The step, what the form changes on top of it, and the tone's resting
-  // colours at this strength — three Core tables, one style.
-  final sizeRow = CoreBadgeStyle.defaultsBySize[size]!;
-  final chrome = sizeRow
-      .merge(CoreBadgeStyle.defaultsByForm[form])
-      .merge(
-        CoreBadgeStyle.defaultsByTone[tone]!.restingStyleFor(variant, form),
-      );
+  // colours at this strength — four Core tables, one style.
+  final chrome = CoreBadgeStyle.defaultsFor(size, form).merge(
+    CoreBadgeStyle.defaultsByTone[tone]!.restingStyleFor(variant, form),
+  );
 
   // ─── Stage 1 — RESOLVE ────────────────────────────────
   final restingFill = merged.backgroundColor ?? chrome.backgroundColor!;

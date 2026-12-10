@@ -181,7 +181,8 @@ void main() {
 
     testComponents(
       'neutral filled steps up the ramp, outlined reads the page text and the '
-      'outline line, primary outlined reads primaryText',
+      'outline-variant line, primary outlined reads primaryText on a faded '
+      'line',
       (tester) async {
         final context = _themedContext(tester);
         final filled = _classes(
@@ -193,7 +194,7 @@ void main() {
         final outlined = _classes(
           _resolve(context, variant: CoreBadgeVariant.outlined).root,
         );
-        expect(outlined, contains('border-outline'));
+        expect(outlined, contains('border-outline-variant'));
         expect(outlined, contains('text-on-surface'));
         // The fill under the line is the surface at opacity 0.
         expect(outlined, contains('bg-surface/0'));
@@ -206,6 +207,9 @@ void main() {
           ).root,
         );
         expect(primaryOutlined, contains('text-primary-text'));
+        // A status tone's line is its own colour, faded so the word it
+        // frames stays the heavier mark.
+        expect(primaryOutlined, contains('border-primary/40'));
       },
     );
 
@@ -431,12 +435,19 @@ void main() {
 
   group('Badge typography — the step role with the form weight', () {
     testComponents(
-      "a word is set at the role's weight and a number at 600, on the step "
-      'role',
+      "a word is set at the role's weight and a number at 600, each on its "
+      "form's role for the step",
       (tester) async {
         final context = _themedContext(tester);
         for (final size in _kSizesWithRows) {
-          final role = CoreBadgeStyle.defaultsBySize[size]!.labelStyle!.token!;
+          final role = CoreBadgeStyle.defaultsFor(
+            size,
+            CoreBadgeForm.label,
+          ).labelStyle!.token!;
+          final countRole = CoreBadgeStyle.defaultsFor(
+            size,
+            CoreBadgeForm.count,
+          ).labelStyle!.token!;
 
           final label = _resolve(context, size: size).root;
           expect(_classes(label), contains('text-${role.name}'));
@@ -451,11 +462,18 @@ void main() {
             size: size,
             form: CoreBadgeForm.count,
           ).root;
-          expect(_classes(count), contains('text-${role.name}'));
+          expect(_classes(count), contains('text-${countRole.name}'));
           expect(_inline(count)['font-weight'], '600', reason: '$size count');
         }
-        // md's word is `labelSmall`.
-        expect(_classes(_resolve(context).root), contains('text-label-small'));
+        // md's word is `labelMedium`, its figure `labelSmall`.
+        expect(
+          _classes(_resolve(context).root),
+          contains('text-label-medium'),
+        );
+        expect(
+          _classes(_resolve(context, form: CoreBadgeForm.count).root),
+          contains('text-label-small'),
+        );
       },
     );
 

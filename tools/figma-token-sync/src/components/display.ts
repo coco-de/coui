@@ -817,8 +817,8 @@ function buildCard(page: PageNode, lk: VarLookup): ComponentSetNode {
 
 // ─── Badge ───────────────────────────────────────────────────────────────────
 
-// Fully data-driven from coui_core, through the same three tables the two
-// resolvers merge (`badge_style.dart`, both platforms):
+// Fully data-driven from coui_core, through the same four tables the two
+// resolvers merge (`CoreBadgeStyle.defaultsFor` + the tone row):
 //
 //   BADGE.sizes.defaultsBySize      the step — height (`minHeight`), padding,
 //                                   gap, the label's role, icon, both dot
@@ -826,6 +826,9 @@ function buildCard(page: PageNode, lk: VarLookup): ComponentSetNode {
 //   BADGE.variants.defaultsByForm   what the form changes on top of the step —
 //                                   the label's weight and the pill corner a
 //                                   number and a dot take
+//   BADGE.variants.defaultsByFormSize  what a form changes on one step — a
+//                                   count's tighter padding and smaller role,
+//                                   keyed `form/size`
 //   BADGE.variants.defaultsByTone   each tone's seven colours; `restingColors`
 //                                   picks the ones a variant and a form paint
 //
@@ -1033,6 +1036,7 @@ function buildBadge(page: PageNode, lk: VarLookup): ComponentSetNode {
   const sizeData = new Map(Object.entries(BADGE.sizes.defaultsBySize));
   const formData = new Map(Object.entries(BADGE.variants.defaultsByForm));
   const toneData = new Map(Object.entries(BADGE.variants.defaultsByTone));
+  const formSizeData = new Map(Object.entries(BADGE.variants.defaultsByFormSize));
   const form = BADGE.axes.other.find((o) => o.enum === 'CoreBadgeForm');
   const tone = BADGE.axes.other.find((o) => o.enum === 'CoreBadgeTone');
   if (!form || !tone) {
@@ -1072,7 +1076,13 @@ function buildBadge(page: PageNode, lk: VarLookup): ComponentSetNode {
     // `xl2` is on the axis and not in the table — core states no xl2 badge
     // geometry, and a sixth row invented here would say something nothing
     // disagrees with. The cell draws what the widget renders for it.
-    const s = sizeRowFor(sizeData, values['Size'], BADGE.axes.size.members);
+    // The step's row, then what this form changes on this step — the same
+    // order `CoreBadgeStyle.defaultsFor` merges in. Only a count has rows: it
+    // keeps a tighter padding and a smaller role than the label.
+    const s = {
+      ...sizeRowFor(sizeData, values['Size'], BADGE.axes.size.members),
+      ...formSizeData.get(`${values['Style']}/${values['Size']}`),
+    };
     const colors = restingColors(toneRow, values['Variant'], values['Style']);
     // The form's corner over the step's: a number and a dot take the pill, a
     // word keeps the step's rounded rectangle.

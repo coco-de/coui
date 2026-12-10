@@ -139,6 +139,7 @@ source: display/badge
 - 상태 톤 넷(`info` · `success` · `warning` · `destructive`)과 `primary` 는 그 톤의 시맨틱 색을 읽습니다 — `filled` 는 톤 색 위의 `on` 색, `tonal` 은 컨테이너 위의 컨테이너 글자색입니다. `destructive` 의 색 이름은 `error` 입니다.
 - `neutral` 에는 상태 색이 없어 표면 단계를 읽습니다. `filled` 가 가장 높은 단(`surfaceContainerHighest`), `tonal` 이 한 단 아래(`surfaceContainerHigh`)이고 글자는 둘 다 `onSurfaceVariant` 입니다.
 - `outlined` 의 면은 표에 없습니다 — 모든 톤이 `CoreBadgeStyle.defaultOutlinedBackgroundColor`(`surface` 0%, 투명)를 쓰고, 선은 1px(`stroke1`)입니다. 테두리는 선 색이 있을 때만 그려지므로 기본적으로 `outlined` 에만 있습니다.
+- `outlined` 의 선은 모양만 잡습니다. 상태 톤과 `primary` 는 톤 색을 40%(`CoreBadgeStyle.defaultOutlinedLineOpacity`)로 옅게 칠하고, `neutral` 은 `outlineVariant` 입니다. 상태는 글자색이 전하므로 선이 글자보다 무거워 보이지 않게 둡니다 — 그래서 선은 대비 검사(3 : 1)를 받지 않고, 글자가 4.5 : 1 을 집니다.
 - 앞 점(`showDot`)과 아이콘은 글자색을 따릅니다. 그래서 `tonal` 의 앞 점은 `onXContainer` 입니다. 예외는 상태 톤 넷의 `outlined` 로, 앞 점과 아이콘이 선과 같은 톤 색(`outlinedMarkColor`)이고 글자는 컨테이너 글자색 그대로입니다 — 글자는 어느 바탕에서도 4.5 : 1 을 지켜야 하는데 톤 색은 회색 바탕에서 그 선에 못 미칩니다.
 - 점(`dot`)은 세기와 무관하게 그 톤의 `dotColor` 하나로 칠합니다 — 지켜야 할 글자가 없으니 세 세기가 다를 까닭이 없습니다.
 
@@ -161,6 +162,7 @@ Badge(child: const Text('완료')).success.outline
 <SizeSpec component="badge" props="tone=primary" label="신규" />
 
 - 글자 굵기는 담는 것이 정합니다. 낱말(`label`)은 글자 역할의 굵기(Medium, 500), 숫자(`count`)는 SemiBold(600)입니다. 작은 크기의 숫자 하나는 낱말보다 가늘어 보이기 때문입니다.
+- 표의 좌우 여백과 글자 역할은 `label` 의 것입니다. `count` 는 크기마다 더 좁은 여백과 한 단 작은 역할(`sm` 부터 `lg` 까지)을 따로 씁니다(`CoreBadgeStyle.defaultsByFormSize`). 작은 칸의 숫자는 한눈에 읽혀야 하고, 낱말의 여백을 쓰면 한 자리 숫자가 원에서 타원으로 늘어나기 때문입니다.
 - 표의 모서리는 `label` 의 것으로, 높이의 1/4 을 반경 사다리로 내린 값입니다. `count` 와 `dot` 은 크기와 무관하게 알약(`9999`)입니다.
 - 점 지름은 `form: dot` 의 원, 앞 점 지름은 `showDot` 의 점입니다.
 
@@ -524,10 +526,13 @@ class BadgeChainExample extends StatelessComponent {
 | --- | --- | --- |
 | `CoreBadgeStyle.defaultsBySize[size]` | 크기마다 `minHeight` · 좌우 `padding` · `iconLabelGapStyle` · `label` 의 `borderRadius` · `labelStyle` 역할 · `iconStyle` · `dotSize` · `leadingDotSize` | 크기 섹션의 표 |
 | `CoreBadgeStyle.defaultsByForm[form]` | `label` 은 그대로 · `count` 는 600 과 알약 · `dot` 은 알약 | 형태가 크기 행 위에 얹는 것 |
+| `CoreBadgeStyle.defaultsByFormSize[form][size]` | `count` 만 — 크기마다 좁은 여백과 작은 역할 | 한 형태가 한 크기에서 바꾸는 것 |
+| `CoreBadgeStyle.defaultsFor(size, form)` | 위 세 표를 그 순서로 합친 행 | 두 플랫폼이 읽는 출발점 |
 | `CoreBadgeStyle.defaultsByTone[tone]` | `CoreBadgeToneStyle` — 세 세기의 면 · 글자 · 선과 점 색 | Variant 섹션의 톤 × 세기 |
 | `CoreBadgeStyle.defaultBorderRadius` | `CoreRadius.radius9999` | `count` · `dot` 의 알약 |
 | `CoreBadgeStyle.defaultBorderWidth` | `CoreStrokeWidth.stroke1` (1px) | 선 색이 있을 때의 테두리 |
 | `CoreBadgeStyle.defaultOutlinedBackgroundColor` | `surface` 0% | `outlined` 의 투명한 면 |
+| `CoreBadgeStyle.defaultOutlinedLineOpacity` | `CoreOpacity.opacity40` | `outlined` 상태 톤 · `primary` 의 선 세기 |
 | `CoreBadgeStyle.defaultStateLayer` | `CoreStateLayer.standard` (8 / 8 / 16) | 누를 수 있는 배지의 hover · pressed 상태층 |
 | `CoreBadgeStyle.defaultTransitionDuration` | `CoreDuration.fast` (150ms) | 색과 선이 바뀌는 시간 (모든 배지) |
 | `CoreBadgeStyle.defaultFocusOutlineStyle` | `CoreFocusOutlineStyle` | 누를 수 있는 배지의 포커스 링 |
@@ -654,11 +659,11 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 | `borderColor` | `CoreColor?` | Border stroke colour. `null` defers to the tone row, which states one only for [CoreBadgeVariant.outlined]; with no colour no border is drawn. |
 | `borderWidth` | `double?` | Border stroke width (logical px). `null` defers to [defaultBorderWidth]. |
 | `borderRadius` | `CoreBorderRadius?` | Border radius. `null` defers to the form's corner — the step's in [defaultsBySize] for a label, the pill in [defaultsByForm] for a number and a dot. |
-| `padding` | `CoreEdgeInsets?` | Padding applied to the content row. `null` defers to `CoreBadgeStyle.defaultsBySize[size]!.padding!`. Horizontal only by default — the height is [minHeight]. |
+| `padding` | `CoreEdgeInsets?` | Padding applied to the content row. `null` defers to the step and form's row, `CoreBadgeStyle.defaultsFor(size, form).padding!` — a count keeps a tighter padding than a label. Horizontal only by default — the height is [minHeight]. |
 | `minHeight` | `double?` | Height of the label and count forms (logical px); the content is centred in it. A count is never narrower than this, so a single digit stays a circle. `null` defers to `CoreBadgeStyle.defaultsBySize[size]!.minHeight!`. Unused by [CoreBadgeForm.dot], which is [dotSize] across. |
 | `iconLabelGapStyle` | `CoreGapStyle?` | Gap between the badge's parts — leading dot, leading slot, label, trailing slot. `null` defers to `CoreBadgeStyle.defaultsBySize[size]!.iconLabelGapStyle!`. |
 | `transitionDuration` | `Duration?` | How long changes to the badge's look (colours, border) animate. `null` defers to [defaultTransitionDuration]. |
-| `labelStyle` | `CoreTextStyle?` | Label text style override. `null` defers to the step's role in [defaultsBySize] with the form's weight from [defaultsByForm] laid over it. |
+| `labelStyle` | `CoreTextStyle?` | Label text style override. `null` defers to the step's role with the form's weight laid over it ([defaultsFor]) — a count reads a role one step smaller than a label from `sm` to `lg`. |
 | `iconStyle` | `CoreIconStyle?` | Leading / trailing icon style override (applied uniformly to both slots). `size` defers to `CoreBadgeStyle.defaultsBySize[size]!.iconStyle!.size!`. |
 | `dotSize` | `double?` | Diameter of the dot in [CoreBadgeForm.dot] (logical px). `null` defers to `defaultsBySize[size]!.dotSize!`. Unused by the label and count forms, whose box is [minHeight] tall. |
 | `leadingDotSize` | `double?` | Diameter of the status dot drawn before the content when the badge's `showDot` is on (logical px). `null` defers to `defaultsBySize[size]!.leadingDotSize!`. |
@@ -674,7 +679,7 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 | `filledForegroundColor` | onSurfaceVariant | onPrimary | onInfo | onSuccess | onWarning | onError |
 | `tonalBackgroundColor` | surfaceContainerHigh | primaryContainer | infoContainer | successContainer | warningContainer | errorContainer |
 | `tonalForegroundColor` | onSurfaceVariant | onPrimaryContainer | onInfoContainer | onSuccessContainer | onWarningContainer | onErrorContainer |
-| `outlinedBorderColor` | outline | primary | info | success | warning | error |
+| `outlinedBorderColor` | outlineVariant | primary (opacity defaultOutlinedLineOpacity) | info (opacity defaultOutlinedLineOpacity) | success (opacity defaultOutlinedLineOpacity) | warning (opacity defaultOutlinedLineOpacity) | error (opacity defaultOutlinedLineOpacity) |
 | `outlinedForegroundColor` | onSurface | primaryText | onInfoContainer | onSuccessContainer | onWarningContainer | onErrorContainer |
 | `dotColor` | outline | primary | info | success | warning | error |
 | `outlinedMarkColor` | — | — | info | success | warning | error |
