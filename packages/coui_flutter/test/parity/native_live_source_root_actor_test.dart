@@ -443,10 +443,20 @@ void main() {
           );
           changed = true;
           if (mode == 'logical-dispose-paint') {
-            final replacement = (paint as BoxDecoration).copyWith();
+            final originalPaint = paint as BoxDecoration;
+            final replacement = originalPaint.copyWith();
             expect(replacement, paint); // Equal paint, different actual input.
             expect(replacement, isNot(same(paint)));
+            // The equal-value setter preserves its original object. Consume a
+            // genuine changed value first, then retain this equal replacement.
+            surface.paint.decoration = originalPaint.copyWith(
+              color: originalPaint.color == const ui.Color(0x00000000)
+                  ? const ui.Color(0xff000000)
+                  : const ui.Color(0x00000000),
+            );
+            expect(surface.paint.decoration, isNot(originalPaint));
             surface.paint.decoration = replacement;
+            expect(surface.paint.decoration, same(replacement));
           } else if (mode == 'logical-dispose-text') {
             final replacement = TextSpan(
               text: text.toPlainText(),
@@ -455,7 +465,15 @@ void main() {
             expect(replacement.toPlainText(), text.toPlainText());
             expect(replacement.style, text.style);
             expect(replacement, isNot(same(text)));
+            // RenderParagraph also elides render-identical spans. Make its
+            // actual text differ before installing the equal-looking owner.
+            surface.text.text = TextSpan(
+              text: '${text.toPlainText()}-replacement-intermediate',
+              style: text.style,
+            );
+            expect(surface.text.text.toPlainText(), isNot(text.toPlainText()));
             surface.text.text = replacement;
+            expect(surface.text.text, same(replacement));
           } else {
             mounted.endpoint.revoke();
           }
