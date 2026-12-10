@@ -14,9 +14,12 @@ import socket
 import subprocess
 import sys
 import time
+from types import SimpleNamespace
 import unittest
+from unittest import mock
 import uuid
 
+from tool.parity.src.source import native_docs_live_source_parent as native_parent
 from tool.parity.src.source.native_docs_live_source_parent import (
     Deadline, Failure, Journal, NAMESPACE, PinnedFile, Scope, Wire, admit_peer,
     decode, encoded, framework_eof, process_identity, retain_pending, roster,
@@ -306,6 +309,144 @@ class FileAndWireTests(OwnedResources):
         time.sleep(0.15)
         with self.assertRaises(Failure):
             selected.remaining(cleanup=True)
+
+
+@unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")
+class FailedCloseReporterTests(OwnedResources):
+    def failed_parent(self, *, reporter_exit, blocked=False):
+        # A synthetic reporter stands in for Flutter only in this operator
+        # unit. _run still owns the real child/socket/peer and real EEXIST.
+        root = self.root.resolve()
+        worktree = root / "worktree"
+        (worktree / "packages/coui_flutter").mkdir(parents=True)
+        manifest, book = FileAndWireTests.full_original_unit_fixture(self)
+        for case in book["cases"]:
+            case["unsupportedReason"] = None if case["supportsBody"] else "unit unsupported"
+        book["originalRequestBook"]["requests"][0]["context"] = {
+            "constraintParameters": {"profile": native_parent.PROFILE}}
+        source_head, source_tree = "a" * 40, "b" * 40
+        manifest_path, book_path = root / "manifest.json", root / "book.json"
+        manifest_path.write_bytes(encoded(manifest))
+        book_path.write_bytes(encoded(book))
+        reporter = FileAndWireTests.reporter_events(self)
+        if reporter_exit:
+            reporter[-2]["result"] = "error"
+            reporter[-1]["success"] = False
+        flutter = root / "unit-reporter"
+        flutter.write_text(
+            "#!" + sys.executable + "\n"
+            "import json,os,signal,socket,sys,time\n"
+            "def terminated(*unused):\n"
+            " print(json.dumps({'type':'error','error':'reporter drain interrupted'}),flush=True)\n"
+            " raise SystemExit(9)\n"
+            "signal.signal(signal.SIGTERM,terminated)\n"
+            "c=json.load(open(os.environ['PARITY_VARIANT_ORIGIN_ROOT_CONFIG']))\n"
+            "s=socket.socket(socket.AF_UNIX);s.connect(c['socketPath'])\n"
+            "command=json.loads(s.makefile('rb').readline())\n"
+            "assert command['operation']=='close'\n"
+            "event=dict(namespace='docs-live-source-control-v1',event='closed',"
+            "runId=c['runId'],originalKey=None,slot=None,payload={})\n"
+            "s.sendall((json.dumps(event)+'\\n').encode());s.close()\n"
+            # Release is tied to the parent's first real wait, not a sleep or
+            # scheduler race. TERM-first cannot complete this reporter drain.
+            "assert sys.stdin.buffer.read(1)==b'1'\n"
+            + ("while True: signal.pause()\n" if blocked else "")
+            + "events=" + repr(reporter) + "\n"
+            "for event in events: print(json.dumps(event),flush=True)\n"
+            "raise SystemExit(" + str(reporter_exit) + ")\n")
+        flutter.chmod(0o755)
+        go = root / "RootGO.json"
+        go.write_bytes(encoded(dict(operator="Root", sourceHead=source_head,
+            sourceTree=source_tree, runId="unit-failed-reporter", flutterRef=PinnedFile.read(flutter).ref())))
+        args = SimpleNamespace(worktree=worktree, flutter=flutter,
+            manifest=manifest_path, manifest_sha256=PinnedFile.read(manifest_path).ref()["sha256"],
+            book=book_path, book_sha256=PinnedFile.read(book_path).ref()["sha256"],
+            root_go=go, root_go_sha256=PinnedFile.read(go).ref()["sha256"],
+            output=root / "actual-parent", source_head=source_head, source_tree=source_tree,
+            deadline_unix_milliseconds=int(time.time() * 1000) + 10000,
+            cleanup_milliseconds=200 if blocked else 2000, maximum_frame_bytes=65536)
+        scope = Scope(os.getpid(), os.getpgid(0), os.getsid(0), os.getpid(),
+                      process_identity(os.getpid())[1], str(self.root))
+        original_publish, original_popen = Journal.publish, subprocess.Popen
+        terminations = []
+
+        def collide(journal, name, raw):
+            if journal.path.name == "origin" and name == "ledger-000000.json":
+                (journal.path / name).mkdir()
+            return original_publish(journal, name, raw)
+
+        def launch(argv, **options):
+            if str(argv[0]) != str(flutter):
+                return original_popen(argv, **options)
+            child = original_popen(argv, stdin=subprocess.PIPE, **options)
+            self.children.append(child)
+            original_wait, original_terminate = child.wait, child.terminate
+
+            def wait(timeout=None):
+                if not child.stdin.closed:
+                    try:
+                        child.stdin.write(b"1")
+                        child.stdin.flush()
+                    except BrokenPipeError:
+                        pass
+                    finally:
+                        child.stdin.close()
+                return original_wait(timeout=timeout)
+
+            def terminate():
+                terminations.append(child.pid)
+                original_terminate()
+
+            child.wait, child.terminate = wait, terminate
+            return child
+
+        started = time.monotonic()
+        with mock.patch.object(Scope, "capture", return_value=scope), \
+                mock.patch.object(native_parent, "git_epoch", return_value=(source_head, source_tree)), \
+                mock.patch.object(Journal, "publish", new=collide), \
+                mock.patch.object(native_parent.subprocess, "Popen", side_effect=launch):
+            with self.assertRaises(FileExistsError) as caught:
+                native_parent.run_source_origin(args)
+        elapsed = time.monotonic() - started
+        child = self.children[-1]
+        child.wait(timeout=5)  # Test owns final reap if production's budget expired.
+        eof = decode((args.output / "parent-EOF.json").read_bytes())
+        self.assertEqual(eof["failure"], repr(caught.exception))
+        self.assertEqual(eof["terminal"], "failed")
+        self.assertFalse(eof["wholePairedCohortQualified"])
+        self.assertTrue(eof["socketDirectoryAbsent"])
+        self.assertEqual(decode(bytes.fromhex(eof["lastRetainedWireBytesHex"]))["event"], "closed")
+        output = (args.output / "producer.stdout").read_bytes()
+        return child, eof, output, terminations, elapsed
+
+    def test_closed_failure_waits_for_actual_reporter_drain_and_preserves_primary(self):
+        for code in (0, 1):
+            with self.subTest(reporterExit=code):
+                # Each invocation has fresh owned inputs, outputs and children.
+                invocation = self.root / ("reporter-" + str(code))
+                invocation.mkdir()
+                old_root, self.root = self.root, invocation
+                try:
+                    child, eof, output, terminations, _ = self.failed_parent(reporter_exit=code)
+                finally:
+                    self.root = old_root
+                self.assertEqual(terminations, [])
+                self.assertEqual(child.returncode, code)
+                self.assertEqual(eof["childExitCode"], code)
+                self.assertEqual(eof["cleanupErrors"], [])
+                reporter = [decode(row) for row in output.splitlines()]
+                self.assertEqual(reporter[-1], dict(type="done", success=code == 0))
+                self.assertNotIn(b"reporter drain interrupted", output)
+                if code == 0:
+                    self.assertEqual(framework_eof(output)["frameworkDriverTests"], 1)
+
+    def test_closed_failure_reporter_timeout_remains_bounded_and_preserves_primary(self):
+        child, eof, output, terminations, elapsed = self.failed_parent(reporter_exit=0, blocked=True)
+        self.assertEqual(terminations, [child.pid])
+        self.assertLess(elapsed, 3)
+        self.assertTrue(any(error.startswith("Origin failure close/SDK EOF: ") and
+                            "TimeoutExpired" in error for error in eof["cleanupErrors"]))
+        self.assertFalse(any(decode(row).get("type") == "done" for row in output.splitlines()))
 
 
 @unittest.skipUnless(sys.platform == "darwin", "Actual Darwin LOCAL_PEERPID tests")

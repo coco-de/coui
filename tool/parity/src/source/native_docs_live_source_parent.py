@@ -975,8 +975,12 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
                         observed_closed = True
                         break
                 require(observed_closed, "Origin failure normal close acknowledgment missing")
+                # Actor close precedes package:test's reporter drain. Give the
+                # retained SDK its existing cleanup window before the TERM
+                # fallback below; a partial producer may naturally exit nonzero.
+                child.wait(timeout=deadline.remaining(True))
             except Exception as error:
-                cleanup_errors.append("Origin failure close acknowledgment: " + repr(error))
+                cleanup_errors.append("Origin failure close/SDK EOF: " + repr(error))
         if connection is not None:
             connection.close()
         if listener is not None:
