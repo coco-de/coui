@@ -113,9 +113,11 @@ void installWebDocsAuthoredCaseBootstrap() {
   final session = _createSession(originProof: true, authoredCase: true);
   final facade = _freeze(
     _AuthoredCaseRootFacade(
-      command: ((
-        JSString literal,
-      ) => session.command(literal.toDart).toJS).toJS,
+      command:
+          ((
+                JSString literal,
+              ) => session.command(literal.toDart).toJS)
+              .toJS,
       queryOriginProof: (() => session.queryOriginProof().toJS).toJS,
       queryAuthoredCase: (() => session.queryAuthoredCase().toJS).toJS,
       requireAuthoredCaseCurrent:
@@ -141,9 +143,11 @@ void installWebDocsLiveSourceControlBootstrap() {
   final session = _createSession(originProof: false);
   final facade = _freeze(
     _RootFacade(
-      command: ((
-        JSString literal,
-      ) => session.command(literal.toDart).toJS).toJS,
+      command:
+          ((
+                JSString literal,
+              ) => session.command(literal.toDart).toJS)
+              .toJS,
     ),
   );
   var taken = false;
@@ -162,9 +166,11 @@ void installWebDocsSourceOriginProofBootstrap() {
   final session = _createSession(originProof: true);
   final facade = _freeze(
     _OriginRootFacade(
-      command: ((
-        JSString literal,
-      ) => session.command(literal.toDart).toJS).toJS,
+      command:
+          ((
+                JSString literal,
+              ) => session.command(literal.toDart).toJS)
+              .toJS,
       queryOriginProof: (() => session.queryOriginProof().toJS).toJS,
     ),
   );
@@ -821,11 +827,13 @@ final class _WebRootSession {
     _requireStage();
     Object checkpoint;
     while (true) {
-      checkpoint = await SurfaceRefractionHost.whenSettled(timeout: remaining())
-          .timeout(remaining());
+      checkpoint = await SurfaceRefractionHost.whenSettled(
+        timeout: remaining(),
+      ).timeout(remaining());
       _requireStage();
-      await settleFiniteCaptureAnimations(timeout: remaining())
-          .timeout(remaining());
+      await settleFiniteCaptureAnimations(
+        timeout: remaining(),
+      ).timeout(remaining());
       _requireStage();
       if (SurfaceRefractionHost.isCurrentSettlement(checkpoint)) break;
     }
