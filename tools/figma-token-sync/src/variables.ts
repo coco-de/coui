@@ -202,7 +202,7 @@ export class VarLookup {
   /** A paint-only opacity alias. The base token still resolves in the consumer's
    * mode; opacity is part of the COLOR variable, not a faded content layer.
    * Kept in the base collection so its mode follows the same light/dark switch. */
-  semWithOpacity(name: string, opacity: number): Variable {
+  semWithOpacity(name: string, opacity: number, use: 'fill' | 'stroke' = 'fill'): Variable {
     if (!Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
       throw new Error(`invalid color opacity: ${opacity}`);
     }
@@ -219,7 +219,16 @@ export class VarLookup {
       derived = figma.variables.createVariable(derivedName, collection, 'COLOR');
       this.opacityAliases.set(key, derived);
     }
-    derived.scopes = ['FRAME_FILL', 'SHAPE_FILL'];
+    // A variable a fill made may later serve a border, and the other way round,
+    // so a use adds its scope and never takes one away.
+    const scopes = new Set<VariableScope>((derived.scopes ?? []).filter((s) => s !== 'ALL_SCOPES'));
+    if (use === 'fill') {
+      scopes.add('FRAME_FILL');
+      scopes.add('SHAPE_FILL');
+    } else {
+      scopes.add('STROKE_COLOR');
+    }
+    derived.scopes = [...scopes];
     derived.description = 'CoUI generated paint opacity alias; regenerate from the base color token.';
     for (const modeId of Object.keys(base.valuesByMode)) {
       derived.setValueForMode(modeId, {

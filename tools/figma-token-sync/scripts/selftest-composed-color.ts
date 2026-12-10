@@ -34,6 +34,19 @@ let rejectedUnloaded = false;
 try { new VarLookup([base], catalog).semWithOpacity('surface-container-low', 0.7); } catch { rejectedUnloaded = true; }
 assert(rejectedUnloaded, 'a missing collection object must be reported before the native call');
 assert(first.scopes.join() === 'FRAME_FILL,SHAPE_FILL', 'derived colors must only appear in background fill pickers');
+// A border binds the same alias. It adds the stroke picker and keeps the fill
+// pickers a fill already gave it; an alias a border made first stays out of the
+// fill pickers; a hand-made alias with every scope is narrowed to its uses.
+assert(lk.semWithOpacity('surface-container-low', 0.88, 'stroke') === first, 'a border must reuse the alias a fill made');
+assert(first.scopes.join() === 'FRAME_FILL,SHAPE_FILL,STROKE_COLOR', 'a border use must add the stroke picker and keep the fill pickers');
+const strokeFirst = lk.semWithOpacity('surface-container-low', 0.4, 'stroke');
+assert(strokeFirst.scopes.join() === 'STROKE_COLOR', 'an alias a border made first must appear only in the stroke picker');
+const handValues: Record<string, VariableValue> = {};
+const handMade = { id: 'hand', name: 'color/surface-container-low/opacity/30', variableCollectionId: 'semantic', valuesByMode: handValues, scopes: ['ALL_SCOPES'],
+  setValueForMode(mode: string, value: VariableValue) { handValues[mode] = value; } } as unknown as Variable;
+assert(new VarLookup([base, handMade], catalog, collectionObjects).semWithOpacity('surface-container-low', 0.3, 'stroke') === handMade, 'a hand-made alias with the same name must be adopted');
+assert(handMade.scopes.join() === 'STROKE_COLOR', 'an adopted alias must lose ALL_SCOPES and keep only its use');
+assert(composedColorAlias(handMade)?.baseId === base.id && composedColorAlias(handMade)?.alpha === 0.3, 'an adopted alias must be rewritten to the base at its strength');
 for (const alpha of [NaN, -1, 2]) {
   let rejected = false;
   try { lk.semWithOpacity('surface-container-low', alpha); } catch { rejected = true; }

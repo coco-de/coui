@@ -431,20 +431,14 @@ export function tintLayer(
   host: FrameNode | ComponentNode,
   lk: VarLookup,
   cd: ColorData,
-  o: { radius?: number | Dim; stroke?: number | Dim; strength?: number | Dim } = {},
+  o: { radius?: number | Dim; strength?: number | Dim } = {},
 ): RectangleNode {
   const tint = figma.createRectangle();
   // Named for what it is, so a designer selecting it reads why a second layer is
   // there rather than "rectangle 12".
-  tint.name = o.stroke == null ? 'tint' : 'tint border';
+  tint.name = 'tint';
   // Bound at full strength — the alpha is the LAYER's, below.
-  if (o.stroke == null) {
-    tint.fills = [solid(lk.sem(cd.color!), 1, tint)];
-  } else {
-    tint.fills = [];
-    tint.strokes = [solid(lk.sem(cd.color!), 1, tint)];
-    tint.setBoundVariable('strokeWeight', lk.stroke(dimVal(o.stroke)));
-  }
+  tint.fills = [solid(lk.sem(cd.color!), 1, tint)];
   if (o.radius != null) bindRadiusN(tint, lk, o.radius);
   tint.resize(Math.max(host.width, 0.01), Math.max(host.height, 0.01));
   host.insertChild(0, tint);
@@ -479,9 +473,8 @@ export function flushTintLayers(): void {
     p.tint.constraints = { horizontal: 'STRETCH', vertical: 'STRETCH' };
   }
   for (const p of pendingMaterialLayers.splice(0)) {
-    // Back to the bottom of the stack first: a builder that wrote a translucent
-    // border after the material put its `tint border` layer at index 0, under
-    // the fill — and a stroke is painted over a fill, never under it.
+    // Back to the bottom of the stack first: a layer a builder inserted at index
+    // 0 after the material would otherwise sit under the material's fill.
     let at = 0;
     const inset = ownStrokeInsets(p.host);
     for (const layer of p.layers) {
@@ -685,8 +678,9 @@ export function composedColorPaint(
   name: string,
   opacity: number,
   consumer: SceneNode,
+  use: 'fill' | 'stroke' = 'fill',
 ): SolidPaint {
-  const variable = lk.semWithOpacity(name, opacity);
+  const variable = lk.semWithOpacity(name, opacity, use);
   return figma.variables.setBoundVariableForPaint({
     type: 'SOLID', color: resolvedRgbFor(variable, consumer),
   }, 'color', variable) as SolidPaint;
@@ -967,29 +961,16 @@ export function borderData(
     return;
   }
   // A container's own stroke cannot be faded — the fade would take its contents
-  // with it — so the outline becomes its own pinned layer, bound and faded there.
-  tintLayer(node as unknown as FrameNode, lk, cd, {
-    radius: cornerOf(node),
-    stroke: strokeN,
-  });
-  // The host keeps a stroke of the same weight that paints nothing. An auto
-  // layout that counts strokes in its size (`strokesIncludedInLayout`) counts
-  // them only while a visible paint is there: with no stroke the box came out
-  // two border widths narrower than the code, which keeps its border in the box
-  // on both platforms (an outlined Badge tone at md read 47 against 49). A 0%
-  // paint is counted and draws nothing; a paint with `visible: false` is not
-  // counted (both measured on a scratch frame, 2026-12). It is a literal: a
-  // bound colour replaces the paint's alpha with its own (see `solid`).
-  node.strokes = [kCountedEmptyStroke];
+  // with it — so the stroke binds the composed COLOR alias that carries the
+  // strength in its own value (`color/<token>/opacity/<n>`), the same one a
+  // translucent fill binds (`fillComposedColor`). The border stays the node's
+  // own stroke: auto layout keeps counting its width in the box, the designer
+  // reads the token on the stroke itself, and no second layer is drawn. A
+  // separate `tint border` layer used to stand in for it, and the host then
+  // drew two border widths narrower than the code (an outlined Badge tone).
+  node.strokes = [composedColorPaint(lk, cd.color!, alpha, node as SceneNode, 'stroke')];
   applyStrokeSides(node, lk, strokeN, sides);
 }
-
-/** A stroke paint that auto layout counts in the box and that draws nothing. */
-export const kCountedEmptyStroke: SolidPaint = {
-  type: 'SOLID',
-  color: { r: 0, g: 0, b: 0 },
-  opacity: 0,
-};
 
 export function pinInFlow(
   host: { layoutMode?: string },

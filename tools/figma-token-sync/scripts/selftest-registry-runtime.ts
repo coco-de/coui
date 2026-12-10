@@ -9844,41 +9844,48 @@ if (!/^\d+ prominent bar\(s\) draw/.test(appBarProminent)) {
 }
 console.log(`AppBar prominent drill: ${appBarProminent}.`);
 
-// ─── A translucent border drawn as a layer keeps its width in the box ───────
+// ─── A translucent border is the box's own stroke, bound to its alias ───────
 //
-// A container's translucent token border is drawn as its own `tint border`
-// layer (a faded host would fade its contents). The host then has to keep a
-// stroke of the same weight that paints nothing: auto layout counts strokes in
-// the box only while a visible paint is there, and without one the box came out
-// two border widths narrower than the code (an outlined Badge tone at md drew
-// 47 against 49). The fake canvas does not size boxes, so this reads the
-// statement the size depends on — and fails if no such layer was drawn at all.
-function translucentBorderWidthDrill(): string {
-  const missing: string[] = [];
+// A container's translucent token border binds the composed COLOR alias that
+// carries the strength in its value (`color/<token>/opacity/<n>`) on the box's
+// own stroke — no faded `tint border` layer. Drawn as a layer, the box had no
+// stroke of its own, so auto layout left the border width out of the box and
+// the outlined Badge tones came out two border widths narrower than the code.
+// Read on the members that state such a border (outlined Badge label and count,
+// every tone but neutral) and failed when none was found.
+function translucentBorderDrill(): string {
+  const wrong: string[] = [];
+  let layers = 0;
   let examined = 0;
   for (const [entry, built] of builtByName) {
     for (const node of descendantsOf(built)) {
-      if (node.name !== 'tint border') continue;
-      const host = node.parent as FakeNode | null | undefined;
-      if (host == null) continue;
+      if (node.name === 'tint border') layers += 1;
+    }
+    if (entry !== 'Badge') continue;
+    for (const member of descendantsOf(built)) {
+      const name = String(member.name ?? '');
+      // A dot draws no border, so only the label and count forms state one.
+      if (member.type !== 'COMPONENT' || !name.includes('Variant=outlined') || name.includes('Tone=neutral') || name.includes('Style=dot')) continue;
       examined += 1;
-      const strokes = (host.strokes as { opacity?: number; visible?: boolean }[] | undefined) ?? [];
-      const counted = strokes.some((p) => p.opacity === 0 && p.visible !== false);
-      if (!counted || host.strokeWeight !== node.strokeWeight) {
-        missing.push(`${entry} "${String(host.name)}" (strokes ${strokes.length}, weight ${String(host.strokeWeight)} vs ${String(node.strokeWeight)})`);
+      const stroke = ((member.strokes as { opacity?: number; boundVariables?: { color?: unknown } }[] | undefined) ?? [])[0];
+      const bound = stroke?.boundVariables?.color != null;
+      const alpha = stroke?.opacity;
+      if (!bound || alpha == null || Math.abs(alpha - 0.4) > 1e-6) {
+        wrong.push(`"${name}" (bound ${String(bound)}, alpha ${String(alpha)})`);
       }
     }
   }
-  if (examined === 0) return 'no `tint border` layer was drawn, so the check compared nothing';
-  if (missing.length > 0) return `${missing.length} host(s) of a translucent border keep no counted stroke: ${missing.slice(0, 6).join(', ')}`;
-  return `${examined} translucent border host(s) keep a counted empty stroke`;
+  if (examined === 0) return 'no outlined Badge tone member was found, so the check compared nothing';
+  if (layers > 0) return `${layers} \`tint border\` layer(s) were drawn — a translucent border must be the box's own stroke`;
+  if (wrong.length > 0) return `${wrong.length} outlined Badge tone(s) do not bind a 40% border alias on their own stroke: ${wrong.slice(0, 6).join(', ')}`;
+  return `${examined} outlined Badge tone(s) bind a 40% border alias on their own stroke, no tint border layer`;
 }
-const translucentBorderWidth = translucentBorderWidthDrill();
-if (!/^\d+ translucent border host\(s\) keep/.test(translucentBorderWidth)) {
-  console.error(`✗ translucent border width drill: ${translucentBorderWidth}`);
+const translucentBorder = translucentBorderDrill();
+if (!/^\d+ outlined Badge tone\(s\) bind/.test(translucentBorder)) {
+  console.error(`✗ translucent border drill: ${translucentBorder}`);
   process.exit(1);
 }
-console.log(`Translucent border width drill: ${translucentBorderWidth}.`);
+console.log(`Translucent border drill: ${translucentBorder}.`);
 
 // ─── CommandSearch: a borderless trigger on the size row ────────────────────
 //
