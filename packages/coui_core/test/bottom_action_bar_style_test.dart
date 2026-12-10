@@ -16,11 +16,6 @@ void main() {
           fallbacks: [CoreColors.outline],
         ),
       );
-      // The same hairline as the AppBar's bottom edge.
-      expect(
-        CoreBottomActionBarStyle.defaultDividerColor,
-        CoreAppBarStyle.defaultDividerColor,
-      );
       expect(
         CoreBottomActionBarStyle.defaultDividerWidth,
         CoreStrokeWidth.stroke1,

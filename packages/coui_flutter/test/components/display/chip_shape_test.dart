@@ -29,15 +29,15 @@ const _kRadius4 = CoreBorderRadius.all(CoreRadius.radius4);
 /// The size rows' own corners, written out so a change to the ladder fails
 /// here rather than moving implementation and expectation together.
 const Map<CoreChipSize, double> _kRowCorner = {
-  CoreChipSize.sm: 6.0,
+  CoreChipSize.sm: 8.0,
   CoreChipSize.md: 8.0,
   CoreChipSize.lg: 10.0,
 };
 
 /// The size rows' height floors — a pill is no taller than a rounded chip.
 const Map<CoreChipSize, double> _kFloor = {
-  CoreChipSize.sm: 28.0,
-  CoreChipSize.md: 32.0,
+  CoreChipSize.sm: 32.0,
+  CoreChipSize.md: 36.0,
   CoreChipSize.lg: 40.0,
 };
 
@@ -419,7 +419,7 @@ void main() {
       }
     });
 
-    testWidgets('keeps the height floor — 28 · 32 · 40', (tester) async {
+    testWidgets('keeps the height floor — 32 · 36 · 40', (tester) async {
       for (final size in CoreChipSize.values) {
         for (final shape in CoreChipShape.values) {
           await _pump(

@@ -1067,9 +1067,11 @@ function buildBanner(page: PageNode, lk: VarLookup): ComponentSetNode {
 //
 // The base colour is the table branch, in the resolver's own precedence:
 // disabled → `disabledBg` / `disabledFg` / `disabledBorderColor`, whatever
-// `selected`, `emphasis` or `variant` say; selected → `lowSelectedBg` /
-// `lowSelectedFg` at `low`, `selectedBg` / `selectedFg` at `high`, border =
-// that fill (Web parity: `border-${selectedBg}`); unselected → at
+// `selected`, `emphasis` or `variant` say; selected →
+// `CoreChipColorStyle.selectedColorsFor`: `selectedBg` / `selectedFg` at
+// `high` and `lowSelectedBg` / `lowSelectedFg` at `low` on `filled`, each with
+// the border = that fill, and at `low` on `outlined` the
+// `outlinedLowSelected*` surface, label and line; unselected → at
 // `outlined` the row's `unselectedBg` (the `.transparent` sentinel on every
 // row) with, at `low`, the row's `lowUnselectedFg` and the border authored
 // ONCE on the style (`lowUnselectedBorderColor`), and the row's
@@ -1413,8 +1415,8 @@ async function buildChip(page: PageNode, lk: VarLookup): Promise<ComponentSetNod
     c.primaryAxisAlignItems = mainAxisOf(CHIP.fields.contentAlignment, 'chip.contentAlignment');
     // The size tier's floor — `resolveChip` states this so a chip matches
     // the control beside it rather than its own label; padding + icon +
-    // label alone lands well under the ladder — the label role's line box is
-    // 140%. Same shape as Banner's `minHeight`.
+    // label alone lands well under the ladder — the body role's line box is
+    // 150%. Same shape as Banner's `minHeight`.
     c.minHeight = dimVal(sz.minHeight);
     c.setBoundVariable('minHeight', lk.spaceLadder(dimVal(sz.minHeight)));
     // Not via ChromeOpts.bg/border — a chip's background can be the

@@ -308,8 +308,8 @@ ResolvedChip resolveChip(
   // raw `seedColor` (`token == null`), which `emitColor` routes inline.
   // The fill an unselected, enabled chip wears at `filled` — one grey for
   // every colour, and the border mirrors it (no outline), the way a selected
-  // chip's border mirrors its own fill. Meaningless for a selected or a
-  // disabled chip, which ignore `variant`.
+  // chip's border mirrors its own fill. Meaningless for a disabled chip,
+  // which ignores `variant`.
   final filledFill =
       merged.filledUnselectedBackgroundColor ??
       CoreChipStyle.defaultFilledUnselectedBackgroundColor;
@@ -384,15 +384,16 @@ ResolvedChip resolveChip(
           : colorStyle.disabledBorderColor;
       prefixBase = fgBase;
     } else if (selected) {
-      // Selected border mirrors the selected background (legacy parity),
-      // at either volume.
-      bgBase = emphasis == .low
-          ? colorStyle.lowSelectedBg
-          : colorStyle.selectedBg;
-      fgBase = emphasis == .low
-          ? colorStyle.lowSelectedFg
-          : colorStyle.selectedFg;
-      borderBase = bgBase;
+      // The selected register for this emphasis and variant — one Core
+      // pick both resolvers read (an outlined low chip is a line round the
+      // surface; every other register's line mirrors its fill).
+      final colors = colorStyle.selectedColorsFor(
+        emphasis: emphasis,
+        variant: variant,
+      );
+      bgBase = colors.background;
+      fgBase = colors.foreground;
+      borderBase = colors.border;
       prefixBase = fgBase;
     } else {
       // An unselected chip states no colour: the label is neutral at either
@@ -883,12 +884,12 @@ ResolvedChipRules resolveChipRules(
           CoreChipStyle.defaultCustomSelectedForegroundColorFor(seedColor);
     }
   } else if (selected) {
-    bgBase = emphasis == .low
-        ? colorStyle.lowSelectedBg
-        : colorStyle.selectedBg;
-    fgBase = emphasis == .low
-        ? colorStyle.lowSelectedFg
-        : colorStyle.selectedFg;
+    final colors = colorStyle.selectedColorsFor(
+      emphasis: emphasis,
+      variant: variant,
+    );
+    bgBase = colors.background;
+    fgBase = colors.foreground;
   } else {
     bgBase = filled ? filledFill : colorStyle.unselectedBg;
     fgBase = emphasis == .low

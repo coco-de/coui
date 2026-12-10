@@ -325,7 +325,6 @@ const APP_BAR = COMPONENTS.app_bar;
 // `icon.constants.ambientSize` — the app root's ambient icon size, which an
 // `Icon` handed to a caller slot draws at when the widget renders it as handed.
 // AppBar's `leading` / `trailing` items say why they qualify.
-const ICON = COMPONENTS.icon;
 
 // The ❖ AppBar member a Scaffold's header and footer compose: every pose axis
 // at the widget's own default. `Variant` is the contract's default enum value;
@@ -1281,7 +1280,7 @@ const kAppBarTrailingLabelNode = 'Trailing label';
 // root (HORIZONTAL h=height, fill backgroundColor, padding, gap spacing)
 //   ├─ elevated (RECTANGLE, index 0, STRETCH×STRETCH, hidden — the shadow
 //   │            surface `elevated` toggles)
-//   ├─ leading (HUG item, glyph at the ambient icon size — hidden when
+//   ├─ leading (HUG item, glyph at the bar's icon size — hidden when
 //   │           Leading=none; Leading=text holds the composed `Leading label`
 //   │           Button instead of a glyph)
 //   ├─ title area (VERTICAL FILL×FILL, titlePadding)
@@ -1408,19 +1407,19 @@ function buildAppBar(page: PageNode, lk: VarLookup): ComponentSetNode {
 
     // One item of the `leading` / `trailing` lists. Both are `List<W>` the bar
     // renders as handed — Flutter puts them straight into a `Row`, Web into
-    // the cluster `<div>`, and neither mounts an `IconTheme` or states a size
-    // — so an `Icon` passed there draws at the app root's ambient icon size,
+    // the cluster `<div>` — under an `IconTheme` the bar states
+    // (`iconStyle`, 24), so an `Icon` passed there draws at the bar's size,
     // and brings no box with it. That is what the shipped Scaffold examples
     // hand their header bar (`trailing: const [Icon(LucideIcons.settings)]`),
     // so the item is the glyph and its frame hugs it. The AppBar docs
     // examples wrap the glyph in a `Button(variant: .plain)` instead, whose
     // default `md` size gives the glyph its own row's `leadingIconStyle` (16),
-    // smaller than the ambient 20 this item draws; the button's own box is the
+    // smaller than the bar's 24 this item draws; the button's own box is the
     // caller's widget, not anything the bar states.
     const slotItem = (name: string, glyph: string): FrameNode => {
       const item = autoFrame(name, 'HORIZONTAL');
       item.counterAxisAlignItems = 'CENTER';
-      item.appendChild(makeIcon(glyph, lk, { size: ICON.constants.ambientSize }));
+      item.appendChild(makeIcon(glyph, lk, { size: APP_BAR.fields.iconStyle.size }));
       return item;
     };
 
@@ -1664,9 +1663,10 @@ function buildAppBar(page: PageNode, lk: VarLookup): ComponentSetNode {
   const showTrailingText = defineProp(set, 'Show trailing text', 'BOOLEAN', false);
   for (const button of trailingTextButtons) bindVisibleProp(button, showTrailingText);
   exposeAll(textButtons);
-  const dividerProp = defineProp(set, 'divider', 'BOOLEAN', true);
+  // `showDivider` / `elevated` are the contract's own defaults — off.
+  const dividerProp = defineProp(set, 'divider', 'BOOLEAN', APP_BAR.behaviour.showDivider);
   for (const rect of dividerRects) bindVisibleProp(rect, dividerProp);
-  const elevatedProp = defineProp(set, 'elevated', 'BOOLEAN', false);
+  const elevatedProp = defineProp(set, 'elevated', 'BOOLEAN', APP_BAR.behaviour.elevated);
   for (const rect of elevationRects) bindVisibleProp(rect, elevatedProp);
   // The three optional `W?` slots, each the two-node shape from the file
   // header: the holder's BOOLEAN is the widget's `null`, the instance's swap

@@ -216,7 +216,7 @@ void main() {
       expect(CoreAppBarStyle.defaultPadding, _kPaddingSm);
     });
 
-    test('titleStyle roles are titleMedium / titleMedium / titleLarge / '
+    test('titleStyle roles are titleMedium / titleSmall / titleMedium / '
         'labelLarge', () {
       expect(
         CoreAppBarStyle
@@ -230,14 +230,14 @@ void main() {
             .defaultsByVariant[CoreAppBarVariant.compact]!
             .titleStyle
             ?.token,
-        CoreTextStyles.titleMedium,
+        CoreTextStyles.titleSmall,
       );
       expect(
         CoreAppBarStyle
             .defaultsByVariant[CoreAppBarVariant.medium]!
             .titleStyle
             ?.token,
-        CoreTextStyles.titleLarge,
+        CoreTextStyles.titleMedium,
       );
       expect(
         CoreAppBarStyle
@@ -355,7 +355,7 @@ void main() {
   });
 
   // Prominent is a single row at the compact height whose title is the
-  // screen's heading — a large, start-aligned `headlineSmall`. It states the
+  // screen's heading — a start-aligned `titleSmall`. It states the
   // title's 20 inset itself (a 4 bar padding plus a 16 title inset) and no
   // face or cluster gaps, so it stays on `surface` like the other touch bars.
   group('CoreAppBarStyle.defaultsByVariant — prominent', () {
@@ -366,14 +366,14 @@ void main() {
       expect(prominent.height, _kHeightCompact);
     });
 
-    test('title is headlineSmall on onSurface, with no overlay', () {
+    test('title is titleSmall on onSurface, with no overlay', () {
       final title = prominent.titleStyle!;
-      expect(title.token, CoreTextStyles.headlineSmall);
+      expect(title.token, CoreTextStyles.titleSmall);
       expect(title.color, _kOnSurface);
-      // The role carries size, weight, leading and tracking whole — a value
-      // written here would put the heading off the type scale.
-      expect(title.fontSize, isNull);
+      // The role carries size, weight (600), leading and tracking whole —
+      // 16 on every screen width, as the canvas draws it.
       expect(title.fontWeight, isNull);
+      expect(title.fontSize, isNull);
       expect(title.lineHeight, isNull);
       expect(title.letterSpacing, isNull);
     });
@@ -476,6 +476,40 @@ void main() {
           borderColor: const CoreColor.token(CoreColors.outlineSubtle),
         ),
       );
+    });
+  });
+
+  group('CoreAppBarStyle — the 2026-12 bar defaults', () {
+    test('the divider is off by default and quiet when on', () {
+      expect(CoreAppBarContract.defaultShowDivider, isFalse);
+      expect(
+        CoreAppBarStyle.defaultDividerColor,
+        const CoreColor.token(
+          CoreColors.outlineSubtle,
+          fallbacks: [CoreColors.outlineVariant, CoreColors.outline],
+        ),
+      );
+    });
+
+    test('the items draw their glyphs at 24', () {
+      expect(
+        CoreAppBarStyle.defaultIconStyle,
+        const CoreIconStyle(size: CoreIconSize.size24),
+      );
+    });
+
+    test('iconStyle takes part in merge, copyWith and ==', () {
+      const a = CoreAppBarStyle(iconStyle: CoreIconStyle(size: 20));
+      const b = CoreAppBarStyle(iconStyle: CoreIconStyle(size: 28));
+      expect(a, isNot(b));
+      expect(a.hashCode, isNot(b.hashCode));
+      expect(a.merge(b).iconStyle!.size, 28);
+      expect(const CoreAppBarStyle().copyWith(iconStyle: b.iconStyle), b);
+      // A partial nested override keeps the size it does not state.
+      const colour = CoreAppBarStyle(
+        iconStyle: CoreIconStyle(color: CoreColor.token(CoreColors.primary)),
+      );
+      expect(a.merge(colour).iconStyle!.size, 20);
     });
   });
 }

@@ -9731,15 +9731,17 @@ if (!/^\d+ dense bar\(s\) draw/.test(appBarDense)) {
 }
 console.log(`AppBar dense drill: ${appBarDense}.`);
 
-// ─── AppBar Variant=prominent draws the one-line large title ────────────────
+// ─── AppBar Variant=prominent draws the one-line heading ────────────────────
 //
 // `prominent` is a single row at the compact height whose title is the screen's
-// heading: a `headlineSmall` title, a 4 bar inset and a 16 title inset (so the
+// heading: a `titleSmall` title, a 4 bar inset and a 16 title inset (so the
 // title starts 20 in from the edge). It states no face and no gaps, so those
 // two read the shared fields. `buildAppBar` reads every value off the export,
 // so the member is right only if it read THIS row and not the compact or the
 // standard one — the drill therefore insists the row differs from both on what
-// it asserts, or a member that read the wrong row would pass. The variant is
+// it asserts, or a member that read the wrong row would pass. The title role
+// is the compact row's too, so against compact the insets are what tell the
+// rows apart. The variant is
 // also an ADDITION to the Variant axis: the four older values keep their place
 // and `prominent` comes last, because a member's name is its identity.
 function appBarProminentDrill(): string {
@@ -9786,7 +9788,6 @@ function appBarProminentDrill(): string {
   ];
   // The row must differ from the rows a wrong read would land on.
   if (
-    prominent.titleStyle.role === compact.titleStyle.role ||
     prominent.titleStyle.role === standard.titleStyle.role ||
     samePads(statedPads(prominent.titlePadding), statedPads(compact.titlePadding)) ||
     samePads(statedPads(prominent.padding), statedPads(flat.padding)) ||
@@ -20265,8 +20266,8 @@ console.log(
 
 // ─── chip corner ladder drill ────────────────────────────────────────────────
 //
-// A `rounded` chip's corner is its size row's — 6 · 8 · 10, the chip's own
-// height ladder (28 · 32 · 40) × 0.25 snapped onto a `CoreRadius` rung — and not
+// A `rounded` chip's corner is its size row's — 8 · 8 · 10, the chip's own
+// height ladder (32 · 36 · 40) × 0.25 snapped onto a `CoreRadius` rung — and not
 // one size-independent value. A `pill` chip's corner is the other way round:
 // the one full rung `defaultsByShape.pill` states (#5630), the same on every
 // size, which the renderer clamps to half the drawn height — so it must NOT be
@@ -20277,11 +20278,12 @@ console.log(
 // pill). The close button the chip holds is the fourth reader: a button rounder
 // than the face that holds it pokes out of the corner, so on a row that states
 // no corner of its own it keeps the Button's (8) and that must not exceed the
-// chip's, and on the row that does (`sm`, 6) the stated corner reaches the
-// instance — whatever the shape, because `Shape` does not reach the button.
+// chip's, and on a row that does the stated corner reaches the instance —
+// whatever the shape, because `Shape` does not reach the button.
 //
-// Read from the export: the three rows' corners (which must differ, so a flat
-// value cannot pass for a ladder), the pill row's corner (which must differ
+// Read from the export: the three rows' corners (which must not all be one
+// value, so a flat value cannot pass for every row — each member is then read
+// against its own row), the pill row's corner (which must differ
 // from all three, so a size row cannot pass for it) and the slot's `align`.
 // The ring corner is stated as a number, never bound, so it is read off the
 // node.
@@ -20303,8 +20305,8 @@ function chipCornerLadderDrill(): string | null {
     if (typeof v !== 'number') return `the export states no corner on the ${size} row`;
     want[size] = v;
   }
-  if (new Set(Object.values(want)).size !== sizes.length) {
-    return `the export's sm/md/lg corners are ${Object.values(want).join('/')} — not a ladder, so this drill cannot tell a read row from a flat value`;
+  if (new Set(Object.values(want)).size < 2) {
+    return `the export's sm/md/lg corners are ${Object.values(want).join('/')} — one value, so this drill cannot tell a read row from a flat value`;
   }
   // `rounded` states nothing (the size row stands); `pill` states one corner.
   if (shapeRows['rounded']?.borderRadius != null) {
@@ -20415,8 +20417,11 @@ console.log('chip corner ladder drill: Shape=rounded draws sm/md/lg\'s size-row 
 //   · the paint rules. An unselected enabled chip is colourless: at `outlined`
 //     no fill and the quiet hairline, at `filled` the style's one grey on both
 //     fill and border; the label is the emphasis's neutral either way and for
-//     either colour. A selected or a disabled chip does not read `Variant` at
-//     all, so the two variants' members must draw the same pixels.
+//     either colour. A disabled chip, and a chip selected at `high`, do not
+//     read `Variant` at all, so the two variants' members must draw the same
+//     pixels. A chip selected at `low` does: `outlined` marks it with the
+//     colour's line round the surface (`outlinedLowSelected*`), `filled`
+//     with the quiet tint (`lowSelected*`, the line mirroring the fill).
 //   · `Shape` moves the corner and nothing else: every `pill` member paints
 //     what its `rounded` twin paints (the corner itself is the corner drill's).
 //
@@ -20493,6 +20498,7 @@ function chipAxesDrill(): string | null {
   const lowHairline = semOf(data.fields.lowUnselectedBorderColor.ref);
   let unselected = 0;
   let paired = 0;
+  let selectedLow = 0;
   let outlined = 0;
   for (const [name, member] of members) {
     const k = parseVariantKey(name);
@@ -20533,10 +20539,25 @@ function chipAxesDrill(): string | null {
           return `${name}: the hairline binds ${JSON.stringify(got.stroke)}, not ${wantStroke}`;
         }
       }
+    } else if (k['State'] !== 'disabled' && k['Selected'] === 'true' && low) {
+      // Selected at `low`: each variant marks it its own way.
+      selectedLow += 1;
+      const want =
+        k['Variant'] === 'filled'
+          ? { fill: semOf(row.lowSelectedBg.ref), stroke: semOf(row.lowSelectedBg.ref), label: semOf(row.lowSelectedFg.ref) }
+          : {
+              fill: semOf(row.outlinedLowSelectedBg.ref),
+              stroke: semOf(row.outlinedLowSelectedBorder.ref),
+              label: semOf(row.outlinedLowSelectedFg.ref),
+            };
+      const wantDraw = JSON.stringify({ fill: [want.fill], stroke: [want.stroke], label: [want.label] });
+      if (k['State'] === 'enabled' && draw(member) !== wantDraw) {
+        return `${name} draws ${draw(member)}, not ${wantDraw} — a low selected chip is its variant's register`;
+      }
     } else {
-      // Selected or disabled: `Variant` is not read, so the two looks must
-      // be the same picture. Compared only from the default look's side so
-      // each pair is checked once.
+      // Disabled, or selected at `high`: `Variant` is not read, so the two
+      // looks must be the same picture. Compared only from the default look's
+      // side so each pair is checked once.
       if (k['Variant'] !== shape.default) continue;
       const twinName = name.replace(`Variant=${k['Variant']}`, `Variant=${shape.members.find((m) => m !== shape.default)}`);
       const twin = members.get(twinName);
@@ -20547,8 +20568,8 @@ function chipAxesDrill(): string | null {
       }
     }
   }
-  if (unselected === 0 || paired === 0 || outlined === 0) {
-    return `the drill reached ${unselected} unselected, ${paired} selected/disabled and ${outlined} shape-paired members — it checked nothing`;
+  if (unselected === 0 || paired === 0 || outlined === 0 || selectedLow === 0) {
+    return `the drill reached ${unselected} unselected, ${paired} selected/disabled, ${selectedLow} low selected and ${outlined} shape-paired members — it checked nothing`;
   }
   return null;
 }

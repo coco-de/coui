@@ -129,7 +129,7 @@ Chip(
 
 <VariantRow name="outlined" component="chip" props="variant=outlined" label="추천">
 
-투명한 채움에 옅은 테두리(`outlineVariant`)입니다. 선택과 필터 묶음에 두루 씁니다. 기본값입니다.
+투명한 채움에 옅은 테두리(`high` 는 `outlineVariant`, `low` 는 더 옅은 `outlineSubtle`)입니다. 선택과 필터 묶음에 두루 씁니다. 기본값입니다.
 
 </VariantRow>
 
@@ -141,7 +141,7 @@ Chip(
 
 <Preview demo="chip/variants" />
 
-`variant` 는 꺼진 칩의 기본 색만 정합니다. 켜진 칩과 비활성 칩은 `variant` 가 달라도 같은 색으로 그립니다. 다만 `CoreChipTheme.variantStyles` 는 위젯에 넘긴 `variant` 값으로 찾으므로, 거기 적은 스타일은 켜진 칩과 비활성 칩에도 합쳐집니다.
+`variant` 는 꺼진 칩의 기본 색을 정하고, `low` 로 켜진 칩의 모양도 정합니다 — `outlined` 는 흰 바탕(`surface`)에 진한 테두리로, `filled` 는 연한 채움으로 선택을 표시합니다(아래 '선택과 강조'). `high` 로 켜진 칩과 비활성 칩은 `variant` 가 달라도 같은 색으로 그립니다. 다만 `CoreChipTheme.variantStyles` 는 위젯에 넘긴 `variant` 값으로 찾으므로, 거기 적은 스타일은 켜진 칩과 비활성 칩에도 합쳐집니다.
 
 ```dart
 Chip(
@@ -170,8 +170,8 @@ Chip(
 
 | `chipColor` | 켜진 칩 (`high`) | 켜진 칩 (`low`) |
 | --- | --- | --- |
-| `neutral` (기본) | `inverseSurface` 채움, `inverseOnSurface` 글자 | `surfaceContainerHighest` 채움, `onSurface` 글자 |
-| `primary` | `primary` 채움, `onPrimary` 글자 | `primaryContainer` 채움, `onPrimaryContainer` 글자 |
+| `neutral` (기본) | `inverseSurface` 채움, `inverseOnSurface` 글자 | `outlined`: `surface` 채움, `onSurface` 테두리 · 글자 / `filled`: `surfaceContainerHighest` 채움, `onSurface` 글자 |
+| `primary` | `primary` 채움, `onPrimary` 글자 | `outlined`: `surface` 채움, `primary` 테두리, `primaryText` 글자 / `filled`: `primaryContainer` 채움, `onPrimaryContainer` 글자 |
 | `custom` | `seedColor` 채움 | `seedColor` 를 쓰지 않는 중립색 (아래) |
 
 <Preview demo="chip/colors" />
@@ -219,12 +219,14 @@ Chip(
 
 | `selected` | `emphasis` | 채움 | 테두리 | 라벨 |
 | --- | --- | --- | --- | --- |
-| 꺼짐 | `low` | 없음 | `outlineVariant` | `onSurfaceVariant` |
+| 꺼짐 | `low` | 없음 | `outlineSubtle` | `onSurfaceVariant` |
 | 꺼짐 | `high` | 없음 | `outlineVariant` | `onSurface` |
-| 켜짐 | `low` | 색의 연한 채움 | 채움과 같은 색 | 색 표의 `low` 글자색 |
+| 켜짐 | `low` | `surface` | 색의 진한 선(`neutral` 은 `onSurface`, `primary` 는 `primary`) | 색 표의 `low` 글자색 |
 | 켜짐 | `high` | 색의 진한 채움 | 채움과 같은 색 | 색 표의 `high` 글자색 |
 
 <Preview demo="chip/emphasis" />
+
+`outlined` · `low` 로 켜진 칩을 흰 바탕에 진한 선으로 그리는 까닭은 회색 바탕 위에서도 선택이 보이게 하기 위해서입니다. 회색 면으로 선택을 표시하면 회색 바탕에 묻히고 `filled` 칩의 선택과도 비슷해집니다. 선 색은 역할대로 나눕니다 — `neutral` 은 무채색이라 브랜드 색이 있는 테마에서도 브랜드 색이 묻지 않고, `primary` 는 브랜드 색이라 어떤 테마에서도 두 색이 갈립니다.
 
 기본값에서 꺼진 칩의 `emphasis` 가 바꾸는 것은 글자색의 진하기입니다. 라벨뿐 아니라 색을 따로 정하지 않은 앞뒤 아이콘과 지우기 버튼의 `x` 도 같은 글자색을 씁니다. 키 글자색은 그대로입니다. 기본값이 `neutral` · `high` · `outlined` 이므로, 인자 없이 쓴 칩은 꺼지면 옅은 테두리이고 켜지면 반전 채움입니다.
 
@@ -236,18 +238,19 @@ Chip(
 
 ## 크기
 
-크기는 `CoreChipSize` 의 `sm` · `md` · `lg` 세 단계이고 기본값은 `md` 입니다. Button 이나 Badge 가 쓰는 `CoreComponentSize` 와는 다른 타입이라, 28 보다 작거나 40 보다 큰 단계는 없습니다.
+크기는 `CoreChipSize` 의 `sm` · `md` · `lg` 세 단계이고 기본값은 `md` 입니다. Button 이나 Badge 가 쓰는 `CoreComponentSize` 와는 다른 타입이라, 32 보다 작거나 40 보다 큰 단계는 없습니다. 높이는 4 씩 고르게 오르고, `lg`(40)는 같은 줄의 `md` Button 과 높이가 맞습니다.
 
 <Preview demo="chip/sizes" />
 
 | `size` | 최소 높이 | 좌우 · 위아래 여백 | 모서리 | 라벨 | 키 글자 | 앞뒤 아이콘 | 부품 간격 | 지우기 버튼 · `x` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `sm` | 28 | 10 · 2 | 6 | `labelSmall` 12 | `labelXs` 11 | 12 | 4 | 16 · 12 |
-| `md` | 32 | 12 · 2 | 8 | `labelMedium` 13 | `labelSmall` 12 | 14 | 4 | 18 · 14 |
-| `lg` | 40 | 14 · 2 | 10 | `labelLarge` 14 | `labelMedium` 13 | 16 | 6 | 20 · 16 |
+| `sm` | 32 | 12 · 2 | 8 | `bodyXs` 12 | `labelXs` 11 | 12 | 4 | 16 · 12 |
+| `md` | 36 | 16 · 2 | 8 | `bodySmall` 13 | `labelSmall` 12 | 14 | 6 | 18 · 14 |
+| `lg` | 40 | 20 · 2 | 10 | `bodyMedium` 14 | `labelMedium` 13 | 16 | 6 | 20 · 16 |
 
 - 높이는 최소 높이(`minHeight`)입니다. 내용이 더 크면 칩도 커지며, 위아래 여백 2는 그때 의미가 있습니다.
-- 라벨과 키 글자의 굵기는 모든 크기에서 글자 역할의 500 으로, 옆에 놓는 Button 의 라벨과 같은 굵기입니다([타이포그래피](/guides/typography)). 선택해도 굵기가 바뀌지 않아 칩 줄이 다시 흐르지 않습니다.
+- 라벨은 본문 역할의 굵기(400)이고 키 글자는 글자 역할의 굵기(500)입니다([타이포그래피](/guides/typography)). 칩의 라벨은 고르는 값이라 글처럼 읽히므로 옆 Button 의 라벨(500)보다 가볍습니다. 선택해도 굵기가 바뀌지 않아 칩 줄이 다시 흐르지 않습니다.
+- 모서리는 높이 × 0.25 를 반경 단계로 내린 값입니다(36 × 0.25 = 9 는 단계가 아니어서 8).
 - 표의 값과 굵기는 기본 서페이스 스타일 · 표준 밀도 기준입니다. 다른 [서페이스 스타일](/guides/surface-styles)이나 밀도(density) 설정은 모서리 같은 값을 옮길 수 있습니다.
 
 ## 형태
@@ -261,7 +264,7 @@ Chip(
 <Cards columns="2">
 <Card component="chip" props="shape=rounded;selected=true" label="USD" title="rounded">
 
-크기마다 정해진 모서리(6 · 8 · 10)를 씁니다. 태그와 선택 묶음에 씁니다. 기본값입니다.
+크기마다 정해진 모서리(8 · 8 · 10)를 씁니다. 태그와 선택 묶음에 씁니다. 기본값입니다.
 
 </Card>
 <Card component="chip" props="shape=pill;selected=true" label="USD" title="pill">
@@ -280,7 +283,7 @@ Chip(
 )
 ```
 
-- `pill` 은 특정 반경 값이 아니라 끝까지 둥근 모서리(`radius9999`)입니다. 두 플랫폼 모두 그릴 때 칩 높이의 절반으로 줄이므로(높이 28 · 32 · 40 이면 14 · 16 · 20), 라벨이 여러 줄이 되어 칩이 커져도 양 끝은 반원입니다.
+- `pill` 은 특정 반경 값이 아니라 끝까지 둥근 모서리(`radius9999`)입니다. 두 플랫폼 모두 그릴 때 칩 높이의 절반으로 줄이므로(높이 32 · 36 · 40 이면 16 · 18 · 20), 라벨이 여러 줄이 되어 칩이 커져도 양 끝은 반원입니다.
 - 지우기 버튼의 모서리는 `shape` 를 따르지 않습니다. `sm` 은 6, `md` · `lg` 는 8 입니다.
 - `chipStyle` 이나 `CoreChipTheme` 의 스타일에 `borderRadius` 를 적으면 두 모양 모두 그 값을 씁니다. 이때 `shape` 를 바꿔도 모서리는 달라지지 않습니다.
 
@@ -822,7 +825,7 @@ Web 의 `attributes` 는 누를 수 있는 칩의 `role="button"` 요소에 붙�
 | 공통 | `filled` + `low` 는 꺼진 채움과 켜진 채움의 차이가 작습니다(Variant 섹션). |
 | 공통 | 선택을 알리는 체크 아이콘 같은 모양 표시가 없습니다. 상태는 채움 · 글자 · 테두리 색으로 나뉩니다. 색에 기대기 어렵다면 `leading` 에 체크 아이콘을 두는 식으로 모양 차이를 함께 주세요. |
 
-누를 수 있는 칩의 24 하한은 그리는 크기를 그대로 두고 누르는 영역만 넓힙니다. Flutter 는 `TouchTarget`, Web 은 `coui-touch-target` 클래스를 씁니다. 기본 크기의 칩은 높이가 28 이상이라 높이는 넓어질 것이 없고, 여백이나 `minHeight` 를 줄여 24 보다 작게 그린 방향만 넓어집니다. Flutter 에서는 부모가 누름 위치를 넘겨 주는 범위 안에서만 넓어집니다.
+누를 수 있는 칩의 24 하한은 그리는 크기를 그대로 두고 누르는 영역만 넓힙니다. Flutter 는 `TouchTarget`, Web 은 `coui-touch-target` 클래스를 씁니다. 기본 크기의 칩은 높이가 32 이상이라 높이는 넓어질 것이 없고, 여백이나 `minHeight` 를 줄여 24 보다 작게 그린 방향만 넓어집니다. Flutter 에서는 부모가 누름 위치를 넘겨 주는 범위 안에서만 넓어집니다.
 
 <a id="크로스-플랫폼-차이점-platform-differences"></a>
 
@@ -912,7 +915,7 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 | `foregroundColor` | `CoreColor?` | Foreground (label) colour override — wins across every state, and is also the fallback the label / key / leading / trailing / close slots inherit when they carry no colour of their own. `null` defers to the state-keyed [defaultsByColor] base; see the note above. |
 | `borderColor` | `CoreColor?` | Border stroke colour. |
 | `borderWidth` | `double?` | Border stroke width (logical px). |
-| `borderRadius` | `CoreBorderRadius?` | Border radius. `null` defers to the shape's corner ([defaultsByShape] — the full corner for `CoreChipShape.pill`), and for `CoreChipShape.rounded` to the size row's, `CoreChipStyle.defaultsBySize[size]!.borderRadius` — 6 · 8 · 10, the chip's height × 0.25 on a `CoreRadius` rung. A value here wins over both shapes. It is also the corner the focus ring follows. |
+| `borderRadius` | `CoreBorderRadius?` | Border radius. `null` defers to the shape's corner ([defaultsByShape] — the full corner for `CoreChipShape.pill`), and for `CoreChipShape.rounded` to the size row's, `CoreChipStyle.defaultsBySize[size]!.borderRadius` — 8 · 8 · 10, the chip's height × 0.25 on a `CoreRadius` rung. A value here wins over both shapes. It is also the corner the focus ring follows. |
 | `padding` | `CoreEdgeInsets?` | Padding. |
 | `minHeight` | `double?` | Minimum chip height (logical px). Per-size default from [defaultsBySize] — the spec's height ladder, stated as a floor so the chip matches the control tier beside it rather than its own label. |
 | `contentAlignment` | `CoreMainAxisAlignment?` | Where the content row (leading · key · label · trailing · close) sits along the chip's main axis when the chip is drawn wider than its content — a caller's fixed or stretched width. A chip that hugs its content has no free space, so the value changes nothing there. `null` defers to [defaultContentAlignment]. |
@@ -950,6 +953,9 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 | `selectedFg` | inverseOnSurface | onPrimary |
 | `lowSelectedBg` | surfaceContainerHighest | primaryContainer |
 | `lowSelectedFg` | onSurface | onPrimaryContainer |
+| `outlinedLowSelectedBg` | surface | surface |
+| `outlinedLowSelectedFg` | onSurface | primaryText |
+| `outlinedLowSelectedBorder` | onSurface | primary |
 | `unselectedBg` | transparent | transparent |
 | `unselectedFg` | onSurface | onSurface |
 | `unselectedPrefixFg` | onSurfaceVariant | onSurfaceVariant |

@@ -10,6 +10,7 @@ import 'package:coui_web/src/components/layout/app_bar/app_bar_style.dart';
 import 'package:coui_web/src/components/layout/bar_action/bar_action.dart';
 import 'package:coui_web/src/components/layout/toolbar_group/toolbar_group.dart';
 import 'package:coui_web/src/components/layout/toolbar_group/toolbar_group_internal.dart';
+import 'package:coui_web/src/theme/icon_theme.dart';
 import 'package:jaspr/dom.dart' hide Gap, Position, css, events;
 import 'package:jaspr/jaspr.dart';
 
@@ -275,7 +276,14 @@ class AppBar extends UiComponent implements CoreAppBarContract<Component> {
     final leadingCluster = barLeading.isEmpty
         ? null
         : div(
-            cluster(barLeading),
+            [
+              // The items are the caller's, rendered as handed: the bar
+              // states their glyph size as the ambient icon style.
+              IconTheme(
+                data: IconThemeData.fromCoreIconStyle(resolved.iconStyle),
+                child: Component.fragment(cluster(barLeading)),
+              ),
+            ],
             classes: resolved.leadingCluster.className,
             attributes: const {'data-coui-app-bar-leading': ''},
             styles: resolved.leadingCluster.inlineStyles,
@@ -284,7 +292,14 @@ class AppBar extends UiComponent implements CoreAppBarContract<Component> {
     final trailingCluster = barTrailing.isEmpty
         ? null
         : div(
-            cluster(barTrailing),
+            [
+              // The items are the caller's, rendered as handed: the bar
+              // states their glyph size as the ambient icon style.
+              IconTheme(
+                data: IconThemeData.fromCoreIconStyle(resolved.iconStyle),
+                child: Component.fragment(cluster(barTrailing)),
+              ),
+            ],
             classes: resolved.trailingCluster.className,
             attributes: const {'data-coui-app-bar-trailing': ''},
             styles: resolved.trailingCluster.inlineStyles,

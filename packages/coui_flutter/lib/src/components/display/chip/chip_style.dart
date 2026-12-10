@@ -287,8 +287,8 @@ ResolvedChip resolveChip(
   // to a Flutter [Color] once below via `.toValue()` (Epic #1603 C7).
   // The fill an unselected, enabled chip wears at `filled` — one grey for
   // every colour, and the border mirrors it (no outline), the way a selected
-  // chip's border mirrors its own fill. Meaningless for a selected or a
-  // disabled chip, which ignore `variant`.
+  // chip's border mirrors its own fill. Meaningless for a disabled chip,
+  // which ignores `variant`.
   final filledFill = scheme.resolve(
     merged.filledUnselectedBackgroundColor ??
         CoreChipStyle.defaultFilledUnselectedBackgroundColor,
@@ -382,16 +382,16 @@ ResolvedChip resolveChip(
       );
       prefixBase = fgBase;
     } else if (selected) {
-      // Selected border mirrors the selected background (Web parity:
-      // `border-${colorStyle.selectedBg}`), at either volume.
-      final fill = emphasis == .low
-          ? colorStyle.lowSelectedBg
-          : colorStyle.selectedBg;
-      bgBase = scheme.resolve(fill);
-      fgBase = scheme.resolve(
-        emphasis == .low ? colorStyle.lowSelectedFg : colorStyle.selectedFg,
+      // The selected register for this emphasis and variant — one Core
+      // pick both resolvers read (an outlined low chip is a line round the
+      // surface; every other register's line mirrors its fill).
+      final colors = colorStyle.selectedColorsFor(
+        emphasis: emphasis,
+        variant: variant,
       );
-      borderBase = scheme.resolve(fill);
+      bgBase = scheme.resolve(colors.background);
+      fgBase = scheme.resolve(colors.foreground);
+      borderBase = scheme.resolve(colors.border);
       prefixBase = fgBase;
     } else {
       // An unselected chip states no colour: the label is neutral at either
@@ -551,7 +551,7 @@ ResolvedChip resolveChip(
   }
 
   // The face's corner — the caller's own, else the shape's: the size row's
-  // (6 · 8 · 10) for `rounded`, the full corner for `pill`. The full corner
+  // (8 · 8 · 10) for `rounded`, the full corner for `pill`. The full corner
   // is not halved here: a rounded rect whose corners outgrow the box is
   // painted with them scaled down to half its short side, so the ends stay
   // half circles however tall the chip grows (the same clamp that makes

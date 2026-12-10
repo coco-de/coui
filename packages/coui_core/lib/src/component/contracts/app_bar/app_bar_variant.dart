@@ -30,10 +30,10 @@ enum CoreAppBarVariant {
 
   /// 56px single-row bar with one large, start-aligned title — the first
   /// screen of a tab, where the title names the place and the bar carries
-  /// no back button. The title takes the `headlineSmall` role and starts 20
-  /// in from the bar edge. It is the same row height as [compact]; what
-  /// differs is the title, which is the screen's heading here rather than a
-  /// label in the bar.
+  /// no back button. The title takes the `titleSmall` role and starts 20
+  /// in from the bar edge. It is the same row height and title role as
+  /// [compact]; what differs is the inset, which lines the heading up with
+  /// a words-only action at the other edge.
   prominent;
 
   /// Widget default variant.

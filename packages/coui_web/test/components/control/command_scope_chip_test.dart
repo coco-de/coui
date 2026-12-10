@@ -16,8 +16,8 @@ const List<CoreCommandScope> _scopes = [
 ];
 
 void main() {
-  testServer('the selected scope chip is the primary-container tint, not the '
-      'solid primary fill', (tester) async {
+  testServer('the selected scope chip is a primary line round the surface, '
+      'not the solid primary fill', (tester) async {
     tester.pumpComponent(
       CoUIWeb(
         theme: .coui,
@@ -36,8 +36,11 @@ void main() {
         .querySelector('.co-chip-body')!;
     expect(selected.text, contains('All'));
     final classes = selected.attributes['class'] ?? '';
-    expect(classes, contains('bg-primary-container'));
-    expect(classes, contains('text-on-primary-container'));
+    // Outlined at low: the surface behind a primary line, the label in the
+    // primary text colour.
+    expect(classes, contains('bg-surface'));
+    expect(classes, contains('border-primary'));
+    expect(classes, contains('text-primary-text'));
     // The solid fill and its on-ink are the loud register — not asked for.
     expect(RegExp(r'(^|\s)bg-primary(\s|$)').hasMatch(classes), isFalse);
     expect(RegExp(r'(^|\s)text-on-primary(\s|$)').hasMatch(classes), isFalse);

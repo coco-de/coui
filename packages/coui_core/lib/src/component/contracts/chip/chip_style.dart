@@ -97,8 +97,8 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
 
   /// A size-independent chip corner (a pill, 9999), retired: the
   /// design-system corner is the size row's [borderRadius]
-  /// (`defaultsBySize[size].borderRadius` — 6 · 8 · 10, the chip's own
-  /// height ladder 28 · 32 · 40 × 0.25 snapped onto a `CoreRadius` rung).
+  /// (`defaultsBySize[size].borderRadius` — 8 · 8 · 10, the chip's own
+  /// height ladder 32 · 36 · 40 × 0.25 snapped onto a `CoreRadius` rung).
   /// Both resolvers read the row, so a chip that states no corner of its
   /// own takes the corner of its size. A pill is a shape, not this value:
   /// `CoreChipShape.pill`, whose corner [defaultsByShape] states.
@@ -121,35 +121,37 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   /// Default label slot text style — the label role the size ladder
   /// starts from, matched 1:1 with the [labelStyle] nested slot. Each
   /// size row in [defaultsBySize] states its own label ROLE
-  /// (`labelSmall` / `labelMedium` / `labelLarge` — 12 / 13 / 14), so this
+  /// (`bodyXs` / `bodySmall` / `bodyMedium` — 12 / 13 / 14), so this
   /// default is the row a caller who bypasses the ladder lands on — the
   /// default size's (`md`) row — not a base the rows overlay a bare
   /// `fontSize` onto. A size that states a role rather than a scalar keeps
   /// the role's own letter-spacing and line height, which a `fontSize`
   /// overlay on this role could not carry.
   ///
-  /// The weight is the label role's own 500, as on the `Button` the chip
-  /// sits beside — no row states a weight over its role. Selection is
-  /// carried by the fill, and one weight in every state means a selection
-  /// never reflows a row of chips.
+  /// The weight is the body role's own 400 — a chip names a value the
+  /// reader picks among, read like running text rather than like the
+  /// command a `Button` label states, so it is set lighter than the button
+  /// beside it. No row states a weight over its role. Selection is carried
+  /// by the fill and the line, and one weight in every state means a
+  /// selection never reflows a row of chips.
   ///
   /// Colour is intentionally omitted — the chip's label colour is fully
   /// state-resolved (selected / unselected / disabled) by each platform's
   /// resolver.
   static const CoreTextStyle defaultLabelStyle = CoreTextStyle.token(
-    CoreTextStyles.labelMedium,
+    CoreTextStyles.bodySmall,
   );
 
   /// Default key text style — the role the key ladder starts from, matched
   /// 1:1 with the [prefixLabelStyle] nested slot, and the default size's
-  /// (`md`) row: `labelSmall`, one role below that row's label.
+  /// (`md`) row: `labelSmall`, 12 against that row's 13 label.
   ///
-  /// One step down from the label on every row (`labelXs` / `labelSmall` /
-  /// `labelMedium` against the label's `labelSmall` / `labelMedium` /
-  /// `labelLarge`), at the role's own 500 like the label: the key names
-  /// what is filtered and the value is what the reader came for, so the key
-  /// is the smaller half of the pair. Stated as roles, so the key takes each
-  /// role's own tracking and line height.
+  /// One label role on every row (`labelXs` / `labelSmall` /
+  /// `labelMedium`, 11 / 12 / 13) under the label's body role (12 / 13 /
+  /// 14), at the role's own 500: the key names what is filtered and the
+  /// value is what the reader came for, so the key is the smaller half of
+  /// the pair. Stated as roles, so the key takes each role's own tracking
+  /// and line height.
   ///
   /// Colour is omitted for the same reason as [defaultLabelStyle] — each
   /// platform's resolver picks it by state
@@ -343,10 +345,12 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   ///
   /// Colour-independent: a resting low chip states no colour at all (the
   /// label is the neutral `onSurfaceVariant` on every row), and the
-  /// hairline is the quiet `outlineVariant` — a chip's label names it, so
-  /// the stroke does not have to carry the contrast a bare control's does.
+  /// hairline is the quietest line, `outlineSubtle` — a chip's label names
+  /// it, so the stroke does not have to carry the contrast a bare
+  /// control's does, and a row of resting chips stays lighter than the
+  /// content beside it.
   static const CoreColor defaultLowUnselectedBorderColor = CoreColor.token(
-    CoreColors.outlineVariant,
+    CoreColors.outlineSubtle,
   );
 
   /// Fill of an **unselected, enabled** chip at [CoreChipVariant.filled] —
@@ -437,13 +441,14 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   /// larger than the text it removes.
   ///
   /// The corner is the chip's own height × 0.25, on its own ladder
-  /// (28 · 32 · 40 — [CoreChipSize]), each a `CoreRadius` rung: md 8 and lg
-  /// 10 are exactly the ratio, and sm's 28 × 0.25 = 7 is not a rung, so it
-  /// snaps down to 6. The corner is stated on the row rather than computed
+  /// (32 · 36 · 40 — [CoreChipSize]), each a `CoreRadius` rung: sm 8 and lg
+  /// 10 are exactly the ratio, and md's 36 × 0.25 = 9 is not a rung, so it
+  /// snaps down to 8. The corner is stated on the row rather than computed
   /// (a resolver would invent a design value), and both resolvers read it
   /// through `merged.borderRadius`, so a caller's own corner still wins.
   ///
-  /// The spec's height ladder (28/32/40) is stated as
+  /// The spec's height ladder (32/36/40 — 4 apart, with the 40 step level
+  /// with an `md` button on the same row) is stated as
   /// `minHeight`, not reached through padding: the label line is 140%,
   /// so padding + label alone lands under the ladder, and a
   /// chip beside a control of the same size tier has to match that
@@ -451,32 +456,11 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   /// canvas states on every tier; it only matters when the
   /// content is taller than the floor.
   ///
-  /// The close button sits inside the chip, so on a row where its own
-  /// size's corner (`Button` `sm`, 8) would be rounder than the chip's it
-  /// states the chip's corner instead — an inner face is never rounder than
-  /// the face around it. Only `sm` (6) is in that position; `md` equals the
-  /// button's 8 and `lg` is rounder than it.
+  /// The close button sits inside the chip, and its own size's corner
+  /// (`Button` `sm`, 8) is never rounder than the chip's: `sm` and `md`
+  /// equal it and `lg` is rounder, so no row restates it.
   static final Map<CoreChipSize, CoreChipStyle> defaultsBySize = {
     CoreChipSize.sm: const CoreChipStyle(
-      borderRadius: CoreBorderRadius.all(CoreRadius.radius6),
-      padding: CoreEdgeInsets.symmetric(
-        horizontal: CoreSpace.space10,
-        vertical: CoreSpace.space2,
-      ),
-      minHeight: CoreSize.size28,
-      iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
-      closeIconStyle: CoreIconStyle(size: CoreIconSize.size12),
-      labelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
-      prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
-      leadingIconStyle: CoreIconStyle(size: CoreIconSize.size12),
-      trailingIconStyle: CoreIconStyle(size: CoreIconSize.size12),
-      closeButtonStyle: CoreButtonStyle(
-        borderRadius: CoreBorderRadius.all(CoreRadius.radius6),
-        height: CoreSize.size16,
-        width: CoreSize.size16,
-      ),
-    ),
-    CoreChipSize.md: const CoreChipStyle(
       borderRadius: CoreBorderRadius.all(CoreRadius.radius8),
       padding: CoreEdgeInsets.symmetric(
         horizontal: CoreSpace.space12,
@@ -484,8 +468,26 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       ),
       minHeight: CoreSize.size32,
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
+      closeIconStyle: CoreIconStyle(size: CoreIconSize.size12),
+      labelStyle: CoreTextStyle.token(CoreTextStyles.bodyXs),
+      prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
+      leadingIconStyle: CoreIconStyle(size: CoreIconSize.size12),
+      trailingIconStyle: CoreIconStyle(size: CoreIconSize.size12),
+      closeButtonStyle: CoreButtonStyle(
+        height: CoreSize.size16,
+        width: CoreSize.size16,
+      ),
+    ),
+    CoreChipSize.md: const CoreChipStyle(
+      borderRadius: CoreBorderRadius.all(CoreRadius.radius8),
+      padding: CoreEdgeInsets.symmetric(
+        horizontal: CoreSpace.space16,
+        vertical: CoreSpace.space2,
+      ),
+      minHeight: CoreSize.size36,
+      iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space6),
       closeIconStyle: CoreIconStyle(size: CoreIconSize.size14),
-      labelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
+      labelStyle: CoreTextStyle.token(CoreTextStyles.bodySmall),
       prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
       leadingIconStyle: CoreIconStyle(size: CoreIconSize.size14),
       trailingIconStyle: CoreIconStyle(size: CoreIconSize.size14),
@@ -497,13 +499,13 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
     CoreChipSize.lg: const CoreChipStyle(
       borderRadius: CoreBorderRadius.all(CoreRadius.radius10),
       padding: CoreEdgeInsets.symmetric(
-        horizontal: CoreSpace.space14,
+        horizontal: CoreSpace.space20,
         vertical: CoreSpace.space2,
       ),
       minHeight: CoreSize.size40,
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space6),
       closeIconStyle: CoreIconStyle(size: CoreIconSize.size16),
-      labelStyle: CoreTextStyle.token(CoreTextStyles.labelLarge),
+      labelStyle: CoreTextStyle.token(CoreTextStyles.bodyMedium),
       prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
       leadingIconStyle: CoreIconStyle(size: CoreIconSize.size16),
       trailingIconStyle: CoreIconStyle(size: CoreIconSize.size16),
@@ -521,10 +523,10 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   /// row's value:
   ///
   /// - [CoreChipShape.rounded] states nothing and keeps the row's corner
-  ///   (6 · 8 · 10).
+  ///   (8 · 8 · 10).
   /// - [CoreChipShape.pill] states the full corner. On every size the
   ///   renderer clamps it to half the drawn height, so both ends are a half
-  ///   circle — 28 · 32 · 40 tall, 14 · 16 · 20 round — and a chip that grows
+  ///   circle — 32 · 36 · 40 tall, 16 · 18 · 20 round — and a chip that grows
   ///   past its floor stays a pill. The half-height is never computed by a
   ///   resolver, and the corner is the ladder's own full rung rather than a
   ///   new value.
@@ -567,6 +569,9 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       selectedFg: CoreColor.token(CoreColors.inverseOnSurface),
       lowSelectedBg: CoreColor.token(CoreColors.surfaceContainerHighest),
       lowSelectedFg: CoreColor.token(CoreColors.onSurface),
+      outlinedLowSelectedBg: CoreColor.token(CoreColors.surface),
+      outlinedLowSelectedFg: CoreColor.token(CoreColors.onSurface),
+      outlinedLowSelectedBorder: CoreColor.token(CoreColors.onSurface),
       unselectedBg: .transparent,
       unselectedFg: CoreColor.token(CoreColors.onSurface),
       unselectedPrefixFg: CoreColor.token(CoreColors.onSurfaceVariant),
@@ -582,6 +587,9 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       selectedFg: CoreColor.token(CoreColors.onPrimary),
       lowSelectedBg: CoreColor.token(CoreColors.primaryContainer),
       lowSelectedFg: CoreColor.token(CoreColors.onPrimaryContainer),
+      outlinedLowSelectedBg: CoreColor.token(CoreColors.surface),
+      outlinedLowSelectedFg: CoreColor.token(CoreColors.primaryText),
+      outlinedLowSelectedBorder: CoreColor.token(CoreColors.primary),
       unselectedBg: .transparent,
       unselectedFg: CoreColor.token(CoreColors.onSurface),
       unselectedPrefixFg: CoreColor.token(CoreColors.onSurfaceVariant),
@@ -649,7 +657,7 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   /// Border radius. `null` defers to the shape's corner
   /// ([defaultsByShape] — the full corner for `CoreChipShape.pill`), and
   /// for `CoreChipShape.rounded` to the size row's,
-  /// `CoreChipStyle.defaultsBySize[size]!.borderRadius` — 6 · 8 · 10, the
+  /// `CoreChipStyle.defaultsBySize[size]!.borderRadius` — 8 · 8 · 10, the
   /// chip's height × 0.25 on a `CoreRadius` rung. A value here wins over
   /// both shapes. It is also the corner the focus ring follows.
   final CoreBorderRadius? borderRadius;
@@ -1106,6 +1114,9 @@ class CoreChipColorStyle {
     required this.selectedFg,
     required this.lowSelectedBg,
     required this.lowSelectedFg,
+    required this.outlinedLowSelectedBg,
+    required this.outlinedLowSelectedFg,
+    required this.outlinedLowSelectedBorder,
     required this.unselectedBg,
     required this.unselectedFg,
     required this.unselectedPrefixFg,
@@ -1130,6 +1141,61 @@ class CoreChipColorStyle {
 
   /// Foreground colour when selected at [CoreChipEmphasis.low].
   final CoreColor lowSelectedFg;
+
+  // === Selected (low emphasis, outlined) ===
+  //
+  // An outlined chip at low emphasis marks its selection with a line, not a
+  // fill: the page's surface with a dark border round it. A tinted fill sinks
+  // into a grey page and reads like the filled variant's selection; a line
+  // stays visible on any ground. `filled` keeps [lowSelectedBg] — its resting
+  // chip is already a grey shape, so a fill is what changes.
+
+  /// Background colour when selected at [CoreChipEmphasis.low] on
+  /// [CoreChipVariant.outlined] — the page's own surface.
+  final CoreColor outlinedLowSelectedBg;
+
+  /// Label colour when selected at [CoreChipEmphasis.low] on
+  /// [CoreChipVariant.outlined] — the colour's text slot (`onSurface` for
+  /// neutral, `primaryText` for primary), so the two colours stay told
+  /// apart in any theme.
+  final CoreColor outlinedLowSelectedFg;
+
+  /// Border colour when selected at [CoreChipEmphasis.low] on
+  /// [CoreChipVariant.outlined] — the colour's strongest ink (`onSurface`
+  /// for neutral, `primary` for primary). Neutral reads no brand colour.
+  final CoreColor outlinedLowSelectedBorder;
+
+  /// The fill, label and line a selected, enabled chip wears at [emphasis]
+  /// on [variant] — the one place the three selected registers are picked:
+  ///
+  /// - high — [selectedBg] / [selectedFg], the line mirrors the fill;
+  /// - low on `filled` — [lowSelectedBg] / [lowSelectedFg], the line
+  ///   mirrors the fill;
+  /// - low on `outlined` — [outlinedLowSelectedBg] /
+  ///   [outlinedLowSelectedFg] behind [outlinedLowSelectedBorder].
+  ///
+  /// Both resolvers read it, so the choice cannot drift between them.
+  ({CoreColor background, CoreColor foreground, CoreColor border})
+  selectedColorsFor({
+    required CoreChipEmphasis emphasis,
+    required CoreChipVariant variant,
+  }) => switch ((emphasis, variant)) {
+    (CoreChipEmphasis.high, _) => (
+      background: selectedBg,
+      foreground: selectedFg,
+      border: selectedBg,
+    ),
+    (CoreChipEmphasis.low, CoreChipVariant.filled) => (
+      background: lowSelectedBg,
+      foreground: lowSelectedFg,
+      border: lowSelectedBg,
+    ),
+    (CoreChipEmphasis.low, CoreChipVariant.outlined) => (
+      background: outlinedLowSelectedBg,
+      foreground: outlinedLowSelectedFg,
+      border: outlinedLowSelectedBorder,
+    ),
+  };
 
   // === Unselected ===
 
