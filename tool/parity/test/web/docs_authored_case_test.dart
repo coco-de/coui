@@ -1,7 +1,11 @@
 @TestOn('browser')
 library;
 
+import 'dart:convert';
+import 'dart:js_interop';
+
 import 'package:jaspr_test/client_test.dart';
+
 import 'fixtures/docs_authored_case_controls.dart';
 
 void main() {
@@ -22,6 +26,21 @@ void main() {
       false,
     );
     expect(guard['authoredCaseSha256'], projection['authoredCaseSha256']);
+    final raster = await control.captureSelectedRootRaster();
+    final node = raster.node;
+    expect(node.localName, 'button');
+    expect(node.isConnected, true);
+    final rasterGuard = jsonDecode(raster.requireCurrent().toDart) as Map;
+    expect(
+      (rasterGuard['currentness'] as Map)['authoredCaseSha256'],
+      projection['authoredCaseSha256'],
+    );
+    expect(raster.node, same(node));
+    raster.finish(true.toJS);
+    expect(
+      (await control.requireCurrent())['authoredCaseSha256'],
+      projection['authoredCaseSha256'],
+    );
     for (final key in [
       'sourceAuthenticated',
       'sharedCaseAuthenticated',
@@ -34,6 +53,7 @@ void main() {
     ]) {
       expect(projection[key], false);
     }
+    expect(raster.requireCurrent, throwsA(anything));
     await expectLater(control.queryCase(), throwsA(anything));
     final closed = await control.close();
     expect(closed['history'], accepted['history']);

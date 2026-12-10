@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:js_interop';
 
 import 'package:jaspr_test/client_test.dart';
+import 'package:universal_web/web.dart' as web;
 
 import '../../../src/source/docs_live_source_control.dart';
 import '../../../src/web/client_docs_live_source_control.dart';
@@ -19,7 +20,13 @@ extension type _Facade(JSObject _) implements JSObject {
   external JSPromise<JSAny?> command(JSString literal);
   external JSPromise<JSAny?> queryOriginProof();
   external JSPromise<JSAny?> queryAuthoredCase();
-  external JSPromise<JSAny?> requireAuthoredCaseCurrent();
+  external JSPromise<JSAny?> requireAuthoredCaseCurrent([JSString? operation]);
+}
+
+extension type DocsSelectedRootRasterLease(JSObject _) implements JSObject {
+  external web.Element get node;
+  external JSString requireCurrent();
+  external JSString finish(JSBoolean completed);
 }
 
 extension type _Slot(JSObject _) implements JSObject {
@@ -45,15 +52,12 @@ final class DocsAuthoredCaseControl {
     }
     final facade = _Facade(raw as JSObject);
     expect(_frozen(facade), true);
-    expect(
-      _names(facade).toDart.map((name) => name.toDart).toList()..sort(),
-      [
-        'command',
-        'queryAuthoredCase',
-        'queryOriginProof',
-        'requireAuthoredCaseCurrent',
-      ],
-    );
+    expect(_names(facade).toDart.map((name) => name.toDart).toList()..sort(), [
+      'command',
+      'queryAuthoredCase',
+      'queryOriginProof',
+      'requireAuthoredCaseCurrent',
+    ]);
     expect(_bootstrap, isNull);
     void takeAgain() {
       take.callAsFunction();
@@ -118,6 +122,18 @@ final class DocsAuthoredCaseControl {
 
   Future<Map<String, Object?>> requireCurrent() async =>
       _result(await _facade.requireAuthoredCaseCurrent().toDart);
+
+  Future<DocsSelectedRootRasterLease> captureSelectedRootRaster() async {
+    final raw = await _facade
+        .requireAuthoredCaseCurrent('capture-selected-root-raster'.toJS)
+        .toDart;
+    if (raw == null || !raw.isA<JSObject>()) {
+      throw StateError('Actual held selected-root lease required.');
+    }
+    final lease = raw as JSObject;
+    expect(_frozen(lease), true);
+    return DocsSelectedRootRasterLease(lease);
+  }
 
   Future<Map<String, Object?>> close() async {
     _closed = true;

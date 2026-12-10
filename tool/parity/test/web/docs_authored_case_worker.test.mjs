@@ -2,8 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash, randomUUID} from 'node:crypto';
 import * as fs from 'node:fs/promises';
+import fsBuiltin from 'node:fs/promises';
+import {syncBuiltinESMExports} from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
+import {deflateSync} from 'node:zlib';
 import {createWebDocsAuthoredCaseRun} from '../../src/web/ego_docs_authored_case_worker.mjs';
 
 // Real temporary FS plus an explicitly synthetic native transport stand-in.
@@ -22,7 +25,31 @@ const fields = ['backgroundColor', 'borderColor', 'borderRadiusPx', 'borderWidth
   'paddingPx', 'widthPx'];
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
-async function fixture(t) {
+function pngChunk(name, body) {
+  const kind = Buffer.from(name), data = Buffer.concat([kind, body]);
+  let crc = 0xffffffff;
+  for (const byte of data) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  const length = Buffer.alloc(4), checksum = Buffer.alloc(4);
+  length.writeUInt32BE(body.length); checksum.writeUInt32BE((crc ^ 0xffffffff) >>> 0);
+  return Buffer.concat([length, data, checksum]);
+}
+
+function rasterPng(width = 3, height = 2, filter = 0) {
+  const header = Buffer.alloc(13); header.writeUInt32BE(width); header.writeUInt32BE(height, 4);
+  header[8] = 8; header[9] = 6;
+  const pixels = Buffer.alloc((width * 4 + 1) * height);
+  for (let row = 0; row < height; row++) {
+    const start = row * (width * 4 + 1); pixels[start] = filter;
+    for (let x = 0; x < width; x++) pixels.set([17, 34, 51, 255], start + 1 + x * 4);
+  }
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(pixels)), pngChunk('IEND', Buffer.alloc(0))]);
+}
+
+async function fixture(t, selectedRootRaster = false) {
   const root = path.join(os.tmpdir(), `coui-origin-unit-${process.pid}-${randomUUID()}`);
   console.log(JSON.stringify({kind: 'Origin-worker-unit-resource-claim', path: root,
     ownerPID: process.pid, soleReclaimOwner: 'Root'}));
@@ -50,6 +77,10 @@ async function fixture(t) {
     requestValueSha256: sha(Buffer.from(String(slot))), fieldOrder: fields,
     unsupportedReason: slot < 20 || slot >= 90 ? 'Synthetic explicit unsupported row.' : null};
   });
+  if (selectedRootRaster) {
+    for (const row of roster) row.request.context.constraintParameters.view = {
+      logicalWidth: 800, logicalHeight: 1200, devicePixelRatio: 1};
+  }
   async function write(name, value) {
     const target = path.join(root, name), bytes = Buffer.from(JSON.stringify(value));
     await fs.writeFile(target, bytes, {flag: 'wx', mode: 0o600});
@@ -67,6 +98,9 @@ async function fixture(t) {
     protectedPaths: [source], manifestRef, bodyBookRef, run, roster,
     limits: {maxFileBytes: 8 * 1024 * 1024, maxJSONDepth: 64, maxJSONNodes: 100000}},
   originProofOutputDirectory: path.join(root, 'origin'), caseOutputDirectory: path.join(root, 'cases')};
+  if (selectedRootRaster) {
+    options.selectedRootRaster = true;
+  }
   const caseBook = {schemaVersion: 1, kind: 'docs-original-variant-row-authored-button-case-v1',
     originalBodyBookValueSha256: 'e'.repeat(64), originalRows: roster.map(row => ({
       quantityId: 'docs-original-variant-row-authored-button-case-v1', originalKey: row.originalKey,
@@ -89,6 +123,10 @@ class NativeTransportStandIn {
     this.caseCalls = 0; this.guardCalls = 0; this.caseProject = value => value;
     this.trace = []; this.state = 'created'; this.historyValue = null;
     this.project = value => value;
+    this.png = rasterPng(); this.screenshotCalls = 0; this.rasterGuards = 0;
+    this.borderQuad = [-0.5, 2.25, 1.5, 2.25, 1.5, 4.25, -0.5, 4.25]; this.boxCalls = 0;
+    this.rootRect = {left: -0.5, top: 2.25, right: 1.5, bottom: 4.25, width: 2, height: 2};
+    this.releasedObjects = []; this.rasterFinishes = [];
   }
   task() { return {spaceId: 1, ownership: 'agent',
     tabs: async () => [{label: this.label, openedBy: 'agent'}]}; }
@@ -148,6 +186,16 @@ class NativeTransportStandIn {
         dependencies: this.row.request.dependencies[field], rejectionReason: null})), ...gates});
   }
   async cdp(method, params = {}) {
+    if (method === 'Runtime.releaseObject') { this.releasedObjects.push(params.objectId); return {}; }
+    if (method === 'DOM.getBoxModel') {
+      assert.equal(params.objectId, 'selected-Button-node');
+      this.boxCalls++;
+      return {model: {border: [...this.borderQuad]}};
+    }
+    if (method === 'Page.captureScreenshot') {
+      this.screenshotCalls++; this.shot = params;
+      return {data: this.png.toString('base64')};
+    }
     if (method === 'Runtime.enable' || method === 'Runtime.releaseObjectGroup') return {};
     if (method === 'Page.getFrameTree') return {frameTree: {frame: {id: 'original-frame',
       url: 'https://example.test/original', urlFragment: '#synthetic-unit'}}};
@@ -171,6 +219,22 @@ class NativeTransportStandIn {
     }
     if (params.objectId === 'original-command') return this.command(params.arguments[0].value);
     if (params.objectId === 'actual-slot') return {result: {type: 'string', value: this.raw}};
+    if (params.objectId === 'raster-lease') {
+      if (params.functionDeclaration.includes('return this.node'))
+        return {result: {type: 'object', subtype: 'node', objectId: 'selected-Button-node'}};
+      if (params.functionDeclaration.includes('this.finish')) {
+        this.rasterFinishes.push(params.arguments[0].value);
+        return {result: {type: 'string', value: 'synthetic-finish'}};
+      }
+      this.rasterGuards++;
+      if (this.rejectRasterGuard === this.rasterGuards)
+        return {exceptionDetails: {text: 'Synthetic stale selected-root owner'}};
+      return {result: {type: 'string', value: JSON.stringify({
+        currentness: this.currentness(), view: {logicalWidth: 800, logicalHeight: 1200,
+          devicePixelRatio: 1, scrollX: 0, scrollY: 0},
+        rootRect: {...this.rootRect},
+        target: 'retained-original-Button-geometry-border-box', ...gates})}};
+    }
     assert.deepEqual(params.arguments, []);
     assert.equal(this.state, 'accepted');
     if (params.objectId === 'original-proof') {
@@ -189,26 +253,35 @@ class NativeTransportStandIn {
       this.caseLiteral = JSON.stringify(value);
       return {result: {type: 'string', value: this.caseLiteral}};
     }
-    assert.equal(params.objectId, 'original-guard'); this.guardCalls++;
+    assert.equal(params.objectId, 'original-guard');
+    if (params.functionDeclaration.includes('capture-selected-root-raster')) {
+      this.rasterAcquired = true;
+      return {result: {type: 'object', objectId: 'raster-lease'}};
+    }
+    this.guardCalls++;
     if (this.guardRejected) return {exceptionDetails: {text: 'Synthetic held stage retired'}};
-    return {result: {type: 'string', value: JSON.stringify({schemaVersion: 1,
+    return {result: {type: 'string', value: JSON.stringify(this.currentness())}};
+  }
+  currentness() {
+    const row = this.f.caseBook.originalRows[this.row.slot];
+    return {schemaVersion: 1,
       kind: 'historical-docs-authored-case-currentness', namespace: 'docs-authored-variant-row-case-v1',
       runId: this.f.run.runId, originalKey: row.originalKey, slot: row.slot, platform: 'web',
       authoredCaseSha256: row.authoredCaseSha256, projectionValueSha256: 'c'.repeat(64),
-      projectionLiteralSha256: sha(Buffer.from(this.caseLiteral)), ...gates})}};
+      projectionLiteralSha256: sha(Buffer.from(this.caseLiteral)), ...gates};
   }
 }
 
 
-async function acquired(t) {
-  const f = await fixture(t), run = await createWebDocsAuthoredCaseRun(f.options);
+async function acquired(t, selectedRootRaster = false) {
+  const f = await fixture(t, selectedRootRaster), run = await createWebDocsAuthoredCaseRun(f.options);
   const page = new NativeTransportStandIn(f);
   const channel = await run.acquireCase({task: page.task(), page, expectedURL: page.url,
     originalKey: f.roster[20].originalKey, slot: 20});
   return {...f, run, page, channel};
 }
-async function originAccepted(t) {
-  const f = await acquired(t); await f.channel.open(); await f.channel.startCaseAndRetainRaw();
+async function originAccepted(t, selectedRootRaster = false) {
+  const f = await acquired(t, selectedRootRaster); await f.channel.open(); await f.channel.startCaseAndRetainRaw();
   await f.channel.accept(); await f.channel.persistAccepted(); await f.channel.queryOriginAndPersistProof();
   return f;
 }
@@ -228,6 +301,8 @@ test('synthetic transport/real FS preserves whole280 and private held local admi
   assert.equal(f.channel.history().retired, true);
   assert.equal(f.channel.history().liveAdmissionSerialized, false);
   assert.equal(f.run.history().wholeCohortComplete, false);
+  assert.equal(f.page.screenshotCalls, 0);
+  assert.equal(Object.hasOwn(f.channel.history(), 'selectedRootRaster'), false);
 });
 
 for (const [position, shape, method] of [
@@ -347,4 +422,281 @@ test('case consume is one-shot and a saved use ref cannot reactivate it', async 
   await assert.rejects(() => f.channel.consumeCurrentAuthoredCase());
   assert.ok(await fs.readFile(use.path)); await assert.rejects(() => f.channel.close());
   await assert.rejects(() => f.channel.admitCurrentAuthoredCase());
+});
+
+async function rasterAdmitted(t) {
+  const f = await originAccepted(t, true);
+  await f.channel.queryAuthoredCaseAndPersist(); await f.channel.admitCurrentAuthoredCase();
+  return f;
+}
+
+test('opt-in preserves exact PNG bytes, decoded raster, finite border quad and Dart negative-half rounding', async t => {
+  const f = await rasterAdmitted(t), use = await f.channel.consumeCurrentAuthoredCase();
+  const raster = f.channel.history().selectedRootRaster;
+  assert.equal(raster.validated, true);
+  assert.deepEqual(await fs.readFile(raster.pngRef.path), f.page.png);
+  const metadata = JSON.parse(await fs.readFile(raster.metadataRef.path));
+  const geometry = JSON.parse(await fs.readFile(raster.geometryRef.path));
+  assert.deepEqual(geometry.borderQuad, [-0.5, 2.25, 1.5, 2.25, 1.5, 4.25, -0.5, 4.25]);
+  assert.deepEqual(geometry.clip, {x: -1, y: 2, width: 3, height: 2, scale: 1});
+  assert.deepEqual(geometry.domRect, f.page.rootRect);
+  assert.equal(geometry.boxChecks.length, 2);
+  assert.ok(geometry.boxChecks.every(check => JSON.stringify(check.borderQuad) === JSON.stringify(geometry.borderQuad)));
+  assert.deepEqual(f.page.shot, {format: 'png', fromSurface: true, captureBeyondViewport: true,
+    clip: geometry.clip});
+  const decodedPixels = Buffer.from(Array.from({length: 6}, () => [17, 34, 51, 255]).flat());
+  assert.deepEqual(metadata.decoded, {pixelWidth: 3, pixelHeight: 2, channels: 4,
+    decodedRasterSha256: sha(decodedPixels)});
+  assert.equal(metadata.captureValidated, true);
+  assert.equal(metadata.pairedSourceAuthority, false);
+  assert.ok(Object.keys(gates).every(key => metadata[key] === false && geometry[key] === false));
+  assert.deepEqual(JSON.parse(await fs.readFile(use.path)).selectedRootRasterRef, raster.metadataRef);
+  assert.equal(f.page.factoryCalls, 1); assert.equal(f.page.caseCalls, 1);
+  assert.equal(f.page.screenshotCalls, 1); assert.equal(f.page.rasterGuards, 3);
+  assert.equal(f.page.boxCalls, 3);
+  assert.deepEqual(f.page.rasterFinishes, [true]);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+  await f.channel.close(); assert.equal(f.channel.complete, true);
+});
+
+for (const [label, mutate] of [
+  ['invalid PNG CRC', page => { page.png[page.png.length - 1] ^= 1; }],
+  ['invalid decoded scanline', page => { page.png = rasterPng(3, 2, 5); }],
+  ['PNG/clip dimension mismatch', page => { page.png = rasterPng(4, 2); }],
+]) test(`${label} preserves raw PNG/geometry and rejects use`, async t => {
+  const f = await rasterAdmitted(t); mutate(f.page);
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase());
+  const raster = f.channel.history().selectedRootRaster;
+  assert.equal(raster.validated, false); assert.equal(raster.metadataRef, null);
+  assert.deepEqual(await fs.readFile(raster.pngRef.path), f.page.png);
+  assert.ok(raster.geometryRef); assert.equal(f.channel.history().localCaseUseRef, null);
+  assert.deepEqual(f.page.rasterFinishes, [false]);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+  await assert.rejects(() => f.channel.close());
+});
+
+for (const [guard, shots] of [[1, 0], [2, 0], [3, 1]]) {
+  test(`actual captured guard rejection ${guard} keeps raw past and releases all handles`, async t => {
+    const f = await rasterAdmitted(t); f.page.rejectRasterGuard = guard;
+    await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /Synthetic stale selected-root owner/);
+    const raster = f.channel.history().selectedRootRaster;
+    assert.equal(raster.validated, false); assert.equal(raster.metadataRef, null);
+    assert.equal(f.page.screenshotCalls, shots); assert.equal(f.page.factoryCalls, 1);
+    if (shots) assert.deepEqual(await fs.readFile(raster.pngRef.path), f.page.png);
+    assert.deepEqual(f.page.rasterFinishes, [false]);
+    assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+    await assert.rejects(() => f.channel.close());
+  });
+}
+
+for (const name of ['selected-root-geometry-000020.json', 'selected-root-000020.png',
+  'selected-root-raster-000020.json']) {
+  test(`${name} EEXIST preserves its original bytes and the primary storage error`, async t => {
+    const f = await rasterAdmitted(t), target = path.join(f.options.caseOutputDirectory, name);
+    const original = Buffer.from('existing destination must survive');
+    await fs.writeFile(target, original, {flag: 'wx'});
+    await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), {code: 'EEXIST'});
+    assert.deepEqual(await fs.readFile(target), original);
+    const raster = f.channel.history().selectedRootRaster;
+    assert.equal(raster.validated, false); assert.match(raster.failure, /EEXIST/);
+    assert.equal(f.channel.history().localCaseUseRef, null); assert.equal(f.page.screenshotCalls, 1);
+    assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+    await assert.rejects(() => f.channel.close());
+  });
+}
+
+test('retirement callback during box acquisition stops before screenshot and closes owned handles', async t => {
+  const f = await rasterAdmitted(t), native = f.page.cdp.bind(f.page);
+  let closed;
+  f.page.cdp = async (method, params) => {
+    if (method === 'DOM.getBoxModel') {
+      closed = f.channel.close().then(() => null, error => error);
+    }
+    return native(method, params);
+  };
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /retired/);
+  assert.ok(await closed); assert.equal(f.page.screenshotCalls, 0);
+  assert.equal(f.channel.history().retired, true);
+  assert.equal(f.channel.history().localCaseUseRef, null);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+});
+
+test('stored source changes after screenshot keep raw bytes and reject final consume', async t => {
+  const f = await rasterAdmitted(t), native = f.page.cdp.bind(f.page);
+  const proof = f.channel.history().durableCaseProofRef;
+  f.page.cdp = async (method, params) => {
+    const response = await native(method, params);
+    if (method === 'Page.captureScreenshot') await fs.writeFile(proof.path, 'changed source history');
+    return response;
+  };
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase());
+  const raster = f.channel.history().selectedRootRaster;
+  assert.deepEqual(await fs.readFile(raster.pngRef.path), f.page.png);
+  assert.equal(raster.validated, false); assert.equal(raster.metadataRef, null);
+  assert.equal(f.channel.history().localCaseUseRef, null);
+  await assert.rejects(() => f.channel.close());
+});
+
+test('object release error preserves PNG and the primary error while attempting both handle releases', async t => {
+  const f = await rasterAdmitted(t), native = f.page.cdp.bind(f.page);
+  f.page.cdp = async (method, params) => {
+    const response = await native(method, params);
+    if (method === 'Runtime.releaseObject' && params.objectId === 'selected-Button-node')
+      throw new Error('actual release failure marker');
+    return response;
+  };
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /actual release failure marker/);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+  const raster = f.channel.history().selectedRootRaster;
+  assert.equal(raster.validated, false); assert.deepEqual(await fs.readFile(raster.pngRef.path), f.page.png);
+  await assert.rejects(() => f.channel.close());
+});
+
+test('realm change after box acquisition prevents screenshot and preserves complete transport', async t => {
+  const f = await rasterAdmitted(t), native = f.page.cdp.bind(f.page);
+  let changed = false;
+  f.page.cdp = async (method, params) => {
+    const response = await native(method, params);
+    if (method === 'DOM.getBoxModel') changed = true;
+    if (changed && method === 'Page.getFrameTree') response.frameTree.frame.id = 'foreign-frame';
+    return response;
+  };
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /document changed/);
+  assert.equal(f.page.screenshotCalls, 0);
+  assert.equal(f.channel.history().selectedRootRaster.validated, false);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+  await assert.rejects(() => f.channel.close());
+});
+
+test('error callback buffer after screenshot is preserved and forbids raster validation', async t => {
+  const f = await rasterAdmitted(t), events = f.page.events.bind(f.page);
+  f.page.events = async () => {
+    const result = await events();
+    if (f.page.screenshotCalls) result.events.push({method: 'Runtime.consoleAPICalled',
+      params: {type: 'error', args: [{type: 'string', value: 'actual-raster-buffer-error-marker'}]}});
+    return result;
+  };
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /uncaught\/error event/);
+  const raster = f.channel.history().selectedRootRaster;
+  assert.equal(raster.validated, false); assert.deepEqual(await fs.readFile(raster.pngRef.path), f.page.png);
+  await assert.rejects(() => f.channel.close());
+  const row = f.run.history().origin.originStore.rows[20];
+  const transport = JSON.parse(await fs.readFile(row.transportRef.path));
+  assert.ok(JSON.stringify(transport.actualTransportHistory).includes('actual-raster-buffer-error-marker'));
+});
+
+test('concurrent consume callback retires the opt-in capture before screenshot', async t => {
+  const f = await rasterAdmitted(t), native = f.page.cdp.bind(f.page);
+  let competing;
+  f.page.cdp = async (method, params) => {
+    if (method === 'DOM.getBoxModel')
+      competing = f.channel.consumeCurrentAuthoredCase().then(() => null, error => error);
+    return native(method, params);
+  };
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /retired/);
+  assert.ok(await competing); assert.equal(f.page.screenshotCalls, 0);
+  assert.equal(f.channel.history().retired, true);
+  await assert.rejects(() => f.channel.close());
+});
+
+test('use publication EEXIST retains a completed raster as past evidence without completing the case', async t => {
+  const f = await rasterAdmitted(t), target = path.join(f.options.caseOutputDirectory, 'case-use-000020.json');
+  await fs.writeFile(target, 'existing use file', {flag: 'wx'});
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), {code: 'EEXIST'});
+  const raster = f.channel.history().selectedRootRaster;
+  assert.equal(raster.validated, true); assert.deepEqual(await fs.readFile(raster.pngRef.path), f.page.png);
+  assert.equal(await fs.readFile(target, 'utf8'), 'existing use file');
+  assert.equal(f.channel.history().localCaseUseRef, null); assert.equal(f.channel.complete, false);
+  await assert.rejects(() => f.channel.close());
+});
+
+for (const phase of ['before-screenshot', 'after-screenshot']) {
+  test(`same-owner position change ${phase} rejects the original clip without selecting a new owner`, async t => {
+    const f = await rasterAdmitted(t), native = f.page.cdp.bind(f.page);
+    let moved = false;
+    f.page.cdp = async (method, params) => {
+      const result = await native(method, params);
+      if (!moved && (phase === 'before-screenshot' && method === 'DOM.getBoxModel' ||
+          phase === 'after-screenshot' && method === 'Page.captureScreenshot')) {
+        moved = true;
+        // The synthetic guard keeps the same node/parent/DOMRect/view/size.
+        // Only the real CDP box response changes position, independently.
+        f.page.borderQuad = f.page.borderQuad.map((value, index) => value + (index % 2 === 0 ? 12 : 0));
+      }
+      return result;
+    };
+    await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /actual border quad\/clip changed/);
+    const raster = f.channel.history().selectedRootRaster;
+    assert.equal(raster.validated, false); assert.equal(raster.metadataRef, null);
+    assert.equal(f.page.factoryCalls, 1); assert.equal(f.page.caseCalls, 1);
+    assert.equal(f.page.screenshotCalls, phase === 'after-screenshot' ? 1 : 0);
+    if (phase === 'after-screenshot') assert.deepEqual(await fs.readFile(raster.pngRef.path), f.page.png);
+    const geometry = JSON.parse(await fs.readFile(raster.geometryRef.path));
+    assert.deepEqual(geometry.borderQuad, [-0.5, 2.25, 1.5, 2.25, 1.5, 4.25, -0.5, 4.25]);
+    assert.notDeepEqual(geometry.boxChecks.at(-1).borderQuad, geometry.borderQuad);
+    assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+    assert.equal(f.channel.history().localCaseUseRef, null);
+    await assert.rejects(() => f.channel.close());
+  });
+}
+
+for (const [name, make] of [
+  ['high-bit IHDR name', png => Buffer.concat([png.subarray(0, 8),
+    pngChunk(Buffer.from([0xc9, 0x48, 0x44, 0x52]), png.subarray(16, 29)), png.subarray(33)])],
+  ['nonletter ancillary name', png => Buffer.concat([png.subarray(0, 33),
+    pngChunk('a1CD', Buffer.alloc(0)), png.subarray(33)])],
+  ['reserved ancillary name bit', png => Buffer.concat([png.subarray(0, 33),
+    pngChunk('abct', Buffer.alloc(0)), png.subarray(33)])],
+]) test(`CRC-correct ${name} cannot acquire validated raster/use`, async t => {
+  const f = await rasterAdmitted(t); f.page.png = make(f.page.png);
+  await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /chunk name\/reserved bit changed/);
+  const raster = f.channel.history().selectedRootRaster;
+  assert.equal(raster.validated, false); assert.equal(raster.metadataRef, null);
+  assert.deepEqual(await fs.readFile(raster.pngRef.path), f.page.png);
+  assert.equal(f.channel.history().localCaseUseRef, null);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+  await assert.rejects(() => f.channel.close());
+});
+
+test('close during real raster-ledger link prevents promotion and never starts case-use IO', async t => {
+  const f = await rasterAdmitted(t);
+  const refs = [f.channel.history().durableCaseProofRef, f.channel.history().rawProjectionRef,
+    f.run.history().origin.originStore.rows[20].proofRef];
+  const prior = await Promise.all(refs.map(ref => fs.readFile(ref.path)));
+  const last = path.basename(f.run.history().caseStore.lastLedgerRef.path);
+  const ordinal = Number(last.match(/^ledger-(\d+)\.json$/)[1]) + 1;
+  const target = path.join(f.options.caseOutputDirectory, `ledger-${String(ordinal).padStart(6, '0')}.json`);
+  const realLink = fsBuiltin.link;
+  let reached = false, closed;
+  try {
+    // Only the exact owned ledger link is intercepted, after the real FS link
+    // succeeds and before its awaiting producer resumes. No store/verifier is
+    // substituted; all bytes, fsync, readback and later cleanup are real IO.
+    fsBuiltin.link = async (...args) => {
+      const result = await realLink(...args);
+      if (args[1] === target) {
+        reached = true;
+        closed = f.channel.close().then(() => null, error => error);
+        assert.equal(f.channel.history().retired, true);
+      }
+      return result;
+    };
+    syncBuiltinESMExports();
+    await assert.rejects(() => f.channel.consumeCurrentAuthoredCase(), /retired during raster ledger publication/);
+  } finally {
+    fsBuiltin.link = realLink;
+    syncBuiltinESMExports();
+    if (!closed) closed = f.channel.close().then(() => null, error => error);
+    await closed;
+  }
+  assert.equal(reached, true); assert.ok(await closed);
+  const history = f.channel.history(), raster = history.selectedRootRaster;
+  assert.equal(raster.validated, false);
+  assert.match(history.failure, /retired during raster ledger publication/);
+  assert.equal(history.localCaseUseRef, null);
+  await assert.rejects(fs.lstat(path.join(f.options.caseOutputDirectory, 'case-use-000020.json')), {code: 'ENOENT'});
+  assert.deepEqual(await fs.readFile(raster.pngRef.path), f.page.png);
+  assert.ok(raster.geometryRef); assert.ok(raster.metadataRef);
+  assert.deepEqual(await Promise.all(refs.map(ref => fs.readFile(ref.path))), prior);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
 });

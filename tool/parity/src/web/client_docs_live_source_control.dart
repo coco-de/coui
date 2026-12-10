@@ -99,18 +99,30 @@ extension type _AuthoredCaseRootFacade._(JSObject _) implements JSObject {
   });
 }
 
+extension type _SelectedRootRasterLease._(JSObject _) implements JSObject {
+  external factory _SelectedRootRasterLease({
+    required web.Element node,
+    required JSFunction requireCurrent,
+    required JSFunction finish,
+  });
+}
+
 /// A separate closed transport. Neither the global nor its literals grant
 /// authority; Root must retain these four actual same-session functions.
 void installWebDocsAuthoredCaseBootstrap() {
   final session = _createSession(originProof: true, authoredCase: true);
   final facade = _freeze(
     _AuthoredCaseRootFacade(
-      command:
-          ((JSString literal) => session.command(literal.toDart).toJS).toJS,
+      command: ((
+        JSString literal,
+      ) => session.command(literal.toDart).toJS).toJS,
       queryOriginProof: (() => session.queryOriginProof().toJS).toJS,
       queryAuthoredCase: (() => session.queryAuthoredCase().toJS).toJS,
       requireAuthoredCaseCurrent:
-          (() => session.requireAuthoredCaseCurrent().toJS).toJS,
+          (([JSString? operation]) => session
+                  .requireAuthoredCaseCurrent(operation: operation?.toDart)
+                  .toJS)
+              .toJS,
     ),
   );
   var taken = false;
@@ -129,8 +141,9 @@ void installWebDocsLiveSourceControlBootstrap() {
   final session = _createSession(originProof: false);
   final facade = _freeze(
     _RootFacade(
-      command:
-          ((JSString literal) => session.command(literal.toDart).toJS).toJS,
+      command: ((
+        JSString literal,
+      ) => session.command(literal.toDart).toJS).toJS,
     ),
   );
   var taken = false;
@@ -149,8 +162,9 @@ void installWebDocsSourceOriginProofBootstrap() {
   final session = _createSession(originProof: true);
   final facade = _freeze(
     _OriginRootFacade(
-      command:
-          ((JSString literal) => session.command(literal.toDart).toJS).toJS,
+      command: ((
+        JSString literal,
+      ) => session.command(literal.toDart).toJS).toJS,
       queryOriginProof: (() => session.queryOriginProof().toJS).toJS,
     ),
   );
@@ -243,9 +257,7 @@ final class _BootstrapInput {
     if (rows is! List) {
       throw const FormatException('Whole original manifest required.');
     }
-    final entries = [
-      for (final row in rows) MatrixEntry.fromJson(_map(row)),
-    ];
+    final entries = [for (final row in rows) MatrixEntry.fromJson(_map(row))];
     final book = DocsVariantRowBodyBook.fromJson(jsonDecode(bodyLiteral))
       ..requireOriginal(
         entries: entries,
@@ -365,6 +377,8 @@ final class _WebRootSession {
   DocsAuthoredCaseProjection? _caseProjection;
   bool _caseQueryAttempted = false;
   bool _caseRetired = false;
+  bool _selectedRootRasterAttempted = false;
+  Completer<void>? _selectedRootRasterScope;
   final Object _ownedChannel = Object();
   final _emptyReady = Completer<void>();
   late final ClientAppBinding binding;
@@ -546,7 +560,124 @@ final class _WebRootSession {
   }
 
   Future<JSAny?> queryAuthoredCase() => _caseOperation(query: true);
-  Future<JSAny?> requireAuthoredCaseCurrent() => _caseOperation(query: false);
+  Future<JSAny?> requireAuthoredCaseCurrent({String? operation}) {
+    if (operation == null) return _caseOperation(query: false);
+    return _beginSelectedRootRaster(operation);
+  }
+
+  /// The sole normal return is already bound and read. This temporary local
+  /// node/command scope is not encoded in a projection or reconstructed later.
+  /// Keep _active until the fixed native consumer finishes, including on error.
+  Future<JSAny?> _beginSelectedRootRaster(String operation) async {
+    Completer<void>? active;
+    try {
+      if (operation != 'capture-selected-root-raster' ||
+          _selectedRootRasterAttempted ||
+          _caseProjection == null ||
+          _active != null) {
+        throw StateError('DOCS_SELECTED_ROOT_RASTER_ORDER');
+      }
+      _selectedRootRasterAttempted = true;
+      final operationScope = Completer<void>();
+      active = operationScope;
+      _active = operationScope;
+      _selectedRootRasterScope = operationScope;
+      final surface = _read.surface;
+      final node = surface.geometry.node;
+      final parent = node.parentNode;
+      Map<String, double> rootRect() {
+        final rect = node.getBoundingClientRect();
+        return {
+          'left': rect.left,
+          'top': rect.top,
+          'right': rect.right,
+          'bottom': rect.bottom,
+          'width': rect.width,
+          'height': rect.height,
+        };
+      }
+
+      final originalRect = jsonEncode(rootRect());
+      var finished = false;
+      String current() {
+        if (finished || !identical(_active, operationScope)) {
+          throw StateError('DOCS_SELECTED_ROOT_RASTER_RETIRED');
+        }
+        _requireAuthoredCaseLive();
+        if (!identical(_read.surface, surface) ||
+            !identical(surface.geometry.node, node) ||
+            !identical(node.parentNode, parent)) {
+          throw StateError('DOCS_SELECTED_ROOT_RASTER_OWNER_CHANGED');
+        }
+        final rect = rootRect();
+        if (jsonEncode(rect) != originalRect) {
+          throw StateError('DOCS_SELECTED_ROOT_RASTER_GEOMETRY_CHANGED');
+        }
+        final literal = jsonEncode({
+          'currentness': _caseProjection!.currentnessAcknowledgment(),
+          'rootRect': rect,
+          'view': {
+            'logicalWidth': web.window.innerWidth,
+            'logicalHeight': web.window.innerHeight,
+            'devicePixelRatio': web.window.devicePixelRatio,
+            'scrollX': web.window.scrollX,
+            'scrollY': web.window.scrollY,
+          },
+          'target': 'retained-original-Button-geometry-border-box',
+          ..._kUnproved,
+        });
+        _requireAuthoredCaseLive();
+        _requireAuthoredCaseBarrier();
+        return literal;
+      }
+
+      current();
+      return _freeze(
+        _SelectedRootRasterLease(
+          node: node,
+          requireCurrent: (() {
+            try {
+              return current().toJS;
+            } on Object catch (error) {
+              _revoke(error);
+              rethrow;
+            }
+          }).toJS,
+          finish: ((JSBoolean completed) {
+            try {
+              final literal = current();
+              if (!completed.toDart) {
+                throw StateError('DOCS_SELECTED_ROOT_RASTER_INCOMPLETE');
+              }
+              return literal.toJS;
+            } on Object catch (error) {
+              _revoke(error);
+              rethrow;
+            } finally {
+              finished = true;
+              if (identical(_active, operationScope)) _active = null;
+              if (identical(_selectedRootRasterScope, operationScope)) {
+                _selectedRootRasterScope = null;
+              }
+              if (!operationScope.isCompleted) operationScope.complete();
+              if (_closed) unawaited(_finishClose());
+            }
+          }).toJS,
+        ),
+      );
+    } on Object catch (error, stack) {
+      if (active != null) {
+        if (identical(_active, active)) _active = null;
+        if (identical(_selectedRootRasterScope, active)) {
+          _selectedRootRasterScope = null;
+        }
+        if (!active.isCompleted) active.complete();
+      }
+      _revoke(error);
+      await _finishClose();
+      Error.throwWithStackTrace(error, stack);
+    }
+  }
 
   Future<JSAny?> _caseOperation({required bool query}) async {
     Object? failure;
@@ -662,10 +793,7 @@ final class _WebRootSession {
         'data-docs-live-source-capture': 'original-normal-variant-row-v1',
       },
       styles: const Styles(
-        raw: {
-          'display': 'flex',
-          'width': kCaptureAvailableWidthCss,
-        },
+        raw: {'display': 'flex', 'width': kCaptureAvailableWidthCss},
       ),
     );
     final stage = _stage = _LiveCaptureStage(_RootMountObserver(this), capture);
@@ -693,13 +821,11 @@ final class _WebRootSession {
     _requireStage();
     Object checkpoint;
     while (true) {
-      checkpoint = await SurfaceRefractionHost.whenSettled(
-        timeout: remaining(),
-      ).timeout(remaining());
+      checkpoint = await SurfaceRefractionHost.whenSettled(timeout: remaining())
+          .timeout(remaining());
       _requireStage();
-      await settleFiniteCaptureAnimations(
-        timeout: remaining(),
-      ).timeout(remaining());
+      await settleFiniteCaptureAnimations(timeout: remaining())
+          .timeout(remaining());
       _requireStage();
       if (SurfaceRefractionHost.isCurrentSettlement(checkpoint)) break;
     }
@@ -890,6 +1016,15 @@ final class _WebRootSession {
     }
     _closed = true;
     _caseRetired = true;
+    // A native capture lease has no pending Dart work to await. Revocation
+    // invalidates its local node/guards synchronously and must let normal
+    // close/deadline unmount even if the native consumer never calls finish.
+    final rasterScope = _selectedRootRasterScope;
+    if (rasterScope != null) {
+      _selectedRootRasterScope = null;
+      if (identical(_active, rasterScope)) _active = null;
+      if (!rasterScope.isCompleted) rasterScope.complete();
+    }
     _controller?.close();
     if (_ownerRegistered && _accepted == null && !_aborted) {
       _aborted = true;

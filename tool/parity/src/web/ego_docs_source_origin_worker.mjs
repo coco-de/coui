@@ -374,6 +374,17 @@ class OriginCase {
       return this.#session.requireAuthoredCaseCurrent();
     });
   }
+  captureSelectedRootRaster(...args) {
+    return this.#operate(async () => {
+      requireValue(this.#authoredCase && args.length === 0 && this.#proof,
+        'Selected-root raster requires this actual accepted origin session');
+      await readExact(this.#proof, this.#setup.limits);
+      return this.#session.captureSelectedRootRaster(this.#setup.limits.maxFileBytes);
+    });
+  }
+  retireSelectedRootRaster() {
+    if (this.#authoredCase) this.#session.retireSelectedRootRaster();
+  }
   async close() {
     requireValue(!this.#closed, 'Origin close is one-shot'); this.#closed = true;
     if (this.#active) await this.#active.catch(() => {});

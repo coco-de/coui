@@ -24,7 +24,10 @@ function falseGates(value) {
  * record or acquisition callback can be offered by a producer response. */
 export async function createWebDocsAuthoredCaseRun(options) {
   closed(options, ['rootJournalOptions', 'originProofOutputDirectory',
-    'authoredCaseBookRef', 'caseOutputDirectory'], 'Root authored-case run');
+    'authoredCaseBookRef', 'caseOutputDirectory',
+    ...(Object.hasOwn(options, 'selectedRootRaster') ? ['selectedRootRaster'] : [])], 'Root authored-case run');
+  requireValue(options.selectedRootRaster === undefined || typeof options.selectedRootRaster === 'boolean',
+    'Root selectedRootRaster must be an explicit boolean');
   const selected = copy(options);
   const origin = await createWebDocsAuthoredCaseOriginRun({
     rootJournalOptions: selected.rootJournalOptions,
@@ -42,7 +45,7 @@ export async function createWebDocsAuthoredCaseRun(options) {
   });
   validateBook(io.book, io.setup);
   await io.store.write('authored-case-book.json', io.book);
-  return new AuthoredCaseRun(origin, io, selected.authoredCaseBookRef);
+  return new AuthoredCaseRun(origin, io, selected.authoredCaseBookRef, selected.selectedRootRaster === true);
 }
 
 function validateBook(book, setup) {
@@ -83,8 +86,10 @@ function validateBook(book, setup) {
 
 class AuthoredCaseRun {
   #origin; #io; #bookRef; #cases = []; #active = null; #failure = null; #acquiring = false;
-  constructor(origin, io, bookRef) {
+  #selectedRootRaster;
+  constructor(origin, io, bookRef, selectedRootRaster) {
     this.#origin = origin; this.#io = io; this.#bookRef = Object.freeze(bookRef);
+    this.#selectedRootRaster = selectedRootRaster;
   }
   async acquireCase(options) {
     closed(options, ['task', 'page', 'expectedURL', 'originalKey', 'slot'], 'Root case selection');
@@ -98,7 +103,7 @@ class AuthoredCaseRun {
     try {
       await this.#io.readExact(this.#bookRef);
       const origin = await this.#origin.acquireCase(options);
-      const current = new AuthoredCaseStage(origin, this.#io, this.#bookRef, row);
+      const current = new AuthoredCaseStage(origin, this.#io, this.#bookRef, row, this.#selectedRootRaster);
       this.#cases.push(current); this.#active = current;
       return current;
     } catch (error) { this.#failure ??= errorText(error); throw error; }
@@ -121,15 +126,20 @@ class AuthoredCaseStage {
   #queryAttempted = false; #literal = null; #projection = null; #raw = null; #proof = null;
   #queryInvocation = null; #guardInvocations = []; #guards = []; #admission = null;
   #used = null; #closed = false; #retired = false; #failure = null; #close = null;
-  constructor(origin, io, bookRef, row) {
+  #selectedRootRaster; #raster = null;
+  constructor(origin, io, bookRef, row, selectedRootRaster) {
     this.#origin = origin; this.#io = io; this.#bookRef = bookRef; this.#row = row;
+    this.#selectedRootRaster = selectedRootRaster;
   }
   get complete() {
     return this.#closed && this.#retired && !this.#failure &&
       !!this.#proof && !!this.#used && !!this.#close && this.#origin.complete;
   }
   async #operate(action) {
-    if (this.#busy) this.#failure ??= 'Concurrent authored-case operation';
+    if (this.#busy) {
+      this.#failure ??= 'Concurrent authored-case operation';
+      if (this.#selectedRootRaster) this.#retire();
+    }
     requireValue(!this.#busy && !this.#closed && !this.#retired && !this.#failure,
       'Case operations are serial and terminal on failure');
     this.#busy = true;
@@ -139,7 +149,10 @@ class AuthoredCaseStage {
       this.#failure ??= errorText(error); this.#retire(); throw error;
     } finally { this.#busy = false; this.#active = null; }
   }
-  #retire() { this.#retired = true; this.#admission = null; }
+  #retire() {
+    this.#retired = true; this.#admission = null;
+    if (this.#selectedRootRaster) this.#origin.retireSelectedRootRaster();
+  }
   open() { return this.#operate(() => this.#origin.open()); }
   startCaseAndRetainRaw() { return this.#operate(() => this.#origin.startCaseAndRetainRaw()); }
   accept() { return this.#operate(() => this.#origin.accept()); }
@@ -236,6 +249,10 @@ class AuthoredCaseStage {
       const guard = await this.#guard('consume-while-held');
       requireValue(!this.#retired && this.#admission === admitted,
         'Case admission retired during its actual guard');
+      if (this.#selectedRootRaster) await this.#captureSelectedRootRaster(admitted);
+      if (this.#selectedRootRaster) requireValue(!this.#closed && !this.#retired &&
+        this.#admission === admitted && !this.#failure,
+        'Selected-root case retired before use storage');
       this.#used = await this.#io.store.write(`case-use-${String(this.#row.slot).padStart(6, '0')}.json`, {
         kind: 'historical-local-Root-authored-case-use',
         originalKey: this.#row.originalKey, slot: this.#row.slot,
@@ -243,12 +260,81 @@ class AuthoredCaseStage {
         caseProofRef: this.#proof, actualCurrentnessRawRef: guard.rawRef,
         actualCurrentnessExchangeRef: guard.exchangeRef,
         semanticDeclaration: this.#projection.semanticDeclaration,
+        ...(this.#selectedRootRaster ? {selectedRootRasterRef: this.#raster.metadataRef} : {}),
         currentAdmissionReconstructableFromHistory: false,
         centralCurrentAdmissionProved: false, ...unproved,
       });
+      if (this.#selectedRootRaster) requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
+        'Selected-root case retired during use storage');
       await this.#io.store.update(this.#row.slot, {localCaseUseRef: this.#used});
+      if (this.#selectedRootRaster) requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
+        'Selected-root case retired during use ledger publication');
       return this.#used;
     });
+  }
+  async #captureSelectedRootRaster(admitted) {
+    requireValue(this.#raster === null, 'Selected-root raster is one-shot');
+    const ordinal = String(this.#row.slot).padStart(6, '0');
+    const state = this.#raster = {geometryRef: null, pngRef: null, metadataRef: null,
+      validated: false, failure: null};
+    let captured = null, primary = null;
+    try { captured = await this.#origin.captureSelectedRootRaster(); }
+    catch (error) { primary = error; captured = error.selectedRootRaster ?? null; }
+    // The complete raw past remains useful even when post-capture currentness
+    // fails. Each publication uses the existing exclusive fsync/readback store.
+    if (captured?.geometry) {
+      try { state.geometryRef = await this.#io.store.write(`selected-root-geometry-${ordinal}.json`, captured.geometry); }
+      catch (error) { primary ??= error; }
+    }
+    if (captured?.pngBytes) {
+      try { state.pngRef = await this.#io.store.bytes(`selected-root-${ordinal}.png`, captured.pngBytes); }
+      catch (error) { primary ??= error; }
+    }
+    try {
+      if (primary) throw primary;
+      const original = this.#io.setup.roster[this.#row.slot].request.context.constraintParameters.view;
+      const actual = captured.geometry.view;
+      requireValue(captured.validated && state.pngRef && state.geometryRef &&
+        original && original.logicalWidth === actual.logicalWidth && original.logicalHeight === actual.logicalHeight &&
+        original.devicePixelRatio === actual.devicePixelRatio,
+        'Selected-root capture must consume the unchanged original view');
+      await this.#io.readExact(state.geometryRef);
+      requireValue((await this.#io.readExact(state.pngRef)).equals(captured.pngBytes),
+        'Selected-root original PNG bytes changed after publication');
+      await this.#guard('selected-root-raster-after-storage');
+      requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
+        'Selected-root case retired before raster publication');
+      state.metadataRef = await this.#io.store.write(`selected-root-raster-${ordinal}.json`, {
+        kind: 'historical-local-selected-root-border-raster', originalKey: this.#row.originalKey,
+        slot: this.#row.slot, authoredCaseSha256: this.#row.authoredCaseSha256,
+        geometryRef: state.geometryRef, pngRef: state.pngRef, decoded: captured.decoded,
+        currentnessLiterals: captured.guards, cleanupErrors: captured.cleanupErrors,
+        target: 'retained-original-Button-geometry-border-box', captureValidated: true,
+        pairedSourceAuthority: false, ...unproved,
+      });
+      requireValue(!this.#retired && this.#admission === admitted && !this.#failure,
+        'Selected-root case retired during raster metadata storage');
+      await this.#io.store.update(this.#row.slot, {selectedRootRasterRef: state.metadataRef});
+      requireValue(!this.#closed && !this.#retired && this.#admission === admitted && !this.#failure,
+        'Selected-root case retired during raster ledger publication');
+      await this.#guard('selected-root-raster-after-ledger');
+      requireValue(!this.#closed && !this.#retired && this.#admission === admitted && !this.#failure,
+        'Selected-root case retired after raster ledger currentness');
+      state.validated = true;
+    } catch (error) {
+      primary ??= error; state.failure = errorText(primary);
+      // This failure record never labels retained raw bytes a validated PNG.
+      try {
+        await this.#io.store.write(`selected-root-failure-${ordinal}.json`, {
+          kind: 'historical-local-selected-root-raster-failure', originalKey: this.#row.originalKey,
+          slot: this.#row.slot, geometryRef: state.geometryRef, pngRef: state.pngRef,
+          decoded: captured?.decoded ?? null, currentnessLiterals: captured?.guards ?? [],
+          cleanupErrors: captured?.cleanupErrors ?? [], failure: state.failure,
+          captureValidated: false, ...unproved,
+        });
+      } catch { /* Keep the original capture/storage failure as primary. */ }
+      throw primary;
+    }
   }
   async close() {
     requireValue(!this.#closed, 'Case close is one-shot');
@@ -305,6 +391,7 @@ class AuthoredCaseStage {
       slot: this.#row.slot, queryAttempted: this.#queryAttempted,
       retainedCaseLiteral: this.#literal, rawProjectionRef: this.#raw,
       durableCaseProofRef: this.#proof, localCaseUseRef: this.#used,
+      ...(this.#selectedRootRaster ? {selectedRootRaster: copy(this.#raster)} : {}),
       currentnessRefs: copy(this.#guards), normalCloseRef: this.#close,
       retired: this.#retired, completeLocalCaseSequence: this.complete,
       failure: this.#failure, liveAdmissionSerialized: false,
