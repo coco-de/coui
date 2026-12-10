@@ -405,7 +405,7 @@ class WebDocsLiveSourceControlChannel {
   #caseQuerySucceeded = false;
   #caseLiteral = null;
   #rasterAttempted = false; #rasterRetired = false;
-  #viewportFrameAttempted = false; #viewportFrameRetired = false;
+  #viewportFrameAttempted = false; #viewportFrameRetired = false; #viewportFrameLease = null;
 
   constructor(task, page, journal, correlation, group, facadeId, commandId, bootstrapRef,
     acquisitionHistory, proofId = null, caseId = null, caseGuardId = null) {
@@ -427,6 +427,8 @@ class WebDocsLiveSourceControlChannel {
         retireSelectedRootRaster: () => { this.#rasterRetired = true; },
         captureViewportFrame: (spec, declarationSha256, maxBytes) =>
           this.#captureViewportFrame(caseGuardId, spec, declarationSha256, maxBytes),
+        beginViewportFrame: (spec, declarationSha256, maxBytes) =>
+          this.#beginViewportFrame(caseGuardId, spec, declarationSha256, maxBytes),
         retireViewportFrame: () => { this.#viewportFrameRetired = true; },
       }));
     }
@@ -518,7 +520,15 @@ class WebDocsLiveSourceControlChannel {
   }
 
   async #captureViewportFrame(functionId, spec, declarationSha256, maxBytes) {
-    parseViewportFrameSpec(JSON.stringify(spec));
+    const held = await this.#beginViewportFrame(functionId, spec, declarationSha256, maxBytes);
+    let primary = null;
+    try { await held.capture(); } catch (error) { primary = error; }
+    try { return await held.finish(primary === null); }
+    catch (error) { throw primary ?? error; }
+  }
+
+  async #beginViewportFrame(functionId, spec, declarationSha256, maxBytes) {
+    spec = parseViewportFrameSpec(JSON.stringify(spec));
     assert(/^[a-f0-9]{64}$/.test(declarationSha256), 'Actual frame declaration SHA required');
     assert(this.#accepted && this.#durableRef && this.#originQuerySucceeded && this.#caseQuerySucceeded &&
       !this.#viewportFrameAttempted && !this.#viewportFrameRetired && !this.#closed &&
@@ -527,9 +537,22 @@ class WebDocsLiveSourceControlChannel {
     this.#viewportFrameAttempted = true; this.#inFlight = true;
     const capture = {geometry: null, pngBytes: null, decoded: null, guards: [],
       validated: false, failure: null, cleanupErrors: []};
-    let lease = null, primary = null;
-    const current = () => assert(!this.#closed && !this.#terminalError && !this.#viewportFrameRetired,
+    let lease = null, primary = null, active = null, busy = false, captured = false;
+    let finishing = false, finished = false, capsule;
+    const owner = this, entry = {};
+    this.#viewportFrameLease = entry;
+    const snapshot = () => ({...capture, geometry: structuredClone(capture.geometry),
+      pngBytes: capture.pngBytes ? Buffer.from(capture.pngBytes) : null,
+      decoded: structuredClone(capture.decoded), guards: [...capture.guards],
+      cleanupErrors: [...capture.cleanupErrors]});
+    const current = () => assert(!this.#closed && !this.#terminalError && !this.#viewportFrameRetired &&
+      this.#viewportFrameLease === entry && !finished,
       'Whole-viewport capture retired during its operation');
+    const fail = error => {
+      primary ??= error; capture.failure = errorText(primary);
+      this.#terminalError ??= capture.failure; this.#viewportFrameRetired = true;
+      primary.viewportFrame = snapshot(); return primary;
+    };
     const call = async (phase, method, params, cleanup = false) => {
       if (!cleanup) current();
       let nativeResponse = null, nativeError = null;
@@ -571,6 +594,80 @@ class WebDocsLiveSourceControlChannel {
         'Whole-viewport geometry changed');
       else capture.geometry = geometry;
     };
+    const operate = async (receiver, action) => {
+      if (receiver !== capsule || busy || finishing || finished) {
+        throw fail(new Error('Whole-viewport lease is private, serial and one-shot'));
+      }
+      current(); busy = true;
+      active = Promise.resolve().then(action);
+      try { return await active; }
+      catch (error) { throw fail(error); }
+      finally { busy = false; active = null; }
+    };
+    const finish = async completed => {
+      assert(typeof completed === 'boolean' && !finishing && !finished,
+        'Whole-viewport finish is one-shot');
+      finishing = true;
+      if (!completed) {
+        this.#viewportFrameRetired = true; // Revoke before draining any pending native IO.
+        primary ??= new Error('Whole-viewport capture incomplete');
+      } else {
+        try { current(); assert(captured && capture.decoded && !busy,
+          'Completed actual capture is required before viewport finish'); }
+        catch (error) { fail(error); }
+      }
+      if (active) await active.catch(() => {});
+      if (lease) {
+        try { await call('viewport-frame-finish', 'Runtime.callFunctionOn', {objectId: lease,
+          functionDeclaration: 'function(completed){return this.finish(completed);}',
+          arguments: [{value: completed && !primary && !this.#viewportFrameRetired}], objectGroup: this.#group,
+          returnByValue: true}, true); }
+        catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
+        try { await call('viewport-frame-release', 'Runtime.releaseObject', {objectId: lease}, true); }
+        catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
+      }
+      if (!primary) {
+        try { await this.#requireRealm(); current(); this.#requireNoBufferedErrors(); }
+        catch (error) { primary = error; }
+      }
+      finished = true; this.#inFlight = false;
+      if (primary) throw fail(primary);
+      capture.validated = true; return snapshot();
+    };
+    entry.finish = finish; entry.isFinished = () => finished;
+    capsule = Object.freeze({
+      requireCurrent(...args) {
+        return operate(this, async () => {
+          assert(args.length === 0, 'Viewport current is zero-argument');
+          await guard();
+          return Object.freeze({literal: capture.guards.at(-1),
+            exchange: structuredClone(owner.#exchanges.at(-1))});
+        });
+      },
+      capture(...args) {
+        return operate(this, async () => {
+          assert(args.length === 0 && !captured, 'Viewport capture is one-shot and zero-argument');
+          captured = true;
+          await guard(); await guard();
+          const clip = {x: spec.frame.x, y: spec.frame.y, width: spec.frame.width, height: spec.frame.height, scale: 1};
+          const shot = await call('viewport-frame-png', 'Page.captureScreenshot', {
+            format: 'png', fromSurface: true, captureBeyondViewport: true, clip});
+          assert(typeof shot.data === 'string' && shot.data.length <= Math.ceil(maxBytes / 3) * 4,
+            'Whole-viewport PNG byte budget exceeded');
+          capture.pngBytes = Buffer.from(shot.data, 'base64');
+          assert(capture.pngBytes.toString('base64') === shot.data, 'Whole-viewport PNG base64 changed');
+          await guard();
+          capture.decoded = decodeSelectedRootPng(capture.pngBytes, maxBytes);
+          assert(capture.decoded.pixelWidth === spec.frame.width && capture.decoded.pixelHeight === spec.frame.height,
+            'Whole-viewport PNG extent changed');
+          return snapshot();
+        });
+      },
+      finish(completed) {
+        assert(this === capsule, 'Only this actual viewport lease can finish');
+        return finish(completed);
+      },
+    });
     try {
       await this.#requireRealm(); current();
       const acquired = await call('viewport-frame-acquire', 'Runtime.callFunctionOn', {
@@ -588,41 +685,13 @@ class WebDocsLiveSourceControlChannel {
           return true;
         }`, objectGroup: this.#group, returnByValue: true});
       assert(checked.result?.value === true, 'Fixed viewport lease shape required');
-      await guard(); await guard();
-      const clip = {x: spec.frame.x, y: spec.frame.y, width: spec.frame.width, height: spec.frame.height, scale: 1};
-      const shot = await call('viewport-frame-png', 'Page.captureScreenshot', {
-        format: 'png', fromSurface: true, captureBeyondViewport: true, clip});
-      assert(typeof shot.data === 'string' && shot.data.length <= Math.ceil(maxBytes / 3) * 4,
-        'Whole-viewport PNG byte budget exceeded');
-      capture.pngBytes = Buffer.from(shot.data, 'base64');
-      assert(capture.pngBytes.toString('base64') === shot.data, 'Whole-viewport PNG base64 changed');
-      await guard();
-      capture.decoded = decodeSelectedRootPng(capture.pngBytes, maxBytes);
-      assert(capture.decoded.pixelWidth === spec.frame.width && capture.decoded.pixelHeight === spec.frame.height,
-        'Whole-viewport PNG extent changed');
-    } catch (error) { primary = error; }
-    finally {
-      if (lease) {
-        try { await call('viewport-frame-finish', 'Runtime.callFunctionOn', {objectId: lease,
-          functionDeclaration: 'function(completed){return this.finish(completed);}',
-          arguments: [{value: !primary && !this.#viewportFrameRetired}], objectGroup: this.#group,
-          returnByValue: true}, true); }
-        catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
-        try { await call('viewport-frame-release', 'Runtime.releaseObject', {objectId: lease}, true); }
-        catch (error) { capture.cleanupErrors.push(errorText(error)); primary ??= error; }
-      }
-      if (!primary) {
-        try { await this.#requireRealm(); current(); this.#requireNoBufferedErrors(); }
-        catch (error) { primary = error; }
-      }
-      this.#inFlight = false;
+      current();
+      return capsule;
+    } catch (error) {
+      fail(error);
+      try { await finish(false); } catch { /* Preserve the original acquisition error. */ }
+      throw fail(error);
     }
-    if (!primary) { try { current(); } catch (error) { primary = error; } }
-    if (primary) {
-      capture.failure = errorText(primary); this.#terminalError ??= capture.failure;
-      primary.viewportFrame = capture; throw primary;
-    }
-    capture.validated = true; return capture;
   }
 
   async #captureSelectedRootRaster(functionId, maxBytes) {
@@ -918,6 +987,11 @@ class WebDocsLiveSourceControlChannel {
   async close() {
     assert(!this.#closed, 'Root close is one-shot');
     this.#rasterRetired = true;
+    this.#viewportFrameRetired = true;
+    if (this.#viewportFrameLease && !this.#viewportFrameLease.isFinished()) {
+      try { await this.#viewportFrameLease.finish(false); }
+      catch (error) { this.#terminalError ??= errorText(error); }
+    }
     let reply = null, closeError = null;
     try {
       reply = await this.#request('close');

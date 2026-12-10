@@ -33,7 +33,7 @@ import struct
 import subprocess
 import sys
 import time
-from typing import Any
+from typing import Any, Callable
 from enum import Enum
 import uuid
 
@@ -734,8 +734,24 @@ class _NativeAuthoredCaseSession:
     transport, source record, child claim or capability is accepted from JSON.
     Existing live/source-origin callers exhaust that same driver directly.
     """
-    def __init__(self, args: argparse.Namespace):
-        self._driver = _native_parent_steps(args, _RootProfile.authored_case)
+    def __init__(self, args: argparse.Namespace, *, deadline: Deadline | None = None,
+                 notify_failure: Callable[[BaseException], None] | None = None):
+        # A linked Root can supply its actual clock and synchronous revocation
+        # method. Neither is accepted from serialized invocation data.
+        require(notify_failure is None or callable(notify_failure),
+                "Actual linked Root failure notifier required")
+        if deadline is not None:
+            require(type(deadline) is Deadline and
+                    deadline.unix_ms == args.deadline_unix_milliseconds and
+                    deadline.cleanup_ms == args.cleanup_milliseconds and
+                    deadline.first_close_end is None,
+                    "Linked Native execution must retain the actual matching Root clock")
+            deadline.remaining()
+        if deadline is None and notify_failure is None:
+            self._driver = _native_parent_steps(args, _RootProfile.authored_case)
+        else:
+            self._driver = _native_parent_steps(args, _RootProfile.authored_case,
+                retained_deadline=deadline, notify_failure=notify_failure)
         self._state = "new"
         self._resources = self._held = None
         self._released = 0
@@ -830,11 +846,17 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
     raise Failure("Only authored-case execution can expose a held session")
 
 
-def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile) -> Any:
+def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
+                         retained_deadline: Deadline | None = None,
+                         notify_failure: Callable[[BaseException], None] | None = None) -> Any:
     require(profile in {_RootProfile.live, _RootProfile.source_origin, _RootProfile.authored_case},
             "Fixed compiled Native parent profile required")
     case_profile = profile is _RootProfile.authored_case
     origin_profile = profile is not _RootProfile.live
+    require((retained_deadline is None and notify_failure is None) or case_profile,
+            "Only an authored-case session can retain a linked Root lifetime")
+    require(notify_failure is None or callable(notify_failure),
+            "Actual linked Root failure notifier required")
     for name in ["worktree", "flutter", "manifest", "book", "root_go", "output"]:
         selected = getattr(args, name)
         require(selected.is_absolute(), "All Root-selected paths must be absolute")
@@ -900,7 +922,16 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile) -> Any
     supported = [row for row in rows if row["supported"]]
     declared_profile = book["originalRequestBook"]["requests"][0]["context"]["constraintParameters"]
     require(declared_profile["profile"] == PROFILE, "Normal profile changed")
-    deadline = Deadline(args.deadline_unix_milliseconds, args.cleanup_milliseconds)
+    if retained_deadline is None:
+        deadline = Deadline(args.deadline_unix_milliseconds, args.cleanup_milliseconds)
+    else:
+        require(type(retained_deadline) is Deadline and
+                retained_deadline.unix_ms == args.deadline_unix_milliseconds and
+                retained_deadline.cleanup_ms == args.cleanup_milliseconds and
+                retained_deadline.first_close_end is None,
+                "Linked Root deadline values changed")
+        retained_deadline.remaining()
+        deadline = retained_deadline
     require(args.output.is_absolute() and not args.output.is_relative_to(args.worktree),
             "Root artifacts must be outside the source checkout")
     journal = Journal(args.output)
@@ -1147,6 +1178,14 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile) -> Any
             authored_case.fail(error)
         if origin is not None:
             origin.fail(error)
+        if notify_failure is not None:
+            # Revoke the peer synchronously before this generator waits for
+            # Native close/reporter drain. Both use this same cleanup ceiling.
+            deadline.begin_close()
+            try:
+                notify_failure(error)
+            except BaseException as notification_error:
+                cleanup_errors.append("Linked Root revocation: " + repr(notification_error))
     finally:
         deadline.begin_close()
         if wire is not None and not wire.close_attempted:
