@@ -32,7 +32,7 @@ void main() {
       expect(moved.width, before.width);
       expect(moved.height, before.height);
       expect(moved.left, isNot(before.left));
-      expect(raster.requireCurrent, throwsA(anything));
+      expect(() => raster.requireCurrent(), throwsA(anything));
       rule.remove();
       expect(() => raster.finish(false.toJS), throwsA(anything));
       final closed = await control.close();
