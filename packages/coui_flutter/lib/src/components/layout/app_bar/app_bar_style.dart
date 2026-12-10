@@ -49,6 +49,8 @@ class ResolvedAppBar {
     required this.actionSpacing,
     required this.titleTextStyle,
     required this.titlePadding,
+    required this.iconSize,
+    required this.iconColor,
     required this.dividerColor,
     required this.dividerWidth,
     required this.elevatedShadow,
@@ -100,6 +102,14 @@ class ResolvedAppBar {
 
   /// Effective title-block inset (scaling applied).
   final EdgeInsets titlePadding;
+
+  /// Ambient size of the glyphs in the leading and trailing items (logical
+  /// px, scaling applied) — laid around both clusters as an `IconTheme`.
+  final double iconSize;
+
+  /// Ambient colour of those glyphs, or `null` to keep the one the bar's
+  /// surroundings give them.
+  final Color? iconColor;
 
   /// Effective bottom hairline colour.
   final Color dividerColor;
@@ -195,6 +205,14 @@ ResolvedAppBar resolveAppBar(
       .resolve(merged.dividerColor ?? CoreAppBarStyle.defaultDividerColor)
       .toValue();
 
+  // ─── Stage 1 + 2 — the items' ambient icon style ──
+  final iconStyle = CoreAppBarStyle.defaultIconStyle.merge(merged.iconStyle);
+  final iconSize = iconStyle.size! * scaling;
+  final iconCore = iconStyle.color;
+  final iconColor = iconCore == null
+      ? null
+      : scheme.resolve(iconCore).toValue();
+
   // ─── Stage 2 EMIT — title typography (.toValue(theme:)) ──
   final titleTextStyle = vs.titleStyle!
       .merge(merged.titleStyle)
@@ -239,6 +257,8 @@ ResolvedAppBar resolveAppBar(
     actionSpacing: actionSpacing,
     titleTextStyle: titleTextStyle,
     titlePadding: titlePadding,
+    iconSize: iconSize,
+    iconColor: iconColor,
     dividerColor: resolveSurfaceStroke(
       materialTheme,
       dividerColor,

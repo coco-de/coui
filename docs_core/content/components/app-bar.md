@@ -27,12 +27,12 @@ source: layout/app_bar
 <Anatomy demo="app-bar/anatomy">
 <AnatomyItem part="container" name="Container">
 
-바의 면. 기본(`standard`)은 높이 64, 좌우 여백 8이고 아래에 `outlineVariant` 선 1이 있습니다.
+바의 면. 기본(`standard`)은 높이 64, 좌우 여백 8입니다. 아래 선은 기본으로 꺼져 있고, 켜면 `outlineSubtle` 선 1을 긋습니다.
 
 </AnatomyItem>
 <AnatomyItem select="[data-coui-app-bar-leading]" side="top" name="leading">
 
-앞쪽 동작 묶음. 보통 뒤로 가기나 메뉴 버튼 하나를 둡니다. 묶음 안의 간격은 `actionSpacing`(4)입니다.
+앞쪽 동작 묶음. 보통 뒤로 가기나 메뉴 버튼 하나를 둡니다. 묶음 안의 간격은 `actionSpacing`(4)입니다. 묶음에 그냥 넣은 `Icon`은 바가 정한 크기 24로 그립니다(`iconStyle`). Button 안의 아이콘은 Button 의 크기를 따릅니다.
 
 </AnatomyItem>
 <AnatomyItem select="[data-docs-part=title]" name="title">
@@ -65,7 +65,7 @@ source: layout/app_bar
 
 <VariantRow name="compact" component="app-bar" props="variant=compact;divider">
 
-높이 56입니다. 제목 모양은 `standard`와 같고 좌우 여백이 16입니다. 모바일 화면이나 옆에서 여는 패널의 머리에 씁니다.
+높이 56입니다. 제목은 `titleSmall`이고 좌우 여백이 16입니다. 모바일 화면이나 옆에서 여는 패널의 머리에 씁니다.
 
 </VariantRow>
 
@@ -73,7 +73,7 @@ source: layout/app_bar
 
 <VariantRow name="medium" component="app-bar" props="variant=medium;divider">
 
-높이 112의 두 줄입니다. 위 48 줄에 앞쪽 · 끝쪽 동작을 놓고, 그 아래에 `titleLarge`(20 · 600) 제목을 놓습니다. Web은 제목을 남은 자리의 아래에 붙이고, Flutter는 남은 자리의 세로 가운데에 놓습니다. 제목 여백은 좌우 16 · 아래 12입니다.
+높이 112의 두 줄입니다. 위 48 줄에 앞쪽 · 끝쪽 동작을 놓고, 그 아래에 `titleMedium`(18 · 600) 제목을 놓습니다. Web은 제목을 남은 자리의 아래에 붙이고, Flutter는 남은 자리의 세로 가운데에 놓습니다. 제목 여백은 좌우 16 · 아래 12입니다.
 
 </VariantRow>
 
@@ -89,7 +89,7 @@ source: layout/app_bar
 
 <VariantRow name="prominent" component="app-bar" props="variant=prominent;divider">
 
-높이 56의 한 줄에 큰 제목(`headlineSmall` · 700)을 앞쪽에 둡니다. 제목 크기는 기본 설정에서 화면 폭 1024 이상이면 24, 768 이상이면 20, 그보다 좁으면 16입니다([화면 폭에 따른 단계](/guides/typography#화면-폭에-따른-단계)). 탭의 첫 화면처럼 뒤로 가기가 없는 화면에 씁니다. 좌우 여백 4에 제목 여백 16이 더해져 제목은 가장자리에서 20 안쪽에서 시작합니다. 끝에 `ghost` 글자 버튼을 두면 버튼의 안쪽 여백 16과 합쳐 글자도 20 안쪽에서 끝납니다. 스크롤하면 접히는 제목은 없습니다.
+높이 56의 한 줄에 큰 제목(`headlineSmall` · 600)을 앞쪽에 둡니다. 굵기는 바의 다른 제목처럼 600 에서 멈춥니다. 제목 크기는 기본 설정에서 화면 폭 1024 이상이면 24, 768 이상이면 20, 그보다 좁으면 16입니다([화면 폭에 따른 단계](/guides/typography#화면-폭에-따른-단계)). 탭의 첫 화면처럼 뒤로 가기가 없는 화면에 씁니다. 좌우 여백 4에 제목 여백 16이 더해져 제목은 가장자리에서 20 안쪽에서 시작합니다. 끝에 `ghost` 글자 버튼을 두면 버튼의 안쪽 여백 16과 합쳐 글자도 20 안쪽에서 끝납니다. 스크롤하면 접히는 제목은 없습니다.
 
 </VariantRow>
 
@@ -213,7 +213,7 @@ AppBar(
 
 ### 아래 선과 그림자
 
-- `showDivider`(기본 `true`)는 아래에 `dividerColor` · `dividerWidth`(`outlineVariant` · 1)의 선을 긋습니다.
+- `showDivider`(기본 `false`)를 켜면 아래에 `dividerColor` · `dividerWidth`(`outlineSubtle` · 1)의 선을 긋습니다. 바와 본문은 기본으로 선 없이 이어지고, 본문이 바 아래로 스크롤되어 둘을 가를 필요가 있는 화면에서 켭니다.
 - `elevated: true`는 `elevatedShadow`(작은 그림자)를 둡니다.
 - [유리 재질](#유리-재질)에서는 선과 그림자를 그리지 않습니다.
 
@@ -538,7 +538,7 @@ class AppBarChainExample extends StatelessComponent {
 | `variant` | `CoreAppBarVariant` | `standard` | `standard` · `compact` · `medium` · `dense` · `prominent` |
 | `trailingExpanded` | `bool` | `false` | 한 줄 변형에서 끝 묶음이 남은 폭을 받습니다(플랫폼마다 나누는 방식이 다릅니다). |
 | `centerTitle` | `bool` | `false` | 제목을 바 전체의 가운데에 |
-| `showDivider` | `bool` | `true` | 아래 선 |
+| `showDivider` | `bool` | `false` | 아래 선 |
 | `elevated` | `bool` | `false` | 그림자 |
 | `actionsAxis` | `CoreAxis` | `horizontal` | `vertical`이면 `horizontalOnly`로 표시한 동작만 바에 그립니다. |
 | `appBarStyle` | `CoreAppBarStyle?` | `null` | 겉모습 |
@@ -566,6 +566,7 @@ class AppBarChainExample extends StatelessComponent {
 | `topRowHeight` | `double?` | Height of the medium variant's top row (logical px). Consumed only by the medium render branch. `null` defers to [defaultTopRowHeight]. |
 | `titleStyle` | `CoreTextStyle?` | Title typography override. Text colour is carried via `CoreTextStyle.color` inside this slot. `null` (or any unset field) defers to the active variant's entry in [defaultsByVariant]. |
 | `titlePadding` | `CoreEdgeInsets?` | Inset of the title block. `null` defers to the active variant's entry in [defaultsByVariant]. |
+| `iconStyle` | `CoreIconStyle?` | Size (and colour) of a bare `Icon` placed in the bar's `leading` and `trailing` items. A `Button`'s own icon keeps the button's size. `null` (or any unset field) defers to [defaultIconStyle]. |
 | `dividerColor` | `CoreColor?` | Bottom hairline colour override. `null` defers to [defaultDividerColor]. |
 | `dividerWidth` | `double?` | Bottom hairline thickness override (logical px). `null` defers to [defaultDividerWidth]. |
 | `elevatedShadow` | `List<CoreShadowLayer>?` | Drop shadow shown while `elevated` is on. `null` defers to [defaultElevatedShadow]. |
@@ -575,7 +576,7 @@ class AppBarChainExample extends StatelessComponent {
 | 필드 | `standard` | `compact` | `medium` | `dense` | `prominent` |
 |------|------|------|------|------|------|
 | `height` | size64 | size56 | size112 | size48 | size56 |
-| `titleStyle` | CoreTextStyle.token(CoreTextStyles.titleMedium, color: CoreCo… | CoreTextStyle.token(CoreTextStyles.titleMedium, color: CoreCo… | CoreTextStyle.token(CoreTextStyles.titleLarge, color: CoreCol… | CoreTextStyle.token(CoreTextStyles.labelLarge, color: CoreCol… | CoreTextStyle.token(CoreTextStyles.headlineSmall, color: Core… |
+| `titleStyle` | CoreTextStyle.token(CoreTextStyles.titleMedium, color: CoreCo… | CoreTextStyle.token(CoreTextStyles.titleSmall, color: CoreCol… | CoreTextStyle.token(CoreTextStyles.titleMedium, color: CoreCo… | CoreTextStyle.token(CoreTextStyles.labelLarge, color: CoreCol… | CoreTextStyle.token(CoreTextStyles.headlineSmall, color: Core… |
 | `titlePadding` | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space8) | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space8) | CoreEdgeInsets.only(left: CoreSpace.space16, right: CoreSpace… | zero | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space16) |
 | `padding` | — | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space16) | — | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space16) | CoreEdgeInsets.symmetric(horizontal: CoreSpace.space4) |
 | `backgroundColor` | — | — | — | surfaceContainerLow | — |

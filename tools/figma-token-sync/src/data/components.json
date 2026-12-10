@@ -1101,12 +1101,20 @@
           "via": "CoreSize.size48"
         },
         "dividerColor": {
-          "ref": "Semantic/color/outline-variant",
-          "argb": 4291875282,
+          "ref": "Semantic/color/outline-subtle",
+          "argb": 4293783280,
           "opacity": 1.0,
           "fallbacks": [
+            "outlineVariant",
             "outline"
           ]
+        },
+        "iconStyle": {
+          "size": {
+            "v": 24.0,
+            "ref": "Component/icon-size/24",
+            "via": "CoreIconSize.size24 -> CoreSize.size24"
+          }
         },
         "dividerWidth": {
           "v": 1.0,
@@ -1272,7 +1280,7 @@
       "behaviour": {
         "trailingExpanded": false,
         "centerTitle": false,
-        "showDivider": true,
+        "showDivider": false,
         "elevated": false
       },
       "variants": {
@@ -1344,7 +1352,7 @@
               }
             },
             "titleStyle": {
-              "role": "titleMedium",
+              "role": "titleSmall",
               "color": {
                 "ref": "Semantic/color/on-surface",
                 "argb": 4280229921,
@@ -1382,7 +1390,7 @@
               "via": "CoreSize.size112"
             },
             "titleStyle": {
-              "role": "titleLarge",
+              "role": "titleMedium",
               "color": {
                 "ref": "Semantic/color/on-surface",
                 "argb": 4280229921,
@@ -1520,6 +1528,7 @@
             },
             "titleStyle": {
               "role": "headlineSmall",
+              "fontWeight": 600,
               "color": {
                 "ref": "Semantic/color/on-surface",
                 "argb": 4280229921,

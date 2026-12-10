@@ -34,7 +34,7 @@ Finder _divWithStyle(String property, String value) =>
 
 void main() {
   group('AppBar — 렌더', () {
-    testComponents('standard 는 단일행 + h-size64 + divider 기본', (
+    testComponents('standard 는 단일행 + h-size64, divider 는 기본 꺼짐', (
       tester,
     ) async {
       pumpWithTheme(
@@ -45,9 +45,8 @@ void main() {
 
       // 기본 높이는 variant 테이블의 size 토큰 class 로 나간다.
       expect(_divWithClass('h-size64'), findsOneComponent);
-      // divider 기본 on — border-b + 기본 토큰 색 class.
-      expect(_divWithClass('border-b'), findsOneComponent);
-      expect(_divWithClass('border-b-outline-variant'), findsOneComponent);
+      // divider 기본 off — 바닥선이 없다.
+      expect(_divWithClass('border-b'), findsNothing);
       // 타이틀 typography role class 가 wrapper 에 붙는다.
       expect(_divWithClass('text-title-medium'), findsOneComponent);
       // 타이틀 **자신의** inset — 이 축의 정답이 Web 이라서 여기 그물이
@@ -95,9 +94,9 @@ void main() {
 
       expect(_divWithClass('h-size112'), findsOneComponent);
       expect(_divWithClass('h-size48'), findsOneComponent);
-      // 대형 타이틀은 하단 정렬 + titleLarge role.
+      // 대형 타이틀은 하단 정렬 + titleMedium role.
       expect(_divWithClass('justify-end'), findsOneComponent);
-      expect(_divWithClass('text-title-large'), findsOneComponent);
+      expect(_divWithClass('text-title-medium'), findsOneComponent);
     });
 
     testComponents('elevated 는 box-shadow 프리셋 변수로 나간다', (
@@ -236,6 +235,28 @@ void main() {
   // headlineSmall 제목이고, 제목이 바 가장자리에서 20 에서 시작한다
   // (바 padding 4 + 제목 inset 16). 단일행 분기를 공유하므로 여기서는
   // 이 변형 자신의 값만 본다.
+  group('AppBar — 아이콘', () {
+    testComponents('앞 · 뒤 항목은 크기 24 의 IconTheme 아래에 놓인다', (
+      tester,
+    ) async {
+      pumpWithTheme(
+        tester,
+        const AppBar(
+          title: Text('Title'),
+          leading: [Icon(LucideIcons.arrowLeft)],
+          trailing: [Icon(LucideIcons.settings)],
+        ),
+      );
+      await tester.pump();
+
+      final themes = find.byComponentPredicate(
+        (c) => c is IconTheme && c.data.size == CoreIconSize.size24,
+      );
+      // 앞 · 뒤 묶음마다 하나.
+      expect(themes, findsNComponents(2));
+    });
+  });
+
   group('AppBar — prominent', () {
     testComponents('h-size56 + 바 inset 4 + surface 면, 단일행', (tester) async {
       pumpWithTheme(
@@ -260,7 +281,7 @@ void main() {
       expect(_divWithClass('bg-surface-container-low'), findsNothing);
     });
 
-    testComponents('제목은 headlineSmall 역할 그대로 + inset 16', (
+    testComponents('제목은 headlineSmall 역할 + 굵기 600 + inset 16', (
       tester,
     ) async {
       pumpWithTheme(
@@ -278,17 +299,24 @@ void main() {
         ]),
         findsOneComponent,
       );
-      // 역할이 크기 · 굵기 · 행간 · 자간을 통째로 들고 오므로, 역할 위에
-      // 얹은 inline 값이 나오면 제목이 타입 스케일 밖으로 나간 것이다.
+      // 역할이 크기 · 행간 · 자간을 통째로 들고 오고 굵기만 600 으로
+      // 얹는다 — 바의 다른 제목처럼 600 에서 멈춘다. 그 밖의 inline 값이
+      // 나오면 제목이 타입 스케일 밖으로 나간 것이다.
       final overlay = find.byComponentPredicate((c) {
         if (c is! div) return false;
         final props = c.styles?.properties ?? const <String, String>{};
         return props.containsKey('font-size') ||
-            props.containsKey('font-weight') ||
             props.containsKey('line-height') ||
             props.containsKey('letter-spacing');
       });
       expect(overlay, findsNothing);
+      final weight = find.byComponentPredicate(
+        (c) =>
+            c is div &&
+            (c.classes?.split(' ').contains('text-headline-small') ?? false) &&
+            c.styles?.properties['font-weight'] == '600',
+      );
+      expect(weight, findsOneComponent);
     });
 
     testComponents('다른 변형의 제목 역할은 그대로', (tester) async {
@@ -298,7 +326,7 @@ void main() {
       );
       await tester.pump();
 
-      expect(_divWithClass('text-title-medium'), findsOneComponent);
+      expect(_divWithClass('text-title-small'), findsOneComponent);
       expect(_divWithClass('text-headline-small'), findsNothing);
     });
   });
