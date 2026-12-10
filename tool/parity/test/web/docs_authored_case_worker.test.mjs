@@ -230,6 +230,53 @@ test('synthetic transport/real FS preserves whole280 and private held local admi
   assert.equal(f.run.history().wholeCohortComplete, false);
 });
 
+for (const [position, shape, method] of [
+  ['initial', 'object', 'Runtime.exceptionThrown'],
+  ['initial', 'array', 'Runtime.consoleAPICalled'],
+  ['later', 'array', 'Runtime.exceptionThrown'],
+  ['later', 'object', 'Runtime.consoleAPICalled'],
+]) test(`${position} ${shape} worker buffer ${method} prevents clean case completion`, async t => {
+  const f = await fixture(t), run = await createWebDocsAuthoredCaseRun(f.options);
+  const page = new NativeTransportStandIn(f), readEvents = page.events.bind(page);
+  const marker = `retained-${position}-${shape}-${method}`;
+  let ready = position === 'initial', injected = false;
+  page.events = async () => {
+    const result = await readEvents(), events = result.events;
+    if (ready && !injected) {
+      injected = true;
+      events.push({method, params: method === 'Runtime.exceptionThrown'
+        ? {exceptionDetails: {text: marker}}
+        : {type: 'error', args: [{type: 'string', value: marker}]}});
+    }
+    return shape === 'array' ? events : result;
+  };
+  const channel = await run.acquireCase({task: page.task(), page, expectedURL: page.url,
+    originalKey: f.roster[20].originalKey, slot: 20});
+  await channel.open(); await channel.startCaseAndRetainRaw();
+  await channel.accept(); await channel.persistAccepted(); await channel.queryOriginAndPersistProof();
+  const proof = await channel.queryAuthoredCaseAndPersist();
+  const originRef = run.history().origin.originStore.rows[20].proofRef;
+  const origin = JSON.parse(await fs.readFile(originRef.path, 'utf8'));
+  const refs = [proof, channel.history().rawProjectionRef, originRef,
+    origin.acceptedStorageRef, origin.sourceRawRef];
+  const before = await Promise.all(refs.map(ref => fs.readFile(ref.path)));
+  ready = true;
+  await channel.admitCurrentAuthoredCase(); await channel.consumeCurrentAuthoredCase();
+  await assert.rejects(() => channel.close(), /Case outer close failed/);
+  const history = channel.history(), row = run.history().origin.originStore.rows[20];
+  assert.equal(injected, true); assert.equal(page.state, 'closed');
+  assert.equal(history.retired, true); assert.equal(history.completeLocalCaseSequence, false);
+  assert.equal(history.normalCloseRef, null);
+  assert.match(history.failure, /uncaught\/error event in retained worker buffer/);
+  assert.equal(run.history().completedCases, 0);
+  assert.deepEqual(await Promise.all(refs.map(ref => fs.readFile(ref.path))), before);
+  assert.ok(row.normalCloseRef);
+  const transport = JSON.parse(await fs.readFile(row.transportRef.path, 'utf8'));
+  assert.equal(transport.completeDurabilityAndClose, true);
+  assert.ok(JSON.stringify(transport.actualTransportHistory).includes(marker));
+  assert.ok(Object.keys(gates).every(key => history[key] === false));
+});
+
 test('before durable origin, case query cannot call its captured function', async t => {
   const f = await acquired(t); await f.channel.open(); await f.channel.startCaseAndRetainRaw();
   await f.channel.accept(); await f.channel.persistAccepted();

@@ -266,6 +266,24 @@ class AuthoredCaseStage {
     try {
       requireValue(this.#proof && this.#used && !this.#failure && errors.length === 0,
         'Case query/storage/current admission/use/normal-close incomplete');
+      // Page.events is destructive; the control already retained its initial
+      // and realm-guard buffers in this exact durable transport before closing.
+      const transport = this.#io.parseLiteral((await this.#io.readExact(
+        this.#origin.history().transportRef)).toString('utf8'));
+      requireValue(Array.isArray(transport.actualTransportHistory),
+        'Whole retained worker transport required');
+      let buffers = 0;
+      for (const exchange of transport.actualTransportHistory) {
+        if (!Object.hasOwn(exchange, 'nativeResult')) continue;
+        buffers++;
+        const result = exchange.nativeResult;
+        const events = Array.isArray(result) ? result : result?.events;
+        requireValue(Array.isArray(events), 'Whole retained worker event buffer required');
+        requireValue(!events.some(event => event?.method === 'Runtime.exceptionThrown' ||
+          event?.method === 'Runtime.consoleAPICalled' && event.params?.type === 'error'),
+          'Normal document emitted an uncaught/error event in retained worker buffer');
+      }
+      requireValue(buffers > 0, 'Actual worker event buffers required');
       this.#close = await this.#io.store.write(`case-close-${String(this.#row.slot).padStart(6, '0')}.json`, {
         kind: 'historical-authored-case-normal-close', originalKey: this.#row.originalKey,
         slot: this.#row.slot, caseProofRef: this.#proof, localCaseUseRef: this.#used,

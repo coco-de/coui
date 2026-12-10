@@ -148,7 +148,15 @@ export async function runKnownWebDocsAuthoredCaseCohort(task, page, configuratio
       active = null;
       await events(`after-${original.slot}`);
     }
-  } catch (error) { failure = String(error?.stack || error); }
+  } catch (error) {
+    failure = String(error?.stack || error);
+    if (Array.isArray(error?.actualAcquisitionHistory)) {
+      try {
+        await retain('failed-acquisition-history.json',
+          {actualAcquisitionHistory: error.actualAcquisitionHistory});
+      } catch (retentionError) { cleanupErrors.push(String(retentionError?.stack || retentionError)); }
+    }
+  }
   finally {
     if (active) {
       try { await active.close(); } catch (error) { cleanupErrors.push(String(error?.stack || error)); }
