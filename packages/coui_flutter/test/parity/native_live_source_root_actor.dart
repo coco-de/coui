@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../../tool/parity/src/model/docs_authored_case_projection.dart';
+import '../../../../tool/parity/src/model/docs_authored_variant_row_case.dart';
 import '../../../../tool/parity/src/model/docs_native_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_normal_capture_context.dart';
 import '../../../../tool/parity/src/model/docs_source_origin_projection.dart'
@@ -15,9 +17,11 @@ import '../../../../tool/parity/src/model/docs_surface_observation.dart';
 import '../../../../tool/parity/src/model/matrix_entry.dart';
 import '../../../../tool/parity/src/source/docs_live_source_control.dart';
 import '../../../../tool/parity/src/source/docs_live_source_run.dart';
+import '../../../../tool/parity/src/source/docs_native_authored_case_control.dart';
 import '../../../../tool/parity/src/source/docs_native_source_origin_control.dart';
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import 'docs_variant_row_live_read_authority.dart';
+import 'native_docs_authored_case_input.dart';
 
 /// A pinned launch description, not a substitute for Root's actual OS channel.
 /// The external Root admits its actual worker peer before sending `open`.
@@ -226,11 +230,25 @@ final class NativeDocsLiveSourceCapturePort {
     profile: _NativeRootProfile.sourceOrigin,
   );
 
+  static Future<NativeDocsLiveSourceCapturePort> connectAuthoredCase({
+    required NativeDocsLiveSourceRootConfiguration configuration,
+    required DocsSharedVariantRowCaseRegistry registry,
+    required List<MatrixEntry> originalEntries,
+    required NativeDocsAuthoredCaseInput authoredCaseInput,
+  }) => _connect(
+    configuration: configuration,
+    registry: registry,
+    originalEntries: originalEntries,
+    profile: _NativeRootProfile.authoredCase,
+    authoredCaseInput: authoredCaseInput,
+  );
+
   static Future<NativeDocsLiveSourceCapturePort> _connect({
     required NativeDocsLiveSourceRootConfiguration configuration,
     required DocsSharedVariantRowCaseRegistry registry,
     required List<MatrixEntry> originalEntries,
     required _NativeRootProfile profile,
+    NativeDocsAuthoredCaseInput? authoredCaseInput,
   }) async {
     final namespace = profile == _NativeRootProfile.live
         ? DocsLiveSourceControlCommand.namespace
@@ -239,6 +257,15 @@ final class NativeDocsLiveSourceCapturePort {
       throw const FormatException(
         'Fixed Native entry/configuration lane differs.',
       );
+    }
+    if (profile == _NativeRootProfile.authoredCase) {
+      if (authoredCaseInput == null) {
+        throw const FormatException('Fixed authored-case input required.');
+      }
+      authoredCaseInput.book.requireOriginal(registry.book);
+      authoredCaseInput.requireCurrent();
+    } else if (authoredCaseInput != null) {
+      throw const FormatException('Authored-case input on an old lane.');
     }
     if (!Platform.isMacOS) {
       throw UnsupportedError('This explicit Native Root lane requires macOS.');
@@ -257,6 +284,7 @@ final class NativeDocsLiveSourceCapturePort {
         originalEntries,
         socket,
         profile,
+        authoredCaseInput,
       );
       await actor.open();
       return NativeDocsLiveSourceCapturePort._(actor);
@@ -299,7 +327,12 @@ final class NativeDocsLiveSourceCapturePort {
   Map<String, Object?> history() => _actor.history();
 }
 
-enum _NativeRootProfile { live, sourceOrigin }
+enum _NativeRootProfile { live, sourceOrigin, authoredCase }
+
+typedef _NativeCaseDecision = ({
+  DocsLiveSourceControlCommand? release,
+  DocsNativeAuthoredCaseCommand? authoredCase,
+});
 
 final class _NativeRootActor {
   _NativeRootActor(
@@ -308,6 +341,7 @@ final class _NativeRootActor {
     List<MatrixEntry> originalEntries,
     this.socket,
     this.profile,
+    this.authoredCaseInput,
   ) : entries = List.unmodifiable(originalEntries) {
     final registrations = <DocsLiveSourceEndpointRegistration>[];
     for (final (index, entry) in entries.indexed) {
@@ -315,7 +349,11 @@ final class _NativeRootActor {
       if (!original.supportsBody) continue;
       final binding = registry.bindingForCase(original);
       final endpoint = NativeDocsVariantRowLiveReadDelegate(binding: binding);
-      _slots[index] = _NativeSlot(index, binding, endpoint);
+      final slot = _NativeSlot(index, binding, endpoint);
+      if (authoredCaseInput != null) {
+        slot.authoredCase = authoredCaseInput!.book.forOriginal(original);
+      }
+      _slots[index] = slot;
       registrations.add(
         DocsLiveSourceEndpointRegistration(
           endpoint: endpoint,
@@ -370,6 +408,7 @@ final class _NativeRootActor {
   final List<MatrixEntry> entries;
   final Socket socket;
   final _NativeRootProfile profile;
+  final NativeDocsAuthoredCaseInput? authoredCaseInput;
   final _slots = <int, _NativeSlot>{};
   final _commands = Queue<DocsLiveSourceControlCommand>();
   final _errors = <String>[];
@@ -381,6 +420,8 @@ final class _NativeRootActor {
   Completer<DocsLiveSourceControlCommand>? _waiter;
   Completer<DocsNativeSourceOriginQuery?>? _originWaiter;
   DocsNativeSourceOriginQuery? _queuedOriginQuery;
+  Completer<DocsNativeAuthoredCaseCommand?>? _caseWaiter;
+  DocsNativeAuthoredCaseCommand? _queuedCaseCommand;
   _NativeSlot? _active;
   DocsLiveSourceControlCommand? _queuedStart;
   Object? _terminalCause;
@@ -394,8 +435,14 @@ final class _NativeRootActor {
   void _handleReceive(String literal) {
     if (_disposed || _terminalCause != null) return;
     try {
-      if (profile == _NativeRootProfile.sourceOrigin) {
+      if (profile != _NativeRootProfile.live) {
         final value = jsonDecode(literal);
+        if (profile == _NativeRootProfile.authoredCase &&
+            value is Map &&
+            value['namespace'] == DocsNativeAuthoredCaseCommand.namespace) {
+          _receiveCaseCommand(DocsNativeAuthoredCaseCommand.fromJson(value));
+          return;
+        }
         if (value is Map &&
             value['namespace'] == DocsNativeSourceOriginQuery.namespace) {
           _receiveOriginQuery(DocsNativeSourceOriginQuery.fromJson(value));
@@ -411,6 +458,7 @@ final class _NativeRootActor {
           throw StateError('DOCS_LIVE_NATIVE_ROOT_COMMAND_ORDER');
         }
         _closeRequested = true;
+        _completeCaseWaiter();
         _closeCapabilities(StateError('Root explicitly closed this live run.'));
         _phase = 'close-received';
         final originWaiter = _originWaiter;
@@ -434,6 +482,16 @@ final class _NativeRootActor {
             command.slot != _ordinals[expected] ||
             command.originalKey != _slots[command.slot]!.binding.key) {
           throw StateError('DOCS_LIVE_NATIVE_ROOT_ORIGINAL_ORDER_CHANGED');
+        }
+        if (releasing && profile == _NativeRootProfile.authoredCase) {
+          final active = _requireActive();
+          if (active.caseProjection == null || active.caseGuardCount == 0) {
+            throw StateError(
+              'DOCS_AUTHORED_CASE_GUARD_BEFORE_RELEASE_REQUIRED',
+            );
+          }
+          active.caseRetired = true;
+          _completeCaseWaiter();
         }
         _phase = releasing ? 'release-received' : 'start-received';
       } else {
@@ -496,6 +554,64 @@ final class _NativeRootActor {
     }
     final waiter = _originWaiter = Completer<DocsNativeSourceOriginQuery?>();
     return waiter.future.timeout(configuration.remaining());
+  }
+
+  void _receiveCaseCommand(DocsNativeAuthoredCaseCommand command) {
+    final active = _requireActive();
+    if (profile != _NativeRootProfile.authoredCase ||
+        _closed ||
+        active.caseRetired ||
+        active.accepted == null ||
+        command.runId != configuration.runId ||
+        command.originalKey != active.binding.key ||
+        command.slot != active.ordinal) {
+      throw StateError('DOCS_AUTHORED_CASE_FOREIGN_OR_RETIRED_COMMAND');
+    }
+    switch (command.operation) {
+      case DocsNativeAuthoredCaseOperation.query:
+        if (_phase != 'awaiting-case-query' || active.caseQueryAttempted) {
+          throw StateError('DOCS_AUTHORED_CASE_QUERY_ORDER');
+        }
+        active.caseQueryAttempted = true;
+        _phase = 'case-query-received';
+      case DocsNativeAuthoredCaseOperation.requireCurrent:
+        if (_phase != 'awaiting-release' || active.caseProjection == null) {
+          throw StateError('DOCS_AUTHORED_CASE_CURRENT_GUARD_ORDER');
+        }
+        _phase = 'case-current-received';
+    }
+    final waiter = _caseWaiter;
+    if (waiter == null) {
+      if (_queuedCaseCommand != null) {
+        throw StateError('DOCS_AUTHORED_CASE_CONCURRENT_COMMAND');
+      }
+      _queuedCaseCommand = command;
+    } else {
+      _caseWaiter = null;
+      waiter.complete(command);
+    }
+  }
+
+  Future<DocsNativeAuthoredCaseCommand?> _nextCaseCommand() {
+    if (_terminalCause != null) return Future.error(_terminalCause!);
+    if (_closed) return Future<DocsNativeAuthoredCaseCommand?>.value();
+    final queued = _queuedCaseCommand;
+    if (queued != null) {
+      _queuedCaseCommand = null;
+      return Future.value(queued);
+    }
+    if (_caseWaiter != null) {
+      throw StateError('DOCS_AUTHORED_CASE_CONCURRENT_WAIT');
+    }
+    final waiter = _caseWaiter = Completer<DocsNativeAuthoredCaseCommand?>();
+    return waiter.future.timeout(configuration.remaining());
+  }
+
+  void _completeCaseWaiter() {
+    final waiter = _caseWaiter;
+    _caseWaiter = null;
+    _queuedCaseCommand = null;
+    if (waiter != null && !waiter.isCompleted) waiter.complete(null);
   }
 
   Future<DocsLiveSourceControlCommand> _next() {
@@ -669,16 +785,19 @@ final class _NativeRootActor {
     }
     // Preserve actual acceptance before the fallible acknowledgment/store
     // phase.
-    _phase = profile == _NativeRootProfile.sourceOrigin
+    _phase = profile != _NativeRootProfile.live
         ? 'awaiting-origin-query'
         : 'awaiting-release';
     await _io(tester, () async {
       await _send('accepted', _snapshot(active));
       return true;
     });
-    if (profile == _NativeRootProfile.sourceOrigin) {
+    if (profile != _NativeRootProfile.live) {
       try {
         await _queryOrigin(tester);
+        if (profile == _NativeRootProfile.authoredCase) {
+          await _queryAuthoredCase(tester);
+        }
       } on Object catch (error) {
         invalidate(error);
         rethrow;
@@ -757,7 +876,12 @@ final class _NativeRootActor {
       throw StateError('DOCS_NATIVE_SOURCE_ORIGIN_RETIRED_DURING_QUERY');
     }
     active.originProjectionLiteral = literal;
-    _phase = 'awaiting-release';
+    if (profile == _NativeRootProfile.authoredCase) {
+      active.caseSource = source;
+    }
+    _phase = profile == _NativeRootProfile.authoredCase
+        ? 'awaiting-case-query'
+        : 'awaiting-release';
     await _io(tester, () async {
       await _send('origin-projection', {
         'projectionLiteral': literal,
@@ -767,7 +891,152 @@ final class _NativeRootActor {
     });
   }
 
+  Future<void> _queryAuthoredCase(WidgetTester tester) async {
+    final commands = await _io<List<DocsNativeAuthoredCaseCommand?>>(
+      tester,
+      () async => [await _nextCaseCommand()],
+    );
+    final command = commands.single;
+    if (command == null ||
+        command.operation != DocsNativeAuthoredCaseOperation.query) {
+      throw StateError('DOCS_AUTHORED_CASE_CLOSED_BEFORE_QUERY');
+    }
+    final active = _requireActive();
+    final literal = _caseLiteral(active, query: true);
+    _phase = 'awaiting-release';
+    await _io(tester, () async {
+      await _send('authored-case-projection', {
+        'projectionLiteral': literal,
+        ..._kOriginUnproved,
+      });
+      return true;
+    });
+  }
+
+  String _caseLiteral(_NativeSlot active, {required bool query}) {
+    final row = active.authoredCase;
+    final source = active.caseSource;
+    if (row == null ||
+        source == null ||
+        (query
+            ? active.caseProjection != null
+            : active.caseProjection == null)) {
+      throw StateError('DOCS_AUTHORED_CASE_ACCEPTED_ORIGIN_REQUIRED');
+    }
+    configuration.requireCurrent();
+    authoredCaseInput!.requireCurrent();
+    active.endpoint.requireCurrentContext();
+    source.requireCurrent();
+    final actual = active.endpoint.readAuthoredButtonDeclaration();
+    row.requireSemanticFacts(actual.declaration);
+    final projection = query
+        ? DocsAuthoredCaseProjection(
+            authoredCase: row,
+            runId: configuration.runId,
+            platform: 'flutter',
+            sourceSha256: docsSurfaceJsonSha256(source.sourceRecord.toJson()),
+            actualSemanticDeclaration: actual.declaration,
+            normalSceneFactoryCalls: actual.normalSceneFactoryCalls,
+          )
+        : active.caseProjection!;
+    final literal = jsonEncode(
+      query ? projection.toJson() : projection.currentnessAcknowledgment(),
+    );
+    configuration.requireCurrent();
+    authoredCaseInput!.requireCurrent();
+    active.endpoint.requireCurrentContext();
+    source
+        .requireCurrent(); // Last callbacks/serialization before private barrier.
+    final enrollment = _controller.enrollmentFor(
+      endpoint: active.endpoint,
+      ownedChannel: socket,
+    );
+    if (_closed ||
+        _terminalCause != null ||
+        !identical(_active, active) ||
+        active.caseRetired ||
+        active.accepted == null ||
+        !identical(enrollment, active.enrollment) ||
+        !identical(active.caseSource, source) ||
+        !identical(row.original, active.binding.bodyCase) ||
+        !identical(authoredCaseInput!.book.original, registry.book) ||
+        !identical(source.originalRequest, active.binding.request) ||
+        !identical(source.sourceRecord, active.endpoint.retainedSourceRecord) ||
+        source.sourceLiteral != active.endpoint.retainedSourceLiteral ||
+        _phase != (query ? 'case-query-received' : 'case-current-received')) {
+      throw StateError('DOCS_AUTHORED_CASE_RETIRED_DURING_GUARD');
+    }
+    if (query) {
+      active
+        ..caseProjection = projection
+        ..caseProjectionLiteral = literal;
+    } else {
+      active.caseGuardCount++;
+    }
+    return literal;
+  }
+
+  Future<void> _releaseAuthoredCase(
+    WidgetTester tester,
+    _NativeSlot active,
+  ) async {
+    final release = _next(); // Retain ONE actual control waiter across guards.
+    while (true) {
+      final choice = await _io<_NativeCaseDecision>(
+        tester,
+        () async => await Future.any<_NativeCaseDecision>([
+          release.then((value) => (release: value, authoredCase: null)),
+          _nextCaseCommand().then(
+            (value) => (release: null, authoredCase: value),
+          ),
+        ]),
+      );
+      final selectedRelease = choice.release;
+      if (selectedRelease != null || choice.authoredCase == null) {
+        final command =
+            selectedRelease ??
+            await _io<DocsLiveSourceControlCommand>(tester, () => release);
+        _completeCaseWaiter();
+        active.caseRetired = true;
+        if (active.accepted != null) active.endpoint.requireCurrentContext();
+        if (command.operation == DocsLiveSourceControlOperation.startCase) {
+          _queuedStart = command;
+          return;
+        }
+        if (command.operation != DocsLiveSourceControlOperation.close) {
+          throw StateError('DOCS_AUTHORED_CASE_RELEASE_REQUIRED');
+        }
+        if (_cursor != _ordinals.length - 1) {
+          final error = StateError(
+            'DOCS_LIVE_NATIVE_ROOT_CLOSED_INCOMPLETE_ROSTER',
+          );
+          invalidate(error);
+          throw error;
+        }
+        return;
+      }
+      if (choice.authoredCase!.operation !=
+          DocsNativeAuthoredCaseOperation.requireCurrent) {
+        throw StateError('DOCS_AUTHORED_CASE_QUERY_REPLAY');
+      }
+      final literal = _caseLiteral(active, query: false);
+      _phase = 'awaiting-release';
+      await _io(tester, () async {
+        await _send('authored-case-current', {
+          'currentnessLiteral': literal,
+          ..._kOriginUnproved,
+        });
+        return true;
+      });
+    }
+  }
+
   Future<void> _release(WidgetTester tester, _NativeSlot active) async {
+    if (profile == _NativeRootProfile.authoredCase &&
+        active.caseProjection != null) {
+      await _releaseAuthoredCase(tester, active);
+      return;
+    }
     final command = await _io(tester, _next);
     if (active.accepted != null) active.endpoint.requireCurrentContext();
     if (command.operation == DocsLiveSourceControlOperation.startCase) {
@@ -882,6 +1151,7 @@ final class _NativeRootActor {
     _controller.close();
     _deadline.cancel();
     for (final value in _slots.values) {
+      value.caseRetired = true;
       if (value.started && !value.retired && value.accepted == null) {
         _abort(value, cause);
       }
@@ -899,6 +1169,11 @@ final class _NativeRootActor {
     _originWaiter = null;
     if (originWaiter != null && !originWaiter.isCompleted) {
       originWaiter.completeError(cause);
+    }
+    final caseWaiter = _caseWaiter;
+    _caseWaiter = null;
+    if (caseWaiter != null && !caseWaiter.isCompleted) {
+      caseWaiter.completeError(cause);
     }
   }
 
@@ -932,13 +1207,21 @@ final class _NativeRootActor {
       'coreAbortObserved': value.aborted,
       'actorErrors': List<String>.of(value.errors),
       'normalOwnersRetired': value.retired,
-      if (profile == _NativeRootProfile.sourceOrigin) ...{
+      if (profile != _NativeRootProfile.live) ...{
         'originQueryAttempted': value.originQueryAttempted,
         'originProjectionLiteral': value.originProjectionLiteral,
         for (final gate in _kOriginUnproved.entries)
           if (gate.key != 'sourceAuthenticated' && gate.key != 'pairEligible')
             gate.key: gate.value,
       },
+      if (profile == _NativeRootProfile.authoredCase)
+        'authoredCase': {
+          'queryAttempted': value.caseQueryAttempted,
+          'projectionLiteral': value.caseProjectionLiteral,
+          'currentnessChecks': value.caseGuardCount,
+          'retired': value.caseRetired,
+          ..._kOriginUnproved,
+        },
       'sourceAuthenticated': false,
       'pairEligible': false,
     };
@@ -991,6 +1274,13 @@ final class _NativeSlot {
   bool failureReported = false;
   bool originQueryAttempted = false;
   String? originProjectionLiteral;
+  DocsAuthoredVariantRowCase? authoredCase;
+  DocsLiveSourceAcceptedSourceBinding? caseSource;
+  DocsAuthoredCaseProjection? caseProjection;
+  String? caseProjectionLiteral;
+  bool caseQueryAttempted = false;
+  bool caseRetired = false;
+  int caseGuardCount = 0;
 }
 
 bool _sha(Object? value, int length) =>

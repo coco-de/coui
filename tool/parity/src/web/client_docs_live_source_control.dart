@@ -10,6 +10,8 @@ import 'package:jaspr/dom.dart' show Style, Styles, div;
 import 'package:universal_web/web.dart' as web;
 
 import '../model/capture_surface.dart';
+import '../model/docs_authored_case_projection.dart';
+import '../model/docs_authored_variant_row_case.dart';
 import '../model/docs_normal_capture_context.dart';
 import '../model/docs_source_origin_projection.dart';
 import '../model/docs_surface_capture_request.dart';
@@ -28,6 +30,8 @@ import 'docs_variant_row_surface.dart';
 
 const _kBootstrapHeadId = '__COUI_DOCS_LIVE_SOURCE_INPUT_V1__';
 const _kBootstrapHeadType = 'application/vnd.coui.docs-live-source+json';
+const _kAuthoredCaseHeadId = '__COUI_DOCS_AUTHORED_CASE_BOOK_V1__';
+const _kAuthoredCaseHeadType = 'application/vnd.coui.docs-authored-case+json';
 const _kNormalReadiness = Duration(seconds: 5);
 const _kEmptyRoot = Component.fragment([]);
 const _kBootstrapKeys = {
@@ -64,6 +68,10 @@ external set _bootstrap(JSFunction? value);
 external JSFunction? get _originBootstrap;
 @JS('__COUI_DOCS_SOURCE_ORIGIN_PROOF_BOOTSTRAP_V1__')
 external set _originBootstrap(JSFunction? value);
+@JS('__COUI_DOCS_AUTHORED_CASE_BOOTSTRAP_V1__')
+external JSFunction? get _authoredCaseBootstrap;
+@JS('__COUI_DOCS_AUTHORED_CASE_BOOTSTRAP_V1__')
+external set _authoredCaseBootstrap(JSFunction? value);
 @JS('Object.freeze')
 external JSObject _freeze(JSObject value);
 
@@ -80,6 +88,39 @@ extension type _OriginRootFacade._(JSObject _) implements JSObject {
     required JSFunction command,
     required JSFunction queryOriginProof,
   });
+}
+
+extension type _AuthoredCaseRootFacade._(JSObject _) implements JSObject {
+  external factory _AuthoredCaseRootFacade({
+    required JSFunction command,
+    required JSFunction queryOriginProof,
+    required JSFunction queryAuthoredCase,
+    required JSFunction requireAuthoredCaseCurrent,
+  });
+}
+
+/// A separate closed transport. Neither the global nor its literals grant
+/// authority; Root must retain these four actual same-session functions.
+void installWebDocsAuthoredCaseBootstrap() {
+  final session = _createSession(originProof: true, authoredCase: true);
+  final facade = _freeze(
+    _AuthoredCaseRootFacade(
+      command:
+          ((JSString literal) => session.command(literal.toDart).toJS).toJS,
+      queryOriginProof: (() => session.queryOriginProof().toJS).toJS,
+      queryAuthoredCase: (() => session.queryAuthoredCase().toJS).toJS,
+      requireAuthoredCaseCurrent:
+          (() => session.requireAuthoredCaseCurrent().toJS).toJS,
+    ),
+  );
+  var taken = false;
+  _authoredCaseBootstrap = (() {
+    if (taken) throw StateError('DOCS_AUTHORED_CASE_BOOTSTRAP_ALREADY_TAKEN');
+    taken = true;
+    _authoredCaseBootstrap = null;
+    return facade;
+  }).toJS;
+  runApp(session.app);
 }
 
 /// Installs one factory-free Root acquisition and mounts only an empty shell.
@@ -123,16 +164,22 @@ void installWebDocsSourceOriginProofBootstrap() {
   runApp(session.app);
 }
 
-_WebRootSession _createSession({required bool originProof}) {
+_WebRootSession _createSession({
+  required bool originProof,
+  bool authoredCase = false,
+}) {
   if (_bootstrapInstalled ||
       _bootstrap != null ||
-      (originProof && _originBootstrap != null)) {
+      (originProof && _originBootstrap != null) ||
+      (authoredCase && _authoredCaseBootstrap != null)) {
     throw StateError('DOCS_LIVE_WEB_BOOTSTRAP_ALREADY_INSTALLED');
   }
   _bootstrapInstalled = true;
+  final setup = _BootstrapInput.fromDocument();
   return _WebRootSession(
-    _BootstrapInput.fromDocument(),
+    setup,
     originProof: originProof,
+    authoredCaseInput: authoredCase ? _AuthoredCaseInput.read(setup) : null,
   );
 }
 
@@ -263,8 +310,35 @@ final class _BootstrapInput {
   }
 }
 
+final class _AuthoredCaseInput {
+  _AuthoredCaseInput._(this.head, this.book, this.row);
+  factory _AuthoredCaseInput.read(_BootstrapInput setup) {
+    final head = _HeldHead.read(
+      id: _kAuthoredCaseHeadId,
+      type: _kAuthoredCaseHeadType,
+    );
+    final book = DocsAuthoredVariantRowCaseBook.fromJson(
+      jsonDecode(head.text),
+      original: setup.registry.book,
+    )..requireOriginal(setup.registry.book);
+    final row = book.forOriginal(setup.binding.bodyCase);
+    if (row.slot != setup.slot) {
+      throw StateError('DOCS_AUTHORED_CASE_ORIGINAL_SLOT_CHANGED');
+    }
+    head.requireCurrent();
+    return _AuthoredCaseInput._(head, book, row);
+  }
+  final _HeldHead head;
+  final DocsAuthoredVariantRowCaseBook book;
+  final DocsAuthoredVariantRowCase row;
+}
+
 final class _WebRootSession {
-  _WebRootSession(this.setup, {required this.originProof}) {
+  _WebRootSession(
+    this.setup, {
+    required this.originProof,
+    this.authoredCaseInput,
+  }) {
     binding = ClientAppBinding.ensureInitialized();
     app = StatefulBuilder(
       builder: (context, setter) {
@@ -286,6 +360,11 @@ final class _WebRootSession {
 
   final _BootstrapInput setup;
   final bool originProof;
+  final _AuthoredCaseInput? authoredCaseInput;
+  DocsLiveSourceAcceptedSourceBinding? _caseSource;
+  DocsAuthoredCaseProjection? _caseProjection;
+  bool _caseQueryAttempted = false;
+  bool _caseRetired = false;
   final Object _ownedChannel = Object();
   final _emptyReady = Completer<void>();
   late final ClientAppBinding binding;
@@ -443,6 +522,7 @@ final class _WebRootSession {
       );
       _requireLive();
       literal = jsonEncode(projection.toJson());
+      if (authoredCaseInput != null) _caseSource = source;
     } on Object catch (error, stack) {
       failure = error;
       failureStack = stack;
@@ -463,6 +543,89 @@ final class _WebRootSession {
       throw StateError('DOCS_LIVE_WEB_RUN_CLOSED');
     }
     setup.requireCurrent();
+  }
+
+  Future<JSAny?> queryAuthoredCase() => _caseOperation(query: true);
+  Future<JSAny?> requireAuthoredCaseCurrent() => _caseOperation(query: false);
+
+  Future<JSAny?> _caseOperation({required bool query}) async {
+    Object? failure;
+    StackTrace? failureStack;
+    String? literal;
+    Completer<void>? active;
+    try {
+      if (authoredCaseInput == null ||
+          _active != null ||
+          (query ? _caseQueryAttempted : _caseProjection == null)) {
+        throw StateError('DOCS_AUTHORED_CASE_QUERY_ORDER');
+      }
+      if (query) _caseQueryAttempted = true;
+      active = Completer<void>();
+      _active = active;
+      _requireAuthoredCaseLive();
+      final facts = _body.readAuthoredButtonDeclaration();
+      final row = authoredCaseInput!.row..requireSemanticFacts(facts);
+      final projection = query
+          ? DocsAuthoredCaseProjection(
+              authoredCase: row,
+              runId: setup.runId,
+              platform: 'web',
+              sourceSha256: docsSurfaceJsonSha256(
+                _caseSource!.sourceRecord.toJson(),
+              ),
+              actualSemanticDeclaration: facts,
+              normalSceneFactoryCalls: _input!.sceneFactoryCalls,
+            )
+          : _caseProjection!;
+      literal = jsonEncode(
+        query ? projection.toJson() : projection.currentnessAcknowledgment(),
+      );
+      // Last public-port/DOM checks are followed by a callback-free barrier.
+      _requireAuthoredCaseLive();
+      _requireAuthoredCaseBarrier();
+      if (query) _caseProjection = projection;
+    } on Object catch (error, stack) {
+      failure = error;
+      failureStack = stack;
+      _revoke(error);
+    } finally {
+      if (active != null) {
+        _active = null;
+        active.complete();
+      }
+    }
+    if (_closed) await _finishClose();
+    if (failure != null) Error.throwWithStackTrace(failure, failureStack!);
+    return literal!.toJS;
+  }
+
+  void _requireAuthoredCaseLive() {
+    _requireLive();
+    authoredCaseInput?.head.requireCurrent();
+    _caseSource?.requireCurrent();
+    _requireAuthoredCaseBarrier();
+  }
+
+  void _requireAuthoredCaseBarrier() {
+    _requireOpen();
+    final source = _caseSource;
+    final selected = authoredCaseInput;
+    if (selected == null ||
+        source == null ||
+        _caseRetired ||
+        _state != 'accepted' ||
+        _accepted == null ||
+        _primaryError != null ||
+        _lifetimeError != null ||
+        _contextError != null ||
+        !identical(selected.book.original, setup.registry.book) ||
+        !identical(selected.row.original, setup.binding.bodyCase) ||
+        !identical(source.originalRequest, setup.binding.request) ||
+        !identical(source.sourceRecord, _read.record) ||
+        !identical(_accepted!.sourceRecord, source.sourceRecord) ||
+        source.sourceLiteral != _sourceLiteral) {
+      throw StateError('DOCS_AUTHORED_CASE_CURRENT_ACCEPTED_OWNER_REQUIRED');
+    }
   }
 
   void _open() {
@@ -726,6 +889,7 @@ final class _WebRootSession {
       _state = 'failed';
     }
     _closed = true;
+    _caseRetired = true;
     _controller?.close();
     if (_ownerRegistered && _accepted == null && !_aborted) {
       _aborted = true;
@@ -877,9 +1041,20 @@ final class _LiveCaptureStageState extends State<_LiveCaptureStage> {
 }
 
 final class _HeldHead {
-  _HeldHead._(this.element, this.textNode, this.text, this.document, this.head);
-  factory _HeldHead.read() {
-    final element = _oneHead();
+  _HeldHead._(
+    this.element,
+    this.textNode,
+    this.text,
+    this.document,
+    this.head,
+    this.id,
+    this.type,
+  );
+  factory _HeldHead.read({
+    String id = _kBootstrapHeadId,
+    String type = _kBootstrapHeadType,
+  }) {
+    final element = _oneHead(id: id, type: type);
     final text = element.textContent;
     if (text == null ||
         text.length > 64 * 1024 * 1024 ||
@@ -892,6 +1067,8 @@ final class _HeldHead {
       text,
       web.document,
       web.document.head,
+      id,
+      type,
     )..requireCurrent();
   }
   final web.Element element;
@@ -899,10 +1076,12 @@ final class _HeldHead {
   final String text;
   final web.Document document;
   final web.HTMLHeadElement? head;
+  final String id;
+  final String type;
   void requireCurrent() {
     if (!identical(web.document, document) ||
         !identical(web.document.head, head) ||
-        !identical(_oneHead(), element) ||
+        !identical(_oneHead(id: id, type: type), element) ||
         element.textContent != text ||
         element.childNodes.length != 1 ||
         !identical(element.childNodes.item(0), textNode)) {
@@ -911,16 +1090,19 @@ final class _HeldHead {
   }
 }
 
-web.Element _oneHead() {
-  final matches = web.document.querySelectorAll('[id="$_kBootstrapHeadId"]');
-  final element = web.document.getElementById(_kBootstrapHeadId);
+web.Element _oneHead({
+  String id = _kBootstrapHeadId,
+  String type = _kBootstrapHeadType,
+}) {
+  final matches = web.document.querySelectorAll('[id="$id"]');
+  final element = web.document.getElementById(id);
   if (matches.length != 1 ||
       element == null ||
       !identical(matches.item(0), element) ||
       !identical(element.parentNode, web.document.head) ||
       element.localName != 'script' ||
       element.attributes.length != 2 ||
-      element.getAttribute('type') != _kBootstrapHeadType) {
+      element.getAttribute('type') != type) {
     throw StateError('DOCS_LIVE_WEB_ONE_INERT_BOOTSTRAP_HEAD_REQUIRED');
   }
   return element;

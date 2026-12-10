@@ -165,7 +165,7 @@ jobs:
         working-directory: packages/coui_flutter
         run: flutter test --no-pub --concurrency=1 --reporter=expanded test/parity/native_live_source_root_actor_test.dart
       - name: Test Native parent storage and actual Darwin peer contracts
-        run: python3 -B -m unittest tool.parity.test.source.native_docs_live_source_parent_test tool.parity.test.source.native_docs_source_origin_parent_test -v
+        run: python3 -B -m unittest tool.parity.test.source.native_docs_live_source_parent_test tool.parity.test.source.native_docs_source_origin_parent_test tool.parity.test.source.native_docs_authored_case_parent_test -v
 
   parity:
     runs-on: ubuntu-latest
@@ -196,10 +196,10 @@ jobs:
             "$boundary_dir/book.json" "$boundary_dir/manifest.json" "$boundary_dir/control.js"
 
       - name: Test frame-context packet persistence
-        run: node --test tool/parity/test/web/docs_frame_context_packet_io.test.mjs tool/parity/test/web/docs_variant_row_surface_packet_io.test.mjs tool/parity/test/source/docs_live_source_root_journal.test.mjs tool/parity/test/web/docs_live_source_document_url.test.mjs tool/parity/test/web/docs_source_origin_worker.test.mjs
+        run: node --test tool/parity/test/web/docs_frame_context_packet_io.test.mjs tool/parity/test/web/docs_variant_row_surface_packet_io.test.mjs tool/parity/test/source/docs_live_source_root_journal.test.mjs tool/parity/test/web/docs_live_source_document_url.test.mjs tool/parity/test/web/docs_source_origin_worker.test.mjs tool/parity/test/web/docs_authored_case_worker.test.mjs
 
       - name: Test Native Root parent contracts
-        run: python3 -B -m unittest tool.parity.test.source.native_docs_live_source_parent_test tool.parity.test.source.native_docs_source_origin_parent_test -v
+        run: python3 -B -m unittest tool.parity.test.source.native_docs_live_source_parent_test tool.parity.test.source.native_docs_source_origin_parent_test tool.parity.test.source.native_docs_authored_case_parent_test tool.parity.test.source.docs_authored_case_root_test -v
 
       - name: Test parity source contracts
         run: >-
@@ -222,6 +222,7 @@ jobs:
           tool/parity/test/source/docs_live_source_run_test.dart
           tool/parity/test/source/docs_live_source_control_test.dart
           tool/parity/test/source/docs_native_source_origin_control_test.dart
+          tool/parity/test/source/docs_native_authored_case_control_test.dart
           tool/parity/test/model/docs_measurement_frame_test.dart
           tool/parity/test/model/docs_measurement_frame_book_bootdata_test.dart
           tool/parity/test/model/docs_measurement_frame_context_transport_test.dart

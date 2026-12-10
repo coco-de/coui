@@ -23,6 +23,7 @@ import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_live_read_authority.dart';
 import 'docs_variant_row_surface_capture.dart';
+import 'native_docs_authored_case_input.dart';
 import 'native_live_source_root_actor.dart';
 import 'parity_capture_binding.dart';
 import 'parity_fonts.dart';
@@ -151,7 +152,35 @@ void registerNativeVariantSourceOriginCapture({
   rootLane: _NativeCaptureRootLane.sourceOrigin,
 );
 
-enum _NativeCaptureRootLane { live, sourceOrigin }
+/// New fixed quantity, reusing the normal full original producer.
+void registerNativeVariantAuthoredCaseCapture({
+  required String manifestPath,
+  required String manifestSha256,
+  required String bodyBookPath,
+  required String bodyBookSha256,
+  required String sourceHead,
+  required String sourceTree,
+  required String outputPath,
+  required DocsNormalCaptureProfile contextProfile,
+  required NativeDocsLiveSourceRootConfiguration rootConfiguration,
+  required String authoredCasePath,
+  required String authoredCaseSha256,
+}) => _registerNativeVariantSurfaceCapture(
+  manifestPath: manifestPath,
+  manifestSha256: manifestSha256,
+  bodyBookPath: bodyBookPath,
+  bodyBookSha256: bodyBookSha256,
+  sourceHead: sourceHead,
+  sourceTree: sourceTree,
+  outputPath: outputPath,
+  contextProfile: contextProfile,
+  rootConfiguration: rootConfiguration,
+  rootLane: _NativeCaptureRootLane.authoredCase,
+  authoredCasePath: authoredCasePath,
+  authoredCaseSha256: authoredCaseSha256,
+);
+
+enum _NativeCaptureRootLane { live, sourceOrigin, authoredCase }
 
 void _registerNativeVariantSurfaceCapture({
   required String manifestPath,
@@ -164,6 +193,8 @@ void _registerNativeVariantSurfaceCapture({
   DocsNormalCaptureProfile? contextProfile,
   NativeDocsLiveSourceRootConfiguration? rootConfiguration,
   _NativeCaptureRootLane rootLane = _NativeCaptureRootLane.live,
+  String? authoredCasePath,
+  String? authoredCaseSha256,
 }) {
   final plan = _Plan.open(
     {
@@ -177,6 +208,8 @@ void _registerNativeVariantSurfaceCapture({
     },
     contextProfile: contextProfile,
     rootConfiguration: rootConfiguration,
+    authoredCasePath: authoredCasePath,
+    authoredCaseSha256: authoredCaseSha256,
   );
   testWidgets(
     rootConfiguration != null
@@ -218,6 +251,13 @@ void _registerNativeVariantSurfaceCapture({
                   configuration: rootConfiguration,
                   registry: registry,
                   originalEntries: plan.entries,
+                ),
+              _NativeCaptureRootLane.authoredCase =>
+                NativeDocsLiveSourceCapturePort.connectAuthoredCase(
+                  configuration: rootConfiguration,
+                  registry: registry,
+                  originalEntries: plan.entries,
+                  authoredCaseInput: plan.authoredCaseInput!,
                 ),
             },
           );
@@ -680,13 +720,16 @@ final class _Plan {
     this.output,
     this.inputRefs,
     this.contextProfile,
-    this.rootConfiguration,
-  );
+    this.rootConfiguration, {
+    this.authoredCaseInput,
+  });
 
   factory _Plan.open(
     Map<String, String> env, {
     DocsNormalCaptureProfile? contextProfile,
     NativeDocsLiveSourceRootConfiguration? rootConfiguration,
+    String? authoredCasePath,
+    String? authoredCaseSha256,
   }) {
     File input(String key) {
       final path = env[key]!;
@@ -768,6 +811,16 @@ final class _Plan {
         }
       }
     }
+    if ((authoredCasePath == null) != (authoredCaseSha256 == null)) {
+      throw const FormatException('Complete authored-case input required.');
+    }
+    final authoredCaseInput = authoredCasePath == null
+        ? null
+        : NativeDocsAuthoredCaseInput.read(
+            path: authoredCasePath,
+            sha256: authoredCaseSha256!,
+            original: book,
+          );
     final scenes = <String, DocsScene>{};
     final parsed = <String, List<DocsScene>>{};
     for (final entry in entries) {
@@ -807,9 +860,11 @@ final class _Plan {
         _inputRef(manifest),
         _inputRef(bodyFile),
         if (rootConfiguration != null) _inputRef(rootConfiguration.file),
+        if (authoredCaseInput != null) _inputRef(authoredCaseInput.file),
       ],
       contextProfile,
       rootConfiguration,
+      authoredCaseInput: authoredCaseInput,
     )..requireInputsAndSource();
     final output = prepareDocsSurfaceOutputDirectory(
       output: pending.output,
@@ -819,6 +874,7 @@ final class _Plan {
       additionalDisjointDirectories: [
         manifest.parent,
         bodyFile.parent,
+        if (authoredCaseInput != null) authoredCaseInput.file.parent,
         if (rootConfiguration != null) rootConfiguration.file.parent,
         if (rootConfiguration != null)
           Directory(p.dirname(rootConfiguration.socketPath)),
@@ -839,6 +895,7 @@ final class _Plan {
       pending.inputRefs,
       contextProfile,
       rootConfiguration,
+      authoredCaseInput: authoredCaseInput,
     );
   }
 
@@ -856,9 +913,11 @@ final class _Plan {
   final List<Map<String, Object?>> inputRefs;
   final DocsNormalCaptureProfile? contextProfile;
   final NativeDocsLiveSourceRootConfiguration? rootConfiguration;
+  final NativeDocsAuthoredCaseInput? authoredCaseInput;
 
   void requireInputsAndSource() {
     rootConfiguration?.requireCurrent();
+    authoredCaseInput?.requireCurrent();
     String git(List<String> args) {
       final result = Process.runSync('git', args, workingDirectory: root.path);
       if (result.exitCode != 0) throw StateError('Source Git check failed.');

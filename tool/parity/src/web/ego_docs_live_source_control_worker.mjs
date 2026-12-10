@@ -6,9 +6,11 @@ import {cdpFrameDocumentURL} from './docs_live_source_document_url.mjs';
 const namespace = 'docs-live-source-control-v1';
 const bootstrapName = '__COUI_DOCS_LIVE_SOURCE_BOOTSTRAP_V1__';
 const originBootstrapName = '__COUI_DOCS_SOURCE_ORIGIN_PROOF_BOOTSTRAP_V1__';
+const authoredCaseBootstrapName = '__COUI_DOCS_AUTHORED_CASE_BOOTSTRAP_V1__';
 // Only the fixed sibling acquisition below can populate this private map.
 // It is never reconstructed from a channel-shaped candidate or stored JSON.
 const originSessions = new WeakMap();
+const authoredCaseSessions = new WeakMap();
 const gates = ['sourceAuthenticated', 'sharedCaseAuthenticated',
   'sharedFrameProved', 'constraintCorrespondenceProved',
   'textScaleEquivalenceProved', 'cropCorrespondenceProved',
@@ -51,9 +53,17 @@ export async function createWebDocsSourceOriginControlSession({
     rootJournal}, true);
 }
 
+/** Fixed four-function sibling. Functions stay in their actual Page realm. */
+export async function createWebDocsAuthoredCaseControlSession({
+  task, page, expectedURL, runId, originalKey, slot, rootJournal,
+}) {
+  return acquireRootChannel({task, page, expectedURL, runId, originalKey, slot,
+    rootJournal}, true, true);
+}
+
 async function acquireRootChannel({
   task, page, expectedURL, runId, originalKey, slot, rootJournal,
-}, origin) {
+}, origin, authoredCase = false) {
   assert(task && page && page.spaceId === task.spaceId &&
     task.spaceId > 0 && task.ownership === 'agent',
     'Root must supply its actual independently selected goal task/page');
@@ -99,7 +109,7 @@ async function acquireRootChannel({
     const context = [...contexts.values()][0];
     const take = await page.cdp('Runtime.evaluate', {
       contextId: context.id,
-      expression: `(() => { const take = globalThis[${JSON.stringify(origin ? originBootstrapName : bootstrapName)}];
+      expression: `(() => { const take = globalThis[${JSON.stringify(authoredCase ? authoredCaseBootstrapName : origin ? originBootstrapName : bootstrapName)}];
         if (typeof take !== 'function') throw new Error('Root bootstrap unavailable');
         return take(); })()`,
       objectGroup: group, returnByValue: false, awaitPromise: true,
@@ -119,7 +129,18 @@ async function acquireRootChannel({
     const facadeId = take.result.objectId;
     const method = await page.cdp('Runtime.callFunctionOn', {
       objectId: facadeId,
-      functionDeclaration: origin ? `function() {
+      functionDeclaration: authoredCase ? `function() {
+        const names = ['command', 'queryOriginProof', 'queryAuthoredCase',
+          'requireAuthoredCaseCurrent'];
+        const own = Object.getOwnPropertyNames(this);
+        const descriptors = names.map(name => Object.getOwnPropertyDescriptor(this, name));
+        if (!Object.isFrozen(this) || Object.getOwnPropertySymbols(this).length ||
+            own.length !== names.length || !names.every(name => own.includes(name)) ||
+            !descriptors.every(value => value && typeof value.value === 'function') ||
+            new Set(descriptors.map(value => value.value)).size !== names.length)
+          throw new Error('Known Root authored-case capsule changed');
+        return Object.getOwnPropertyDescriptor(this, 'command').value;
+      }` : origin ? `function() {
         const names = Object.getOwnPropertyNames(this);
         const command = Object.getOwnPropertyDescriptor(this, 'command');
         const proof = Object.getOwnPropertyDescriptor(this, 'queryOriginProof');
@@ -155,7 +176,18 @@ async function acquireRootChannel({
     if (origin) {
       const proof = await page.cdp('Runtime.callFunctionOn', {
         objectId: facadeId,
-        functionDeclaration: `function() {
+        functionDeclaration: authoredCase ? `function() {
+        const names = ['command', 'queryOriginProof', 'queryAuthoredCase',
+          'requireAuthoredCaseCurrent'];
+        const own = Object.getOwnPropertyNames(this);
+        const descriptors = names.map(name => Object.getOwnPropertyDescriptor(this, name));
+        if (!Object.isFrozen(this) || Object.getOwnPropertySymbols(this).length ||
+            own.length !== names.length || !names.every(name => own.includes(name)) ||
+            !descriptors.every(value => value && typeof value.value === 'function') ||
+            new Set(descriptors.map(value => value.value)).size !== names.length)
+          throw new Error('Known Root authored-case capsule changed');
+        return Object.getOwnPropertyDescriptor(this, 'queryOriginProof').value;
+      }` : `function() {
           const names = Object.getOwnPropertyNames(this);
           const command = Object.getOwnPropertyDescriptor(this, 'command');
           const proof = Object.getOwnPropertyDescriptor(this, 'queryOriginProof');
@@ -179,10 +211,41 @@ async function acquireRootChannel({
         typeof proof.result.objectId === 'string', 'Known Root origin query capture failed');
       proofId = proof.result.objectId;
     }
+    let caseId = null, caseGuardId = null;
+    if (authoredCase) {
+      for (const name of ['queryAuthoredCase', 'requireAuthoredCaseCurrent']) {
+        const response = await page.cdp('Runtime.callFunctionOn', {
+          objectId: facadeId,
+          functionDeclaration: `function() {
+            const names = ['command', 'queryOriginProof', 'queryAuthoredCase',
+              'requireAuthoredCaseCurrent'];
+            const own = Object.getOwnPropertyNames(this);
+            const methods = names.map(key => Object.getOwnPropertyDescriptor(this, key));
+            if (!Object.isFrozen(this) || Object.getOwnPropertySymbols(this).length ||
+                own.length !== names.length || !names.every(key => own.includes(key)) ||
+                !methods.every(value => value && typeof value.value === 'function') ||
+                new Set(methods.map(value => value.value)).size !== names.length)
+              throw new Error('Known Root authored-case capsule changed');
+            return Object.getOwnPropertyDescriptor(this, ${JSON.stringify(name)}).value;
+          }`, objectGroup: group, returnByValue: false,
+        });
+        acquisitionHistory.push({phase: 'authored-case-function-retention', method: name,
+          nativeResponse: response});
+        await rootJournal.retainControlExchange({
+          phase: 'retain-authored-case-function-before-open-and-factory',
+          method: name, correlation, nativeResponse: response,
+        });
+        assert(!response.exceptionDetails && response.result?.type === 'function' &&
+          typeof response.result.objectId === 'string', 'Known Root case function capture failed');
+        if (name === 'queryAuthoredCase') caseId = response.result.objectId;
+        else caseGuardId = response.result.objectId;
+      }
+    }
     const channel = new WebDocsLiveSourceControlChannel(task, page, rootJournal,
       correlation, group, facadeId, method.result.objectId, bootstrapRef,
-      acquisitionHistory, proofId);
-    return origin ? originSessions.get(channel) : channel;
+      acquisitionHistory, proofId, caseId, caseGuardId);
+    return authoredCase ? authoredCaseSessions.get(channel) :
+      origin ? originSessions.get(channel) : channel;
   } catch (primaryError) {
     const errors = [primaryError];
     // Before any open/start, close only the actual object captured above. Do
@@ -224,9 +287,12 @@ class WebDocsLiveSourceControlChannel {
   #terminalError = null; #inFlight = false; #exchanges = [];
   #closeAck = false; #closeError = null; #releaseError = null;
   #originQueryAttempted = false;
+  #originQuerySucceeded = false;
+  #caseQueryAttempted = false;
+  #caseQuerySucceeded = false;
 
   constructor(task, page, journal, correlation, group, facadeId, commandId, bootstrapRef,
-    acquisitionHistory, proofId = null) {
+    acquisitionHistory, proofId = null, caseId = null, caseGuardId = null) {
     this.#task = task; this.#page = page; this.#journal = journal;
     this.#correlation = correlation; this.#group = group;
     this.#facadeId = facadeId; this.#commandId = commandId;
@@ -235,6 +301,14 @@ class WebDocsLiveSourceControlChannel {
       control: this,
       queryOriginProof: () => this.#queryOriginProof(proofId),
     }));
+    if (proofId !== null && caseId !== null && caseGuardId !== null) {
+      authoredCaseSessions.set(this, Object.freeze({
+        control: this,
+        queryOriginProof: () => this.#queryOriginProof(proofId),
+        queryAuthoredCase: () => this.#queryCase(caseId, true),
+        requireAuthoredCaseCurrent: () => this.#queryCase(caseGuardId, false),
+      }));
+    }
   }
 
   async #queryOriginProof(proofId) {
@@ -265,6 +339,42 @@ class WebDocsLiveSourceControlChannel {
         nativeError || 'Actual same-session origin literal unavailable');
       // No proof field is decoded and no journal IO runs before the caller
       // retains this exact actual string. The sibling worker owns durability.
+      this.#originQuerySucceeded = true;
+      return Object.freeze({literal: nativeResponse.result.value, exchange});
+    } catch (error) {
+      this.#terminalError ??= errorText(error);
+      throw error;
+    }
+  }
+
+  async #queryCase(functionId, query) {
+    assert(this.#accepted && this.#durableRef && this.#originQuerySucceeded &&
+      !this.#closed && !this.#terminalError &&
+      (query ? !this.#caseQueryAttempted : this.#caseQuerySucceeded),
+      'Known current case query/guard requires this accepted same-session origin');
+    if (query) this.#caseQueryAttempted = true;
+    try {
+      await this.#requireRealm();
+      assert(!this.#closed && !this.#terminalError && !this.#inFlight,
+        'Case invocation was closed or concurrent during its realm guard');
+      this.#inFlight = true;
+      let nativeResponse = null, nativeError = null;
+      try {
+        nativeResponse = await this.#page.cdp('Runtime.callFunctionOn', {
+          objectId: functionId,
+          functionDeclaration: 'function() { return this(); }', arguments: [],
+          objectGroup: this.#group, awaitPromise: true, returnByValue: false,
+        });
+      } catch (error) { nativeError = errorText(error); }
+      finally { this.#inFlight = false; }
+      const exchange = {phase: query ? 'authored-case-query' : 'authored-case-currentness',
+        correlation: this.#correlation, nativeResponse, nativeError};
+      this.#exchanges.push(exchange); // Whole actual native result before any IO/parse.
+      assert(!nativeError && !nativeResponse?.exceptionDetails &&
+        nativeResponse?.result?.type === 'string' &&
+        typeof nativeResponse.result.value === 'string',
+        nativeError || 'Actual same-session authored-case literal unavailable');
+      if (query) this.#caseQuerySucceeded = true;
       return Object.freeze({literal: nativeResponse.result.value, exchange});
     } catch (error) {
       this.#terminalError ??= errorText(error);
