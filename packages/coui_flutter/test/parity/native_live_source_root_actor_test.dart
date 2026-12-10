@@ -192,7 +192,13 @@ void main() {
       await expectLater(
         scenario.port.awaitRootDecisionAndRelease(tester),
         mode == 'raster-case-input-change'
-            ? _state('DOCS_AUTHORED_CASE_INPUT_CHANGED')
+            ? throwsA(
+                isA<StateError>().having(
+                  (error) => error.message,
+                  'message',
+                  'DOCS_AUTHORED_CASE_INPUT_CHANGED',
+                ),
+              )
             : throwsStateError,
       );
       expect(scenario.localHistory()['status'], 'accepted');
@@ -222,7 +228,13 @@ void main() {
         final events = scenario.root.events.length;
         await expectLater(
           scenario.port.awaitRootDecisionAndRelease(tester),
-          _state('DOCS_AUTHORED_CASE_INPUT_CHANGED'),
+          throwsA(
+            isA<StateError>().having(
+              (error) => error.message,
+              'message',
+              'DOCS_AUTHORED_CASE_INPUT_CHANGED',
+            ),
+          ),
         );
         expect(scenario.root.events, hasLength(events));
         expect(mounted.input.sceneFactoryCalls, 1);
