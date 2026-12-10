@@ -21,6 +21,8 @@ const _kEnvironmentNames = {
   'PARITY_VARIANT_CASE_CASE_BOOK_SHA256',
 };
 
+const _kRasterEnvironment = 'PARITY_VARIANT_CASE_SELECTED_ROOT_RASTER';
+
 /// A separate closed opt-in namespace.
 /// Old seven/eight-input entries stay exact.
 Map<String, String> requireNativeVariantAuthoredCaseEnvironment(
@@ -29,7 +31,8 @@ Map<String, String> requireNativeVariantAuthoredCaseEnvironment(
   if (environment.keys.any(
     (name) =>
         name.startsWith('PARITY_VARIANT_CASE_') &&
-        !_kEnvironmentNames.contains(name),
+        !_kEnvironmentNames.contains(name) &&
+        name != _kRasterEnvironment,
   )) {
     throw const FormatException('Unknown Native authored-case input.');
   }
@@ -43,8 +46,16 @@ Map<String, String> requireNativeVariantAuthoredCaseEnvironment(
   DocsNormalCaptureProfile.fromName(
     environment['PARITY_VARIANT_CASE_PROFILE']!,
   );
+  if (environment.containsKey(_kRasterEnvironment) &&
+      environment[_kRasterEnvironment] != '1') {
+    throw const FormatException(
+      'Explicit selected-root raster opt-in required.',
+    );
+  }
   return Map<String, String>.unmodifiable({
     for (final name in _kEnvironmentNames) name: environment[name],
+    if (environment.containsKey(_kRasterEnvironment))
+      _kRasterEnvironment: environment[_kRasterEnvironment],
   });
 }
 
@@ -62,6 +73,7 @@ void main() {
     outputPath: env['PARITY_VARIANT_CASE_OUT']!,
     authoredCasePath: env['PARITY_VARIANT_CASE_CASE_BOOK']!,
     authoredCaseSha256: env['PARITY_VARIANT_CASE_CASE_BOOK_SHA256']!,
+    selectedRootRaster: env[_kRasterEnvironment] == '1',
     contextProfile: DocsNormalCaptureProfile.fromName(
       env['PARITY_VARIANT_CASE_PROFILE']!,
     ),

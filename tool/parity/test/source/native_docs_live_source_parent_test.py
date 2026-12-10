@@ -36,6 +36,7 @@ class OwnedResources(unittest.TestCase):
         self.root.mkdir(mode=0o700)
         self.identity = self.root.stat()
         self.journals = []
+        self._next_journal_id = 0
         self.sockets = []
         self.children = []
 
@@ -58,7 +59,8 @@ class OwnedResources(unittest.TestCase):
                               ownerPID=os.getpid())), flush=True)
 
     def journal(self):
-        selected = Journal(self.root / f"journal-{len(self.journals)}")
+        selected = Journal(self.root / f"journal-{self._next_journal_id}")
+        self._next_journal_id += 1
         self.journals.append(selected)
         return selected
 

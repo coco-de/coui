@@ -4,26 +4,31 @@ The scope guard is explicitly mocked in these units. They grant no Darwin peer,
 normal Flutter, case-origin or full70 credit; genuine known Root qualification
 must execute separately. Existing real Darwin tests remain registered unchanged.
 """
+import base64
 import copy
 import os
 from pathlib import Path
 import subprocess
+import struct
 import sys
+import threading
 import unittest
 from unittest import mock
+import zlib
 
 from tool.parity.src.source.native_docs_live_source_parent import (
     Failure, NAMESPACE, ORIGIN_GATES, PinnedFile, Scope, decode, encoded, sha,
 )
 from tool.parity.src.source.native_docs_authored_case_parent import (
     NAMESPACE as CASE_NAMESPACE, QUANTITY, _NativeAuthoredCaseArchive, _validate_book,
+    CONTROL_NAMESPACE, RASTER_POLICY, RASTER_LIMITATIONS, _png_dimensions,
 )
 from tool.parity.test.source.native_docs_live_source_parent_test import OwnedResources
 from tool.parity.test.source import native_docs_source_origin_parent_test as origin_test_helpers
 
 
 class NativeCaseDataAndFilesystemTests(OwnedResources):
-    def scenario(self):
+    def scenario(self, *, selected_root_raster=False):
         origin, wire, peer, row, source, accepted, projection, event = origin_test_helpers.NativeOriginDataAndFilesystemTests.scenario(self)
         rows = [dict(originalKey=value["originalKey"], slot=value["slot"], supported=value["supported"])
                 for value in origin.rows]
@@ -50,7 +55,8 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
         scope = Scope(os.getpid(), os.getpgid(0), os.getsid(0), os.getpid(), "SYNTHETIC", "/unit-not-canonical")
         patch = mock.patch.object(Scope, "require_current", return_value=None)
         patch.start(); self.addCleanup(patch.stop)
-        archive = _NativeAuthoredCaseArchive(wire, case_journal, origin, scope, child, pin, rows)
+        archive = _NativeAuthoredCaseArchive(wire, case_journal, origin, scope, child, pin, rows,
+                                           selected_root_raster=selected_root_raster)
         peer.sendall(encoded(event(projection)))
         origin.query_after_durable_accept(row, source, accepted)
         row = rows[20]
@@ -71,6 +77,173 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
                 runId=wire.run_id, originalKey=row["originalKey"], slot=20,
                 payload={"currentnessLiteral" if current else "projectionLiteral": encoded(payload).decode(), **ORIGIN_GATES})
         return archive, origin, wire, peer, row, cases, case_event, accepted
+
+    def raster_scenario(self):
+        a, o, w, p, row, book, event, accepted = self.scenario(selected_root_raster=True)
+        def chunk(kind, data):
+            return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
+        # A complete synthetic PNG for real wire/FS controls; no Flutter credit.
+        png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 6, 0, 0, 0)) + \
+              chunk(b"IDAT", zlib.compress(b"\0\x12\x34\x56\xff")) + chunk(b"IEND", b"")
+        metadata = dict(schemaVersion=1, kind="local-held-Native-selected-root-raster", policy=RASTER_POLICY,
+            targetRole="same-held-normal-Button.logical-root", boundaryRole="initial-normal-stage-capture-infrastructure",
+            sceneFactoryCalls=1, logicalRootSize=dict(width=1, height=1),
+            rootBoundsInBoundary=dict(left=399.5, top=43.5, width=1, height=1),
+            componentToBoundaryTransform=[1,0,0,0,0,1,0,0,0,0,1,0,399.5,43.5,0,1],
+            boundaryLogicalSize=dict(width=800,height=88),
+            rootConstraints=dict(minWidth=0,maxWidth=752,minHeight=0,maxHeight="infinity"),
+            view=dict(physicalSize=dict(width=800,height=1200),devicePixelRatio=1),
+            raster=dict(pixelRatio=1,rounding="ceil-width-and-height",width=1,height=1,
+                pngBytes=len(png),pngSha256=sha(png),pngBase64=base64.b64encode(png).decode()),
+            limitations=RASTER_LIMITATIONS, **ORIGIN_GATES)
+        current = event(True)["payload"]["currentnessLiteral"]
+        value = dict(schemaVersion=1,kind="historical-local-Native-selected-root-raster",namespace=CONTROL_NAMESPACE,
+            runId=w.run_id,originalKey=row["originalKey"],slot=20,platform="flutter",
+            authoredCaseSha256="e"*64,requestSha256="a"*64,beforeCurrentnessLiteral=current,
+            afterCurrentnessLiteral=current,raster=metadata, **ORIGIN_GATES)
+        def raster_event(changed=None):
+            selected = copy.deepcopy(value)
+            if changed: changed(selected)
+            return dict(namespace=NAMESPACE,event="selected-root-raster",runId=w.run_id,
+                originalKey=row["originalKey"],slot=20,payload=dict(rasterLiteral=encoded(selected).decode(), **ORIGIN_GATES))
+        prefix = encoded(event()) + encoded(event(True)) + encoded(event(True))
+        return a,o,w,p,row,book,event,accepted,png,raster_event,prefix
+
+    def _send_case_replies(self, peer, payload):
+        # A batch can exceed Darwin's socketpair buffer. Start its reader before
+        # waiting for the whole write; keep the original literal and wire order.
+        errors = []
+        completed = threading.Event()
+        peer.settimeout(5)
+
+        def send():
+            try:
+                peer.sendall(payload)
+            except BaseException as error:
+                errors.append(error)
+            finally:
+                completed.set()
+
+        sender = threading.Thread(target=send, name="unit-case-replies")
+        sender.start()
+        joined = False
+
+        def finish():
+            nonlocal joined
+            if joined:
+                return
+            sender.join(timeout=5)
+            if sender.is_alive():
+                # This peer is registered in OwnedResources.sockets. Closing it
+                # also bounds cleanup after an unexpected early consumer error.
+                peer.close()
+                sender.join(timeout=5)
+            self.assertFalse(sender.is_alive(), "Owned reply sender did not join")
+            joined = True
+            self.assertTrue(completed.is_set(), "Reply sender did not complete")
+            self.assertEqual(errors, [], "Reply sender failed")
+
+        # OwnedResources.tearDown closes both sockets before addCleanup runs;
+        # a consumer exception therefore cannot strand this owned sender.
+        self.addCleanup(finish)
+        return finish
+
+    def test_opt_in_raster_durably_stores_exact_png_while_original_admission_is_held(self):
+        a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
+        finish_send = self._send_case_replies(p, prefix+encoded(raster())+encoded(event(True))+encoded(event(True)))
+        a.query_store_admit_use(row)
+        finish_send()
+        progress=a.snapshot()["originalRows"][20]["selectedRootRaster"]
+        self.assertEqual(PinnedFile.read(Path(progress["pngRef"]["path"])).raw,png)
+        receipt=decode(PinnedFile.read(Path(progress["receiptRef"]["path"])).raw)
+        self.assertEqual(receipt["metadata"]["rootBoundsInBoundary"]["left"],399.5)
+        self.assertNotIn("pngBase64",receipt["metadata"]["raster"])
+        self.assertFalse(any(receipt[key] for key in ORIGIN_GATES))
+        self.assertIsNotNone(a._admission)
+        a.retire_before_release(row)
+        self.assertIsNone(a._admission)
+        with self.assertRaises(Failure):a._capture_selected_root_raster(row)
+        self.assertEqual(PinnedFile.read(Path(progress["pngRef"]["path"])).raw,png)
+
+    def test_raster_png_eexist_preserves_sentinel_wire_source_and_failed_retirement(self):
+        a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
+        before=Path(accepted["path"]).read_bytes()
+        a._journal.publish("selected-root-020.png",b"original PNG destination sentinel")
+        finish_send = self._send_case_replies(p, prefix+encoded(raster()))
+        with self.assertRaises(FileExistsError):a.query_store_admit_use(row)
+        finish_send()
+        state=a.snapshot()["originalRows"][20]
+        self.assertEqual((a._journal.path/"selected-root-020.png").read_bytes(),b"original PNG destination sentinel")
+        self.assertIsNotNone(state["selectedRootRaster"]["rawRef"])
+        self.assertIsNone(state["selectedRootRaster"]["pngRef"])
+        self.assertIsNone(state["useRef"])
+        self.assertTrue(state["admissionRetired"])
+        self.assertIsNone(a._admission)
+        self.assertIn("FileExistsError",a.snapshot()["failure"])
+        self.assertEqual(Path(accepted["path"]).read_bytes(),before)
+
+    def test_raster_receipt_eexist_preserves_completed_png_and_primary_failure(self):
+        a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
+        a._journal.publish("selected-root-020.json",b"original receipt destination sentinel")
+        finish_send = self._send_case_replies(p, prefix+encoded(raster())+encoded(event(True)))
+        with self.assertRaises(FileExistsError):a.query_store_admit_use(row)
+        finish_send()
+        state=a.snapshot()["originalRows"][20]
+        self.assertEqual(Path(state["selectedRootRaster"]["pngRef"]["path"]).read_bytes(),png)
+        self.assertEqual((a._journal.path/"selected-root-020.json").read_bytes(),b"original receipt destination sentinel")
+        self.assertIsNone(state["selectedRootRaster"]["receiptRef"])
+        self.assertIsNone(state["useRef"])
+        self.assertIsNone(a._admission)
+
+    def test_raster_rejects_changed_post_store_guard_after_preserving_actual_png(self):
+        a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
+        finish_send = self._send_case_replies(p, prefix+encoded(raster())+encoded(event(True,{"projectionLiteralSha256":"0"*64})))
+        with self.assertRaises(Failure):a.query_store_admit_use(row)
+        finish_send()
+        state=a.snapshot()["originalRows"][20]
+        self.assertEqual(Path(state["selectedRootRaster"]["pngRef"]["path"]).read_bytes(),png)
+        self.assertIsNone(state["selectedRootRaster"]["receiptRef"])
+        self.assertIsNone(state["useRef"])
+        self.assertTrue(state["admissionRetired"])
+
+    def test_raster_rejects_case_input_change_during_reply_before_png_publication(self):
+        a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
+        publish=a._journal.publish
+        def changed(name, raw):
+            ref=publish(name,raw)
+            if name.startswith("capture-selected-root-raster-"):
+                a._case_pin.path.write_bytes(b"changed original case book during raster reply")
+            return ref
+        finish_send = self._send_case_replies(p, prefix+encoded(raster()))
+        with mock.patch.object(a._journal,"publish",side_effect=changed):
+            with self.assertRaises(Failure):a.query_store_admit_use(row)
+        finish_send()
+        self.assertFalse((a._journal.path/"selected-root-020.png").exists())
+        self.assertTrue(list(a._journal.path.glob("capture-selected-root-raster-*.json")))
+        self.assertIsNone(a._admission)
+        self.assertIsNotNone(a.snapshot()["failure"])
+
+    def test_complete_png_rejects_crc_truncation_trailing_and_wrong_dimensions(self):
+        a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
+        _png_dimensions(png,1,1)
+        for changed in [png[:-1],png+b"trailing",png[:20]+bytes([png[20]^1])+png[21:]]:
+            with self.assertRaises(Failure):_png_dimensions(changed,1,1)
+        with self.assertRaises(Failure):_png_dimensions(png,2,1)
+
+    def test_raster_reply_rejects_owner_geometry_png_or_gate_change_before_publication(self):
+        for change in [lambda v:v["raster"].update(targetRole="stage"),
+                       lambda v:v["raster"]["raster"].update(width=2),
+                       lambda v:v["raster"]["raster"].update(pngSha256="0"*64),
+                       lambda v:v["raster"].update(pairEligible=True),
+                       lambda v:v.update(afterCurrentnessLiteral=encoded({
+                           **decode(v["afterCurrentnessLiteral"].encode()),"projectionLiteralSha256":"0"*64}).decode())]:
+            a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario()
+            finish_send = self._send_case_replies(p, prefix+encoded(raster(change)))
+            with self.assertRaises(Failure):a.query_store_admit_use(row)
+            finish_send()
+            self.assertFalse((a._journal.path/"selected-root-020.png").exists())
+            self.assertIsNotNone(a._progress[20]["selectedRootRaster"]["rawRef"])
+            self.assertIsNone(a._admission)
 
     def test_synthetic_local_admission_uses_actual_invocation_and_retires_before_unmount(self):
         a,o,w,p,row,book,event,accepted = self.scenario()
