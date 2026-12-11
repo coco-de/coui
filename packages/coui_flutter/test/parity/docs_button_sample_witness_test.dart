@@ -27,8 +27,9 @@ Future<List<_Mounted>> _mount(
   TextScaler scaler = TextScaler.noScaling,
   coui.CoreButtonStyle? style,
 }) async {
-  final scene = readDocsScenes('button')
-      .firstWhere((s) => s.tag == 'Playground');
+  final scene = readDocsScenes(
+    'button',
+  ).firstWhere((s) => s.tag == 'Playground');
   final contract = DocsCaptureSurface(scene, sourceComponent: 'button');
   // Hash literals are receipt-mechanics inputs, not whole-source attestation.
   final authority = SceneValueAuthority(
