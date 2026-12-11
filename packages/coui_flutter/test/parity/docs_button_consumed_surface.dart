@@ -700,13 +700,14 @@ final class NativeButtonConsumedFocusRing {
       final decoration = paint.decoration;
       final outerObject = outer.findRenderObject();
       final ignoreObject = ignoreElement.findRenderObject();
-      if (!identical(decoration, container.decoration)) {
-        unsupported(
-          'Actual ring decoration identity differs from declaration.',
-        );
+      // The SDK setter can retain an equal BoxDecoration instance. Compare
+      // its exact data here; the actual owner and held decoration stay pinned.
+      if (decoration.runtimeType != BoxDecoration ||
+          container.decoration!.runtimeType != BoxDecoration ||
+          decoration != container.decoration) {
+        unsupported('Actual ring decoration differs from its declared value.');
       }
       if (paint.runtimeType != RenderDecoratedBox ||
-          !identical(decoration, container.decoration) ||
           decoration is! BoxDecoration ||
           decoration.shape != BoxShape.rectangle ||
           outerObject is! RenderProxyBox ||
