@@ -237,7 +237,10 @@ void main() {
       tester,
     ) async {
       final sample = (await _mount(tester)).single;
-      final box = sample.surface.geometry;
+      final surface = sample.surface;
+      final component = surface.componentElement;
+      final button = surface.button;
+      final box = surface.geometry;
       final original = box.constraints;
       final size = box.size;
       final finite = BoxConstraints(
@@ -253,12 +256,30 @@ void main() {
           size,
           reason: 'The owner and measured size must survive.',
         );
+        _reject('DOCS_OPACITY_PATH_CHANGED', sample.requireCurrent);
+        tester.binding.rootPipelineOwner
+          ..flushLayout()
+          ..flushCompositingBits()
+          ..flushPaint();
+        expect(sample.surface, same(surface));
+        expect(component.widget, same(button));
+        expect(component.findRenderObject(), same(box));
+        expect(box.constraints, finite);
+        expect(box.size, size);
         sample.requireCurrent();
         final context = NativeDocsCaptureContext.read(sample);
-        box.layout(
-          finite.copyWith(maxWidth: double.infinity),
-          parentUsesSize: true,
-        );
+        final unbounded = finite.copyWith(maxWidth: double.infinity);
+        box.layout(unbounded, parentUsesSize: true);
+        expect(box.size, size);
+        _reject('DOCS_OPACITY_PATH_CHANGED', sample.requireCurrent);
+        tester.binding.rootPipelineOwner
+          ..flushLayout()
+          ..flushCompositingBits()
+          ..flushPaint();
+        expect(sample.surface, same(surface));
+        expect(component.widget, same(button));
+        expect(component.findRenderObject(), same(box));
+        expect(box.constraints, unbounded);
         expect(box.size, size);
         sample.requireCurrent();
         _reject('DOCS_CAPTURE_CONTEXT_CHANGED', context.requireCurrent);
@@ -369,17 +390,55 @@ void main() {
   ) async {
     final sample = (await _mount(tester)).single;
     final context = NativeDocsCaptureContext.read(sample);
-    final paragraph = sample.surface.text;
+    final surface = sample.surface;
+    final component = surface.componentElement;
+    final button = surface.button;
+    final geometry = surface.geometry;
+    final geometrySize = geometry.size;
+    final paragraph = surface.text;
     final original = paragraph.textDirection;
+    final changed = original == TextDirection.ltr
+        ? TextDirection.rtl
+        : TextDirection.ltr;
     final constraints = paragraph.constraints;
+    final paragraphSize = paragraph.size;
+    final span = paragraph.text;
+    final declarationElement = tester.element(
+      find.byElementPredicate(
+        (element) =>
+            element.widget is RichText &&
+            identical(element.findRenderObject(), paragraph),
+      ),
+    );
+    final declaration = declarationElement.widget as RichText;
+    final declaredDirection =
+        declaration.textDirection ?? Directionality.of(declarationElement);
+    expect(declaredDirection, original);
     try {
       paragraph
-        ..textDirection = original == TextDirection.ltr
-            ? TextDirection.rtl
-            : TextDirection.ltr
+        ..textDirection = changed
         ..layout(constraints, parentUsesSize: true);
-      // This specifically reaches the new declaration-direction guard. The
-      // previous sample's span/scaler/style values and owners remain current.
+      _reject('DOCS_OPACITY_PATH_CHANGED', sample.requireCurrent);
+      tester.binding.rootPipelineOwner
+        ..flushLayout()
+        ..flushCompositingBits()
+        ..flushPaint();
+      expect(sample.surface, same(surface));
+      expect(component.widget, same(button));
+      expect(component.findRenderObject(), same(geometry));
+      expect(geometry.size, geometrySize);
+      expect(surface.text, same(paragraph));
+      expect(paragraph.constraints, constraints);
+      expect(paragraph.size, paragraphSize);
+      expect(paragraph.text, same(span));
+      expect(paragraph.textDirection, changed);
+      expect(declarationElement.widget, same(declaration));
+      expect(
+        declaration.textDirection ?? Directionality.of(declarationElement),
+        declaredDirection,
+      );
+      // Paint has completed without rebuilding the original declaration. The
+      // actual used direction alone remains incoherent with that declaration.
       sample.requireCurrent();
       _reject(
         'DOCS_CAPTURE_CONTEXT_TEXT_DECLARATION_CHANGED',
