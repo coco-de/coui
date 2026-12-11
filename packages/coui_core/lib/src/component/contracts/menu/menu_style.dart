@@ -47,6 +47,7 @@ class CoreMenuStyle implements CoreStyle<CoreMenuStyle> {
     this.itemStyle,
     this.labelTextStyle,
     this.dividerStyle,
+    this.labelTopInset,
     this.labelBottomInset,
     this.dividerInset,
     this.leadingColumnWidth,
@@ -237,10 +238,21 @@ class CoreMenuStyle implements CoreStyle<CoreMenuStyle> {
   /// Rule 2.2 child-component nested slot.
   final CoreDividerStyle? dividerStyle;
 
+  /// Space left above a label / heading entry (logical px). `null` → the
+  /// row padding's top (from [itemStyle], else the size ladder), the space
+  /// a row leaves above its own text — so by default a heading's top follows
+  /// the rows', as its sides always do. A heading that opens a group can
+  /// state its own, as it states the space below it in [labelBottomInset].
+  ///
+  /// Carries no `defaultLabelTopInset`: the fallback is the row padding of
+  /// the menu's size, not one number.
+  final double? labelTopInset;
+
   /// Space left below a label / heading entry (logical px). The heading's
-  /// top and sides follow the row padding (from [itemStyle], else the size
-  /// ladder) so its text lines up with the rows; only the bottom is its
-  /// own. `null` → [defaultLabelBottomInset].
+  /// sides follow the row padding (from [itemStyle], else the size ladder)
+  /// so its text lines up with the rows, and so does its top unless
+  /// [labelTopInset] states one; the bottom is its own. `null` →
+  /// [defaultLabelBottomInset].
   final double? labelBottomInset;
 
   /// Space kept on each side of a divider entry across the menu's cross
@@ -270,6 +282,7 @@ class CoreMenuStyle implements CoreStyle<CoreMenuStyle> {
       itemStyle: itemStyle?.merge(other.itemStyle) ?? other.itemStyle,
       labelTextStyle: _mergeText(labelTextStyle, other.labelTextStyle),
       dividerStyle: _mergeDivider(dividerStyle, other.dividerStyle),
+      labelTopInset: other.labelTopInset ?? labelTopInset,
       labelBottomInset: other.labelBottomInset ?? labelBottomInset,
       dividerInset: other.dividerInset ?? dividerInset,
       leadingColumnWidth: other.leadingColumnWidth ?? leadingColumnWidth,
@@ -285,6 +298,7 @@ class CoreMenuStyle implements CoreStyle<CoreMenuStyle> {
     CoreMenuItemStyle? itemStyle,
     CoreTextStyle? labelTextStyle,
     CoreDividerStyle? dividerStyle,
+    double? labelTopInset,
     double? labelBottomInset,
     double? dividerInset,
     double? leadingColumnWidth,
@@ -296,6 +310,7 @@ class CoreMenuStyle implements CoreStyle<CoreMenuStyle> {
       itemStyle: itemStyle ?? this.itemStyle,
       labelTextStyle: labelTextStyle ?? this.labelTextStyle,
       dividerStyle: dividerStyle ?? this.dividerStyle,
+      labelTopInset: labelTopInset ?? this.labelTopInset,
       labelBottomInset: labelBottomInset ?? this.labelBottomInset,
       dividerInset: dividerInset ?? this.dividerInset,
       leadingColumnWidth: leadingColumnWidth ?? this.leadingColumnWidth,
@@ -313,6 +328,7 @@ class CoreMenuStyle implements CoreStyle<CoreMenuStyle> {
           itemStyle == other.itemStyle &&
           labelTextStyle == other.labelTextStyle &&
           dividerStyle == other.dividerStyle &&
+          labelTopInset == other.labelTopInset &&
           labelBottomInset == other.labelBottomInset &&
           dividerInset == other.dividerInset &&
           leadingColumnWidth == other.leadingColumnWidth &&
@@ -325,6 +341,7 @@ class CoreMenuStyle implements CoreStyle<CoreMenuStyle> {
     itemStyle,
     labelTextStyle,
     dividerStyle,
+    labelTopInset,
     labelBottomInset,
     dividerInset,
     leadingColumnWidth,

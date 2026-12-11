@@ -66,9 +66,10 @@ class ResolvedMenu {
   final CoreMenuItemStyle itemStyle;
 
   /// Insets of the non-interactive label / header row (already scaled) —
-  /// the top and sides are the insets the interactive rows take, so a
-  /// heading lines up with the entries under it; the bottom is the
-  /// heading's own ([CoreMenuStyle.labelBottomInset]).
+  /// the sides are the insets the interactive rows take, so a heading lines
+  /// up with the entries under it, and so is the top unless
+  /// [CoreMenuStyle.labelTopInset] states one; the bottom is the heading's
+  /// own ([CoreMenuStyle.labelBottomInset]).
   final EdgeInsets labelPadding;
 
   /// Nested gap between a label row's leading column and its text —
@@ -178,12 +179,19 @@ ResolvedMenu resolveMenu(
         merged.labelBottomInset ?? CoreMenuStyle.defaultLabelBottomInset,
       ) *
       scaling;
+  // The top is the row's too, unless the menu states the heading's own.
+  final labelTopInset = merged.labelTopInset;
   final labelPadding =
       ((itemStyle.padding ?? sizeStyle.padding!).toValue(
                 geometry: theme.geometry,
               ) *
               scaling)
-          .copyWith(bottom: labelBottomInset);
+          .copyWith(
+            top: labelTopInset == null
+                ? null
+                : theme.geometry.space(labelTopInset) * scaling,
+            bottom: labelBottomInset,
+          );
   final labelGapStyle = sizeStyle.contentGapStyle!.merge(
     itemStyle.contentGapStyle,
   );
