@@ -127,11 +127,37 @@ void main() {
     final mounted = (await _mount(tester)).single;
     final path = mounted.surface.opacityPath;
     expect(identical(mounted.surface.opacityPath, path), isTrue);
+    expect(path.unsupportedReason, isNull);
     path.requireCurrent();
     mounted.surface.requireCurrent();
     final sample = _sample(mounted);
     expect(sample.values, isNot(contains(PropertyField.opacity)));
     expect(sample.unproved, contains(PropertyField.opacity));
+    sample.requireCurrent();
+    await tester.pumpAndSettle();
+    path.requireCurrent();
+    sample.requireCurrent();
+  });
+
+  testWidgets('pending actual repaint invalidates the retained opacity path', (
+    tester,
+  ) async {
+    final mounted = (await _mount(tester)).single;
+    final surface = mounted.surface;
+    final path = surface.opacityPath;
+    final sample = _sample(mounted);
+    surface.paint.markNeedsPaint();
+    _reject('pending opacity path paint', 'DOCS_OPACITY_PATH_CHANGED', () {
+      path.requireCurrent();
+    });
+    _reject('pending surface paint', 'DOCS_OPACITY_PATH_CHANGED', () {
+      surface.requireCurrent();
+    });
+    _reject('pending sample paint', 'DOCS_OPACITY_PATH_CHANGED', () {
+      sample.requireCurrent();
+    });
+    await tester.pumpAndSettle();
+    path.requireCurrent();
     sample.requireCurrent();
   });
 
