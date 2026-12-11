@@ -163,6 +163,14 @@ Map<String, Object?> _outlineControl(
       'Actual normal Button and outside stylesheet are required',
     );
   }
+  // This value-free selector targets the retained original root without
+  // changing attributes. Its specificity beats the normal class transition.
+  const selector = 'button[class]';
+  final selected = web.document.querySelectorAll(selector);
+  if (selected.length != 1 ||
+      !identical(selected.item(0), surface.paint.node)) {
+    throw StateError('The negative outline must target only its own root');
+  }
   final rootAttributes = _attributes(surface.geometry.node);
   final textAttributes = _attributes(surface.text.node);
   final before = jsonEncode(baseline.raw);
@@ -174,7 +182,7 @@ Map<String, Object?> _outlineControl(
   final styleValue = control == 'outline-none' ? 'none' : 'solid';
   final style = web.document.createElement('style')
     ..textContent =
-        'button { outline-width:3px !important; '
+        '$selector { outline-width:3px !important; '
         'outline-style:$styleValue !important; '
         'outline-color:$color !important; '
         'outline-offset:1px !important; transition:none !important; }';
@@ -182,6 +190,13 @@ Map<String, Object?> _outlineControl(
   try {
     // Negative-only CSS on the actual retained root; healthy CSS is untouched.
     head.appendChild(style);
+    final transition = web.window
+        .getComputedStyle(surface.paint.node)
+        .getPropertyValue('transition-property')
+        .trim();
+    if (transition != 'none') {
+      throw StateError('The negative outline transition was not disabled');
+    }
     surface.requireCurrent();
     _requireSameAttributes(surface, rootAttributes, textAttributes);
     final reason = _rejectCachedSample(baseline);
@@ -210,7 +225,7 @@ Map<String, Object?> _outlineControl(
   } finally {
     try {
       // Remove the negative outline while suppressing a return transition.
-      style.textContent = 'button { transition:none !important; }';
+      style.textContent = '$selector { transition:none !important; }';
       final restored = web.window.getComputedStyle(surface.paint.node);
       final originalPaint = baseline.raw['paint']! as Map<String, Object?>;
       for (final field in [
