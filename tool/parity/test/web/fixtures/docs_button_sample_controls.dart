@@ -243,7 +243,17 @@ Map<String, Object?> _opacityControl(
       'freshSample': _describe(fractional),
     };
   } finally {
-    style.remove();
+    try {
+      // Restore the original opacity while the negative transition override is
+      // still active; removing it afterwards cannot start a return transition.
+      style.textContent =
+          'button, div, button > span { transition: none !important; }';
+      for (final node in [root, stage, child]) {
+        web.window.getComputedStyle(node).getPropertyValue('opacity');
+      }
+    } finally {
+      style.remove();
+    }
   }
   if (style.isConnected) throw StateError('The opacity stylesheet remains');
   surface.requireCurrent();
