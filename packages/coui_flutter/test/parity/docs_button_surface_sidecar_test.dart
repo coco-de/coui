@@ -510,7 +510,15 @@ void main() {
         );
         expect(
           record.observation[PropertyField.outlineWidthPx],
-          isA<DocsUnprovedField>(),
+          isA<DocsObservedField>().having((field) => field.value, 'width', 0.0),
+        );
+        expect(
+          record.observation[PropertyField.outlineOffsetPx],
+          isA<DocsObservedField>().having(
+            (field) => field.value,
+            'offset',
+            2.0,
+          ),
         );
         expect(record.observation.localEvidence.frameId, null);
         expect(record.observation.localEvidence.sourceProofId, null);

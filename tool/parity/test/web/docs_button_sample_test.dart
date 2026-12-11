@@ -6,7 +6,7 @@ import 'package:jaspr_test/client_test.dart';
 import 'fixtures/docs_button_sample_controls.dart';
 
 void main() {
-  testClient('normal Button sample records15 values and2 unproved fields', (
+  testClient('normal Button sample records17 actual fields', (
     tester,
   ) async {
     final fixture = DocsButtonSampleFixture();
@@ -18,8 +18,8 @@ void main() {
     final sample = evidence['sample']! as Map<String, Object?>;
     expect(owner['normalSceneFactoryCalls'], 1);
     expect(sample['fieldCount'], 17);
-    expect(sample['valueCount'], 15);
-    expect(sample['unprovedCount'], 2);
+    expect(sample['valueCount'], 17);
+    expect(sample['unprovedCount'], 0);
     expect(sample['sourceAuthenticatedEligible'], false);
     expect(sample['crossPlatformPairEligibilityProved'], false);
     expect(sample['wholePaintExtentProved'], false);
@@ -31,7 +31,56 @@ void main() {
     final raw = sample['raw']! as Map<String, Object?>;
     final paint = raw['paint']! as Map<String, Object?>;
     expect(paint['opacity'], isNotEmpty);
+    final width = fields.singleWhere((f) => f['field'] == 'outlineWidthPx');
+    final offset = fields.singleWhere((f) => f['field'] == 'outlineOffsetPx');
+    expect(width['status'], 'observed');
+    expect(width['value'], 0.0);
+    expect(offset['status'], 'observed');
+    expect(offset['value'], 2.0);
   });
+
+  for (final control in [
+    'outline-solid',
+    'outline-transparent',
+    'outline-faint',
+    'outline-none',
+  ]) {
+    testClient('actual own outline rejects cached input for $control', (
+      tester,
+    ) async {
+      final fixture = DocsButtonSampleFixture();
+      tester.pumpComponent(fixture.owner.app);
+      fixture.owner.binding = tester.binding;
+      addTearDown(tester.binding.detachRootComponent);
+      await fixture.ready();
+      final evidence = fixture.mutateAndReject(control);
+      expect(evidence['cachedSampleRejected'], true);
+      expect(evidence['reason'], 'DOCS_CAPTURE_SAMPLE_CHANGED');
+      expect(evidence['declaredRootAndTextAttributesUnchanged'], true);
+      expect(evidence['externalInputRestored'], true);
+      final fresh = evidence['freshSample']! as Map<String, Object?>;
+      final fields = (fresh['fields']! as List<Object?>)
+          .cast<Map<String, Object?>>();
+      final width = fields.singleWhere((f) => f['field'] == 'outlineWidthPx');
+      final offset = fields.singleWhere((f) => f['field'] == 'outlineOffsetPx');
+      expect(width['status'], 'observed');
+      expect(
+        width['value'],
+        control == 'outline-transparent' || control == 'outline-none'
+            ? 0.0
+            : 3.0,
+      );
+      expect(offset['status'], 'observed');
+      expect(offset['value'], 1.0);
+      expect(fresh['fieldCount'], 17);
+      expect(fresh['valueCount'], 17);
+      expect(fresh['unprovedCount'], 0);
+      expect(fresh['sourceAuthenticatedEligible'], false);
+      expect(fresh['crossPlatformPairEligibilityProved'], false);
+      expect(fresh['wholePaintExtentProved'], false);
+      expect(fresh['productionCoordinatorIntegrated'], false);
+    });
+  }
 
   for (final mutation in ['ancestor-transform', 'external-letter-spacing']) {
     testClient('cached Button sample rejects $mutation', (tester) async {
@@ -80,8 +129,8 @@ void main() {
       expect(evidence['externalInputRestored'], true);
       final sample = evidence['freshSample']! as Map<String, Object?>;
       expect(sample['fieldCount'], 17);
-      expect(sample['valueCount'], 15);
-      expect(sample['unprovedCount'], 2);
+      expect(sample['valueCount'], 17);
+      expect(sample['unprovedCount'], 0);
       final fields = (sample['fields']! as List<Object?>)
           .cast<Map<String, Object?>>();
       final opacity = fields.singleWhere(

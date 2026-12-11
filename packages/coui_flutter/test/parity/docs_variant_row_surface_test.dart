@@ -7,6 +7,7 @@ import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/markdown/repo_root.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
@@ -469,11 +470,32 @@ void main() {
         read.sample.values.keys.any(read.sample.unproved.containsKey),
         false,
       );
-      for (final field in [
-        PropertyField.outlineWidthPx,
-        PropertyField.outlineOffsetPx,
-      ]) {
-        expect(read.sample.unproved.containsKey(field), true);
+      final focus = surface.focusRing;
+      if (style == coui.CoreSurfaceStyleId.defaultId) {
+        expect(focus.unsupportedReason, isNull);
+      }
+      if (focus.unsupportedReason == null) {
+        final outline = focus.readFor(surface);
+        expect(
+          read.sample.values[PropertyField.outlineWidthPx],
+          outline.widthPx,
+        );
+        expect(
+          read.sample.values[PropertyField.outlineOffsetPx],
+          outline.offsetPx,
+        );
+        if (style == coui.CoreSurfaceStyleId.defaultId) {
+          expect(outline, (widthPx: 0.0, offsetPx: 2.0));
+        }
+      } else {
+        expect(
+          read.sample.unproved.containsKey(PropertyField.outlineWidthPx),
+          true,
+        );
+        expect(
+          read.sample.unproved.containsKey(PropertyField.outlineOffsetPx),
+          true,
+        );
       }
       final structuralReason = surface.opacityPath.unsupportedReason;
       debugPrint(
@@ -482,6 +504,9 @@ void main() {
           'value': read.sample.values[PropertyField.opacity],
           'unprovedReason': read.sample.unproved[PropertyField.opacity],
           'structuralReason': structuralReason,
+          if (structuralReason != null) 'actualOwnedPathFacts': _opacityPathFacts(
+              surface,
+            ),
         })}',
       );
       if (style == coui.CoreSurfaceStyleId.defaultId) {
@@ -773,4 +798,62 @@ void main() {
       ),
     );
   });
+}
+
+// Diagnostic facts only. These local IDs never authorize a read or scalar.
+List<Map<String, Object?>> _opacityPathFacts(
+  NativeDocsVariantRowSurface surface,
+) {
+  surface.requireCurrent();
+  final owners = Map<RenderObject, RenderObjectElement>.identity();
+  final ids = Map<Object, int>.identity();
+  int? id(Object? value) =>
+      value == null ? null : ids.putIfAbsent(value, () => ids.length);
+  void visit(Element element) {
+    if (element is RenderObjectElement) {
+      if (owners.containsKey(element.renderObject)) {
+        throw StateError('DIAGNOSTIC_AMBIGUOUS_RENDER_OWNER');
+      }
+      owners[element.renderObject] = element;
+    }
+    element.visitChildren(visit);
+  }
+
+  visit(surface.componentElement);
+  final facts = <Map<String, Object?>>[];
+  final seen = Set<RenderObject>.identity();
+  RenderObject? object = surface.paint;
+  while (object != null) {
+    if (!seen.add(object)) throw StateError('DIAGNOSTIC_RENDER_CYCLE');
+    final owner = owners[object];
+    final layer = object.debugLayer;
+    facts.add({
+      'renderId': id(object),
+      'renderType': object.runtimeType.toString(),
+      'parentId': id(object.parent),
+      'ownerElementId': id(owner),
+      'ownerWidgetId': id(owner?.widget),
+      'ownerWidgetType': owner?.widget.runtimeType.toString(),
+      'layerId': id(layer),
+      'layerType': layer?.runtimeType.toString(),
+      'attached': object.attached,
+      'needsPaint': object.debugNeedsPaint,
+      'needsLayerUpdate': object.debugNeedsCompositedLayerUpdate,
+      'isOriginalPaint': identical(object, surface.paint),
+      'isOriginalGeometry': identical(object, surface.geometry),
+      if (object is RenderCustomPaint) ...{
+        'painterId': id(object.painter),
+        'painterType': object.painter?.runtimeType.toString(),
+        'foregroundPainterId': id(object.foregroundPainter),
+        'foregroundPainterType': object.foregroundPainter?.runtimeType
+            .toString(),
+      },
+    });
+    if (identical(object, surface.geometry)) {
+      surface.requireCurrent();
+      return facts;
+    }
+    object = object.parent;
+  }
+  throw StateError('DIAGNOSTIC_PATH_DID_NOT_REACH_ORIGINAL_GEOMETRY');
 }

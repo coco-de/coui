@@ -150,10 +150,14 @@ final class WebButtonConsumedSample {
       unproved[PropertyField.widthPx] = reason;
       unproved[PropertyField.heightPx] = reason;
     }
-    const focusReason =
-        'Corresponding exterior-focus paint channel is unproved.';
-    unproved[PropertyField.outlineWidthPx] = focusReason;
-    unproved[PropertyField.outlineOffsetPx] = focusReason;
+    try {
+      final outline = _ownOutline(paint);
+      observe(PropertyField.outlineWidthPx, () => outline.widthPx);
+      observe(PropertyField.outlineOffsetPx, () => outline.offsetPx);
+    } on FormatException catch (error) {
+      unproved[PropertyField.outlineWidthPx] = error.message;
+      unproved[PropertyField.outlineOffsetPx] = error.message;
+    }
     observe(PropertyField.opacity, () {
       final rawOpacity = paint['opacity'];
       if (rawOpacity == null || rawOpacity.isEmpty) {
@@ -370,4 +374,29 @@ double webButtonRadius(
     throw const FormatException('Invalid actual paint-box radius reference.');
   }
   return roundPx(width * amount / 100);
+}
+
+// Same quantity as normalizeWebSnapshot: exact raw zero alpha or style none
+// proves width0. Positive faint alpha retains geometric width before rounding.
+({double widthPx, double offsetPx}) _ownOutline(Map<String, String> paint) {
+  final style = paint['outline-style'];
+  final color = paint['outline-color'];
+  final rawWidth = paint['outline-width'];
+  final rawOffset = paint['outline-offset'];
+  if ((style != 'none' && style != 'solid') ||
+      color == null ||
+      color.isEmpty ||
+      rawWidth == null ||
+      rawWidth.isEmpty ||
+      rawOffset == null ||
+      rawOffset.isEmpty) {
+    throw const FormatException('Unclosed own outline CSS channels.');
+  }
+  final width = parseCssPx(rawWidth);
+  final offset = parseCssPx(rawOffset);
+  if (!width.isFinite || width < 0 || !offset.isFinite) {
+    throw const FormatException('Invalid own outline geometry.');
+  }
+  final absent = style == 'none' || cssColorIsFullyTransparent(color);
+  return (widthPx: absent ? 0.0 : width, offsetPx: offset);
 }

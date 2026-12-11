@@ -120,7 +120,226 @@ void _reject(String name, String code, void Function() read) {
   debugPrint('SAMPLE_REJECTION $name: $code');
 }
 
+({
+  RenderDecoratedBox paint,
+  RenderAnimatedOpacity opacity,
+  RenderBox outer,
+  StackParentData data,
+})
+_actualFocusParts(
+  NativeDocsCaptureSurface surface,
+) {
+  final focus = surface.focusElement;
+  final input = focus.widget as coui.FocusOutline;
+  final paints = <RenderDecoratedBox>[];
+  void visit(Element element) {
+    if (identical(element.widget, input.child)) return;
+    if (element is RenderObjectElement &&
+        element.renderObject is RenderDecoratedBox) {
+      final paint = element.renderObject as RenderDecoratedBox;
+      final decoration = paint.decoration;
+      if (decoration is BoxDecoration && decoration.border is Border) {
+        paints.add(paint);
+      }
+    }
+    element.visitChildren(visit);
+  }
+
+  visit(focus);
+  expect(paints, hasLength(1));
+  final paint = paints.single;
+  expect(paint.parent, isA<RenderAnimatedOpacity>());
+  final opacity = paint.parent! as RenderAnimatedOpacity;
+  expect(opacity.parent, isA<RenderIgnorePointer>());
+  final outer = opacity.parent!.parent! as RenderBox;
+  expect(outer.parentData, isA<StackParentData>());
+  return (
+    paint: paint,
+    opacity: opacity,
+    outer: outer,
+    data: outer.parentData! as StackParentData,
+  );
+}
+
 void main() {
+  testWidgets('equal-valued foreign focus ring cannot supply this source', (
+    tester,
+  ) async {
+    final mounted = await _mount(tester, pair: true);
+    final first = mounted.first.surface;
+    final second = mounted.last.surface;
+    expect(first.focusRing.readFor(first), second.focusRing.readFor(second));
+    expect(first.focusRing, isNot(same(second.focusRing)));
+    _reject(
+      'foreign focus ring',
+      'DOCS_FOCUS_RING_FOREIGN_SURFACE',
+      () => second.focusRing.readFor(first),
+    );
+    first.requireCurrent();
+    second.requireCurrent();
+  });
+
+  testWidgets('fractional actual focus extent keeps SDK constraint order', (
+    tester,
+  ) async {
+    final mounted = (await _mount(
+      tester,
+      style: const coui.CoreButtonStyle(
+        focusOutlineStyle: coui.CoreFocusOutlineStyle(
+          align: 4.8,
+          borderWidth: 2,
+        ),
+      ),
+    )).single;
+    final surface = mounted.surface;
+    final parts = _actualFocusParts(surface);
+    final stack = parts.outer.parent! as RenderStack;
+    final actualConstraints = parts.data.positionedChildConstraints(stack.size);
+    expect(actualConstraints.isTight, true);
+    expect(parts.outer.constraints, actualConstraints);
+    expect(parts.outer.size, actualConstraints.biggest);
+    expect(surface.focusRing.unsupportedReason, isNull);
+    expect(surface.focusRing.raw['outwardExtent'], 4.8);
+    expect(surface.focusRing.readFor(surface), (widthPx: 0.0, offsetPx: 2.8));
+    final sample = _sample(mounted);
+    expect(sample.values[PropertyField.outlineWidthPx], 0.0);
+    expect(sample.values[PropertyField.outlineOffsetPx], 2.8);
+    sample.requireCurrent();
+  });
+
+  testWidgets('separate actual offset band does not supply the ring offset', (
+    tester,
+  ) async {
+    final mounted = (await _mount(
+      tester,
+      style: const coui.CoreButtonStyle(
+        focusOutlineStyle: coui.CoreFocusOutlineStyle(
+          align: 7,
+          borderWidth: 3,
+          offsetColor: coui.CoreColor(0xFFFF0000),
+        ),
+      ),
+    )).single;
+    final ring = mounted.surface.focusRing;
+    expect(ring.unsupportedReason, isNull);
+    // This raw test-only style still goes through the original normal factory.
+    // The actual outer extent7 is not the measured outline gap4.
+    expect(ring.raw['borderWidth'], 3.0);
+    expect(ring.raw['outwardExtent'], 7.0);
+    expect(ring.readFor(mounted.surface), (widthPx: 0.0, offsetPx: 4.0));
+    final sample = _sample(mounted);
+    expect(sample.values[PropertyField.outlineWidthPx], 0.0);
+    expect(sample.values[PropertyField.outlineOffsetPx], 4.0);
+    sample.requireCurrent();
+    final returned = <Element>[];
+    mounted.surface.focusElement.visitChildren(returned.add);
+    expect(returned, hasLength(1));
+    final stacks = returned.single.widget as coui.Stacks;
+    expect(stacks.children, hasLength(3));
+    final band = stacks.children.first;
+    final outer = stacks.children.last;
+    try {
+      // Same-valued rendered bands cannot replace the declared outer-ring role.
+      stacks.children[0] = outer;
+      stacks.children[2] = band;
+      expect(ring.requireCurrent, throwsStateError);
+      expect(sample.requireCurrent, throwsStateError);
+    } finally {
+      stacks.children[0] = band;
+      stacks.children[2] = outer;
+    }
+    ring.requireCurrent();
+    sample.requireCurrent();
+  });
+
+  for (final mutation in ['width', 'position', 'animation']) {
+    testWidgets(
+      'actual focus $mutation invalidates retained source and sample',
+      (
+        tester,
+      ) async {
+        final mounted = (await _mount(tester)).single;
+        final surface = mounted.surface;
+        final sample = _sample(mounted);
+        final parts = _actualFocusParts(surface);
+        final decoration = parts.paint.decoration as BoxDecoration;
+        final left = parts.data.left;
+        final animation = parts.opacity.opacity;
+        AnimationController? replacement;
+        try {
+          switch (mutation) {
+            case 'width':
+              final border = decoration.border! as Border;
+              parts.paint.decoration = decoration.copyWith(
+                border: Border.fromBorderSide(border.top.copyWith(width: 3)),
+              );
+            case 'position':
+              parts.data.left = left! - 1;
+            case 'animation':
+              final current = AnimationController(
+                vsync: tester,
+                value: animation.value,
+              );
+              replacement = current;
+              parts.opacity.opacity = current;
+              expect(parts.opacity.opacity.value, animation.value);
+          }
+          _reject(
+            'focus $mutation',
+            'DOCS_FOCUS_RING_CHANGED',
+            () => surface.focusRing.readFor(surface),
+          );
+          expect(surface.requireCurrent, throwsStateError);
+          expect(sample.requireCurrent, throwsStateError);
+        } finally {
+          parts.paint.decoration = decoration;
+          parts.data.left = left;
+          parts.opacity.opacity = animation;
+          replacement?.dispose();
+          await tester.pumpAndSettle();
+        }
+      },
+    );
+  }
+
+  testWidgets('faint actual ring color is retained before alpha rounding', (
+    tester,
+  ) async {
+    final mounted = (await _mount(
+      tester,
+      style: const coui.CoreButtonStyle(
+        focusOutlineStyle: coui.CoreFocusOutlineStyle(
+          borderColor: coui.CoreColor(0xFF123456),
+          ringOpacity: 0.0004,
+        ),
+      ),
+    )).single;
+    final ring = mounted.surface.focusRing;
+    expect(ring.unsupportedReason, isNull);
+    expect(ring.raw['borderColorRawAlpha'], greaterThan(0));
+    expect(ring.raw['borderColorRawAlpha'], lessThan(0.001));
+    // This normal owner is actually hidden. Its current parent0 proves width0;
+    // rounded color alpha must not be substituted for that independent fact.
+    expect(ring.raw['currentOpacity'], 0.0);
+    expect(ring.readFor(mounted.surface), (widthPx: 0.0, offsetPx: 2.0));
+    expect(_sample(mounted).values[PropertyField.outlineWidthPx], 0.0);
+    ring.requireCurrent();
+  });
+
+  testWidgets('pending actual focus layout is not an observed outline', (
+    tester,
+  ) async {
+    final mounted = (await _mount(tester)).single;
+    final surface = mounted.surface;
+    final sample = _sample(mounted);
+    final parts = _actualFocusParts(surface);
+    parts.outer.markNeedsLayout();
+    expect(surface.focusRing.requireCurrent, throwsStateError);
+    expect(surface.requireCurrent, throwsStateError);
+    expect(sample.requireCurrent, throwsStateError);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('normal Button measures opacity from its retained closed path', (
     tester,
   ) async {
@@ -134,6 +353,18 @@ void main() {
     expect(path.readNominalOpacity(), 1.0);
     expect(sample.values[PropertyField.opacity], 1.0);
     expect(sample.unproved, isNot(contains(PropertyField.opacity)));
+    expect(mounted.surface.focusRing.unsupportedReason, isNull);
+    expect(mounted.surface.focusRing.raw['currentOpacity'], 0.0);
+    expect(
+      mounted.surface.focusRing.raw['borderColorRawAlpha'],
+      greaterThan(0),
+    );
+    expect(mounted.surface.focusRing.readFor(mounted.surface), (
+      widthPx: 0.0,
+      offsetPx: 2.0,
+    ));
+    expect(sample.values[PropertyField.outlineWidthPx], 0.0);
+    expect(sample.values[PropertyField.outlineOffsetPx], 2.0);
     sample.requireCurrent();
     await tester.pumpAndSettle();
     path.requireCurrent();
@@ -452,13 +683,11 @@ void main() {
         roundPx(mounted.padding.ownPadding.bottom),
         roundPx(mounted.padding.ownPadding.left),
       ]);
-      for (final field in [
-        PropertyField.outlineWidthPx,
-        PropertyField.outlineOffsetPx,
-      ]) {
-        expect(sample.unproved, contains(field));
-        expect(sample.values, isNot(contains(field)));
-      }
+      expect(mounted.surface.focusRing.unsupportedReason, isNull);
+      expect(sample.values[PropertyField.outlineWidthPx], 0.0);
+      expect(sample.values[PropertyField.outlineOffsetPx], 2.0);
+      expect(sample.unproved, isNot(contains(PropertyField.outlineWidthPx)));
+      expect(sample.unproved, isNot(contains(PropertyField.outlineOffsetPx)));
       expect(mounted.surface.opacityPath.unsupportedReason, isNull);
       expect(sample.values[PropertyField.opacity], 1.0);
       expect(sample.unproved, isNot(contains(PropertyField.opacity)));

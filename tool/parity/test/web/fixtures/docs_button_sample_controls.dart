@@ -41,6 +41,10 @@ class DocsButtonSampleFixture {
     return switch (mutation) {
       'ancestor-transform' => _ancestorTransform(sample, surface),
       'external-letter-spacing' => _externalLetterSpacing(sample, surface),
+      'outline-solid' ||
+      'outline-transparent' ||
+      'outline-faint' ||
+      'outline-none' => _outlineControl(sample, surface, mutation),
       'own-opacity' ||
       'external-stage-opacity' ||
       'slot-child-opacity' => _opacityControl(sample, surface, mutation),
@@ -143,6 +147,90 @@ Map<String, Object?> _externalLetterSpacing(
   if (style.isConnected) throw StateError('The negative stylesheet remains');
   surface.requireCurrent();
   sample.requireCurrent();
+  return {...result, 'externalInputRestored': true};
+}
+
+Map<String, Object?> _outlineControl(
+  WebDocsCaptureSample baseline,
+  WebDocsCaptureSurface surface,
+  String control,
+) {
+  final head = web.document.head;
+  if (head == null ||
+      surface.paint.node.localName != 'button' ||
+      surface.paint.node.contains(head)) {
+    throw StateError(
+      'Actual normal Button and outside stylesheet are required',
+    );
+  }
+  final rootAttributes = _attributes(surface.geometry.node);
+  final textAttributes = _attributes(surface.text.node);
+  final before = jsonEncode(baseline.raw);
+  final color = switch (control) {
+    'outline-transparent' => 'rgba(12,34,56,0)',
+    'outline-faint' => 'rgba(12,34,56,0.0004)',
+    _ => 'rgb(12,34,56)',
+  };
+  final styleValue = control == 'outline-none' ? 'none' : 'solid';
+  final style = web.document.createElement('style')
+    ..textContent =
+        'button { outline-width:3px !important; '
+        'outline-style:$styleValue !important; '
+        'outline-color:$color !important; '
+        'outline-offset:1px !important; transition:none !important; }';
+  late final Map<String, Object?> result;
+  try {
+    // Negative-only CSS on the actual retained root; healthy CSS is untouched.
+    head.appendChild(style);
+    surface.requireCurrent();
+    _requireSameAttributes(surface, rootAttributes, textAttributes);
+    final reason = _rejectCachedSample(baseline);
+    final fresh = WebDocsCaptureSample.read(surface);
+    _requireBaselineFields(fresh);
+    final paint = fresh.raw['paint']! as Map<String, Object?>;
+    final actual = web.window.getComputedStyle(surface.paint.node);
+    for (final field in [
+      'outline-width',
+      'outline-style',
+      'outline-color',
+      'outline-offset',
+    ]) {
+      if (paint[field] != actual.getPropertyValue(field).trim()) {
+        throw StateError('The outline sample did not retain its actual input');
+      }
+    }
+    fresh.requireCurrent();
+    result = {
+      'mutation': control,
+      'cachedSampleRejected': true,
+      'reason': reason,
+      'declaredRootAndTextAttributesUnchanged': true,
+      'freshSample': _describe(fresh),
+    };
+  } finally {
+    try {
+      // Remove the negative outline while suppressing a return transition.
+      style.textContent = 'button { transition:none !important; }';
+      final restored = web.window.getComputedStyle(surface.paint.node);
+      for (final field in [
+        'outline-width',
+        'outline-style',
+        'outline-color',
+        'outline-offset',
+      ]) {
+        restored.getPropertyValue(field);
+      }
+    } finally {
+      style.remove();
+    }
+  }
+  if (style.isConnected) throw StateError('The outline stylesheet remains');
+  surface.requireCurrent();
+  _requireSameAttributes(surface, rootAttributes, textAttributes);
+  baseline.requireCurrent();
+  if (jsonEncode(baseline.raw) != before) {
+    throw StateError('The exact original outline read was not restored');
+  }
   return {...result, 'externalInputRestored': true};
 }
 
@@ -338,14 +426,9 @@ void _requireRoster(WebDocsCaptureSample sample) {
 
 void _requireBaselineFields(WebDocsCaptureSample sample) {
   _requireRoster(sample);
-  const expectedUnproved = {
-    PropertyField.outlineWidthPx,
-    PropertyField.outlineOffsetPx,
-  };
-  if (sample.values.length != 15 ||
-      sample.unproved.length != expectedUnproved.length ||
-      !sample.unproved.keys.toSet().containsAll(expectedUnproved)) {
-    throw StateError('The normal sample must record15 values and2 unproved');
+  if (sample.values.length != PropertyField.values.length ||
+      sample.unproved.isNotEmpty) {
+    throw StateError('The normal sample must retain all17 actual fields');
   }
 }
 

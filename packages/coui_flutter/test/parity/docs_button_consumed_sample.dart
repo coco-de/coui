@@ -182,9 +182,14 @@ final class NativeButtonConsumedSample {
     });
     observe(PropertyField.widthPx, () => roundPx(raw.size.width));
     observe(PropertyField.heightPx, () => roundPx(raw.size.height));
-    const focus = 'Corresponding exterior-focus paint channel is unproved.';
-    unproved[PropertyField.outlineWidthPx] = focus;
-    unproved[PropertyField.outlineOffsetPx] = focus;
+    try {
+      final outline = surface.focusRing.readFor(surface);
+      observe(PropertyField.outlineWidthPx, () => outline.widthPx);
+      observe(PropertyField.outlineOffsetPx, () => outline.offsetPx);
+    } on FormatException catch (error) {
+      unproved[PropertyField.outlineWidthPx] = error.message;
+      unproved[PropertyField.outlineOffsetPx] = error.message;
+    }
     observe(PropertyField.opacity, surface.opacityPath.readNominalOpacity);
     if (values.length + unproved.length != PropertyField.values.length ||
         values.keys.any(unproved.containsKey)) {
@@ -402,6 +407,7 @@ _RawRead _read(
           .storage
           .toList(),
       'componentToPaintOpacity': _rawOpacity(surface.paint, surface.geometry),
+      'exteriorFocusRing': surface.focusRing.raw,
       'hasExteriorCast': ancestors.any((e) => e.widget is coui.InjectedCast),
     },
   );
