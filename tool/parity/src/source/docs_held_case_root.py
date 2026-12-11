@@ -280,8 +280,14 @@ class _HeldRoot:
         require(self._native._held is held and archive._held_case is held and
                 held._admission is archive._admission and archive._admission is not None and
                 archive._selected_logical_surface is True, "Actual held logical Native owner required")
-        archive._held(row)
-        progress = archive._progress[row["slot"]]
+        # Root and Native parse their declarations independently. Correlate
+        # values, but pass only the actual Native owner's retained row object.
+        native_row = held._row
+        require(native_row["slot"] == row["slot"] and
+                native_row["originalKey"] == row["originalKey"],
+                "Native held original must match the Root declaration")
+        archive._held(native_row)
+        progress = archive._progress[native_row["slot"]]
         raster = progress["selectedLogicalSurfaceRaster"]
         require(progress["useRef"] is not None and progress["admissionRetired"] is False and
                 raster["attempted"] is True and all(raster[key] is not None
@@ -294,10 +300,10 @@ class _HeldRoot:
                 "Exact Native logical receipt changed")
         for key in ["rawRef", "pngRef"]:
             self._read_ref(raster[key])
-        archive._validate_logical_surface(receipt["metadata"]["logicalSurface"], row)
+        archive._validate_logical_surface(receipt["metadata"]["logicalSurface"], native_row)
         require(len(receipt["metadata"]["logicalSurface"]["sourceOrigin"]["fields"]) == 17,
                 "All17 original Native source dispositions required")
-        archive._held(row)
+        archive._held(native_row)
         return raster["receiptRef"]
 
     def _verify_web_eof(self) -> dict[str, Any]:

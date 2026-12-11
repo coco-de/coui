@@ -158,7 +158,8 @@ class HeldRootTests(HTTPResources):
                     class Archive:
                         _selected_logical_surface=True
                         def _held(self,actual):
-                            test.assertIs(actual,row);test.assertIs(root._native._held,held)
+                            module.require(actual is row, "This exact currently held original is required")
+                            test.assertIs(root._native._held,held)
                             test.assertIs(self._admission,held._admission)
                         def _validate_logical_surface(self,value,actual):
                             self._held(actual);test.assertEqual(value,logical)
@@ -166,6 +167,13 @@ class HeldRootTests(HTTPResources):
                     self._archive._admission=self._admission;self._archive._held_case=self
                     self._archive._progress={row["slot"]:dict(useRef=raw,admissionRetired=False,
                         selectedLogicalSurfaceRaster=dict(attempted=True,rawRef=raw,pngRef=png,receiptRef=receipt))}
+                    if fail == "native-row-foreign":
+                        self._row = dict(row)
+                        test.assertEqual(self._row,row);test.assertIsNot(self._row,row)
+                    elif fail == "root-row-wrong-key":
+                        root._rows[self.owner.index]["originalKey"] = "foreign-Root-original-key"
+                    elif fail == "root-row-wrong-slot":
+                        root._rows[self.owner.index]["slot"] = row["slot"] + 1
         class Native:
             def __init__(self, args, *, deadline, notify_failure):
                 test.assertIs(deadline, root._deadline); test.assertIsInstance(args, argparse.Namespace)
@@ -173,6 +181,8 @@ class HeldRootTests(HTTPResources):
                 self.child = mock.Mock(pid=123456789)
                 self.child.poll.return_value = None
                 self._resources = argparse.Namespace(scope=root._scope, child=self.child)
+                # The real Native parser retains equal-valued independent rows.
+                self.rows = json.loads(json.dumps(root._rows)) if root._logical_surface else root._rows
             def __enter__(self):
                 self._state="ready";events.append(("native-open",))
                 if root._logical_surface:
@@ -183,7 +193,7 @@ class HeldRootTests(HTTPResources):
                 return self
             def acquire_next(self):
                 test.assertIsNone(self._held)
-                self._held = NativeHeld(self, root._rows[self.index]); self._state="held"
+                self._held = NativeHeld(self, self.rows[self.index]); self._state="held"
                 events.append(("native-acquire", self._held._row["slot"])); return self._held
             def release_current(self):
                 test.assertIsNone(root._active_control); test.assertIsNone(web.active)
@@ -384,6 +394,9 @@ class HeldRootTests(HTTPResources):
             self.assertEqual(set(semantic),set(_original_button_props()))
             self.assertNotIn("recipe",semantic);self.assertNotIn("roles",semantic)
         with native,web:self.assertEqual(root.run(),0)
+        self.assertEqual(root._native.rows,root._rows)
+        for native_row,root_row in zip(root._native.rows,root._rows):
+            self.assertIsNot(native_row,root_row)
         self.assertEqual(book_path.read_bytes(),book_before)
         self.assertLess(events.index(("native-current",20)),events.index(("web-start",)))
         self.assertLess(events.index(("web-EOF",)),events.index(("native-EOF",)))
@@ -401,10 +414,15 @@ class HeldRootTests(HTTPResources):
         self.assertTrue(all(eof[key] is False for key in ORIGIN_GATES))
 
     def test_logical_capture_failure_still_retires_web_before_native_drain(self):
-        for failure in ["native-capture","web-capture","native-receipt-tamper"]:
+        for failure in ["native-capture","web-capture","native-receipt-tamper",
+                        "native-row-foreign","root-row-wrong-key","root-row-wrong-slot"]:
             with self.subTest(failure=failure):
                 root,_,_=self.root_instance(logical=True);events,native,web=self.boundaries(root,fail=failure)
-                with native,web,self.assertRaises((Failure,FileExistsError)):root.run()
+                with native,web,self.assertRaises((Failure,FileExistsError)) as caught:root.run()
+                if failure == "native-row-foreign":
+                    self.assertIn("This exact currently held original is required",str(caught.exception))
+                elif failure in ["root-row-wrong-key","root-row-wrong-slot"]:
+                    self.assertIn("Native held original must match the Root declaration",str(caught.exception))
                 drain=("native-drain",20)if failure=="native-capture"else("native-error-drain",)
                 self.assertLess(events.index(("web-revoke",)),events.index(drain))
                 self.assertIsNone(root._active_control);self.assertEqual(root._completed,[])
