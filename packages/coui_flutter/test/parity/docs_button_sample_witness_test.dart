@@ -121,7 +121,7 @@ void _reject(String name, String code, void Function() read) {
 }
 
 void main() {
-  testWidgets('normal Button retains opacity path without promoting scalar', (
+  testWidgets('normal Button measures opacity from its retained closed path', (
     tester,
   ) async {
     final mounted = (await _mount(tester)).single;
@@ -131,8 +131,9 @@ void main() {
     path.requireCurrent();
     mounted.surface.requireCurrent();
     final sample = _sample(mounted);
-    expect(sample.values, isNot(contains(PropertyField.opacity)));
-    expect(sample.unproved, contains(PropertyField.opacity));
+    expect(path.readNominalOpacity(), 1.0);
+    expect(sample.values[PropertyField.opacity], 1.0);
+    expect(sample.unproved, isNot(contains(PropertyField.opacity)));
     sample.requireCurrent();
     await tester.pumpAndSettle();
     path.requireCurrent();
@@ -166,6 +167,170 @@ void main() {
     path.requireCurrent();
     sample.requireCurrent();
   });
+
+  testWidgets(
+    'owned neutral transform with an ImageFilterLayer stays unproved',
+    (
+      tester,
+    ) async {
+      final mounted = (await _mount(tester)).single;
+      final surface = mounted.surface;
+      final retained = surface.opacityPath;
+      expect(retained.unsupportedReason, isNull);
+      final transforms = <RenderTransform>[];
+      final seen = Set<RenderObject>.identity();
+      RenderObject? object = surface.paint;
+      while (object != null) {
+        expect(seen.add(object), isTrue);
+        if (object.runtimeType == RenderTransform) {
+          transforms.add(object as RenderTransform);
+        }
+        if (identical(object, surface.geometry)) break;
+        object = object.parent;
+      }
+      expect(object, same(surface.geometry));
+      expect(transforms, isNotEmpty);
+      final transform = transforms.first;
+      final owners = <RenderObjectElement>[];
+      void visit(Element element) {
+        if (element is RenderObjectElement &&
+            identical(element.renderObject, transform)) {
+          owners.add(element);
+        }
+        element.visitChildren(visit);
+      }
+
+      visit(surface.componentElement);
+      expect(owners, hasLength(1));
+      final owner = owners.single;
+      final originalWidget = owner.widget;
+      expect(originalWidget, isA<Transform>());
+      final originalFilterQuality = transform.filterQuality;
+      expect(originalFilterQuality, isNull);
+      try {
+        // Change the actual existing render object's effect, not its owner or
+        // the original Button factory/props. The SDK paints ImageFilterLayer.
+        transform.filterQuality = FilterQuality.low;
+        await tester.pumpAndSettle();
+        expect(owner.mounted, isTrue);
+        expect(owner.widget, same(originalWidget));
+        expect(owner.renderObject, same(transform));
+        expect(transform.runtimeType, RenderTransform);
+        expect(transform.debugLayer, isA<ImageFilterLayer>());
+        expect(transform.debugNeedsPaint, isFalse);
+        expect(transform.debugNeedsCompositedLayerUpdate, isFalse);
+        _reject(
+          'owned transform incompatible layer',
+          'DOCS_OPACITY_PATH_CHANGED',
+          retained.requireCurrent,
+        );
+        _reject(
+          'owned transform invalidates original surface',
+          'DOCS_OPACITY_PATH_CHANGED',
+          surface.requireCurrent,
+        );
+        // This new local path is negative evidence only. It neither replaces the
+        // retained surface path nor enrolls or rebinds an accepted source.
+        final unsupported = NativeButtonConsumedOpacityPath.bind(
+          component: surface.componentElement,
+          button: surface.button,
+          geometry: surface.geometry,
+          paintElement: surface.paintElement,
+          paint: surface.paint,
+        );
+        expect(unsupported.unsupportedReason, 'UNKNOWN_COMPOSITING_PATH');
+        unsupported.requireCurrent();
+        expect(
+          unsupported.readNominalOpacity,
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              'Unproved owned opacity path: UNKNOWN_COMPOSITING_PATH',
+            ),
+          ),
+        );
+        _reject(
+          'old owned transform cannot yield an opacity scalar',
+          'DOCS_OPACITY_PATH_CHANGED',
+          retained.readNominalOpacity,
+        );
+        expect(surface.opacityPath, same(retained));
+      } finally {
+        transform.filterQuality = originalFilterQuality;
+        await tester.pumpAndSettle();
+      }
+      expect(owner.widget, same(originalWidget));
+      expect(transform.filterQuality, originalFilterQuality);
+      expect(transform.debugLayer, isNot(isA<ImageFilterLayer>()));
+    },
+  );
+
+  testWidgets(
+    'initial pending paint path is not rebaselined after settlement',
+    (
+      tester,
+    ) async {
+      final mounted = (await _mount(tester)).single;
+      final surface = mounted.surface;
+      final retained = surface.opacityPath;
+      expect(retained.unsupportedReason, isNull);
+      try {
+        surface.paint.markNeedsPaint();
+        expect(surface.paint.debugNeedsPaint, isTrue);
+        final pending = NativeButtonConsumedOpacityPath.bind(
+          component: surface.componentElement,
+          button: surface.button,
+          geometry: surface.geometry,
+          paintElement: surface.paintElement,
+          paint: surface.paint,
+        );
+        expect(pending.unsupportedReason, 'UNSETTLED_COMPOSITING_PATH');
+        pending.requireCurrent();
+        expect(
+          pending.readNominalOpacity,
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              'Unproved owned opacity path: UNSETTLED_COMPOSITING_PATH',
+            ),
+          ),
+        );
+        expect(surface.opacityPath, same(retained));
+        await tester.pumpAndSettle();
+        expect(surface.paint.debugNeedsPaint, isFalse);
+        // Classification is retained evidence, never repaired into eligible by
+        // a later repaint. The initial pending snapshot is now stale as well.
+        expect(pending.unsupportedReason, 'UNSETTLED_COMPOSITING_PATH');
+        _reject(
+          'initial pending path after actual repaint',
+          'DOCS_OPACITY_PATH_CHANGED',
+          pending.requireCurrent,
+        );
+        _reject(
+          'initial pending path scalar after actual repaint',
+          'DOCS_OPACITY_PATH_CHANGED',
+          pending.readNominalOpacity,
+        );
+        await tester.pumpAndSettle();
+        expect(pending.unsupportedReason, 'UNSETTLED_COMPOSITING_PATH');
+        _reject(
+          'initial pending path after another settled frame',
+          'DOCS_OPACITY_PATH_CHANGED',
+          pending.requireCurrent,
+        );
+        _reject(
+          'initial pending path scalar after another settled frame',
+          'DOCS_OPACITY_PATH_CHANGED',
+          pending.readNominalOpacity,
+        );
+        expect(surface.opacityPath, same(retained));
+      } finally {
+        await tester.pumpAndSettle();
+      }
+    },
+  );
 
   testWidgets('equal animation value cannot replace retained opacity owner', (
     tester,
@@ -290,11 +455,13 @@ void main() {
       for (final field in [
         PropertyField.outlineWidthPx,
         PropertyField.outlineOffsetPx,
-        PropertyField.opacity,
       ]) {
         expect(sample.unproved, contains(field));
         expect(sample.values, isNot(contains(field)));
       }
+      expect(mounted.surface.opacityPath.unsupportedReason, isNull);
+      expect(sample.values[PropertyField.opacity], 1.0);
+      expect(sample.unproved, isNot(contains(PropertyField.opacity)));
       final decoration = mounted.surface.paint.decoration as BoxDecoration;
       if (decoration.border == null) {
         expect(sample.values[PropertyField.borderWidthPx], 0);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:js_interop';
 
 import 'package:universal_web/web.dart' as web;
@@ -25,6 +26,7 @@ class DocsButtonSampleFixture {
     }
     final sample = WebDocsCaptureSample.read(owner.currentWitness);
     _requireBaselineFields(sample);
+    _requireObservedOwnOpacity(sample, owner.currentWitness);
     sample.requireCurrent();
     _sample = sample;
     return {'owner': ownerEvidence, 'sample': _describe(sample)};
@@ -39,6 +41,9 @@ class DocsButtonSampleFixture {
     return switch (mutation) {
       'ancestor-transform' => _ancestorTransform(sample, surface),
       'external-letter-spacing' => _externalLetterSpacing(sample, surface),
+      'own-opacity' ||
+      'external-stage-opacity' ||
+      'slot-child-opacity' => _opacityControl(sample, surface, mutation),
       _ => throw ArgumentError.value(mutation),
     };
   }
@@ -141,6 +146,144 @@ Map<String, Object?> _externalLetterSpacing(
   return {...result, 'externalInputRestored': true};
 }
 
+Map<String, Object?> _opacityControl(
+  WebDocsCaptureSample baseline,
+  WebDocsCaptureSurface surface,
+  String control,
+) {
+  if (baseline.values[PropertyField.opacity] == 0.375) {
+    throw StateError('The own opacity input must differ from the baseline');
+  }
+  final head = web.document.head;
+  final root = surface.paint.node;
+  final child = surface.text.node;
+  final stage = surface.input.read(surface.captureElement).stage.node;
+  if (head == null ||
+      root.localName != 'button' ||
+      child.localName != 'span' ||
+      !identical(child.parentNode, root) ||
+      stage.localName != 'div' ||
+      identical(stage, root) ||
+      !stage.contains(root) ||
+      root.contains(head)) {
+    throw StateError('Actual normal Button, slot child and stage are required');
+  }
+  final rootAttributes = _attributes(root);
+  final textAttributes = _attributes(child);
+  final baselineRaw = jsonEncode(baseline.raw);
+  const ownRule =
+      'button { opacity: 0.375 !important; transition: none !important; }';
+  final style = web.document.createElement('style')..textContent = ownRule;
+  late final Map<String, Object?> result;
+  try {
+    // Negative-only CSS changes actual computed input, never owner attributes.
+    head.appendChild(style);
+    surface.requireCurrent();
+    _requireSameAttributes(surface, rootAttributes, textAttributes);
+    final ownRaw = web.window
+        .getComputedStyle(root)
+        .getPropertyValue('opacity')
+        .trim();
+    if (ownRaw != '0.375') {
+      throw StateError('The real own opacity input was not applied exactly');
+    }
+    final reason = _rejectCachedSample(baseline);
+    final fractional = WebDocsCaptureSample.read(surface);
+    _requireBaselineFields(fractional);
+    _requireObservedOwnOpacity(fractional, surface);
+    if (fractional.values[PropertyField.opacity] != 0.375) {
+      throw StateError('The sample did not observe actual fractional opacity');
+    }
+    final cachedRaw = jsonEncode(fractional.raw);
+    web.Element? outside;
+    switch (control) {
+      case 'own-opacity':
+        break;
+      case 'external-stage-opacity':
+        // An existing normal stage is outside the actual Button paint root.
+        style.textContent =
+            '$ownRule div { opacity: 0.25 !important; transition: none !important; }';
+        outside = stage;
+      case 'slot-child-opacity':
+        style.textContent =
+            '$ownRule button > span { opacity: 0.25 !important; transition: none !important; }';
+        outside = child;
+      default:
+        throw ArgumentError.value(control);
+    }
+    final outsideRaw = outside == null
+        ? null
+        : web.window
+              .getComputedStyle(outside)
+              .getPropertyValue('opacity')
+              .trim();
+    if (outside != null && outsideRaw != '0.25') {
+      throw StateError(
+        'The real outside-own-root opacity input was not applied',
+      );
+    }
+    surface.requireCurrent();
+    _requireSameAttributes(surface, rootAttributes, textAttributes);
+    fractional.requireCurrent();
+    _requireObservedOwnOpacity(fractional, surface);
+    if (jsonEncode(fractional.raw) != cachedRaw ||
+        fractional.values[PropertyField.opacity] != 0.375) {
+      throw StateError('Outside opacity was folded into the retained own read');
+    }
+    result = {
+      'mutation': control,
+      'ownerWitnessRemainedCurrent': true,
+      'declaredRootAndTextAttributesUnchanged': true,
+      'cachedSampleRejected': true,
+      'reason': reason,
+      'ownComputedOpacityRaw': ownRaw,
+      'outsideComputedOpacityRaw': outsideRaw,
+      'outsideOwnRootOpacityExcluded': outside != null,
+      'cachedRawExactlyRetained': true,
+      'freshSample': _describe(fractional),
+    };
+  } finally {
+    style.remove();
+  }
+  if (style.isConnected) throw StateError('The opacity stylesheet remains');
+  surface.requireCurrent();
+  _requireSameAttributes(surface, rootAttributes, textAttributes);
+  baseline.requireCurrent();
+  if (jsonEncode(baseline.raw) != baselineRaw) {
+    throw StateError('The original cached read was not restored exactly');
+  }
+  return {...result, 'externalInputRestored': true};
+}
+
+void _requireObservedOwnOpacity(
+  WebDocsCaptureSample sample,
+  WebDocsCaptureSurface surface,
+) {
+  final actual = web.window
+      .getComputedStyle(surface.paint.node)
+      .getPropertyValue('opacity')
+      .trim();
+  final parsed = double.tryParse(actual);
+  final paint = sample.raw['paint']! as Map<String, Object?>;
+  if (actual.isEmpty ||
+      parsed == null ||
+      !parsed.isFinite ||
+      parsed < 0 ||
+      parsed > 1 ||
+      paint['opacity'] != actual ||
+      sample.values[PropertyField.opacity] != roundAlpha(parsed) ||
+      sample.unproved.containsKey(PropertyField.opacity)) {
+    throw StateError(
+      'The sample must retain its exact actual own opacity read',
+    );
+  }
+  final cachedRaw = jsonEncode(sample.raw);
+  sample.requireCurrent();
+  if (jsonEncode(sample.raw) != cachedRaw) {
+    throw StateError('The cached raw read changed during currentness checks');
+  }
+}
+
 String _rejectCachedSample(WebDocsCaptureSample sample) {
   try {
     sample.requireCurrent();
@@ -186,12 +329,11 @@ void _requireBaselineFields(WebDocsCaptureSample sample) {
   const expectedUnproved = {
     PropertyField.outlineWidthPx,
     PropertyField.outlineOffsetPx,
-    PropertyField.opacity,
   };
-  if (sample.values.length != 14 ||
+  if (sample.values.length != 15 ||
       sample.unproved.length != expectedUnproved.length ||
       !sample.unproved.keys.toSet().containsAll(expectedUnproved)) {
-    throw StateError('The normal sample must record14 values and3 unproved');
+    throw StateError('The normal sample must record15 values and2 unproved');
   }
 }
 

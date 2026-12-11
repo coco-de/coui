@@ -472,9 +472,18 @@ void main() {
       for (final field in [
         PropertyField.outlineWidthPx,
         PropertyField.outlineOffsetPx,
-        PropertyField.opacity,
       ]) {
         expect(read.sample.unproved.containsKey(field), true);
+      }
+      if (surface.opacityPath.unsupportedReason == null) {
+        expect(
+          read.sample.values[PropertyField.opacity],
+          surface.opacityPath.readNominalOpacity(),
+        );
+        expect(read.sample.unproved.containsKey(PropertyField.opacity), false);
+      } else {
+        expect(read.sample.values.containsKey(PropertyField.opacity), false);
+        expect(read.sample.unproved.containsKey(PropertyField.opacity), true);
       }
       expect(read.record.observation.fields, hasLength(17));
       expect(read.record.observation.localEvidence.frameId, isNull);

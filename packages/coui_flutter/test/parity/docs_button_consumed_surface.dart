@@ -1,7 +1,12 @@
+import 'dart:ui' as ui show Color;
+
 import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart'
     show DecoratedBox, Element, RenderObjectElement, Widget;
+
+import '../../../../tool/parity/src/model/property_snapshot.dart'
+    show roundAlpha;
 
 /// Typed consumed objects only; semantic entry authorization stays outside.
 abstract interface class NativeButtonConsumedSurface {
@@ -92,8 +97,9 @@ Element nativeButtonIdentityDescendant(Element root, Widget original) {
   return matches.single;
 }
 
-/// Retained component-to-production-paint ownership only, never an opacity
-/// scalar or source authenticator. Unknown effect paths remain unproved.
+/// Retained component-to-production-paint ownership, never a source
+/// authenticator. Only a closed settled path can supply its nominal opacity;
+/// unknown effect paths remain unproved.
 /// No stage/host ancestor or caller-owned child below paint enters this path.
 final class NativeButtonConsumedOpacityPath {
   NativeButtonConsumedOpacityPath._(
@@ -141,6 +147,45 @@ final class NativeButtonConsumedOpacityPath {
       }
     }
     return null;
+  }
+
+  /// Reads the existing root-own nominal coefficient, not quantized paint
+  /// alpha. No raw-list/default fallback can establish a neutral identity.
+  double readNominalOpacity() {
+    requireCurrent();
+    final reason = unsupportedReason;
+    if (reason != null) {
+      throw FormatException('Unproved owned opacity path: $reason');
+    }
+    // _read closed this nonempty actual paint-to-component path before bind.
+    // requireCurrent rechecked every owned edge, layer, animation and dirty bit.
+    if (_nodes.isEmpty ||
+        !identical(_nodes.first.object, _paint) ||
+        !identical(_nodes.last.object, _geometry)) {
+      throw StateError('DOCS_OPACITY_PATH_INCOMPLETE');
+    }
+    var nominal = 1.0;
+    for (final node in _nodes) {
+      if (node.object.runtimeType != RenderOpacity &&
+          node.object.runtimeType != RenderAnimatedOpacity) {
+        continue; // The closed contract recognized an actual neutral node.
+      }
+      final value = node.nominal;
+      if (value == null ||
+          !value.isFinite ||
+          value < 0 ||
+          value > 1 ||
+          node.layer?.runtimeType != OpacityLayer ||
+          node.layerAlpha != ui.Color.getAlphaFromOpacity(value)) {
+        throw const FormatException(
+          'The actual opacity coefficient lacks a matching committed layer.',
+        );
+      }
+      nominal *= value;
+    }
+    // With no opacity groups, identity1 follows ONLY from the complete retained
+    // neutral path above. Unsupported/missing/dirty paths returned no value.
+    return roundAlpha(nominal);
   }
 
   void _requireOwners() {
