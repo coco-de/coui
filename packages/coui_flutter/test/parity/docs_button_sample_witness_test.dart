@@ -229,8 +229,8 @@ void main() {
           'DOCS_OPACITY_PATH_CHANGED',
           surface.requireCurrent,
         );
-        // This new local path is negative evidence only. It neither replaces the
-        // retained surface path nor enrolls or rebinds an accepted source.
+        // This local path is negative evidence. It cannot replace the retained
+        // surface path or enroll or rebind an accepted source.
         final unsupported = NativeButtonConsumedOpacityPath.bind(
           component: surface.componentElement,
           button: surface.button,

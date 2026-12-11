@@ -202,11 +202,13 @@ Map<String, Object?> _opacityControl(
       case 'external-stage-opacity':
         // An existing normal stage is outside the actual Button paint root.
         style.textContent =
-            '$ownRule div { opacity: 0.25 !important; transition: none !important; }';
+            '$ownRule '
+            'div { opacity: 0.25 !important; transition: none !important; }';
         outside = stage;
       case 'slot-child-opacity':
         style.textContent =
-            '$ownRule button > span { opacity: 0.25 !important; transition: none !important; }';
+            '$ownRule button > span { opacity: 0.25 !important; '
+            'transition: none !important; }';
         outside = child;
       default:
         throw ArgumentError.value(control);

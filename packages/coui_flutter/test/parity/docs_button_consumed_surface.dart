@@ -158,7 +158,7 @@ final class NativeButtonConsumedOpacityPath {
       throw FormatException('Unproved owned opacity path: $reason');
     }
     // _read closed this nonempty actual paint-to-component path before bind.
-    // requireCurrent rechecked every owned edge, layer, animation and dirty bit.
+    // Currentness rechecks every owned edge, layer, animation and dirty bit.
     if (_nodes.isEmpty ||
         !identical(_nodes.first.object, _paint) ||
         !identical(_nodes.last.object, _geometry)) {
