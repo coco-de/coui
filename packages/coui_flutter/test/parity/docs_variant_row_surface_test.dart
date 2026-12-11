@@ -507,7 +507,7 @@ void main() {
           'value': read.sample.values[PropertyField.opacity],
           'unprovedReason': read.sample.unproved[PropertyField.opacity],
           'structuralReason': structuralReason,
-          if (actualPathFacts != null) 'actualOwnedPathFacts': actualPathFacts,
+          'actualOwnedPathFacts': ?actualPathFacts,
         })}',
       );
       if (style == coui.CoreSurfaceStyleId.defaultId) {
