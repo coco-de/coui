@@ -20,6 +20,7 @@ class OverlayPositioner {
     required String popoverId,
     this.placement = CorePopoverStyle.defaultDropdownPlacement,
     this.gap = CorePopoverStyle.defaultFormPopoverPlacementOffset,
+    this.alignOffset = CorePopoverStyle.defaultAlignOffset,
     this.viewportPadding = CorePopoverStyle.defaultViewportPadding,
     this.collision = CorePopoverStyle.defaultCollision,
     this.closeOnOutsideClick = true,
@@ -42,6 +43,10 @@ class OverlayPositioner {
 
   /// Gap between the trigger and the popover along the primary axis.
   final double gap;
+
+  /// Offset along the trigger's edge, on the other axis — positive towards
+  /// the right or the bottom (`CorePopoverStyle.alignOffset`).
+  final double alignOffset;
 
   /// Minimum distance between the popover and each viewport edge when
   /// [CorePopoverCollision.shift] is applied. Per-side values so the

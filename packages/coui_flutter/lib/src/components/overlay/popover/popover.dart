@@ -255,7 +255,10 @@ class _PopoverState extends State<Popover> {
       // gets it from here without naming it.
       morph: true,
       morphPanelStyle: resolved.panelStyle,
-      offset: widget.placement.toPopoverOffset(placementOffset),
+      offset: widget.placement.toPopoverOffset(
+        placementOffset,
+        alignOffset: resolved.alignOffset,
+      ),
       regionGroupId: _regionGroupId,
       showDuration: duration,
       widthConstraint: widget.widthConstraint ?? .flexible,

@@ -1854,6 +1854,11 @@
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
           },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
+          },
           "openAnimationDuration": {
             "v": 150.0,
             "ref": "Primitives/duration/150",
@@ -15948,6 +15953,11 @@
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
           },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
+          },
           "openAnimationDuration": {
             "v": 150.0,
             "ref": "Primitives/duration/150",
@@ -20547,6 +20557,11 @@
             "v": 4.0,
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
+          },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
           },
           "openAnimationDuration": {
             "v": 150.0,
@@ -28007,6 +28022,11 @@
             "v": 4.0,
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
+          },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
           },
           "openAnimationDuration": {
             "v": 150.0,
@@ -50785,6 +50805,11 @@
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
           },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
+          },
           "openAnimationDuration": {
             "v": 150.0,
             "ref": "Primitives/duration/150",
@@ -51445,6 +51470,11 @@
           "v": 4.0,
           "ref": "Primitives/space/4",
           "via": "CoreSpace.space4"
+        },
+        "alignOffset": {
+          "v": 0.0,
+          "ref": "Primitives/space/0",
+          "via": "CoreSpace.space0"
         },
         "openAnimationDuration": {
           "v": 150.0,
@@ -57442,6 +57472,11 @@
             "v": 4.0,
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
+          },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
           },
           "openAnimationDuration": {
             "v": 150.0,
@@ -72640,6 +72675,11 @@
             "v": 4.0,
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
+          },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
           },
           "openAnimationDuration": {
             "v": 150.0,

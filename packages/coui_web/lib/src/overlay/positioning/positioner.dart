@@ -31,9 +31,35 @@ class OverlayPosition {
 /// anchored to [trigger] with the preferred [placement] and a `gap`
 /// separation along the primary axis.
 ///
+/// [alignOffset] moves the popover along the trigger's edge, on the other
+/// axis: horizontally for a top or bottom placement, vertically for a left or
+/// right one, positive towards the right or the bottom
+/// (`CorePopoverStyle.alignOffset`). Zero places it as before.
+///
 /// The algorithm is purely geometric: collision and viewport-fitting are
 /// handled by subsequent stages.
 OverlayPosition computeOverlayPosition({
+  required OverlayRect trigger,
+  required OverlaySize popover,
+  required CorePopoverPlacement placement,
+  required double gap,
+  double alignOffset = 0,
+}) {
+  final position = _alignedPosition(
+    trigger: trigger,
+    popover: popover,
+    placement: placement,
+    gap: gap,
+  );
+  if (alignOffset == 0) return position;
+  return placement.isTop || placement.isBottom
+      ? OverlayPosition(left: position.left + alignOffset, top: position.top)
+      : OverlayPosition(left: position.left, top: position.top + alignOffset);
+}
+
+/// The origin [computeOverlayPosition] starts from — the placement's own
+/// alignment, before any offset along the trigger's edge.
+OverlayPosition _alignedPosition({
   required OverlayRect trigger,
   required OverlaySize popover,
   required CorePopoverPlacement placement,

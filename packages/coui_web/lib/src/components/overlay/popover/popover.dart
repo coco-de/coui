@@ -374,6 +374,7 @@ class _PopoverState extends State<Popover> {
       popoverId: _panelId,
       placement: component.placement,
       gap: config.gap,
+      alignOffset: config.alignOffset,
       viewportPadding: config.viewportPadding,
       collision: config.collision,
       closeOnOutsideClick: false,

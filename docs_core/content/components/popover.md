@@ -244,6 +244,23 @@ Flutter의 기본 `click`은 포인터만 듣습니다. 포커스한 트리거�
 </Card>
 </Cards>
 
+### 가장자리를 따라 옮기기
+
+`popoverStyle`의 `alignOffset`(기본 0)은 패널을 트리거의 가장자리를 따라 옮깁니다. 트리거와의 간격(`placementOffset`)과 직각인 방향이라, 위 · 아래 배치에서는 가로로, 왼쪽 · 오른쪽 배치에서는 세로로 움직입니다. 양수는 오른쪽 · 아래, 음수는 왼쪽 · 위입니다.
+
+```dart
+// 트리거보다 8 아래, 트리거의 왼쪽 가장자리보다 12 앞에서 시작합니다
+placement: CorePopoverPlacement.bottomStart,
+popoverStyle: const CorePopoverStyle(
+  placementOffset: CoreSpace.space8,
+  alignOffset: -12,
+),
+```
+
+배치처럼 화면을 기준으로 하므로, 오른쪽에서 왼쪽으로 읽는 언어에서도 부호가 뒤집히지 않습니다.
+
+패널이 화면을 넘을 때는 두 플랫폼이 다르게 처리합니다. Web은 이 값을 더한 자리에서 뒤집고 밀기 때문에, `shift`가 패널을 화면 가장자리 여백 안으로 다시 밉니다. Flutter는 뒤집고 민 자리에 이 값을 더하고, `Start` ↔ `End`를 바꿨다면 부호도 바꿉니다. 그래서 화면 가장자리에 가까운 트리거에서는 패널이 여백을 넘을 수 있습니다.
+
 ### 충돌 정책
 
 패널이 화면을 넘을 때의 처리는 `collision`(`Set<CorePopoverCollision>`)이 정합니다. 적지 않으면 `CorePopoverStyle.defaultCollision` — `flip`과 `shift`입니다.
@@ -313,7 +330,7 @@ Web에서는 `heightConstraint`가 보이는 패널 상자의 높이를 바꾸�
 
 ## 테마와 스타일
 
-패널의 겉모습, 트리거와의 간격, 화면 가장자리 여백, 트리거의 폭, 전환 시간은 `popoverStyle`(`CorePopoverStyle`) 하나로 바꿉니다. 어디에 놓고 언제 여닫는지(`placement` · `openTrigger` · `modal` · `dismiss…` · `collision` · `…Constraint`)는 위젯 파라미터로 줍니다. 패널의 겉모습은 `panelStyle`(`CorePopupStyle`)에 `Popup`의 스타일 그대로 적습니다. 두 플랫폼이 같은 코드를 씁니다.
+패널의 겉모습, 트리거와의 간격, 트리거의 가장자리를 따라 옮기는 거리, 화면 가장자리 여백, 트리거의 폭, 전환 시간은 `popoverStyle`(`CorePopoverStyle`) 하나로 바꿉니다. 어디에 놓고 언제 여닫는지(`placement` · `openTrigger` · `modal` · `dismiss…` · `collision` · `…Constraint`)는 위젯 파라미터로 줍니다. 패널의 겉모습은 `panelStyle`(`CorePopupStyle`)에 `Popup`의 스타일 그대로 적습니다. 두 플랫폼이 같은 코드를 씁니다.
 
 <a id="테마-커스터마이징"></a>
 <a id="테마-커스터마이징-theme-customization"></a>
@@ -571,6 +588,7 @@ Web에서 닫은 뒤 포커스를 트리거에 두어야 하면 앱이 옮깁니
 | `heightConstraint` | 패널의 높이에 적용합니다. | 보이는 패널 상자의 높이에는 닿지 않을 수 있습니다. |
 | 패널의 글자 | 트리거가 놓인 자리의 글자 크기 · 굵기를 이어받습니다. | 패널이 올라가는 오버레이 호스트 자리의 글자를 따릅니다. |
 | 화면 키보드 | 가려진 만큼을 가장자리 여백에 더합니다. | 따로 읽지 않습니다. |
+| `alignOffset` | 뒤집고 민 자리에 더하고, `Start` ↔ `End`를 바꾸면 부호도 바꿉니다. | 더한 자리에서 뒤집고 밉니다. |
 | 전환 곡선 | 열 때 일정한 속도, 닫을 때 앞 3분의 2 | `CoreEasing.enter` · `CoreEasing.exit` |
 | 닫히는 중 다시 열기 | 새 패널을 바로 엽니다. | 닫히는 전환이 끝나기 전에는 열리지 않을 수 있습니다. |
 | 추가 속성 | 없습니다. | `id` · `classes` · `css` · `attributes`와 이벤트 처리기를 받아 트리거를 감싼 바깥 상자에 붙입니다. 패널에는 붙지 않습니다. |
@@ -616,6 +634,7 @@ Web에서 닫은 뒤 포커스를 트리거에 두어야 하면 앱이 옮깁니
 |------|------|------|
 | `panelStyle` | `CorePopupStyle?` | Look of the panel — background, border, radius, shadow, padding, min-width, content colour. The panel is a `Popup`, which gets this style as is. `null` → [defaultPanelStyle] (which itself defers most fields to `CorePopupStyle`'s defaults). |
 | `placementOffset` | `double?` | Trigger-to-panel placement offset (logical px) — applied along the placement axis (top/bottom or left/right depending on `CorePopoverPlacement`) to push the floating panel away from the trigger edge. Maps to a Flutter `Offset` via `placement_ext.toPopoverOffset` and to the Web floating-controller placement-axis distance. |
+| `alignOffset` | `double?` | Offset along the trigger's edge (logical px), across the placement axis that [placementOffset] runs along: horizontal for a top or bottom placement, vertical for a left or right one. Positive moves the panel right or down, negative left or up, from where the placement's `Start`, centre or `End` alignment puts it — `bottomStart` with `-12` starts the panel 12 before the trigger's left edge. `null` → [defaultAlignOffset]. |
 | `viewportPadding` | `CoreEdgeInsets?` | Viewport-edge padding enforced when applying [CorePopoverCollision.shift] — the panel won't paint within this much of the visible viewport edge regardless of placement. Per CLAUDE.md rule 2 (multi-side padding/margin → [CoreEdgeInsets]), each side accepts its own value so popovers can avoid colliding with fixed headers, banners, or safe-area insets (e.g. `CoreEdgeInsets.only(top: 64)` reserves a 64-px sticky-header strip). `null` → token default ([defaultViewportPadding]). |
 | `triggerSizing` | `CorePopoverTriggerSizing?` | How the trigger wrapper is sized: `intrinsic` (fits the trigger's content) or `expand` (fills the parent's width). |
 | `openAnimationDuration` | `Duration?` | Open animation duration override. |

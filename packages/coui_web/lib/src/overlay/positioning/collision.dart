@@ -50,13 +50,18 @@ class OverlayPositionResolution {
 /// popover of size [popover] within [viewport].
 ///
 /// The [gap] is passed through to the positioner so flipped placements
-/// preserve the trigger–popover separation.
+/// preserve the trigger–popover separation, and so is [alignOffset]: a flip
+/// changes the side, not the alignment, so the offset along the trigger's
+/// edge stays as it is. A [CorePopoverCollision.shift] in the [policy] runs
+/// after the offset is added, so it keeps the panel inside the viewport's
+/// padding.
 OverlayPositionResolution resolveOverlayCollision({
   required OverlayRect trigger,
   required OverlaySize popover,
   required CorePopoverPlacement placement,
   required OverlayViewport viewport,
   required double gap,
+  double alignOffset = 0,
   Set<CorePopoverCollision> policy = CorePopoverStyle.defaultCollision,
 }) {
   var effectivePlacement = placement;
@@ -65,6 +70,7 @@ OverlayPositionResolution resolveOverlayCollision({
     popover: popover,
     placement: effectivePlacement,
     gap: gap,
+    alignOffset: alignOffset,
   );
   var flipped = false;
 
@@ -75,6 +81,7 @@ OverlayPositionResolution resolveOverlayCollision({
       placement: effectivePlacement,
       viewport: viewport,
       gap: gap,
+      alignOffset: alignOffset,
       current: position,
     );
     if (flippedResult != null) {
@@ -150,6 +157,7 @@ _FlipResult? _tryFlip({
   required CorePopoverPlacement placement,
   required OverlayViewport viewport,
   required double gap,
+  required double alignOffset,
   required OverlayPosition current,
 }) {
   final isVertical = placement.isTop || placement.isBottom;
@@ -169,6 +177,7 @@ _FlipResult? _tryFlip({
     popover: popover,
     placement: flippedPlacement,
     gap: gap,
+    alignOffset: alignOffset,
   );
   final flippedOverflow = _primaryOverflow(
     placement: flippedPlacement,
