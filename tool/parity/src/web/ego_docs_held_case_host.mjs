@@ -383,7 +383,28 @@ export async function runKnownWebDocsHeldCaseHost(task, page, configurationRef) 
     if (metricsAttempted) await cleanup('native metrics restore', () => page.cdp('Emulation.clearDeviceMetricsOverride'));
     if (maskAttempted) await cleanup('native mask restore', () => page.cdp('egoAutomated.enable'));
     if (before) await cleanup('actual native restoration', async () => {
-      const after = await page.evaluate(environment); await retain('native-after.json', after);
+      const remaining = () => {
+        const left = closingDeadline - Date.now();
+        requireValue(left > 0, 'Existing Root cleanup window exhausted');
+        return left;
+      };
+      // Reuse the clear-first convention's first-third read budget. Native
+      // updates may settle after clear/enable; no restoration command repeats.
+      const stageEnd = Math.min(closingDeadline, Date.now() + Math.floor(remaining() / 3));
+      const sample = async () => {
+        remaining();
+        const observed = await page.evaluate(environment);
+        remaining(); return observed;
+      };
+      let observed = await sample(); remaining();
+      while (!isDeepStrictEqual(observed, before) && stageEnd - Date.now() > 10) {
+        await new Promise(resolve => setTimeout(resolve, 10)); remaining();
+        if (Date.now() >= stageEnd) break;
+        observed = await sample(); remaining();
+      }
+      // A settled intermediate read is not the final restoration receipt.
+      const after = await sample(); remaining();
+      await retain('native-after.json', after); remaining();
       requireValue(isDeepStrictEqual(after, before), 'Actual native environment was not restored');
     });
     await cleanup('run history', () => retain('run-history.json', run?.history() ?? null));

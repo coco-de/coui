@@ -20,7 +20,7 @@ const digest = raw => createHash('sha256').update(raw).digest('hex');
 
 async function fixture(t, selection, logicalSurface = false, change = null) {
   const root = await fs.mkdtemp(path.join(await fs.realpath('/tmp'), `coui-held-host-${process.pid}-`));
-  const identity = await fs.lstat(root), sockets = new Set(), calls = [], serverErrors = [];
+  const identity = await fs.lstat(root), sockets = new Set(), calls = [], serverErrors = [], replies = [];
   console.log(JSON.stringify({kind: 'Held-host-unit-resource-claim', path: root,
     ownerPID: process.pid, soleReclaimOwner: 'Root'}));
   let outcome;
@@ -32,6 +32,7 @@ async function fixture(t, selection, logicalSurface = false, change = null) {
       const end = buffer.indexOf('\n');
       if (end < 0) return;
       const hello = JSON.parse(buffer.slice(0, end)); buffer = buffer.slice(end + 1);
+      replies.push(hello);
       if (hello.operation === 'hello') Promise.resolve().then(() => selection(socket, hello, root))
         .catch(error => { serverErrors.push(error); socket.destroy(); });
     });
@@ -54,7 +55,10 @@ async function fixture(t, selection, logicalSurface = false, change = null) {
     return {path: file, sha256: digest(raw), bytes: raw.length, mode: '0o600'};
   }
   const native = {width: 960, height: 891, dpr: 2, mobile: false,
-    online: true, touch: 0, screen: {width: 1920, height: 1080}};
+    online: true, touch: 0, screen: {width: 1920, height: 1080,
+      availWidth: 1920, availHeight: 1047, colorDepth: 24, pixelDepth: 24,
+      orientation: 'landscape-primary', angle: 0},
+    visual: {width: 960, height: 891, scale: 1, offsetLeft: 0, offsetTop: 0}};
   const nativeQualificationRef = await write('native.json', {space: 23, page: 'p1', ownership: 'agent',
     actualTestCallbacksExecuted: 0, screenMetadataInjection: false, historicalBaselineRewritten: false,
     allNativeObservablesEqualAfterClear: true, qualifiedNative: native,
@@ -91,7 +95,7 @@ async function fixture(t, selection, logicalSurface = false, change = null) {
   const page = {label: 'p1', evaluate: async () => structuredClone(native), events: async () => [],
     cdp: async (method, params) => { calls.push({method, params}); return {}; },
     goto: async () => { throw new Error('No wire-only test may navigate or acquire a case'); }};
-  return {root, config, calls, serverErrors, start() {
+  return {root, config, calls, serverErrors, replies, page, native, start() {
     outcome = runKnownWebDocsHeldCaseHost(task, page, ref).then(value => ({value}), error => ({error}));
     return outcome;
   }};
@@ -200,3 +204,119 @@ for (const [name, change] of [
     assert.deepEqual(f.serverErrors, []);
   });
 }
+
+
+// Restoration-only synthetic page observations start after the actual clear
+// and mask-enable calls. This does not create a stage, factory or held owner.
+function restorationReadSequence(f, sequence) {
+  const evaluate = f.page.evaluate, cdp = f.page.cdp, samples = [];
+  let cleared = false, enabled = false;
+  f.page.cdp = async (method, params) => {
+    const result = await cdp(method, params);
+    if (method === 'Emulation.clearDeviceMetricsOverride') cleared = true;
+    if (method === 'egoAutomated.enable') { assert.equal(cleared, true); enabled = true; }
+    return result;
+  };
+  f.page.evaluate = async (...args) => {
+    const native = await evaluate(...args);
+    if (!enabled) return native;
+    const observed = structuredClone(sequence[Math.min(samples.length, sequence.length - 1)]);
+    samples.push(observed); return observed;
+  };
+  return samples;
+}
+
+for (const difference of ['viewport', 'available-height']) {
+  test(`readonly cleanup waits for asynchronous native ${difference} before a separate final sample`, async t => {
+    const f = await fixture(t, socket => socket.end());
+    const wrong = structuredClone(f.native);
+    if (difference === 'viewport') {
+      wrong.width = wrong.visual.width = 800;
+      wrong.height = wrong.visual.height = 1200;
+    } else wrong.screen.availHeight -= 84;
+    const samples = restorationReadSequence(f, [wrong, f.native]);
+    const audit = await failedAndRestored(f, /Root peer EOF|control socket closed/);
+    assert.deepEqual(audit.cleanupErrors, []);
+    assert.ok(samples.length >= 3, 'Mismatch, settled observation and distinct final sample must all occur');
+    assert.deepEqual(samples[0], wrong); assert.deepEqual(samples.at(-1), f.native);
+    assert.deepEqual(f.replies.map(row => row.operation), ['hello']);
+  });
+}
+
+test('persistent available-height drift remains a strict cleanup failure with its raw final sample and no ACK', async t => {
+  const f = await fixture(t, socket => socket.end());
+  const wrong = structuredClone(f.native); wrong.screen.availHeight -= 84;
+  const samples = restorationReadSequence(f, [wrong]);
+  const originalNow = Date.now; let advance = 0;
+  const clock = t.mock.method(Date, 'now', () => originalNow() + advance);
+  const evaluate = f.page.evaluate;
+  f.page.evaluate = async (...args) => {
+    const observed = await evaluate(...args);
+    if (samples.length) advance = 20001; // Exhaust the existing first third, not the whole cleanup budget.
+    return observed;
+  };
+  let result;
+  try { result = await f.start(); } finally { clock.mock.restore(); }
+  assert.match(String(result.error), /Root peer EOF|control socket closed/);
+  const audit = JSON.parse(await fs.readFile(path.join(f.root, 'audit/phase-EOF.json')));
+  assert.equal(audit.completeLocalCases, 0); assert.equal(audit.cleanupErrors.length, 1);
+  assert.match(audit.cleanupErrors[0], /actual native restoration:.*Actual native environment was not restored/s);
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.root, 'audit/native-after.json'))), wrong);
+  assert.ok(samples.length >= 2, 'Persistent mismatch still requires an independent final sample');
+  assert.deepEqual(f.replies.map(row => row.operation), ['hello']);
+  for (const key of Object.keys(gates)) assert.equal(audit[key], false);
+});
+
+test('a matched intermediate environment cannot hide drift in the separate final native sample', async t => {
+  const f = await fixture(t, socket => socket.end());
+  const wrong = structuredClone(f.native); wrong.screen.availHeight -= 84;
+  const samples = restorationReadSequence(f, [f.native, wrong]);
+  const result = await f.start();
+  assert.match(String(result.error), /Root peer EOF|control socket closed/);
+  const audit = JSON.parse(await fs.readFile(path.join(f.root, 'audit/phase-EOF.json')));
+  assert.equal(audit.cleanupErrors.length, 1);
+  assert.match(audit.cleanupErrors[0], /Actual native environment was not restored/);
+  assert.ok(samples.length >= 2); assert.deepEqual(samples[0], f.native);
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.root, 'audit/native-after.json'))), wrong);
+  assert.deepEqual(f.replies.map(row => row.operation), ['hello']);
+});
+
+test('cleanup deadline exhausted by a read prevents later reads, native publication and any ACK', async t => {
+  const f = await fixture(t, socket => socket.end());
+  const samples = restorationReadSequence(f, [f.native]);
+  const originalNow = Date.now; let advance = 0;
+  const clock = t.mock.method(Date, 'now', () => originalNow() + advance);
+  const evaluate = f.page.evaluate;
+  f.page.evaluate = async (...args) => {
+    const observed = await evaluate(...args);
+    if (samples.length) advance = 60001;
+    return observed;
+  };
+  let result;
+  try { result = await f.start(); } finally { clock.mock.restore(); }
+  assert.match(String(result.error), /Root peer EOF|control socket closed/);
+  assert.equal(samples.length, 1, 'A late completed read must never start another read');
+  await assert.rejects(fs.lstat(path.join(f.root, 'audit/native-after.json')), {code: 'ENOENT'});
+  assert.deepEqual(f.replies.map(row => row.operation), ['hello']);
+  assert.deepEqual(f.serverErrors, []);
+});
+
+test('readonly restoration preserves the actual first native sentinel while settling its complete environment', async t => {
+  const sentinel = new Error('original native restoration sentinel');
+  const f = await fixture(t, () => assert.fail('Failed native setup must not connect'));
+  const wrong = structuredClone(f.native); wrong.width = wrong.visual.width = 800;
+  const samples = restorationReadSequence(f, [wrong, f.native]);
+  const cdp = f.page.cdp;
+  f.page.cdp = async (method, params) => {
+    const value = await cdp(method, params);
+    if (method === 'Emulation.setDeviceMetricsOverride') throw sentinel;
+    return value;
+  };
+  const result = await f.start(); assert.equal(result.error.message, sentinel.stack);
+  const audit = JSON.parse(await fs.readFile(path.join(f.root, 'audit/phase-EOF.json')));
+  assert.equal(audit.failure, sentinel.stack);
+  assert.deepEqual(audit.cleanupErrors, []);
+  assert.ok(samples.length >= 3);
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(f.root, 'audit/native-after.json'))), f.native);
+  assert.deepEqual(f.replies, []); assert.deepEqual(f.serverErrors, []);
+});
