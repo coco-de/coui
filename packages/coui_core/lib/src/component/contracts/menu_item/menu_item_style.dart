@@ -268,8 +268,14 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
   /// the rows.
   final CoreBorderRadius? borderRadius;
 
-  /// Leading icon style (size; colour follows the foreground). `null` →
-  /// the size ladder.
+  /// Leading icon style — the glyph's size, and its colour on a resting
+  /// row. `null` → the size ladder, which states no colour: the glyph takes
+  /// the row's foreground in every state.
+  ///
+  /// A stated colour holds while the row is hovered, focused or pressed too,
+  /// as the description's and the shortcut's do, unless the row states an
+  /// ink for its active fill ([activeForegroundColor]). A selected or
+  /// disabled row draws the glyph in that state's foreground.
   final CoreIconStyle? leadingIconStyle;
 
   /// Style of the mark (the toggle glyph). `null` →

@@ -181,6 +181,14 @@ class MenuItem extends UiComponent implements CoreMenuItemContract<Component> {
     );
 
     final gap = Gap(gapStyle: resolved.contentGapStyle);
+    // The caller's glyph takes its size from the slot. A slot that states a
+    // colour seats it in a box carrying that colour and the ink marker.
+    final leadingGlyph = leading == null
+        ? null
+        : IconTheme(
+            data: IconThemeData(size: resolved.leadingIconStyle.size),
+            child: leading!,
+          );
     // The chevron and the shortcut share one seat: a row that opens a
     // submenu has no shortcut to show, and showing both would put two
     // different promises in the same place.
@@ -219,11 +227,16 @@ class MenuItem extends UiComponent implements CoreMenuItemContract<Component> {
         ),
         gap,
       ],
-      if (leading != null) ...[
-        IconTheme(
-          data: IconThemeData(size: resolved.leadingIconStyle.size),
-          child: leading!,
-        ),
+      if (leadingGlyph != null) ...[
+        if (resolved.leading case final seat?)
+          Component.element(
+            tag: 'div',
+            classes: seat.className,
+            styles: seat.inlineStyles,
+            children: [leadingGlyph],
+          )
+        else
+          leadingGlyph,
         gap,
       ],
       Component.element(

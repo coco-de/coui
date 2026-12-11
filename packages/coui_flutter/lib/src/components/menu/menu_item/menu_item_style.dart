@@ -119,7 +119,8 @@ class ResolvedMenuItem {
   final CoreClickableStyle clickableStyle;
 
   /// Ambient theme for the caller-supplied leading glyph — size from the
-  /// ladder, colour the resting foreground. `IconThemeData` rather than a
+  /// ladder, colour the one [CoreMenuItemStyle.leadingIconStyle] states,
+  /// else the resting foreground. `IconThemeData` rather than a
   /// `CoreIconStyle` because the glyph is the caller's widget: the only
   /// way to tint a widget one does not construct is the ambient theme
   /// (`Button` forwards its leading / trailing the same way).
@@ -141,8 +142,9 @@ class ResolvedMenuItem {
   /// [markIconTheme] while disabled.
   final IconThemeData disabledMarkIconTheme;
 
-  /// [leadingIconTheme] while hovered, focused or pressed — the tone's
-  /// active foreground, or the resting one when the tone states none.
+  /// [leadingIconTheme] while hovered, focused or pressed — the ink the
+  /// row states for its active fill, or [leadingIconTheme]'s colour when it
+  /// states none.
   final IconThemeData activeLeadingIconTheme;
 
   /// [markIconTheme] while hovered, focused or pressed.
@@ -403,9 +405,19 @@ ResolvedMenuItem resolveMenuItem(
   // `IconTheme`; its size is the raw ladder value because `Icon` scales
   // the ambient size itself. The chevron is the row's own `Icon`, so it
   // takes a `CoreIconStyle` and self-resolves.
+  // A colour stated on the leading slot replaces the resting foreground for
+  // that glyph and holds while the row is active unless the row states an
+  // ink for its active fill — the way the description and the shortcut keep
+  // their own colour. A selected or disabled row draws it in that state's
+  // foreground. The size ladder states no colour, so an unstated slot keeps
+  // the glyph on the foreground.
+  final leadingColor = leadingIconSlot.color;
+  final restingLeadingColor = leadingColor == null
+      ? foregroundColor
+      : scheme.resolve(leadingColor).toValue();
   final leadingIconTheme = IconThemeData(
     size: leadingIconSlot.size,
-    color: foregroundColor,
+    color: restingLeadingColor,
   );
   final selectedLeadingIconTheme = IconThemeData(
     size: leadingIconSlot.size,
@@ -429,7 +441,9 @@ ResolvedMenuItem resolveMenuItem(
   );
   final activeLeadingIconTheme = IconThemeData(
     size: leadingIconSlot.size,
-    color: activeForegroundColor,
+    color: activeForeground == null
+        ? restingLeadingColor
+        : activeForegroundColor,
   );
   final activeMarkIconTheme = IconThemeData(
     size: markIconSlot.size,
