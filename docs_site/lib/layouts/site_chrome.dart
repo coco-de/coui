@@ -42,6 +42,27 @@ const String kDocsShellScript = '/docs-shell.js';
 /// "이 페이지에서" 의 읽는 자리 스크립트.
 const String kDocsTocScript = '/docs-toc.js';
 
+/// 사이트의 공개 주소.
+const String kSiteOrigin = 'https://coui.cocode.im';
+
+/// 링크 미리보기에 쓰는 공통 이미지 — 1200×630.
+const String kSiteShareImage = '$kSiteOrigin/images/og.png';
+
+/// 링크 미리보기 메타 — 사이트 이름 · 종류 · 주소 · 언어 · 이미지.
+Iterable<Component> siteShareMeta() sync* {
+  Component property(String name, String content) => meta(attributes: {'property': name, 'content': content});
+  yield property('og:type', 'website');
+  yield property('og:site_name', 'CoUI');
+  yield property('og:url', '$kSiteOrigin/');
+  yield property('og:locale', 'ko_KR');
+  yield property('og:image', kSiteShareImage);
+  yield property('og:image:width', '1200');
+  yield property('og:image:height', '630');
+  yield property('og:image:alt', 'CoUI');
+  yield meta(name: 'twitter:card', content: 'summary_large_image');
+  yield meta(name: 'twitter:image', content: kSiteShareImage);
+}
+
 /// 사이트의 앱 루트 — 킷의 테마 · 로케일 · 오버레이 호스트.
 ///
 /// 문서의 본문 안에 놓는다(위 문서). 문서 위에 놓으면 문서가 둘이 된다.
@@ -65,6 +86,12 @@ Iterable<Component> _children() sync* {
   // 문자셋 · Tailwind 설정 · CSS 변수 · 글꼴 — `/embed` 라우트와 글자 그대로
   // 같은 것이라, 두 표면이 디자인 시스템을 같게 푼다.
   yield* docsSharedHead();
+
+  // 링크를 붙였을 때의 미리보기. 제목과 설명은 jaspr_content 가 페이지마다
+  // 내고, 이미지는 사이트 공통 하나다. 공유 미리보기는 상대 주소를 풀지 않으므로
+  // 이미지 주소는 절대 주소다. og:url · og:locale 은 언어별 페이지를 만들 때
+  // `tool/localize_docs.dart` 가 그 페이지의 값으로 바꾼다.
+  yield* siteShareMeta();
 
   // 밝기와 서페이스 스타일의 첫 값. 둘 다 첫 페인트 전에 문서 속성에
   // 적혀야 한다 — 뒤에 적으면 페이지를 옮길 때마다 기본값이 먼저 그려진다.
