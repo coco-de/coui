@@ -147,15 +147,21 @@ void main() {
     final path = surface.opacityPath;
     final sample = _sample(mounted);
     surface.paint.markNeedsPaint();
-    _reject('pending opacity path paint', 'DOCS_OPACITY_PATH_CHANGED', () {
-      path.requireCurrent();
-    });
-    _reject('pending surface paint', 'DOCS_OPACITY_PATH_CHANGED', () {
-      surface.requireCurrent();
-    });
-    _reject('pending sample paint', 'DOCS_OPACITY_PATH_CHANGED', () {
-      sample.requireCurrent();
-    });
+    _reject(
+      'pending opacity path paint',
+      'DOCS_OPACITY_PATH_CHANGED',
+      path.requireCurrent,
+    );
+    _reject(
+      'pending surface paint',
+      'DOCS_OPACITY_PATH_CHANGED',
+      surface.requireCurrent,
+    );
+    _reject(
+      'pending sample paint',
+      'DOCS_OPACITY_PATH_CHANGED',
+      sample.requireCurrent,
+    );
     await tester.pumpAndSettle();
     path.requireCurrent();
     sample.requireCurrent();
