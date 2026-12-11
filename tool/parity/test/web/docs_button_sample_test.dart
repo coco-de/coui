@@ -64,12 +64,25 @@ void main() {
       final width = fields.singleWhere((f) => f['field'] == 'outlineWidthPx');
       final offset = fields.singleWhere((f) => f['field'] == 'outlineOffsetPx');
       expect(width['status'], 'observed');
-      expect(
-        width['value'],
-        control == 'outline-transparent' || control == 'outline-none'
-            ? 0.0
-            : 3.0,
-      );
+      if (control == 'outline-faint') {
+        final raw = fresh['raw']! as Map<String, Object?>;
+        final paint = raw['paint']! as Map<String, Object?>;
+        // This browser control commits authored alpha0.0004 to exact raw0.
+        // It proves absence, not positive faint paint. Given-positive-raw
+        // behavior remains covered by the canonical normalizer unit cases.
+        expect(paint['outline-width'], '3px');
+        expect(paint['outline-style'], 'solid');
+        expect(paint['outline-color'], 'rgba(12, 34, 56, 0)');
+        expect(paint['outline-offset'], '1px');
+        expect(width['value'], 0.0);
+      } else {
+        expect(
+          width['value'],
+          control == 'outline-transparent' || control == 'outline-none'
+              ? 0.0
+              : 3.0,
+        );
+      }
       expect(offset['status'], 'observed');
       expect(offset['value'], 1.0);
       expect(fresh['fieldCount'], 17);
