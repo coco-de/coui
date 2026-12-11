@@ -1,18 +1,14 @@
 import 'package:coui_flutter/coui_flutter.dart';
-import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
 
 // The pointer floor a style states for a toast's action (#273). An `xs`
 // action draws 24 high in a 52-high panel (14 + 24 + 14), so the band above
 // and below it is panel padding the action does not reach on its own.
 
-material.Widget _app(material.Widget toast, {ThemeData? theme}) =>
-    material.MaterialApp(
-      home: Theme(
-        data: theme ?? const ThemeData(),
-        child: material.Center(child: toast),
-      ),
-    );
+Widget _app(Widget toast, {ThemeData? theme}) => CoUIApp(
+  theme: theme ?? const ThemeData(),
+  home: Center(child: toast),
+);
 
 Toast _toast({
   required VoidCallback onPressed,
@@ -181,8 +177,8 @@ void main() {
             toastStyle: const CoreToastStyle(
               actionTouchTargetSize: CoreA11ySize.touchTarget,
             ),
-            action: material.GestureDetector(
-              behavior: material.HitTestBehavior.opaque,
+            action: GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () => presses++,
               child: const SizedBox.square(dimension: 24),
             ),
