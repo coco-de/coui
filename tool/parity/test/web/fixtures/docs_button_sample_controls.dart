@@ -212,12 +212,17 @@ Map<String, Object?> _outlineControl(
       // Remove the negative outline while suppressing a return transition.
       style.textContent = 'button { transition:none !important; }';
       final restored = web.window.getComputedStyle(surface.paint.node);
-      [
+      final originalPaint = baseline.raw['paint']! as Map<String, Object?>;
+      for (final field in [
         'outline-width',
         'outline-style',
         'outline-color',
         'outline-offset',
-      ].forEach(restored.getPropertyValue);
+      ]) {
+        if (restored.getPropertyValue(field).trim() != originalPaint[field]) {
+          throw StateError('The original outline CSS was not restored');
+        }
+      }
     } finally {
       style.remove();
     }
