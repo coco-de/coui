@@ -161,7 +161,7 @@ Map<String, Object?> _opacityControl(
   if (head == null ||
       root.localName != 'button' ||
       child.localName != 'span' ||
-      !identical(child.parentNode, root) ||
+      !root.contains(child) ||
       stage.localName != 'div' ||
       identical(stage, root) ||
       !stage.contains(root) ||
@@ -207,7 +207,7 @@ Map<String, Object?> _opacityControl(
         outside = stage;
       case 'slot-child-opacity':
         style.textContent =
-            '$ownRule button > span { opacity: 0.25 !important; '
+            '$ownRule button span { opacity: 0.25 !important; '
             'transition: none !important; }';
         outside = child;
       default:
@@ -249,7 +249,7 @@ Map<String, Object?> _opacityControl(
       // Restore the original opacity while the negative transition override is
       // still active; removing it afterwards cannot start a return transition.
       style.textContent =
-          'button, div, button > span { transition: none !important; }';
+          'button, div, button span { transition: none !important; }';
       for (final node in [root, stage, child]) {
         web.window.getComputedStyle(node).getPropertyValue('opacity');
       }
