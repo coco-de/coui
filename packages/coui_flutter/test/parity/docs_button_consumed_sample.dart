@@ -185,8 +185,7 @@ final class NativeButtonConsumedSample {
     const focus = 'Corresponding exterior-focus paint channel is unproved.';
     unproved[PropertyField.outlineWidthPx] = focus;
     unproved[PropertyField.outlineOffsetPx] = focus;
-    unproved[PropertyField.opacity] =
-        'Corresponding component-to-production opacity path is unproved.';
+    observe(PropertyField.opacity, surface.opacityPath.readNominalOpacity);
     if (values.length + unproved.length != PropertyField.values.length ||
         values.keys.any(unproved.containsKey)) {
       throw StateError('DOCS_CAPTURE_SAMPLE_FIELD_ROSTER_CHANGED');

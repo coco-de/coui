@@ -472,9 +472,44 @@ void main() {
       for (final field in [
         PropertyField.outlineWidthPx,
         PropertyField.outlineOffsetPx,
-        PropertyField.opacity,
       ]) {
         expect(read.sample.unproved.containsKey(field), true);
+      }
+      final structuralReason = surface.opacityPath.unsupportedReason;
+      debugPrint(
+        'NATIVE_VARIANT_OPACITY ${jsonEncode({
+          'key': bodyCase.key,
+          'value': read.sample.values[PropertyField.opacity],
+          'unprovedReason': read.sample.unproved[PropertyField.opacity],
+          'structuralReason': structuralReason,
+        })}',
+      );
+      if (style == coui.CoreSurfaceStyleId.defaultId) {
+        // Independent positive expectation for every original default-style
+        // row in both themes; the getter must not choose the expected result.
+        expect(structuralReason, isNull);
+        expect(surface.opacityPath.readNominalOpacity(), 1.0);
+        expect(read.sample.values[PropertyField.opacity], 1.0);
+        expect(read.sample.unproved.containsKey(PropertyField.opacity), false);
+      } else if (structuralReason == null) {
+        expect(
+          read.sample.values[PropertyField.opacity],
+          surface.opacityPath.readNominalOpacity(),
+        );
+        expect(read.sample.unproved.containsKey(PropertyField.opacity), false);
+      } else {
+        expect(read.sample.values.containsKey(PropertyField.opacity), false);
+        expect(read.sample.unproved.containsKey(PropertyField.opacity), true);
+        expect(
+          surface.opacityPath.readNominalOpacity,
+          throwsA(
+            isA<FormatException>().having(
+              (error) => error.message,
+              'message',
+              'Unproved owned opacity path: $structuralReason',
+            ),
+          ),
+        );
       }
       expect(read.record.observation.fields, hasLength(17));
       expect(read.record.observation.localEvidence.frameId, isNull);

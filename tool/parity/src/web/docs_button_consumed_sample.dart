@@ -154,8 +154,21 @@ final class WebButtonConsumedSample {
         'Corresponding exterior-focus paint channel is unproved.';
     unproved[PropertyField.outlineWidthPx] = focusReason;
     unproved[PropertyField.outlineOffsetPx] = focusReason;
-    unproved[PropertyField.opacity] =
-        'Corresponding component-to-production opacity path is unproved.';
+    observe(PropertyField.opacity, () {
+      final rawOpacity = paint['opacity'];
+      if (rawOpacity == null || rawOpacity.isEmpty) {
+        throw const FormatException(
+          'The retained root opacity channel is missing.',
+        );
+      }
+      final value = double.tryParse(rawOpacity);
+      if (value == null || !value.isFinite || value < 0 || value > 1) {
+        throw const FormatException(
+          'The retained root opacity channel is invalid.',
+        );
+      }
+      return roundAlpha(value);
+    });
     if (values.length + unproved.length != PropertyField.values.length ||
         values.keys.any(unproved.containsKey)) {
       throw StateError('DOCS_CAPTURE_SAMPLE_FIELD_ROSTER_CHANGED');

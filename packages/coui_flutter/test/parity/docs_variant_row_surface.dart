@@ -27,6 +27,7 @@ final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
     this._content,
     this._contentInputs,
     this._coordinateRoot,
+    this.opacityPath,
   );
 
   factory NativeDocsVariantRowSurface.bind({
@@ -87,6 +88,13 @@ final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
         content.content.widget,
       ],
       root,
+      NativeButtonConsumedOpacityPath.bind(
+        component: element,
+        button: button,
+        geometry: geometry,
+        paintElement: painted,
+        paint: painted.renderObject! as RenderDecoratedBox,
+      ),
     )..requireCurrent();
     _bindings[body] = result;
     return result;
@@ -115,6 +123,8 @@ final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
   final ({Element focus, Element interaction, Element content}) _content;
   final List<Widget> _contentInputs;
   final RenderConstrainedBox _coordinateRoot;
+  @override
+  final NativeButtonConsumedOpacityPath opacityPath;
   @override
   Element get interactionElement => _content.interaction;
   @override
@@ -174,6 +184,7 @@ final class NativeDocsVariantRowSurface implements NativeButtonConsumedSurface {
         !text.attached) {
       throw StateError('DOCS_CAPTURE_SURFACE_STALE');
     }
+    opacityPath.requireCurrent();
   }
 
   /// No token or constructor scalar is a read; the kernel visits used objects.
