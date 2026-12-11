@@ -498,15 +498,16 @@ void main() {
         );
       }
       final structuralReason = surface.opacityPath.unsupportedReason;
+      final actualPathFacts = structuralReason == null
+          ? null
+          : _opacityPathFacts(surface);
       debugPrint(
         'NATIVE_VARIANT_OPACITY ${jsonEncode({
           'key': bodyCase.key,
           'value': read.sample.values[PropertyField.opacity],
           'unprovedReason': read.sample.unproved[PropertyField.opacity],
           'structuralReason': structuralReason,
-          if (structuralReason != null) 'actualOwnedPathFacts': _opacityPathFacts(
-              surface,
-            ),
+          if (actualPathFacts != null) 'actualOwnedPathFacts': actualPathFacts,
         })}',
       );
       if (style == coui.CoreSurfaceStyleId.defaultId) {

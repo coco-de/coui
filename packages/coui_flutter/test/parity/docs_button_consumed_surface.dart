@@ -434,7 +434,7 @@ final class NativeButtonConsumedFocusRing {
       // Own ring edges and transforms end at this exact component object.
       identities.addAll([
         object,
-        endpoint ? null : object.parent,
+        if (endpoint) null else object.parent,
         object.debugLayer,
       ]);
       facts.addAll([
@@ -480,8 +480,9 @@ final class NativeButtonConsumedFocusRing {
         ]);
       }
       if (object is RenderIgnorePointer) facts.add(object.ignoring);
-      if (object.debugLayer case final OpacityLayer layer)
+      if (object.debugLayer case final OpacityLayer layer) {
         facts.add(layer.alpha);
+      }
     }
 
     void visit(Element element) {
@@ -495,7 +496,7 @@ final class NativeButtonConsumedFocusRing {
     visit(focus);
     ({double widthPx, double offsetPx})? value;
     String? reason;
-    Map<String, Object?> raw = {};
+    var raw = <String, Object?>{};
     try {
       Never unsupported(String why) => throw FormatException(why);
       Element only(Element parent) {
@@ -587,8 +588,9 @@ final class NativeButtonConsumedFocusRing {
       record(childObject);
       if (stacks.children.length == 3) {
         final band = stacks.children.first;
-        if (band.runtimeType != coui.Position)
+        if (band.runtimeType != coui.Position) {
           unsupported('Unknown offset band.');
+        }
         final bandElement = declared(stacksElement, band);
         final decorations = <DecoratedBox>[];
         void bandBoxes(Element element) {
@@ -651,8 +653,9 @@ final class NativeButtonConsumedFocusRing {
       final opacityOwners = <RenderObjectElement>[];
       void opacityOwnersOf(Element element) {
         if (element is RenderObjectElement &&
-            identical(element.renderObject, opacity))
+            identical(element.renderObject, opacity)) {
           opacityOwners.add(element);
+        }
         element.visitChildren(opacityOwnersOf);
       }
 
@@ -680,8 +683,9 @@ final class NativeButtonConsumedFocusRing {
         final widget = element.widget;
         if (widget is DecoratedBox &&
             identical(widget.decoration, container.decoration) &&
-            element is RenderObjectElement)
+            element is RenderObjectElement) {
           paints.add(element);
+        }
         element.visitChildren(paintOwners);
       }
 
