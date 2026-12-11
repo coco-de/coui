@@ -201,9 +201,9 @@ final class NativeButtonConsumedOpacityPath {
           layer is OpacityLayer ? layer.alpha : null,
           animation,
           nominal,
-          object.debugNeedsPaint,
-          object.debugNeedsCompositedLayerUpdate,
-          _recognized(object, layer),
+          needsPaint: object.debugNeedsPaint,
+          needsLayerUpdate: object.debugNeedsCompositedLayerUpdate,
+          recognized: _recognized(object, layer),
         ),
       );
       if (identical(object, _geometry)) return nodes;
@@ -268,11 +268,11 @@ final class _ButtonOpacityPathNode {
     this.layer,
     this.layerAlpha,
     this.animation,
-    this.nominal,
-    this.needsPaint,
-    this.needsLayerUpdate,
-    this.recognized,
-  );
+    this.nominal, {
+    required this.needsPaint,
+    required this.needsLayerUpdate,
+    required this.recognized,
+  });
 
   final RenderObject object;
   final RenderObject? parent;

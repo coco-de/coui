@@ -10,10 +10,10 @@ import '../../../../tool/parity/src/model/property_snapshot.dart';
 import '../../../../tool/parity/src/source/docs_capture_surface.dart';
 import '../helpers/test_app.dart';
 import 'box_padding_preview_receipts.dart';
+import 'docs_button_consumed_surface.dart';
 import 'docs_capture_padding.dart';
 import 'docs_capture_sample.dart';
 import 'docs_capture_surface.dart';
-import 'docs_button_consumed_surface.dart';
 
 typedef _Mounted = ({
   NativeDocsCaptureSurface surface,
@@ -144,7 +144,8 @@ void main() {
     final parent = paint.parent;
     expect(parent, isA<RenderObjectWithChildMixin<RenderBox>>());
     final seat = parent! as RenderObjectWithChildMixin<RenderBox>;
-    final firstAnimation = AlwaysStoppedAnimation<double>(0.5);
+    final firstAnimation = AnimationController(vsync: tester, value: 0.5);
+    final replacementAnimation = AnimationController(vsync: tester, value: 0.5);
     final animated = RenderAnimatedOpacity(opacity: firstAnimation);
     seat.child = null;
     animated.child = paint;
@@ -162,7 +163,6 @@ void main() {
       // It must remain unproved even with a valid actual opacity layer.
       expect(path.unsupportedReason, isNotNull);
       path.requireCurrent();
-      final replacementAnimation = AlwaysStoppedAnimation<double>(0.5);
       expect(identical(firstAnimation, replacementAnimation), isFalse);
       animated.opacity = replacementAnimation;
       expect(animated.opacity.value, firstAnimation.value);
@@ -172,6 +172,8 @@ void main() {
       animated.child = null;
       seat.child = paint;
       animated.dispose();
+      firstAnimation.dispose();
+      replacementAnimation.dispose();
     }
     await tester.pump();
   });
