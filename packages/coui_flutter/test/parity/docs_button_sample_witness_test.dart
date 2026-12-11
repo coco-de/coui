@@ -13,6 +13,7 @@ import 'box_padding_preview_receipts.dart';
 import 'docs_capture_padding.dart';
 import 'docs_capture_sample.dart';
 import 'docs_capture_surface.dart';
+import 'docs_button_consumed_surface.dart';
 
 typedef _Mounted = ({
   NativeDocsCaptureSurface surface,
@@ -26,9 +27,8 @@ Future<List<_Mounted>> _mount(
   TextScaler scaler = TextScaler.noScaling,
   coui.CoreButtonStyle? style,
 }) async {
-  final scene = readDocsScenes(
-    'button',
-  ).firstWhere((s) => s.tag == 'Playground');
+  final scene = readDocsScenes('button')
+      .firstWhere((s) => s.tag == 'Playground');
   final contract = DocsCaptureSurface(scene, sourceComponent: 'button');
   // Hash literals are receipt-mechanics inputs, not whole-source attestation.
   final authority = SceneValueAuthority(
@@ -120,6 +120,110 @@ void _reject(String name, String code, void Function() read) {
 }
 
 void main() {
+  testWidgets('normal Button retains opacity path without promoting scalar', (
+    tester,
+  ) async {
+    final mounted = (await _mount(tester)).single;
+    final path = mounted.surface.opacityPath;
+    expect(identical(mounted.surface.opacityPath, path), isTrue);
+    path.requireCurrent();
+    mounted.surface.requireCurrent();
+    final sample = _sample(mounted);
+    expect(sample.values, isNot(contains(PropertyField.opacity)));
+    expect(sample.unproved, contains(PropertyField.opacity));
+    sample.requireCurrent();
+  });
+
+  testWidgets('equal animation value cannot replace retained opacity owner', (
+    tester,
+  ) async {
+    final mounted = (await _mount(tester)).single;
+    final surface = mounted.surface;
+    final paint = surface.paint;
+    final parent = paint.parent;
+    expect(parent, isA<RenderObjectWithChildMixin<RenderBox>>());
+    final seat = parent! as RenderObjectWithChildMixin<RenderBox>;
+    final firstAnimation = AlwaysStoppedAnimation<double>(0.5);
+    final animated = RenderAnimatedOpacity(opacity: firstAnimation);
+    seat.child = null;
+    animated.child = paint;
+    seat.child = animated;
+    try {
+      await tester.pump();
+      final path = NativeButtonConsumedOpacityPath.bind(
+        component: surface.componentElement,
+        button: surface.button,
+        geometry: surface.geometry,
+        paintElement: surface.paintElement,
+        paint: paint,
+      );
+      // This negative-only render insertion has no original element owner.
+      // It must remain unproved even with a valid actual opacity layer.
+      expect(path.unsupportedReason, isNotNull);
+      path.requireCurrent();
+      final replacementAnimation = AlwaysStoppedAnimation<double>(0.5);
+      expect(identical(firstAnimation, replacementAnimation), isFalse);
+      animated.opacity = replacementAnimation;
+      expect(animated.opacity.value, firstAnimation.value);
+      expect(path.requireCurrent, throwsA(isA<StateError>()));
+    } finally {
+      seat.child = null;
+      animated.child = null;
+      seat.child = paint;
+      animated.dispose();
+    }
+    await tester.pump();
+  });
+
+  testWidgets('opacity contract retains unknown render path as unproved', (
+    tester,
+  ) async {
+    final mounted = (await _mount(tester)).single;
+    final surface = mounted.surface;
+    final paint = surface.paint;
+    final parent = paint.parent;
+    expect(parent, isA<RenderObjectWithChildMixin<RenderBox>>());
+    final seat = parent! as RenderObjectWithChildMixin<RenderBox>;
+    expect(identical(seat.child, paint), isTrue);
+    final unknown = _UnknownOpacityProxy();
+    seat.child = null;
+    unknown.child = paint;
+    seat.child = unknown;
+    try {
+      expect(surface.opacityPath.requireCurrent, throwsA(isA<StateError>()));
+      final unsupported = NativeButtonConsumedOpacityPath.bind(
+        component: surface.componentElement,
+        button: surface.button,
+        geometry: surface.geometry,
+        paintElement: surface.paintElement,
+        paint: paint,
+      );
+      expect(unsupported.unsupportedReason, isNotNull);
+      unsupported.requireCurrent();
+      // Even an equal-looking replacement is a different retained render edge.
+      final replacement = _UnknownOpacityProxy();
+      seat.child = null;
+      unknown.child = null;
+      replacement.child = paint;
+      seat.child = replacement;
+      try {
+        expect(unsupported.requireCurrent, throwsA(isA<StateError>()));
+      } finally {
+        seat.child = null;
+        replacement.child = null;
+        seat.child = unknown;
+        unknown.child = paint;
+        replacement.dispose();
+      }
+    } finally {
+      seat.child = null;
+      unknown.child = null;
+      seat.child = paint;
+      unknown.dispose();
+    }
+    await tester.pump();
+  });
+
   for (final dark in [false, true]) {
     testWidgets('normal selected channels retain all17 results, dark=$dark', (
       tester,
@@ -388,3 +492,7 @@ void main() {
     },
   );
 }
+
+// A negative-only actual render object, deliberately outside the closed SDK
+// neutral-class contract even though its current paint delegates unchanged.
+class _UnknownOpacityProxy extends RenderProxyBox {}
