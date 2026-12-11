@@ -4,6 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 const ValueKey<String> _kTriggerKey = ValueKey('trigger');
 const ValueKey<String> _kPanelKey = ValueKey('panel');
 
+/// Longer than the panel's open animation.
+const Duration _kPastOpenAnimation = Duration(seconds: 1);
+
 /// A manually opened popover whose trigger sits [top] below the top edge, so
 /// a test can move the trigger while the panel is open. [follow] null leaves
 /// the parameter out, so the widget's own default is the one that runs.
@@ -47,7 +50,7 @@ Widget _app({
 Future<void> _open(WidgetTester tester, PopoverController controller) async {
   controller.show();
   await tester.pump();
-  await tester.pump(const Duration(seconds: 1));
+  await tester.pump(_kPastOpenAnimation);
 }
 
 /// Moves the trigger and gives a following panel the frame it needs to
