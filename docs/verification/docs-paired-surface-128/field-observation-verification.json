@@ -306,5 +306,63 @@
       "tool/parity/test/web/fixtures/docs_button_sample_controls.dart": "610b7982dd6ab7ee1c9e2c197590375c3ab50ad85e9c778a2608bd5bac530320"
     },
     "laterChangeScope": "Documentation only; the nine qualified Dart source blobs are unchanged from 67a15352."
+  },
+  "contextPaintFixtureRegression": {
+    "recordedUTC": "2026-12-11T06:36:41.023587+00:00",
+    "firstCI": {
+      "actualHead": "1eedf81c9cd5a5fda6c6b2cdc250fa7c081e2be7",
+      "runId": 48725759432,
+      "attempt": 1,
+      "failedFlutterJobId": 149782746703,
+      "actualPassed": 15336,
+      "actualSkipped": 44,
+      "actualFailed": 2,
+      "publisherJobId": 149789680687,
+      "publisherSkipped": true,
+      "coverageUploadExecuted": false
+    },
+    "localRED": {
+      "actualHead": "1eedf81c9cd5a5fda6c6b2cdc250fa7c081e2be7",
+      "actualWholeContextTests": 9,
+      "actualPassed": 7,
+      "actualErrors": 2,
+      "sameFailuresAsCI": true,
+      "officialEOFExitCode": 1
+    },
+    "localGREEN": {
+      "actualHead": "b36c3ead57f254588b1a66369bf8cce0dcf4fb55",
+      "actualTree": "201d0c40e9809527bbff43c92284c49efd5c2fe7",
+      "contextTests": 9,
+      "relatedSampleTests": 15,
+      "actualPassed": 24,
+      "actualSkipped": 0,
+      "actualErrors": 0,
+      "formatFiles": 1,
+      "fatalAnalysisFiles": 1,
+      "officialEOFExitCode": 0,
+      "actualElapsedSeconds": 63.006608959,
+      "fullTypedSTARTAndEOFInputPins": 32504,
+      "rawReporterSha256": "aed1fa38ca8b73a5773816e24dd88569e8920bdb9b0dc2c87065c34858eca1f1",
+      "sourcePeerSha256": "da599cea5c5e6d413fd7fd4cf403be22986f5372dafc13ee9518e24a19bade2f"
+    },
+    "newPrePaintGuardRejections": 3,
+    "normalPipelineOrder": [
+      "flushLayout",
+      "flushCompositingBits",
+      "flushPaint"
+    ],
+    "widgetRebuildOrSourceRebindOrFactoryRetry": false,
+    "sameOriginalOwnersAndSizesAsserted": true,
+    "changedConstraintsAndActualDirectionPreserved": true,
+    "originalContextNegatives": [
+      "DOCS_CAPTURE_CONTEXT_CHANGED",
+      "DOCS_CAPTURE_CONTEXT_TEXT_DECLARATION_CHANGED"
+    ],
+    "opacityGuardModelNormalizerThresholdOrLibraryChanged": false,
+    "newContextTestSourceSha256": "0339e3acef89f8cf8ef6b63d77a4424e4410f01095623c28c487a00619c5f2ad",
+    "historicalOwnedOpacityRecordCommit": "1eedf81c9cd5a5fda6c6b2cdc250fa7c081e2be7",
+    "allEarlierVerificationRecordsUnmodified": true,
+    "failedCIAndREDResultsRemainFailed": true,
+    "allEightProofFlagsRemainFalse": true
   }
 }

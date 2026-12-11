@@ -40,6 +40,14 @@ The Native normal default fixture therefore retains **14 observed + 3 unproved**
 
 The reused full 20,370-entry manifest remains an actual `2bae67e3` input. The normal harness checks one original descriptor against the current parser/probes; this does not regenerate or qualify the whole manifest at `67a15352`. The earlier 9-test Native and three-document Web results above retain their historical scope. No canonical JSON/PNG loader, comparator, CLI, public library API, design token, threshold or proof flag changes. All eight eligibility/proof flags remain false; #128 and #8 stay open.
 
+## Context fixture paint completion
+
+The first PR #292 CI execution at `1eedf81c` failed two existing context tests. Both read the previous sample immediately after a direct render-object layout/direction change, before completing paint. The whole local context suite reproduced those two failures at that unchanged head.
+
+The fixture update at `b36c3ead` keeps the dirty-path rejection, then runs the original pipeline's layout, compositing-bit and paint phases. It asserts that the original owners, sizes, requested finite/unbounded constraints, changed used direction and original RichText declaration survive. The original context-specific rejection assertions remain. It adds no widget rebuild, source rebind, factory retry, ignored test or guard relaxation.
+
+Scoped format/fatal analysis and all **24 tests** (context 9 + sample witness 15) passed at `b36c3ead`. The earlier 186/97-test and Web qualification records keep their actual execution epochs; the original nine qualified Dart blobs are unchanged. The failed CI and RED results remain historical failures. This fixture timing fix changes no opacity rule, normalizer, library API, design token or eligibility flag.
+
 ## Normal browser document
 
 A bare compiled JS page lacks CoUI utility CSS and theme variables. Generate the document through `fixtures/generate_docs_button_sample_harness.dart`, which calls the unchanged `writeHarnessFile` with the original ThemeConfig, vendored Tailwind, local fonts/icons and docs-shell loaders. It copies the compiled entry byte-for-byte and cross-checks one real Button Playground descriptor, including all 17 fields, against the current parser/probes. Its source manifest epoch remains explicit; selecting a unit descriptor does not re-export or relabel the whole manifest.
