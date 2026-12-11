@@ -29,8 +29,30 @@ from tool.parity.test.source.native_docs_live_source_parent_test import OwnedRes
 from tool.parity.test.source import native_docs_source_origin_parent_test as origin_test_helpers
 
 
+def _original_button_props():
+    """Real authored semantic shape; synthetic values, never renderer output."""
+    return dict(component="button", variant="primary", size="md", shape="rectangle", role="content",
+        enabledDeclaration=None, expanded=False, href=None, external=False, hasOnPressed=True,
+        hasButtonStyleOverride=False, hasAlignmentOverride=False, hasMarginAlignmentOverride=False,
+        disableTransition=False, disableFocusOutline=False, disableHoverEffect=False,
+        leadingIconId=None, trailingIconId=None, childKind="plain-CoUI-Text",
+        childText="synthetic-unit-original", childDeclaredInputs=dict.fromkeys([
+            "style", "textSpan", "softWrap", "overflow", "maxLines", "textAlign", "textDirection",
+            "locale", "semanticsLabel", "textScaler"]))
+
+
+def _original_surface_roles(platform):
+    """Original docs_shared_variant_row_case.dart roles, separate from props."""
+    return dict(normalEntry="renderFlutterScene", geometry="original-Button-RenderBox",
+        paint="unique-production-DecoratedBox", padding="actual-retained-RenderPadding",
+        text="original-Button.child-Text-RichText-RenderParagraph") if platform == "flutter" else dict(
+        normalEntry="renderWebScene", geometry="original-Button-DomElement",
+        paint="same-original-Button-DomElement", text="original-Button.child-Text-own-leaf")
+
+
 class NativeCaseDataAndFilesystemTests(OwnedResources):
-    def scenario(self, *, selected_root_raster=False, viewport_frame=False):
+    def scenario(self, *, selected_root_raster=False, viewport_frame=False,
+                 selected_logical_surface=False):
         origin, wire, peer, row, source, accepted, projection, event = origin_test_helpers.NativeOriginDataAndFilesystemTests.scenario(self)
         rows = [dict(originalKey=value["originalKey"], slot=value["slot"], supported=value["supported"])
                 for value in origin.rows]
@@ -40,9 +62,26 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
             originalRows=[dict(quantityId=QUANTITY, originalKey=value["originalKey"], slot=value["slot"],
                 originalRequestValueSha256="a" * 64, originalBodyCaseValueSha256="c" * 64,
                 originalSelection=dict(kind="props", component="button") if value["supported"] else None,
-                semanticDeclaration=dict(component="button", childText="synthetic-unit-original") if value["supported"] else None,
+                semanticDeclaration=(_original_button_props() if selected_logical_surface else
+                    dict(component="button", childText="synthetic-unit-original")) if value["supported"] else None,
                 unsupportedReason=origin.rows[value["slot"]]["unsupportedReason"],
                 authoredCaseSha256="e" * 64, supported=value["supported"], **ORIGIN_GATES) for value in rows], **ORIGIN_GATES)
+        if selected_logical_surface:
+            for body in origin.book["cases"]:
+                body.update(sceneValueSha256="1" * 64, sceneMetadataSha256="2" * 64)
+            # The accepted record owns the recipe evidence. Never inject it,
+            # or source roles, into the authored Button constructor props.
+            original_source = decode(Path(source["path"]).read_bytes())
+            original_source["readEvent"] = dict(ownerEvidence=dict(
+                recipe="original-variant-row-Button-plainText-v1", key=row["originalKey"],
+                requestSha256="a" * 64, bodyCaseSha256="c" * 64,
+                sceneValueSha256="1" * 64, sceneMetadataSha256="2" * 64,
+                sourceAuthenticated=False, sharedCaseAuthenticated=False, sharedFrameProved=False,
+                pairEligible=False, cropCorrespondenceProved=False))
+            source = wire.journal.publish("unit-logical-source-020.json", encoded(original_source))
+            actual_accepted = decode(Path(accepted["path"]).read_bytes())
+            actual_accepted["payload"]["sourceLiteral"] = encoded(original_source).decode()
+            accepted = wire.journal.publish("unit-logical-accepted-020.json", encoded(actual_accepted))
         # Real pinned file + live retained child. Canonical scope is explicitly a
         # unit stand-in, never a production Scope.capture or kernel admission.
         case_journal = self.journal()
@@ -67,7 +106,8 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
             r=wire.journal.publish("unit-viewport-spec.json",encoded(spec))
             frame_pin=PinnedFile.read(Path(r["path"]),r["sha256"])
         archive = _NativeAuthoredCaseArchive(wire, case_journal, origin, scope, child, pin, rows,
-                                           selected_root_raster=selected_root_raster,viewport_frame_pin=frame_pin)
+                                           selected_root_raster=selected_root_raster,viewport_frame_pin=frame_pin,
+                                           selected_logical_surface=selected_logical_surface)
         peer.sendall(encoded(event(projection)))
         origin.query_after_durable_accept(row, source, accepted)
         row = rows[20]
@@ -89,8 +129,9 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
                 payload={"currentnessLiteral" if current else "projectionLiteral": encoded(payload).decode(), **ORIGIN_GATES})
         return archive, origin, wire, peer, row, cases, case_event, accepted
 
-    def raster_scenario(self):
-        a, o, w, p, row, book, event, accepted = self.scenario(selected_root_raster=True)
+    def raster_scenario(self, *, logical=False):
+        a, o, w, p, row, book, event, accepted = self.scenario(
+            selected_root_raster=True, selected_logical_surface=logical)
         def chunk(kind, data):
             return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xffffffff)
         # A complete synthetic PNG for real wire/FS controls; no Flutter credit.
@@ -112,13 +153,140 @@ class NativeCaseDataAndFilesystemTests(OwnedResources):
             runId=w.run_id,originalKey=row["originalKey"],slot=20,platform="flutter",
             authoredCaseSha256="e"*64,requestSha256="a"*64,beforeCurrentnessLiteral=current,
             afterCurrentnessLiteral=current,raster=metadata, **ORIGIN_GATES)
+        name = "selected-logical-surface" if logical else "selected-root-raster"
+        if logical:
+            # Full original dispositions came through the actual fixture wire
+            # and its retained raw file; this is synthetic data, not a new
+            # admission or a claim that Flutter rendered this one-pixel PNG.
+            logical_surface = dict(schemaVersion=1,
+                kind="historical-held-original-Button-logical-surface",
+                recipe=copy.deepcopy(decode(o.accepted_pins[str(row["slot"])][0].raw)["readEvent"]["ownerEvidence"]),
+                roles=_original_surface_roles("flutter"),
+                sourceOrigin=decode(PinnedFile.read(Path(o.rows[20]["rawProjectionRef"]["path"])).raw),
+                **ORIGIN_GATES)
+            metadata.update(kind="local-held-Native-selected-logical-surface",
+                            logicalSurface=copy.deepcopy(logical_surface))
+            value.update(kind="historical-local-Native-selected-logical-surface",
+                beforeLogicalSurface=copy.deepcopy(logical_surface),
+                afterLogicalSurface=copy.deepcopy(logical_surface))
         def raster_event(changed=None):
             selected = copy.deepcopy(value)
             if changed: changed(selected)
-            return dict(namespace=NAMESPACE,event="selected-root-raster",runId=w.run_id,
+            return dict(namespace=NAMESPACE,event=name,runId=w.run_id,
                 originalKey=row["originalKey"],slot=20,payload=dict(rasterLiteral=encoded(selected).decode(), **ORIGIN_GATES))
         prefix = encoded(event()) + encoded(event(True)) + encoded(event(True))
         return a,o,w,p,row,book,event,accepted,png,raster_event,prefix
+
+    def test_logical_surface_refuses_missing_selected_capture_infrastructure_opt_in(self):
+        with self.assertRaises(Failure):
+            self.scenario(selected_logical_surface=True)
+
+    def test_logical_surface_explicit_route_retains_all17_without_old_raster_alias(self):
+        a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario(logical=True)
+        before=Path(accepted["path"]).read_bytes();book_before=a._case_pin.path.read_bytes()
+        semantic=book["originalRows"][20]["semanticDeclaration"]
+        self.assertEqual(set(semantic),set(_original_button_props()))
+        self.assertNotIn("recipe",semantic);self.assertNotIn("roles",semantic)
+        finish=self._send_case_replies(p,prefix+encoded(raster())+encoded(event(True))*3)
+        held=a.acquire_held_case(row);held.consume();held._retire_before_release();finish()
+        progress=a.snapshot()["originalRows"][20]
+        self.assertNotIn("selectedRootRaster",progress)
+        stored=progress["selectedLogicalSurfaceRaster"]
+        self.assertEqual(Path(stored["pngRef"]["path"]).name,"logical-surface-020.png")
+        self.assertEqual(Path(stored["pngRef"]["path"]).read_bytes(),png)
+        receipt=decode(Path(stored["receiptRef"]["path"]).read_bytes())
+        logical=receipt["metadata"]["logicalSurface"]
+        self.assertEqual(logical["sourceOrigin"],decode(Path(o.rows[20]["rawProjectionRef"]["path"]).read_bytes()))
+        self.assertEqual(len(logical["sourceOrigin"]["fields"]),17)
+        self.assertEqual(logical["roles"],_original_surface_roles("flutter"))
+        self.assertEqual(logical["recipe"],decode(o.accepted_pins["20"][0].raw)["readEvent"]["ownerEvidence"])
+        self.assertEqual(a._case_pin.path.read_bytes(),book_before)
+        self.assertTrue(all(logical[key] is False for key in ORIGIN_GATES))
+        self.assertNotIn("pngBase64",receipt["metadata"]["raster"])
+        self.assertFalse((a._journal.path/"selected-root-020.png").exists())
+        self.assertEqual(Path(accepted["path"]).read_bytes(),before)
+        self.assertTrue(progress["admissionRetired"])
+        self.assertIsNone(a._admission)
+        self.assertEqual([item["purpose"] for item in progress["guardRefs"]],
+            ["admit-after-durable-case","consume-while-held","after-durable-selected-logical-surface",
+             "logical-surface-after-ledger","before-normal-release"])
+        commands=len(w.commands)
+        with self.assertRaises(Failure):held.consume()
+        self.assertEqual(len(w.commands),commands)
+
+    def test_logical_surface_rejects_old_envelope_roles_full17_dependencies_and_true_gates_before_png(self):
+        changes=[
+            lambda v:v.update(kind="historical-local-Native-selected-root-raster"),
+            lambda v:v["raster"].update(kind="local-held-Native-selected-root-raster"),
+            lambda v:v["beforeLogicalSurface"]["roles"].update(paint="same-looking-other-paint"),
+            lambda v:v["beforeLogicalSurface"]["sourceOrigin"]["fields"][0].update(dependencies=["borderWidthPx"]),
+            lambda v:v["beforeLogicalSurface"]["sourceOrigin"]["fields"].pop(),
+            lambda v:v["afterLogicalSurface"]["recipe"].update(requestSha256="0"*64),
+            lambda v:v["raster"]["logicalSurface"]["roles"].update(text="other-identical-label"),
+            lambda v:v["beforeLogicalSurface"].update(pairEligible=True),
+            # Coherent foreign roles/recipe cannot pass only because before,
+            # after and raster agree with each other.
+            lambda v:[part["roles"].update(paint="coherent-foreign-paint") for part in
+                [v["beforeLogicalSurface"],v["afterLogicalSurface"],v["raster"]["logicalSurface"]]],
+            lambda v:[part["recipe"].update(recipe="coherent-foreign-recipe") for part in
+                [v["beforeLogicalSurface"],v["afterLogicalSurface"],v["raster"]["logicalSurface"]]],
+            lambda v:v["afterLogicalSurface"]["sourceOrigin"]["fields"][0].update(
+                sourceStatus="verifiedAbsent",rejectionReason=None),
+        ]
+        for ordinal,change in enumerate(changes):
+            with self.subTest(change=ordinal):
+                a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario(logical=True)
+                before=Path(accepted["path"]).read_bytes()
+                finish=self._send_case_replies(p,prefix+encoded(raster(change)))
+                with self.assertRaises(Failure):a.query_store_admit_use(row)
+                finish();progress=a._progress[20]
+                self.assertIsNotNone(progress["selectedLogicalSurfaceRaster"]["rawRef"])
+                self.assertIsNone(progress["selectedLogicalSurfaceRaster"]["pngRef"])
+                self.assertIsNone(progress["useRef"])
+                self.assertIsNone(a._admission)
+                self.assertTrue(progress["admissionRetired"])
+                self.assertEqual(Path(accepted["path"]).read_bytes(),before)
+
+    def test_logical_surface_real_png_and_ledger_publications_cannot_hide_input_revocation(self):
+        for destination in ["logical-surface-020.png","logical-surface-020.json","use-020.json","ledger-000001.json"]:
+            with self.subTest(destination=destination):
+                a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario(logical=True)
+                before=Path(accepted["path"]).read_bytes();publish=a._journal.publish
+                def changed(name,raw):
+                    value=publish(name,raw)
+                    if name==destination:a._case_pin.path.write_bytes(b"original case input changed during real durable IO")
+                    return value
+                finish=self._send_case_replies(p,prefix+encoded(raster())+encoded(event(True))*2)
+                with mock.patch.object(a._journal,"publish",side_effect=changed):
+                    with self.assertRaises(Failure):a.query_store_admit_use(row)
+                finish();progress=a._progress[20]
+                self.assertEqual((a._journal.path/"logical-surface-020.png").read_bytes(),png)
+                self.assertIsNotNone(progress["selectedLogicalSurfaceRaster"]["rawRef"])
+                self.assertIsNotNone(a.snapshot()["failure"])
+                self.assertEqual(a.snapshot()["completedLocalUsesAndRetirements"],0)
+                self.assertTrue(progress["admissionRetired"])
+                self.assertIsNone(a._admission)
+                self.assertEqual(Path(accepted["path"]).read_bytes(),before)
+
+    def test_logical_surface_png_and_receipt_collisions_preserve_sentinels_and_failed_past(self):
+        for filename in ["logical-surface-020.png","logical-surface-020.json"]:
+            with self.subTest(filename=filename):
+                a,o,w,p,row,book,event,accepted,png,raster,prefix=self.raster_scenario(logical=True)
+                before=Path(accepted["path"]).read_bytes();sentinel=b"original exclusive logical destination"
+                a._journal.publish(filename,sentinel)
+                finish=self._send_case_replies(p,prefix+encoded(raster())+encoded(event(True)))
+                with self.assertRaises(FileExistsError):a.query_store_admit_use(row)
+                finish();progress=a._progress[20]
+                self.assertEqual((a._journal.path/filename).read_bytes(),sentinel)
+                self.assertIsNotNone(progress["selectedLogicalSurfaceRaster"]["rawRef"])
+                self.assertIsNone(progress["selectedLogicalSurfaceRaster"]["receiptRef"])
+                if filename.endswith(".json"):
+                    self.assertEqual(Path(progress["selectedLogicalSurfaceRaster"]["pngRef"]["path"]).read_bytes(),png)
+                self.assertIsNone(progress["useRef"])
+                self.assertIsNone(a._admission)
+                self.assertTrue(progress["admissionRetired"])
+                self.assertIn("FileExistsError",a.snapshot()["failure"])
+                self.assertEqual(Path(accepted["path"]).read_bytes(),before)
 
     def viewport_scenario(self):
         a,o,w,p,row,book,event,accepted=self.scenario(viewport_frame=True)

@@ -54,7 +54,7 @@ function rasterPng(width = 3, height = 2, filter = 0) {
     pngChunk('IHDR', header), pngChunk('IDAT', deflateSync(pixels)), pngChunk('IEND', Buffer.alloc(0))]);
 }
 
-async function fixture(t, selectedRootRaster = false, viewportFrame = false) {
+async function fixture(t, selectedRootRaster = false, viewportFrame = false, selectedLogicalSurface = false) {
   const root = path.join(await fs.realpath(os.tmpdir()), `coui-origin-unit-${process.pid}-${randomUUID()}`);
   console.log(JSON.stringify({kind: 'Origin-worker-unit-resource-claim', path: root,
     ownerPID: process.pid, soleReclaimOwner: 'Root'}));
@@ -82,7 +82,7 @@ async function fixture(t, selectedRootRaster = false, viewportFrame = false) {
     requestValueSha256: sha(Buffer.from(String(slot))), fieldOrder: fields,
     unsupportedReason: slot < 20 || slot >= 90 ? 'Synthetic explicit unsupported row.' : null};
   });
-  if (selectedRootRaster || viewportFrame) {
+  if (selectedRootRaster || viewportFrame || selectedLogicalSurface) {
     for (const row of roster) row.request.context.constraintParameters.view = {
       logicalWidth: 800, logicalHeight: 1200, devicePixelRatio: 1};
   }
@@ -107,6 +107,7 @@ async function fixture(t, selectedRootRaster = false, viewportFrame = false) {
     options.selectedRootRaster = true;
   }
   if (viewportFrame) options.viewportFrameSpecRef = await write('frame-spec.json', frameSpec);
+  if (selectedLogicalSurface) options.selectedLogicalSurface = true;
   const caseBook = {schemaVersion: 1, kind: 'docs-original-variant-row-authored-button-case-v1',
     originalBodyBookValueSha256: 'e'.repeat(64), originalRows: roster.map(row => ({
       quantityId: 'docs-original-variant-row-authored-button-case-v1', originalKey: row.originalKey,
@@ -134,6 +135,7 @@ class NativeTransportStandIn {
     this.rootRect = {left: -0.5, top: 2.25, right: 1.5, bottom: 4.25, width: 2, height: 2};
     this.releasedObjects = []; this.rasterFinishes = [];
     this.viewportLeaseActive = false; this.viewportLeaseCalls = [];
+    this.logicalLeaseActive = false; this.logicalLeaseCalls = []; this.logicalProject = value => value;
   }
   task() { return {spaceId: 1, ownership: 'agent',
     tabs: async () => [{label: this.label, openedBy: 'agent'}]}; }
@@ -152,7 +154,8 @@ class NativeTransportStandIn {
       fields: fields.map(field => ({field, status: 'observed',
         value: {kind: 'synthetic-unit-number', value: 1}, proofId: 'unit-data-not-origin',
         dependencies: request.dependencies[field]}))}, readEvent: {key: row.originalKey,
-      platform: 'web', captureId: request.captureId, requestSha256: row.requestValueSha256}});
+      platform: 'web', captureId: request.captureId, requestSha256: row.requestValueSha256,
+      ...(this.f.options.selectedLogicalSurface ? {ownerEvidence: this.logicalRecipe()} : {})}});
     this.historyValue = {schemaVersion: 1, kind: 'historical-live-source-transaction',
       runId: this.f.run.runId, key: row.originalKey, platform: 'web', status: 'pending',
       requestValueSha256: row.requestValueSha256, declarationSha256: 'c'.repeat(64),
@@ -191,6 +194,25 @@ class NativeTransportStandIn {
       sourceSha256: this.historyValue.sourceRecordValueSha256,
       fields: fields.map(field => ({field, sourceStatus: 'observed',
         dependencies: this.row.request.dependencies[field], rejectionReason: null})), ...gates});
+  }
+  logicalRecipe() {
+    return {recipe: 'original-variant-row-Button-plainText-v1', key: this.row.originalKey,
+      requestSha256: this.row.requestValueSha256, bodyCaseSha256: 'f'.repeat(64),
+      sceneValueSha256: '1'.repeat(64), sceneMetadataSha256: '2'.repeat(64),
+      sourceAuthenticated: false, sharedCaseAuthenticated: false, sharedFrameProved: false,
+      pairEligible: false, cropCorrespondenceProved: false};
+  }
+  logicalFacts() {
+    return this.logicalProject({schemaVersion: 1, kind: 'historical-held-original-Button-logical-surface',
+      recipe: this.logicalRecipe(), roles: {normalEntry: 'renderWebScene', geometry: 'original-Button-DomElement',
+        paint: 'same-original-Button-DomElement', text: 'original-Button.child-Text-own-leaf'},
+      sourceOrigin: this.projection(), ...gates});
+  }
+  rootFacts() {
+    return {currentness: this.currentness(), view: {logicalWidth: 800, logicalHeight: 1200,
+      devicePixelRatio: 1, scrollX: 0, scrollY: 0}, rootRect: {...this.rootRect},
+      target: 'retained-original-Button-geometry-border-box',
+      ...(this.f.options.selectedLogicalSurface ? {logicalSurface: this.logicalFacts()} : {}), ...gates};
   }
   async cdp(method, params = {}) {
     if (method === 'Runtime.releaseObject') { this.releasedObjects.push(params.objectId); return {}; }
@@ -257,16 +279,20 @@ class NativeTransportStandIn {
         return {result: {type: 'object', subtype: 'node', objectId: 'selected-Button-node'}};
       if (params.functionDeclaration.includes('this.finish')) {
         this.rasterFinishes.push(params.arguments[0].value);
+        if (this.f.options.selectedLogicalSurface) {
+          this.logicalLeaseCalls.push('finish:' + params.arguments[0].value);
+          const value = this.rootFacts(); this.logicalLeaseActive = false;
+          return {result: {type: 'string', value: JSON.stringify(value)}};
+        }
         return {result: {type: 'string', value: 'synthetic-finish'}};
       }
       this.rasterGuards++;
+      if (this.f.options.selectedLogicalSurface) {
+        assert.equal(this.logicalLeaseActive, true); this.logicalLeaseCalls.push('current');
+      }
       if (this.rejectRasterGuard === this.rasterGuards)
         return {exceptionDetails: {text: 'Synthetic stale selected-root owner'}};
-      return {result: {type: 'string', value: JSON.stringify({
-        currentness: this.currentness(), view: {logicalWidth: 800, logicalHeight: 1200,
-          devicePixelRatio: 1, scrollX: 0, scrollY: 0},
-        rootRect: {...this.rootRect},
-        target: 'retained-original-Button-geometry-border-box', ...gates})}};
+      return {result: {type: 'string', value: JSON.stringify(this.rootFacts())}};
     }
     assert.deepEqual(params.arguments, []);
     assert.equal(this.state, 'accepted');
@@ -291,12 +317,17 @@ class NativeTransportStandIn {
       this.viewportLeaseActive = true; this.viewportLeaseCalls.push('begin');
       return {result: {type: 'object', objectId: 'viewport-lease'}};
     }
+    if (params.functionDeclaration.includes('capture-selected-logical-surface')) {
+      this.logicalLeaseActive = true; this.logicalLeaseCalls.push('begin'); this.rasterAcquired = true;
+      return {result: {type: 'object', objectId: 'raster-lease'}};
+    }
     if (params.functionDeclaration.includes('capture-selected-root-raster')) {
       this.rasterAcquired = true;
       return {result: {type: 'object', objectId: 'raster-lease'}};
     }
     assert.equal(this.viewportLeaseActive, false,
       'Ordinary case operations must not run while the Dart frame scope is active');
+    assert.equal(this.logicalLeaseActive, false, 'No ordinary case op may run inside a logical lease');
     this.guardCalls++;
     if (this.guardRejected) return {exceptionDetails: {text: 'Synthetic held stage retired'}};
     return {result: {type: 'string', value: JSON.stringify(this.currentness())}};
@@ -1108,4 +1139,296 @@ test('held declaration mutation during real capture ledger IO revokes before pos
   await fs.writeFile(f.options.viewportFrameSpecRef.path, original);
   await assert.rejects(() => f.held.requireCurrent()); await assert.rejects(() => f.held.finish());
   await assert.rejects(() => f.channel.close());
+});
+
+
+// Real FS / explicit synthetic CDP only. These new checks do not execute Dart,
+// a browser, renderer factories or source authentication.
+async function heldLogical(t) {
+  const f = await fixture(t, false, false, true), run = await createWebDocsAuthoredCaseRun(f.options);
+  const page = new NativeTransportStandIn(f);
+  const channel = await run.acquireCase({task: page.task(), page, expectedURL: page.url,
+    originalKey: f.roster[20].originalKey, slot: 20});
+  await channel.open(); await channel.startCaseAndRetainRaw(); await channel.accept();
+  await channel.persistAccepted(); await channel.queryOriginAndPersistProof();
+  await channel.queryAuthoredCaseAndPersist(); await channel.admitCurrentAuthoredCase();
+  return {...f, run, page, channel, held: await channel.beginHeldSelectedLogicalSurface()};
+}
+
+test('held logical source17 and original PNG stay live until Root post-current and explicit finish', async t => {
+  const f = await heldLogical(t);
+  assert.ok(Object.isFrozen(f.held));
+  assert.deepEqual(Object.keys(f.held).sort(), ['captureAndStore', 'finish', 'requireCurrent']);
+  assert.equal(f.page.logicalLeaseActive, true); assert.equal(f.page.factoryCalls, 1);
+  const current = await f.held.requireCurrent();
+  const facts = JSON.parse(await fs.readFile(current.rawRef.path));
+  assert.deepEqual(facts.logicalSurface.sourceOrigin.fields.map(field => field.field), fields);
+  const rawRef = await f.held.captureAndStore();
+  const raw = JSON.parse(await fs.readFile(rawRef.path));
+  assert.equal(raw.captureValidated, false); assert.equal(raw.remoteLeaseFinishObserved, false);
+  assert.equal(f.page.logicalLeaseActive, true); assert.deepEqual(f.page.rasterFinishes, []);
+  assert.deepEqual(f.page.releasedObjects, []);
+  assert.equal(f.page.guardCalls, 2, 'No ordinary case operation may replace a held logical guard');
+  let history = f.channel.history();
+  assert.equal(history.localCaseUseRef, null); assert.equal(history.selectedLogicalSurface.validated, false);
+  assert.equal(Object.hasOwn(history, 'viewportFrame'), false); assert.equal(Object.hasOwn(history, 'selectedRootRaster'), false);
+  assert.deepEqual(await fs.readFile(history.selectedLogicalSurface.pngRef.path), f.page.png);
+  await f.held.requireCurrent();
+  const use = await f.held.finish();
+  assert.deepEqual(f.page.rasterFinishes, [true]); assert.equal(f.page.logicalLeaseActive, false);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+  await f.channel.close(); history = f.channel.history();
+  assert.equal(history.heldSelectedLogicalSurface.completed, true); assert.equal(history.selectedLogicalSurface.validated, true);
+  const metadata = JSON.parse(await fs.readFile(history.selectedLogicalSurface.metadataRef.path));
+  assert.deepEqual(metadata.logicalSurface, facts.logicalSurface);
+  assert.equal(metadata.kind, 'historical-local-VariantRow-selected-logical-surface');
+  assert.deepEqual(JSON.parse(await fs.readFile(use.path)).selectedLogicalSurfaceRef, history.selectedLogicalSurface.metadataRef);
+  assert.deepEqual(metadata.decoded, raw.decoded); assert.equal(f.page.screenshotCalls, 1);
+  assert.deepEqual(f.page.shot.clip, {x: -1, y: 2, width: 3, height: 2, scale: 1});
+  for (const key of Object.keys(gates)) assert.equal(metadata[key], false);
+  await assert.rejects(() => f.held.requireCurrent());
+});
+
+for (const value of [undefined, null, 0, 1, 'true', [], {}]) {
+  test(`logical selection rejects nonboolean ${JSON.stringify(value)} before stores are created`, async t => {
+    const f = await fixture(t); f.options.selectedLogicalSurface = value;
+    await assert.rejects(() => createWebDocsAuthoredCaseRun(f.options), /explicit boolean/);
+    await assert.rejects(fs.lstat(f.options.caseOutputDirectory), {code: 'ENOENT'});
+  });
+}
+for (const other of ['selected-root', 'viewport']) {
+  test(`logical selection refuses mixed ${other} capture quantities`, async t => {
+    const f = await fixture(t, other === 'selected-root', other === 'viewport', true);
+    await assert.rejects(() => createWebDocsAuthoredCaseRun(f.options), /exclusive/);
+    await assert.rejects(fs.lstat(f.options.caseOutputDirectory), {code: 'ENOENT'});
+  });
+}
+
+test('logical capsule rejects a history-shaped or foreign receiver without a screenshot', async t => {
+  const f = await heldLogical(t);
+  await assert.rejects(async () => f.held.requireCurrent.call({...f.held}));
+  await assert.rejects(async () => f.held.captureAndStore.call(f.channel.history()));
+  assert.equal(f.page.screenshotCalls, 0);
+  await assert.rejects(() => f.channel.close());
+  assert.deepEqual(f.page.rasterFinishes, [false]);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+});
+
+test('logical finish without Root post-current refuses completion even after PNG publication', async t => {
+  const f = await heldLogical(t); await f.held.captureAndStore();
+  await assert.rejects(() => f.held.finish(), /post-current/);
+  assert.equal(f.channel.history().localCaseUseRef, null);
+  assert.equal(f.channel.history().heldSelectedLogicalSurface.completed, false);
+  assert.deepEqual(f.page.rasterFinishes, [false]);
+  await assert.rejects(() => f.channel.close());
+});
+
+for (const mutation of ['recipe', 'roles', 'field17', 'dependency', 'proof-gate']) {
+  test(`logical ${mutation} replacement after capture retains PNG but cannot pass Root post-current`, async t => {
+    const f = await heldLogical(t); await f.held.captureAndStore();
+    const prior = f.channel.history().selectedLogicalSurface.pngRef;
+    f.page.logicalProject = proof => {
+      if (mutation === 'recipe') proof.recipe.key = 'foreign-original';
+      if (mutation === 'roles') proof.roles.text = 'foreign-first-text';
+      if (mutation === 'field17') proof.sourceOrigin.fields.pop();
+      if (mutation === 'dependency') proof.sourceOrigin.fields[1].dependencies = [];
+      if (mutation === 'proof-gate') proof.sourceAuthenticated = true;
+      return proof;
+    };
+    await assert.rejects(() => f.held.requireCurrent(), /Logical|logical/);
+    assert.deepEqual(await fs.readFile(prior.path), f.page.png);
+    assert.equal(f.channel.history().selectedLogicalSurface.validated, false);
+    assert.equal(f.channel.history().localCaseUseRef, null);
+    assert.deepEqual(f.page.rasterFinishes, [false]);
+    assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+    await assert.rejects(() => f.channel.close());
+  });
+}
+
+for (const name of ['selected-logical-geometry-000020.json', 'selected-logical-000020.png',
+  'selected-logical-held-capture-000020.json']) {
+  test(`held logical ${name} EEXIST keeps sentinel, primary failure and real lease cleanup`, async t => {
+    const f = await heldLogical(t), target = path.join(f.options.caseOutputDirectory, name);
+    const sentinel = Buffer.from('existing logical proof must not be overwritten');
+    await fs.writeFile(target, sentinel, {flag: 'wx'});
+    await assert.rejects(() => f.held.captureAndStore(), {code: 'EEXIST'});
+    assert.deepEqual(await fs.readFile(target), sentinel);
+    assert.match(f.channel.history().failure, /EEXIST/);
+    assert.equal(f.channel.history().localCaseUseRef, null);
+    assert.deepEqual(f.page.rasterFinishes, [false]);
+    await assert.rejects(() => f.channel.close());
+  });
+}
+
+test('close during an actual pending logical screenshot retains returned PNG before bounded lease cleanup', async t => {
+  const f = await heldLogical(t), native = f.page.cdp.bind(f.page);
+  let entered, resume;
+  const reached = new Promise(resolve => { entered = resolve; }), blocked = new Promise(resolve => { resume = resolve; });
+  f.page.cdp = async (method, params) => {
+    const result = await native(method, params);
+    if (method === 'Page.captureScreenshot') { entered(); await blocked; }
+    return result;
+  };
+  const capturing = f.held.captureAndStore(); await reached;
+  const closing = f.channel.close().then(() => null, error => error);
+  assert.equal(f.channel.history().retired, true); assert.deepEqual(f.page.rasterFinishes, []);
+  resume(); await assert.rejects(() => capturing, /retired/); assert.ok(await closing);
+  const history = f.channel.history();
+  assert.deepEqual(await fs.readFile(history.selectedLogicalSurface.pngRef.path), f.page.png);
+  assert.equal(history.heldSelectedLogicalSurface.completed, false); assert.equal(history.localCaseUseRef, null);
+  assert.deepEqual(f.page.rasterFinishes, [false]);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+});
+
+test('logical close during actual ledger publication cannot promote stored PNG into a case use', async t => {
+  const f = await heldLogical(t);
+  const ordinal = Number(path.basename(f.run.history().caseStore.lastLedgerRef.path).match(/^ledger-(\d+)\.json$/)[1]) + 1;
+  const target = path.join(f.options.caseOutputDirectory, `ledger-${String(ordinal).padStart(6, '0')}.json`);
+  const actualLink = fsBuiltin.link; let closing, reached = false;
+  try {
+    fsBuiltin.link = async (...args) => {
+      const result = await actualLink(...args);
+      if (args[1] === target) { reached = true; closing = f.channel.close().then(() => null, error => error); }
+      return result;
+    };
+    syncBuiltinESMExports();
+    await assert.rejects(() => f.held.captureAndStore(), /held logical surface/);
+  } finally {
+    fsBuiltin.link = actualLink; syncBuiltinESMExports();
+    if (!closing) closing = f.channel.close().then(() => null, error => error);
+    await closing;
+  }
+  assert.equal(reached, true);
+  const history = f.channel.history();
+  assert.deepEqual(await fs.readFile(history.selectedLogicalSurface.pngRef.path), f.page.png);
+  assert.equal(history.selectedLogicalSurface.validated, false); assert.equal(history.localCaseUseRef, null);
+});
+
+test('logical source change at actual lease finish cannot validate already published PNG bytes', async t => {
+  const f = await heldLogical(t); await f.held.captureAndStore(); await f.held.requireCurrent();
+  const native = f.page.cdp.bind(f.page);
+  f.page.cdp = async (method, params) => {
+    if (method === 'Runtime.callFunctionOn' && params?.objectId === 'raster-lease' &&
+        params.functionDeclaration.includes('this.finish')) {
+      f.page.logicalProject = proof => ({...proof, roles: {...proof.roles, paint: 'foreign-paint-owner'}});
+    }
+    return native(method, params);
+  };
+  await assert.rejects(() => f.held.finish(), /logical|Logical/);
+  const history = f.channel.history();
+  assert.deepEqual(await fs.readFile(history.selectedLogicalSurface.pngRef.path), f.page.png);
+  assert.equal(history.localCaseUseRef, null); assert.equal(history.selectedLogicalSurface.validated, false);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+  await assert.rejects(() => f.channel.close());
+});
+
+
+for (const mutation of ['recipe', 'roles']) {
+  test(`first logical ${mutation} must match the accepted source before any screenshot`, async t => {
+    const f = await heldLogical(t);
+    f.page.logicalProject = proof => {
+      if (mutation === 'recipe') proof.recipe.sceneValueSha256 = '3'.repeat(64);
+      else proof.roles.geometry = 'foreign-same-sized-box';
+      return proof;
+    };
+    await assert.rejects(() => f.held.requireCurrent(), /actual source recipe/);
+    assert.equal(f.page.screenshotCalls, 0); assert.equal(f.channel.history().localCaseUseRef, null);
+    assert.deepEqual(f.page.rasterFinishes, [false]);
+    assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+    await assert.rejects(() => f.channel.close());
+  });
+}
+
+test('close during pending logical lease acquisition releases a late actual handle and cannot return a held capsule', async t => {
+  const f = await fixture(t, false, false, true), run = await createWebDocsAuthoredCaseRun(f.options);
+  const page = new NativeTransportStandIn(f);
+  const channel = await run.acquireCase({task: page.task(), page, expectedURL: page.url,
+    originalKey: f.roster[20].originalKey, slot: 20});
+  await channel.open(); await channel.startCaseAndRetainRaw(); await channel.accept();
+  await channel.persistAccepted(); await channel.queryOriginAndPersistProof();
+  await channel.queryAuthoredCaseAndPersist(); await channel.admitCurrentAuthoredCase();
+  const native = page.cdp.bind(page); let entered, resume;
+  const reached = new Promise(resolve => { entered = resolve; }), blocked = new Promise(resolve => { resume = resolve; });
+  page.cdp = async (method, params) => {
+    const result = await native(method, params);
+    if (method === 'Runtime.callFunctionOn' && params?.functionDeclaration?.includes('capture-selected-logical-surface')) {
+      entered(); await blocked;
+    }
+    return result;
+  };
+  const acquiring = channel.beginHeldSelectedLogicalSurface(); await reached;
+  const closing = channel.close().then(() => null, error => error); resume();
+  await assert.rejects(() => acquiring, /retired/); assert.ok(await closing);
+  assert.equal(channel.history().localCaseUseRef, null); assert.equal(page.screenshotCalls, 0);
+  assert.deepEqual(page.rasterFinishes, [false]); assert.deepEqual(page.releasedObjects, ['raster-lease']);
+});
+
+
+test('a duplicate held logical operation revokes pending currentness before a second screenshot', async t => {
+  const f = await heldLogical(t), native = f.page.cdp.bind(f.page);
+  let entered, resume;
+  const reached = new Promise(resolve => { entered = resolve; }), blocked = new Promise(resolve => { resume = resolve; });
+  f.page.cdp = async (method, params) => {
+    if (method === 'Runtime.callFunctionOn' && params?.objectId === 'raster-lease' &&
+        params.functionDeclaration.includes('this.requireCurrent')) { entered(); await blocked; }
+    return native(method, params);
+  };
+  const current = f.held.requireCurrent(); await reached;
+  await assert.rejects(() => f.held.captureAndStore(), /serial/); resume();
+  await assert.rejects(() => current); assert.equal(f.page.screenshotCalls, 0);
+  assert.equal(f.channel.history().retired, true); assert.equal(f.channel.history().localCaseUseRef, null);
+  assert.deepEqual(f.page.rasterFinishes, [false]);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+  await assert.rejects(() => f.channel.close());
+});
+
+test('logical final metadata EEXIST preserves finished raw capture and refuses case-use completion', async t => {
+  const f = await heldLogical(t); await f.held.captureAndStore(); await f.held.requireCurrent();
+  const target = path.join(f.options.caseOutputDirectory, 'selected-logical-raster-000020.json');
+  const sentinel = Buffer.from('existing final metadata sentinel');
+  await fs.writeFile(target, sentinel, {flag: 'wx'});
+  await assert.rejects(() => f.held.finish(), {code: 'EEXIST'});
+  assert.deepEqual(await fs.readFile(target), sentinel);
+  const history = f.channel.history();
+  assert.deepEqual(await fs.readFile(history.selectedLogicalSurface.pngRef.path), f.page.png);
+  assert.equal(history.selectedLogicalSurface.validated, false); assert.equal(history.localCaseUseRef, null);
+  assert.deepEqual(f.page.rasterFinishes, [true]);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+  await assert.rejects(() => f.channel.close());
+});
+
+
+test('a stable actual logical viewport different from the original retains PNG but cannot publish a use', async t => {
+  const f = await heldLogical(t), native = f.page.cdp.bind(f.page);
+  f.page.cdp = async (method, params) => {
+    const result = await native(method, params);
+    if (method === 'Runtime.callFunctionOn' && params?.objectId === 'raster-lease' && result.result?.type === 'string') {
+      const facts = JSON.parse(result.result.value);
+      facts.view.logicalWidth = 900; // Stable actual CDP reply; original request stays800.
+      return {...result, result: {...result.result, value: JSON.stringify(facts)}};
+    }
+    return result;
+  };
+  const pre = await f.held.requireCurrent();
+  const current = JSON.parse(await fs.readFile(pre.rawRef.path));
+  assert.equal(current.view.logicalWidth, 900);
+  assert.deepEqual(current.logicalSurface.sourceOrigin, f.page.projection());
+  assert.equal(current.logicalSurface.sourceOrigin.fields.length, 17);
+  await assert.rejects(() => f.held.captureAndStore(), /unchanged original view/);
+  const history = f.channel.history();
+  const geometry = JSON.parse(await fs.readFile(history.selectedLogicalSurface.geometryRef.path));
+  assert.equal(geometry.view.logicalWidth, 900);
+  assert.equal(f.roster[20].request.context.constraintParameters.view.logicalWidth, 800);
+  assert.deepEqual(await fs.readFile(history.selectedLogicalSurface.pngRef.path), f.page.png);
+  assert.equal(history.selectedLogicalSurface.validated, false);
+  assert.equal(history.selectedLogicalSurface.metadataRef, null);
+  assert.equal(history.localCaseUseRef, null);
+  assert.equal(history.heldSelectedLogicalSurface.captureStored, false);
+  assert.equal(history.heldSelectedLogicalSurface.completed, false);
+  assert.match(history.failure, /unchanged original view/);
+  assert.deepEqual(f.page.rasterFinishes, [false]);
+  assert.deepEqual(f.page.releasedObjects, ['selected-Button-node', 'raster-lease']);
+  const failure = JSON.parse(await fs.readFile(path.join(f.options.caseOutputDirectory, 'selected-logical-failure-000020.json')));
+  assert.equal(failure.captureValidated, false); assert.deepEqual(failure.pngRef, history.selectedLogicalSurface.pngRef);
+  await assert.rejects(() => f.held.finish()); await assert.rejects(() => f.channel.close());
 });

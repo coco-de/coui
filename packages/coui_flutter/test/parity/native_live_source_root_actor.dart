@@ -612,6 +612,17 @@ final class _NativeRootActor {
         }
         active.rasterAttempted = true;
         _phase = 'case-raster-received';
+      case DocsNativeAuthoredCaseOperation.captureSelectedLogicalSurface:
+        if (!selectedRootRaster ||
+            _phase != 'awaiting-release' ||
+            active.caseProjection == null ||
+            active.rasterAttempted) {
+          throw StateError('DOCS_LOGICAL_SURFACE_COMMAND_ORDER');
+        }
+        active
+          ..rasterAttempted = true
+          ..logicalSurfaceAttempted = true;
+        _phase = 'case-logical-surface-received';
       case DocsNativeAuthoredCaseOperation.captureViewportFrame:
         if (viewportFrameSpec == null ||
             _phase != 'awaiting-release' ||
@@ -985,6 +996,9 @@ final class _NativeRootActor {
       );
     }
     source.requireCurrent();
+    if (active.logicalSurfaceAttempted) {
+      active.endpoint.requireSelectedLogicalSurfaceCurrent();
+    }
     final actual = active.endpoint.readAuthoredButtonDeclaration();
     row.requireSemanticFacts(actual.declaration);
     final projection = query
@@ -1006,6 +1020,9 @@ final class _NativeRootActor {
     active.endpoint.requireCurrentContext();
     source
         .requireCurrent(); // Last callbacks/serialization before private barrier.
+    if (active.logicalSurfaceAttempted) {
+      active.endpoint.requireSelectedLogicalSurfaceCurrent();
+    }
     if (viewportFrameInput != null) {
       active.endpoint.requireViewportFrameCurrent(
         expectedInput: viewportFrameInput,
@@ -1041,6 +1058,34 @@ final class _NativeRootActor {
       active.caseGuardCount++;
     }
     return literal;
+  }
+
+  Map<String, Object?> _logicalSurface(_NativeSlot active) {
+    final source = active.caseSource;
+    final value = active.endpoint.readSelectedLogicalSurface(
+      runId: configuration.runId,
+      slot: active.ordinal,
+    );
+    if (jsonEncode(value['sourceOrigin']) != active.originProjectionLiteral) {
+      throw StateError('DOCS_LOGICAL_SURFACE_ORIGINAL_DISPOSITIONS_CHANGED');
+    }
+    configuration.requireCurrent();
+    authoredCaseInput!.requireCurrent();
+    active.endpoint.requireSelectedLogicalSurfaceCurrent();
+    final enrollment = _controller.enrollmentFor(
+      endpoint: active.endpoint,
+      ownedChannel: socket,
+    );
+    if (_closed ||
+        _terminalCause != null ||
+        !identical(_active, active) ||
+        active.caseRetired ||
+        !identical(active.caseSource, source) ||
+        !identical(enrollment, active.enrollment) ||
+        _phase != 'case-logical-surface-received') {
+      throw StateError('DOCS_LOGICAL_SURFACE_RETIRED_DURING_GUARD');
+    }
+    return value;
   }
 
   Future<void> _releaseAuthoredCase(
@@ -1134,6 +1179,86 @@ final class _NativeRootActor {
           });
           return true;
         });
+        continue;
+      }
+      if (choice.authoredCase!.operation ==
+          DocsNativeAuthoredCaseOperation.captureSelectedLogicalSurface) {
+        try {
+          active.endpoint.bindSelectedLogicalSurfaceSource(
+            source: active.caseSource!,
+            authenticator: _controller.originAuthenticator,
+          );
+          final before = _caseLiteral(
+            active,
+            query: false,
+            expectedPhase: 'case-logical-surface-received',
+          );
+          final beforeLogical = _logicalSurface(active);
+          final raster = await _io(
+            tester,
+            () => active.endpoint.captureSelectedLogicalSurface(
+              runId: configuration.runId,
+              slot: active.ordinal,
+            ),
+          );
+          final after = _caseLiteral(
+            active,
+            query: false,
+            expectedPhase: 'case-logical-surface-received',
+          );
+          final afterLogical = _logicalSurface(active);
+          if (jsonEncode(beforeLogical) != jsonEncode(afterLogical) ||
+              jsonEncode(raster['logicalSurface']) !=
+                  jsonEncode(afterLogical)) {
+            throw StateError('DOCS_LOGICAL_SURFACE_CHANGED_DURING_CAPTURE');
+          }
+          final literal = jsonEncode({
+            'schemaVersion': 1,
+            'kind': 'historical-local-Native-selected-logical-surface',
+            'namespace': DocsNativeAuthoredCaseCommand.namespace,
+            'runId': configuration.runId,
+            'originalKey': active.binding.key,
+            'slot': active.ordinal,
+            'platform': 'flutter',
+            'authoredCaseSha256': active.authoredCase!.sha256,
+            'requestSha256': active.binding.request.sha256,
+            'beforeCurrentnessLiteral': before,
+            'afterCurrentnessLiteral': after,
+            'beforeLogicalSurface': beforeLogical,
+            'afterLogicalSurface': afterLogical,
+            'raster': raster,
+            ..._kOriginUnproved,
+          });
+          _caseLiteral(
+            active,
+            query: false,
+            expectedPhase: 'case-logical-surface-received',
+          );
+          await _io(tester, () async {
+            // The actual runAsync entry is another await frontier. These
+            // retained local guards finish before completion or the wire ACK.
+            _caseLiteral(
+              active,
+              query: false,
+              expectedPhase: 'case-logical-surface-received',
+            );
+            if (jsonEncode(_logicalSurface(active)) !=
+                jsonEncode(afterLogical)) {
+              throw StateError('DOCS_LOGICAL_SURFACE_CHANGED_BEFORE_ACK');
+            }
+            active.rasterCompleted = true;
+            _phase = 'awaiting-release';
+            await _send('selected-logical-surface', {
+              'rasterLiteral': literal,
+              ..._kOriginUnproved,
+            });
+            return true;
+          });
+        } on Object catch (error) {
+          active.rasterCompleted = false;
+          active.endpoint.rejectSelectedLogicalSurfaceCapture(error);
+          rethrow;
+        }
         continue;
       }
       if (choice.authoredCase!.operation ==
@@ -1392,9 +1517,16 @@ final class _NativeRootActor {
           'retired': value.caseRetired,
           ..._kOriginUnproved,
         },
-      if (selectedRootRaster)
+      if (selectedRootRaster && !value.logicalSurfaceAttempted)
         'selectedRootRaster': {
           'attempted': value.rasterAttempted,
+          'completed': value.rasterCompleted,
+          'capture': value.endpoint.retainedSelectedRootRaster,
+          ..._kOriginUnproved,
+        },
+      if (value.logicalSurfaceAttempted)
+        'selectedLogicalSurface': {
+          'attempted': true,
           'completed': value.rasterCompleted,
           'capture': value.endpoint.retainedSelectedRootRaster,
           ..._kOriginUnproved,
@@ -1467,6 +1599,7 @@ final class _NativeSlot {
   int caseGuardCount = 0;
   bool rasterAttempted = false;
   bool rasterCompleted = false;
+  bool logicalSurfaceAttempted = false;
   bool frameAttempted = false;
   bool frameCompleted = false;
 }

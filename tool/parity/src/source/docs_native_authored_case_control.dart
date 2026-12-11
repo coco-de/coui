@@ -4,6 +4,7 @@ enum DocsNativeAuthoredCaseOperation {
   query('query-authored-case'),
   requireCurrent('require-case-current'),
   captureSelectedRootRaster('capture-selected-root-raster'),
+  captureSelectedLogicalSurface('capture-selected-logical-surface'),
   captureViewportFrame('capture-viewport-frame');
 
   const DocsNativeAuthoredCaseOperation(this.wireName);

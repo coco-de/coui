@@ -2,7 +2,10 @@ import 'dart:convert';
 
 import 'package:flutter/widgets.dart' show Element, RepaintBoundary;
 
+import '../../../../tool/parity/src/model/docs_native_source_origin_projection.dart';
+import '../../../../tool/parity/src/model/docs_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
+import '../../../../tool/parity/src/model/docs_surface_observation.dart';
 import '../../../../tool/parity/src/model/docs_variant_row_surface_capture.dart';
 import '../../../../tool/parity/src/source/docs_live_source_run.dart';
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
@@ -31,6 +34,9 @@ final class NativeDocsVariantRowLiveReadDelegate
   NativeDocsVariantRowBodyWitness? _body;
   NativeDocsVariantRowSurface? _surface;
   NativeDocsSelectedRootRaster? _raster;
+  DocsLiveSourceAcceptedSourceBinding? _logicalSource;
+  DocsLiveSourceOriginAuthenticator? _logicalAuthenticator;
+  bool _logicalBindingAttempted = false;
   NativeDocsVariantRowViewportFrame? _viewportFrame;
   NativeDocsVariantRowSurfaceRead? _read;
   NativeDocsVariantRowSurfaceCaptureRead? _contextRead;
@@ -160,6 +166,160 @@ final class NativeDocsVariantRowLiveReadDelegate
     }
     return result;
   }
+
+  /// The new logical operation retains the already accepted local objects.
+  /// Neither this registration nor its historical data can mint another read.
+  void bindSelectedLogicalSurfaceSource({
+    required DocsLiveSourceAcceptedSourceBinding source,
+    required DocsLiveSourceOriginAuthenticator authenticator,
+  }) {
+    if (_logicalBindingAttempted || _revoked) {
+      throw StateError('DOCS_LOGICAL_SURFACE_SOURCE_ALREADY_BOUND');
+    }
+    _logicalBindingAttempted = true;
+    _logicalSource = source;
+    _logicalAuthenticator = authenticator;
+    requireSelectedLogicalSurfaceCurrent();
+  }
+
+  /// A separate capture guard: normal close may have retired the controller
+  /// before it checks the original body/context. Do not add this to that guard.
+  void requireSelectedLogicalSurfaceCurrent() {
+    final source = _logicalSource;
+    final authenticator = _logicalAuthenticator;
+    final read = _read;
+    final surface = _surface;
+    if (_revoked ||
+        !_ownerRegistered ||
+        source == null ||
+        authenticator == null ||
+        read == null ||
+        surface == null ||
+        !identical(source.originalCase, binding) ||
+        !identical(source.originalRequest, binding.request) ||
+        !identical(source.sourceRecord, read.record) ||
+        !identical(source.sourceRecord, retainedSourceRecord) ||
+        source.sourceLiteral != _literal) {
+      throw StateError('DOCS_LOGICAL_SURFACE_SOURCE_OWNER_REQUIRED');
+    }
+    source.requireCurrent();
+    read.requireFor(surface, binding.request);
+    surface.requireCurrent();
+    // The local authenticator must select these exact observation/field
+    // objects, including each original unproved/absence/dependency reason.
+    final request = source.originalRequest;
+    final observation = source.sourceRecord.observation;
+    final pair = authenticator.pairRequestFor(request);
+    for (final field in observation.fields) {
+      final reason = source.sourceFieldRejectionReason(
+        request: request,
+        observation: observation,
+        field: field,
+      );
+      if (authenticator.rejectionReason(
+            request: pair,
+            observation: observation,
+            field: field,
+          ) !=
+          reason) {
+        throw StateError('DOCS_LOGICAL_SURFACE_FOREIGN_AUTHENTICATOR');
+      }
+    }
+    source.requireCurrent();
+    // All payload/role callbacks have returned before this private barrier.
+    if (_revoked ||
+        !identical(_logicalSource, source) ||
+        !identical(_logicalAuthenticator, authenticator) ||
+        !identical(_read, read) ||
+        !identical(_surface, surface) ||
+        !identical(read.record, source.sourceRecord)) {
+      throw StateError('DOCS_LOGICAL_SURFACE_RETIRED_DURING_GUARD');
+    }
+  }
+
+  /// Historical local role/disposition data; the source/read/field objects
+  /// remain retained above and are never reconstructed from this result.
+  Map<String, Object?> readSelectedLogicalSurface({
+    required String runId,
+    required int slot,
+  }) {
+    requireSelectedLogicalSurfaceCurrent();
+    final source = _logicalSource!;
+    final authenticator = _logicalAuthenticator!;
+    final surface = _surface!;
+    final request = source.originalRequest;
+    final observation = source.sourceRecord.observation;
+    final original = authenticator.pairRequestFor(request);
+    final projection = DocsNativeSourceOriginProjection(
+      runId: runId,
+      originalKey: binding.key,
+      slot: slot,
+      requestSha256: request.sha256,
+      sourceSha256: docsSurfaceJsonSha256(source.sourceRecord.toJson()),
+      fields: [
+        for (final field in observation.fields)
+          DocsSourceOriginFieldResult(
+            field: field.field,
+            sourceStatus: switch (field) {
+              DocsObservedField() => 'observed',
+              DocsAbsentField() => 'verifiedAbsent',
+              DocsUnprovedField() => 'unproved',
+            },
+            dependencies: request.dependencies[field.field]!,
+            rejectionReason: authenticator.rejectionReason(
+              request: original,
+              observation: observation,
+              field: field,
+            ),
+          ),
+      ],
+    );
+    final declaration = binding.declaration()['declaration']! as Map;
+    final result = <String, Object?>{
+      'schemaVersion': 1,
+      'kind': 'historical-held-original-Button-logical-surface',
+      'recipe': surface.recipe.declaration(),
+      'roles': (declaration['roles']! as Map)['flutter'],
+      'sourceOrigin': projection.toJson(),
+      ...NativeDocsSelectedRootRaster.unproved,
+    };
+    // Serialization may run value implementations. Recheck the same retained
+    // objects afterwards; no second source sampling/acceptance happens here.
+    final literal = jsonEncode(result);
+    requireSelectedLogicalSurfaceCurrent();
+    return (jsonDecode(literal) as Map).cast<String, Object?>();
+  }
+
+  Future<Map<String, Object?>> captureSelectedLogicalSurface({
+    required String runId,
+    required int slot,
+  }) async {
+    final raster = _raster;
+    try {
+      requireCurrentContext();
+      requireSelectedLogicalSurfaceCurrent();
+      if (_revoked || raster == null || !identical(raster.surface, _surface)) {
+        throw StateError('DOCS_SELECTED_ROOT_RASTER_OPT_IN_REQUIRED');
+      }
+      final result = await raster.captureSelectedLogicalSurface();
+      requireCurrentContext();
+      final logical = readSelectedLogicalSurface(runId: runId, slot: slot);
+      if (_revoked || !identical(_raster, raster)) {
+        throw StateError('DOCS_LOGICAL_SURFACE_RETIRED_DURING_CAPTURE');
+      }
+      return {
+        ...result,
+        'kind': 'local-held-Native-selected-logical-surface',
+        'logicalSurface': logical,
+      };
+    } on Object catch (error) {
+      raster?.rejectCapture(error);
+      rethrow;
+    }
+  }
+
+  void rejectSelectedLogicalSurfaceCapture(Object error) =>
+      _raster?.rejectCapture(error);
 
   /// Uses the sole selected read held by this endpoint, never a DTO argument.
   NativeDocsVariantRowSurfaceCaptureRead completedReadForContext() {

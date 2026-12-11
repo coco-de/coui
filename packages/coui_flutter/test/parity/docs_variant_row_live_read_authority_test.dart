@@ -231,7 +231,121 @@ Matcher _state(String message) => throwsA(
   isA<StateError>().having((error) => error.message, 'message', message),
 );
 
+DocsLiveSourceAcceptedSourceBinding _acceptOriginalSource(_Run run) {
+  run.endpoint.readActualSource(actualPhase: 'logical-surface-original-read');
+  final claim = run.endpoint.prepareClaim(publishRawSource: (_) {});
+  final accepted = run.controller.accept(
+    claim: claim,
+    endpoint: run.endpoint,
+    ownedChannel: run.channel,
+  );
+  return run.controller.bindAcceptedSource(accepted);
+}
+
 void main() {
+  for (final mode in ['original', 'foreign-owner', 'foreign-authenticator']) {
+    testWidgets('logical surface retains exact accepted objects $mode', (
+      tester,
+    ) async {
+      final binding = _registry.supportedCases.first;
+      final actual = _newRun(binding);
+      final foreign = _newRun(binding);
+      final inputs = [
+        actual.endpoint.createOriginalInput(),
+        foreign.endpoint.createOriginalInput(),
+      ];
+      final bodies = await _mountOriginal(tester, inputs);
+      actual.endpoint.registerMountedBody(bodies.first);
+      foreign.endpoint.registerMountedBody(bodies.last);
+      final source = _acceptOriginalSource(actual);
+      final other = _acceptOriginalSource(foreign);
+      final retained = actual.endpoint.retainedSourceLiteral;
+      // Both normal constructors/renderers are healthy and have equal public
+      // declarations. Equal appearance does not replace the retained owner.
+      expect(
+        bodies.first.readAuthoredButtonDeclaration(),
+        bodies.last.readAuthoredButtonDeclaration(),
+      );
+      expect(source.originalRequest, same(other.originalRequest));
+      expect(source.sourceRecord, isNot(same(other.sourceRecord)));
+      if (mode != 'original') {
+        expect(
+          () => actual.endpoint.bindSelectedLogicalSurfaceSource(
+            source: mode == 'foreign-owner' ? other : source,
+            authenticator: mode == 'foreign-authenticator'
+                ? foreign.controller.originAuthenticator
+                : actual.controller.originAuthenticator,
+          ),
+          _state(
+            mode == 'foreign-owner'
+                ? 'DOCS_LOGICAL_SURFACE_SOURCE_OWNER_REQUIRED'
+                : 'DOCS_LOGICAL_SURFACE_FOREIGN_AUTHENTICATOR',
+          ),
+        );
+        expect(
+          () => actual.endpoint.bindSelectedLogicalSurfaceSource(
+            source: source,
+            authenticator: actual.controller.originAuthenticator,
+          ),
+          _state('DOCS_LOGICAL_SURFACE_SOURCE_ALREADY_BOUND'),
+        );
+      } else {
+        actual.endpoint.bindSelectedLogicalSurfaceSource(
+          source: source,
+          authenticator: actual.controller.originAuthenticator,
+        );
+        final logical = actual.endpoint.readSelectedLogicalSurface(
+          runId: 'SYNTHETIC-logical-surface-local-unit',
+          slot: 20,
+        );
+        final origin = logical['sourceOrigin']! as Map;
+        final fields = origin['fields']! as List;
+        expect(fields, hasLength(17));
+        for (final (index, field)
+            in source.sourceRecord.observation.fields.indexed) {
+          final row = fields[index] as Map;
+          expect(row['field'], field.field.name);
+          expect(
+            row['dependencies'],
+            source.originalRequest.dependencies[field.field]!
+                .map((value) => value.name)
+                .toList(),
+          );
+          expect(
+            row['rejectionReason'],
+            source.sourceFieldRejectionReason(
+              request: source.originalRequest,
+              observation: source.sourceRecord.observation,
+              field: field,
+            ),
+          );
+        }
+        for (final gate in _kFalseGates) {
+          expect(logical[gate], isFalse);
+          expect(origin[gate], isFalse);
+        }
+        actual.controller.close();
+        expect(
+          actual.endpoint.requireSelectedLogicalSurfaceCurrent,
+          throwsStateError,
+        );
+        expect(
+          () => actual.endpoint.readSelectedLogicalSurface(
+            runId: 'SYNTHETIC-logical-surface-local-unit',
+            slot: 20,
+          ),
+          throwsStateError,
+        );
+      }
+      expect(actual.endpoint.retainedSourceLiteral, retained);
+      expect(actual.endpoint.retainedSourceRecord, same(source.sourceRecord));
+      expect(inputs.map((value) => value.sceneFactoryCalls), [1, 1]);
+      await _unmountOriginal(tester, bodies);
+      actual.endpoint.revoke();
+      foreign.endpoint.revoke();
+    });
+  }
+
   test('a delegate cannot start its factory without a live enrollment', () {
     final endpoint = NativeDocsVariantRowLiveReadDelegate(
       binding: _registry.supportedCases.first,

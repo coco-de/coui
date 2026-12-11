@@ -187,6 +187,13 @@ Future<Map<String, Object?>> transportProtocol(
       ..writeAsStringSync('''
 const mockMode=${jsonEncode(mode)}, mockCalls=[];
 const mockClearRestoresExactly=${jsonEncode(clearRestoresExactly)};
+// Only the two mock comparison modes use the same virtual CDP clock policy.
+const mockComparisonClock=mockMode==='archive-unrequested'||
+  mockMode==='archive-foreign-ssr';
+let mockProtocolNow=0;
+if(mockComparisonClock)Object.defineProperty(globalThis,'performance',{
+  value:{now:()=>mockProtocolNow}
+});
 globalThis.mockMode=mockMode;
 globalThis.mockSamplerCalls=0;
 globalThis.mockHtml='<div data-parity-key="mock-playground">한글 &amp; '+
@@ -226,6 +233,7 @@ const mockDelayRestoration=()=>{
 };
 const mockPage={
   async cdp(method,params){
+    if(mockComparisonClock)mockProtocolNow+=100;
     mockCalls.push({method,params});
     if((mockMode==='initial-cdp-stall' && method==='Runtime.evaluate') ||
        (mockMode==='navigation-stall' && method==='Page.navigate') ||

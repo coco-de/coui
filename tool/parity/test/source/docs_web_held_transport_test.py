@@ -275,7 +275,7 @@ class OwnedWebSocketTests(TransportResources):
 
 
 class HeldTransportPrelaunchTests(TransportResources):
-    def selection(self):
+    def selection(self, *, logical=False):
         source = self.root / ("source-" + str(self._next_journal_id)); source.mkdir()
         host = source / "tool/parity/src/web/ego_docs_held_case_host.mjs"
         host.parent.mkdir(parents=True); host.write_bytes(b"unit source never imported or executed")
@@ -283,8 +283,8 @@ class HeldTransportPrelaunchTests(TransportResources):
         journal = self.journal()
         ego_ref = journal.publish("unit-nonexecutable-CLI", b"never invoked")
         ego = PinnedFile.read(Path(ego_ref["path"]))
-        frame_ref = journal.publish("unit-declaration.json", encoded(dict(unitDataOnly=True, **ORIGIN_GATES)))
-        frame = PinnedFile.read(Path(frame_ref["path"]))
+        frame_ref = None if logical else journal.publish("unit-declaration.json", encoded(dict(unitDataOnly=True, **ORIGIN_GATES)))
+        frame = None if logical else PinnedFile.read(Path(frame_ref["path"]))
         deadline = self.deadline()
         c = dict(kind="Root-preselected-authored-case-held-Web-phase-v1", operator="Root",
             automaticRetry=False, forcedKill=False, centralCurrentAdmissionProved=False,
@@ -292,12 +292,13 @@ class HeldTransportPrelaunchTests(TransportResources):
             deadlineUnixMilliseconds=deadline.unix_ms, cleanupMilliseconds=60000,
             space=23, page="p1", nativeQualificationRef=ego_ref,
             caseRunOptions=dict(rootJournalOptions=dict(run=dict(runId="unit-selection-only",
-                sourceHead="a" * 40, sourceTree="b" * 40)), viewportFrameSpecRef=frame_ref),
-            requiredInputs=[pin.ref(), frame_ref, ego_ref], auditOutputDirectory=str(self.root / "unit-not-created-audit"),
+                sourceHead="a" * 40, sourceTree="b" * 40)),
+                **(dict(selectedLogicalSurface=True) if logical else dict(viewportFrameSpecRef=frame_ref))),
+            requiredInputs=([pin.ref(),ego_ref]if logical else[pin.ref(),frame_ref,ego_ref]), auditOutputDirectory=str(self.root / "unit-not-created-audit"),
             cases=[dict(slot=slot, originalKey="unit-original-" + str(slot),
                         url="http://127.0.0.1:1/unit-" + str(slot)) for slot in range(20, 90)], **ORIGIN_GATES)
         return dict(scope=self.unit_scope(), deadline=deadline, journal=journal, ego_cli=ego,
-                    configuration=c, inputs=[pin, frame, ego]), host
+                    configuration=c, inputs=([pin,ego]if logical else[pin,frame,ego])), host
 
     def current_selection(self):
         args, host = self.selection(); source = Path(args["configuration"]["sourceRoot"])
@@ -338,6 +339,43 @@ class HeldTransportPrelaunchTests(TransportResources):
         for key in ["module", "callback", "expectedPeerPID"]:
             selected = {**args, "configuration": {**args["configuration"], key: "nominated"}}
             with self.assertRaisesRegex(Failure, "selection fields"): _WebHeldTransport(**selected)
+
+    def test_explicit_logical_transport_selects_same_fixed_host_without_frame_pin_or_resources(self):
+        args,_=self.selection(logical=True);before=set(args["journal"].path.iterdir())
+        owner=_WebHeldTransport(**args)
+        self.assertTrue(owner._c["caseRunOptions"]["selectedLogicalSurface"])
+        self.assertNotIn("viewportFrameSpecRef",owner._c["caseRunOptions"])
+        self.assertFalse(owner._socket.directory.exists());self.assertIsNone(owner._child)
+        self.assertEqual(set(args["journal"].path.iterdir()),before)
+        script=owner._program(args["ego_cli"].ref())
+        self.assertIn('const {runKnownWebDocsHeldCaseHost}=await import(',script)
+        self.assertNotIn('eval(',script)
+        self.assertEqual(owner.audit()["commandCount"],0)
+
+    def test_logical_transport_refuses_ambiguous_or_untyped_selection_before_any_allocation(self):
+        changes=[lambda c:c["caseRunOptions"].update(selectedLogicalSurface="true"),
+            lambda c:c["caseRunOptions"].update(selectedLogicalSurface=1),
+            lambda c:c["caseRunOptions"].update(viewportFrameSpecRef=None),
+            lambda c:c["caseRunOptions"].update(viewportFrameSpecRef={}),
+            lambda c:c["caseRunOptions"].update(selectedRootRaster=True),
+            lambda c:c["caseRunOptions"].update(selectedRootRaster="false"),
+            lambda c:c.update(callback="not-fixed-code")]
+        for change in changes:
+            with self.subTest(change=changes.index(change)):
+                args,_=self.selection(logical=True);change(args["configuration"])
+                before=set(args["journal"].path.iterdir())
+                with self.assertRaises(Failure):_WebHeldTransport(**args)
+                self.assertEqual(set(args["journal"].path.iterdir()),before)
+
+    def test_logical_flag_and_historical_case_cannot_create_held_capability_or_whole_finish(self):
+        args,_=self.selection(logical=True);owner=_WebHeldTransport(**args)
+        forged=_HeldWebCase(owner,dict(slot=20,originalKey="unit-original-20"))
+        with self.assertRaisesRegex(Failure,"identity is not current"):forged.require_current()
+        with self.assertRaisesRegex(Failure,"identity is not current"):forged.capture_and_store()
+        with self.assertRaisesRegex(Failure,"fully checked"):owner.finish_case(forged)
+        with self.assertRaisesRegex(Failure,"whole70"):owner.finish()
+        self.assertIsNone(owner._child);self.assertFalse(owner._socket.directory.exists())
+        self.assertEqual(owner.audit()["commandCount"],0)
 
     def test_literal_fixed_program_contains_only_the_actual_host_and_literal_task_page_ref(self):
         args, _ = self.selection()

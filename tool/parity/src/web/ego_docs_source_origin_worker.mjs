@@ -305,6 +305,7 @@ class OriginCase {
   #queryAttempted = false; #literal = null; #rawProof = null; #proof = null;
   #closed = false; #failure = null; #transport = null; #closeRef = null;
   #authoredCase; #viewportLease = null; #viewportCleanupErrors = [];
+  #logicalLease = null; #logicalCleanupErrors = [];
   constructor(session, journal, store, setup, row, authoredCase = false) {
     this.#session = session; this.#journal = journal; this.#store = store;
     this.#setup = setup; this.#row = row; this.#authoredCase = authoredCase;
@@ -324,6 +325,11 @@ class OriginCase {
         this.#session.retireViewportFrame();
         try { await this.#finishViewportFrame(this.#viewportLease, false); }
         catch (cleanup) { this.#viewportCleanupErrors.push(errorText(cleanup)); }
+      }
+      if (this.#logicalLease && !this.#logicalLease.finished) {
+        this.#session.retireSelectedLogicalSurface();
+        try { await this.#finishLogicalSurface(this.#logicalLease, false); }
+        catch (cleanup) { this.#logicalCleanupErrors.push(errorText(cleanup)); }
       }
       throw error;
     } finally { this.#busy = false; this.#active = null; }
@@ -392,6 +398,67 @@ class OriginCase {
   retireSelectedRootRaster() {
     if (this.#authoredCase) this.#session.retireSelectedRootRaster();
   }
+  beginSelectedLogicalSurface(...args) {
+    return this.#operate(async () => {
+      requireValue(this.#authoredCase && args.length === 0 && this.#proof && !this.#logicalLease &&
+        !this.#viewportLease && !this.#closed && !this.#failure,
+        'Held logical surface requires this actual accepted origin session once');
+      await readExact(this.#proof, this.#setup.limits);
+      requireValue(!this.#closed && !this.#failure, 'Origin closed before logical surface acquisition');
+      const control = await this.#session.beginSelectedLogicalSurface(this.#setup.limits.maxFileBytes);
+      const owner = this, entry = {control, finished: false, finishing: null};
+      this.#logicalLease = entry; // Retain a late actual acquisition before any failure/cleanup.
+      requireValue(!this.#closed && !this.#failure, 'Origin closed during logical surface acquisition');
+      let capsule;
+      const current = () => requireValue(owner.#logicalLease === entry && !entry.finished &&
+        !owner.#closed && !owner.#failure, 'The same actual origin logical surface must remain held');
+      capsule = Object.freeze({
+        requireCurrent(...values) {
+          requireValue(this === capsule && values.length === 0,
+            'Only this held origin logical surface can require currentness');
+          return owner.#operate(async () => {
+            current(); await readExact(owner.#proof, owner.#setup.limits); current();
+            const result = await control.requireCurrent(); current(); return result;
+          });
+        },
+        capture(...values) {
+          requireValue(this === capsule && values.length === 0,
+            'Only this held origin logical surface can capture');
+          return owner.#operate(async () => {
+            current(); await readExact(owner.#proof, owner.#setup.limits); current();
+            const result = await control.capture();
+            try { current(); } catch (error) { error.selectedLogicalSurface = result; throw error; }
+            return result;
+          });
+        },
+        finish(completed) {
+          requireValue(this === capsule && typeof completed === 'boolean',
+            'Only this held origin logical surface can finish');
+          return completed ? owner.#operate(() => owner.#finishLogicalSurface(entry, true))
+            : owner.#finishLogicalSurface(entry, false);
+        },
+      });
+      current(); return capsule;
+    });
+  }
+  async #finishLogicalSurface(entry, completed) {
+    requireValue(this.#logicalLease === entry && (!entry.finished || !completed),
+      'The actual origin logical surface cannot be replayed or replaced');
+    if (entry.finished) return;
+    if (!completed) this.#session.retireSelectedLogicalSurface();
+    if (entry.finishing) {
+      requireValue(!completed, 'Logical surface successful finish is one-shot');
+      return entry.finishing;
+    }
+    entry.finishing = (async () => {
+      try { return await entry.control.finish(completed); }
+      finally { entry.finished = true; }
+    })();
+    return entry.finishing;
+  }
+  retireSelectedLogicalSurface() {
+    if (this.#authoredCase) this.#session.retireSelectedLogicalSurface();
+  }
   captureViewportFrame(spec, declarationSha256) {
     return this.#operate(async () => {
       requireValue(this.#authoredCase && this.#proof,
@@ -451,8 +518,13 @@ class OriginCase {
   async close() {
     requireValue(!this.#closed, 'Origin close is one-shot'); this.#closed = true;
     if (this.#viewportLease) this.#session.retireViewportFrame();
+    if (this.#logicalLease) this.#session.retireSelectedLogicalSurface();
     if (this.#active) await this.#active.catch(() => {});
     const errors = []; let closeRef;
+    if (this.#logicalLease && !this.#logicalLease.finished) {
+      try { await this.#finishLogicalSurface(this.#logicalLease, false); }
+      catch (error) { errors.push(error); }
+    }
     if (this.#viewportLease && !this.#viewportLease.finished) {
       try { await this.#finishViewportFrame(this.#viewportLease, false); }
       catch (error) { errors.push(error); }
@@ -488,6 +560,8 @@ class OriginCase {
     completeLocalOriginSequence: this.complete, control: this.#session.control.history(),
     ...(this.#viewportLease ? {heldViewportFrame: {finished: this.#viewportLease.finished,
       cleanupErrors: [...this.#viewportCleanupErrors], liveAdmissionSerialized: false, ...unproved}} : {}),
+    ...(this.#logicalLease ? {heldSelectedLogicalSurface: {finished: this.#logicalLease.finished,
+      cleanupErrors: [...this.#logicalCleanupErrors], liveAdmissionSerialized: false, ...unproved}} : {}),
     outerProducerEOFObserved: false, wholeCohortComplete: false, ...unproved}; }
 }
 

@@ -157,6 +157,11 @@ class _HeldNativeAuthoredCase:
                 self._archive._held(self._row)
                 require(self._archive._admission is self._admission,
                         "Viewport case retired during its actual ledger")
+            if self._archive._selected_logical_surface:
+                self._archive._guard(self._row, "logical-surface-after-ledger")
+                self._archive._held(self._row)
+                require(self._archive._admission is self._admission,
+                        "Logical surface retired during its actual ledger")
         self._operate(consume)
 
     def _retire_before_release(self) -> None:
@@ -167,7 +172,8 @@ class _NativeAuthoredCaseArchive:
     def __init__(self, wire: Wire, journal: Journal, origin: _NativeOriginArchive,
                  scope: Scope, child: subprocess.Popen[bytes], case_pin: PinnedFile,
                  rows: list[dict[str, Any]], *, selected_root_raster: bool = False,
-                 viewport_frame_pin: PinnedFile | None = None):
+                 viewport_frame_pin: PinnedFile | None = None,
+                 selected_logical_surface: bool = False):
         require(type(wire) is Wire and type(journal) is Journal and
                 type(origin) is _NativeOriginArchive and origin.wire is wire and
                 type(scope) is Scope and isinstance(child, subprocess.Popen) and
@@ -192,7 +198,12 @@ class _NativeAuthoredCaseArchive:
         self._pins: list[PinnedFile] = []
         self._last_literal = None
         require(type(selected_root_raster) is bool, "Exact raster opt-in required")
+        require(type(selected_logical_surface) is bool and
+                (not selected_logical_surface or selected_root_raster),
+                "Logical surface requires the explicit actual selected-root capture owner")
         self._selected_root_raster = selected_root_raster
+        self._selected_logical_surface = selected_logical_surface
+        self._raster_key = "selectedLogicalSurfaceRaster" if selected_logical_surface else "selectedRootRaster"
         require(viewport_frame_pin is None or type(viewport_frame_pin) is PinnedFile and
                 not selected_root_raster, "Exclusive pinned whole-viewport mode required")
         self._frame_pin = viewport_frame_pin
@@ -203,7 +214,7 @@ class _NativeAuthoredCaseArchive:
                 progress["viewportFrame"] = dict(attempted=False, rawRef=None, pngRef=None, receiptRef=None)
         if selected_root_raster:
             for progress in self._progress:
-                progress["selectedRootRaster"] = dict(
+                progress[self._raster_key] = dict(
                     attempted=False, rawRef=None, pngRef=None, receiptRef=None)
         self._ledger()
 
@@ -350,12 +361,12 @@ class _NativeAuthoredCaseArchive:
             kind="historical-local-Native-Root-authored-case-use", originalKey=row["originalKey"], slot=row["slot"],
             semanticDeclaration=projection["semanticDeclaration"], caseProofRef=self._progress[row["slot"]]["proofRef"],
             actualGuardRef=self._progress[row["slot"]]["guardRefs"][-1],
-            **({"selectedRootRasterRef": self._progress[row["slot"]]["selectedRootRaster"]["receiptRef"]}
+            **({self._raster_key + "Ref": self._progress[row["slot"]][self._raster_key]["receiptRef"]}
                if self._selected_root_raster else {}),
             **({"viewportFrameRef": self._progress[row["slot"]]["viewportFrame"]["receiptRef"]}
                if self._frame_pin is not None else {}),
             liveAdmissionSerialized=False, centralCurrentAdmissionProved=False, **ORIGIN_GATES)))
-        if self._frame_pin is not None:
+        if self._frame_pin is not None or self._selected_logical_surface:
             self._held(row)
             require(self._admission is entry, "Viewport admission retired during use publication")
 
@@ -443,21 +454,23 @@ class _NativeAuthoredCaseArchive:
         self._held(row)
 
     def _capture_selected_root_raster(self, row: dict[str, Any]) -> None:
-        progress = self._progress[row["slot"]]["selectedRootRaster"]
+        logical = self._selected_logical_surface
+        name = "selected-logical-surface" if logical else "selected-root-raster"
+        progress = self._progress[row["slot"]][self._raster_key]
         require(not progress["attempted"] and self._admission is not None,
                 "One held admitted raster attempt required")
         progress["attempted"] = True
-        result, actual_wire = self._invoke(row, "capture-selected-root-raster",
-                                          "selected-root-raster", "rasterLiteral")
+        result, actual_wire = self._invoke(row, "capture-" + name, name, "rasterLiteral")
         invocation, raw_ref, value = result
         progress["rawRef"] = raw_ref
         actual_wire_ref = PinnedFile.read(self._wire.journal.path /
             f"wire-{self._wire.sequence - 1:06d}.bin", sha(actual_wire)).ref()
         closed(value, {"schemaVersion", "kind", "namespace", "runId", "originalKey", "slot",
             "platform", "authoredCaseSha256", "requestSha256", "beforeCurrentnessLiteral",
-            "afterCurrentnessLiteral", "raster", *ORIGIN_GATES})
+            "afterCurrentnessLiteral", "raster", *ORIGIN_GATES,
+            *({"beforeLogicalSurface", "afterLogicalSurface"} if logical else set())})
         item = self._book["originalRows"][row["slot"]]
-        require(type(value["schemaVersion"]) is int and value["schemaVersion"] == 1 and value["kind"] == "historical-local-Native-selected-root-raster" and
+        require(type(value["schemaVersion"]) is int and value["schemaVersion"] == 1 and value["kind"] == "historical-local-Native-" + name and
                 value["namespace"] == CONTROL_NAMESPACE and value["runId"] == self._wire.run_id and
                 value["originalKey"] == row["originalKey"] and type(value["slot"]) is int and
                 value["slot"] == row["slot"] and value["platform"] == "flutter" and
@@ -467,18 +480,27 @@ class _NativeAuthoredCaseArchive:
         for key in ["beforeCurrentnessLiteral", "afterCurrentnessLiteral"]:
             require(type(value[key]) is str, "Whole actual raster guard literal required")
             self._validate_current(decode(value[key].encode("utf-8")), row)
+        if logical:
+            for key in ["beforeLogicalSurface", "afterLogicalSurface"]:
+                self._validate_logical_surface(value[key], row)
+            require(value["beforeLogicalSurface"] == value["afterLogicalSurface"],
+                    "Actual local logical source/roles changed across capture")
         metadata = value["raster"]
         closed(metadata, {"schemaVersion", "kind", "policy", "targetRole", "boundaryRole",
             "sceneFactoryCalls", "logicalRootSize", "rootBoundsInBoundary",
             "componentToBoundaryTransform", "boundaryLogicalSize", "rootConstraints",
-            "view", "raster", "limitations", *ORIGIN_GATES})
-        require(type(metadata["schemaVersion"]) is int and metadata["schemaVersion"] == 1 and metadata["kind"] == "local-held-Native-selected-root-raster" and
+            "view", "raster", "limitations", *ORIGIN_GATES,
+            *({"logicalSurface"} if logical else set())})
+        require(type(metadata["schemaVersion"]) is int and metadata["schemaVersion"] == 1 and metadata["kind"] == "local-held-Native-" + name and
                 metadata["policy"] == RASTER_POLICY and
                 metadata["targetRole"] == "same-held-normal-Button.logical-root" and
                 metadata["boundaryRole"] == "initial-normal-stage-capture-infrastructure" and
                 type(metadata["sceneFactoryCalls"]) is int and metadata["sceneFactoryCalls"] == 1 and
                 metadata["limitations"] == RASTER_LIMITATIONS and
                 all(metadata[key] is False for key in ORIGIN_GATES), "Local raster policy changed")
+        if logical:
+            require(metadata["logicalSurface"] == value["afterLogicalSurface"],
+                    "Stored raster must retain the same actual logical source/roles")
         def finite(value: Any) -> bool:
             return type(value) in {int, float} and math.isfinite(value)
         root = closed(metadata["logicalRootSize"], {"width", "height"})
@@ -521,16 +543,46 @@ class _NativeAuthoredCaseArchive:
                 sha(png) == raster["pngSha256"], "Actual PNG literal bytes changed")
         _png_dimensions(png, raster["width"], raster["height"])
         self._held(row)
-        progress["pngRef"] = self._publish(f"selected-root-{row['slot']:03d}.png", png)
-        self._guard(row, "after-durable-selected-root-raster")
+        prefix = "logical-surface" if logical else "selected-root"
+        progress["pngRef"] = self._publish(f"{prefix}-{row['slot']:03d}.png", png)
+        self._guard(row, "after-durable-" + name)
         self._held(row)
         metadata_without_bytes = {**metadata, "raster": {k: v for k, v in raster.items() if k != "pngBase64"}}
-        progress["receiptRef"] = self._publish(f"selected-root-{row['slot']:03d}.json", encoded(dict(
-            kind="historical-Root-stored-Native-selected-root-raster", originalKey=row["originalKey"],
+        progress["receiptRef"] = self._publish(f"{prefix}-{row['slot']:03d}.json", encoded(dict(
+            kind="historical-Root-stored-Native-" + name, originalKey=row["originalKey"],
             slot=row["slot"], rawRasterRef=raw_ref, pngRef=progress["pngRef"], metadata=metadata_without_bytes,
             actualWireRef=actual_wire_ref,
             actualPostStoreGuardRef=self._progress[row["slot"]]["guardRefs"][-1],
             liveAdmissionSerialized=False, centralCurrentAdmissionProved=False, **ORIGIN_GATES)))
+        if logical:
+            self._held(row)
+
+    def _validate_logical_surface(self, value: Any, row: dict[str, Any]) -> None:
+        # These correlated bytes describe the current operation. They never
+        # construct the private held owner, admission or Dart authenticator.
+        closed(value, {"schemaVersion", "kind", "recipe", "roles", "sourceOrigin", *ORIGIN_GATES})
+        item = self._book["originalRows"][row["slot"]]
+        body = self._origin.book["cases"][row["slot"]]
+        # Recipe/roles belong to the original fixed surface declaration, not Button props.
+        expected_recipe = dict(recipe="original-variant-row-Button-plainText-v1", key=row["originalKey"],
+            requestSha256=item["originalRequestValueSha256"], bodyCaseSha256=item["originalBodyCaseValueSha256"],
+            sceneValueSha256=body["sceneValueSha256"], sceneMetadataSha256=body["sceneMetadataSha256"],
+            sourceAuthenticated=False, sharedCaseAuthenticated=False, sharedFrameProved=False,
+            pairEligible=False, cropCorrespondenceProved=False)
+        origin_ref = self._origin.rows[row["slot"]]["rawProjectionRef"]
+        require(origin_ref is not None, "This actual retained origin query must precede logical capture")
+        origin_pin = self._origin._pin(origin_ref)
+        require(type(value["schemaVersion"]) is int and value["schemaVersion"] == 1 and
+                value["kind"] == "historical-held-original-Button-logical-surface" and
+                value["recipe"] == expected_recipe and
+                value["roles"] == dict(normalEntry="renderFlutterScene",
+                    geometry="original-Button-RenderBox", paint="unique-production-DecoratedBox",
+                    padding="actual-retained-RenderPadding",
+                    text="original-Button.child-Text-RichText-RenderParagraph") and
+                value["sourceOrigin"] == decode(origin_pin.raw) and
+                all(value[key] is False for key in ORIGIN_GATES),
+                "Original recipe/roles and the whole17 actual local source dispositions must remain current")
+        origin_pin.require_current()
 
     def retire_before_release(self, row: dict[str, Any]) -> None:
         self._held(row)
@@ -582,12 +634,12 @@ class _NativeAuthoredCaseArchive:
                     for row in self._progress if not row["supported"]),
                 "All280 original case dispositions required")
         if self._selected_root_raster:
-            require(all(item["selectedRootRaster"]["attempted"] and
-                        item["selectedRootRaster"]["rawRef"] and
-                        item["selectedRootRaster"]["pngRef"] and
-                        item["selectedRootRaster"]["receiptRef"]
+            require(all(item[self._raster_key]["attempted"] and
+                        item[self._raster_key]["rawRef"] and
+                        item[self._raster_key]["pngRef"] and
+                        item[self._raster_key]["receiptRef"]
                         for item in self._progress if item["supported"]) and
-                    all(not item["selectedRootRaster"]["attempted"]
+                    all(not item[self._raster_key]["attempted"]
                         for item in self._progress if not item["supported"]),
                     "Opt-in requires all70 stored local rasters and untouched210 unsupported rows")
         if self._frame_pin is not None:
