@@ -32,6 +32,8 @@ source: menu/menu_item
 [ mark ] [ leading ] [ label / description ] [ shortcut 또는 화살표 ] [ trailing ]
 ```
 
+`menuItemStyle` 의 `markPlacement` 를 `end` 로 두면 `mark` 칸은 맨 끝, `trailing` 뒤로 갑니다.
+
 <Anatomy demo="menu-item/anatomy">
 <AnatomyItem part="container" name="Container">
 
@@ -154,6 +156,21 @@ MenuItem(
   label: Text('격자 보기'),
   selected: true,
   onPressed: toggleGrid,
+)
+```
+
+고른 값의 체크를 줄 끝에 붙이는 목록(정렬 기준 · 보기 방식 고르기 등)은 `markPlacement` 를 `CoreMenuItemMarkPlacement.end` 로 둡니다. `mark` 칸이 `trailing` 뒤로 가서, 라벨은 `mark` 칸이 없는 행과 같은 자리에서 시작합니다. `reserveMark` 로 남기는 빈칸도 끝에 생깁니다. 고른 행의 라벨만 굵게 쓰려면 `selectedLabelStyle` 에 글자 스타일을 적습니다.
+
+```dart
+MenuItem(
+  mark: Icon(LucideIcons.check),
+  label: Text('이름순'),
+  selected: true,
+  menuItemStyle: CoreMenuItemStyle(
+    markPlacement: CoreMenuItemMarkPlacement.end,
+    selectedLabelStyle: CoreTextStyle(fontWeight: CoreFontWeight.semiBold),
+  ),
+  onPressed: sortByName,
 )
 ```
 
@@ -431,6 +448,8 @@ class MenuItemChainExample extends StatelessComponent {
 - `activeForegroundColor` 는 hover · 눌림 바탕이 있는 행(`critical`, 또는 `hoverBackgroundColor` 를 준 행)에서만 쓰입니다. 그런 행은 hover · 포커스 · 눌림 동안 라벨 · 설명 · 단축키 · 아이콘을 이 색으로 그립니다. `hoverBackgroundColor` 를 주지 않은 `neutral` 행에 이 값만 주면 아무것도 바뀌지 않습니다.
 - `hoverBackgroundColor` · `pressedBackgroundColor` · `activeForegroundColor` 는 선택한 행과 비활성 행에는 쓰이지 않습니다. 선택한 활성 행은 hover · 포커스 · 눌림에 `selectedBackgroundColor` 바탕 위로 `selectedForegroundColor` 를 `stateLayer` 만큼 덮습니다.
 - `Menu` · `Select` · `Fab` 이 놓은 행은 그 컴포넌트가 넘긴 값이 `menuItemStyle` 자리에 들어갑니다. 그래서 앱 전체 `CoreMenuItemTheme` 의 `borderRadius` 는 그 행에 닿지 않습니다. 메뉴 행은 `CoreMenuStyle.itemStyle`, Select 의 행은 `CoreSelectStyle.optionStyle`, Fab 의 행은 `CoreFabStyle.actionItemStyle` 로 바꿉니다.
+- `markPlacement` 는 그 컴포넌트들이 넘기는 값에 없어서, `CoreMenuItemTheme` 에 적으면 `Menu` · `Select` 의 행에도 닿습니다. 하나만 바꾸려면 위의 `itemStyle` · `optionStyle` 에 적습니다.
+- 선택한 행의 라벨은 `labelStyle` 위에 `selectedLabelStyle` 을 겹칩니다. 크기 · 굵기 같은 글자 값만 쓰고, 색은 그대로 `selectedForegroundColor` 입니다. 비활성 행은 선택돼 있어도 `selectedLabelStyle` 을 쓰지 않습니다.
 
 <a id="접근성-accessibility"></a>
 
@@ -575,8 +594,10 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. 표의 `Widget` 은 Jaspr 
 | `borderRadius` | `CoreBorderRadius?` | Corner radius. `null` → the size row's corner (`defaultsBySize[size].borderRadius`, the row height × 0.25). A panel that holds the rows sets their corner here, through its Style for the rows. |
 | `leadingIconStyle` | `CoreIconStyle?` | Leading icon style (size; colour follows the foreground). `null` → the size ladder. |
 | `markIconStyle` | `CoreIconStyle?` | Style of the mark (the toggle glyph). `null` → [defaultMarkIconStyle]. |
+| `markPlacement` | `CoreMenuItemMarkPlacement?` | Which end of the row the mark sits at — the drawn mark and the empty column a `reserveMark` row keeps alike. `null` → [defaultMarkPlacement] (`start`, before the leading slot); [CoreMenuItemMarkPlacement.end] puts it after the trailing slot. |
 | `chevronIconStyle` | `CoreIconStyle?` | Style of the submenu chevron. `null` → [defaultChevronIconStyle]. |
 | `labelStyle` | `CoreTextStyle?` | Label typography (role; colour follows the foreground). `null` → the size ladder. |
+| `selectedLabelStyle` | `CoreTextStyle?` | Label typography of a selected row, laid over [labelStyle] — a weight or a role that sets the chosen row apart; colour follows [selectedForegroundColor]. `null` → a selected label reads like a resting one. A disabled row does not read it. |
 | `descriptionStyle` | `CoreTextStyle?` | Description typography and colour. `null` → the size ladder. |
 | `shortcutTextStyle` | `CoreTextStyle?` | Shortcut hint typography and colour. `null` → the size ladder. |
 | `backgroundColor` | `CoreColor?` | Resting fill. `null` → [defaultBackgroundColor]. |

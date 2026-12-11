@@ -36,6 +36,9 @@ const String _kMenuItemInkMarker = 'co-menu-item-ink';
 ///   └─ trailing                         // caller-supplied Component, optional
 /// ```
 ///
+/// [markPlacement] `end` moves markSeat after trailing: the row closes on
+/// the mark instead of opening with it.
+///
 /// `menu_item.dart` reads each slot's `className` + `inlineStyles`
 /// straight from `resolved.<slot>` — no merge / fallback / conversion in
 /// the widget body. The wash is an overlay rather than a background
@@ -61,6 +64,7 @@ class ResolvedMenuItem implements WebResolvedChrome {
     required this.contentGapStyle,
     required this.labelDescriptionGapStyle,
     required this.clickableStyle,
+    this.markPlacement = CoreMenuItemStyle.defaultMarkPlacement,
   });
 
   /// The row box — layout, insets, corner, fill and the resting
@@ -74,6 +78,10 @@ class ResolvedMenuItem implements WebResolvedChrome {
   /// Fixed-width seat that keeps the mark column's width whether or not
   /// this row draws a mark.
   final WebElementChrome markSeat;
+
+  /// Which end of the row [markSeat] sits at — before the leading slot
+  /// (`start`) or after the trailing slot (`end`).
+  final CoreMenuItemMarkPlacement markPlacement;
 
   /// Column holding the label and, when present, the description.
   final WebElementChrome textColumn;
@@ -221,8 +229,11 @@ ResolvedMenuItem resolveMenuItem(
   // size row states unless the row is selected or inert, where the row's
   // own foreground has to win or the second line would stay grey on a
   // filled background.
+  // A selected row lays its own label typography over the resting one; the
+  // colour stays the row's foreground. A disabled row does not read it.
   final labelStyle = sizeStyle.labelStyle!
       .merge(merged.labelStyle)
+      .merge(selected && enabled ? merged.selectedLabelStyle : null)
       .copyWith(color: foregroundColor);
   final descriptionBase = sizeStyle.descriptionStyle!.merge(
     merged.descriptionStyle,
@@ -305,6 +316,8 @@ ResolvedMenuItem resolveMenuItem(
     contentGapStyle: contentGapStyle,
     labelDescriptionGapStyle: labelDescriptionGapStyle,
     clickableStyle: clickableStyle,
+    markPlacement:
+        merged.markPlacement ?? CoreMenuItemStyle.defaultMarkPlacement,
   );
 }
 

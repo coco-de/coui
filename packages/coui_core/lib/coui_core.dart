@@ -422,6 +422,7 @@ export 'src/component/contracts/menu/menu_contract.dart';
 export 'src/component/contracts/menu/menu_style.dart';
 export 'src/component/contracts/menu/menu_theme.dart';
 export 'src/component/contracts/menu_item/menu_item_contract.dart';
+export 'src/component/contracts/menu_item/menu_item_mark_placement.dart';
 export 'src/component/contracts/menu_item/menu_item_size.dart';
 export 'src/component/contracts/menu_item/menu_item_style.dart';
 export 'src/component/contracts/menu_item/menu_item_theme.dart';
