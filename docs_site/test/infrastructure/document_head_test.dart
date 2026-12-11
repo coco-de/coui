@@ -7,6 +7,7 @@ import 'package:docs_core/site_head.dart';
 import 'package:docs_site/components/site_footer.dart';
 import 'package:docs_site/layouts/landing_layout.dart';
 import 'package:docs_site/layouts/manual_layout.dart';
+import 'package:docs_site/layouts/site_chrome.dart';
 import 'package:docs_site/main.server.options.dart';
 import 'package:jaspr/server.dart';
 import 'package:jaspr_content/jaspr_content.dart';
@@ -55,6 +56,17 @@ void main() {
         expect(head, contains('name="description"'));
         // 화면 전환은 앱 루트가 머리에 싣는다 — 사이트 시트는 다시 적지 않는다.
         expect(head, contains('id="coui-page-transition"'));
+
+        // 링크 미리보기 — 공통 이미지는 절대 주소여야 공유 미리보기가 읽는다.
+        // 레이아웃마다 따로 적으면 한쪽에서만 빠지므로 공유 머리가 싣는다.
+        expect(head, contains('property="og:image" content="$kSiteShareImage"'));
+        expect(kSiteShareImage, startsWith('https://'));
+        expect(RegExp('property="og:image"').allMatches(head), hasLength(1));
+        expect(head, contains('name="twitter:card" content="summary_large_image"'));
+        // 언어별 페이지를 만드는 도구가 이 둘을 그 페이지의 값으로 바꾼다 —
+        // 없으면 바꿀 것이 없다.
+        expect(head, contains('property="og:url"'));
+        expect(head, contains('property="og:locale"'));
 
         // 앱 루트는 본문 안에 있고, 머리의 것은 본문에 다시 나오지 않는다.
         final body = html.substring(html.indexOf('</head>'));
