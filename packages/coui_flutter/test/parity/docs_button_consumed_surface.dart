@@ -445,7 +445,9 @@ final class NativeButtonConsumedFocusRing {
       ]);
       if (object is RenderBox) {
         boxes.add(object);
-        facts.add(object.hasSize ? object.size : null);
+        // Size relations are proved again below; absolute button size is
+        // not either outline field and belongs to the sample raw-value cache.
+        facts.add(object.hasSize);
         if (object.attached && object.hasSize && !object.debugNeedsLayout) {
           facts.addAll(object.getTransformTo(_geometry).storage);
         }

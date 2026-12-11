@@ -302,7 +302,7 @@ void main() {
     );
   }
 
-  testWidgets('faint actual ring color is retained before alpha rounding', (
+  testWidgets('raw CoreColor ring alpha records actual prior quantization', (
     tester,
   ) async {
     final mounted = (await _mount(
@@ -316,10 +316,10 @@ void main() {
     )).single;
     final ring = mounted.surface.focusRing;
     expect(ring.unsupportedReason, isNull);
-    expect(ring.raw['borderColorRawAlpha'], greaterThan(0));
-    expect(ring.raw['borderColorRawAlpha'], lessThan(0.001));
-    // This normal owner is actually hidden. Its current parent0 proves width0;
-    // rounded color alpha must not be substituted for that independent fact.
+    // The original raw CoreColor.scaleAlpha rounds255*0.0004 to byte0
+    // before Flutter sees this color. Observe that actual result, not a
+    // fictitious positive float; the sampler performs no alpha conversion.
+    expect(ring.raw['borderColorRawAlpha'], 0.0);
     expect(ring.raw['currentOpacity'], 0.0);
     expect(ring.readFor(mounted.surface), (widthPx: 0.0, offsetPx: 2.0));
     expect(_sample(mounted).values[PropertyField.outlineWidthPx], 0.0);

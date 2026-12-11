@@ -504,6 +504,16 @@ void main() {
         final record = fixture.read(writer, entry);
         expect(record.readEvent, isNotNull);
         expect(record.observation.fields, hasLength(17));
+        final readRaw = record.readEvent!['raw']! as Map<String, Object?>;
+        debugPrint(
+          'SIDECAR_FOCUS ${jsonEncode({
+            'key': entry.key,
+            'width': record.observation[PropertyField.outlineWidthPx].toJson(),
+            'offset': record.observation[PropertyField.outlineOffsetPx].toJson(),
+            'hasFocusRaw': readRaw.containsKey('exteriorFocusRing'),
+            'focusRaw': readRaw['exteriorFocusRing'],
+          })}',
+        );
         expect(
           record.observation[PropertyField.fontSizePx],
           isA<DocsObservedField>(),
