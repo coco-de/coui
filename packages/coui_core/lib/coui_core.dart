@@ -651,6 +651,7 @@ export 'src/component/contracts/slider/slider_contract.dart';
 export 'src/component/contracts/slider/slider_style.dart';
 export 'src/component/contracts/slider/slider_theme.dart';
 export 'src/component/contracts/sortable/sortable_contract.dart';
+export 'src/component/contracts/sortable/sortable_drag_activation.dart';
 export 'src/component/contracts/sortable/sortable_style.dart';
 export 'src/component/contracts/sortable/sortable_theme.dart';
 export 'src/component/contracts/stacks/core_clip_behavior.dart';

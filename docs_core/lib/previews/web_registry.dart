@@ -1507,6 +1507,7 @@ Component _dragPreview(BuildContext context, String? variant) {
 Component _sortablePreview(BuildContext context, String? variant) {
   return switch (variant) {
     'chain' => const SortableChainExample(),
+    'tiles' => const SortableTilesExample(),
     _ => const SortableDefaultExample(),
   };
 }

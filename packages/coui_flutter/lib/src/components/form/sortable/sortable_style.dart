@@ -27,6 +27,7 @@ class ResolvedSortable {
     required this.handleIconStyle,
     required this.handleDisabledIconStyle,
     required this.handleFocusOutlineStyle,
+    required this.rowFocusOutlineStyle,
     required this.removeButtonStyle,
     required this.itemTextStyle,
     required this.disabledItemTextStyle,
@@ -109,6 +110,13 @@ class ResolvedSortable {
   /// reorder. Raw-forwarded from the nested `handleStyle.focusOutlineStyle`
   /// slot; `FocusOutline` resolves its own defaults for whatever is null.
   final CoreFocusOutlineStyle? handleFocusOutlineStyle;
+
+  /// Focus ring around a row that takes the keyboard itself — a row whose
+  /// item builder placed no handle. The handle's ring (colour, width) on the
+  /// row's own corner radius: the handle slot names how the list shows
+  /// keyboard focus, and a ring that ignored the row's corners would cut
+  /// across them.
+  final CoreFocusOutlineStyle rowFocusOutlineStyle;
 
   /// Remove-button style — `defaultRemoveButtonStyle` chained with the
   /// flat remove fields and the per-instance `removeButtonStyle`
@@ -224,6 +232,10 @@ ResolvedSortable resolveSortable(
   // The handle's focus ring rides the same nested button-style slot as
   // its padding and colour — raw-forwarded, `FocusOutline` fills the rest.
   final handleFocusOutlineStyle = merged.handleStyle?.focusOutlineStyle;
+  final rowFocusOutlineStyle =
+      (handleFocusOutlineStyle ?? const CoreFocusOutlineStyle()).merge(
+        CoreFocusOutlineStyle(borderRadius: itemBorderRadius),
+      );
   final handlePadding =
       merged.handleStyle?.padding ??
       merged.handlePadding ??
@@ -446,6 +458,7 @@ ResolvedSortable resolveSortable(
     handleIconStyle: handleIconStyle,
     handleDisabledIconStyle: handleDisabledIconStyle,
     handleFocusOutlineStyle: handleFocusOutlineStyle,
+    rowFocusOutlineStyle: rowFocusOutlineStyle,
     removeButtonStyle: removeButtonStyle,
     itemTextStyle: itemTextStyle,
     disabledItemTextStyle: disabledItemTextStyle,

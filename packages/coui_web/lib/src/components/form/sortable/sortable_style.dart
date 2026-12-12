@@ -2,6 +2,7 @@ import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/base/web_element_chrome.dart';
 import 'package:coui_web/src/base/web_layout.dart';
 import 'package:coui_web/src/base/web_resolved_chrome.dart';
+import 'package:coui_web/src/components/infra/focus_outline/focus_outline_style.dart';
 import 'package:coui_web/src/theme/coui_theme.dart';
 import 'package:coui_web/src/util/core_to_css.dart';
 import 'package:coui_web/src/util/web_constants.dart';
@@ -44,6 +45,10 @@ import 'package:jaspr/jaspr.dart';
 ///             └─ Icon                     // ← iconStyle
 /// ```
 ///
+/// A row whose caller placed no handle is the keyboard's way in itself:
+/// the `listitem` takes `tabindex="0"`, and [rowRing] is layered onto it
+/// while keyboard focus is on it.
+///
 /// Per Epic #1603 (옵션 B 최종) the resolver carries only Cat 1
 /// `WebElementChrome` slots (paint-ready chrome) plus the shared nested
 /// [CoreIconStyle] slot. No scalar metadata (`enabled`, raw colour
@@ -64,6 +69,7 @@ class ResolvedSortable implements WebResolvedChrome {
     required this.removeButtonStyle,
     required this.iconStyle,
     required this.handleFocusOutlineStyle,
+    this.rowRing = const WebElementChrome(className: ''),
   });
 
   /// Paint-ready chrome for the outermost `<div role="list">` sortable
@@ -111,6 +117,19 @@ class ResolvedSortable implements WebResolvedChrome {
   /// reorder. Raw-forwarded from the nested `handleStyle.focusOutlineStyle`
   /// slot; `FocusOutline` resolves its own defaults for whatever is null.
   final CoreFocusOutlineStyle? handleFocusOutlineStyle;
+
+  /// The focus ring of a row that takes the keyboard itself — a row whose
+  /// item builder placed no handle — layered onto the row by
+  /// [composeSortableItem] while keyboard focus is on it.
+  ///
+  /// The handle's ring (the `handleStyle.focusOutlineStyle` slot through
+  /// the `FocusOutline` chain) drawn as an outline on the row's own
+  /// element: the row is the focused element, and a wrapper around it
+  /// would stand between the list and the rows it lays out. The outline
+  /// follows the row's `border-radius`. The ring's fade, corner radius and
+  /// gap band are left out — the row's own `transition`, `border-radius`
+  /// and `box-shadow` (the lift) already own those declarations.
+  final WebElementChrome rowRing;
 }
 
 // ═══════════════════════════════════════════════════
@@ -129,11 +148,18 @@ class ResolvedSortable implements WebResolvedChrome {
 ///
 /// The [enabled] flag stays a function parameter — it only gates the
 /// cursor / hover classes the local builders compose, so it never
-/// surfaces as a field on [ResolvedSortable].
+/// surfaces as a field on [ResolvedSortable]. So do [columns] (a `.grid`
+/// laid out in that many equal columns) and [dragActivation] (a list that
+/// lifts its items on a long press keeps the browser's own long-press
+/// behaviour — text selection, the touch callout — off its rows); the
+/// caller passes the activation of a list that can reorder only.
 ResolvedSortable resolveSortable(
   BuildContext context, {
   required bool enabled,
   CoreSortableAxis axis = CoreSortableContract.defaultAxis,
+  int? columns,
+  CoreSortableDragActivation dragActivation =
+      CoreSortableContract.defaultDragActivation,
   CoreSortableStyle? sortableStyle,
 }) {
   final csTheme = context.theme.coreComponentTheme?.sortable;
@@ -248,6 +274,11 @@ ResolvedSortable resolveSortable(
             ? null
             : CoreButtonStyle(foregroundColor: disabledForegroundColor),
       );
+  // A `.grid` with a column count is a CSS grid of equal columns; any other
+  // axis, or a grid without one, ignores the count.
+  final gridColumns = axis == .grid ? columns : null;
+  final holdsStill = dragActivation == .longPress;
+
   // ─── Local builders ───────────────────────────────────
 
   /// Composes the sortable `<div role="list">` Tailwind className —
@@ -256,15 +287,29 @@ ResolvedSortable resolveSortable(
   /// `.vertical` row also emits `w-full` (see [buildItemClassName]), but
   /// without it on the container the list itself collapses to content
   /// width.
+  ///
+  /// A `.grid` wraps its rows (`flex-wrap`, each row its content's width)
+  /// unless it has [columns]: then it is a CSS grid whose columns share
+  /// the width ([buildRootInlineStyles]), and each row fills its cell.
   String buildRootClassName() => switch (axis) {
     .vertical => '${WebLayout.flex} ${WebLayout.flexCol} ${WebLayout.wFull}',
     .horizontal => '${WebLayout.flex} ${WebLayout.wFull}',
+    .grid when gridColumns != null => WebLayout.gridFull,
     .grid => '${WebLayout.flex} flex-wrap ${WebLayout.wFull}',
   };
 
   /// Composes the sortable `<div role="list">` inline CSS — carries the
-  /// resolved inter-row gap inline (single signature).
-  Styles buildRootInlineStyles() => .new(raw: {'gap': spaceCss(itemSpacing)});
+  /// resolved inter-row gap inline (single signature), and the equal
+  /// columns of a grid with [columns]. `minmax(0, 1fr)` rather than `1fr`
+  /// so a wide item cannot widen its column: the Flutter twin divides the
+  /// width the same way, whatever the items hold.
+  Styles buildRootInlineStyles() => .new(
+    raw: {
+      'gap': spaceCss(itemSpacing),
+      if (gridColumns != null)
+        'grid-template-columns': 'repeat($gridColumns, minmax(0, 1fr))',
+    },
+  );
 
   /// Composes the base per-row `<div role="listitem">` Tailwind
   /// className. Only colour token + pseudo-state classes live here —
@@ -302,6 +347,10 @@ ResolvedSortable resolveSortable(
       // (`AnimatedContainer`). The property list is one declaration,
       // emitted inline by [buildItemInlineStyles] together with its clock.
       'will-change-transform',
+      // A press that rests on a row lifts it, so the browser's own answer
+      // to a resting press — selecting the text under it — would start
+      // under the finger at the moment the item does.
+      if (holdsStill) 'select-none',
     ];
     if (fillOverride == null) {
       classList.add('bg-${fillDefault.tailwindColor}');
@@ -358,6 +407,8 @@ ResolvedSortable resolveSortable(
       // (sb-text-style-repackage). Mirrors Flutter's
       // `DefaultTextStyle.merge(style: resolved.itemTextStyle)`.
       ...mergedItemTextStyle.toInlineCss(),
+      // And the callout a touch browser shows for a held link or image.
+      if (holdsStill) '-webkit-touch-callout': 'none',
     };
     if (fillOverride != null) {
       // Web EMIT is theme-free — the token name goes straight to inline CSS
@@ -406,6 +457,26 @@ ResolvedSortable resolveSortable(
     return Styles(raw: raw);
   }
 
+  /// Composes the ring a row without a handle wears while keyboard focus is
+  /// on it — see [ResolvedSortable.rowRing].
+  WebElementChrome buildRowRing() {
+    final ring = resolveFocusOutline(
+      context,
+      focused: true,
+      shape: .rectangle,
+      focusOutlineStyle: handleFocusOutlineStyle,
+    ).root;
+    final declarations = {...?ring.inlineStyles?.properties}
+      ..remove('transition')
+      ..remove('border-radius')
+      ..remove('box-shadow');
+
+    return WebElementChrome(
+      className: ring.className,
+      inlineStyles: Styles(raw: declarations),
+    );
+  }
+
   // ─── Compose paint-ready chrome ───────────────────────
   return ResolvedSortable(
     root: WebElementChrome(
@@ -424,6 +495,7 @@ ResolvedSortable resolveSortable(
     removeButtonStyle: removeButtonStyle,
     iconStyle: iconStyle,
     handleFocusOutlineStyle: handleFocusOutlineStyle,
+    rowRing: buildRowRing(),
   );
 }
 
@@ -499,6 +571,9 @@ resolveSortableRuntime(
 ///   the commit and flashes the hover tint on the row left at the old
 ///   index (the Flutter twin gates its hover state the same way).
 ///
+/// * [ringed] layers [ResolvedSortable.rowRing] on — a row without a
+///   handle that holds keyboard focus.
+///
 /// No style merge / default branching happens here, so the
 /// single-source-of-truth resolver stays authoritative.
 WebElementChrome composeSortableItem(
@@ -512,6 +587,7 @@ WebElementChrome composeSortableItem(
   required double proxyElevation,
   double shiftXPx = 0,
   double dragOffsetX = 0,
+  bool ringed = false,
 }) {
   final runtimeRaw = <String, String>{};
   // The drag source follows the pointer and lifts (scale, see
@@ -558,13 +634,17 @@ WebElementChrome composeSortableItem(
   }
 
   final base = resolved.item;
-  if (runtimeRaw.isEmpty) return base;
+  if (runtimeRaw.isEmpty && !ringed) return base;
+  final ring = ringed ? resolved.rowRing : null;
 
   return WebElementChrome(
-    className: base.className,
+    className: ring == null || ring.className.isEmpty
+        ? base.className
+        : '${base.className} ${ring.className}',
     inlineStyles: Styles.combine([
       ?base.inlineStyles,
-      Styles(raw: runtimeRaw),
+      ?ring?.inlineStyles,
+      if (runtimeRaw.isNotEmpty) Styles(raw: runtimeRaw),
     ]),
   );
 }
