@@ -225,6 +225,35 @@ void Function() registerDragListeners({
   return detach;
 }
 
+/// Swallows the `click` a pointer release makes of a press that was not a
+/// tap — the release that drops an item a long press lifted.
+///
+/// A mouse or a pen makes a click of a release on the element it went down
+/// on, and the content under it would take that click for a tap. The
+/// listener sits on the window in the capture phase, so the click is gone
+/// before any handler in the page sees it, and it only stays for the rest
+/// of the current task: a browser dispatches the click of a release in the
+/// same task as its `pointerup`, so a later, real click is never touched.
+void swallowClickOfRelease() {
+  final capture = web.AddEventListenerOptions(capture: true);
+  JSFunction? handler;
+  void detach() {
+    final listening = handler;
+    if (listening == null) return;
+    handler = null;
+    web.window.removeEventListener('click', listening, capture);
+  }
+
+  handler = ((web.Event event) {
+    event
+      ..preventDefault()
+      ..stopPropagation();
+    detach();
+  }).toJS;
+  web.window.addEventListener('click', handler, capture);
+  Timer(Duration.zero, detach);
+}
+
 /// Reads the current viewport size (`innerWidth` / `innerHeight`).
 ///
 /// Used by `DraggablePanel` to clamp the handle inside the viewport and
@@ -342,6 +371,20 @@ bool eventTargetHasId(Object event, String elementId) {
   if (event is! web.Event) return false;
   if (event.target case final web.Element target) {
     return target.id == elementId;
+  }
+
+  return false;
+}
+
+/// Whether [event] was targeted at an element matching [selector], or at
+/// something inside one.
+///
+/// A drag source that grabs only by its handle tells a press on the handle
+/// from one on the content beside it this way — the handle may hold an
+/// icon, and the press lands on that.
+bool eventTargetWithin(Object event, String selector) {
+  if (_domEvent(event)?.target case final web.Element target) {
+    return target.closest(selector) != null;
   }
 
   return false;

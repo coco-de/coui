@@ -37,7 +37,7 @@ Widget _list(List<String> items, {bool removable = false, bool enabled = true}) 
   removable: removable,
   enabled: enabled,
   itemBuilder: (context, index, dragHandle, removeButton) =>
-      _row(Text(items[index]), dragHandle, removeButton, axis: CoreSortableAxis.vertical),
+      _row(Text(items[index]), dragHandle, removeButton, fills: true),
 );
 
 /// 글자 없이 아이콘만 둔 항목 — 금지 카드의 그림.
@@ -48,25 +48,23 @@ Widget _iconOnlyList() => Sortable(
     Align(alignment: AlignmentDirectional.centerStart, child: Icon(LucideIcons.file)),
     dragHandle,
     removeButton,
-    axis: CoreSortableAxis.vertical,
+    fills: true,
   ),
 );
 
 /// 항목 한 줄. 행의 상자는 `Sortable` 이 그리고, 여기서는 상자 안의 배치만
-/// 정한다. 가로 · 격자 목록은 항목이 받는 폭이 정해지지 않을 수 있어
-/// `Expanded` 를 쓰지 않는다.
-Widget _row(Widget content, Widget dragHandle, Widget? removeButton, {required CoreSortableAxis axis}) {
-  final vertical = axis == CoreSortableAxis.vertical;
-  return Row(
-    mainAxisSize: vertical ? MainAxisSize.max : MainAxisSize.min,
-    spacing: CoreSpace.space8,
-    children: [
-      dragHandle,
-      if (vertical) Expanded(child: content) else content,
-      ?removeButton,
-    ],
-  );
-}
+/// 정한다. 가로 · 열 없는 격자 목록은 항목이 받는 폭이 정해지지 않을 수 있어
+/// `Expanded` 를 쓰지 않는다([fills] 가 `false`). 세로 목록과 열 격자는 행의
+/// 폭이 정해져 있어 내용이 남는 폭을 채운다.
+Widget _row(Widget content, Widget dragHandle, Widget? removeButton, {required bool fills}) => Row(
+  mainAxisSize: fills ? MainAxisSize.max : MainAxisSize.min,
+  spacing: CoreSpace.space8,
+  children: [
+    dragHandle,
+    if (fills) Expanded(child: content) else content,
+    ?removeButton,
+  ],
+);
 
 /// 폭이 필요한 목록(세로 · 격자)을 놓는 상자.
 Widget _sized(Widget child, {double width = kSortablePreviewWidth}) => SizedBox(width: width, child: child);
@@ -75,8 +73,9 @@ Widget _sized(Widget child, {double width = kSortablePreviewWidth}) => SizedBox(
 /// 스크롤한다(`Sortable` 은 스스로 스크롤하지 않는다). 가로 목록의 행은 높이가
 /// 정해진 부모를 끝까지 채우므로, `Column` 으로 높이를 열어 둔다 — 임베드
 /// 뷰는 높이가 정해져 있다.
-Widget _framed(CoreSortableAxis axis, Widget child) => switch (axis) {
+Widget _framed(Map<String, String> props, Widget child) => switch (sortablePreviewAxis(props)) {
   CoreSortableAxis.vertical => _sized(child),
+  CoreSortableAxis.grid when sortablePreviewHasColumns(props) => _sized(child, width: kSortableColumnsPreviewWidth),
   CoreSortableAxis.grid => _sized(child, width: kSortableGridPreviewWidth),
   CoreSortableAxis.horizontal => Column(
     mainAxisSize: MainAxisSize.min,
@@ -144,20 +143,23 @@ class _SortablePreviewState extends State<_SortablePreview> {
   Widget build(BuildContext context) {
     final props = widget.props;
     final axis = sortablePreviewAxis(props);
+    final fills = sortablePreviewFills(props);
     return _framed(
-      axis,
+      props,
       Sortable(
         // 끄는 방향의 잠금은 목록이 처음 만들어질 때의 axis 로 정해지므로,
         // axis 가 바뀌면 새로 만든다.
         key: ValueKey(axis),
         itemCount: _items.length,
         axis: axis,
+        columns: sortablePreviewColumns(props),
+        dragActivation: sortablePreviewDragActivation(props),
         removable: previewFlag(props, 'removable'),
         enabled: previewFlag(props, 'enabled', fallback: true),
         onReorder: _handleReorder,
         onRemove: _handleRemove,
         itemBuilder: (context, index, dragHandle, removeButton) =>
-            _row(Text(_items[index]), dragHandle, removeButton, axis: axis),
+            _row(Text(_items[index]), dragHandle, removeButton, fills: fills),
       ),
     );
   }

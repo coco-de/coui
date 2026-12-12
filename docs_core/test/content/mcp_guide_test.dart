@@ -139,6 +139,20 @@ void main() {
     ]);
   });
 
+  test('the registration the guide shows is the one the repository has', () {
+    // The guide says the repository already registers the server. That is
+    // true while this file is at the top of the repository and says the same.
+    final shown = RegExp(
+      r'<Code language="json" title="\.mcp\.json">\n(.*?)\n</Code>',
+      dotAll: true,
+    ).firstMatch(guide);
+    expect(shown, isNotNull, reason: 'the guide no longer shows .mcp.json');
+    final registration = File('../.mcp.json');
+    expect(registration.existsSync(), isTrue, reason: 'no .mcp.json at the top of the repository');
+
+    expect(json.decode(registration.readAsStringSync()), json.decode(shown!.group(1)!));
+  });
+
   test('the categories the guide lists are the groups of the catalog', () {
     // The generated data files a component under the id of its catalog
     // group, and the server accepts those ids and `all`. A group added to

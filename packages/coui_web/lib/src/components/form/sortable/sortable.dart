@@ -5,6 +5,7 @@ import 'package:coui_web/src/base/ui_events.dart';
 import 'package:coui_web/src/base/ui_stateful_component.dart';
 import 'package:coui_web/src/base/web_dom_utils.dart';
 import 'package:coui_web/src/components/control/button/button.dart';
+import 'package:coui_web/src/components/form/sortable/sortable_press.dart';
 import 'package:coui_web/src/components/form/sortable/sortable_style.dart';
 import 'package:coui_web/src/components/icon/icon.dart';
 import 'package:coui_web/src/components/infra/drag_item/drag_item.dart';
@@ -51,6 +52,15 @@ const _kTransitionRestoreDelay = Duration(milliseconds: 50);
 /// position at a time, Space or Enter drops it and Escape puts it back.
 /// Every step is announced with the item's position, and a drop calls
 /// [onReorder] with the same `(oldIndex, newIndex)` a pointer drag would.
+///
+/// An [itemBuilder] that places no `dragHandle` makes the whole row the
+/// grab surface, and the row then takes the keyboard itself: once the list
+/// has been drawn in the browser it is a tab stop ahead of the focusable
+/// content it holds, and answers the same keys while it — not a child —
+/// has focus. [dragActivation] `longPress` leaves a short tap to that
+/// content and a swipe to the page, lifting the item only after a press
+/// has rested. A [CoreSortableAxis.grid] list with [columns] lays its
+/// items out in equal columns.
 ///
 /// Chrome / dimensional overrides flow through the single
 /// [sortableStyle] slot ([CoreSortableStyle]); [resolveSortable]
@@ -111,8 +121,15 @@ class Sortable extends UiStatefulComponent
     this.onRemove,
     this.enabled = true,
     this.removable = false,
+    this.dragActivation = CoreSortableContract.defaultDragActivation,
+    this.columns,
+    this.onReorderStart,
+    this.onReorderEnd,
     this.sortableStyle,
-  });
+  }) : assert(
+         columns == null || columns > 0,
+         'A grid needs at least one column.',
+       );
 
   @override
   final int itemCount;
@@ -134,6 +151,18 @@ class Sortable extends UiStatefulComponent
 
   @override
   final bool removable;
+
+  @override
+  final CoreSortableDragActivation dragActivation;
+
+  @override
+  final int? columns;
+
+  @override
+  final CoreSortableReorderStartCallback? onReorderStart;
+
+  @override
+  final CoreSortableReorderEndCallback? onReorderEnd;
 
   @override
   final CoreSortableStyle? sortableStyle;
@@ -160,6 +189,10 @@ class Sortable extends UiStatefulComponent
     CoreSortableRemoveCallback? onRemove,
     bool? enabled,
     bool? removable,
+    CoreSortableDragActivation? dragActivation,
+    int? columns,
+    CoreSortableReorderStartCallback? onReorderStart,
+    CoreSortableReorderEndCallback? onReorderEnd,
     CoreSortableStyle? sortableStyle,
   }) {
     return Sortable(
@@ -183,6 +216,10 @@ class Sortable extends UiStatefulComponent
       onRemove: onRemove ?? this.onRemove,
       enabled: enabled ?? this.enabled,
       removable: removable ?? this.removable,
+      dragActivation: dragActivation ?? this.dragActivation,
+      columns: columns ?? this.columns,
+      onReorderStart: onReorderStart ?? this.onReorderStart,
+      onReorderEnd: onReorderEnd ?? this.onReorderEnd,
       sortableStyle: sortableStyle ?? this.sortableStyle,
     );
   }
@@ -199,6 +236,10 @@ class _SortableState extends State<Sortable> {
   static const _kListItemRole = 'listitem';
   static const _kListRole = 'list';
   static const _kHandleAttr = 'data-sortable-handle';
+
+  /// Marks a row that takes the keyboard itself — one whose caller placed
+  /// no handle — so focus can find it again after a reorder.
+  static const _kRowAttr = 'data-sortable-row';
 
   /// `role="application"` is what lets a screen reader in browse mode pass
   /// Space, Enter and the arrow keys through to the handle. As a plain
@@ -256,6 +297,48 @@ class _SortableState extends State<Sortable> {
   /// The handle whose focus is keyboard-visible, for its focus ring.
   int? _focusedHandleIndex;
 
+  /// The row without a handle whose focus is keyboard-visible, for its
+  /// focus ring.
+  int? _focusedRowIndex;
+
+  /// How many interactive handles are in the tree, per position. A
+  /// position with none is a row whose caller left `dragHandle` out.
+  final Map<int, int> _placedHandles = {};
+
+  /// Positions whose row takes the keyboard itself, as of the last frame.
+  ///
+  /// Starts empty — every row is assumed to hold its handle, which is how a
+  /// list that places one renders, on the server too. Which handles were
+  /// placed is only known once the rows have built, so a row without one is
+  /// found after the browser's frame and rendered as a tab stop then. The
+  /// server cannot schedule that frame, so its markup has no row tab stops
+  /// until the page hydrates.
+  Set<int> _keyboardRows = const {};
+
+  /// Whether the handles may have come or gone since [_keyboardRows] was
+  /// last checked — the first build, or a new item builder.
+  bool _keyboardRowsStale = true;
+
+  /// Whether a check of [_keyboardRows] already waits for the frame to end.
+  bool _keyboardRowsCheckScheduled = false;
+
+  /// The press a long-press list is timing — a list lifts one item at a
+  /// time, so one tracker serves every row.
+  late final SortablePress _press = SortablePress(
+    onHeld: handlePressHeld,
+    onDrift: handlePressDrift,
+  );
+
+  /// The row [_press] went down on.
+  int? _pressIndex;
+
+  /// Whether [_press] is a touch, whose release the touch-end carries;
+  /// a mouse's or a pen's release comes as a click instead.
+  bool _pressByTouch = false;
+
+  /// Disposer for the document listeners that follow [_press].
+  void Function()? _stopPressPointer;
+
   /// Root element id — a caller-supplied id wins (passthrough); else the
   /// generated scope id.
   String get _effectiveScopeId => component.id ?? _scopeId;
@@ -266,6 +349,46 @@ class _SortableState extends State<Sortable> {
     _scopeId = 'co-sortable-${_coSortableIdCounter++}';
     _unsubscribe = _dragController.addListener(handleEngineUpdate);
     _dragController.describeAnnouncement = handleDescribeAnnouncement;
+  }
+
+  @override
+  void didUpdateComponent(Sortable oldComponent) {
+    super.didUpdateComponent(oldComponent);
+    // A new item builder may place its handles differently.
+    _keyboardRowsStale = true;
+  }
+
+  /// Counts the interactive handle at [index] in or out of the tree.
+  void handleHandlePlaced(int index, {required bool placed}) {
+    final count = (_placedHandles[index] ?? 0) + (placed ? 1 : -1);
+    if (count > 0) {
+      _placedHandles[index] = count;
+    } else {
+      _placedHandles.remove(index);
+    }
+    if (mounted) _scheduleKeyboardRowsCheck();
+  }
+
+  /// Settles which rows take the keyboard themselves once the frame that
+  /// built them is done — the handles they placed have mounted by then.
+  void _scheduleKeyboardRowsCheck() {
+    if (_keyboardRowsCheckScheduled || !context.binding.isClient) return;
+    _keyboardRowsCheckScheduled = true;
+    context.binding.addPostFrameCallback(() {
+      _keyboardRowsCheckScheduled = false;
+      if (!mounted) return;
+      final rows = _canReorder
+          ? {
+              for (var i = 0; i < component.itemCount; i++)
+                if (!_placedHandles.containsKey(i)) i,
+            }
+          : const <int>{};
+      if (rows.length == _keyboardRows.length &&
+          rows.containsAll(_keyboardRows)) {
+        return;
+      }
+      setState(() => _keyboardRows = rows);
+    });
   }
 
   /// The reorder [session] currently describes.
@@ -335,18 +458,55 @@ class _SortableState extends State<Sortable> {
       children: [grip],
     );
 
-    return DragHandle(
-      child: FocusOutline(
-        focused: _focusedHandleIndex == index,
-        focusOutlineStyle: resolved.handleFocusOutlineStyle,
-        classes: resolved.handleRing.className,
-        child: handle,
+    // The presence count is how the list learns that this row placed its
+    // handle — and so that the row is not the keyboard's way in itself. It
+    // renders nothing of its own.
+    return _SortableHandlePresence(
+      index: index,
+      onPlaced: handleHandlePlaced,
+      child: DragHandle(
+        child: FocusOutline(
+          focused: _focusedHandleIndex == index,
+          focusOutlineStyle: resolved.handleFocusOutlineStyle,
+          classes: resolved.handleRing.className,
+          child: handle,
+        ),
       ),
     );
   }
 
   /// The value that finds the handle at [index] again after a reorder.
   String _handleKey(int index) => '$_effectiveScopeId:$index';
+
+  /// The id of the row at [index] when it takes the keyboard itself.
+  String _rowId(int index) => '$_effectiveScopeId-row-$index';
+
+  /// The markup that makes the row at [index] the keyboard's way in to its
+  /// own item: a tab stop, with the handle's hint, found again after a
+  /// reorder by [_kRowAttr]. Its content still names it.
+  Map<String, String> _keyboardRowAttributes(int index) => {
+    'tabindex': '0',
+    'aria-description': CouiLocalizations.of(context).sortableHandleHint,
+    _kRowAttr: _handleKey(index),
+  };
+
+  /// The listeners that make the row at [index] answer the handle's keys.
+  ///
+  /// `focus` and `blur` do not bubble, so they are the row's own; a key
+  /// does, so a key pressed on the content inside the row is left to the
+  /// content.
+  Map<String, EventCallback> _keyboardRowEvents(int index) => {
+    'keydown': EventHandlers.createKeyboardEventHandler((event) {
+      if (eventTargetHasId(event, _rowId(index))) {
+        handleHandleKeyDown(index, event);
+      }
+    }),
+    'focus': EventHandlers.createElementTargetEventHandler(
+      (_, target) =>
+          handleRowFocus(index, visible: target.matches(':focus-visible')),
+    ),
+    'blur': (_) => handleRowBlur(index),
+  };
 
   /// The key a keyboard reorder understands, or `null` for any other key.
   static CoreSortableKey? _sortableKeyOf(String key) => switch (key) {
@@ -389,6 +549,124 @@ class _SortableState extends State<Sortable> {
     }
   }
 
+  /// Rings a row without a handle only for keyboard focus, as its handle
+  /// would be.
+  void handleRowFocus(int index, {required bool visible}) {
+    if (!mounted) return;
+    final ringed = visible ? index : null;
+    if (ringed == _focusedRowIndex) return;
+    setState(() => _focusedRowIndex = ringed);
+  }
+
+  /// Drops the ring, and abandons a keyboard move whose row lost focus —
+  /// to another row, or to the content inside it: either way the next key
+  /// no longer reaches the item.
+  void handleRowBlur(int index) {
+    if (!mounted) return;
+    if (_keyboard.isActive && _keyboard.fromIndex == index) {
+      _dragController.runtime.cancel(reason: .dismissed);
+    }
+    if (_focusedRowIndex != index) return;
+    setState(() => _focusedRowIndex = null);
+  }
+
+  // ─── long press ───────────────────────────────────────────────────────
+
+  /// The listeners a long-press list puts on the row at [index].
+  ///
+  /// The row keeps the browser's own answer to a touch — a swipe scrolls
+  /// the page — so the press is timed here and the page is held still only
+  /// once the item is up: a `touchmove` then would scroll, and the
+  /// touch-end would tap whatever lies under the finger. The browser's own
+  /// answers to a resting press are refused while it rests as well as once
+  /// it has lifted the item — the menu a touchscreen opens with
+  /// `contextmenu`, and its drag of the link or image under the finger —
+  /// since either would race the lift and take the pointer from it.
+  Map<String, EventCallback> _longPressEvents(int index) => {
+    'pointerdown': EventHandlers.createEventHandler(
+      (event) => handleRowPointerDown(index, event),
+    ),
+    'touchmove': EventHandlers.createEventHandler(_consumeWhileLifted),
+    'touchend': EventHandlers.createEventHandler(_consumeWhileLifted),
+    'contextmenu': EventHandlers.createEventHandler(_consumeWhilePressed),
+    'dragstart': EventHandlers.createEventHandler(_consumeWhilePressed),
+  };
+
+  void _consumeWhileLifted(web.Event event) {
+    if (_press.lifted && event.cancelable) event.preventDefault();
+  }
+
+  void _consumeWhilePressed(web.Event event) {
+    if ((_press.holding || _press.lifted) && event.cancelable) {
+      event.preventDefault();
+    }
+  }
+
+  /// A primary pointer went down on the row at [index]: times the press.
+  ///
+  /// The row's own listener runs before the item's drag source sees the
+  /// same event, so the press is armed first and asks the engine at the
+  /// deadline whether the item claimed it. Only a press the item can claim
+  /// is timed — anywhere on a row without a handle, on the handle of a row
+  /// with one — so a press on the content beside a handle keeps its menu
+  /// and its drag.
+  void handleRowPointerDown(int index, web.Event event) {
+    if (!isPrimaryPointerPress(event)) return;
+    if (_placedHandles.containsKey(index) &&
+        !eventTargetWithin(event, '[$_kHandleAttr]')) {
+      return;
+    }
+    final x = mouseClientX(event);
+    final y = mouseClientY(event);
+    if (x == null || y == null) return;
+    final kind = pointerTypeOf(event);
+    _pressIndex = index;
+    _pressByTouch = kind == 'touch';
+    _press.down(x, y, mouse: kind == 'mouse');
+    _stopPressPointer?.call();
+    _stopPressPointer = registerDragListeners(
+      onMove: (moved) {
+        final mx = mouseClientX(moved);
+        final my = mouseClientY(moved);
+        if (mx != null && my != null) _press.move(mx, my);
+      },
+      onUp: (_) => _finishPress(released: true),
+      onCancel: (_) => _finishPress(released: false),
+      downEvent: event,
+    );
+  }
+
+  /// The press ended — released, or taken by the system.
+  void _finishPress({required bool released}) {
+    final lifted = _press.lifted;
+    if (released) {
+      _press.up();
+    } else {
+      _press.cancel();
+    }
+    _stopPressPointer?.call();
+    _stopPressPointer = null;
+    // A touch's release is the touch-end, consumed above; a mouse or a pen
+    // makes a click of it in the same task instead.
+    if (released && lifted && !_pressByTouch) swallowClickOfRelease();
+  }
+
+  /// The press rested for the long-press delay: lifts its item, if the
+  /// item claimed the press.
+  bool handlePressHeld() {
+    final index = _pressIndex;
+    if (index == null || !mounted) return false;
+
+    return liftHeldItem(_dragController.runtime, CoreDragId('$index'));
+  }
+
+  /// The press drifted past the slop first: it is a scroll, not a lift.
+  void handlePressDrift() {
+    final index = _pressIndex;
+    if (index == null || !mounted) return;
+    releaseHeldItem(_dragController.runtime, CoreDragId('$index'));
+  }
+
   /// Rings the handle only for keyboard focus — a pointer grab focuses it
   /// too, and a ring flashing on every drag would read as a glitch.
   void handleHandleFocus(int index, {required bool visible}) {
@@ -429,9 +707,20 @@ class _SortableState extends State<Sortable> {
     };
   }
 
+  /// The position an engine item id stands for.
+  static int _indexOf(CoreDragId id) => int.parse(id.value);
+
+  /// Tells the caller an item was picked up, by a pointer or a key.
+  void handleDragStart(CoreDragStartEvent event) =>
+      component.onReorderStart?.call(_indexOf(event.session.activeId));
+
   /// Forgets a keyboard move the engine ended without a key from here —
-  /// the item was removed, or focus left the handle.
-  void handleDragCancel(CoreDragCancelEvent event) => _keyboard.release();
+  /// the item was removed, or focus left the handle — and tells the caller
+  /// the item went back where it started.
+  void handleDragCancel(CoreDragCancelEvent event) {
+    _keyboard.release();
+    component.onReorderEnd?.call(_indexOf(event.session.activeId));
+  }
 
   /// Builds a remove button for the item at [index].
   ///
@@ -478,6 +767,13 @@ class _SortableState extends State<Sortable> {
     final id = CoreDragId('$index');
     final isDragSource = _dragController.activeId == id;
     final displacement = _resolution.displacements[id] ?? .zero;
+    final keyboardRow = _keyboardRows.contains(index);
+    final longPress = component.dragActivation == .longPress;
+    final events = {
+      ...itemEvents,
+      if (keyboardRow) ..._keyboardRowEvents(index),
+      if (longPress) ..._longPressEvents(index),
+    };
     final itemChrome = composeSortableItem(
       resolved,
       shiftPx: displacement.y,
@@ -489,25 +785,36 @@ class _SortableState extends State<Sortable> {
       proxyElevation: proxyElevation,
       shiftXPx: displacement.x,
       dragOffsetX: isDragSource ? _dragController.transformOf(id).x : 0,
+      ringed: keyboardRow && _focusedRowIndex == index,
     );
 
     return DragItem(
       id: id,
-      // The handle owns the keyboard path — one position per key, with the
-      // position announced — so the row is not a second, pixel-stepping tab
-      // stop in front of it.
+      // A long press waits out the delay in the engine too, so a move
+      // before the press tracker's verdict cannot lift the item early.
+      activationConstraint: longPress
+          ? const CoreDragActivationConstraint(
+              delay: CoreSortableContract.longPressDelay,
+            )
+          : CoreDragItemContract.defaultActivationConstraint,
+      // The handle — or a row without one — owns the keyboard path, one
+      // position per key with the position announced, so the item is not a
+      // second, pixel-stepping tab stop in front of it.
       keyboardDraggable: false,
+      onDragStart: handleDragStart,
       onDragEnd: handleDragEnd,
       onDragCancel: handleDragCancel,
       child: Component.element(
         tag: _kDivTag,
+        id: keyboardRow ? _rowId(index) : null,
         classes: itemChrome.className,
         styles: itemChrome.inlineStyles,
         attributes: {
           _kDataIndexAttr: index.toString(),
           _kRoleAttr: _kListItemRole,
+          if (keyboardRow) ..._keyboardRowAttributes(index),
         },
-        events: itemEvents.isEmpty ? null : itemEvents,
+        events: events.isEmpty ? null : events,
         children: [itemContent],
       ),
     );
@@ -516,6 +823,8 @@ class _SortableState extends State<Sortable> {
   @override
   void dispose() {
     _restoreTimer?.cancel();
+    _stopPressPointer?.call();
+    _press.dispose();
     _unsubscribe?.call();
     _dragController
       ..describeAnnouncement = null
@@ -581,14 +890,22 @@ class _SortableState extends State<Sortable> {
     // already cleared that cache. Same function over the same rects and
     // transform, so the commit still matches what the preview showed.
     final resolution = _resolveFor(event.session);
-    if (!resolution.moves) return;
+    if (!resolution.moves) {
+      component.onReorderEnd?.call(_indexOf(event.session.activeId));
+
+      return;
+    }
 
     // The rows are positional, so after the parent reorders its data the
-    // item the keyboard carried sits under the handle at its new position.
-    // Focus follows it there, or the next arrow would move a different item.
+    // item the keyboard carried sits under the handle at its new position —
+    // or is the row there, when it has no handle. Focus follows it, or the
+    // next arrow would move a different item.
     if (event.session.inputKind == .keyboard) {
+      final landed = _handleKey(resolution.toIndex);
       focusElementBySelector(
-        '[$_kHandleAttr="${_handleKey(resolution.toIndex)}"]',
+        _keyboardRows.contains(resolution.toIndex)
+            ? '[$_kRowAttr="$landed"]'
+            : '[$_kHandleAttr="$landed"]',
       );
     }
 
@@ -603,6 +920,7 @@ class _SortableState extends State<Sortable> {
       setState(() => _committing = false);
     });
     component.onReorder?.call(resolution.fromIndex, resolution.toIndex);
+    component.onReorderEnd?.call(resolution.toIndex);
   }
 
   /// Whether items can be reordered — mirrors the Flutter twin's
@@ -615,8 +933,18 @@ class _SortableState extends State<Sortable> {
       context,
       enabled: component.enabled,
       axis: component.axis,
+      columns: component.columns,
+      // Only a list that can reorder lifts anything; the others keep their
+      // rows' text selectable.
+      dragActivation: _canReorder
+          ? component.dragActivation
+          : CoreSortableContract.defaultDragActivation,
       sortableStyle: component.sortableStyle,
     );
+    if (_keyboardRowsStale) {
+      _keyboardRowsStale = false;
+      _scheduleKeyboardRowsCheck();
+    }
     final runtime = resolveSortableRuntime(
       context,
       sortableStyle: component.sortableStyle,
@@ -743,4 +1071,51 @@ extension SortableStyleChain on Sortable {
   Sortable withStyle(CoreSortableStyle patch) => copyWith(
     sortableStyle: (sortableStyle ?? const CoreSortableStyle()).merge(patch),
   );
+}
+
+/// Counts one interactive handle in for as long as it is in the tree.
+///
+/// A row only learns whether its caller placed the handle by the handle
+/// mounting, so the handle reports itself — from [State.initState] and
+/// [State.dispose], which never rebuild the list from inside its own build.
+/// It renders its child and nothing else.
+class _SortableHandlePresence extends StatefulComponent {
+  const _SortableHandlePresence({
+    required this.index,
+    required this.onPlaced,
+    required this.child,
+  });
+
+  final int index;
+  final void Function(int index, {required bool placed}) onPlaced;
+  final Component child;
+
+  @override
+  State<_SortableHandlePresence> createState() =>
+      _SortableHandlePresenceState();
+}
+
+class _SortableHandlePresenceState extends State<_SortableHandlePresence> {
+  @override
+  void initState() {
+    super.initState();
+    component.onPlaced(component.index, placed: true);
+  }
+
+  @override
+  void didUpdateComponent(_SortableHandlePresence oldComponent) {
+    super.didUpdateComponent(oldComponent);
+    if (oldComponent.index == component.index) return;
+    oldComponent.onPlaced(oldComponent.index, placed: false);
+    component.onPlaced(component.index, placed: true);
+  }
+
+  @override
+  void dispose() {
+    component.onPlaced(component.index, placed: false);
+    super.dispose();
+  }
+
+  @override
+  Component build(BuildContext context) => component.child;
 }
