@@ -235,6 +235,68 @@ void main() {
       expect(field.enabled, isTrue);
     });
 
+    testComponents("the caller's id, classes and css land on the root", (
+      tester,
+    ) async {
+      pumpWithTheme(
+        tester,
+        const ColorPicker(
+          color: _kStart,
+          promptMode: .spectrum,
+          id: 'brand-colour',
+          classes: 'brand-picker',
+          css: Styles(raw: {'margin': '1rem'}),
+        ),
+      );
+      await tester.pump();
+      final root = _dom((c) => c.attributes?['role'] == 'group').single;
+      expect(root.id, 'brand-colour');
+      expect(
+        root.classes!.split(' '),
+        containsAll(['flex', 'flex-col', 'brand-picker']),
+      );
+      expect(root.styles!.properties, containsPair('margin', '1rem'));
+      expect(
+        root.styles!.properties['gap'],
+        spaceCss(CoreColorPickerStyle.defaultSpectrumSpacing),
+      );
+    });
+
+    testComponents('a typed hex is committed as it is typed and moves the '
+        'handle to it', (tester) async {
+      final changes = <String>[];
+      pumpWithTheme(
+        tester,
+        ColorPicker(
+          color: _kStart,
+          onChanged: changes.add,
+          showHexInput: true,
+          promptMode: .spectrum,
+        ),
+      );
+      await tester.pump();
+
+      // Not a colour yet: nothing is committed.
+      _fields().single.onChanged!('#3D5C');
+      await tester.pump();
+      expect(changes, isEmpty);
+      expect(_spectrum().single.attributes!['aria-valuetext'], _kStart);
+
+      // Six digits, without the hash and in lower case.
+      _fields().single.onChanged!('3d5cdc');
+      await tester.pump();
+      expect(changes, ['#3D5CDC']);
+      expect(
+        _spectrum().single.attributes,
+        containsPair('aria-valuetext', '#3D5CDC'),
+      );
+      // The last spectrum colour: the top-right corner.
+      final handle = _handles('#3D5CDC').single;
+      expect(handle.styles!.properties['left'], _percent(1));
+      expect(handle.styles!.properties['top'], _percent(0));
+      expect(_fields().single.initialValue, '#3D5CDC');
+    });
+
     testComponents('the press and blur handlers are inert without a browser', (
       tester,
     ) async {

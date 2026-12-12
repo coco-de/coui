@@ -385,6 +385,14 @@ void main() {
       node.owner!.performAction(node.id, SemanticsAction.increase);
       await tester.pump();
       expect(changes.last, _color(increased));
+
+      // Back to the start, then one step past it the other way.
+      for (var press = 0; press < 2; press++) {
+        final current = tester.getSemantics(find.bySemanticsLabel(_kLabel));
+        current.owner!.performAction(current.id, SemanticsAction.decrease);
+        await tester.pump();
+      }
+      expect(changes.last, _color(decreased));
       semantics.dispose();
     });
 
