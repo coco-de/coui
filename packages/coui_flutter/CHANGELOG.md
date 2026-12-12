@@ -1,5 +1,40 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.203.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.202.0...coui_flutter-v0.203.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **app-bar:** AppBar 의 showDivider 기본값이 true 에서 false 로 바뀌어, 인자 없이 쓴 바는 아래 선을 그리지 않는다. 선이 필요한 화면은 showDivider: true 를 넘긴다. 선 색도 outlineVariant 에서 outlineSubtle 로 옅어진다.
+* **table:** CoreTableStyle.defaultCellPadding · defaultHeaderPadding 의 좌우가 4 에서 12 로 바뀌어, 칸 여백을 지정하지 않은 Table 은 첫 열 · 마지막 열이 표 끝에서 12 떨어지고 열 사이가 8 에서 24 로 넓어진다. 이전 모양이 필요하면 tableStyle 의 cellPadding · headerPadding 에 좌우 4 를 준다.
+
+### 기능
+
+* **app-bar:** 아래 선을 기본으로 끄고 제목 · 아이콘 크기를 타이드온스킨 기준으로 바꾼다 ([#262](https://github.com/coco-de/coui/issues/262)) ([a71f272](https://github.com/coco-de/coui/commit/a71f2723e0dc92d8bc5bd7ff9279cc81f1128d61))
+* **badge:** label 여백 · 글자를 한 단 키우고 outlined 선을 톤의 40% 로 옅게 한다 ([#260](https://github.com/coco-de/coui/issues/260)) ([853ac7f](https://github.com/coco-de/coui/commit/853ac7fb578d6d7eaa6fd3720acdd1e63bcab164))
+* **chip:** 높이 · 여백 · 글자를 타이드온스킨 기준으로 바꾸고 low 선택을 흰 바탕의 진한 선으로 그린다 ([#261](https://github.com/coco-de/coui/issues/261)) ([694dc61](https://github.com/coco-de/coui/commit/694dc6106483dcd7aab113e4fbf3744a4d0a735e))
+* **menu-item:** ✨ leadingIconStyle 의 색을 앞 아이콘에 반영한다 ([#285](https://github.com/coco-de/coui/issues/285)) ([ec9368d](https://github.com/coco-de/coui/commit/ec9368d2632c18c554e3d55f74a68febd5e51f6b)), closes [#280](https://github.com/coco-de/coui/issues/280)
+* **menu-item:** ✨ 표시를 줄 끝에 두는 markPlacement 와 선택된 라벨의 selectedLabelStyle 을 더한다 ([#286](https://github.com/coco-de/coui/issues/286)) ([283a07c](https://github.com/coco-de/coui/commit/283a07ccc75ef12260a1f729474e65cde75da7e7)), closes [#281](https://github.com/coco-de/coui/issues/281)
+* **menu:** ✨ 헤딩의 위 여백을 따로 정하는 labelTopInset 을 더한다 ([#283](https://github.com/coco-de/coui/issues/283)) ([0acd5ae](https://github.com/coco-de/coui/commit/0acd5aecdbe14660b53f944e5abcd533f4495d17)), closes [#279](https://github.com/coco-de/coui/issues/279)
+* **parity:** capture held Button logical surfaces ([#284](https://github.com/coco-de/coui/issues/284)) ([801d7d8](https://github.com/coco-de/coui/commit/801d7d802b7446483ff08dad00115ffb1add0107))
+* **parity:** capture held Native Button logical-root PNGs ([#267](https://github.com/coco-de/coui/issues/267)) ([1d9d3af](https://github.com/coco-de/coui/commit/1d9d3af26dd624b758141f17eca2b88311c41084))
+* **parity:** capture opt-in viewport frames from held authored cases ([#269](https://github.com/coco-de/coui/issues/269)) ([8268b82](https://github.com/coco-de/coui/commit/8268b82ce04bfdd3565fd7ba3c4e99b3d95fea06))
+* **parity:** observe owned Button opacity ([#292](https://github.com/coco-de/coui/issues/292)) ([b52ab83](https://github.com/coco-de/coui/commit/b52ab833ce72a748c7fa4133180d22ee6ee9e5bc))
+* **parity:** retain Native source origins for accepted rows ([#247](https://github.com/coco-de/coui/issues/247)) ([581bc21](https://github.com/coco-de/coui/commit/581bc218827db9d6e063efa5e82e2246938c0be2))
+* **popover:** ✨ 패널을 트리거의 가장자리를 따라 옮기는 alignOffset 을 더한다 ([#278](https://github.com/coco-de/coui/issues/278)) ([a6f0429](https://github.com/coco-de/coui/commit/a6f0429d0f0de8efa853aa25cd12ac62e81ca4d8)), closes [#277](https://github.com/coco-de/coui/issues/277)
+* **popover:** 열린 패널이 매 프레임 트리거를 따라갈지 정하는 follow 를 더한다 ([#276](https://github.com/coco-de/coui/issues/276)) ([48b9518](https://github.com/coco-de/coui/commit/48b9518233b8eaecf3e219ecc590a1ab3b498ea0)), closes [#275](https://github.com/coco-de/coui/issues/275)
+* **table:** 칸 좌우 여백을 12 로 넓혀 첫 열이 표 끝에 붙지 않게 한다 ([#252](https://github.com/coco-de/coui/issues/252)) ([e8299c1](https://github.com/coco-de/coui/commit/e8299c142105218ba6b82c44bc193db09e18eeb1))
+* **toast:** ✨ CoUIApp 과 ToastLayer 에 토스트 폭 toastWidth 를 더한다 ([#272](https://github.com/coco-de/coui/issues/272)) ([4517b06](https://github.com/coco-de/coui/commit/4517b06808e19bdef316534e34e034af32c05045)), closes [#271](https://github.com/coco-de/coui/issues/271)
+* **toast:** ✨ 토스트 행동의 누르는 영역을 넓히는 actionTouchTargetSize 를 더한다 ([#274](https://github.com/coco-de/coui/issues/274)) ([a6287ff](https://github.com/coco-de/coui/commit/a6287ff3a45f9b9ae600bc2bb6fd7d4e5435b3a2)), closes [#273](https://github.com/coco-de/coui/issues/273)
+
+
+### 버그 수정
+
+* **color-picker:** 🐛 좁은 부모에서 트리거 필드를 줄여 Flutter 트리거 줄이 넘치지 않게 한다 ([#291](https://github.com/coco-de/coui/issues/291)) ([0f08fa9](https://github.com/coco-de/coui/commit/0f08fa904774a2fee42e1d533b7bf258a3bfee8d)), closes [#290](https://github.com/coco-de/coui/issues/290)
+* **parity:** validate authored Button cases on held normal outputs ([#265](https://github.com/coco-de/coui/issues/265)) ([0fa9a9a](https://github.com/coco-de/coui/commit/0fa9a9a4621340f38bc2549d4626e36b3428b51b))
+* **table:** 🐛 Table.data 열 너비 끌기가 채움 표에서 포인터를 따르고 RTL 에서 바르게 움직이며 경계선이 보이게 한다 ([#296](https://github.com/coco-de/coui/issues/296)) ([0a1a83e](https://github.com/coco-de/coui/commit/0a1a83ea448d34e0e62bd05e09c5e4157a7b1607)), closes [#295](https://github.com/coco-de/coui/issues/295)
+* **tabs:** 🐛 expand 로 나눈 탭에서 긴 라벨을 한 줄 말줄임표로 줄인다 ([#288](https://github.com/coco-de/coui/issues/288)) ([4fbda70](https://github.com/coco-de/coui/commit/4fbda701ecfc440618c84c8a1f3191850238cbb7)), closes [#287](https://github.com/coco-de/coui/issues/287)
+
 ## [0.202.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.201.1...coui_flutter-v0.202.0) (2026-12-08)
 
 

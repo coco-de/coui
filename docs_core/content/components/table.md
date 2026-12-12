@@ -49,6 +49,10 @@ Table.data<String, String>(
 )
 ```
 
+`enableColumnResize`를 켜고 열에 `resizable: true`를 주면 머리글의 끝 경계(오른쪽에서 왼쪽으로 쓰는 언어에서는 왼쪽 경계)를 끌어 폭을 바꿉니다. 경계선은 포인터를 올리거나 끄는 동안에만 칠해집니다. 폭은 `minWidth`(기본 50)와 `maxWidth` 사이에 머물고, 바뀔 때마다 `onColumnResized`가 열 번호와 새 폭을 알려 줍니다. 정한 폭을 두었다가 다시 쓰려면 `TableResizeController(columnWidths: …)`에 담아 넘깁니다.
+
+`expandColumnsToFill`로 열을 보이는 폭에 맞춘 표는 늘 그 폭을 채웁니다. 끈 경계는 포인터를 따라가고, 마지막 열이 남는 폭을 받아 빈틈이 생기지 않습니다. 그래서 마지막 열에는 끄는 경계가 없고, 그 사이의 열은 폭이 그대로입니다. 열이 보이는 폭보다 넓어 가로로 스크롤하는 표에서는 모든 `resizable` 열에 경계가 있습니다.
+
 `sortState`와 `onSortChanged`로 정렬 방향을 받아 목록을 다시 조회할 수 있습니다.
 페이지 번호는 1부터 시작하며, `onSelectAll`은 현재 페이지를 기준으로 동작합니다.
 열의 표시와 순서를 바꾸는 화면에서는 `toolbarBuilder`에서 가시성 컨트롤러를 받고,
