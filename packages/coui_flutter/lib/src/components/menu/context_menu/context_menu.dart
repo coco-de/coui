@@ -51,6 +51,16 @@ import 'package:flutter/gestures.dart';
 /// would be used twice, which Flutter refuses; lift a child without one. The
 /// judgements are `CoreContextMenuLift` and `CoreContextMenuRetract`.
 ///
+/// [anchor] says where the panel opens. [CoreContextMenuAnchor.pointer], the
+/// default, opens it at the point the menu was opened from.
+/// [CoreContextMenuAnchor.child] docks it beside the `child` however the menu
+/// was opened: its start edge `contextMenuStyle.menuOffset` (12) after the
+/// child's end edge — right in left-to-right text, left in right-to-left — and
+/// its top level with the child's top; on the start side, mirrored, when the
+/// end side has no room; at the pointer, as without the option, when neither
+/// side has it. A menu that lifts its child docks beside the lifted copy. The
+/// rule is `CoreContextMenuDock`.
+///
 /// `ContextMenu` is the unified replacement for the legacy Flutter
 /// `ContextMenu` and Web `ContextMenu` — same parameter names, same
 /// semantics, full visual parity.
@@ -65,7 +75,9 @@ import 'package:flutter/gestures.dart';
 /// the trigger, with `follow: true` (the engine default), so the panel
 /// opens at the pointer yet scrolls together with the trigger — matching
 /// Web's `absolute` pointer anchor — instead of staying pinned to the
-/// screen; it flips into view near screen edges.
+/// screen; it flips into view near screen edges. A panel docked beside the
+/// child is placed by the engine's `placePanel` at every layout, so it
+/// follows the trigger the same way.
 ///
 /// ```dart
 /// ContextMenu(
@@ -88,6 +100,7 @@ class ContextMenu extends StatefulWidget
     required this.items,
     required this.child,
     this.preview,
+    this.anchor = CoreContextMenuContract.defaultAnchor,
     this.enabled = true,
     this.glideToSelect = false,
     this.haptics = false,
@@ -105,6 +118,9 @@ class ContextMenu extends StatefulWidget
 
   @override
   final Widget? preview;
+
+  @override
+  final CoreContextMenuAnchor anchor;
 
   @override
   final bool enabled;
@@ -130,6 +146,7 @@ class ContextMenu extends StatefulWidget
     Key? key,
     List<CoreMenuItem<Widget>>? items,
     Widget? preview,
+    CoreContextMenuAnchor? anchor,
     bool? enabled,
     bool? glideToSelect,
     bool? haptics,
@@ -142,6 +159,7 @@ class ContextMenu extends StatefulWidget
       key: key ?? this.key,
       items: items ?? this.items,
       preview: preview ?? this.preview,
+      anchor: anchor ?? this.anchor,
       enabled: enabled ?? this.enabled,
       glideToSelect: glideToSelect ?? this.glideToSelect,
       haptics: haptics ?? this.haptics,
@@ -234,7 +252,8 @@ class _ContextMenuState extends State<ContextMenu>
   }
 
   /// Imperative open via `controller` — no pointer event, so the panel
-  /// anchors at the `child`'s center.
+  /// anchors at the `child`'s center (or docks beside it, for
+  /// [CoreContextMenuAnchor.child]).
   void _handleControllerOpen() {
     final renderObject = context.findRenderObject();
     if (renderObject is! RenderBox || !renderObject.hasSize) return;
@@ -253,10 +272,11 @@ class _ContextMenuState extends State<ContextMenu>
     // Enter / exit motion chained from the panel `Popup`'s `CorePopupStyle`
     // (single source) so it is user-overridable via
     // `popupStyle.openAnimationDuration` — parity with Web.
-    final panelPopup = resolveContextMenu(
+    final resolved = resolveContextMenu(
       context,
       contextMenuStyle: widget.contextMenuStyle,
-    ).panel;
+    );
+    final panelPopup = resolved.panel;
     // The lift goes into the overlay before the menu's own entries do: it is
     // their order that puts the barrier and the panel above the lifted copy.
     final lift = widget.liftChild ? _liftForOpen(held: held) : null;
@@ -293,6 +313,11 @@ class _ContextMenuState extends State<ContextMenu>
       // the room and scrolls rather than running off the screen.
       fitViewportHeight: true,
       offset: globalPosition - triggerTopLeft,
+      // A menu docked beside its child is placed by the dock instead, at every
+      // layout; where the dock finds no room it falls back to the above.
+      placePanel: widget.anchor == CoreContextMenuAnchor.child
+          ? _dock(resolved, lift: lift)
+          : null,
       // A lifted menu paints its own leaving: it folds into the source.
       hostPaintsClose: lift != null,
       // Where the menu ended up, for the preview to be placed around and for
@@ -342,6 +367,54 @@ class _ContextMenuState extends State<ContextMenu>
         }),
       );
     }
+  }
+
+  /// The rule that docks this opening's panel beside the child
+  /// (`CoreContextMenuDock.place`), in the engine's terms: the anchor is the
+  /// child's box in the overlay, the room is what the engine keeps panels in.
+  ///
+  /// A child that lifts is docked beside its lifted copy at the full lift —
+  /// the box scaled about its centre by the copy's size — so the panel does
+  /// not move while the copy rises. The gap, the copy's size and the reading
+  /// direction are settled here, once for the opening, as the lift's numbers
+  /// are.
+  Offset? Function(Rect, Size, Rect) _dock(
+    ResolvedContextMenu resolved, {
+    required ContextMenuLiftHost? lift,
+  }) {
+    final gap = resolved.menuOffset;
+    final liftScale = lift?.resolved.liftScale ?? 1;
+    final direction = Directionality.of(context) == TextDirection.rtl
+        ? CoreTextDirection.rtl
+        : CoreTextDirection.ltr;
+
+    return (anchor, panel, room) {
+      final placement = CoreContextMenuDock.place(
+        child: CoreContextMenuDock.lifted(
+          CoreMenuBox(
+            left: anchor.left,
+            top: anchor.top,
+            right: anchor.right,
+            bottom: anchor.bottom,
+          ),
+          liftScale: liftScale,
+        ),
+        menuWidth: panel.width,
+        menuHeight: panel.height,
+        viewport: CoreMenuBox(
+          left: room.left,
+          top: room.top,
+          right: room.right,
+          bottom: room.bottom,
+        ),
+        gap: gap,
+        direction: direction,
+      );
+
+      return placement == null
+          ? null
+          : Offset(placement.box.left, placement.box.top);
+    };
   }
 
   /// The lift this opening goes with: the one a held touch began and whose hold

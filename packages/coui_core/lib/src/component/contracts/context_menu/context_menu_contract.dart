@@ -3,6 +3,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:coui_core/src/component/contracts/context_menu/context_menu_anchor.dart';
 import 'package:coui_core/src/component/contracts/context_menu/context_menu_style.dart';
 import 'package:coui_core/src/component/contracts/menu/menu_contract.dart';
 import 'package:coui_core/src/component/contracts/popover/popover_controller_contract.dart';
@@ -17,8 +18,9 @@ import 'package:coui_core/src/spacing/spacing.dart';
 /// touch, or pressing the context-menu key (or `Shift+F10`) on a focused
 /// element inside that region reveals its [items] as a floating panel
 /// anchored at the pointer — or, from the keyboard, at the centre of the
-/// focused element. Selecting an enabled action item invokes its
-/// `onPressed` callback and closes the panel.
+/// focused element. [anchor] docks the panel beside the [child] instead.
+/// Selecting an enabled action item invokes its `onPressed` callback and
+/// closes the panel.
 ///
 /// Four behaviours are opt-in and change nothing until asked for:
 /// [glideToSelect] lets the finger that opened the menu keep moving and pick
@@ -128,6 +130,13 @@ abstract interface class CoreContextMenuContract<W> {
   /// (iOS uses 16), 4 would join it. The placement rule that reads it is
   /// `CoreContextMenuPreview.place`.
   static const double defaultPreviewGap = CoreSpace.space8;
+
+  /// Where the panel opens when [anchor] is not given —
+  /// [CoreContextMenuAnchor.pointer], the place every context menu opened at
+  /// before the choice existed, so a menu that says nothing opens where it
+  /// always did.
+  static const CoreContextMenuAnchor defaultAnchor =
+      CoreContextMenuAnchor.pointer;
 
   /// How long after a touch begins to rest on the [child] the [child] starts
   /// to lift — [CoreDuration.fast] (150 ms).
@@ -314,6 +323,25 @@ abstract interface class CoreContextMenuContract<W> {
   /// scale alone.
   bool get liftChild;
 
+  /// Where the panel opens: at the point the menu was opened from
+  /// ([CoreContextMenuAnchor.pointer], [defaultAnchor]) or beside the [child]
+  /// ([CoreContextMenuAnchor.child]).
+  ///
+  /// [CoreContextMenuAnchor.child] docks the panel beside the child however
+  /// the menu was opened — a right click, a long press, the keyboard or the
+  /// [controller]. Its start edge is [CoreContextMenuStyle.menuOffset] after
+  /// the child's end edge and its top is level with the child's top, slid back
+  /// into the viewport where the child is too near its top or bottom. When the
+  /// end side has no room it docks on the start side, mirrored; when neither
+  /// side has it, the menu opens at the pointer as it would without the option.
+  /// A menu that lifts its child ([liftChild]) docks beside the lifted copy at
+  /// its full lift, so a [CoreContextMenuStyle.liftScale] above 1 moves the
+  /// panel out by the copy's growth. A menu taller than the viewport is held to
+  /// it and scrolls as before, the panel follows the child through a scroll,
+  /// and the lift's fold is unchanged. The rule is `CoreContextMenuDock.place`,
+  /// read by both seats.
+  CoreContextMenuAnchor get anchor;
+
   /// Whether the context menu is enabled.
   ///
   /// When false the right-click, long-press and keyboard triggers are inert.
@@ -338,6 +366,7 @@ abstract interface class CoreContextMenuContract<W> {
   /// it reuses the same binary controller. `show()` opens the panel
   /// anchored at the [child]'s center (no pointer event); pointer
   /// right-click / long-press still opens at the pointer, and the keyboard
-  /// at the focused element.
+  /// at the focused element. With [anchor] [CoreContextMenuAnchor.child]
+  /// every one of them docks the panel beside the [child] instead.
   CorePopoverControllerContract? get controller;
 }

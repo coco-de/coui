@@ -95,6 +95,18 @@ class PopoverOverlayHandler {
   /// the panel keeps its place, size and opacity and the caller, which wraps
   /// what its builder returns, paints whatever leaves. Without it the engine
   /// shrinks and fades the panel itself.
+  ///
+  /// `placePanel` hands the panel's place to the caller, for a host with a
+  /// rule of its own — `ContextMenu` docking its panel beside its child. It is
+  /// asked at every layout (so a `follow` panel is placed again as the anchor
+  /// moves) with three boxes in the overlay's coordinates: the anchor's, the
+  /// panel's size, and the room panels are kept in — the overlay less the
+  /// margin and the keyboard. It returns the panel's top-left corner, which
+  /// replaces `alignment`, `offset` and the flip and shift; or null, which
+  /// leaves the panel to them as if it had not been given. A panel the room
+  /// cannot hold whole is still held to it by `fitViewportHeight`, and one put
+  /// wholly on the other side of the anchor than `alignment` would put it
+  /// grows out of the mirrored corner, as a flipped panel does.
   PopoverEntryHandle<T> show<T>({
     required AlignmentGeometry alignment,
     required WidgetBuilder builder,
@@ -144,6 +156,9 @@ class PopoverOverlayHandler {
     // The panel's resolved box in overlay coordinates, after the frame and only
     // when it changes — see the doc above.
     ValueSetter<Rect>? onPanelRect,
+    // The caller's own rule for where the panel goes — see the doc above.
+    ui.Offset? Function(ui.Rect anchor, ui.Size panel, ui.Rect room)?
+    placePanel,
     // Absolute anchor point in global coordinates. When set, the panel anchors
     // here (a zero-size point) instead of the trigger's `RenderBox` — used by
     // `ContextMenu` to open at the pointer position. `context` is still
@@ -444,6 +459,7 @@ class PopoverOverlayHandler {
                           completer.complete();
                         }
                       },
+                      placePanel: placePanel,
                       regionGroupId: regionGroupId,
                       themes: themes,
                       transitionAlignment: transitionAlignment,
@@ -692,6 +708,11 @@ typedef _PopoverFlipCallback =
       required bool invertedVertically,
     });
 
+/// The shape of [PopoverOverlayHandler.show]'s `placePanel`, spelled once for
+/// the same plumbing.
+typedef _PopoverPlaceCallback =
+    Offset? Function(Rect anchor, Size panel, Rect room);
+
 /// Mounts the popover panel inside the overlay and re-aligns it on each
 /// frame when [follow] is true so it tracks anchor scrolling / layout
 /// shifts.
@@ -722,6 +743,7 @@ class _PopoverOverlayWidget extends StatefulWidget {
     this.onCloseWithResult,
     this.onImmediateClose,
     this.onTapOutside,
+    this.placePanel,
     this.regionGroupId,
     this.themes,
     this.transitionAlignment,
@@ -763,6 +785,9 @@ class _PopoverOverlayWidget extends StatefulWidget {
   final _PopoverFutureCallback<Object?>? onCloseWithResult;
   final VoidCallback? onImmediateClose;
   final VoidCallback? onTapOutside;
+
+  /// See [PopoverOverlayHandler.show].
+  final _PopoverPlaceCallback? placePanel;
   final Object? regionGroupId;
   final CapturedThemes? themes;
   final AlignmentGeometry? transitionAlignment;
@@ -1236,6 +1261,7 @@ class _PopoverOverlayWidgetState extends State<_PopoverOverlayWidget>
                 allowInvertVertical: _allowInvertVertical,
                 anchorSize: _anchorSize,
                 offset: _offset,
+                placePanel: widget.placePanel,
                 onFlipResolved: widget.onFlipResolved,
                 onGeometry: morphSpring == null && widget.onPanelRect == null
                     ? null
@@ -1385,6 +1411,7 @@ class _PopoverLayout extends SingleChildRenderObjectWidget {
     this.offset,
     this.onFlipResolved,
     this.onGeometry,
+    this.placePanel,
   });
 
   final Alignment alignment;
@@ -1420,6 +1447,11 @@ class _PopoverLayout extends SingleChildRenderObjectWidget {
   /// intrinsics query.
   final ValueSetter<_PanelGeometry>? onGeometry;
 
+  /// The host's own rule for where the panel goes — see
+  /// [PopoverOverlayHandler.show]. An input to layout, unlike the two
+  /// callbacks above.
+  final _PopoverPlaceCallback? placePanel;
+
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
@@ -1449,6 +1481,7 @@ class _PopoverLayout extends SingleChildRenderObjectWidget {
       offset: offset,
       onFlipResolved: onFlipResolved,
       onGeometry: onGeometry,
+      placePanel: placePanel,
     );
   }
 
@@ -1510,6 +1543,10 @@ class _PopoverLayout extends SingleChildRenderObjectWidget {
       renderObject._allowInvertVertical = allowInvertVertical;
       hasChanged = true;
     }
+    if (renderObject._placePanel != placePanel) {
+      renderObject._placePanel = placePanel;
+      hasChanged = true;
+    }
     // Swapped without marking layout dirty: the callbacks are output
     // channels, and re-laying out to change who is listening would be a
     // layout pass per rebuild.
@@ -1567,7 +1604,12 @@ class _PopoverLayoutRender extends RenderShiftedBox {
     this._offset,
     this._onFlipResolved,
     this._onGeometry,
+    this._placePanel,
   }) : super(child);
+
+  /// The host's own rule for where the panel goes, or null to place it by the
+  /// alignment and the collision handling.
+  _PopoverPlaceCallback? _placePanel;
 
   /// Where to report the panel's box, or null when nobody is listening.
   ValueSetter<_PanelGeometry>? _onGeometry;
@@ -1662,6 +1704,12 @@ class _PopoverLayoutRender extends RenderShiftedBox {
     child!.layout(_constraintsForChild(constraints), parentUsesSize: true);
     size = constraints.biggest;
     final childSize = child!.size;
+    final placed = _placeByHost(childSize);
+    if (placed != null) {
+      _settle(placed, childSize);
+
+      return;
+    }
     var offsetX = _offset?.dx ?? 0.0;
     var offsetY = _offset?.dy ?? 0.0;
     final position = _position;
@@ -1721,7 +1769,49 @@ class _PopoverLayoutRender extends RenderShiftedBox {
         : bottom > size.height
         ? size.height - bottom
         : 0;
-    var result = Offset(x + dx + offsetX, y + dy + offsetY);
+    _settle(Offset(x + dx + offsetX, y + dy + offsetY), childSize);
+  }
+
+  /// Where the host's rule ([_placePanel]) puts a panel of [childSize], or
+  /// null when there is no rule or it found no place — the panel is then
+  /// placed by the alignment and the collision handling.
+  ///
+  /// The rule is given the anchor's box (the anchor point with the alignment
+  /// taken back out of it, as `_triggerRectInOverlay` does) and the room the
+  /// collision handling keeps the panel in. A panel it puts wholly on the
+  /// other side of the anchor than [_alignment] would grows out of the
+  /// mirrored corner, as a flipped panel does.
+  Offset? _placeByHost(Size childSize) {
+    final place = _placePanel;
+    if (place == null) return null;
+    final anchorSize = _anchorSize ?? Size.zero;
+    final anchor = Rect.fromLTWH(
+      _position.dx - anchorSize.width / 2 * (1 + _anchorAlignment.x),
+      _position.dy - anchorSize.height / 2 * (1 + _anchorAlignment.y),
+      anchorSize.width,
+      anchorSize.height,
+    );
+    final room = Rect.fromLTRB(
+      _margin.left,
+      _margin.top,
+      size.width - _margin.right,
+      size.height - _margin.bottom,
+    );
+    final placed = place(anchor, childSize, room);
+    if (placed == null) return null;
+
+    _invertX = _alignment.x < 0
+        ? placed.dx + childSize.width <= anchor.left
+        : _alignment.x > 0 && placed.dx >= anchor.right;
+    _invertY = false;
+    _reportFlip();
+
+    return placed;
+  }
+
+  /// Gives the panel its place at [offset] and reports it.
+  void _settle(Offset offset, Size childSize) {
+    var result = offset;
     // A panel that took all the room fits nowhere else: its top is the top of
     // the room, whatever the collision above made of an anchor it can no
     // longer sit beside. (The collision keeps the margin only; the room also
