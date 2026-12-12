@@ -242,7 +242,11 @@ CoreComponentTheme
 CoreComponentVariant
 CoreConstantStageBreakpoint
 CoreConstrainedTableSize
+CoreContextMenuAnchor
 CoreContextMenuContract
+CoreContextMenuDock
+CoreContextMenuDockPlacement
+CoreContextMenuDockSide
 CoreContextMenuGlide
 CoreContextMenuLift
 CoreContextMenuLiftTimeline
