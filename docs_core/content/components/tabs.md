@@ -305,7 +305,7 @@ Tabs.labels(
 - 키보드 포커스와 `Enter` · `Space` 선택은 그대로입니다. 포커스가 화면 밖의 탭으로 가면 그 탭이 보이도록 스크롤합니다. Flutter는 `Tabs`가, 웹은 브라우저가 스크롤합니다.
 - 기본값 `false`에서는 폭 · 모양 · 스와이프 동작이 그대로입니다.
 
-긴 라벨을 `expand`만으로 나누면 라벨이 차지하는 폭이 나눠 받은 폭보다 클 수 있습니다. 좁은 화면에서는 스크롤 모드를 쓰세요.
+`expand`만으로 나눈 탭에서 나눠 받은 폭보다 긴 라벨은 한 줄로 줄어 말줄임표(…)로 끝납니다. 배지와 닫기 버튼은 제 폭을 지키고, 라벨이 잘려도 스크린 리더는 전체 라벨을 읽습니다. 라벨을 끝까지 보여야 하는 좁은 화면에서는 스크롤 모드를 쓰세요.
 
 <a id="스타일-시스템-style-system"></a>
 <a id="테마-설정"></a>
@@ -560,6 +560,7 @@ API는 같지만, 렌더링 결과는 각 플랫폼의 기본 방식을 따릅�
 | 비활성 탭 | 포커스를 받지 않습니다. 화살표는 건너뜁니다. | 화살표로 닿고 `aria-disabled="true"`, 고를 수 없습니다. |
 | 스와이프 | 가로 드래그를 놓을 때의 속도와 `swipeSensitivity`를 견줍니다. | 터치로 움직인 가로 거리와 `swipeSensitivity`를 견줍니다. 마우스 드래그로는 넘어가지 않습니다. |
 | 가로 스크롤 (`scrollable`) | `SingleChildScrollView`. 포커스된 탭이 보이도록 `Tabs`가 스크롤합니다. | `overflow-x: auto`. 포커스된 탭은 브라우저가 보이도록 스크롤합니다. |
+| 나눈 탭의 긴 라벨 (`expand`) | 라벨만 `Flexible`이고, `maxLines: 1` · `TextOverflow.ellipsis`로 자릅니다. | 탭에서 라벨까지 `min-w-0`이고, 라벨은 `overflow: hidden` · `text-overflow: ellipsis` · `white-space: nowrap`로 자릅니다. |
 | 탭 높이 | 단계 높이가 하한이라, 글자가 커지면 탭이 자랍니다. | 단계 높이로 고정합니다. `scrollable: true`일 때만 하한입니다. |
 | Hover · Pressed 감지 | 탭의 `Clickable`. 닫기 버튼이 있는 탭은 상자의 `MouseRegion` · `Listener`. | CSS `:hover` · `:active`. 닫기 버튼이 있는 탭은 상자에 붙습니다. |
 | 탭 목록 이름 | 바깥을 `Semantics`로 감쌉니다. | `attributes: {'aria-label': …}` |
