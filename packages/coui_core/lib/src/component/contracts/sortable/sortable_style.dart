@@ -22,7 +22,7 @@ import 'package:meta/meta.dart';
 ///
 /// `CoreSortableStyle` carries chrome flat fields (item bg / hover
 /// / border radius + handle / remove-button colours) plus the
-/// spacing between items.
+/// spacing between items, and between the rows a grid wraps onto.
 ///
 /// ```text
 /// design system default
@@ -49,6 +49,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
     this.itemMinHeight,
     this.removeButtonBorderRadius,
     this.itemSpacing,
+    this.itemRunSpacing,
     this.itemPadding,
     this.handlePadding,
     this.removeButtonSize,
@@ -80,6 +81,12 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
 
   /// Default spacing between sortable items (logical px).
   static const double defaultItemSpacing = CoreSpace.space8;
+
+  /// Default spacing between the rows a grid wraps onto — the item spacing
+  /// in effect, so a grid that states no [itemRunSpacing] keeps its rows as
+  /// far apart as the items in a row, the way every grid did before the
+  /// two could differ.
+  static double defaultItemRunSpacing(double itemSpacing) => itemSpacing;
 
   /// Default size of the drag handle / remove glyph icon (logical px).
   static const double defaultIconSize = CoreIconSize.size16;
@@ -300,6 +307,15 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
   /// Spacing between items (logical px).
   final double? itemSpacing;
 
+  /// Spacing between the rows a grid (`CoreSortableAxis.grid`) wraps onto
+  /// (logical px). `null` → the [itemSpacing] in effect
+  /// ([defaultItemRunSpacing]). Ignored by vertical and horizontal lists,
+  /// which lay their items out in a single run.
+  ///
+  /// Flutter hands it to `Wrap.runSpacing`; the Web writes it as the list's
+  /// `row-gap`, after the `gap` that [itemSpacing] sets.
+  final double? itemRunSpacing;
+
   /// Inner padding of each sortable item.
   final CoreEdgeInsets? itemPadding;
 
@@ -379,6 +395,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
       removeButtonBorderRadius:
           other.removeButtonBorderRadius ?? removeButtonBorderRadius,
       itemSpacing: other.itemSpacing ?? itemSpacing,
+      itemRunSpacing: other.itemRunSpacing ?? itemRunSpacing,
       itemPadding: other.itemPadding ?? itemPadding,
       handlePadding: other.handlePadding ?? handlePadding,
       removeButtonSize: other.removeButtonSize ?? removeButtonSize,
@@ -412,6 +429,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
     double? itemMinHeight,
     CoreBorderRadius? removeButtonBorderRadius,
     double? itemSpacing,
+    double? itemRunSpacing,
     CoreEdgeInsets? itemPadding,
     CoreEdgeInsets? handlePadding,
     double? removeButtonSize,
@@ -442,6 +460,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
       removeButtonBorderRadius:
           removeButtonBorderRadius ?? this.removeButtonBorderRadius,
       itemSpacing: itemSpacing ?? this.itemSpacing,
+      itemRunSpacing: itemRunSpacing ?? this.itemRunSpacing,
       itemPadding: itemPadding ?? this.itemPadding,
       handlePadding: handlePadding ?? this.handlePadding,
       removeButtonSize: removeButtonSize ?? this.removeButtonSize,
@@ -474,6 +493,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
           itemMinHeight == other.itemMinHeight &&
           removeButtonBorderRadius == other.removeButtonBorderRadius &&
           itemSpacing == other.itemSpacing &&
+          itemRunSpacing == other.itemRunSpacing &&
           itemPadding == other.itemPadding &&
           handlePadding == other.handlePadding &&
           removeButtonSize == other.removeButtonSize &&
@@ -502,6 +522,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
       itemMinHeight,
       removeButtonBorderRadius,
       itemSpacing,
+      itemRunSpacing,
       itemPadding,
       handlePadding,
       removeButtonSize,

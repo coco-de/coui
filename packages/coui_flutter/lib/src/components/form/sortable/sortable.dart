@@ -25,6 +25,9 @@ typedef SortableItemBuilder =
 const CoreDragActivationConstraint _kLongPressActivation =
     CoreDragActivationConstraint(delay: CoreSortableContract.longPressDelay);
 
+/// The key the [Sortable.trailing] slot keeps among the list's children.
+const Key _kTrailingKey = ValueKey<String>('Sortable trailing');
+
 /// Unified cross-platform sortable list with token-based rendering.
 ///
 /// Drag a handle to reorder items. Other items animate out of the way
@@ -45,7 +48,8 @@ const CoreDragActivationConstraint _kLongPressActivation =
 /// `longPress` leaves a short tap to that content and a swipe to an
 /// enclosing scroll view, lifting the item only after a press has rested.
 /// A [CoreSortableAxis.grid] list with [columns] lays its items out in
-/// equal columns.
+/// equal columns, and [trailing] follows the last item in the same flow
+/// without being one of them — an "add" tile at the end of the grid.
 ///
 /// Example:
 /// ```dart
@@ -100,6 +104,7 @@ class Sortable extends StatefulWidget
     this.columns,
     this.onReorderStart,
     this.onReorderEnd,
+    this.trailing,
     this.sortableStyle,
   }) : assert(
          columns == null || columns > 0,
@@ -140,6 +145,9 @@ class Sortable extends StatefulWidget
   final CoreSortableReorderEndCallback? onReorderEnd;
 
   @override
+  final Widget? trailing;
+
+  @override
   final CoreSortableStyle? sortableStyle;
 
   /// Returns a copy of this [Sortable] with the given fields replaced.
@@ -157,6 +165,7 @@ class Sortable extends StatefulWidget
     int? columns,
     CoreSortableReorderStartCallback? onReorderStart,
     CoreSortableReorderEndCallback? onReorderEnd,
+    Widget? trailing,
     CoreSortableStyle? sortableStyle,
   }) {
     return Sortable(
@@ -172,6 +181,7 @@ class Sortable extends StatefulWidget
       columns: columns ?? this.columns,
       onReorderStart: onReorderStart ?? this.onReorderStart,
       onReorderEnd: onReorderEnd ?? this.onReorderEnd,
+      trailing: trailing ?? this.trailing,
       sortableStyle: sortableStyle ?? this.sortableStyle,
     );
   }
@@ -809,21 +819,42 @@ class _SortableState extends State<Sortable> {
   ///
   /// A `.grid` with [Sortable.columns] is the exception: the columns share
   /// the width, so each item is given its column's (see [_gridLayout]).
+  ///
+  /// [Sortable.trailing] comes after the items, in the same flow and under
+  /// the same rule — the vertical stack stretches it, a row or a grid
+  /// leaves it its own width, and a grid with columns gives it one column.
   Widget _layout(ResolvedSortable resolved, List<Widget> children) =>
       switch (widget.axis) {
         .vertical => Column(
           mainAxisSize: .min,
           crossAxisAlignment: .stretch,
           spacing: resolved.itemSpacing,
-          children: children,
+          children: [...children, ?_trailingSlot()],
         ),
         .horizontal => Row(
           mainAxisSize: .min,
           spacing: resolved.itemSpacing,
-          children: children,
+          children: [...children, ?_trailingSlot()],
         ),
         .grid => _gridLayout(resolved, children),
       };
+
+  /// [Sortable.trailing] as the last child of the layout, or `null` without
+  /// one.
+  ///
+  /// Keyed, because the slot moves along the children list whenever the
+  /// item count changes — the tile that adds an item is the usual trailing —
+  /// and an unkeyed slot would be matched against the item that took its
+  /// place, dropping the trailing's state (and the focus it held) on every
+  /// add. [width] is a grid column's, when there is one.
+  Widget? _trailingSlot({double? width}) {
+    final trailing = widget.trailing;
+    if (trailing == null) return null;
+
+    return width == null
+        ? KeyedSubtree(key: _kTrailingKey, child: trailing)
+        : SizedBox(key: _kTrailingKey, width: width, child: trailing);
+  }
 
   /// Wraps [children] onto rows — of [Sortable.columns] equal columns when
   /// there are any.
@@ -834,25 +865,30 @@ class _SortableState extends State<Sortable> {
   /// that width, and [Wrap] starts a new row every [Sortable.columns]
   /// items. With nothing to divide — an unbounded width — the items keep
   /// the width they take without columns.
+  ///
+  /// The rows are [ResolvedSortable.itemRunSpacing] apart, the items in a
+  /// row [ResolvedSortable.itemSpacing]: only the latter is taken out of
+  /// the width.
   Widget _gridLayout(ResolvedSortable resolved, List<Widget> children) {
     Wrap wrap(List<Widget> items) => Wrap(
       spacing: resolved.itemSpacing,
-      runSpacing: resolved.itemSpacing,
+      runSpacing: resolved.itemRunSpacing,
       children: items,
     );
 
     final columns = widget.columns;
-    if (columns == null) return wrap(children);
+    if (columns == null) return wrap([...children, ?_trailingSlot()]);
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        if (!width.isFinite) return wrap(children);
+        if (!width.isFinite) return wrap([...children, ?_trailingSlot()]);
         final gaps = resolved.itemSpacing * (columns - 1);
         final column = math.max(0, (width - gaps) / columns).toDouble();
 
         return wrap([
           for (final child in children) SizedBox(width: column, child: child),
+          ?_trailingSlot(width: column),
         ]);
       },
     );

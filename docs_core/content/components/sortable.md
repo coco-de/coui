@@ -176,6 +176,61 @@ Sortable(
 
 칸의 폭이 정해지므로 행 안의 글자는 세로 목록처럼 남는 폭을 채워도 됩니다(Flutter `Expanded`, 웹 `flex-1`). 키보드의 `↑` · `↓`는 한 줄, 곧 `columns`칸을 옮깁니다. Flutter에서 가로로 스크롤되는 영역 안처럼 폭이 정해지지 않은 곳에서는 나눌 폭이 없어, `columns`가 없는 것처럼 놓입니다.
 
+### 줄 사이 간격
+
+`grid`가 바꾼 줄과 줄 사이는 기본으로 항목 사이(`itemSpacing`)와 같습니다. 줄 사이만 다르게 하려면 `sortableStyle`의 `itemRunSpacing`을 줍니다. 열의 폭은 목록 폭에서 항목 사이만 빼고 나누므로, `itemRunSpacing`은 칸의 폭을 바꾸지 않습니다. 한 줄에 놓이는 `vertical`과 `horizontal`은 이 값을 읽지 않습니다.
+
+```dart
+Sortable(
+  itemCount: pages.length,
+  axis: CoreSortableAxis.grid,
+  columns: 3,
+  onReorder: reorderPages,
+  itemBuilder: buildPageRow,
+  sortableStyle: const CoreSortableStyle(
+    itemSpacing: CoreSpace.space8,
+    itemRunSpacing: CoreSpace.space16,
+  ),
+)
+```
+
+## 끝 칸
+
+`trailing`을 주면 마지막 항목 다음 자리에 그 내용을 놓습니다. 쪽 격자 끝의 추가 버튼처럼, 항목과 같은 흐름에 있지만 순서를 바꾸는 대상은 아닌 칸에 씁니다.
+
+<Preview component="sortable" example="trailing" />
+
+```dart
+Sortable(
+  itemCount: pages.length,
+  axis: CoreSortableAxis.grid,
+  columns: 3,
+  onReorder: reorderPages,
+  itemBuilder: buildPageRow,
+  trailing: Button(
+    variant: CoreButtonVariant.outline,
+    expanded: true,
+    onPressed: addPage,
+    leading: const Icon(LucideIcons.plus),
+    child: const Text('추가'),
+  ),
+)
+```
+
+| 축 | 놓이는 자리 |
+| --- | --- |
+| `vertical` | 마지막 행 아래. 행처럼 목록 폭을 채웁니다. |
+| `horizontal` | 마지막 항목 오른쪽. 높이가 줄보다 낮으면 줄의 세로 가운데에 놓입니다. |
+| `grid` | 마지막 항목 다음 칸. `columns`가 있으면 한 열의 폭을 받고, 줄이 차 있으면 항목처럼 새 줄의 첫 칸으로 넘어갑니다. |
+
+끝 칸은 항목이 아닙니다.
+
+- 행의 상자 · 배경 · 테두리 · 안쪽 여백 · hover를 입히지 않습니다. 보이는 모양은 `trailing`이 정합니다.
+- 들리지 않고, 다른 항목을 끄는 동안 옮겨 가지 않으며, 놓일 자리가 아닙니다. 끝 칸 위에서 놓으면 `grid`는 가장 가까운 항목의 자리에, `vertical`과 `horizontal`은 마지막 자리에 놓입니다.
+- 키보드로 옮기는 자리가 아닙니다. `End`는 마지막 항목의 자리까지 옮깁니다. 끝 칸 안에 포커스를 받는 내용이 있으면 마지막 행 다음에 탭 순서에 들어가고, 그 키는 그 내용이 받습니다.
+- 자리 안내와 핸들 이름의 개수("3개 중")는 `itemCount`만 셉니다.
+- 항목 수가 바뀌어도 같은 위젯으로 남아, 안에 둔 상태와 포커스를 잃지 않습니다.
+
 <a id="동작-스펙-behavior"></a>
 <a id="인터랙션"></a>
 <a id="커서"></a>
@@ -294,6 +349,7 @@ Sortable(
 - 대시보드 위젯이나 사이드바 메뉴의 순서를 사용자가 바꾸게 할 때
 - 카테고리나 태그가 보이는 순서를 관리자가 정할 때
 - 쪽 썸네일이나 색 견본처럼 항목 자체를 길게 눌러 옮기게 할 때 ([핸들 없는 행](#핸들-없는-행))
+- 목록 끝에 추가 버튼처럼 순서에 들지 않는 칸을 함께 둘 때 ([끝 칸](#끝-칸))
 
 ### 다른 컴포넌트가 더 맞는 경우
 
@@ -393,6 +449,7 @@ ThemeData.fromCore(
 | 행 상자 | 최소 높이 48(`lg` 컨트롤 행, 내용이 크면 늘어납니다), 모서리 12, 테두리 1 `outlineVariant` |
 | 행 안쪽 여백 | 글이 시작하는 쪽 12, 끝나는 쪽 8, 위아래 0. 내용은 세로 가운데에 놓입니다. |
 | 행 사이 | 8 |
+| 줄 사이 (`grid`) | 행 사이와 같습니다(`itemRunSpacing`). |
 | 행 글자 | `bodyLarge`의 값(15, 줄 높이 150%, Regular), `onSurface` |
 | 드래그 핸들 | 아이콘 16, 안쪽 여백 0, `onSurfaceSubtle` |
 | 제거 버튼 | 32 × 32, 모서리 8, 아이콘 16, `onSurfaceVariant` |
@@ -544,8 +601,8 @@ class _SortableChainExampleState extends State<SortableChainExample> {
 
 | 플랫폼 | 역할 |
 | --- | --- |
-| Flutter | 목록과 항목의 시맨틱은 없습니다. 순서를 바꿀 수 있는 목록의 핸들은 자기 시맨틱 노드(`Semantics(container: true)`)에 이름(`label`)과 설명(`hint`)을 싣고, 역할은 따로 정하지 않습니다. 핸들을 놓지 않은 행은 행이 같은 노드가 되어 핸들의 설명만 싣고, 이름은 행 안의 내용이 됩니다. 제거 버튼은 `Semantics(button: true, label: …)`로 감싼 `Button`입니다. |
-| Jaspr Web | 루트 `<div>`는 `role="list"`, 행은 `role="listitem"`입니다. 순서를 바꿀 수 있는 목록은 행마다 끌기를 받는 `<div>`가 한 겹 더 있고, 이 상자에는 역할도 `tabindex`도 없습니다. 핸들은 `role="application"` · `tabindex="0"`이고 `aria-label`과 `aria-description`을 갖습니다. 핸들을 놓지 않은 행은 `role="listitem"` 그대로 `tabindex="0"`과 핸들의 `aria-description`을 받습니다. 제거 버튼은 `aria-label`이 붙은 `<button type="button">`입니다. |
+| Flutter | 목록과 항목의 시맨틱은 없습니다. 순서를 바꿀 수 있는 목록의 핸들은 자기 시맨틱 노드(`Semantics(container: true)`)에 이름(`label`)과 설명(`hint`)을 싣고, 역할은 따로 정하지 않습니다. 핸들을 놓지 않은 행은 행이 같은 노드가 되어 핸들의 설명만 싣고, 이름은 행 안의 내용이 됩니다. 제거 버튼은 `Semantics(button: true, label: …)`로 감싼 `Button`입니다. [끝 칸](#끝-칸)에는 시맨틱을 더하지 않습니다. |
+| Jaspr Web | 루트 `<div>`는 `role="list"`, 행은 `role="listitem"`입니다. 순서를 바꿀 수 있는 목록은 행마다 끌기를 받는 `<div>`가 한 겹 더 있고, 이 상자에는 역할도 `tabindex`도 없습니다. 핸들은 `role="application"` · `tabindex="0"`이고 `aria-label`과 `aria-description`을 갖습니다. 핸들을 놓지 않은 행은 `role="listitem"` 그대로 `tabindex="0"`과 핸들의 `aria-description`을 받습니다. 제거 버튼은 `aria-label`이 붙은 `<button type="button">`입니다. [끝 칸](#끝-칸)은 행 뒤의 `<div role="listitem" data-sortable-trailing>`에 담깁니다. 목록이 가질 수 있는 자식이 항목뿐이라서이고, 끌기를 받는 상자 · `tabindex` · `data-index`는 없습니다. |
 
 웹의 핸들이 `role="button"`이 아니라 `application`인 이유가 있습니다. 읽기 모드의 스크린 리더는 버튼 위의 `Space`를 클릭으로 바꾸고 화살표를 자기 가상 커서에 씁니다. 그러면 키보드로 옮기는 키가 핸들에 닿지 않습니다.
 
@@ -618,6 +675,7 @@ class _SortableChainExampleState extends State<SortableChainExample> {
 | Jaspr Web | `iconStyle`에 `color`를 주면 핸들 아이콘이 그 색이 되어 `handleColor`와 비활성 색보다 우선합니다. Flutter의 핸들은 `handleColor`를 따릅니다. |
 | Jaspr Web | 핸들을 놓지 않은 행은 목록이 브라우저에서 처음 그려진 뒤에 탭 순서에 들어갑니다. 서버가 그린 HTML에는 행의 `tabindex`가 없어, 페이지가 깨어나기 전에는 키보드로 옮길 수 없습니다. |
 | Jaspr Web | 핸들을 놓지 않은 행은 `role="listitem"` 그대로라, 읽기 모드의 스크린 리더가 `Space`와 화살표를 먼저 가져갈 수 있습니다. 스크린 리더 사용자가 키보드로 옮겨야 하는 목록에는 핸들을 놓으세요. |
+| Jaspr Web | [끝 칸](#끝-칸)을 담은 상자도 `role="listitem"`이라, 스크린 리더가 목록의 항목 수를 `itemCount`보다 하나 많게 읽을 수 있습니다. 핸들 이름과 자리 안내는 `itemCount`만 셉니다. |
 
 reduced motion · 고대비 · 최소 터치 타겟처럼 컴포넌트를 가로지르는 축은 [전역 접근성 축](/accessibility)에서 다룹니다.
 
@@ -643,7 +701,9 @@ API는 같고, 아래 동작은 플랫폼마다 다릅니다. 놓일 자리를 �
 | 제거 버튼 hover | 아이콘이 `onSurface`가 됩니다. 비활성 목록에서도 같습니다. | 색이 바뀌지 않습니다. |
 | `horizontal` 행의 높이 | 부모의 높이가 정해져 있으면 그 높이를 다 채웁니다. | 높이를 정한 블록 상자 안에서도 내용 높이입니다. |
 | `grid` 배치 | `columns`가 없으면 폭이 정해진 곳에서 한 줄에 하나씩([알려진 제약](#알려진-제약)). 있으면 같은 폭의 열 | `columns`가 없으면 폭에 맞춰 줄을 바꿉니다(`flex-wrap`). 있으면 같은 폭의 열(CSS grid) |
-| `grid` 한 줄의 높이 | 항목마다 제 높이이고 위쪽에 맞춥니다. | 그 줄에서 가장 높은 항목에 맞춰 늘어납니다. |
+| `grid` 한 줄의 높이 | 항목마다 제 높이이고 위쪽에 맞춥니다. 끝 칸도 같습니다. | 그 줄에서 가장 높은 항목에 맞춰 늘어납니다. 끝 칸을 담은 상자도 늘어나고, 그 안의 내용은 위쪽에 놓입니다. |
+| `grid` 줄 사이(`itemRunSpacing`) | `Wrap.runSpacing` | `row-gap`. `itemSpacing`과 같으면 따로 쓰지 않고 `gap`이 맡습니다. |
+| 끝 칸을 감싸는 것 | 없습니다. `columns`가 있는 `grid`에서는 한 열 폭의 `SizedBox`입니다. | `<div role="listitem" data-sortable-trailing>`. `horizontal`에서는 `align-self: center`를 받아 줄의 세로 가운데에 놓입니다. |
 | 웹 전용 속성 | — | `id` · `classes` · `css` · `attributes` · `eventHandlers`와 DOM 이벤트 |
 
 <a id="props-parameters"></a>
@@ -667,6 +727,7 @@ Flutter와 Jaspr Web이 같은 이름을 씁니다. `W`는 위젯의 타입으�
 | `columns` | `int?` | `null` | `grid`를 나눌 열 수. 1 이상이고, 다른 축에서는 읽지 않습니다([열](#열)). |
 | `onReorderStart` | `CoreSortableReorderStartCallback?` | `null` | `void Function(int index)`. 항목을 집으면 불립니다. |
 | `onReorderEnd` | `CoreSortableReorderEndCallback?` | `null` | `void Function(int index)`. 내려놓거나 취소하면 불립니다. 자리가 바뀌었으면 `onReorder` 다음에 새 자리로 불립니다. |
+| `trailing` | `W?` | `null` | 마지막 항목 다음 자리에 놓는 내용. 순서를 바꾸는 대상이 아니고, 행의 모양을 입지 않습니다([끝 칸](#끝-칸)). |
 | `sortableStyle` | `CoreSortableStyle?` | `null` | 행 · 핸들 · 제거 버튼의 겉모습과 안쪽 부품의 스타일을 바꾸는 값 묶음 |
 
 웹은 위 파라미터에 더해 `id` · `classes` · `css` · `attributes` · `eventHandlers`와 DOM 이벤트(`onClick` · `onKeyDown` 등)를 받아 루트 `<div>`에 붙입니다. 루트의 `role`은 늘 `list`라 `attributes`로 바꿀 수 없습니다.
@@ -704,6 +765,7 @@ Flutter와 Jaspr Web이 같은 이름을 씁니다. `W`는 위젯의 타입으�
 | `itemMinHeight` | `double?` | Minimum item height (logical px). |
 | `removeButtonBorderRadius` | `CoreBorderRadius?` | Remove button corner radius. |
 | `itemSpacing` | `double?` | Spacing between items (logical px). |
+| `itemRunSpacing` | `double?` | Spacing between the rows a grid (`CoreSortableAxis.grid`) wraps onto (logical px). `null` → the [itemSpacing] in effect ([defaultItemRunSpacing]). Ignored by vertical and horizontal lists, which lay their items out in a single run. |
 | `itemPadding` | `CoreEdgeInsets?` | Inner padding of each sortable item. |
 | `handlePadding` | `CoreEdgeInsets?` | Padding around the drag handle. |
 | `removeButtonSize` | `double?` | Size of the remove button hit area (logical px, square). |
