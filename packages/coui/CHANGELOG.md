@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/coco-de/coui/compare/coui-v0.4.0...coui-v0.5.0) (2026-12-12)
+
+
+### 기능
+
+* **sortable:** ✨ 정렬하지 않는 끝 칸(trailing)과 격자 줄 사이 간격을 둔다 ([#308](https://github.com/coco-de/coui/issues/308)) ([c90a28c](https://github.com/coco-de/coui/commit/c90a28c9d02f02eedc7f65eab03aec716899906f)), closes [#305](https://github.com/coco-de/coui/issues/305)
+
 ## [0.4.0](https://github.com/coco-de/coui/compare/coui-v0.3.0...coui-v0.4.0) (2026-12-12)
 
 

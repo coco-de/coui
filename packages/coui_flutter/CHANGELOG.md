@@ -1,5 +1,13 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.205.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.204.0...coui_flutter-v0.205.0) (2026-12-12)
+
+
+### 기능
+
+* **context-menu:** ✨ 메뉴를 들린 자식 옆에 붙여 여는 자리를 고른다 ([#310](https://github.com/coco-de/coui/issues/310)) ([ec4e074](https://github.com/coco-de/coui/commit/ec4e074b2c776fb4c3a5d0732ef96067a3a4f722)), closes [#306](https://github.com/coco-de/coui/issues/306)
+* **sortable:** ✨ 정렬하지 않는 끝 칸(trailing)과 격자 줄 사이 간격을 둔다 ([#308](https://github.com/coco-de/coui/issues/308)) ([c90a28c](https://github.com/coco-de/coui/commit/c90a28c9d02f02eedc7f65eab03aec716899906f)), closes [#305](https://github.com/coco-de/coui/issues/305)
+
 ## [0.204.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.203.0...coui_flutter-v0.204.0) (2026-12-12)
 
 
