@@ -59,6 +59,43 @@ void main() {
 
   tearDownAll(() => client.close());
 
+  // The repository registers the server for clients that open it, in
+  // `.mcp.json` at its top. The command there is run from the top, not from
+  // this package, so it finds the script and the data another way.
+  test('the registration of the repository starts this server', () async {
+    final registration =
+        json.decode(File('../../.mcp.json').readAsStringSync())
+            as Map<String, dynamic>;
+    final server =
+        (registration['mcpServers'] as Map<String, dynamic>)['coui']
+            as Map<String, dynamic>;
+    expect(server['command'], 'dart');
+
+    final registered = await _Client.start(
+      arguments: (server['args'] as List<dynamic>).cast<String>(),
+      workingDirectory: '../..',
+    );
+    addTearDown(registered.close);
+    final info = await registered.result('initialize', {
+      'protocolVersion': '2024-11-05',
+      'capabilities': <String, dynamic>{},
+      'clientInfo': {'name': 'coui_mcp test', 'version': '0'},
+    });
+    expect(info['serverInfo'], containsPair('name', 'coui-mcp'));
+    registered.notify('notifications/initialized');
+
+    final listed = await registered.result('tools/list', const {});
+    final here = await client.result('tools/list', const {});
+    expect(listed['tools'], here['tools']);
+
+    // It reads the bundled data, though it runs somewhere else.
+    final reply = await registered.result('tools/call', {
+      'name': 'generate_component',
+      'arguments': {'component_name': 'button'},
+    });
+    expect(reply['isError'], isNot(true));
+  });
+
   test('lists the templates of the component and category resources', () async {
     final result = await client.result('resources/templates/list', const {});
     final templates = [
@@ -317,8 +354,15 @@ class _Client {
     _process.stderr.transform(utf8.decoder).listen(_log.write);
   }
 
-  static Future<_Client> start() async => _Client._(
-    await Process.start(Platform.resolvedExecutable, ['bin/coui_mcp.dart']),
+  static Future<_Client> start({
+    List<String> arguments = const ['bin/coui_mcp.dart'],
+    String? workingDirectory,
+  }) async => _Client._(
+    await Process.start(
+      Platform.resolvedExecutable,
+      arguments,
+      workingDirectory: workingDirectory,
+    ),
   );
 
   final Process _process;
