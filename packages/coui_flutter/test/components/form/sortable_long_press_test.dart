@@ -32,14 +32,17 @@ class _Log {
 
 /// A list of tiles with no handle — the whole tile is the grab surface —
 /// that applies its own reorders, so a test reads the order it committed.
+/// Laid along [CoreSortableAxis.horizontal] the tiles are a row of swatches.
 class _Tiles extends StatefulWidget {
   const _Tiles({
     required this.log,
     this.dragActivation = CoreSortableDragActivation.longPress,
+    this.axis = CoreSortableContract.defaultAxis,
   });
 
   final _Log log;
   final CoreSortableDragActivation dragActivation;
+  final CoreSortableAxis axis;
 
   @override
   State<_Tiles> createState() => _TilesState();
@@ -50,6 +53,7 @@ class _TilesState extends State<_Tiles> {
 
   @override
   Widget build(BuildContext context) => Sortable(
+    axis: widget.axis,
     itemCount: items.length,
     dragActivation: widget.dragActivation,
     onReorderStart: (index) {
@@ -70,6 +74,7 @@ class _TilesState extends State<_Tiles> {
           behavior: material.HitTestBehavior.opaque,
           onTap: () => widget.log.taps.add(items[index]),
           child: material.SizedBox(
+            width: widget.axis == .horizontal ? 56 : null,
             height: 64,
             child: material.Text(items[index]),
           ),
@@ -77,7 +82,13 @@ class _TilesState extends State<_Tiles> {
   );
 }
 
-Widget _app(Widget child, {bool scrolls = false}) => material.MaterialApp(
+/// Hosts [child] — when it [scrolls], in a scroll view that runs along
+/// [axis], narrower than a row of six swatches.
+Widget _app(
+  Widget child, {
+  bool scrolls = false,
+  CoreSortableAxis axis = CoreSortableContract.defaultAxis,
+}) => material.MaterialApp(
   home: material.Scaffold(
     body: material.SizedBox(
       width: 300,
@@ -85,7 +96,10 @@ Widget _app(Widget child, {bool scrolls = false}) => material.MaterialApp(
       child: Theme(
         data: const ThemeData(),
         child: scrolls
-            ? material.ListView(children: [child])
+            ? material.ListView(
+                scrollDirection: axis == .horizontal ? .horizontal : .vertical,
+                children: [child],
+              )
             : material.Align(alignment: .topLeft, child: child),
       ),
     ),
@@ -109,12 +123,14 @@ Future<_Log> _pumpTiles(
   bool scrolls = false,
   CoreSortableDragActivation dragActivation =
       CoreSortableDragActivation.longPress,
+  CoreSortableAxis axis = CoreSortableContract.defaultAxis,
 }) async {
   final log = _Log();
   await tester.pumpWidget(
     _app(
-      _Tiles(log: log, dragActivation: dragActivation),
+      _Tiles(log: log, dragActivation: dragActivation, axis: axis),
       scrolls: scrolls,
+      axis: axis,
     ),
   );
   // Rows measure themselves after the first frame, and a row without a
@@ -124,16 +140,20 @@ Future<_Log> _pumpTiles(
   return log;
 }
 
-/// Carries the item under [gesture] down by [distance], a few steps at a
-/// time, the way a finger travels.
+/// Carries the item under [gesture] down — or, [across], to the right — by
+/// [distance], a few steps at a time, the way a finger travels.
 Future<void> _travel(
   WidgetTester tester,
   TestGesture gesture,
-  double distance,
-) async {
+  double distance, {
+  bool across = false,
+}) async {
   const steps = 8;
-  for (var step = 0; step < steps; step += 1) {
-    await gesture.moveBy(Offset(0, distance / steps));
+  final step = across
+      ? Offset(distance / steps, 0)
+      : Offset(0, distance / steps);
+  for (var count = 0; count < steps; count += 1) {
+    await gesture.moveBy(step);
     await tester.pump(const Duration(milliseconds: 16));
   }
 }
@@ -301,6 +321,47 @@ void main() {
 
       expect(log.events, ['start 0', 'end 0']);
       expect(_order(tester), ['A', 'B', 'C', 'D', 'E', 'F']);
+    });
+  });
+
+  group('Sortable dragActivation: longPress, a row of swatches', () {
+    // The other layout the issue names: one horizontal row of colour
+    // swatches in a horizontal scroll view, reordered by a long press.
+    testWidgets('a swipe scrolls the row around the swatches', (tester) async {
+      final log = await _pumpTiles(tester, scrolls: true, axis: .horizontal);
+      final scrollable = tester.state<material.ScrollableState>(
+        find.byType(material.Scrollable),
+      );
+
+      await tester.drag(find.text('B'), const Offset(-120, 0));
+      await tester.pumpAndSettle();
+
+      expect(scrollable.position.pixels, greaterThan(0));
+      expect(log.starts, isEmpty);
+      expect(_order(tester), ['A', 'B', 'C', 'D', 'E', 'F']);
+    });
+
+    testWidgets('a long press carries a swatch along the row', (tester) async {
+      final log = await _pumpTiles(tester, scrolls: true, axis: .horizontal);
+      final scrollable = tester.state<material.ScrollableState>(
+        find.byType(material.Scrollable),
+      );
+      final pitch = _tileRect(tester, 'B').left - _tileRect(tester, 'A').left;
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('A')),
+      );
+      await tester.pump(CoreSortableContract.longPressDelay);
+      expect(log.starts, [0], reason: 'lifted while the finger rests');
+
+      await _travel(tester, gesture, pitch * 1.3, across: true);
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(log.events, ['start 0', 'reorder 0 1', 'end 1']);
+      expect(_order(tester), ['B', 'A', 'C', 'D', 'E', 'F']);
+      expect(scrollable.position.pixels, 0, reason: 'the drag, not a scroll');
+      expect(log.taps, isEmpty);
     });
   });
 

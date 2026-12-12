@@ -24,17 +24,20 @@ import 'package:web/web.dart' as web;
 const _items = ['Alpha', 'Bravo', 'Charlie'];
 
 /// A three-row list that keeps its own order, the way a page does. Each row
-/// holds a button of its own.
+/// holds a button of its own. Along [CoreSortableAxis.horizontal] the rows
+/// stand side by side, like a row of swatches.
 class _Host extends StatefulComponent {
   const _Host({
     required this.log,
     this.handles = false,
     this.dragActivation = CoreSortableDragActivation.immediate,
+    this.axis = CoreSortableContract.defaultAxis,
   });
 
   final List<String> log;
   final bool handles;
   final CoreSortableDragActivation dragActivation;
+  final CoreSortableAxis axis;
 
   @override
   State<_Host> createState() => _HostState();
@@ -45,10 +48,13 @@ class _HostState extends State<_Host> {
 
   @override
   Component build(BuildContext context) => div(
-    styles: const Styles(raw: {'width': '320px'}),
+    styles: Styles(
+      raw: {'width': component.axis == .horizontal ? '720px' : '320px'},
+    ),
     [
       Sortable(
         id: 'list',
+        axis: component.axis,
         itemCount: _order.length,
         dragActivation: component.dragActivation,
         onReorderStart: (index) => component.log.add('start $index'),
@@ -304,6 +310,34 @@ void main() {
       expect(clicks, isEmpty);
 
       await _settle();
+      expect(log, ['start 0', 'reorder 0 2', 'end 2']);
+    });
+
+    testClient('a row of swatches: a press that rests lifts one and the same '
+        'pointer carries it along the row', (tester) async {
+      final log = <String>[];
+      tester.pumpComponent(
+        _page(_Host(log: log, axis: .horizontal, dragActivation: .longPress)),
+      );
+      await _settle();
+
+      final from = _centerOf(_row(0));
+      // Past the middle of the last swatch, as in the vertical list.
+      final last = _centerOf(_row(2));
+      final to = (x: last.x + 10, y: last.y);
+      final _ = _row(0).dispatchEvent(
+        _pointer('pointerdown', from.x, from.y),
+      );
+      await Future<void>.delayed(
+        CoreSortableContract.longPressDelay + const Duration(milliseconds: 150),
+      );
+      expect(log, ['start 0']);
+
+      web.document.dispatchEvent(_pointer('pointermove', to.x, to.y));
+      await _settle();
+      web.document.dispatchEvent(_pointer('pointerup', to.x, to.y));
+      await _settle();
+
       expect(log, ['start 0', 'reorder 0 2', 'end 2']);
     });
 

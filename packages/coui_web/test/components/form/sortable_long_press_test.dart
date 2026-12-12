@@ -33,7 +33,9 @@ BuildContext _themedContext(ComponentTester tester) {
 Sortable _tiles({
   CoreSortableDragActivation dragActivation = .longPress,
   bool reorderable = true,
+  CoreSortableAxis axis = CoreSortableContract.defaultAxis,
 }) => Sortable(
+  axis: axis,
   itemCount: 2,
   dragActivation: dragActivation,
   onReorder: reorderable ? (_, _) {} : null,
@@ -99,6 +101,27 @@ void main() {
           'none',
         );
         // A swipe is still the page's: the row does not claim the touch.
+        expect(row.styles?.properties.containsKey('touch-action'), isFalse);
+      }
+    });
+
+    testComponents('times a row of swatches the same way', (tester) async {
+      // The other layout the issue names: one horizontal row of swatches.
+      pumpWithTheme(tester, _tiles(axis: .horizontal));
+      await tester.pump();
+
+      expect(_dragItems(), hasLength(2));
+      for (final item in _dragItems()) {
+        expect(
+          item.activationConstraint,
+          const CoreDragActivationConstraint(
+            delay: CoreSortableContract.longPressDelay,
+          ),
+        );
+      }
+      for (final row in _rows()) {
+        expect(row.events?.keys, containsAll(_kLongPressEvents));
+        expect(row.classes, contains('select-none'));
         expect(row.styles?.properties.containsKey('touch-action'), isFalse);
       }
     });
