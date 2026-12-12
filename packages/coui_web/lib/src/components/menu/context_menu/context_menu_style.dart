@@ -103,13 +103,16 @@ class ResolvedContextMenu implements WebResolvedChrome {
 /// Client-side runtime config for Web `ContextMenu`. Fed to the lift's clock,
 /// to the resolver of the lifted copy's frames, and to the panel's fold — the
 /// settled numbers of the opt-in lift (`liftChild`), what the style and the
-/// theme state or the design-system defaults. No DOM chrome (does not
-/// implement `WebResolvedChrome`): these are the values `context_menu.dart`
-/// reads to drive the rise and the fold, and none of them is written onto an
-/// element as it stands — each frame scales them by the lift's progress first.
+/// theme state or the design-system defaults — and to the dock of a panel that
+/// opens beside its child ([menuOffset]). No DOM chrome (does not implement
+/// `WebResolvedChrome`): these are the values `context_menu.dart` reads to
+/// drive the rise, the fold and the dock, and none of them is written onto an
+/// element as it stands — each frame scales the lift's by its progress first,
+/// and the dock turns the gap into a place.
 class ResolvedContextMenuRuntime {
   /// Creates a [ResolvedContextMenuRuntime].
   const ResolvedContextMenuRuntime({
+    required this.menuOffset,
     required this.liftDuration,
     required this.liftScale,
     required this.liftDimOpacity,
@@ -117,6 +120,11 @@ class ResolvedContextMenuRuntime {
     required this.liftRadius,
     required this.retractScale,
   });
+
+  /// The distance between the child and a panel docked beside it
+  /// (`anchor: CoreContextMenuAnchor.child`), in CSS pixels — the Flutter
+  /// gap's logical pixels.
+  final double menuOffset;
 
   /// How long the lift's rise (and its way back from a release) takes, as the
   /// style states it. The widget applies reduced motion to it (a transition is
@@ -192,7 +200,9 @@ ResolvedContextMenu resolveContextMenu(
     popupStyle: menuStyle.popupStyle,
   );
 
-  // ─── Stage 1 RESOLVE — the lift's numbers ─────────────
+  // ─── Stage 1 RESOLVE — the dock's gap and the lift's numbers ──
+  final menuOffset =
+      merged.menuOffset ?? CoreContextMenuStyle.defaultMenuOffset;
   final liftDuration =
       merged.liftDuration ?? CoreContextMenuStyle.defaultLiftDuration;
   final liftScale = merged.liftScale ?? CoreContextMenuStyle.defaultLiftScale;
@@ -276,6 +286,7 @@ ResolvedContextMenu resolveContextMenu(
     panel: panel,
     menuStyle: menuStyle,
     runtime: ResolvedContextMenuRuntime(
+      menuOffset: menuOffset,
       liftDuration: liftDuration,
       liftScale: liftScale,
       liftDimOpacity: liftDimOpacity,

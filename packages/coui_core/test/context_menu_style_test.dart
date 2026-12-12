@@ -253,6 +253,47 @@ void main() {
     });
   });
 
+  group('CoreContextMenuStyle.menuOffset', () {
+    test('a style states none by default, and the default is 12', () {
+      expect(const CoreContextMenuStyle().menuOffset, isNull);
+      expect(CoreContextMenuStyle.defaultMenuOffset, CoreSpace.space12);
+    });
+
+    test('merge: the other style wins, and a gap left out keeps the base', () {
+      const base = CoreContextMenuStyle(menuOffset: 8, liftScale: 1.2);
+      expect(
+        base.merge(const CoreContextMenuStyle(menuOffset: 20)).menuOffset,
+        20,
+      );
+      final partial = base.merge(const CoreContextMenuStyle(liftScale: 1.5));
+      expect(partial.menuOffset, 8);
+      expect(partial.liftScale, 1.5);
+      expect(
+        const CoreContextMenuStyle()
+            .merge(const CoreContextMenuStyle(menuOffset: 4))
+            .menuOffset,
+        4,
+      );
+    });
+
+    test('copyWith replaces the gap alone, and keeps it when not given', () {
+      const style = CoreContextMenuStyle(menuOffset: 8, retractScale: 0.5);
+      final copy = style.copyWith(menuOffset: 16);
+      expect(copy.menuOffset, 16);
+      expect(copy.retractScale, 0.5);
+      expect(style.copyWith(retractScale: 0.4).menuOffset, 8);
+    });
+
+    test('takes part in equality and the hash', () {
+      const a = CoreContextMenuStyle(menuOffset: 12);
+      const b = CoreContextMenuStyle(menuOffset: 12);
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+      expect(a, isNot(const CoreContextMenuStyle(menuOffset: 13)));
+      expect(a, isNot(const CoreContextMenuStyle()));
+    });
+  });
+
   group('CoreContextMenuTheme', () {
     test('style passes through; null style', () {
       const style = CoreContextMenuStyle(

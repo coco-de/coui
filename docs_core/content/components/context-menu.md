@@ -86,6 +86,8 @@ ContextMenu 는 `child` 영역을 감쌉니다. 그 안에서 우클릭하거나
 | 컨텍스트 메뉴 키 · `Shift+F10` | Flutter 는 포커스를 가진 요소의 가운데, Jaspr Web 은 브라우저 이벤트의 좌표(좌표가 없으면 그 요소의 가운데) | `child` 안의 요소가 포커스를 가지고 있어야 합니다. |
 | `controller.show()` | `child` 의 가운데 | `controller` 를 넘겼을 때 |
 
+표의 자리는 기본값(`anchor: CoreContextMenuAnchor.pointer`)의 것입니다. `anchor: CoreContextMenuAnchor.child` 면 네 가지 모두 패널을 `child` 옆에 붙여 엽니다([옆에 붙여 열기](#옆에-붙여-열기)).
+
 `enabled: false` 면 네 가지 모두 메뉴를 열지 않습니다. `submenu` 가 없고 `onPressed` 가 있는 액션을 고르면 메뉴를 **먼저** 닫기 시작한 뒤 그 `onPressed` 를 부릅니다. 화면 가장자리에서 패널의 자리를 옮기는 방식은 [배치](#배치)에 있습니다.
 
 ### 길게 누르기
@@ -336,6 +338,7 @@ CoreComponentTheme(
 | --- | --- | --- | --- |
 | 글라이드가 시작되는 거리 | `CoreContextMenuContract.defaultGlideSlop` | 18 (길게 누르기의 허용 거리와 같음) | 더 크게(24 · 32) 하면 실수로 시작할 일은 줄지만 첫 행들에 손이 덜 닿습니다. 더 작게 하면 누르는 동안 흐른 손이 뗄 때 행을 고릅니다. |
 | 미리보기와 메뉴의 간격 | `CoreContextMenuContract.defaultPreviewGap` | 8 | 12 · 16 이면 둘이 더 떨어져 보이고, 4 면 한 덩어리로 붙습니다. |
+| 옆에 붙인 메뉴와 `child` 의 간격 | `CoreContextMenuStyle.defaultMenuOffset` | 12 (화면 가장자리 · 미리보기와의 간격 8보다 넓음) | 8 이면 메뉴가 `child` 에 붙어 한 덩어리로 보이고, 16 이면 둘이 더 떨어져 보입니다. |
 | 미리보기를 놓는 순서 | `CoreContextMenuPreview.place` | 위 → 아래 → 끝 → 시작 | 옆을 먼저 하면 넓은 화면에서는 자연스럽지만 휴대폰에서는 폭이 모자라 자주 줄어듭니다. |
 | 들어 올린 크기 | `CoreContextMenuStyle.defaultLiftScale` | 1.04 | 1.02 면 올라온 것이 거의 읽히지 않고, 1.08 이상이면 이웃을 덮어 `child` 가 바뀐 것처럼 보입니다. |
 | 들어 올림 전의 기다림 | `CoreContextMenuContract.defaultLiftDelay` | 150ms | 줄이면 탭 · 스크롤의 시작에도 `child` 가 깜박이고, 늘리면 누르기가 인식되고 있다는 반응이 늦어집니다. |
@@ -413,6 +416,7 @@ CoreComponentTheme(
 ## 배치
 
 - 패널은 왼쪽 위 모서리를 여는 지점([열고 닫기](#열고-닫기)의 표)에 맞춰 열립니다.
+- `anchor: CoreContextMenuAnchor.child` 면 여는 지점 대신 `child` 옆에 엽니다([옆에 붙여 열기](#옆에-붙여-열기)). 아래의 뒤집기 · 밀기는 양옆 모두 자리가 없어 여는 지점에 열 때만 씁니다.
 - Jaspr Web 은 좌우가 모자라면 화면 안으로 밀고, 아래로 넘치는데 위로 뒤집으면 덜 넘칠 때는 여는 지점 위로 뒤집습니다. 가장자리에서는 8을 띄웁니다. 화면에 남는 높이에 들어가는 메뉴는 위아래로 밀지 않습니다([알려진 제약](#알려진-제약)).
 - Flutter 는 뒤집을지 · 밀지를 여는 지점이 아니라 `child` 의 왼쪽 위 모서리를 기준으로 정합니다. 그래서 가장자리 가까이에서 연 패널이 화면 밖으로 나가거나 여는 지점에서 떨어진 곳에 열릴 수 있습니다([알려진 제약](#알려진-제약)).
 - 항목이 화면에 남는 높이보다 길면, 패널이 남는 높이를 모두 차지하고 위쪽 여백에 붙어 열립니다(누른 지점을 덮을 수 있습니다). 행은 패널 안에서 스크롤되어 마지막 행까지 닿습니다. 남는 높이에 들어가는 메뉴는 높이를 줄이지 않습니다.
@@ -420,6 +424,26 @@ CoreComponentTheme(
 - 패널은 앱의 오버레이에 그려져, `child` 를 감싼 상자의 `overflow` 에 잘리지 않습니다. Jaspr Web 은 `CoUIWeb`(`OverlayHost`) 아래에서 그렇습니다.
 - Jaspr Web 의 루트는 `relative inline-block` 인 `<div>` 입니다. 폭을 채워야 하는 `child` 라면 ContextMenu 의 `classes` 로 `w-full` 을 줍니다. `<tr>` 처럼 `<div>` 를 둘 수 없는 자리의 요소는 감쌀 수 없습니다.
 - Jaspr Web 은 앵커에 붙는 패널을 한 번에 하나만 엽니다. 이 메뉴를 열면 먼저 열려 있던 Popover · DropdownMenu · Tooltip 같은 패널이 닫힙니다.
+
+### 옆에 붙여 열기
+
+`anchor` 는 패널을 여는 자리를 고릅니다. 기본값 `CoreContextMenuAnchor.pointer` 는 지금까지처럼 여는 지점에 엽니다. `CoreContextMenuAnchor.child` 면 우클릭 · 길게 누르기 · 키보드 · `controller.show()` 모두 누른 곳과 상관없이 패널을 `child` 옆에 붙여 엽니다. 카드 · 썸네일처럼 메뉴가 가리키는 대상이 분명한 영역에 씁니다.
+
+<Code language="dart" title="child 옆에 붙여 열기">
+ContextMenu(
+  anchor: CoreContextMenuAnchor.child,
+  liftChild: true,
+  items: items,
+  child: card,
+)
+</Code>
+
+- **어디에**: 패널의 시작 변이 `child` 의 끝 변에서 12(`CoreContextMenuStyle.defaultMenuOffset`) 떨어지고, 패널의 윗변이 `child` 의 윗변과 맞습니다. 끝은 왼쪽에서 오른쪽으로 쓰는 글에서는 오른쪽, 반대 방향의 글에서는 왼쪽입니다.
+- **끝 쪽에 자리가 없으면**: 시작 쪽에 같은 간격으로 붙입니다. 양쪽 모두 패널이 다 들어가지 않으면 기본값처럼 여는 지점에 열고, 가장자리에서도 기본값과 같이 처리합니다.
+- **위아래**: 화면 위나 아래로 넘치는 만큼만 밀어 화면 안에 둡니다. 화면에 남는 높이보다 긴 메뉴는 기본값과 같이 남는 높이를 모두 차지하고 행이 스크롤됩니다.
+- **간격**: `CoreContextMenuStyle.menuOffset` 으로 바꿉니다. 메뉴 하나는 `contextMenuStyle`, 모든 ContextMenu 는 `CoreContextMenuTheme.style` 에 줍니다. 자리를 정하는 거리라 Flutter 의 `theme.scaling` 을 곱하지 않습니다.
+- **들어 올릴 때**: `liftChild` 를 함께 켜면 다 올라온 복사본(기본 1.04배) 옆에 붙입니다. 올라오는 동안 패널이 움직이지 않도록 다 올라왔을 때의 상자를 씁니다. 닫힐 때는 붙은 쪽 가장자리로 접힙니다.
+- **스크롤과 글라이드**: 열려 있는 동안 페이지가 스크롤되면 패널은 `child` 를 따라 움직입니다. 패널이 손가락 아래가 아니라 옆에 열리므로, `glideToSelect` 로 고를 때는 손가락을 패널까지 옮깁니다.
 
 <a id="스타일-시스템-style-system"></a>
 
@@ -696,7 +720,7 @@ Jaspr Web 의 행 이동은 패널 안의 [Menu](/components/menu) 가 맡으며
 
 ## 플랫폼 차이
 
-두 플랫폼은 `child` · `items` · `enabled` · `preview` · `glideToSelect` · `haptics` · `liftChild` · `contextMenuStyle` · `controller` 가 같습니다. 길게 누르기의 시간 · 거리 · 위치, 글라이드의 판정, 미리보기를 놓는 규칙, 들어 올림의 진행은 두 플랫폼이 같은 규칙을 씁니다. 다른 곳은 아래와 같습니다.
+두 플랫폼은 `child` · `items` · `enabled` · `preview` · `anchor` · `glideToSelect` · `haptics` · `liftChild` · `contextMenuStyle` · `controller` 가 같습니다. 길게 누르기의 시간 · 거리 · 위치, 글라이드의 판정, 미리보기를 놓는 규칙, `child` 옆에 붙이는 규칙, 들어 올림의 진행은 두 플랫폼이 같은 규칙을 씁니다. 다른 곳은 아래와 같습니다.
 
 ### 여는 방법과 닫기
 
@@ -707,6 +731,7 @@ Jaspr Web 의 행 이동은 패널 안의 [Menu](/components/menu) 가 맡으며
 | 키보드로 열기 | `Shortcuts` + `Actions` | DOM `contextmenu` (좌표가 없으면 대상 요소의 가운데) |
 | 비활성일 때의 우클릭 | ContextMenu 는 아무것도 하지 않습니다. `CoUIApp` 은 Flutter 웹에서 브라우저 메뉴를 기본으로 끕니다(`disableBrowserContextMenu`). | ContextMenu 는 아무것도 하지 않습니다. `CoUIWeb` 도 브라우저 메뉴를 기본으로 끕니다(`disableBrowserContextMenu`). `false` 로 두었거나 `CoUIWeb` 이 없으면 브라우저의 기본 메뉴가 뜹니다. |
 | 가장자리에서 뒤집고 미는 기준 | `child` 의 왼쪽 위 모서리 | 여는 지점 |
+| 옆에 붙일 때 재는 `child` 의 상자 | ContextMenu 가 차지한 상자를 프레임마다 잽니다. | 감싼 `<div>` 를 열 때 · 스크롤 · 크기 변경 때 다시 잽니다. |
 | 열린 동안 다시 우클릭 · 길게 누르기 | 닫힙니다. | 우클릭은 바깥 누르기로 닫히고, 길게 누르기는 받지 않습니다(`CoUIWeb` 아래). |
 | 열린 채 `enabled: false` · 빈 `items` | 열린 채입니다. | 닫습니다. |
 | 닫히는 동안 다시 열기 | 새로 열 수 있습니다. | 닫힘이 끝날 때까지 무시합니다. |
@@ -765,10 +790,11 @@ Jaspr Web 의 행 이동은 패널 안의 [Menu](/components/menu) 가 맡으며
 | `items` | `List<CoreMenuItem<W>>` | 필수 | 패널의 항목. `Menu` · `DropdownMenu` · `Menubar` 와 같은 모델입니다. |
 | `enabled` | `bool` | `true` | `false` 면 어떤 방법으로도 열지 않습니다. |
 | `preview` | `W?` | `null` | 열려 있는 동안 메뉴 옆에 띄우는 위젯([미리보기](#미리보기)) |
+| `anchor` | `CoreContextMenuAnchor` | `CoreContextMenuAnchor.pointer` | 패널을 여는 자리. `child` 면 `child` 옆에 붙여 엽니다([옆에 붙여 열기](#옆에-붙여-열기)). |
 | `glideToSelect` | `bool` | `false` | 길게 눌러 연 손가락을 떼지 않고 움직여 행을 고릅니다([글라이드로 고르기](#글라이드로-고르기)). |
 | `haptics` | `bool` | `false` | 글라이드와 들어 올림의 확정에 선택 틱을 줍니다([선택 햅틱](#선택-햅틱)). `glideToSelect` 도 `liftChild` 도 없으면 아무것도 하지 않습니다. |
 | `liftChild` | `bool` | `false` | 열려 있는 동안 `child` 를 들어 올리고 닫힐 때 메뉴를 접습니다([들어 올리기](#들어-올리기)). `child` 가 두 번 빌드됩니다. |
-| `contextMenuStyle` | `CoreContextMenuStyle?` | `null` | 패널의 겉모습(`menuStyle`)과 들어 올림의 모양(`lift*` · `retractScale`) |
+| `contextMenuStyle` | `CoreContextMenuStyle?` | `null` | 패널의 겉모습(`menuStyle`), 옆에 붙인 패널의 간격(`menuOffset`), 들어 올림의 모양(`lift*` · `retractScale`) |
 | `controller` | `PopoverController?` | `null` | 코드에서 열고 닫습니다. `show()` 는 `child` 의 가운데에 엽니다. |
 
 Jaspr Web 은 여기에 `id` · `classes` · `css` · `attributes` 와 이벤트 처리기를 더 받아 `child` 를 감싼 요소에 붙입니다. 다만 `contextmenu` 이벤트는 ContextMenu 의 처리기가 대신해, 직접 넘긴 처리기는 불리지 않습니다. 두 플랫폼 모두 `withStyle(CoreContextMenuStyle patch)` 로 `contextMenuStyle` 에 값을 덧붙인 복사본을 만듭니다.
@@ -801,6 +827,7 @@ Jaspr Web 은 여기에 `id` · `classes` · `css` · `attributes` 와 이벤트
 | 필드 | 타입 | 설명 |
 |------|------|------|
 | `menuStyle` | `CoreMenuStyle?` | Style for the `Menu` inside — the whole look of the menu: the panel box ([CoreMenuStyle.popupStyle]), each `MenuItem` row ([CoreMenuStyle.itemStyle]), the divider, the heading text and so on. Passed as is to the inner `Menu`'s `menuStyle`, where the `Menu` lays it over `CoreMenuTheme.style`; `null` leaves the inner `Menu` at its design-system defaults. |
+| `menuOffset` | `double?` | The distance between the child and the panel of a menu docked beside it (`anchor: CoreContextMenuAnchor.child`), in logical pixels (Flutter) or CSS pixels (Web): the panel's start edge sits this far after the child's end edge, or before its start edge when the menu docks on the start side. `null` defers to [defaultMenuOffset]. |
 | `liftScale` | `double?` | The size the lifted child reaches, as a multiple of its own. `null` defers to [defaultLiftScale]. |
 | `liftDuration` | `Duration?` | How long the lift takes to reach its full size, and to come back from where it got to when a press ends early. `null` defers to [defaultLiftDuration]. |
 | `liftDimOpacity` | `double?` | How dark the page behind the lifted child gets at full lift, as a share of the `scrim` colour. `null` defers to [defaultLiftDimOpacity]. |

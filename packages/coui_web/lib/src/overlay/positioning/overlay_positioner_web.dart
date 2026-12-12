@@ -27,6 +27,7 @@ import 'package:coui_web/src/base/fold_feed_web.dart';
 import 'package:coui_web/src/overlay/positioning/collision.dart';
 import 'package:coui_web/src/overlay/positioning/fit.dart';
 import 'package:coui_web/src/overlay/positioning/outside_click_web.dart';
+import 'package:coui_web/src/overlay/positioning/positioner.dart';
 import 'package:coui_web/src/overlay/positioning/rect.dart';
 import 'package:coui_web/src/overlay/positioning/registry.dart';
 import 'dart:js_interop';
@@ -58,6 +59,7 @@ class OverlayPositioner implements OverlayPositionEntry {
     this.fitViewportHeight = false,
     this.measureAnchor,
     this.measureTopInset,
+    this.placePanel,
     this.onPosition,
     this.onFit,
     this.onAnchorMeasured,
@@ -128,6 +130,19 @@ class OverlayPositioner implements OverlayPositionEntry {
   /// flips a panel that does not fit above the anchor within that room.
   /// Null leaves the room the viewport's.
   final double Function()? measureTopInset;
+
+  /// Places the panel in place of [placement], [gap], [alignOffset] and
+  /// [collision], for a host with a rule of its own — a context menu docking
+  /// its panel beside its child (the Flutter engine's `placePanel`).
+  ///
+  /// Called each time the position is (re)computed, with the panel's measured
+  /// size and the viewport it is kept in (the room is the viewport less its
+  /// padding). It returns the panel's viewport-space origin, or `null` to
+  /// leave the panel to [placement] and [collision] as if it were not given.
+  /// [fitViewportHeight] still holds the panel to the room, and [onPosition]
+  /// reports the preferred [placement] with the origin it returned.
+  final OverlayPosition? Function(OverlaySize panel, OverlayViewport viewport)?
+  placePanel;
 
   /// Called with the flip/shift-resolved viewport-space `(left, top)`
   /// origin **and** the resolved [CorePopoverPlacement] (the side the
@@ -303,18 +318,27 @@ class OverlayPositioner implements OverlayPositionEntry {
       );
     }
 
-    final resolution = resolveOverlayCollision(
-      trigger: triggerRect,
-      popover: OverlaySize(
-        width: popoverRect.width,
-        height: popoverRect.height,
-      ),
-      placement: placement,
-      viewport: viewport,
-      gap: gap,
-      alignOffset: alignOffset,
-      policy: collision,
+    final popoverSize = OverlaySize(
+      width: popoverRect.width,
+      height: popoverRect.height,
     );
+    final placed = placePanel?.call(popoverSize, viewport);
+    final resolution = placed != null
+        ? OverlayPositionResolution(
+            position: placed,
+            placement: placement,
+            flipped: false,
+            shifted: false,
+          )
+        : resolveOverlayCollision(
+            trigger: triggerRect,
+            popover: popoverSize,
+            placement: placement,
+            viewport: viewport,
+            gap: gap,
+            alignOffset: alignOffset,
+            policy: collision,
+          );
 
     var top = resolution.position.top;
     if (fitViewportHeight) {

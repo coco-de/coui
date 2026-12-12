@@ -5,6 +5,7 @@ import 'package:coui_web/src/base/ui_events.dart';
 import 'package:coui_web/src/base/ui_stateful_component.dart';
 import 'package:coui_web/src/base/web_dom_utils.dart';
 import 'package:coui_web/src/base/web_layout.dart';
+import 'package:coui_web/src/components/menu/context_menu/context_menu_dock.dart';
 import 'package:coui_web/src/components/menu/context_menu/context_menu_dom.dart';
 import 'package:coui_web/src/components/menu/context_menu/context_menu_lift.dart';
 import 'package:coui_web/src/components/menu/context_menu/context_menu_lift_layer.dart';
@@ -22,6 +23,8 @@ import 'package:coui_web/src/overlay/overlay_controller.dart';
 import 'package:coui_web/src/overlay/overlay_motion.dart';
 import 'package:coui_web/src/overlay/overlay_portal.dart';
 import 'package:coui_web/src/overlay/positioning/overlay_positioner.dart';
+import 'package:coui_web/src/overlay/positioning/positioner.dart';
+import 'package:coui_web/src/overlay/positioning/rect.dart';
 import 'package:coui_web/src/overlay/top_layer.dart';
 import 'package:coui_web/src/util/haptics.dart';
 import 'package:coui_web/src/util/web_constants.dart';
@@ -96,6 +99,16 @@ const int _kPreviewPlacementFrames = 8;
 /// reads; this component supplies the clock (`requestAnimationFrame`), the
 /// boxes it measures and the DOM.
 ///
+/// [anchor] says where the panel opens. [CoreContextMenuAnchor.pointer], the
+/// default, opens it at the point the menu was opened from.
+/// [CoreContextMenuAnchor.child] docks it beside the [child] however the menu
+/// was opened: its start edge `contextMenuStyle.menuOffset` (12) after the
+/// child's end edge — right in left-to-right text, left in right-to-left — and
+/// its top level with the child's top; on the start side, mirrored, when the
+/// end side has no room; at the pointer, as without the option, when neither
+/// side has it. A menu that lifts its child docks beside the lifted copy. The
+/// rule is `CoreContextMenuDock`, the one Flutter reads.
+///
 /// Placement, outside-click / Escape dismissal, and viewport-collision
 /// (flip/shift) are owned by the unified [OverlayPositioner] engine. The
 /// pointer-point anchor is supplied to the engine as a 1×1 `absolute`
@@ -103,6 +116,8 @@ const int _kPreviewPlacementFrames = 8;
 /// root — at the triggering pointer, so it scrolls with the page and the
 /// engine re-measures it on scroll: the panel follows the page like the
 /// other trigger-anchored menus instead of staying pinned to the viewport.
+/// A docked panel is placed by the engine's `placePanel`, which measures the
+/// child each time the engine places the panel, so it follows the page too.
 ///
 /// `ContextMenu` is the unified replacement for the legacy Web
 /// `ContextMenu` and Flutter `ContextMenu` — same parameter names,
@@ -146,6 +161,7 @@ class ContextMenu extends UiStatefulComponent
     super.onMouseEnter,
     super.onMouseLeave,
     this.preview,
+    this.anchor = CoreContextMenuContract.defaultAnchor,
     this.enabled = true,
     this.glideToSelect = false,
     this.haptics = false,
@@ -162,6 +178,9 @@ class ContextMenu extends UiStatefulComponent
 
   @override
   final Component? preview;
+
+  @override
+  final CoreContextMenuAnchor anchor;
 
   @override
   final bool enabled;
@@ -199,6 +218,7 @@ class ContextMenu extends UiStatefulComponent
     UiMouseEventHandler? onMouseLeave,
     List<CoreMenuItem<Component>>? items,
     Component? preview,
+    CoreContextMenuAnchor? anchor,
     bool? enabled,
     bool? glideToSelect,
     bool? haptics,
@@ -223,6 +243,7 @@ class ContextMenu extends UiStatefulComponent
       onMouseEnter: onMouseEnter ?? this.onMouseEnter,
       onMouseLeave: onMouseLeave ?? this.onMouseLeave,
       preview: preview ?? this.preview,
+      anchor: anchor ?? this.anchor,
       enabled: enabled ?? this.enabled,
       glideToSelect: glideToSelect ?? this.glideToSelect,
       haptics: haptics ?? this.haptics,
@@ -747,6 +768,11 @@ class _ContextMenuState extends State<ContextMenu> {
       // A menu can have more rows than the viewport has room for; it takes
       // the room and scrolls rather than running off the screen.
       fitViewportHeight: true,
+      // A menu docked beside its child is placed by the dock instead; where
+      // the dock finds no room it falls back to the pointer as above.
+      placePanel: component.anchor == CoreContextMenuAnchor.child
+          ? _dockPanel
+          : null,
       onPosition: (left, top, _) {
         if (!_isMounted) return;
         setState(() {
@@ -764,6 +790,29 @@ class _ContextMenuState extends State<ContextMenu> {
       },
       onClose: _handleClose,
     )..open();
+  }
+
+  /// Docks the panel beside the child (`CoreContextMenuDock`), measured where
+  /// the page has it now, each time the engine places the panel — so the panel
+  /// follows a page that scrolls. A child that lifts is measured through the
+  /// wrapper the lift measures, and docked beside its copy at the full lift.
+  /// Null — the engine places the panel at the pointer — when the child has no
+  /// box or neither side of it has the room.
+  OverlayPosition? _dockPanel(OverlaySize panel, OverlayViewport viewport) {
+    final root = web.document.getElementById(component.id ?? _scopeId);
+    final child = component.liftChild
+        ? elementRect(web.document.getElementById(_sourceId))
+        : elementRect(root);
+    if (child == null) return null;
+
+    return dockContextMenuPanel(
+      child: child,
+      panel: panel,
+      viewport: viewport,
+      gap: _runtime.menuOffset,
+      rtl: isElementRtl(root),
+      liftScale: _lift == null ? 1 : _runtime.liftScale,
+    );
   }
 
   /// Places the preview around the menu on the next frame, once the document
