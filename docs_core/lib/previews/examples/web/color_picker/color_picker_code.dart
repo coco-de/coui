@@ -8,6 +8,7 @@ String colorPickerCode(String? variant) {
   return switch (variant) {
     'chain' => _colorPickerChainExample,
     'inline' => _colorPickerInlineExample,
+    'spectrum' => _colorPickerSpectrumExample,
     _ => _colorPickerDefaultExample,
   };
 }
@@ -62,6 +63,31 @@ class _ColorPickerInlineExampleState extends State<ColorPickerInlineExample> {
     return ColorPicker(
       color: _color,
       promptMode: CoreColorPickerPromptMode.inline,
+      onChanged: (value) {
+        setState(() => _color = value);
+      },
+    );
+  }
+}''';
+
+// color_picker/color_picker_spectrum_example.dart
+const _colorPickerSpectrumExample = '''
+class ColorPickerSpectrumExample extends StatefulComponent {
+  const ColorPickerSpectrumExample({super.key});
+
+  @override
+  State<ColorPickerSpectrumExample> createState() => _ColorPickerSpectrumExampleState();
+}
+
+class _ColorPickerSpectrumExampleState extends State<ColorPickerSpectrumExample> {
+  String _color = '#6750A4';
+
+  @override
+  Component build(BuildContext context) {
+    return ColorPicker(
+      color: _color,
+      promptMode: CoreColorPickerPromptMode.spectrum,
+      showHexInput: true,
       onChanged: (value) {
         setState(() => _color = value);
       },
