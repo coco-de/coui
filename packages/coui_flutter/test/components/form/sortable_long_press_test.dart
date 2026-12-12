@@ -14,8 +14,8 @@ import 'package:flutter/gestures.dart'
         kLongPressTimeout,
         kPrecisePointerHitSlop,
         kTouchSlop;
-import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' as material;
 
 /// The long-press table shared with Core and the Web press tracker.
 const String _kVectorsPath =

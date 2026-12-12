@@ -4,9 +4,9 @@
 // the row holds, then the next row), the order the list committed, and the
 // sentences a screen reader hears.
 import 'package:coui_flutter/coui_flutter.dart';
-import 'package:flutter/material.dart' as material;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' as material;
 
 /// Collects the sentences spoken through the platform announcement channel.
 List<String> _announcements() {

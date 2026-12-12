@@ -5,8 +5,8 @@
 // thumbnail grid fills its rows edge to edge. These tests read the laid-out
 // rects back.
 import 'package:coui_flutter/coui_flutter.dart';
-import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' as material;
 
 const double _kWidth = 320;
 
@@ -117,7 +117,7 @@ void main() {
   });
 
   group('Sortable grid without columns (the default)', () {
-    testWidgets('keeps today\'s layout: one item to a line', (tester) async {
+    testWidgets("keeps today's layout: one item to a line", (tester) async {
       await tester.pumpWidget(_app(_grid(itemCount: 3)));
 
       // The row box takes the width it is given, so a bounded grid without
