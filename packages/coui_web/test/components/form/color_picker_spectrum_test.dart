@@ -5,9 +5,11 @@
 // Pointer and key handling is not run here: `dart test` runs this suite on
 // the VM, where `universal_web`'s `Event.target`, `MouseEvent` geometry and
 // `KeyboardEvent.key` are unsupported. What the VM can see — the markup,
-// the handlers each state wires up and the colour math they call — is
+// the handlers each state wires up, the arrow keys' arithmetic
+// (`colorPickerSpectrumKeyTarget`) and the colour math they call — is
 // pinned below; the math itself is pinned in coui_core.
 import 'package:coui_web/coui_web.dart';
+import 'package:coui_web/src/components/form/color_picker/color_picker_spectrum_keys.dart';
 import 'package:jaspr_test/jaspr_test.dart';
 
 import '../../helpers/pump_with_theme.dart';
@@ -322,15 +324,15 @@ void main() {
       await tester.pump();
       expect(_spectrum().single.attributes!['aria-valuetext'], _kStart);
 
+      // The last spectrum colour: the top-right corner.
       host.setColor('#3D5CDC');
       await tester.pump();
-      final point = colorPickerSpectrumPoint('#3D5CDC');
       final box = _spectrum().single;
       expect(box.attributes, containsPair('aria-valuetext', '#3D5CDC'));
       expect(box.attributes, containsPair('aria-valuenow', '100'));
       final handle = _handles('#3D5CDC').single;
-      expect(handle.styles!.properties['left'], _percent(point.x));
-      expect(handle.styles!.properties['top'], _percent(point.y));
+      expect(handle.styles!.properties['left'], _percent(1));
+      expect(handle.styles!.properties['top'], _percent(0));
       expect(_fields().single.initialValue, '#3D5CDC');
 
       // An invalid colour empties the spectrum.
@@ -341,6 +343,96 @@ void main() {
         containsPair('aria-valuetext', _kNoColour),
       );
       expect(_handles('#3D5CDC'), isEmpty);
+    });
+  });
+
+  group('colorPickerSpectrumKeyTarget', () {
+    /// A spectrum point within float rounding of ([x], [y]).
+    Matcher point(double x, double y) => isA<({double x, double y})>()
+        .having((target) => target.x, 'x', closeTo(x, 1e-9))
+        .having((target) => target.y, 'y', closeTo(y, 1e-9));
+
+    const centre = (x: 0.5, y: 0.5);
+
+    test('Left and Right move across the colours, Up lighter and Down '
+        'darker, by one step', () {
+      expect(
+        colorPickerSpectrumKeyTarget('ArrowLeft', from: centre),
+        point(0.49, 0.5),
+      );
+      expect(
+        colorPickerSpectrumKeyTarget('ArrowRight', from: centre),
+        point(0.51, 0.5),
+      );
+      expect(
+        colorPickerSpectrumKeyTarget('ArrowUp', from: centre),
+        point(0.5, 0.49),
+      );
+      expect(
+        colorPickerSpectrumKeyTarget('ArrowDown', from: centre),
+        point(0.5, 0.51),
+      );
+    });
+
+    test('with Shift, by ten steps', () {
+      expect(
+        colorPickerSpectrumKeyTarget('ArrowLeft', from: centre, shift: true),
+        point(0.4, 0.5),
+      );
+      expect(
+        colorPickerSpectrumKeyTarget('ArrowRight', from: centre, shift: true),
+        point(0.6, 0.5),
+      );
+      expect(
+        colorPickerSpectrumKeyTarget('ArrowUp', from: centre, shift: true),
+        point(0.5, 0.4),
+      );
+      expect(
+        colorPickerSpectrumKeyTarget('ArrowDown', from: centre, shift: true),
+        point(0.5, 0.6),
+      );
+    });
+
+    test('the point stops at the edges', () {
+      expect(
+        colorPickerSpectrumKeyTarget('ArrowLeft', from: (x: 0.005, y: 0.3)),
+        point(0, 0.3),
+      );
+      expect(
+        colorPickerSpectrumKeyTarget('ArrowUp', from: (x: 0.3, y: 0)),
+        point(0.3, 0),
+      );
+      expect(
+        colorPickerSpectrumKeyTarget(
+          'ArrowRight',
+          from: (x: 0.95, y: 1),
+          shift: true,
+        ),
+        point(1, 1),
+      );
+      expect(
+        colorPickerSpectrumKeyTarget(
+          'ArrowDown',
+          from: (x: 1, y: 0.95),
+          shift: true,
+        ),
+        point(1, 1),
+      );
+    });
+
+    test('any other key moves nothing', () {
+      for (final key in ['Enter', ' ', 'Tab', 'Home', 'End', 'PageUp', 'a']) {
+        expect(
+          colorPickerSpectrumKeyTarget(key, from: centre),
+          isNull,
+          reason: key,
+        );
+        expect(
+          colorPickerSpectrumKeyTarget(key, from: centre, shift: true),
+          isNull,
+          reason: 'Shift + $key',
+        );
+      }
     });
   });
 }

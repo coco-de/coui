@@ -8,6 +8,7 @@ import 'package:coui_web/src/base/web_element_chrome.dart';
 import 'package:coui_web/src/components/control/button/button.dart';
 import 'package:coui_web/src/components/control/toggle_group/toggle_group.dart';
 import 'package:coui_web/src/components/form/color_picker/color_picker_dom.dart';
+import 'package:coui_web/src/components/form/color_picker/color_picker_spectrum_keys.dart';
 import 'package:coui_web/src/components/form/color_picker/color_picker_style.dart';
 import 'package:coui_web/src/components/form/form/form_controller.dart';
 import 'package:coui_web/src/components/form/text_field/text_field.dart';
@@ -1334,28 +1335,19 @@ class _ColorPickerState extends State<ColorPicker> {
               }
             },
             'keydown': EventHandlers.createKeyboardEventHandler((event) {
-              final direction = switch (event.key) {
-                'ArrowLeft' => (x: -1, y: 0),
-                'ArrowRight' => (x: 1, y: 0),
-                'ArrowUp' => (x: 0, y: -1),
-                'ArrowDown' => (x: 0, y: 1),
-                _ => null,
-              };
-              if (direction == null) return;
+              final target = colorPickerSpectrumKeyTarget(
+                event.key,
+                // The point held in state, not the one this box was built
+                // with, so key presses that land before a rebuild add up.
+                from: _spectrumPoint ?? point,
+                shift: event.shiftKey,
+              );
+              if (target == null) return;
               preventDefault(event);
               // A key press is when the ring becomes meaningful (the
               // Flutter twin's `_promotePointerFocus`).
               if (!_spectrumFocused) setState(() => _spectrumFocused = true);
-              final step = event.shiftKey
-                  ? kColorPickerSpectrumLargeStep
-                  : kColorPickerSpectrumStep;
-              // The point held in state, not the one this box was built
-              // with, so key presses that land before a rebuild add up.
-              final from = _spectrumPoint ?? point;
-              _pickSpectrum(
-                (from.x + direction.x * step).clamp(0.0, 1.0),
-                (from.y + direction.y * step).clamp(0.0, 1.0),
-              );
+              _pickSpectrum(target.x, target.y);
             }),
           },
         },

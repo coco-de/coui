@@ -289,6 +289,23 @@ void main() {
       );
       expect(_handleAt(tester).dx, closeTo(0.41, 1e-9));
       expect(_handleAt(tester).dy, closeTo(0.41, 1e-9));
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(_handleAt(tester).dx, closeTo(0.51, 1e-9));
+      expect(_handleAt(tester).dy, closeTo(0.51, 1e-9));
+      expect(
+        changes.last,
+        _color(
+          colorPickerSpectrumHex(
+            x: 0.5 + 0.01 - 0.1 + 0.1,
+            y: 0.5 + 0.01 - 0.1 + 0.1,
+          ),
+        ),
+      );
     });
 
     testWidgets('the arrow keys stop at the edge without repeating the '
