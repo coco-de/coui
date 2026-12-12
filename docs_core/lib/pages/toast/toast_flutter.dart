@@ -17,7 +17,8 @@ import '../../previews/props/flutter_prop_previews.dart';
 import 'toast_page.dart' as page;
 
 /// 속성 → Widget. 태그의 `label` 이 `message` 가 된다. `description` ·
-/// `action` 은 글자를 그대로, `dismiss` 는 켜면 닫기 버튼을 읽는다.
+/// `action` 은 글자를 그대로, `dismiss` 는 켜면 닫기 버튼을, `leadingMark` 는
+/// 글 앞의 표시를 읽는다.
 FlutterPropPreviewBuilder? get propPreview => _toast;
 
 /// 장면 이름(`toast/<장면>`) → 장면.
@@ -82,6 +83,7 @@ Toast _card(Map<String, String> props, String? label, {VoidCallback? onDismiss, 
     showIcon: page.demoShowIcon(props),
     onDismiss: previewFlag(props, 'dismiss') ? onDismiss ?? () {} : null,
     action: action == null ? null : _action(action, onPressed: onAction),
+    toastStyle: page.demoToastStyle(props),
   );
 }
 

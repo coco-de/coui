@@ -27,8 +27,9 @@ abstract interface class CoreToastContract<W> {
   /// The visual variant of the toast.
   CoreToastVariant get variant;
 
-  /// Whether the toast draws its leading glyph together with the gap after
-  /// it.
+  /// Whether the toast draws its leading mark together with the gap after
+  /// it — the glyph, or the dot when the style's
+  /// `CoreToastStyle.leadingMark` picks one.
   ///
   /// `false` starts the message and description at the panel's inset: a
   /// notice that reads by its words alone. The variant still picks the

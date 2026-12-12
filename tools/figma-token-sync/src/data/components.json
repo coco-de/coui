@@ -73830,6 +73830,21 @@
             "via": "CoreSpace.space10"
           }
         },
+        "leadingMark": {
+          "choice": "icon"
+        },
+        "dotSize": {
+          "v": 8.0,
+          "ref": "Primitives/size/8",
+          "via": "CoreSize.size8"
+        },
+        "dotContentGapStyle": {
+          "size": {
+            "v": 12.0,
+            "ref": "Primitives/space/12",
+            "via": "CoreSpace.space12"
+          }
+        },
         "messageDescriptionGapStyle": {
           "size": {
             "v": 2.0,
@@ -74455,6 +74470,12 @@
               "argb": 4294967295,
               "opacity": 1.0,
               "fallbacks": []
+            },
+            "dotColor": {
+              "ref": "Semantic/color/success-icon",
+              "argb": 4282230364,
+              "opacity": 1.0,
+              "fallbacks": []
             }
           },
           "destructive": {
@@ -74499,6 +74520,12 @@
               "argb": 4294967295,
               "opacity": 1.0,
               "fallbacks": []
+            },
+            "dotColor": {
+              "ref": "Semantic/color/error-icon",
+              "argb": 4294924623,
+              "opacity": 1.0,
+              "fallbacks": []
             }
           },
           "neutral": {
@@ -74536,6 +74563,12 @@
               "ref": "Semantic/color/inverse-on-surface",
               "argb": 4294967295,
               "opacity": 0.75,
+              "fallbacks": []
+            },
+            "dotColor": {
+              "ref": "Semantic/color/inverse-on-surface",
+              "argb": 4294967295,
+              "opacity": 0.5,
               "fallbacks": []
             }
           }
@@ -74575,7 +74608,18 @@
         "size": null,
         "state": null,
         "enabled": false,
-        "other": []
+        "other": [
+          {
+            "enum": "CoreToastLeadingMark",
+            "members": [
+              "icon",
+              "dot",
+              "none"
+            ],
+            "hidden": [],
+            "fields": {}
+          }
+        ]
       },
       "props": {
         "slots": [

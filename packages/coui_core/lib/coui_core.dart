@@ -759,6 +759,7 @@ export 'src/component/contracts/timeline/timeline_contract.dart';
 export 'src/component/contracts/timeline/timeline_style.dart';
 export 'src/component/contracts/timeline/timeline_theme.dart';
 export 'src/component/contracts/toast/toast_contract.dart';
+export 'src/component/contracts/toast/toast_leading_mark.dart';
 export 'src/component/contracts/toast/toast_style.dart';
 export 'src/component/contracts/toast/toast_theme.dart';
 export 'src/component/contracts/toast/toast_variant.dart';

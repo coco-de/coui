@@ -70,6 +70,17 @@ CoreToastVariant demoVariant(Map<String, String> props) =>
 bool demoShowIcon(Map<String, String> props) =>
     previewFlag(props, 'showIcon', fallback: CoreToastContract.defaultShowIcon);
 
+/// 속성 `leadingMark` — 글 앞의 표시(`icon` · `dot` · `none`). 없거나 모르는
+/// 이름이면 스타일의 기본값.
+CoreToastLeadingMark demoLeadingMark(Map<String, String> props) =>
+    previewEnum(CoreToastLeadingMark.values, props['leadingMark'], CoreToastStyle.defaultLeadingMark);
+
+/// 속성으로 고른 `toastStyle` — 앞 표시가 기본값이면 `null`.
+CoreToastStyle? demoToastStyle(Map<String, String> props) {
+  final mark = demoLeadingMark(props);
+  return mark == CoreToastStyle.defaultLeadingMark ? null : CoreToastStyle(leadingMark: mark);
+}
+
 /// Flutter 코드 — 카드를 `showToast` 로 띄운다. Flutter 미리보기가 띄운 토스트처럼
 /// 닫기 버튼과 행동 버튼은 그 토스트를 닫는다.
 String _showToastCode(Map<String, String> props, String? label) {
@@ -102,11 +113,14 @@ List<String> _cardLines(
 }) {
   String quoted(String value) => "'${value.replaceAll("'", r"\'")}'";
   final variant = demoVariant(props);
+  final mark = demoLeadingMark(props);
   return [
     'message: ${quoted(label ?? demoMessage)},',
     if (props['description'] case final description?) 'description: ${quoted(description)},',
     if (variant != CoreToastVariant.defaultVariant) 'variant: CoreToastVariant.${variant.name},',
     if (!demoShowIcon(props)) 'showIcon: false,',
+    if (mark != CoreToastStyle.defaultLeadingMark)
+      'toastStyle: CoreToastStyle(leadingMark: CoreToastLeadingMark.${mark.name}),',
     if (previewFlag(props, 'dismiss')) 'onDismiss: $onDismiss,',
     if (props['action'] case final action?) ...[
       'action: Button(',
