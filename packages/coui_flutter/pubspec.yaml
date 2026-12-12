@@ -15,7 +15,7 @@ resolution: workspace
 
 dependencies:
   collection: ^1.19.1
-  coui_core: ^0.198.0
+  coui_core: ^0.199.0
   country_flags: ^4.0.1
   cupertino_ui: ^1.0.0
   data_widget: ^0.0.2
