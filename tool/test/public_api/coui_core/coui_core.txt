@@ -1139,6 +1139,7 @@ CoreTitleBarDragEndCallback
 CoreTitleBarDragStartCallback
 CoreTitleBarDragUpdateCallback
 CoreToastContract
+CoreToastLeadingMark
 CoreToastStyle
 CoreToastTheme
 CoreToastVariant

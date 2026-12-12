@@ -116,6 +116,37 @@ class Toast extends StatelessWidget implements CoreToastContract<Widget> {
     // reserve a gap for one it never draws.
     final iconStyle = resolved.iconStyle;
 
+    // What leads the message — the glyph above, a dot the style picks for
+    // every variant, or nothing — and the gap after it. No mark means no gap
+    // either: an invisible one would still occupy its width and its spacer.
+    // `showIcon` off is the same case by the caller's choice: the mark and
+    // the gap after it leave together, and the text starts at the panel's
+    // inset.
+    final leading = !showIcon
+        ? null
+        : switch (resolved.leadingMark) {
+            .icon =>
+              glyph == null || iconStyle == null
+                  ? null
+                  : (
+                      Icon(glyph, iconStyle: iconStyle),
+                      resolved.iconContentGapStyle,
+                    ),
+            .dot => (
+              SizedBox.square(
+                dimension: resolved.dotSize,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: resolved.dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              resolved.dotContentGapStyle,
+            ),
+            .none => null,
+          };
+
     // Action widget — a `Button` action gets the resolved action chrome
     // merged UNDER its own `buttonStyle` (variant foreground for the slab;
     // the caller's fields win). Any other widget passes through (asChild).
@@ -182,14 +213,9 @@ class Toast extends StatelessWidget implements CoreToastContract<Widget> {
                 padding: resolved.padding,
                 child: (reachesPastRow ? _ReachingRow.new : Row.new)(
                   children: [
-                    // No glyph means no gap either — an invisible glyph would
-                    // still occupy its width and its spacer. `showIcon` off
-                    // is the same case by the caller's choice: the glyph and
-                    // the gap after it leave together, and the text starts
-                    // at the panel's inset.
-                    if (showIcon && glyph != null && iconStyle != null) ...[
-                      Icon(glyph, iconStyle: iconStyle),
-                      Gap(gapStyle: resolved.iconContentGapStyle),
+                    if (leading case (final mark, final gapStyle)) ...[
+                      mark,
+                      Gap(gapStyle: gapStyle),
                     ],
                     Expanded(
                       child: Column(

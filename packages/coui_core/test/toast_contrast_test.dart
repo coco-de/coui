@@ -28,7 +28,19 @@ const _kNonTextMinimum = 3.0;
 ///
 /// A listed pair that starts passing fails, so an exemption cannot outlive
 /// the defect it was written for.
-const _knownGaps = <String, double>{};
+///
+/// The dots (#301) are the opt-in mark `CoreToastLeadingMark.dot` draws in
+/// the `success-icon` / `error-icon` status colours. Those are tuned for the
+/// page, and in Dark the bubble flips to a light grey they were not made
+/// for. The dot backs up the copy — the message says which kind of toast it
+/// is — so it is not the only thing a reader has to make out, and the
+/// default mark (the glyph, in the message colour) is unaffected.
+const _knownGaps = <String, double>{
+  'toast/success dot, dark': 2.83,
+  'toast/success dot, high-contrast dark': 1.58,
+  'toast/destructive dot, dark': 2.83,
+  'toast/destructive dot, high-contrast dark': 1.57,
+};
 
 double _contrast(int a, int b) =>
     CoreContrast.ratio(CoreColor(a), CoreColor(b));
@@ -123,6 +135,11 @@ List<_Pair> _toastPairs() {
       out.add(
         _Pair('$id glyph', vs.backgroundColor, icon, _kNonTextMinimum),
       );
+    }
+    // The opt-in dot, measured like the glyph — every variant draws one.
+    final dot = vs.dotColor;
+    if (dot != null) {
+      out.add(_Pair('$id dot', vs.backgroundColor, dot, _kNonTextMinimum));
     }
   });
   return out;

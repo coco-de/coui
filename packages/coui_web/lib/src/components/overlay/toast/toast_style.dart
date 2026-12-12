@@ -78,6 +78,9 @@ class ResolvedToast implements WebResolvedChrome {
     required this.actionButtonStyle,
     required this.plainActionButtonStyle,
     this.actionTouchTarget,
+    this.leadingMark = CoreToastStyle.defaultLeadingMark,
+    this.dot = const WebElementChrome(className: ''),
+    this.dotContentGapStyle = CoreToastStyle.defaultDotContentGapStyle,
   });
 
   /// Paint-ready chrome for the outermost `<div role="status">` toast
@@ -126,6 +129,18 @@ class ResolvedToast implements WebResolvedChrome {
 
   /// Nested [CoreGapStyle] for the glyph → content spacer.
   final CoreGapStyle iconContentGapStyle;
+
+  /// What leads the message — [CoreToastStyle.leadingMark] or its default
+  /// (the glyph).
+  final CoreToastLeadingMark leadingMark;
+
+  /// Paint-ready chrome for the dot `<span>` — a round box of the dot size
+  /// in the variant row's dot colour. `co_toast` draws it only when
+  /// [leadingMark] is `dot`.
+  final WebElementChrome dot;
+
+  /// Nested [CoreGapStyle] for the dot → content spacer.
+  final CoreGapStyle dotContentGapStyle;
 
   /// Nested [CoreButtonStyle] slot for the dismiss affordance —
   /// raw-forwarded to `Button(variant: .plain, buttonStyle: …)`. The
@@ -261,6 +276,20 @@ ResolvedToast resolveToast(
       : CoreToastStyle.defaultIconStyle
             .merge(merged.iconStyle)
             .merge(CoreIconStyle(color: variantStyle.iconColor));
+  // The dot — drawn on every variant when the style picks it, in the
+  // variant row's dot colour (the message colour when the row states
+  // none), as a token class like every other colour here. Rem, so the root
+  // size scales it the way `theme.scaling` scales the Flutter twin.
+  final leadingMark = merged.leadingMark ?? CoreToastStyle.defaultLeadingMark;
+  final dotSize = merged.dotSize ?? CoreToastStyle.defaultDotSize;
+  final dotColorEmit = emitColor(
+    null,
+    variantStyle.dotColor ?? variantStyle.foregroundColor,
+    .background,
+  );
+  final dotContentGapStyle = CoreToastStyle.defaultDotContentGapStyle.merge(
+    merged.dotContentGapStyle,
+  );
   final messageDescriptionGapStyle = CoreToastStyle
       .defaultMessageDescriptionGapStyle
       .merge(
@@ -513,6 +542,21 @@ ResolvedToast resolveToast(
     contentActionGapStyle: contentActionGapStyle,
     iconStyle: iconStyle,
     iconContentGapStyle: iconContentGapStyle,
+    leadingMark: leadingMark,
+    dot: WebElementChrome(
+      className: <String>[
+        'block shrink-0 rounded-full',
+        dotColorEmit.className,
+      ].where((cls) => cls.isNotEmpty).join(' '),
+      inlineStyles: Styles(
+        raw: {
+          'width': '${dotSize / kRemDivisor}rem',
+          'height': '${dotSize / kRemDivisor}rem',
+          ...?dotColorEmit.inline,
+        },
+      ),
+    ),
+    dotContentGapStyle: dotContentGapStyle,
     closeButtonStyle: closeButtonStyle,
     actionButtonStyle: actionButtonStyle,
     plainActionButtonStyle: plainActionButtonStyle,

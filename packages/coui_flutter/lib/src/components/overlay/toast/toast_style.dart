@@ -68,6 +68,10 @@ class ResolvedToast {
     required this.insetBoxShadow,
     this.castOutsideBox = false,
     this.actionTouchTargetSize = CoreToastStyle.defaultActionTouchTargetSize,
+    this.leadingMark = CoreToastStyle.defaultLeadingMark,
+    this.dotSize = CoreToastStyle.defaultDotSize,
+    this.dotColor,
+    this.dotContentGapStyle = CoreToastStyle.defaultDotContentGapStyle,
   });
 
   /// Backdrop blur sigma for the toast panel, `null` when the active
@@ -129,6 +133,21 @@ class ResolvedToast {
   /// Nested [CoreGapStyle] for the glyph → content spacer. Forwarded raw
   /// (see [messageDescriptionGapStyle]).
   final CoreGapStyle iconContentGapStyle;
+
+  /// What leads the message — [CoreToastStyle.leadingMark] or its default
+  /// (the glyph).
+  final CoreToastLeadingMark leadingMark;
+
+  /// Dot diameter (scaling pre-applied), read when [leadingMark] is `dot`.
+  final double dotSize;
+
+  /// Dot colour — the variant row's `dotColor`, else its message colour.
+  /// Read when [leadingMark] is `dot`.
+  final Color? dotColor;
+
+  /// Nested [CoreGapStyle] for the dot → content spacer. Forwarded raw
+  /// (see [messageDescriptionGapStyle]).
+  final CoreGapStyle dotContentGapStyle;
 
   /// Nested [CoreGapStyle] for the content-column → action spacer —
   /// forwarded straight to `Gap(gapStyle: …)` between the content
@@ -341,6 +360,17 @@ ResolvedToast resolveToast(
       : CoreToastStyle.defaultIconStyle
             .merge(merged.iconStyle)
             .merge(CoreIconStyle(color: chrome.iconColor));
+  // The dot — drawn on every variant when the style picks it, in the
+  // variant row's dot colour (the message colour when the row states
+  // none). Its size is a layout dimension, so it scales with the panel.
+  final leadingMark = merged.leadingMark ?? CoreToastStyle.defaultLeadingMark;
+  final dotSize = (merged.dotSize ?? CoreToastStyle.defaultDotSize) * scaling;
+  final dotColor = scheme
+      .resolve(chrome.dotColor ?? chrome.foregroundColor)
+      .toValue();
+  final dotContentGapStyle = CoreToastStyle.defaultDotContentGapStyle.merge(
+    merged.dotContentGapStyle,
+  );
   final messageDescriptionGapStyle = CoreToastStyle
       .defaultMessageDescriptionGapStyle
       .merge(
@@ -471,6 +501,10 @@ ResolvedToast resolveToast(
     contentActionGapStyle: contentActionGapStyle,
     iconStyle: iconStyle,
     iconContentGapStyle: iconContentGapStyle,
+    leadingMark: leadingMark,
+    dotSize: dotSize,
+    dotColor: dotColor,
+    dotContentGapStyle: dotContentGapStyle,
     closeInset: closeInset,
     closeButtonStyle: closeButtonStyle,
     transitionDuration: transitionDuration,
