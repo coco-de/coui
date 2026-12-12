@@ -440,12 +440,19 @@ class _ColorPickerState extends State<ColorPicker> {
     final triggerRow = Row(
       mainAxisSize: .min,
       children: [
-        _TriggerField(
-          hex: _hexBuffer,
-          empty: _isEmptyBuffer,
-          enabled: _isEnabled,
-          placeholder: widget.placeholder,
-          resolved: resolved,
+        // A parent narrower than the row shrinks the field first: the picked
+        // hex (or the placeholder) ends in an ellipsis and the hex input
+        // keeps its width. Loose in a `.min` row, so an unbounded parent — a
+        // horizontal scroll view, a plain `Row` — still gets the natural
+        // width.
+        Flexible(
+          child: _TriggerField(
+            hex: _hexBuffer,
+            empty: _isEmptyBuffer,
+            enabled: _isEnabled,
+            placeholder: widget.placeholder,
+            resolved: resolved,
+          ),
         ),
         if (showHex || showLabel) ...[
           Gap(gapStyle: resolved.swatchGapStyle),
@@ -738,7 +745,9 @@ class _PopoverShellState extends State<_PopoverShell> {
 
 /// The field-shaped trigger — the swatch, the picked hex (or the
 /// placeholder when no colour is picked) and a chevron, inside one outlined
-/// field box at least [ResolvedColorPicker.triggerMinWidth] wide.
+/// field box at least [ResolvedColorPicker.triggerMinWidth] wide while the
+/// parent leaves room. A narrower parent narrows the box, and the text ends
+/// in an ellipsis.
 class _TriggerField extends StatelessWidget {
   const _TriggerField({
     required this.hex,

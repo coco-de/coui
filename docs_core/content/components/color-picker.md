@@ -64,6 +64,8 @@ ColorPicker(
 
 기본 모양은 다른 입력과 같은 필드형 트리거입니다. 필드 상자 안에 색 견본(스와치), 고른 색의 hex, 아래 꺾쇠가 10 간격으로 놓입니다. 상자의 폭은 내용에 맞고 184 보다 좁아지지 않습니다.
 
+부모가 트리거 줄보다 좁으면 Flutter 는 필드 상자부터 줄입니다. 184 보다 좁아질 수 있고, 고른 색의 hex 나 자리표시 글자는 한 줄로 줄어 말줄임표(…)로 끝납니다. 트리거 옆 hex 입력은 제 폭을 지킵니다. Web 의 트리거 줄은 줄지 않아 부모 밖으로 나갑니다.
+
 <Anatomy demo="color-picker/anatomy">
 <AnatomyItem part="container" side="left" name="trigger">
 
@@ -624,6 +626,7 @@ class _ColorPickerChainExampleState extends State<ColorPickerChainExample> {
 | 넘치는 최근 색 | `recentColumns` 개까지만 그립니다 | 모두 그리고 넘치는 줄은 숨깁니다 |
 | 선택한 최근 색 표시 | `primary` 테두리 2 | `outlineVariant` 테두리 2 와 `primary` 링(마우스를 올리면 칸에 옅은 링) |
 | 알파 막대 | 투명에서 지금 색으로 | 체크 무늬 위에 같은 그라디언트 |
+| 부모가 트리거 줄보다 좁을 때 | 필드 상자가 부모에 맞춰 줄고 글자는 말줄임표로 끝납니다. hex 입력은 제 폭을 지킵니다. | 줄지 않고 부모 밖으로 나갑니다. |
 | HTML 속성 · DOM 이벤트 | 없음 | 루트에 `id` · `classes` · `css` · `attributes` · 이벤트 |
 
 <a id="props-parameters"></a>
