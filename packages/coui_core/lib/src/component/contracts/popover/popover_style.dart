@@ -39,6 +39,7 @@ class CorePopoverStyle implements CoreStyle<CorePopoverStyle> {
   const CorePopoverStyle({
     this.panelStyle,
     this.placementOffset,
+    this.alignOffset,
     this.viewportPadding,
     this.triggerSizing,
     this.openAnimationDuration,
@@ -78,6 +79,10 @@ class CorePopoverStyle implements CoreStyle<CorePopoverStyle> {
   /// trigger (`NavigationMenu`, `HoverCard`, the drop-down Form popovers),
   /// so a panel never sits further off its trigger than another does.
   static const double defaultPlacementOffset = CoreSpace.space4;
+
+  /// Default [alignOffset] — none: the panel sits where its placement's
+  /// alignment puts it.
+  static const double defaultAlignOffset = CoreSpace.space0;
 
   /// Default open (enter) animation duration (150 ms).
   static const Duration defaultOpenAnimationDuration = Duration(
@@ -159,6 +164,22 @@ class CorePopoverStyle implements CoreStyle<CorePopoverStyle> {
   /// placement-axis distance.
   final double? placementOffset;
 
+  /// Offset along the trigger's edge (logical px), across the placement axis
+  /// that [placementOffset] runs along: horizontal for a top or bottom
+  /// placement, vertical for a left or right one. Positive moves the panel
+  /// right or down, negative left or up, from where the placement's `Start`,
+  /// centre or `End` alignment puts it — `bottomStart` with `-12` starts the
+  /// panel 12 before the trigger's left edge. `null` → [defaultAlignOffset].
+  ///
+  /// Measured on the screen, as the placement is, so a right-to-left reading
+  /// direction flips neither. Collision handling differs by platform: the
+  /// Web places the panel with the offset and then flips and shifts it, so
+  /// a shift keeps it inside [viewportPadding]; Flutter adds the offset once
+  /// it has flipped and shifted the panel, as it adds [placementOffset], and
+  /// mirrors it when it swaps `Start` and `End` — near a viewport edge the
+  /// offset can carry the panel past the padding.
+  final double? alignOffset;
+
   /// Viewport-edge padding enforced when applying
   /// [CorePopoverCollision.shift] — the panel won't paint within this
   /// much of the visible viewport edge regardless of placement. Per
@@ -209,6 +230,7 @@ class CorePopoverStyle implements CoreStyle<CorePopoverStyle> {
     return CorePopoverStyle(
       panelStyle: _mergePopup(panelStyle, other.panelStyle),
       placementOffset: other.placementOffset ?? placementOffset,
+      alignOffset: other.alignOffset ?? alignOffset,
       viewportPadding: other.viewportPadding ?? viewportPadding,
       triggerSizing: other.triggerSizing ?? triggerSizing,
       openAnimationDuration:
@@ -224,6 +246,7 @@ class CorePopoverStyle implements CoreStyle<CorePopoverStyle> {
   CorePopoverStyle copyWith({
     CorePopupStyle? panelStyle,
     double? placementOffset,
+    double? alignOffset,
     CoreEdgeInsets? viewportPadding,
     CorePopoverTriggerSizing? triggerSizing,
     Duration? openAnimationDuration,
@@ -233,6 +256,7 @@ class CorePopoverStyle implements CoreStyle<CorePopoverStyle> {
     return CorePopoverStyle(
       panelStyle: panelStyle ?? this.panelStyle,
       placementOffset: placementOffset ?? this.placementOffset,
+      alignOffset: alignOffset ?? this.alignOffset,
       viewportPadding: viewportPadding ?? this.viewportPadding,
       triggerSizing: triggerSizing ?? this.triggerSizing,
       openAnimationDuration:
@@ -250,6 +274,7 @@ class CorePopoverStyle implements CoreStyle<CorePopoverStyle> {
           runtimeType == other.runtimeType &&
           panelStyle == other.panelStyle &&
           placementOffset == other.placementOffset &&
+          alignOffset == other.alignOffset &&
           viewportPadding == other.viewportPadding &&
           triggerSizing == other.triggerSizing &&
           openAnimationDuration == other.openAnimationDuration &&
@@ -260,6 +285,7 @@ class CorePopoverStyle implements CoreStyle<CorePopoverStyle> {
   int get hashCode => Object.hash(
     panelStyle,
     placementOffset,
+    alignOffset,
     viewportPadding,
     triggerSizing,
     openAnimationDuration,

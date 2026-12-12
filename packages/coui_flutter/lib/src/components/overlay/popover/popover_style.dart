@@ -43,11 +43,16 @@ class ResolvedPopover {
     required this.triggerSizing,
     required this.panelStyle,
     required this.triggerStyle,
+    this.alignOffset = CorePopoverStyle.defaultAlignOffset,
   });
 
   /// Trigger-to-panel placement offset (logical px, **scaling pre-applied**
   /// — `co_popover` forwards it straight to the placement offset axis).
   final double placementOffset;
+
+  /// Offset along the trigger's edge, across the placement axis (logical px,
+  /// **scaling pre-applied**) — see `CorePopoverStyle.alignOffset`.
+  final double alignOffset;
 
   /// Viewport-edge margin enforced by the overlay handler when applying
   /// collision-shift (**scaling pre-applied**). Mirrors the Web floating
@@ -119,6 +124,8 @@ ResolvedPopover resolvePopover(
   final placementOffset =
       (merged.placementOffset ?? CorePopoverStyle.defaultPlacementOffset) *
       scaling;
+  final alignOffset =
+      (merged.alignOffset ?? CorePopoverStyle.defaultAlignOffset) * scaling;
   final viewportMargin =
       ((merged.viewportPadding ?? CorePopoverStyle.defaultViewportPadding)
           .toValue(geometry: theme.geometry)) *
@@ -144,6 +151,7 @@ ResolvedPopover resolvePopover(
 
   return ResolvedPopover(
     placementOffset: placementOffset,
+    alignOffset: alignOffset,
     viewportMargin: viewportMargin,
     openAnimationDuration: openDuration,
     closeAnimationDuration: closeDuration,
