@@ -175,6 +175,28 @@ showToast(
 
 </Note>
 
+### 행동 버튼의 누르는 영역
+
+행동 버튼은 그린 크기만큼만 눌립니다. `xs`는 24, `sm`은 32입니다. 손가락으로 누르는 화면이라 더 넓혀야 하면 `actionTouchTargetSize`에 누르는 영역의 한 변 최소 길이를 줍니다. 버튼이 그리는 모양과 차지하는 자리는 그대로이고, 누르는 영역만 버튼을 가운데에 두고 그 길이까지 넓어집니다.
+
+- 넓힌 영역은 말풍선의 안쪽 여백까지만 닿고 말풍선 밖으로 나가지 않습니다. 닫기 버튼과 겹치는 곳에서는 닫기 버튼이 눌립니다.
+- 길이에는 테마의 배율(`scaling`)이 곱해집니다. 48을 주면 배율 1.25에서 60입니다.
+- 기본값은 0입니다. 주지 않으면 지금처럼 그린 크기만 눌립니다.
+- Web에서는 행동 컴포넌트의 바깥 요소에서 영역을 넓힙니다. CoUI 컴포넌트가 아닌 요소를 넣으면 넓히지 않습니다.
+
+```dart
+ThemeData.fromCore(
+  CoreThemePresets.light,
+  coreComponentTheme: CoreComponentTheme(
+    toast: CoreToastTheme(
+      style: CoreToastStyle(
+        actionTouchTargetSize: CoreA11ySize.touchTarget,
+      ),
+    ),
+  ),
+)
+```
+
 <a id="flutter-인프라-toastlayer"></a>
 
 ## 띄우기
@@ -664,6 +686,7 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 | `actionButtonStyle` | `CoreButtonStyle?` | Action button style override. |
 | `plainActionButtonStyle` | `CoreButtonStyle?` | Extra styling for an action that is a `plain` `Button` — laid over [actionButtonStyle] (and its default) for that variant only, and merged onto [defaultPlainActionButtonStyle]. A caller's [actionButtonStyle] still wins over the default here, so a padding stated there reaches every variant. |
 | `closeButtonStyle` | `CoreButtonStyle?` | Close (dismiss) button style override. |
+| `actionTouchTargetSize` | `double?` | Smallest region, on either axis, around the action that accepts a pointer — before scaling. |
 
 ### `CoreToastStyle` 변형별 기본값 (`CoreToastVariantStyle`)
 
