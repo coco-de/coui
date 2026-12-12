@@ -7,6 +7,7 @@
 library;
 
 import 'package:coui_core/coui_core.dart';
+import 'package:coui_web/src/overlay/positioning/positioner.dart';
 import 'package:coui_web/src/overlay/positioning/rect.dart';
 
 /// Stub implementation of [OverlayPositioner] used during SSR.
@@ -31,6 +32,7 @@ class OverlayPositioner {
     this.fitViewportHeight = false,
     this.measureAnchor,
     this.measureTopInset,
+    this.placePanel,
     this.onPosition,
     this.onFit,
     this.onAnchorMeasured,
@@ -83,6 +85,11 @@ class OverlayPositioner {
   /// Measures where the room for the panel begins at the top of the
   /// viewport. Never invoked in the stub (no DOM to measure during SSR).
   final double Function()? measureTopInset;
+
+  /// Places the panel in place of the placement and the collision policy.
+  /// Never invoked in the stub (no DOM to measure during SSR).
+  final OverlayPosition? Function(OverlaySize panel, OverlayViewport viewport)?
+  placePanel;
 
   /// Called with the flip/shift-resolved `(left, top)` origin + resolved
   /// placement. Never invoked in the stub (no DOM to measure during SSR).

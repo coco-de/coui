@@ -1,6 +1,6 @@
 name: coui_mcp
 description: MCP server for CoUI (Flutter & Jaspr/Web) that searches the component documentation and returns its examples
-version: 6.0.0
+version: 6.1.0
 publish_to: none
 
 environment:

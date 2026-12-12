@@ -1,5 +1,19 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.204.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.203.0...coui_flutter-v0.204.0) (2026-12-12)
+
+
+### 기능
+
+* **sortable:** ✨ 길게 눌러 집기 · 손잡이 없는 행의 키보드 · 열 격자 ([#299](https://github.com/coco-de/coui/issues/299)) ([004d057](https://github.com/coco-de/coui/commit/004d0572bf17fe7257301440e85dc1e5aaef7f6b)), closes [#282](https://github.com/coco-de/coui/issues/282)
+* **toast:** ✨ 글 앞 표시를 스타일에서 아이콘 · 점 · 없음 가운데 고른다 ([#303](https://github.com/coco-de/coui/issues/303)) ([dd32ec9](https://github.com/coco-de/coui/commit/dd32ec9ac407d6efebd10aef95249b785c30613d)), closes [#301](https://github.com/coco-de/coui/issues/301)
+
+
+### 버그 수정
+
+* **deps:** 🐛 coui_web · coui_flutter 가 릴리스된 coui_core 0.198 을 쓰게 한다 ([#297](https://github.com/coco-de/coui/issues/297)) ([29204c7](https://github.com/coco-de/coui/commit/29204c7bcec6c0be80b00c5ad2cb070e080689c2))
+* **menu-item:** 🐛 critical 줄의 앞 아이콘은 적은 leadingIconStyle 색 대신 톤의 전경색으로 그린다 ([#300](https://github.com/coco-de/coui/issues/300)) ([abe4c08](https://github.com/coco-de/coui/commit/abe4c089c32c9b8a17944c620c7d6822def2df19)), closes [#293](https://github.com/coco-de/coui/issues/293)
+
 ## [0.203.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.202.0...coui_flutter-v0.203.0) (2026-12-12)
 
 

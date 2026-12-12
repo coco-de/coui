@@ -151,6 +151,25 @@ abstract interface class CoreSortableContract<W, ItemBuilder> {
   /// first.
   CoreSortableReorderEndCallback? get onReorderEnd;
 
+  /// What follows the last item in the same flow without being one of the
+  /// items — an "add" tile at the end of a grid, say.
+  ///
+  /// It is laid out along [axis] where the next item would go: below the
+  /// last row of a [CoreSortableAxis.vertical] list (as wide as the rows),
+  /// after the last item of a [CoreSortableAxis.horizontal] one, and as the
+  /// next cell of a [CoreSortableAxis.grid] — one column wide when
+  /// [columns] divides the width, wrapping onto a new row like an item. It
+  /// wears none of the item's background, border, padding or hover: what it
+  /// looks like is up to it.
+  ///
+  /// It is not sortable. It is never lifted, never moves aside during a
+  /// drag, is not a position an item can land on, and takes no part in the
+  /// keyboard reorder; the position announcements count only the
+  /// [itemCount] items.
+  ///
+  /// `null` (the default) adds nothing after the last item.
+  W? get trailing;
+
   /// Per-instance composite chrome / slot style.
   ///
   /// Resolves through the nested-merge chain:

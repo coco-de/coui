@@ -23,17 +23,20 @@ import 'package:jaspr/jaspr.dart';
 ///   │                                   //   children (the drag scope adopts
 ///   │                                   //   this element rather than nesting
 ///   │                                   //   a box of its own between them)
-///   └─ [DragItem (<div>)]                // reorderable rows only — pointer
-///        │                                //   grab only; the keyboard path
-///        │                                //   lives on the handle
-///        └─ item (<div role="listitem">)       // per-row — sortable.dart layers
-///             │                                //   the runtime transform on top
-///             │                                //   of `item` via composeSortableItem
-///             └─ caller item content           // itemBuilder's single return;
-///                                              //   handle and removeButton
-///                                              //   (a composed `Button`) are
-///                                              //   handed to it and placed by
-///                                              //   the caller
+///   ├─ [DragItem (<div>)]                // reorderable rows only — pointer
+///   │    │                                //   grab only; the keyboard path
+///   │    │                                //   lives on the handle
+///   │    └─ item (<div role="listitem">)       // per-row — sortable.dart layers
+///   │         │                                //   the runtime transform on top
+///   │         │                                //   of `item` via composeSortableItem
+///   │         └─ caller item content           // itemBuilder's single return;
+///   │                                          //   handle and removeButton
+///   │                                          //   (a composed `Button`) are
+///   │                                          //   handed to it and placed by
+///   │                                          //   the caller
+///   └─ [trailing (<div role="listitem"         // `Sortable.trailing` only — the
+///          data-sortable-trailing>)]           //   root's last child, none of
+///        └─ caller trailing content            //   a row's chrome
 /// ```
 ///
 /// The handle a reorderable row hands out:
@@ -70,6 +73,7 @@ class ResolvedSortable implements WebResolvedChrome {
     required this.iconStyle,
     required this.handleFocusOutlineStyle,
     this.rowRing = const WebElementChrome(className: ''),
+    this.trailing = const WebElementChrome(className: ''),
   });
 
   /// Paint-ready chrome for the outermost `<div role="list">` sortable
@@ -130,6 +134,12 @@ class ResolvedSortable implements WebResolvedChrome {
   /// gap band are left out — the row's own `transition`, `border-radius`
   /// and `box-shadow` (the lift) already own those declarations.
   final WebElementChrome rowRing;
+
+  /// Layout for the element that holds `Sortable.trailing` after the rows —
+  /// none of a row's chrome. A horizontal list centres it across the line,
+  /// where the Flutter twin's `Row` puts a child; on the other axes it is a
+  /// plain flex or grid cell, stretched as a row would be.
+  final WebElementChrome trailing;
 }
 
 // ═══════════════════════════════════════════════════
@@ -205,6 +215,11 @@ ResolvedSortable resolveSortable(
   // (Epic #1603 단일 시그니처).
   final itemSpacing =
       merged.itemSpacing ?? CoreSortableStyle.defaultItemSpacing;
+  // The row gap of a grid — the item spacing unless the style states its
+  // own. Only a grid has rows to space; the other axes lay out one run.
+  final itemRunSpacing =
+      merged.itemRunSpacing ??
+      CoreSortableStyle.defaultItemRunSpacing(itemSpacing);
   final itemPadding =
       merged.itemPadding ?? CoreSortableStyle.defaultItemPadding;
   // The handle's focus ring rides the same nested button-style slot as
@@ -303,9 +318,16 @@ ResolvedSortable resolveSortable(
   /// columns of a grid with [columns]. `minmax(0, 1fr)` rather than `1fr`
   /// so a wide item cannot widen its column: the Flutter twin divides the
   /// width the same way, whatever the items hold.
+  ///
+  /// A grid whose rows are spaced apart differently from its items adds a
+  /// `row-gap` after the `gap` — the later declaration wins for the rows,
+  /// the Flutter twin's `Wrap.runSpacing` — and only then, so a grid that
+  /// states no run spacing keeps the markup it always had.
   Styles buildRootInlineStyles() => .new(
     raw: {
       'gap': spaceCss(itemSpacing),
+      if (axis == .grid && itemRunSpacing != itemSpacing)
+        'row-gap': spaceCss(itemRunSpacing),
       if (gridColumns != null)
         'grid-template-columns': 'repeat($gridColumns, minmax(0, 1fr))',
     },
@@ -496,6 +518,12 @@ ResolvedSortable resolveSortable(
     iconStyle: iconStyle,
     handleFocusOutlineStyle: handleFocusOutlineStyle,
     rowRing: buildRowRing(),
+    trailing: WebElementChrome(
+      className: '',
+      inlineStyles: axis == .horizontal
+          ? const Styles(raw: {'align-self': 'center'})
+          : null,
+    ),
   );
 }
 

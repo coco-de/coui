@@ -1,6 +1,6 @@
 name: coui_web
 description: "CoUI components for Jaspr with shared design tokens, type-safe theming, and a matching component API for Flutter."
-version: 0.199.0
+version: 0.200.0
 homepage: https://github.com/coco-de/coui
 repository: https://github.com/coco-de/coui/tree/main/packages/coui_web
 issue_tracker: https://github.com/coco-de/coui/issues
@@ -12,7 +12,7 @@ resolution: workspace
 
 # Add regular dependencies here.
 dependencies:
-  coui_core: ^0.198.0
+  coui_core: ^0.199.0
   jaspr: ">=0.23.5 <0.25.0"
   markdown: ^7.3.1
   meta: ^1.18.0

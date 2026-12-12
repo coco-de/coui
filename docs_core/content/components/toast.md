@@ -40,7 +40,7 @@ source: overlay/toast
 </AnatomyItem>
 <AnatomyItem part="leading" name="icon">
 
-variant가 정하는 아이콘(16)입니다. 색은 글자색과 같습니다. neutral에는 없고, `showIcon: false`면 그리지 않습니다.
+variant가 정하는 아이콘(16)입니다. 색은 글자색과 같습니다. neutral에는 없고, `showIcon: false`면 그리지 않습니다. `leadingMark`로 이 자리에 점을 놓거나 비울 수 있습니다([아이콘 대신 점](#아이콘-대신-점)).
 
 </AnatomyItem>
 <AnatomyItem part="label" name="message">
@@ -120,6 +120,31 @@ Toast(
   onDismiss: handleDismiss,
 )
 ```
+
+### 아이콘 대신 점
+
+`CoreToastStyle`의 `leadingMark`는 글 앞에 무엇을 놓을지 고릅니다. 기본값 `icon`은 variant의 아이콘을 그립니다. `dot`은 그 자리에 지름 8의 점을 그리고 글과 12 띄웁니다. `none`은 아무것도 놓지 않아 글이 패널 안쪽 여백에서 시작합니다. 스타일 값이라 테마의 `CoreToastTheme.style`에 한 번 주면 앱의 모든 토스트에 쓰입니다.
+
+점의 색은 variant가 정합니다. `neutral`은 `inverseOnSurface`의 50%인 회색, `success`는 `successIcon`, `destructive`는 `errorIcon`입니다. 아이콘이 없는 `neutral`에도 점은 붙습니다. 크기는 `dotSize`, 글과의 간격은 `dotContentGapStyle`로 바꿉니다. 점의 색은 아이콘의 색처럼 바꿀 수 없습니다. `showIcon: false`는 점도 함께 뺍니다.
+
+<Preview component="toast" props="variant=success;leadingMark=dot;dismiss" label="저장했어요" />
+
+```dart
+ThemeData.fromCore(
+  CoreThemePresets.light,
+  coreComponentTheme: CoreComponentTheme(
+    toast: CoreToastTheme(
+      style: CoreToastStyle(leadingMark: CoreToastLeadingMark.dot),
+    ),
+  ),
+)
+```
+
+<Note>
+
+점은 문구를 돕는 표시입니다. 어두운 모드에서는 말풍선이 밝은 회색이라 `success` · `destructive` 점의 대비가 비텍스트 기준 3:1에 못 미칩니다(약 2.8:1, 고대비 어두운 모드에서는 약 1.6:1). 성공 · 실패 같은 결과는 `message`의 글로 전하세요.
+
+</Note>
 
 <a id="동작-스펙-behavior"></a>
 
@@ -553,7 +578,7 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 ### 스크린 리더
 
 - 따로 이름을 받지 않고, `message`와 `description`의 글자를 읽습니다.
-- **아이콘에는 이름이 없습니다.** 성공 · 실패 같은 결과는 `message`의 글로 전해야 합니다.
+- **아이콘과 점에는 이름이 없습니다.** 성공 · 실패 같은 결과는 `message`의 글로 전해야 합니다.
 - `destructive`도 알리는 방식이 같습니다. Web에서 `role="alert"`로 바뀌지 않으므로, 실패를 읽던 문장을 끊고 알려야 한다면 화면에 남는 `Alert.destructive`를 씁니다.
 - Flutter 카드에 붙는 `liveRegion`은 알릴지 말지만 정합니다. 급한 정도(polite · assertive)를 고르는 값은 없습니다.
 
@@ -613,8 +638,8 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 | --- | --- | --- | --- |
 | `message` | `String` | 필수 | 알림의 첫 줄 |
 | `description` | `String?` | `null` | message 아래의 보조 설명 |
-| `variant` | `CoreToastVariant` | `CoreToastVariant.neutral` | `neutral` · `success` · `destructive`. 앞 아이콘을 정합니다. |
-| `showIcon` | `bool` | `true` | `false`면 아이콘과 그 뒤 간격을 함께 뺍니다. |
+| `variant` | `CoreToastVariant` | `CoreToastVariant.neutral` | `neutral` · `success` · `destructive`. 앞 아이콘과 점의 색을 정합니다. |
+| `showIcon` | `bool` | `true` | `false`면 앞의 아이콘이나 점과 그 뒤 간격을 함께 뺍니다. |
 | `onDismiss` | `VoidCallback?` | `null` | 주면 닫기 버튼이 생기고, 누르면 불립니다. |
 | `action` | `Widget?` | `null` | 글 뒤에 놓는 행동 |
 | `toastStyle` | `CoreToastStyle?` | `null` | 패널과 안쪽 부품의 겉모습 덮어쓰기 |
@@ -678,6 +703,9 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 | `contentActionGapStyle` | `CoreGapStyle?` | Style of the `Gap` between the message + description column and the action slot. `null` defers to [defaultContentActionGapStyle]. |
 | `iconStyle` | `CoreIconStyle?` | Leading-glyph style override. `null` defers to [defaultIconStyle]. |
 | `iconContentGapStyle` | `CoreGapStyle?` | Gap between the leading glyph and the content column. `null` defers to [defaultIconContentGapStyle]. |
+| `leadingMark` | `CoreToastLeadingMark?` | What leads the message — the variant's glyph, a dot, or nothing ([CoreToastLeadingMark]). `null` defers to [defaultLeadingMark] (`icon`). |
+| `dotSize` | `double?` | Diameter of the dot (logical px) when [leadingMark] is `dot`. `null` defers to [defaultDotSize] (8). |
+| `dotContentGapStyle` | `CoreGapStyle?` | Gap between the dot and the content column when [leadingMark] is `dot`. `null` defers to [defaultDotContentGapStyle] (12). |
 | `messageDescriptionGapStyle` | `CoreGapStyle?` | Style of the `Gap` between the message and description rows inside the content column. `null` defers to [defaultMessageDescriptionGapStyle]. |
 | `closeInset` | `CoreEdgeInsets?` | Close-button inset — the right side is the button's distance from the trailing edge, and the top and bottom sides bound the band the button is centred in vertically. Four-sided so the caller can shift the dismiss button on any axis; the button's own look is set in [closeButtonStyle]. When null, defers to [defaultCloseInset]. |
 | `transitionDuration` | `Duration?` | Duration of the panel's transitions when its look changes. When null, defers to [defaultTransitionDuration]. |
@@ -699,6 +727,7 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 | `borderColor` | inverseSurface | inverseSurface | inverseSurface |
 | `descriptionForeground` | inverseOnSurface (opacity 75%) | inverseOnSurface (opacity 75%) | inverseOnSurface (opacity 75%) |
 | `iconColor` | inverseOnSurface | inverseOnSurface | — |
+| `dotColor` | successIcon | errorIcon | inverseOnSurface (opacity 50%) |
 
 <!-- STYLE_TABLE:END -->
 

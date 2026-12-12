@@ -60,7 +60,9 @@ const _kTransitionRestoreDelay = Duration(milliseconds: 50);
 /// has focus. [dragActivation] `longPress` leaves a short tap to that
 /// content and a swipe to the page, lifting the item only after a press
 /// has rested. A [CoreSortableAxis.grid] list with [columns] lays its
-/// items out in equal columns.
+/// items out in equal columns, and [trailing] follows the last item in the
+/// same flow without being one of them — an "add" tile at the end of the
+/// grid.
 ///
 /// Chrome / dimensional overrides flow through the single
 /// [sortableStyle] slot ([CoreSortableStyle]); [resolveSortable]
@@ -125,6 +127,7 @@ class Sortable extends UiStatefulComponent
     this.columns,
     this.onReorderStart,
     this.onReorderEnd,
+    this.trailing,
     this.sortableStyle,
   }) : assert(
          columns == null || columns > 0,
@@ -165,6 +168,9 @@ class Sortable extends UiStatefulComponent
   final CoreSortableReorderEndCallback? onReorderEnd;
 
   @override
+  final Component? trailing;
+
+  @override
   final CoreSortableStyle? sortableStyle;
 
   /// Returns a copy of this [Sortable] with the given fields replaced.
@@ -193,6 +199,7 @@ class Sortable extends UiStatefulComponent
     int? columns,
     CoreSortableReorderStartCallback? onReorderStart,
     CoreSortableReorderEndCallback? onReorderEnd,
+    Component? trailing,
     CoreSortableStyle? sortableStyle,
   }) {
     return Sortable(
@@ -220,6 +227,7 @@ class Sortable extends UiStatefulComponent
       columns: columns ?? this.columns,
       onReorderStart: onReorderStart ?? this.onReorderStart,
       onReorderEnd: onReorderEnd ?? this.onReorderEnd,
+      trailing: trailing ?? this.trailing,
       sortableStyle: sortableStyle ?? this.sortableStyle,
     );
   }
@@ -240,6 +248,14 @@ class _SortableState extends State<Sortable> {
   /// Marks a row that takes the keyboard itself — one whose caller placed
   /// no handle — so focus can find it again after a reorder.
   static const _kRowAttr = 'data-sortable-row';
+
+  /// Marks the element that holds [Sortable.trailing], which follows the
+  /// rows without being one.
+  static const _kTrailingAttr = 'data-sortable-trailing';
+
+  /// Keeps the trailing in place among the list's children when the item
+  /// count changes — see [_buildTrailing].
+  static const _kTrailingKey = ValueKey<String>('Sortable trailing');
 
   /// `role="application"` is what lets a screen reader in browse mode pass
   /// Space, Enter and the arrow keys through to the handle. As a plain
@@ -927,6 +943,36 @@ class _SortableState extends State<Sortable> {
   /// `enabled && onReorder != null` gate.
   bool get _canReorder => component.enabled && component.onReorder != null;
 
+  /// The element that holds [Sortable.trailing] after the rows, or `null`
+  /// without one.
+  ///
+  /// A direct child of the list like a row, so the list's `gap` and grid
+  /// place it where the next row would go — but none of a row's classes,
+  /// styles, index or events: no drag item wraps it, so the engine never
+  /// measures it, never moves it aside and never lands an item on it.
+  /// `role="listitem"` because a list owns list items only; the trailing's
+  /// own content (an "add" button) would otherwise be a child the list
+  /// does not allow.
+  ///
+  /// Keyed, because it moves along the children whenever the item count
+  /// changes — the tile that adds an item is the usual trailing — and a
+  /// list that cannot reorder renders its rows as the same kind of `<div>`,
+  /// which an unkeyed trailing would be matched against.
+  Component? _buildTrailing(ResolvedSortable resolved) {
+    final trailing = component.trailing;
+    if (trailing == null) return null;
+    final chrome = resolved.trailing;
+
+    return Component.element(
+      key: _kTrailingKey,
+      tag: _kDivTag,
+      classes: chrome.className.isEmpty ? null : chrome.className,
+      styles: chrome.inlineStyles,
+      attributes: const {_kRoleAttr: _kListItemRole, _kTrailingAttr: ''},
+      children: [trailing],
+    );
+  }
+
   @override
   Component build(BuildContext context) {
     final resolved = resolveSortable(
@@ -1041,7 +1087,7 @@ class _SortableState extends State<Sortable> {
       styles: rootStyles,
       attributes: rootAttributes,
       events: rootEvents.isEmpty ? null : rootEvents,
-      children: items,
+      children: [...items, ?_buildTrailing(resolved)],
     );
 
     // The scope wraps the list and adopts it as the measurement origin,

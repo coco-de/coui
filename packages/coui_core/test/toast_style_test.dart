@@ -340,4 +340,70 @@ void main() {
       }
     });
   });
+
+  group('leading mark (#301)', () {
+    test('defaults to the glyph, so a toast that states none is unchanged', () {
+      expect(CoreToastStyle.defaultLeadingMark, CoreToastLeadingMark.icon);
+      expect(const CoreToastStyle().leadingMark, isNull);
+    });
+
+    test('the dot is 8 across and 12 from the message', () {
+      expect(CoreToastStyle.defaultDotSize, 8);
+      expect(CoreToastStyle.defaultDotContentGapStyle.size, 12);
+    });
+
+    test('every variant states a dot colour — grey, success, error', () {
+      const rows = CoreToastStyle.defaultsByVariant;
+      expect(
+        rows[CoreToastVariant.neutral]!.dotColor,
+        const CoreColor.token(
+          CoreColors.inverseOnSurface,
+          opacity: CoreOpacity.opacity50,
+        ),
+      );
+      expect(rows[CoreToastVariant.success]!.dotColor, CoreColor.successIcon);
+      expect(rows[CoreToastVariant.destructive]!.dotColor, CoreColor.errorIcon);
+    });
+
+    test('merge — the right-most mark, size and gap win', () {
+      const base = CoreToastStyle(
+        leadingMark: CoreToastLeadingMark.dot,
+        dotSize: 6,
+        dotContentGapStyle: _kGapSm,
+      );
+      expect(base.merge(const CoreToastStyle()), base);
+      final merged = base.merge(
+        const CoreToastStyle(
+          leadingMark: CoreToastLeadingMark.none,
+          dotSize: 10,
+          dotContentGapStyle: _kGapLg,
+        ),
+      );
+      expect(merged.leadingMark, CoreToastLeadingMark.none);
+      expect(merged.dotSize, 10);
+      expect(merged.dotContentGapStyle, _kGapLg);
+      // A field the override leaves null keeps the base's.
+      expect(
+        base.merge(const CoreToastStyle(dotSize: 10)).leadingMark,
+        CoreToastLeadingMark.dot,
+      );
+    });
+
+    test('copyWith and equality read the three fields', () {
+      const a = CoreToastStyle(leadingMark: CoreToastLeadingMark.dot);
+      final b = a.copyWith(dotSize: 6, dotContentGapStyle: _kGapSm);
+      expect(b.leadingMark, CoreToastLeadingMark.dot);
+      expect(b.dotSize, 6);
+      expect(b.dotContentGapStyle, _kGapSm);
+      expect(a.copyWith(), a);
+      expect(a.copyWith().hashCode, a.hashCode);
+      for (final other in [
+        const CoreToastStyle(leadingMark: CoreToastLeadingMark.none),
+        a.copyWith(dotSize: 6),
+        a.copyWith(dotContentGapStyle: _kGapSm),
+      ]) {
+        expect(other, isNot(a));
+      }
+    });
+  });
 }

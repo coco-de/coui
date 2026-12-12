@@ -1476,6 +1476,7 @@ Widget _sortablePreview(String? variant) {
   return switch (variant) {
     'chain' => const SortableChainExample(),
     'tiles' => const SortableTilesExample(),
+    'trailing' => const SortableTrailingExample(),
     _ => const SortableDefaultExample(),
   };
 }

@@ -34,6 +34,7 @@ class ResolvedSortable {
     required this.disabledRemoveButtonStyle,
     required this.itemBorderRadius,
     required this.itemSpacing,
+    required this.itemRunSpacing,
     required this.itemPadding,
     required this.handlePadding,
     required this.animationDuration,
@@ -165,6 +166,10 @@ class ResolvedSortable {
 
   /// Resolved spacing between items (logical px, post-scaling).
   final double itemSpacing;
+
+  /// Resolved spacing between the rows a `.grid` wraps onto (logical px,
+  /// post-scaling) — [itemSpacing] unless the style states its own.
+  final double itemRunSpacing;
 
   /// Resolved inner padding of each item (paint-ready Flutter
   /// `EdgeInsetsGeometry` — directional, so it follows the reading
@@ -380,9 +385,15 @@ ResolvedSortable resolveSortable(
   // re-reading theme.scaling.
   final itemBorderRadiusValue =
       itemBorderRadius.toValue(geometry: theme.geometry) * scaling;
-  final itemSpacing =
+  final itemSpacingCore =
+      merged.itemSpacing ?? CoreSortableStyle.defaultItemSpacing;
+  final itemSpacing = theme.geometry.space(itemSpacingCore) * scaling;
+  // The row gap of a grid — the item spacing in effect unless the style
+  // states its own, through the same geometry and scaling.
+  final itemRunSpacing =
       theme.geometry.space(
-        merged.itemSpacing ?? CoreSortableStyle.defaultItemSpacing,
+        merged.itemRunSpacing ??
+            CoreSortableStyle.defaultItemRunSpacing(itemSpacingCore),
       ) *
       scaling;
   final itemPadding =
@@ -465,6 +476,7 @@ ResolvedSortable resolveSortable(
     disabledRemoveButtonStyle: disabledRemoveButtonStyle,
     itemBorderRadius: itemBorderRadiusValue,
     itemSpacing: itemSpacing,
+    itemRunSpacing: itemRunSpacing,
     itemPadding: itemPadding,
     handlePadding: handlePaddingValue,
     animationDuration: animationDuration,

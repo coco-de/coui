@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.1.0](https://github.com/coco-de/coui/compare/coui_mcp-v6.0.0...coui_mcp-v6.1.0) (2026-12-12)
+
+
+### 기능
+
+* **sortable:** ✨ 길게 눌러 집기 · 손잡이 없는 행의 키보드 · 열 격자 ([#299](https://github.com/coco-de/coui/issues/299)) ([004d057](https://github.com/coco-de/coui/commit/004d0572bf17fe7257301440e85dc1e5aaef7f6b)), closes [#282](https://github.com/coco-de/coui/issues/282)
+
 ## [6.0.0](https://github.com/coco-de/coui/compare/coui_mcp-v5.0.0...coui_mcp-v6.0.0) (2026-12-08)
 
 

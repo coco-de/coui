@@ -253,6 +253,26 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
     ),
   };
 
+  /// The colour a resting row of [tone] draws its leading glyph in, out of
+  /// the colour [leadingIconStyle] states — `null` when the glyph takes the
+  /// row's foreground.
+  ///
+  /// The stated colour is a `neutral` row's only. A `critical` row's glyph
+  /// always rests in the tone's foreground, whichever layer — theme, menu,
+  /// row — states a colour, so a muted glyph colour written once for every
+  /// menu does not leave a destructive row with an `error` label beside a
+  /// grey glyph (#293). A selected or disabled row draws the glyph in that
+  /// state's foreground on either tone.
+  ///
+  /// Shared by the Flutter and Web resolvers.
+  static CoreColor? restingLeadingIconColor(
+    CoreMenuItemTone tone,
+    CoreIconStyle? leadingIconStyle,
+  ) => switch (tone) {
+    CoreMenuItemTone.neutral => leadingIconStyle?.color,
+    CoreMenuItemTone.critical => null,
+  };
+
   // ─── Fields ───────────────────────────────────────────────────────
 
   /// Minimum row height (logical px). A description line grows past it.
@@ -277,13 +297,16 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
   final CoreBorderRadius? borderRadius;
 
   /// Leading icon style — the glyph's size, and its colour on a resting
-  /// row. `null` → the size ladder, which states no colour: the glyph takes
-  /// the row's foreground in every state.
+  /// `neutral` row. `null` → the size ladder, which states no colour: the
+  /// glyph takes the row's foreground in every state.
   ///
   /// A stated colour holds while the row is hovered, focused or pressed too,
   /// as the description's and the shortcut's do, unless the row states an
   /// ink for its active fill ([activeForegroundColor]). A selected or
-  /// disabled row draws the glyph in that state's foreground.
+  /// disabled row draws the glyph in that state's foreground. A `critical`
+  /// row does not read the colour — its glyph rests in the tone's
+  /// foreground, as its label does ([restingLeadingIconColor]); the size
+  /// still applies.
   final CoreIconStyle? leadingIconStyle;
 
   /// Style of the mark (the toggle glyph). `null` →

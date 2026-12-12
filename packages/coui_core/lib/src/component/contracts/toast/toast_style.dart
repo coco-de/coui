@@ -7,6 +7,7 @@ import 'package:coui_core/src/component/contracts/button/button_style.dart';
 import 'package:coui_core/src/component/contracts/focus_outline/focus_outline_style.dart';
 import 'package:coui_core/src/component/contracts/gap/gap_style.dart';
 import 'package:coui_core/src/component/contracts/icon/icon_style.dart';
+import 'package:coui_core/src/component/contracts/toast/toast_leading_mark.dart';
 import 'package:coui_core/src/component/contracts/toast/toast_variant.dart';
 import 'package:coui_core/src/component/core_style.dart';
 import 'package:coui_core/src/effect/focus_ring.dart';
@@ -66,6 +67,9 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
     this.contentActionGapStyle,
     this.iconStyle,
     this.iconContentGapStyle,
+    this.leadingMark,
+    this.dotSize,
+    this.dotContentGapStyle,
     this.messageDescriptionGapStyle,
     this.closeInset,
     this.transitionDuration,
@@ -189,6 +193,23 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
   /// [iconContentGapStyle].
   static const CoreGapStyle defaultIconContentGapStyle = CoreGapStyle(
     size: CoreSpace.space10,
+  );
+
+  /// Default [leadingMark] — the variant's glyph, the mark every toast drew
+  /// before the choice existed.
+  static const CoreToastLeadingMark defaultLeadingMark =
+      CoreToastLeadingMark.icon;
+
+  /// Default [dotSize] — 8 logical px, half the glyph: a dot reads as a
+  /// tint beside the message, not as a second icon.
+  static const double defaultDotSize = CoreSize.size8;
+
+  /// Default gap between the dot and the content column —
+  /// `CoreGapStyle(size: 12)`, the spacing the dot design states (a step
+  /// wider than the glyph's [defaultIconContentGapStyle]). Per-instance
+  /// override flows through [dotContentGapStyle].
+  static const CoreGapStyle defaultDotContentGapStyle = CoreGapStyle(
+    size: CoreSpace.space12,
   );
 
   /// Default gap style between the message and description rows inside
@@ -361,6 +382,15 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
   ///
   /// The bubble flips with the mode like every inverse role: a dark grey in
   /// Light, a light grey in Dark.
+  ///
+  /// The dot ([CoreToastLeadingMark.dot], opt-in) is the one place a hue
+  /// comes back: `neutral` draws the message colour at 50 %, `success` the
+  /// `success-icon` status colour and `destructive` the `error-icon` one.
+  /// The status colours are tuned for the page, so on the bubble they clear
+  /// 3:1 in Light and high-contrast Light but not in Dark (2.83:1) or
+  /// high-contrast Dark (about 1.6:1) — the dot backs up the copy and is not
+  /// the only thing that tells the variants apart
+  /// (`toast_contrast_test.dart` lists the gaps).
   static const Map<CoreToastVariant, CoreToastVariantStyle> defaultsByVariant =
       {
         CoreToastVariant.success: CoreToastVariantStyle(
@@ -377,6 +407,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
             opacity: CoreOpacity.opacity75,
           ),
           iconColor: CoreColor.token(CoreColors.inverseOnSurface),
+          dotColor: CoreColor.successIcon,
         ),
         CoreToastVariant.destructive: CoreToastVariantStyle(
           backgroundColor: CoreColor.token(CoreColors.inverseSurface),
@@ -392,6 +423,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
             opacity: CoreOpacity.opacity75,
           ),
           iconColor: CoreColor.token(CoreColors.inverseOnSurface),
+          dotColor: CoreColor.errorIcon,
         ),
         CoreToastVariant.neutral: CoreToastVariantStyle(
           backgroundColor: CoreColor.token(CoreColors.inverseSurface),
@@ -408,6 +440,10 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
           ),
           // No glyph. See `CoreToastVariantStyle.iconColor` for why this
           // is null rather than transparent.
+          dotColor: CoreColor.token(
+            CoreColors.inverseOnSurface,
+            opacity: CoreOpacity.opacity50,
+          ),
         ),
       };
 
@@ -460,6 +496,25 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
   /// Reached only by the variants that draw a glyph; a toast with none
   /// starts at its content.
   final CoreGapStyle? iconContentGapStyle;
+
+  /// What leads the message — the variant's glyph, a dot, or nothing
+  /// ([CoreToastLeadingMark]). `null` defers to [defaultLeadingMark]
+  /// (`icon`).
+  ///
+  /// The contract's `showIcon: false` still hides whichever mark this
+  /// picks. A `dot` is drawn on every variant in its row's dot colour
+  /// (`CoreToastVariantStyle.dotColor`); [iconStyle] and
+  /// [iconContentGapStyle] reach only the glyph, [dotSize] and
+  /// [dotContentGapStyle] only the dot.
+  final CoreToastLeadingMark? leadingMark;
+
+  /// Diameter of the dot (logical px) when [leadingMark] is `dot`. `null`
+  /// defers to [defaultDotSize] (8).
+  final double? dotSize;
+
+  /// Gap between the dot and the content column when [leadingMark] is
+  /// `dot`. `null` defers to [defaultDotContentGapStyle] (12).
+  final CoreGapStyle? dotContentGapStyle;
 
   /// Style of the `Gap` between the message and description rows inside
   /// the content column. `null` defers to
@@ -574,6 +629,12 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
         iconContentGapStyle,
         other.iconContentGapStyle,
       ),
+      leadingMark: other.leadingMark ?? leadingMark,
+      dotSize: other.dotSize ?? dotSize,
+      dotContentGapStyle: _mergeGapStyle(
+        dotContentGapStyle,
+        other.dotContentGapStyle,
+      ),
       contentActionGapStyle: _mergeGapStyle(
         contentActionGapStyle,
         other.contentActionGapStyle,
@@ -617,6 +678,9 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
     CoreGapStyle? contentActionGapStyle,
     CoreIconStyle? iconStyle,
     CoreGapStyle? iconContentGapStyle,
+    CoreToastLeadingMark? leadingMark,
+    double? dotSize,
+    CoreGapStyle? dotContentGapStyle,
     CoreGapStyle? messageDescriptionGapStyle,
     CoreEdgeInsets? closeInset,
     Duration? transitionDuration,
@@ -641,6 +705,9 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
           contentActionGapStyle ?? this.contentActionGapStyle,
       iconStyle: iconStyle ?? this.iconStyle,
       iconContentGapStyle: iconContentGapStyle ?? this.iconContentGapStyle,
+      leadingMark: leadingMark ?? this.leadingMark,
+      dotSize: dotSize ?? this.dotSize,
+      dotContentGapStyle: dotContentGapStyle ?? this.dotContentGapStyle,
       messageDescriptionGapStyle:
           messageDescriptionGapStyle ?? this.messageDescriptionGapStyle,
       closeInset: closeInset ?? this.closeInset,
@@ -672,6 +739,9 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
           contentActionGapStyle == other.contentActionGapStyle &&
           iconStyle == other.iconStyle &&
           iconContentGapStyle == other.iconContentGapStyle &&
+          leadingMark == other.leadingMark &&
+          dotSize == other.dotSize &&
+          dotContentGapStyle == other.dotContentGapStyle &&
           messageDescriptionGapStyle == other.messageDescriptionGapStyle &&
           closeInset == other.closeInset &&
           transitionDuration == other.transitionDuration &&
@@ -683,18 +753,21 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
           actionTouchTargetSize == other.actionTouchTargetSize;
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     panelBackgroundColor,
     panelBorderColor,
     panelBorderRadius,
     panelBorderWidth,
     panelPadding,
     panelPaddingWithDismiss,
-    panelBoxShadow == null ? null : Object.hashAll(panelBoxShadow!),
+    if (panelBoxShadow == null) null else Object.hashAll(panelBoxShadow!),
     minHeight,
     contentActionGapStyle,
     iconStyle,
     iconContentGapStyle,
+    leadingMark,
+    dotSize,
+    dotContentGapStyle,
     messageDescriptionGapStyle,
     closeInset,
     transitionDuration,
@@ -704,7 +777,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
     plainActionButtonStyle,
     closeButtonStyle,
     actionTouchTargetSize,
-  );
+  ]);
 
   static CoreTextStyle? _mergeText(
     CoreTextStyle? base,
@@ -765,6 +838,7 @@ class CoreToastVariantStyle {
     required this.borderColor,
     this.descriptionForeground,
     this.iconColor,
+    this.dotColor,
   });
 
   /// Background colour.
@@ -797,6 +871,15 @@ class CoreToastVariantStyle {
   /// so the glyph's shape — together with the copy — is what says which kind
   /// of toast this is, not its hue.
   final CoreColor? iconColor;
+
+  /// Dot colour, read when the style picks the dot
+  /// ([CoreToastLeadingMark.dot]). When null, the resolver falls back to
+  /// [foregroundColor].
+  ///
+  /// Unlike the glyph, every variant draws a dot, so the hue is the only
+  /// thing that tells two dots apart — the copy has to say which kind of
+  /// toast it is.
+  final CoreColor? dotColor;
 
   /// Description text colour. When null, the resolver falls back to
   /// [foregroundColor].

@@ -242,7 +242,11 @@ CoreComponentTheme
 CoreComponentVariant
 CoreConstantStageBreakpoint
 CoreConstrainedTableSize
+CoreContextMenuAnchor
 CoreContextMenuContract
+CoreContextMenuDock
+CoreContextMenuDockPlacement
+CoreContextMenuDockSide
 CoreContextMenuGlide
 CoreContextMenuLift
 CoreContextMenuLiftTimeline
@@ -1139,6 +1143,7 @@ CoreTitleBarDragEndCallback
 CoreTitleBarDragStartCallback
 CoreTitleBarDragUpdateCallback
 CoreToastContract
+CoreToastLeadingMark
 CoreToastStyle
 CoreToastTheme
 CoreToastVariant
