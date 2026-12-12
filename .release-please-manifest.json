@@ -1,9 +1,9 @@
 {
-  "packages/coui": "0.5.0",
-  "packages/coui_core": "0.200.0",
-  "packages/coui_flutter": "0.205.0",
+  "packages/coui": "0.6.0",
+  "packages/coui_core": "0.201.0",
+  "packages/coui_flutter": "0.206.0",
   "packages/coui_i10n": "0.12.0",
   "packages/coui_lints": "0.6.2",
-  "packages/coui_mcp": "6.2.0",
-  "packages/coui_web": "0.201.0"
+  "packages/coui_mcp": "6.3.0",
+  "packages/coui_web": "0.202.0"
 }

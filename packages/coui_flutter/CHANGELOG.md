@@ -1,5 +1,18 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.206.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.205.0...coui_flutter-v0.206.0) (2026-12-12)
+
+
+### 기능
+
+* **color-picker:** ✨ 스펙트럼 상자와 hex 입력을 그 자리에 그리는 spectrum 표시 방식 ([#309](https://github.com/coco-de/coui/issues/309)) ([a49ddd6](https://github.com/coco-de/coui/commit/a49ddd660ec1bcbb474bbe09b7ec0b8db66587d0)), closes [#304](https://github.com/coco-de/coui/issues/304)
+
+
+### 버그 수정
+
+* **sortable:** 🐛 columns 없는 Flutter 격자의 항목이 제 폭을 지킨다 ([#313](https://github.com/coco-de/coui/issues/313)) ([c0cdcff](https://github.com/coco-de/coui/commit/c0cdcff166f10125f917d23ef7dff0f1de16f4e4)), closes [#312](https://github.com/coco-de/coui/issues/312)
+* **sortable:** 🐛 최소 터치 타깃보다 작은 행도 둘레에서 포인터를 받는다 ([#316](https://github.com/coco-de/coui/issues/316)) ([e95a8b2](https://github.com/coco-de/coui/commit/e95a8b2d05cf76df6040d080d02314dad4320b3e)), closes [#315](https://github.com/coco-de/coui/issues/315)
+
 ## [0.205.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.204.0...coui_flutter-v0.205.0) (2026-12-12)
 
 

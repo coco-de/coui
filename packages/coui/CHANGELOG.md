@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/coco-de/coui/compare/coui-v0.5.0...coui-v0.6.0) (2026-12-12)
+
+
+### 기능
+
+* **color-picker:** ✨ 스펙트럼 상자와 hex 입력을 그 자리에 그리는 spectrum 표시 방식 ([#309](https://github.com/coco-de/coui/issues/309)) ([a49ddd6](https://github.com/coco-de/coui/commit/a49ddd660ec1bcbb474bbe09b7ec0b8db66587d0)), closes [#304](https://github.com/coco-de/coui/issues/304)
+
 ## [0.5.0](https://github.com/coco-de/coui/compare/coui-v0.4.0...coui-v0.5.0) (2026-12-12)
 
 
