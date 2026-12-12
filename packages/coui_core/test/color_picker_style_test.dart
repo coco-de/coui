@@ -368,4 +368,83 @@ void main() {
       );
     });
   });
+
+  group('CoreColorPickerStyle spectrum fields', () {
+    test('defaults: a 160 box with radius 8, the hex input 14 under it', () {
+      expect(CoreColorPickerStyle.defaultSpectrumHeight, CoreSpace.space160);
+      expect(CoreColorPickerStyle.defaultSpectrumHeight, 160);
+      expect(
+        CoreColorPickerStyle.defaultSpectrumBorderRadius,
+        const CoreBorderRadius.all(CoreRadius.radius8),
+      );
+      expect(CoreColorPickerStyle.defaultSpectrumSpacing, CoreSpace.space14);
+      expect(CoreColorPickerStyle.defaultSpectrumSpacing, 14);
+      expect(
+        CoreColorPickerContract.defaultSpectrumHexInputVariant,
+        CoreTextFieldVariant.filled,
+      );
+    });
+
+    test('merge: the right-most non-null wins on each field', () {
+      const a = CoreColorPickerStyle(
+        spectrumHeight: 120,
+        spectrumBorderRadius: CoreBorderRadius.all(CoreRadius.radius4),
+      );
+      const b = CoreColorPickerStyle(spectrumHeight: 200, spectrumSpacing: 8);
+      final merged = a.merge(b);
+      expect(merged.spectrumHeight, 200);
+      expect(
+        merged.spectrumBorderRadius,
+        const CoreBorderRadius.all(CoreRadius.radius4),
+      );
+      expect(merged.spectrumSpacing, 8);
+      // A null on the right keeps the left.
+      expect(b.merge(a).spectrumSpacing, 8);
+    });
+
+    test('copyWith overrides only what it is given', () {
+      const base = CoreColorPickerStyle(spectrumHeight: 120);
+      final copy = base.copyWith(spectrumSpacing: 6);
+      expect(copy.spectrumHeight, 120);
+      expect(copy.spectrumSpacing, 6);
+      expect(
+        base
+            .copyWith(
+              spectrumBorderRadius: const CoreBorderRadius.all(
+                CoreRadius.radius12,
+              ),
+            )
+            .spectrumBorderRadius,
+        const CoreBorderRadius.all(CoreRadius.radius12),
+      );
+      expect(base.copyWith(spectrumHeight: 90).spectrumHeight, 90);
+    });
+
+    test('each field takes part in == and hashCode', () {
+      const a = CoreColorPickerStyle(
+        spectrumHeight: 120,
+        spectrumBorderRadius: CoreBorderRadius.all(CoreRadius.radius4),
+        spectrumSpacing: 8,
+      );
+      const same = CoreColorPickerStyle(
+        spectrumHeight: 120,
+        spectrumBorderRadius: CoreBorderRadius.all(CoreRadius.radius4),
+        spectrumSpacing: 8,
+      );
+      expect(a, same);
+      expect(a.hashCode, same.hashCode);
+      expect(a == a.copyWith(spectrumHeight: 121), isFalse);
+      expect(
+        a ==
+            a.copyWith(
+              spectrumBorderRadius: const CoreBorderRadius.all(
+                CoreRadius.radius8,
+              ),
+            ),
+        isFalse,
+      );
+      expect(a == a.copyWith(spectrumSpacing: 9), isFalse);
+      expect(a.hashCode == a.copyWith(spectrumSpacing: 9).hashCode, isFalse);
+    });
+  });
 }

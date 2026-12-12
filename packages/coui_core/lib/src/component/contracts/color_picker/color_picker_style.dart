@@ -114,6 +114,9 @@ class CoreColorPickerStyle implements CoreStyle<CoreColorPickerStyle> {
     this.compareBorderColor,
     this.compareBorderWidth,
     this.inlinePanelStyle,
+    this.spectrumHeight,
+    this.spectrumBorderRadius,
+    this.spectrumSpacing,
     @Deprecated(
       'Wrap the picker in FormField(label: …) and style the label with its '
       'formFieldStyle.formLabelStyle instead (since 0.183) — ColorPicker '
@@ -222,7 +225,7 @@ class CoreColorPickerStyle implements CoreStyle<CoreColorPickerStyle> {
       CoreBorderRadius.all(CoreRadius.radius6);
 
   /// Default side (18px) of the round handle that marks the picked point
-  /// on the saturation/value area and on the hue bar.
+  /// on the saturation/value area, on the hue bar and on the spectrum.
   static const double defaultPickMarkerSize = CoreSpace.space18;
 
   /// Default handle ring colour — always white, in every brightness. The
@@ -472,6 +475,23 @@ class CoreColorPickerStyle implements CoreStyle<CoreColorPickerStyle> {
     boxShadow: CoreShadow.none,
   );
 
+  // ── Spectrum presentation ──
+
+  /// Default height (160px) of the `spectrum` presentation's colour box.
+  /// The box is as wide as the picker is given.
+  static const double defaultSpectrumHeight = CoreSpace.space160;
+
+  /// Default corner radius (8px) of the spectrum box — the same step as the
+  /// saturation/value area. The box draws no border.
+  static const CoreBorderRadius defaultSpectrumBorderRadius =
+      CoreBorderRadius.all(CoreRadius.radius8);
+
+  /// Default vertical spacing (14px) between the spectrum box and the hex
+  /// input under it. Raw double primitive — flows into `Column.spacing`
+  /// (Flutter) and the `flex flex-col` parent's CSS `gap` (Web), not a
+  /// `Gap` slot.
+  static const double defaultSpectrumSpacing = CoreSpace.space14;
+
   // ── Geometry chrome (flat) ───────────────────
 
   /// Trigger swatch button width/height override (logical px).
@@ -546,7 +566,7 @@ class CoreColorPickerStyle implements CoreStyle<CoreColorPickerStyle> {
   final CoreBorderRadius? saturationValueBorderRadius;
 
   /// Side override (logical px) of the round picked-point handle on the
-  /// saturation/value area and the hue bar. Falls back to
+  /// saturation/value area, the hue bar and the spectrum. Falls back to
   /// [defaultPickMarkerSize] when null.
   final double? pickMarkerSize;
 
@@ -666,7 +686,8 @@ class CoreColorPickerStyle implements CoreStyle<CoreColorPickerStyle> {
   /// `Clickable(clickableStyle:)` as is.
   final CoreClickableStyle? recentSwatchClickableStyle;
 
-  /// Style applied to the hex input field (`showHexInput: true`).
+  /// Style applied to the hex input field (`showHexInput: true`) — beside
+  /// the trigger, or under the spectrum in the `spectrum` presentation.
   final CoreTextFieldStyle? hexInputStyle;
 
   /// Style for the mode tabs, passed to their
@@ -751,6 +772,21 @@ class CoreColorPickerStyle implements CoreStyle<CoreColorPickerStyle> {
   /// to `Popup(popupStyle: …)`. Falls back to [defaultInlinePanelStyle] when
   /// null.
   final CorePopupStyle? inlinePanelStyle;
+
+  /// Height (logical px) of the `spectrum` presentation's colour box.
+  /// Falls back to [defaultSpectrumHeight] when null.
+  final double? spectrumHeight;
+
+  /// Corner radius of the `spectrum` presentation's colour box. Falls back
+  /// to [defaultSpectrumBorderRadius] when null.
+  final CoreBorderRadius? spectrumBorderRadius;
+
+  /// Vertical spacing (logical px, pre-scaling) between the spectrum box
+  /// and the hex input under it. Raw primitive — flows directly into
+  /// `Column.spacing` (Flutter) and the `flex flex-col` parent's CSS `gap`
+  /// (Web), not a `Gap` slot. Falls back to [defaultSpectrumSpacing] when
+  /// null.
+  final double? spectrumSpacing;
 
   /// Label text style.
   ///
@@ -891,6 +927,9 @@ class CoreColorPickerStyle implements CoreStyle<CoreColorPickerStyle> {
       compareBorderColor: other.compareBorderColor ?? compareBorderColor,
       compareBorderWidth: other.compareBorderWidth ?? compareBorderWidth,
       inlinePanelStyle: _mergePopup(inlinePanelStyle, other.inlinePanelStyle),
+      spectrumHeight: other.spectrumHeight ?? spectrumHeight,
+      spectrumBorderRadius: other.spectrumBorderRadius ?? spectrumBorderRadius,
+      spectrumSpacing: other.spectrumSpacing ?? spectrumSpacing,
       labelStyle: _mergeText(labelStyle, other.labelStyle),
       descriptionStyle: _mergeText(descriptionStyle, other.descriptionStyle),
       errorStyle: _mergeText(errorStyle, other.errorStyle),
@@ -958,6 +997,9 @@ class CoreColorPickerStyle implements CoreStyle<CoreColorPickerStyle> {
     CoreColor? compareBorderColor,
     double? compareBorderWidth,
     CorePopupStyle? inlinePanelStyle,
+    double? spectrumHeight,
+    CoreBorderRadius? spectrumBorderRadius,
+    double? spectrumSpacing,
     CoreTextStyle? labelStyle,
     CoreTextStyle? descriptionStyle,
     CoreTextStyle? errorStyle,
@@ -1036,6 +1078,9 @@ class CoreColorPickerStyle implements CoreStyle<CoreColorPickerStyle> {
       compareBorderColor: compareBorderColor ?? this.compareBorderColor,
       compareBorderWidth: compareBorderWidth ?? this.compareBorderWidth,
       inlinePanelStyle: inlinePanelStyle ?? this.inlinePanelStyle,
+      spectrumHeight: spectrumHeight ?? this.spectrumHeight,
+      spectrumBorderRadius: spectrumBorderRadius ?? this.spectrumBorderRadius,
+      spectrumSpacing: spectrumSpacing ?? this.spectrumSpacing,
       labelStyle: labelStyle ?? this.labelStyle,
       descriptionStyle: descriptionStyle ?? this.descriptionStyle,
       errorStyle: errorStyle ?? this.errorStyle,
@@ -1106,6 +1151,9 @@ class CoreColorPickerStyle implements CoreStyle<CoreColorPickerStyle> {
           compareBorderColor == other.compareBorderColor &&
           compareBorderWidth == other.compareBorderWidth &&
           inlinePanelStyle == other.inlinePanelStyle &&
+          spectrumHeight == other.spectrumHeight &&
+          spectrumBorderRadius == other.spectrumBorderRadius &&
+          spectrumSpacing == other.spectrumSpacing &&
           labelStyle == other.labelStyle &&
           descriptionStyle == other.descriptionStyle &&
           errorStyle == other.errorStyle;
@@ -1170,6 +1218,9 @@ class CoreColorPickerStyle implements CoreStyle<CoreColorPickerStyle> {
     compareBorderColor,
     compareBorderWidth,
     inlinePanelStyle,
+    spectrumHeight,
+    spectrumBorderRadius,
+    spectrumSpacing,
     labelStyle,
     descriptionStyle,
     errorStyle,

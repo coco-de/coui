@@ -77,6 +77,12 @@ class ResolvedColorPicker {
     required this.compareBorderColor,
     required this.compareBorderWidth,
     required this.inlinePanelStyle,
+    required this.spectrumHeight,
+    required this.spectrumBorderRadius,
+    required this.spectrumSpacing,
+    required this.spectrumGradient,
+    required this.spectrumShadeGradient,
+    required this.spectrumFocusOutlineStyle,
     @Deprecated(
       'Read by nothing — the hue-bar handle is filled with the current '
       'colour (since 0.190); this goes with '
@@ -312,6 +318,27 @@ class ResolvedColorPicker {
 
   /// Style of the inline presentation's panel box, raw-forwarded to `Popup`.
   final CorePopupStyle inlinePanelStyle;
+
+  /// Height (scaled) of the `spectrum` presentation's colour box.
+  final double spectrumHeight;
+
+  /// Corner radius (scaled) of the spectrum box.
+  final BorderRadius spectrumBorderRadius;
+
+  /// Spacing (scaled) between the spectrum box and the hex input under it.
+  final double spectrumSpacing;
+
+  /// The spectrum's colours across its width, left to right —
+  /// `kColorPickerSpectrumColors`.
+  final LinearGradient spectrumGradient;
+
+  /// The black laid over [spectrumGradient], fading in from none at the
+  /// top edge to `kColorPickerSpectrumShade` at the bottom edge.
+  final LinearGradient spectrumShadeGradient;
+
+  /// Focus ring around the spectrum box, raw-forwarded to `FocusOutline` —
+  /// the box's corner radius, everything else `FocusOutline`'s own.
+  final CoreFocusOutlineStyle spectrumFocusOutlineStyle;
 
   /// The deprecated `CoreColorPickerStyle.labelStyle`, carried as is.
   /// Nothing reads it — `ColorPicker` draws no label.
@@ -652,6 +679,43 @@ ResolvedColorPicker resolveColorPicker(
   final inlinePanelStyle = CoreColorPickerStyle.defaultInlinePanelStyle.merge(
     merged.inlinePanelStyle,
   );
+  final spectrumHeight =
+      (merged.spectrumHeight ?? CoreColorPickerStyle.defaultSpectrumHeight) *
+      scaling;
+  final spectrumCoreRadius =
+      merged.spectrumBorderRadius ??
+      CoreColorPickerStyle.defaultSpectrumBorderRadius;
+  final spectrumBorderRadius =
+      spectrumCoreRadius.toValue(geometry: theme.geometry) * scaling;
+  final spectrumSpacing =
+      theme.geometry.space(
+        merged.spectrumSpacing ?? CoreColorPickerStyle.defaultSpectrumSpacing,
+      ) *
+      scaling;
+  // The spectrum's colours are fixed, not theme roles — a point of the
+  // spectrum is one colour in every brightness (`kColorPickerSpectrumColors`).
+  final spectrumGradient = LinearGradient(
+    colors: [
+      for (final color in kColorPickerSpectrumColors)
+        theme.colorScheme.resolve(color).toValue(),
+    ],
+  );
+  // A float alpha, not a byte: the colour under the pointer has to be the
+  // one `colorPickerSpectrumHex` computes with the same opacity.
+  final shadeColor = theme.colorScheme
+      .resolve(kColorPickerSpectrumShadeColor)
+      .toValue();
+  final spectrumShadeGradient = LinearGradient(
+    begin: .topCenter,
+    end: .bottomCenter,
+    colors: [
+      shadeColor.withValues(alpha: 0),
+      shadeColor.withValues(alpha: kColorPickerSpectrumShade),
+    ],
+  );
+  final spectrumFocusOutlineStyle = CoreFocusOutlineStyle(
+    borderRadius: spectrumCoreRadius,
+  );
 
   return ResolvedColorPicker(
     swatchSize: swatchSize,
@@ -713,6 +777,12 @@ ResolvedColorPicker resolveColorPicker(
     compareBorderColor: compareBorderColor,
     compareBorderWidth: compareBorderWidth,
     inlinePanelStyle: inlinePanelStyle,
+    spectrumHeight: spectrumHeight,
+    spectrumBorderRadius: spectrumBorderRadius,
+    spectrumSpacing: spectrumSpacing,
+    spectrumGradient: spectrumGradient,
+    spectrumShadeGradient: spectrumShadeGradient,
+    spectrumFocusOutlineStyle: spectrumFocusOutlineStyle,
     // The three text slots never had an effect and are deprecated; they
     // are still carried as is until they are removed.
     // ignore: deprecated_member_use

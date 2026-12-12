@@ -59,7 +59,9 @@ String _flutterColorToHex(Color color) =>
 
 /// Unified before/after color picker — opens an anchored popover with
 /// HSV picker, hue slider, optional alpha slider, mode tabs, and an
-/// eye-dropper / Cancel / Save row.
+/// eye-dropper / Cancel / Save row. [promptMode] draws it in place
+/// instead: the same panel (`inline`), or a colour spectrum over a hex
+/// input (`spectrum`).
 ///
 /// Mirrors Web `ColorPicker` 1:1 — same contract shape, same popover
 /// structure, same interaction model. Public API takes/returns
@@ -222,6 +224,17 @@ class _ColorPickerState extends State<ColorPicker> {
   /// The last hex the inline presentation committed, so [didUpdateWidget]
   /// can tell the caller echoing it back from the caller resetting it.
   String? _lastEmittedHex;
+
+  /// Where the spectrum presentation marks the colour — the point last
+  /// picked on it, or the point nearest to a colour handed in or typed.
+  /// Kept with the hex it stands for ([_spectrumPointHex]), so a picked
+  /// point stays where the pointer left it rather than jumping to the
+  /// point its rounded hex maps back to.
+  ({double x, double y})? _spectrumPoint;
+
+  /// The hex [_spectrumPoint] stands for. A different current colour means
+  /// the colour came from elsewhere, and the point is found again.
+  String? _spectrumPointHex;
 
   /// Recent-colors storage shared across every [ColorPicker]
   /// mounted under the same [RecentColorsScope]. `null` when the
@@ -391,8 +404,87 @@ class _ColorPickerState extends State<ColorPicker> {
     return IgnorePointer(ignoring: !_isEnabled, child: panel);
   }
 
-  /// Commits an inline draft as it happens. Unlike the popover's Save, the
-  /// recent-colours history is not touched — a drag would push every step.
+  /// Spectrum presentation — the colour box drawn in place, filling the
+  /// width it is given, and with [showHex] a filled hex input under it.
+  /// Every change is committed as it happens, like the inline panel.
+  Widget _buildSpectrum(ResolvedColorPicker resolved, {required bool showHex}) {
+    if (_spectrumPointHex != _hexBuffer) {
+      _spectrumPoint = colorPickerSpectrumPoint(_hexBuffer);
+      _spectrumPointHex = _hexBuffer;
+    }
+    return LimitedBox(
+      // A parent with no width limit (a horizontal scroll view, a plain
+      // `Row`) gets the panel's content width instead of an infinite box.
+      maxWidth: resolved.popoverWidth,
+      child: Column(
+        mainAxisSize: .min,
+        crossAxisAlignment: .stretch,
+        spacing: resolved.spectrumSpacing,
+        children: [
+          _Spectrum(
+            hex: _isEmptyBuffer ? null : _hexBuffer,
+            point: _spectrumPoint!,
+            enabled: _isEnabled,
+            resolved: resolved,
+            onPicked: _handleSpectrumPick,
+            onNudged: _handleSpectrumNudge,
+          ),
+          if (showHex)
+            // Part of this composite: walled off from the enclosing
+            // `FormField`, which is shown the composite's own value.
+            Data<FormFieldHandle>.boundary(
+              child: TextField(
+                key: ValueKey(_isEmptyBuffer ? '' : _hexBuffer),
+                onChanged: (raw) {
+                  final normalized = raw.startsWith('#') ? raw : '#$raw';
+                  if (isValidHexColor(normalized)) {
+                    _handleInlineDraft(normalizeHexColor(normalized));
+                  }
+                },
+                initialValue: _isEmptyBuffer ? '' : _hexBuffer,
+                enabled: _isEnabled,
+                variant: CoreColorPickerContract.defaultSpectrumHexInputVariant,
+                textFieldStyle: resolved.hexInputStyle,
+                maxLength: _kHexInputMaxLength,
+                selectAllOnFocus: true,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Commits the colour at the spectrum point ([x], [y]) and keeps the
+  /// point where it was picked. A point whose colour is the current one
+  /// moves the marker without reporting the same colour again.
+  void _handleSpectrumPick(double x, double y) {
+    if (!mounted || !_isEnabled) return;
+    final hex = colorPickerSpectrumHex(x: x, y: y);
+    final unchanged = hex == _hexBuffer && !_isEmptyBuffer;
+    _spectrumPoint = (x: x, y: y);
+    _spectrumPointHex = hex;
+    if (unchanged) {
+      setState(() {});
+      return;
+    }
+    _handleInlineDraft(hex);
+  }
+
+  /// Moves the spectrum's picked point by ([dx], [dy]) and commits the
+  /// colour there. Reads the point held here rather than the one the
+  /// spectrum was last built with, so key presses that land before the
+  /// next frame add up.
+  void _handleSpectrumNudge(double dx, double dy) {
+    final point = _spectrumPoint ?? colorPickerSpectrumPoint(_hexBuffer);
+    _handleSpectrumPick(
+      (point.x + dx).clamp(0.0, 1.0),
+      (point.y + dy).clamp(0.0, 1.0),
+    );
+  }
+
+  /// Commits an inline or spectrum draft as it happens. Unlike the
+  /// popover's Save, the recent-colours history is not touched — a drag
+  /// would push every step.
   void _handleInlineDraft(String hex) {
     if (!mounted || !_isEnabled) return;
     _lastEmittedHex = hex;
@@ -435,6 +527,9 @@ class _ColorPickerState extends State<ColorPicker> {
         showAlpha: showAlpha,
         enableEyeDropper: enableEyeDropper,
       );
+    }
+    if (promptMode == .spectrum) {
+      return _buildSpectrum(resolved, showHex: showHex || showLabel);
     }
 
     final triggerRow = Row(
@@ -1169,6 +1264,251 @@ class _SaturationValueArea extends StatelessWidget {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+/// Arrow-key move of the spectrum's picked point — [dx] / [dy] are `-1`,
+/// `0` or `1` steps, [large] picks the Shift step.
+class _SpectrumNudgeIntent extends Intent {
+  const _SpectrumNudgeIntent(this.dx, this.dy, {this.large = false});
+
+  final int dx;
+  final int dy;
+  final bool large;
+}
+
+/// The arrow keys move the picked point by one step, with Shift by the
+/// large step — the same keys and steps as the Web twin.
+const Map<ShortcutActivator, Intent> _kSpectrumShortcuts = {
+  SingleActivator(.arrowLeft): _SpectrumNudgeIntent(-1, 0),
+  SingleActivator(.arrowRight): _SpectrumNudgeIntent(1, 0),
+  SingleActivator(.arrowUp): _SpectrumNudgeIntent(0, -1),
+  SingleActivator(.arrowDown): _SpectrumNudgeIntent(0, 1),
+  SingleActivator(.arrowLeft, shift: true): _SpectrumNudgeIntent(
+    -1,
+    0,
+    large: true,
+  ),
+  SingleActivator(.arrowRight, shift: true): _SpectrumNudgeIntent(
+    1,
+    0,
+    large: true,
+  ),
+  SingleActivator(.arrowUp, shift: true): _SpectrumNudgeIntent(
+    0,
+    -1,
+    large: true,
+  ),
+  SingleActivator(.arrowDown, shift: true): _SpectrumNudgeIntent(
+    0,
+    1,
+    large: true,
+  ),
+};
+
+/// The `spectrum` presentation's colour box — the spectrum's colours
+/// across, darkening downward, with a handle on the picked point.
+///
+/// Pressing or dragging picks the point under the pointer; the arrow keys
+/// move it. Announced as a slider named "select colour" whose value is the
+/// current hex, and screen-reader increase / decrease move the point
+/// across.
+class _Spectrum extends StatefulWidget {
+  const _Spectrum({
+    required this.hex,
+    required this.point,
+    required this.enabled,
+    required this.resolved,
+    required this.onPicked,
+    required this.onNudged,
+  });
+
+  /// The current colour, or `null` for no colour — no handle is drawn.
+  final String? hex;
+
+  /// Where the handle sits, `0..1` across and down.
+  final ({double x, double y}) point;
+
+  final bool enabled;
+  final ResolvedColorPicker resolved;
+
+  /// Reports a picked point, `0..1` across and down.
+  final void Function(double x, double y) onPicked;
+
+  /// Reports a move of the picked point by a fraction of the width
+  /// across and of the height down.
+  final void Function(double dx, double dy) onNudged;
+
+  @override
+  State<_Spectrum> createState() => _SpectrumState();
+}
+
+class _SpectrumState extends State<_Spectrum> {
+  final _focusNode = FocusNode(debugLabel: 'ColorPicker spectrum');
+  bool _focused = false;
+
+  /// Whether the current focus arrived from a pointer. The ring is for
+  /// keyboard focus only — `:focus-visible` parity with the Web twin — but
+  /// a press still takes focus so the arrow keys work right after it.
+  bool _pointerFocus = false;
+
+  bool get _showFocusOutline => _focused && !_pointerFocus;
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _focusFromPointer() {
+    setState(() {
+      _pointerFocus = true;
+      _focused = false;
+    });
+    _focusNode.requestFocus();
+  }
+
+  /// A key press turns pointer focus into keyboard focus, which is when the
+  /// ring becomes meaningful.
+  void _promotePointerFocus() {
+    if (!_pointerFocus) return;
+    setState(() {
+      _pointerFocus = false;
+      _focused = _focusNode.hasFocus;
+    });
+  }
+
+  void _pickAt(Offset local) {
+    final size = context.size;
+    if (size == null || size.isEmpty) return;
+    widget.onPicked(
+      (local.dx / size.width).clamp(0.0, 1.0),
+      (local.dy / size.height).clamp(0.0, 1.0),
+    );
+  }
+
+  /// The hex one step across from the picked point, for the screen
+  /// reader's increased / decreased value.
+  String _hexAcross(double dx) => colorPickerSpectrumHex(
+    x: (widget.point.x + dx).clamp(0.0, 1.0),
+    y: widget.point.y,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final resolved = widget.resolved;
+    final enabled = widget.enabled;
+    final hex = widget.hex;
+    final l10n = CoUILocalizations.of(context);
+    final markerSize = resolved.pickMarkerSize;
+
+    final box = SizedBox(
+      height: resolved.spectrumHeight,
+      child: Stacks(
+        // The handle reaches past the edges at the ends of the spectrum.
+        clipBehavior: .none,
+        children: [
+          Position.fill(
+            child: ClipRRect(
+              borderRadius: resolved.spectrumBorderRadius,
+              child: DecoratedBox(
+                decoration: BoxDecoration(gradient: resolved.spectrumGradient),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: resolved.spectrumShadeGradient,
+                  ),
+                  child: const SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+          if (hex != null)
+            Position.fill(
+              child: Align(
+                alignment: FractionalOffset(widget.point.x, widget.point.y),
+                // A point-sized anchor with the handle centred on it, so the
+                // handle's centre is the picked point at every size.
+                child: SizedBox.shrink(
+                  child: OverflowBox(
+                    minWidth: markerSize,
+                    maxWidth: markerSize,
+                    minHeight: markerSize,
+                    maxHeight: markerSize,
+                    child: _PickerHandle(
+                      color: _hexToFlutterColor(hex),
+                      size: markerSize,
+                      ringColor: resolved.pickMarkerBorderColor,
+                      ringWidth: resolved.pickMarkerBorderWidth,
+                      shadow: resolved.pickMarkerShadow,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    // Web twin: `role="slider"` with `aria-valuetext` = the hex, and
+    // `aria-disabled` when disabled.
+    return Semantics(
+      container: true,
+      slider: true,
+      enabled: enabled,
+      label: l10n.colorPickerSelectLabel,
+      value: hex ?? l10n.colorPickerPlaceholder,
+      increasedValue: enabled ? _hexAcross(kColorPickerSpectrumStep) : null,
+      decreasedValue: enabled ? _hexAcross(-kColorPickerSpectrumStep) : null,
+      onIncrease: enabled
+          ? () => widget.onNudged(kColorPickerSpectrumStep, 0)
+          : null,
+      onDecrease: enabled
+          ? () => widget.onNudged(-kColorPickerSpectrumStep, 0)
+          : null,
+      child: FocusableActionDetector(
+        enabled: enabled,
+        focusNode: _focusNode,
+        // `precise` (crosshair), like the saturation/value area — a 2D
+        // colour sampler.
+        mouseCursor: enabled ? SystemMouseCursors.precise : MouseCursor.defer,
+        shortcuts: _kSpectrumShortcuts,
+        actions: {
+          _SpectrumNudgeIntent: CallbackAction<_SpectrumNudgeIntent>(
+            onInvoke: (intent) {
+              _promotePointerFocus();
+              final step = intent.large
+                  ? kColorPickerSpectrumLargeStep
+                  : kColorPickerSpectrumStep;
+              widget.onNudged(intent.dx * step, intent.dy * step);
+              return null;
+            },
+          ),
+        },
+        onShowFocusHighlight: (value) => setState(() {
+          _focused = value;
+          // Losing focus ends the pointer-originated episode, so the next
+          // Tab into the spectrum shows the ring again.
+          if (!value) _pointerFocus = false;
+        }),
+        child: FocusOutline(
+          focused: _showFocusOutline,
+          focusOutlineStyle: resolved.spectrumFocusOutlineStyle,
+          child: GestureDetector(
+            behavior: .opaque,
+            onPanDown: enabled
+                ? (details) {
+                    _focusFromPointer();
+                    _pickAt(details.localPosition);
+                  }
+                : null,
+            onPanUpdate: enabled
+                ? (details) => _pickAt(details.localPosition)
+                : null,
+            child: box,
+          ),
+        ),
       ),
     );
   }
