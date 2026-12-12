@@ -953,11 +953,14 @@ CoreSortableAnnouncementKind
 CoreSortableAxis
 CoreSortableContract
 CoreSortableCrossResolution
+CoreSortableDragActivation
 CoreSortableKey
 CoreSortableKeyResult
 CoreSortableKeyboard
 CoreSortableRemoveCallback
 CoreSortableReorderCallback
+CoreSortableReorderEndCallback
+CoreSortableReorderStartCallback
 CoreSortableResolution
 CoreSortableStyle
 CoreSortableTheme

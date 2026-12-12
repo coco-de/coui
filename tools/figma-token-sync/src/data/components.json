@@ -61345,7 +61345,17 @@
         "size": null,
         "state": null,
         "enabled": true,
-        "other": []
+        "other": [
+          {
+            "enum": "CoreSortableDragActivation",
+            "members": [
+              "immediate",
+              "longPress"
+            ],
+            "hidden": [],
+            "fields": {}
+          }
+        ]
       },
       "props": {
         "slots": []
