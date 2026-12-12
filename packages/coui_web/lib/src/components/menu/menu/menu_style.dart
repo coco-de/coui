@@ -242,8 +242,10 @@ ResolvedMenu resolveMenu(
   // sits in the same column as the rows under it, so it takes the row's
   // insets: the forwarded row chrome first, else the size ladder.
   final sizeStyle = CoreMenuItemStyle.defaultsBySize[size]!;
-  // Top and sides are the row's; only the bottom is the heading's own.
+  // The sides are the row's, and so is the top unless the menu states the
+  // heading's own; the bottom is the heading's own.
   final labelPadding = (itemStyle.padding ?? sizeStyle.padding!).copyWith(
+    top: merged.labelTopInset,
     bottom: merged.labelBottomInset ?? CoreMenuStyle.defaultLabelBottomInset,
   );
   final dividerInset = merged.dividerInset ?? CoreMenuStyle.defaultDividerInset;

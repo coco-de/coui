@@ -225,7 +225,7 @@ action · checkbox · radio 는 `Menu` 가 직접 그리지 않고 [MenuItem](/c
 
 <SizeSpec component="menu" props="sample=size" label="메뉴" />
 
-표의 높이는 줄의 최소 높이입니다. `description` 이 있는 줄은 그보다 커집니다. 헤딩의 좌우와 위쪽 여백은 `menuStyle` · `CoreMenuTheme` 의 `itemStyle` 에 적은 `padding` 을 따르고, 비어 있으면 같은 크기의 기본 줄 여백을 따릅니다. 아래쪽만 4(`labelBottomInset`)입니다. 앱 전체의 `CoreMenuItemTheme` 에 적은 여백과 부품 간격은 줄에만 적용되어, 헤딩과 줄의 시작 위치가 어긋날 수 있습니다.
+표의 높이는 줄의 최소 높이입니다. `description` 이 있는 줄은 그보다 커집니다. 헤딩의 좌우와 위쪽 여백은 `menuStyle` · `CoreMenuTheme` 의 `itemStyle` 에 적은 `padding` 을 따르고, 비어 있으면 같은 크기의 기본 줄 여백을 따릅니다. 위쪽은 `labelTopInset` 을 적으면 그 값이 되고, 아래쪽은 4(`labelBottomInset`)입니다. 앱 전체의 `CoreMenuItemTheme` 에 적은 여백과 부품 간격은 줄에만 적용되어, 헤딩과 줄의 시작 위치가 어긋날 수 있습니다.
 
 <Note>
 
@@ -399,6 +399,7 @@ Menu(
 | 패널 상자 | `popupStyle` | 폭 240 ~ 280, 안쪽 여백 6, 줄 사이 2. 채움 · 테두리 · 모서리(12) · 그림자는 `Popup` 의 기본값입니다. |
 | 누를 수 있는 줄 | `itemStyle` | 모서리 8. 나머지는 `MenuItem` 의 크기 · tone 기본값입니다. |
 | 헤딩 글자 | `labelTextStyle` | `labelSmall`, `onSurfaceSubtle` |
+| 헤딩 위 여백 | `labelTopInset` | 비움 — 줄의 위쪽 여백을 따릅니다. |
 | 헤딩 아래 여백 | `labelBottomInset` | 4 |
 | 구분선 | `dividerStyle` | `outlineVariant`, 두께 1 |
 | 구분선 위아래 여백 | `dividerInset` | 4 (세로 메뉴) |
@@ -762,7 +763,8 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. `W` 는 Flutter 의 `Widge
 | `itemStyle` | `CoreMenuItemStyle?` | Look of every interactive row — the `MenuItem` the menu draws. `null` → [defaultItemStyle]. Each row gets [effectiveItemStyle] as is and fills the rest from its own size and tone ladders. Size and tone themselves are not here — the menu passes `size` as a prop and each entry carries its own tone. |
 | `labelTextStyle` | `CoreTextStyle?` | Text style of non-interactive label / header entries (`CoreMenuItemKind.label`), laid over [defaultLabelTextStyle] (`labelSmall` role + its default colour) and applied to the entry's `Text` / `<span>`. Carries the heading weight and colour, so both platforms take the heading typography from this one slot. |
 | `dividerStyle` | `CoreDividerStyle?` | Style of the divider entry, laid over [defaultDividerStyle] and passed to `Divider(dividerStyle: …)` as is; the `Divider` works out the colour and thickness. |
-| `labelBottomInset` | `double?` | Space left below a label / heading entry (logical px). The heading's top and sides follow the row padding (from [itemStyle], else the size ladder) so its text lines up with the rows; only the bottom is its own. `null` → [defaultLabelBottomInset]. |
+| `labelTopInset` | `double?` | Space left above a label / heading entry (logical px). `null` → the row padding's top (from [itemStyle], else the size ladder), the space a row leaves above its own text — so by default a heading's top follows the rows', as its sides always do. A heading that opens a group can state its own, as it states the space below it in [labelBottomInset]. |
+| `labelBottomInset` | `double?` | Space left below a label / heading entry (logical px). The heading's sides follow the row padding (from [itemStyle], else the size ladder) so its text lines up with the rows, and so does its top unless [labelTopInset] states one; the bottom is its own. `null` → [defaultLabelBottomInset]. |
 | `dividerInset` | `double?` | Space kept on each side of a divider entry across the menu's cross axis (logical px) — above and below the rule in a column menu, either side of it in a bar. `null` → [defaultDividerInset]. |
 | `leadingColumnWidth` | `double?` | Leading-icon column width (logical px). |
 | `submenuIndent` | `double?` | Per-level submenu indentation (logical px). |

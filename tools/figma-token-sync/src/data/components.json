@@ -39012,7 +39012,9 @@
       "variants": {},
       "sizes": {},
       "slots": {},
-      "absent": {},
+      "absent": {
+        "labelTopInset": "dim"
+      },
       "deprecated": [],
       "hostDerived": [],
       "derivedDefaults": {},
