@@ -1,9 +1,8 @@
-// A `.grid` Sortable wraps its items onto rows — but its row box takes the
-// width it is given, so without `columns` a bounded Flutter grid stacks one
-// item to a line (today's layout, kept). With `columns` the columns share the
-// list's width evenly — the Web twin's `repeat(n, minmax(0, 1fr))` — so a
-// thumbnail grid fills its rows edge to edge. These tests read the laid-out
-// rects back.
+// A `.grid` Sortable wraps its items onto rows. Without `columns` each item
+// keeps its own width and a row takes as many as fit — the Web twin's
+// `flex-wrap`. With `columns` the columns share the list's width evenly — the
+// Web twin's `repeat(n, minmax(0, 1fr))` — so a thumbnail grid fills its rows
+// edge to edge. These tests read the laid-out rects back.
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' as material;
@@ -33,6 +32,23 @@ Sortable _grid({int itemCount = 7, int? columns, CoreSortableAxis? axis}) =>
       onReorder: (_, _) {},
       itemBuilder: _tile,
     );
+
+/// A grid without columns whose items are [widths] wide — on rows with no
+/// padding or border, so a row is exactly as wide as its item.
+Sortable _sized(List<double> widths) => Sortable(
+  itemCount: widths.length,
+  axis: .grid,
+  onReorder: (_, _) {},
+  sortableStyle: const CoreSortableStyle(
+    itemPadding: CoreEdgeInsets.zero,
+    itemBorderWidth: 0,
+  ),
+  itemBuilder: (context, index, handle, remove) => material.SizedBox(
+    width: widths[index],
+    height: 40,
+    child: material.Text('T$index'),
+  ),
+);
 
 Rect _tileRect(WidgetTester tester, int index) => tester.getRect(
   find
@@ -117,15 +133,30 @@ void main() {
   });
 
   group('Sortable grid without columns (the default)', () {
-    testWidgets("keeps today's layout: one item to a line", (tester) async {
-      await tester.pumpWidget(_app(_grid(itemCount: 3)));
+    testWidgets('keeps each item its own width, a row taking as many as fit', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(_sized([90, 90, 90, 90, 90, 90, 90])));
 
-      // The row box takes the width it is given, so a bounded grid without
-      // columns stacks — the layout `columns` exists to replace.
-      for (var i = 0; i < 3; i += 1) {
-        expect(_tileRect(tester, i).width, moreOrLessEquals(_kWidth));
+      // Three 90-wide items and their two gaps fit the 320 list; the fourth
+      // opens the next row under the first.
+      final first = _tileRect(tester, 0);
+      final second = _tileRect(tester, 1);
+      final gap = second.left - first.right;
+      expect(gap, greaterThan(0));
+      for (var i = 0; i < 7; i += 1) {
+        expect(_tileRect(tester, i).width, moreOrLessEquals(90), reason: '$i');
       }
-      expect(_tileRect(tester, 1).top, greaterThan(_tileRect(tester, 0).top));
+      expect(second.top, first.top);
+      expect(_tileRect(tester, 2).top, first.top);
+      expect(_tileRect(tester, 2).left, moreOrLessEquals(second.right + gap));
+      expect(_tileRect(tester, 3).top, greaterThan(first.bottom));
+      expect(_tileRect(tester, 3).left, first.left);
+      expect(
+        _tileRect(tester, 6).top,
+        greaterThan(_tileRect(tester, 3).bottom),
+      );
+      // Nothing divides the width, so nothing measures it.
       expect(
         find.descendant(
           of: find.byType(Sortable),
@@ -134,6 +165,21 @@ void main() {
         findsNothing,
       );
     });
+
+    testWidgets(
+      'an item wider than the list is held to it, on a row of its own',
+      (
+        tester,
+      ) async {
+        await tester.pumpWidget(_app(_sized([400, 90])));
+
+        expect(tester.takeException(), isNull);
+        final wide = _tileRect(tester, 0);
+        expect(wide.width, moreOrLessEquals(_kWidth));
+        expect(_tileRect(tester, 1).top, greaterThan(wide.bottom));
+        expect(_tileRect(tester, 1).width, moreOrLessEquals(90));
+      },
+    );
 
     testWidgets('defaults to no columns', (tester) async {
       final sortable = _grid();
