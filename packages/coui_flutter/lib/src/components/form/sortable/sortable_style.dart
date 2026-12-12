@@ -19,6 +19,7 @@ class ResolvedSortable {
     required this.disabledItemBorderColor,
     required this.itemBorderWidth,
     required this.itemMinHeight,
+    required this.itemTouchTargetSize,
     required this.surfaceOpacity,
     required this.surfaceBlur,
     required this.surfaceSaturation,
@@ -65,6 +66,11 @@ class ResolvedSortable {
 
   /// Resolved minimum item height (logical px, post-scaling).
   final double itemMinHeight;
+
+  /// Smallest region, on either axis, that accepts a pointer around each
+  /// row (logical px, post-scaling) — read by the `TouchTarget` the list
+  /// wraps each row in, which grows hit testing only.
+  final double itemTouchTargetSize;
 
   /// The active style's content-role material opacity, or `null` when the
   /// style states no material — regardless of whether an item's fill is
@@ -410,6 +416,13 @@ ResolvedSortable resolveSortable(
   final itemMinHeight =
       (merged.itemMinHeight ?? CoreSortableStyle.defaultItemMinHeight) *
       scaling;
+  // A size like the rows it surrounds, so the scaling applies — a row the
+  // scaling grows past the floor is measured against the floor it grows
+  // with, and which rows reach out does not change with the scale.
+  final itemTouchTargetSize =
+      (merged.itemTouchTargetSize ??
+          CoreSortableStyle.defaultItemTouchTargetSize) *
+      scaling;
 
   // Animation duration — nested `removeButtonStyle.animationDuration`
   // / `handleStyle.animationDuration` slot wins, else flat
@@ -461,6 +474,7 @@ ResolvedSortable resolveSortable(
     disabledItemBorderColor: disabledItemBorderColor,
     itemBorderWidth: itemBorderWidth,
     itemMinHeight: itemMinHeight,
+    itemTouchTargetSize: itemTouchTargetSize,
     surfaceOpacity: surfaceOpacity,
     surfaceBlur: surfaceBlur,
     surfaceSaturation: surfaceSaturation,

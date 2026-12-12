@@ -450,6 +450,7 @@ ThemeData.fromCore(
 | 행 안쪽 여백 | 글이 시작하는 쪽 12, 끝나는 쪽 8, 위아래 0. 내용은 세로 가운데에 놓입니다. |
 | 행 사이 | 8 |
 | 줄 사이 (`grid`) | 행 사이와 같습니다(`itemRunSpacing`). |
+| 포인터를 받는 영역 | 행을 가운데에 두고 가로 · 세로 최소 24(`itemTouchTargetSize`). 행이 이미 그보다 큰 쪽은 넓히지 않아, 높이 48인 기본 행은 그린 자리만 받습니다([터치 타깃](#터치-타깃)). |
 | 행 글자 | `bodyLarge`의 값(15, 줄 높이 150%, Regular), `onSurface` |
 | 드래그 핸들 | 아이콘 16, 안쪽 여백 0, `onSurfaceSubtle` |
 | 제거 버튼 | 32 × 32, 모서리 8, 아이콘 16, `onSurfaceVariant` |
@@ -649,6 +650,12 @@ class _SortableChainExampleState extends State<SortableChainExample> {
 - 제거한 뒤 `Sortable`은 포커스를 옮기지 않습니다. 남아 있는 같은 자리의 제거 버튼은 그 자리로 온 다음 항목을 지웁니다.
 - 목록은 나타날 때 포커스를 옮기지 않고, 포커스를 가두지도 않습니다. 순서를 바꿀 수 없는 목록의 핸들은 포커스를 받지 않습니다.
 
+### 터치 타깃
+
+행이 작아도 포인터를 받는 영역은 행을 가운데에 두고 가로 · 세로 최소 24입니다(`itemTouchTargetSize`). 넓어지는 것은 눌리는 영역뿐이고, 행이 그리는 모양과 차지하는 자리는 그대로입니다. 기본 행은 높이가 48이라 이미 그보다 큽니다. `itemPadding` · `itemMinHeight`를 줄인 촘촘한 목록에서만 행 둘레가 눌립니다.
+
+둘레를 누르면 그 행을 누른 것과 같습니다. 핸들을 놓지 않은 행은 그 자리에서 끌거나 길게 눌러 들고, 포인터를 올리면 행의 hover 색이 보입니다. 핸들을 놓은 행은 지금처럼 핸들에서만 들립니다. [끝 칸](#끝-칸)과 끌리는 항목은 넓히지 않습니다. 두 행의 영역이 겹치는 곳은 뒤의 행이 받습니다. 행 안의 컨트롤에 닿는지와 목록 상자 밖으로 넓어지는지는 [플랫폼 차이](#플랫폼-차이)를 보세요.
+
 ### 알려진 제약
 
 | 플랫폼 | 내용 |
@@ -662,12 +669,14 @@ class _SortableChainExampleState extends State<SortableChainExample> {
 | 공통 | 핸들에는 누르기(탭) 동작이 없습니다. 항목은 포인터로 끌거나 키보드 키로만 집습니다. |
 | 공통 | 포인터로 끌 때는 자리를 안내하지 않습니다. |
 | 공통 | `enabled: true`인데 `onReorder`가 없으면 핸들이 활성 색과 `grab` 커서를 보이지만 끌리지 않습니다. |
+| 공통 | 두 행의 포인터 영역이 겹치는 곳은 뒤의 행이 받습니다. 행 사이가 영역이 행 밖으로 나가는 거리(`itemTouchTargetSize`에서 행 크기를 뺀 값의 절반)보다 좁으면, 앞 행의 가장자리를 눌러도 뒤의 행이 받습니다. 작은 행을 붙여 놓는 목록은 `itemTouchTargetSize`를 줄이세요. 0이면 행 밖으로 넓히지 않습니다. |
 | 공통 | `iconStyle.color`나 `removeButtonStyle.leadingIconStyle.color`를 주면 제거 아이콘이 늘 그 색이라, 비활성 목록에서도 `disabledForegroundColor`가 적용되지 않습니다. 아이콘 색은 `handleColor`와 `removeButtonColor`로 바꾸세요. |
 | Flutter | 목록(`list`)과 항목(`listitem`)에 해당하는 시맨틱이 없어, 같은 코드가 두 플랫폼에서 다르게 읽힙니다. |
 | Flutter | `horizontal`은 높이가 정해진 부모 안에서 행이 그 높이를 다 채웁니다. 감싸는 방법은 [축](#축)에 있습니다. |
 | Flutter | 기본(`dragActivation: immediate`)에서는 내용이 넘쳐 세로로 스크롤되는 영역(`ListView` · `SingleChildScrollView` 등) 안에서 터치로 핸들을 위아래로 끌어도 끌기가 시작되지 않을 수 있습니다. 끌기보다 짧은 움직임에서 스크롤이 먼저 반응합니다. `longPress`를 주면 길게 누른 항목이 스크롤보다 먼저 들려, 손을 떼지 않고 끌립니다([길게 눌러 집기](#길게-눌러-집기)). |
 | Flutter | 비활성 목록의 제거 버튼도 포인터를 올리면 아이콘이 `onSurface`가 되어, 활성 버튼처럼 보입니다. |
 | Flutter | 핸들을 놓은 행은 항목을 들 때와 놓을 때 그 행의 내용을 새로 만듭니다. 행 안에 둔 상태는 그때 처음 값으로 돌아갑니다. 핸들을 놓지 않은 행은 내용을 그대로 둡니다. |
+| Flutter | 행 둘레의 포인터 영역은 목록의 상자 안에서만 넓어집니다. 목록의 가장자리에 닿은 행은 그 바깥쪽으로 넓어지지 않습니다. |
 | Jaspr Web | `itemBackgroundColor`를 바꾸면 그 색이 인라인 스타일이라 hover 색이 보이지 않습니다. `itemHoverColor`까지 바꾸면 포인터가 벗어난 뒤 직접 정한 배경도 지워집니다. |
 | Jaspr Web | 비활성 목록의 핸들도 `grab` 커서를 보입니다. |
 | Jaspr Web | 순서를 바꿀 수 있는 목록은 처음 그려진 뒤 다시 그려지기 전까지(첫 끌기나 핸들 포커스 전까지) 행 전체에 `grab` 커서가 보입니다. 끌기는 핸들에서만 시작합니다. |
@@ -675,6 +684,9 @@ class _SortableChainExampleState extends State<SortableChainExample> {
 | Jaspr Web | 핸들을 놓지 않은 행은 목록이 브라우저에서 처음 그려진 뒤에 탭 순서에 들어갑니다. 서버가 그린 HTML에는 행의 `tabindex`가 없어, 페이지가 깨어나기 전에는 키보드로 옮길 수 없습니다. |
 | Jaspr Web | 핸들을 놓지 않은 행은 `role="listitem"` 그대로라, 읽기 모드의 스크린 리더가 `Space`와 화살표를 먼저 가져갈 수 있습니다. 스크린 리더 사용자가 키보드로 옮겨야 하는 목록에는 핸들을 놓으세요. |
 | Jaspr Web | [끝 칸](#끝-칸)을 담은 상자도 `role="listitem"`이라, 스크린 리더가 목록의 항목 수를 `itemCount`보다 하나 많게 읽을 수 있습니다. 핸들 이름과 자리 안내는 `itemCount`만 셉니다. |
+| Jaspr Web | 행 둘레의 포인터 영역을 누르면 행이 받고, 행 안의 버튼 같은 컨트롤에는 닿지 않습니다. 행 안의 컨트롤은 그린 자리에서만 눌립니다. |
+| Jaspr Web | 행 둘레의 포인터 영역은 목록의 상자 밖으로도 넓어져, 목록 바로 옆에 놓인 요소 위를 덮을 수 있습니다. |
+| Jaspr Web | 마지막 행과 [끝 칸](#끝-칸) 사이가 영역이 행 밖으로 나가는 거리보다 좁으면, 끝 칸의 가장자리를 눌러도 행이 받습니다. Flutter에서는 끝 칸이 제 상자 안의 포인터를 받습니다. |
 
 reduced motion · 고대비 · 최소 터치 타겟처럼 컴포넌트를 가로지르는 축은 [전역 접근성 축](/accessibility)에서 다룹니다.
 
@@ -702,6 +714,7 @@ API는 같고, 아래 동작은 플랫폼마다 다릅니다. 놓일 자리를 �
 | `grid` 한 줄의 높이 | 항목마다 제 높이이고 위쪽에 맞춥니다. 끝 칸도 같습니다. | 그 줄에서 가장 높은 항목에 맞춰 늘어납니다. 끝 칸을 담은 상자도 늘어나고, 그 안의 내용은 위쪽에 놓입니다. |
 | `grid` 줄 사이(`itemRunSpacing`) | `Wrap.runSpacing` | `row-gap`. `itemSpacing`과 같으면 따로 쓰지 않고 `gap`이 맡습니다. |
 | 끝 칸을 감싸는 것 | 없습니다. `columns`가 있는 `grid`에서는 한 열 폭의 `SizedBox`입니다. | `<div role="listitem" data-sortable-trailing>`. `horizontal`에서는 `align-self: center`를 받아 줄의 세로 가운데에 놓입니다. |
+| 행 둘레의 포인터 영역 | `TouchTarget`이 눌리는 영역만 넓힙니다. 둘레를 누르면 행에서 가장 가까운 점을 누른 것으로 받아, 행 가장자리에 그린 컨트롤까지 닿습니다. 목록의 상자에서 멈춥니다. 기본값 24에도 테마의 `scaling`이 곱해집니다. | 행 끝에 붙인 빈 `<div aria-hidden="true">`가 `coui-touch-target`의 `::after`로 넓힙니다. 행 자신에 표시를 달지 않는 것은 행의 `::before` · `::after`를 재질 프리셋이 쓰기 때문입니다. 둘레를 누르면 행이 받고, 행 안의 컨트롤에는 닿지 않습니다. 목록의 상자 밖으로도 넓어집니다. 값을 주면 `rem`으로 적고, 주지 않으면 키트 공통 규칙의 24px입니다. |
 | 웹 전용 속성 | — | `id` · `classes` · `css` · `attributes` · `eventHandlers`와 DOM 이벤트 |
 
 <a id="props-parameters"></a>
@@ -761,6 +774,7 @@ Flutter와 Jaspr Web이 같은 이름을 씁니다. `W`는 위젯의 타입으�
 | `itemBorderRadius` | `CoreBorderRadius?` | Item border radius. |
 | `itemBorderWidth` | `double?` | Item border width (logical px). |
 | `itemMinHeight` | `double?` | Minimum item height (logical px). |
+| `itemTouchTargetSize` | `double?` | Smallest region, on either axis, around each row that accepts a pointer (logical px, before scaling). Hit testing only: a row draws what it drew and takes the room it took. Falls back to [defaultItemTouchTargetSize]. |
 | `removeButtonBorderRadius` | `CoreBorderRadius?` | Remove button corner radius. |
 | `itemSpacing` | `double?` | Spacing between items (logical px). |
 | `itemRunSpacing` | `double?` | Spacing between the rows a grid (`CoreSortableAxis.grid`) wraps onto (logical px). `null` → the [itemSpacing] in effect ([defaultItemRunSpacing]). Ignored by vertical and horizontal lists, which lay their items out in a single run. |

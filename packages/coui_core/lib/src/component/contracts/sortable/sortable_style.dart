@@ -12,6 +12,7 @@ import 'package:coui_core/src/shape/radius_scale.dart';
 import 'package:coui_core/src/shape/stroke_width.dart';
 import 'package:coui_core/src/size/control_size.dart';
 import 'package:coui_core/src/size/icon_size.dart';
+import 'package:coui_core/src/size/touch_target.dart';
 import 'package:coui_core/src/spacing/edge_insets.dart';
 import 'package:coui_core/src/spacing/spacing.dart';
 import 'package:coui_core/src/typography/text_style_token.dart';
@@ -47,6 +48,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
     this.itemBorderRadius,
     this.itemBorderWidth,
     this.itemMinHeight,
+    this.itemTouchTargetSize,
     this.removeButtonBorderRadius,
     this.itemSpacing,
     this.itemRunSpacing,
@@ -78,6 +80,15 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
   /// (48), the same row a text field of the form beside it stands on. A
   /// floor, not a fixed height: taller content grows the row.
   static const double defaultItemMinHeight = CoreControlSize.heightLg;
+
+  /// Default [itemTouchTargetSize] — [CoreTouchTarget.minimum] (24), the
+  /// WCAG 2.2 floor for a pointer target.
+  ///
+  /// A row at [defaultItemMinHeight] (48) is already larger on both axes,
+  /// so it accepts a pointer where it is drawn, as it always has. Only a
+  /// row drawn smaller — a compact list that lowers the padding and the
+  /// minimum height — accepts one around itself, up to this size.
+  static const double defaultItemTouchTargetSize = CoreTouchTarget.minimum;
 
   /// Default spacing between sortable items (logical px).
   static const double defaultItemSpacing = CoreSpace.space8;
@@ -301,6 +312,29 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
   /// Minimum item height (logical px).
   final double? itemMinHeight;
 
+  /// Smallest region, on either axis, around each row that accepts a
+  /// pointer (logical px, before scaling). Hit testing only: a row draws
+  /// what it drew and takes the room it took. Falls back to
+  /// [defaultItemTouchTargetSize].
+  ///
+  /// The region is centred on the row. A pointer in it reaches the row:
+  /// it lifts a row with no handle (a row with one still lifts by the
+  /// handle only) and shows the row's hover. A row at least this large on
+  /// an axis gains nothing on that axis; `trailing` and the copy a drag
+  /// lifts gain nothing at all. Where the regions of two rows overlap, the
+  /// later row takes the pointer — over the earlier row's own edge too once
+  /// the gap between them is narrower than the region reaches past a row.
+  /// A list that packs small rows that close lowers this; `0` reaches
+  /// nothing past the row.
+  ///
+  /// The platforms part at two edges. Flutter hands a pointer in the
+  /// region to the nearest point of the row, so it also reaches a control
+  /// drawn at the row's edge; the region stops at the list's own box. The
+  /// Web draws the region on an element of the row's own that carries the
+  /// kit's pointer-target marker, so a pointer there reaches the row but
+  /// not a control inside it; the region reaches past the list's box.
+  final double? itemTouchTargetSize;
+
   /// Remove button corner radius.
   final CoreBorderRadius? removeButtonBorderRadius;
 
@@ -392,6 +426,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
       itemBorderRadius: other.itemBorderRadius ?? itemBorderRadius,
       itemBorderWidth: other.itemBorderWidth ?? itemBorderWidth,
       itemMinHeight: other.itemMinHeight ?? itemMinHeight,
+      itemTouchTargetSize: other.itemTouchTargetSize ?? itemTouchTargetSize,
       removeButtonBorderRadius:
           other.removeButtonBorderRadius ?? removeButtonBorderRadius,
       itemSpacing: other.itemSpacing ?? itemSpacing,
@@ -427,6 +462,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
     CoreBorderRadius? itemBorderRadius,
     double? itemBorderWidth,
     double? itemMinHeight,
+    double? itemTouchTargetSize,
     CoreBorderRadius? removeButtonBorderRadius,
     double? itemSpacing,
     double? itemRunSpacing,
@@ -457,6 +493,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
       itemBorderRadius: itemBorderRadius ?? this.itemBorderRadius,
       itemBorderWidth: itemBorderWidth ?? this.itemBorderWidth,
       itemMinHeight: itemMinHeight ?? this.itemMinHeight,
+      itemTouchTargetSize: itemTouchTargetSize ?? this.itemTouchTargetSize,
       removeButtonBorderRadius:
           removeButtonBorderRadius ?? this.removeButtonBorderRadius,
       itemSpacing: itemSpacing ?? this.itemSpacing,
@@ -491,6 +528,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
           itemBorderRadius == other.itemBorderRadius &&
           itemBorderWidth == other.itemBorderWidth &&
           itemMinHeight == other.itemMinHeight &&
+          itemTouchTargetSize == other.itemTouchTargetSize &&
           removeButtonBorderRadius == other.removeButtonBorderRadius &&
           itemSpacing == other.itemSpacing &&
           itemRunSpacing == other.itemRunSpacing &&
@@ -520,6 +558,7 @@ class CoreSortableStyle implements CoreStyle<CoreSortableStyle> {
     itemBorderWidth,
     Object.hash(
       itemMinHeight,
+      itemTouchTargetSize,
       removeButtonBorderRadius,
       itemSpacing,
       itemRunSpacing,

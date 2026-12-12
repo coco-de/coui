@@ -29,11 +29,14 @@ import 'package:jaspr/jaspr.dart';
 ///   │    └─ item (<div role="listitem">)       // per-row — sortable.dart layers
 ///   │         │                                //   the runtime transform on top
 ///   │         │                                //   of `item` via composeSortableItem
-///   │         └─ caller item content           // itemBuilder's single return;
-///   │                                          //   handle and removeButton
-///   │                                          //   (a composed `Button`) are
-///   │                                          //   handed to it and placed by
-///   │                                          //   the caller
+///   │         ├─ caller item content           // itemBuilder's single return;
+///   │         │                                //   handle and removeButton
+///   │         │                                //   (a composed `Button`) are
+///   │         │                                //   handed to it and placed by
+///   │         │                                //   the caller
+///   │         └─ itemTouchTarget (<div         // empty, out of flow, under the
+///   │              aria-hidden>)               //   content — the row's pointer
+///   │                                          //   region (`coui-touch-target`)
 ///   └─ [trailing (<div role="listitem"         // `Sortable.trailing` only — the
 ///          data-sortable-trailing>)]           //   root's last child, none of
 ///        └─ caller trailing content            //   a row's chrome
@@ -74,6 +77,10 @@ class ResolvedSortable implements WebResolvedChrome {
     required this.handleFocusOutlineStyle,
     this.rowRing = const WebElementChrome(className: ''),
     this.trailing = const WebElementChrome(className: ''),
+    this.itemTouchTarget = const WebElementChrome(
+      className: kWebTouchTargetMarker,
+      inlineStyles: Styles(raw: _kItemTouchTargetBox),
+    ),
   });
 
   /// Paint-ready chrome for the outermost `<div role="list">` sortable
@@ -140,7 +147,39 @@ class ResolvedSortable implements WebResolvedChrome {
   /// where the Flutter twin's `Row` puts a child; on the other axes it is a
   /// plain flex or grid cell, stretched as a row would be.
   final WebElementChrome trailing;
+
+  /// Chrome for the empty element at the end of each row that holds the
+  /// row's pointer region — `CoreSortableStyle.itemTouchTargetSize`, the
+  /// Flutter twin's `TouchTarget` around the row.
+  ///
+  /// It carries the kit's pointer-target marker
+  /// ([kWebTouchTargetMarker]), whose global `::after` grows to the floor
+  /// around a smaller box and draws nothing. The row cannot carry the
+  /// marker itself: a row is a surface, and a material preset draws its
+  /// edge band and rim on the surface's own `::after` and `::before` — the
+  /// two rules would meet on one pseudo-element, which would move the band
+  /// and turn the region's pointer events off. So the marker rides an
+  /// element of its own, laid over the row's box (`inset: 0`) and under its
+  /// content (`z-index: -1` inside the row's stacking context), and a
+  /// pointer on its region targets that element and bubbles through the
+  /// row — the press that lifts a row, its hover and the drag source all
+  /// hear it. A control inside the row does not: the event starts at the
+  /// row's own element, where the Flutter twin hands the pointer to the
+  /// nearest point of the row.
+  ///
+  /// States [kWebTouchTargetVar] only when the style sets the size; the
+  /// marker's rule falls back to `CoreTouchTarget.minimum` otherwise, the
+  /// style's default.
+  final WebElementChrome itemTouchTarget;
 }
+
+/// Where [ResolvedSortable.itemTouchTarget] sits: over the row's padding
+/// box, out of the row's flow, and under its content.
+const Map<String, String> _kItemTouchTargetBox = {
+  'position': 'absolute',
+  'inset': '0',
+  'z-index': '-1',
+};
 
 // ═══════════════════════════════════════════════════
 // Resolver — single entry point
@@ -206,6 +245,10 @@ ResolvedSortable resolveSortable(
       merged.itemBorderWidth ?? CoreSortableStyle.defaultItemBorderWidth;
   final itemMinHeight =
       merged.itemMinHeight ?? CoreSortableStyle.defaultItemMinHeight;
+  // The row's pointer floor, as the style states it. Unset, the marker's
+  // global rule holds the row to `CoreTouchTarget.minimum` — the style's
+  // default — without a declaration of its own.
+  final itemTouchTargetSize = merged.itemTouchTargetSize;
 
   // ─── Resolved chrome values ───────────────────────────
   // Each dimensional value finishes its merge + fallback so the local
@@ -431,6 +474,14 @@ ResolvedSortable resolveSortable(
       ...mergedItemTextStyle.toInlineCss(),
       // And the callout a touch browser shows for a held link or image.
       if (holdsStill) '-webkit-touch-callout': 'none',
+      // The box and the layer the row's pointer region is drawn in
+      // ([ResolvedSortable.itemTouchTarget]): the region's element is
+      // placed against the row and stacked under the row's content but
+      // over everything around the row. The marker's global rule gives
+      // the element it marks the same pair; the row states it because the
+      // marker rides an element inside it.
+      'position': WebLayout.relative,
+      'isolation': 'isolate',
     };
     if (fillOverride != null) {
       // Web EMIT is theme-free — the token name goes straight to inline CSS
@@ -523,6 +574,18 @@ ResolvedSortable resolveSortable(
       inlineStyles: axis == .horizontal
           ? const Styles(raw: {'align-self': 'center'})
           : null,
+    ),
+    itemTouchTarget: WebElementChrome(
+      className: kWebTouchTargetMarker,
+      inlineStyles: Styles(
+        raw: {
+          ..._kItemTouchTargetBox,
+          // Rem, as every Web size, so the root size scales it the way
+          // `theme.scaling` scales the Flutter twin's.
+          if (itemTouchTargetSize != null)
+            kWebTouchTargetVar: '${itemTouchTargetSize / kRemDivisor}rem',
+        },
+      ),
     ),
   );
 }

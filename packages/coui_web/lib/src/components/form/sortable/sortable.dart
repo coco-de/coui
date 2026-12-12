@@ -831,8 +831,23 @@ class _SortableState extends State<Sortable> {
           if (keyboardRow) ..._keyboardRowAttributes(index),
         },
         events: events.isEmpty ? null : events,
-        children: [itemContent],
+        children: [itemContent, _buildItemTouchTarget(resolved)],
       ),
+    );
+  }
+
+  /// The element at the end of a row that holds the row's pointer region —
+  /// see [ResolvedSortable.itemTouchTarget]. Empty and hidden from
+  /// assistive technology: it draws nothing and names nothing, it only
+  /// widens where a pointer reaches the row.
+  Component _buildItemTouchTarget(ResolvedSortable resolved) {
+    final chrome = resolved.itemTouchTarget;
+
+    return Component.element(
+      tag: _kDivTag,
+      classes: chrome.className,
+      styles: chrome.inlineStyles,
+      attributes: const {'aria-hidden': 'true'},
     );
   }
 
@@ -1056,7 +1071,7 @@ class _SortableState extends State<Sortable> {
               _kRoleAttr: _kListItemRole,
             },
             events: itemEvents.isEmpty ? null : itemEvents,
-            children: [itemContent],
+            children: [itemContent, _buildItemTouchTarget(resolved)],
           ),
         );
       }
