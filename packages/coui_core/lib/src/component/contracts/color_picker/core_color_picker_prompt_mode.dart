@@ -15,4 +15,15 @@ enum CoreColorPickerPromptMode {
   /// editor. Every change is committed as it happens, so the panel shows a
   /// previous / current comparison cell instead of Cancel / Save.
   inline,
+
+  /// A colour spectrum drawn in place, filling the width it is given, with
+  /// no trigger and no panel box — for a picker that sits in a side panel
+  /// of its own. Across, the spectrum runs through the colours of
+  /// `kColorPickerSpectrumColors`; down, it darkens toward black. Pressing
+  /// or dragging picks the colour under the pointer, and the arrow keys
+  /// move the picked point. `showHexInput` (or `showLabel`) adds a filled
+  /// hex input below it, full width. Like [inline], every change is
+  /// committed as it happens; there are no mode tabs, sliders, recent
+  /// colours or eye dropper.
+  spectrum,
 }

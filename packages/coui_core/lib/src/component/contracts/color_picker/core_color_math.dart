@@ -6,7 +6,9 @@
 /// guaranteed-identical across both platforms.
 library;
 
+import 'package:coui_core/src/color/core_color.dart';
 import 'package:coui_core/src/component/contracts/color_picker/color_picker_contract.dart';
+import 'package:coui_core/src/effect/opacity_scale.dart';
 
 /// 8-bit RGB channel max (0..255).
 const int kColorPickerChannelMaxRgb = 255;
@@ -347,4 +349,124 @@ String applyColorPickerChannelEdit({
       final next = hsvToRgb(h: h, s: s, v: v);
       return rgbToHex(r: next.r, g: next.g, b: next.b);
   }
+}
+
+// ─── Spectrum ────────────────────────────────────────────────────────
+
+/// The colours the `spectrum` presentation runs through across its width,
+/// from the left edge to the right edge at even steps — red, yellow, green
+/// and blue.
+///
+/// Fixed colours rather than theme tokens, like the hue bar's stops: they
+/// are the colours the spectrum picks from, so they must read the same in
+/// every theme and brightness — a point of the spectrum is one colour, not
+/// a role. Both platforms paint the spectrum from this list, and
+/// [colorPickerSpectrumHex] / [colorPickerSpectrumPoint] compute with it,
+/// so the colour under the pointer is the colour picked.
+const List<CoreColor> kColorPickerSpectrumColors = [
+  CoreColor(0xFFFF3434),
+  CoreColor(0xFFFEDA34),
+  CoreColor(0xFF32BE68),
+  CoreColor(0xFF3D5CDC),
+];
+
+/// How dark the spectrum gets at its bottom edge — the opacity of the
+/// black laid over it, fading in from none at the top edge.
+///
+/// At the bottom edge a colour keeps 15% of its brightness, so the bottom
+/// row stays faintly coloured instead of turning to one black.
+const double kColorPickerSpectrumShade = CoreOpacity.opacity85;
+
+/// The colour laid over [kColorPickerSpectrumColors] going down — black,
+/// fixed like them. [colorPickerSpectrumHex] darkens toward it, so the
+/// platforms paint it at [kColorPickerSpectrumShade] opacity, not a
+/// theme role that could be some other colour.
+const CoreColor kColorPickerSpectrumShadeColor = CoreColor(0xFF000000);
+
+/// How far one arrow key moves the spectrum's picked point — 1% of the
+/// spectrum's width (left / right) or height (up / down).
+const double kColorPickerSpectrumStep = 0.01;
+
+/// How far one arrow key moves the spectrum's picked point while Shift is
+/// held — 10% of the spectrum's width or height.
+const double kColorPickerSpectrumLargeStep = 0.1;
+
+/// Columns [colorPickerSpectrumPoint] compares against a colour — finer
+/// than a pixel of a spectrum up to 720 px wide.
+const int _kSpectrumColumns = 720;
+
+/// The spectrum's top-row colour at [x] (0..1) as unrounded channels —
+/// a straight line between the two [kColorPickerSpectrumColors] around it,
+/// the way a linear gradient paints it.
+({double r, double g, double b}) _spectrumTop(double x) {
+  const colors = kColorPickerSpectrumColors;
+  final last = colors.length - 1;
+  final position = x.clamp(0.0, 1.0) * last;
+  final index = position.floor().clamp(0, last - 1);
+  final t = position - index;
+  final from = colors[index];
+  final to = colors[index + 1];
+  double mix(int a, int b) => a + (b - a) * t;
+  return (
+    r: mix(from.red, to.red),
+    g: mix(from.green, to.green),
+    b: mix(from.blue, to.blue),
+  );
+}
+
+/// The colour at a point of the `spectrum` presentation, as `#RRGGBB`.
+///
+/// [x] runs across from the left edge (`0`) to the right edge (`1`), [y]
+/// down from the top edge (`0`) to the bottom edge (`1`); a value outside
+/// `0..1` is clamped. The colour is the one both platforms paint there:
+/// [kColorPickerSpectrumColors] across, darkened by
+/// [kColorPickerSpectrumShade] × [y] downward.
+String colorPickerSpectrumHex({required double x, required double y}) {
+  final top = _spectrumTop(x);
+  final keep = 1 - kColorPickerSpectrumShade * y.clamp(0.0, 1.0);
+  return rgbToHex(
+    r: (top.r * keep).round(),
+    g: (top.g * keep).round(),
+    b: (top.b * keep).round(),
+  );
+}
+
+/// The point of the `spectrum` presentation whose colour is nearest to
+/// [hex] — where the spectrum marks a colour it was handed rather than
+/// picked.
+///
+/// Returns `(x, y)` in `0..1`, the same coordinates as
+/// [colorPickerSpectrumHex]. A colour the spectrum holds maps back to its
+/// own point, give or take the rounding of its channels to whole numbers.
+/// A colour it does not hold — white, a grey, a purple — maps to the
+/// nearest colour it does hold, measured as the distance between the RGB
+/// channels. An invalid hex is read as black.
+({double x, double y}) colorPickerSpectrumPoint(String hex) {
+  final target = hexToRgb(isValidHexColor(hex) ? hex : '#000000');
+  const minKeep = 1 - kColorPickerSpectrumShade;
+  var bestX = 0.0;
+  var bestY = 0.0;
+  var bestDistance = double.infinity;
+  for (var column = 0; column <= _kSpectrumColumns; column++) {
+    final x = column / _kSpectrumColumns;
+    final top = _spectrumTop(x);
+    // The brightness that brings this column nearest to the target: a
+    // least-squares fit of `top × keep` to it, kept to what the column
+    // can show (from the top row down to the bottom row). No column is
+    // black, so `reach` is never zero.
+    final reach = top.r * top.r + top.g * top.g + top.b * top.b;
+    final keep =
+        ((top.r * target.r + top.g * target.g + top.b * target.b) / reach)
+            .clamp(minKeep, 1.0);
+    final dr = top.r * keep - target.r;
+    final dg = top.g * keep - target.g;
+    final db = top.b * keep - target.b;
+    final distance = dr * dr + dg * dg + db * db;
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestX = x;
+      bestY = (1 - keep) / kColorPickerSpectrumShade;
+    }
+  }
+  return (x: bestX, y: bestY);
 }
