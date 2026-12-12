@@ -27,7 +27,8 @@ const String _kMenuItemInkMarker = 'co-menu-item-ink';
 /// root (<div role="menuitem"> — the composed Clickable's box)
 ///   ├─ wash (<div>)                     // absolute overlay — :hover / :focus-visible / :active
 ///   ├─ markSeat (<div>)                 // * only when a mark shows or the column is reserved
-///   ├─ leading                          // caller-supplied Component, optional
+///   ├─ leading                          // caller-supplied Component, optional —
+///   │                                   // in a seat (<div>) when the slot states a colour
 ///   ├─ textColumn (<div>)
 ///   │    ├─ label
 ///   │    └─ description                 // * only when the caller gives one
@@ -56,6 +57,7 @@ class ResolvedMenuItem implements WebResolvedChrome {
     required this.description,
     required this.shortcut,
     required this.leadingIconStyle,
+    this.leading,
     required this.markIconStyle,
     required this.chevronIconStyle,
     required this.contentGapStyle,
@@ -89,6 +91,14 @@ class ResolvedMenuItem implements WebResolvedChrome {
 
   /// Leading glyph chrome — raw-forwarded to the composed `Icon`.
   final CoreIconStyle leadingIconStyle;
+
+  /// Seat around the caller's leading glyph, or `null` when
+  /// [leadingIconStyle] states no colour — the glyph then inherits the
+  /// row's foreground and the row draws no seat for it. With a colour, the
+  /// seat carries it (the row's foreground when the row is selected or
+  /// inert) and the ink marker, so an ink the row states for its active
+  /// fill reaches the glyph as it reaches the label.
+  final WebElementChrome? leading;
 
   /// Mark glyph chrome — raw-forwarded to the composed `Icon`.
   final CoreIconStyle markIconStyle;
@@ -237,6 +247,16 @@ ResolvedMenuItem resolveMenuItem(
   final shortcutStyle = secondaryColor == null
       ? shortcutBase
       : shortcutBase.copyWith(color: secondaryColor);
+  // A colour stated on the leading slot gives the caller's glyph a seat of
+  // its own: that colour at rest, the row's foreground when the row is
+  // selected or inert (as the description and the shortcut take it), and
+  // the ink marker, so an ink the row states for its active fill reaches
+  // the glyph. The size ladder states no colour, so an unstated slot keeps
+  // the glyph on the row's foreground with no seat around it.
+  final leadingColor = leadingIconStyle.color;
+  final leadingInk = leadingColor == null
+      ? null
+      : (secondaryColor ?? leadingColor);
 
   // ─── Stage 2 EMIT ─────────────────────────────────
   final fillEmit = emitColor(fill, fill, ColorTarget.background);
@@ -249,6 +269,9 @@ ResolvedMenuItem resolveMenuItem(
   final labelEmit = emitTypography(labelStyle, labelStyle);
   final descriptionEmit = emitTypography(descriptionStyle, descriptionStyle);
   final shortcutEmit = emitTypography(shortcutStyle, shortcutStyle);
+  final leadingEmit = leadingInk == null
+      ? null
+      : emitColor(leadingInk, leadingInk, ColorTarget.text);
 
   final rootRaw = <String, String>{
     'min-height': minHeightCss,
@@ -300,6 +323,16 @@ ResolvedMenuItem resolveMenuItem(
           : Styles(raw: shortcutEmit.inline),
     ),
     leadingIconStyle: leadingIconStyle,
+    leading: leadingEmit == null
+        ? null
+        : WebElementChrome(
+            className:
+                '$_kMenuItemInkMarker flex shrink-0 items-center '
+                '${leadingEmit.className}',
+            inlineStyles: leadingEmit.inline == null
+                ? null
+                : Styles(raw: leadingEmit.inline),
+          ),
     markIconStyle: markIconStyle,
     chevronIconStyle: chevronIconStyle,
     contentGapStyle: contentGapStyle,

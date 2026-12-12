@@ -327,7 +327,7 @@ ThemeData.fromCore(
 `label` · `description` · `shortcut` · `leading` · `trailing` · `mark` 은 모두 위젯(Jaspr Web 은 `Component`)을 그대로 받습니다.
 
 - `label` · `description` · `shortcut` 에는 행이 글자 모양과 상태 색을 내려 줍니다. 그 글자에 색을 직접 주면(`Text('복사').onSurfaceVariant` 처럼) 선택 · 비활성 색이 닿지 않습니다.
-- `leading` · `mark` 의 `Icon` 에는 행이 크기와 색을 내려 줍니다. 아이콘의 `iconStyle` 이나 앱의 Icon 테마(`CoreComponentTheme.icon`)에 값이 있으면 그 값이 먼저입니다.
+- `leading` · `mark` 의 `Icon` 에는 행이 크기와 색을 내려 줍니다. 아이콘의 `iconStyle` 이나 앱의 Icon 테마(`CoreComponentTheme.icon`)에 값이 있으면 그 값이 먼저입니다. `leading` 에 내려 주는 색은 `menuItemStyle` 의 `leadingIconStyle` 로 바꿀 수 있고, 그래도 선택 · 비활성 색은 따라갑니다.
 - `trailing` 에는 크기와 색을 내려 주지 않습니다. 크기를 정하지 않은 `Icon` 은 CoUI 앱에서 20 으로 그립니다. Jaspr Web 의 `trailing` 은 행의 글자색을 물려받아 선택 · 비활성 색을 따라가지만, Flutter 는 따라가지 않습니다. Flutter 에서 선택될 수 있는 행의 `trailing` 은 `selected` 에 맞춰 색을 골라 넘깁니다.
 
 ```dart
@@ -427,7 +427,7 @@ class MenuItemChainExample extends StatelessComponent {
 
 - 최소 높이 · 여백 · 자리 간격 · 모서리 · 앞 아이콘 크기 · 글자 역할의 기본값은 `size` 가 정하고, 전경색과 `critical` 의 hover · 눌림 바탕은 `tone` 이 정합니다.
 - 테마와 `menuItemStyle` 의 값은 크기와 톤에 상관없이 덮습니다. `foregroundColor` 를 주면 `critical` 행의 `error` 색도 덮이고, `hoverBackgroundColor` 를 주면 `neutral` 행도 덮기 대신 그 바탕을 칠합니다.
-- 선택한 행의 글자와 아이콘은 `selectedForegroundColor`, 비활성 행은 `disabledForegroundColor` 가 정합니다. `labelStyle` 의 색은 쓰지 않습니다. `descriptionStyle` · `shortcutTextStyle` 의 색은 선택하지 않은 활성 행에 쓰입니다.
+- 선택한 행의 글자와 아이콘은 `selectedForegroundColor`, 비활성 행은 `disabledForegroundColor` 가 정합니다. `labelStyle` 의 색은 쓰지 않습니다. `descriptionStyle` · `shortcutTextStyle` · `leadingIconStyle` 의 색은 선택하지 않은 활성 행에 쓰이고, hover · 포커스 · 눌림에도 그대로입니다.
 - `activeForegroundColor` 는 hover · 눌림 바탕이 있는 행(`critical`, 또는 `hoverBackgroundColor` 를 준 행)에서만 쓰입니다. 그런 행은 hover · 포커스 · 눌림 동안 라벨 · 설명 · 단축키 · 아이콘을 이 색으로 그립니다. `hoverBackgroundColor` 를 주지 않은 `neutral` 행에 이 값만 주면 아무것도 바뀌지 않습니다.
 - `hoverBackgroundColor` · `pressedBackgroundColor` · `activeForegroundColor` 는 선택한 행과 비활성 행에는 쓰이지 않습니다. 선택한 활성 행은 hover · 포커스 · 눌림에 `selectedBackgroundColor` 바탕 위로 `selectedForegroundColor` 를 `stateLayer` 만큼 덮습니다.
 - `Menu` · `Select` · `Fab` 이 놓은 행은 그 컴포넌트가 넘긴 값이 `menuItemStyle` 자리에 들어갑니다. 그래서 앱 전체 `CoreMenuItemTheme` 의 `borderRadius` 는 그 행에 닿지 않습니다. 메뉴 행은 `CoreMenuStyle.itemStyle`, Select 의 행은 `CoreSelectStyle.optionStyle`, Fab 의 행은 `CoreFabStyle.actionItemStyle` 로 바꿉니다.
@@ -505,7 +505,7 @@ WAI-ARIA 메뉴 패턴처럼 비활성 행도 키보드 순서에 남습니다. 
 | Jaspr Web | 혼자 놓은 행도 `role="menuitem"` 입니다. 이 역할은 `menu` 안에서 쓰는 역할이라, 메뉴가 아닌 곳에 놓으면 `attributes: {'role': 'button'}` 처럼 바꿉니다. |
 | Jaspr Web | 키보드로 누를 때 눌림 색이 보이지 않습니다. 눌림 색 규칙이 CSS `:active` 만 보는데, `<div>` 에는 키보드 입력으로 `:active` 가 켜지지 않습니다. |
 | Flutter | `trailing` 은 선택 · 비활성 색을 따라가지 않습니다. 선택 행에서도 원래 색이 그대로 남습니다. |
-| 공통 | `leadingIconStyle` · `markIconStyle` 은 `size` 만 반영하고 `color` 는 쓰지 않습니다. |
+| 공통 | `markIconStyle` 은 `size` 만 반영하고 `color` 는 쓰지 않습니다. |
 | 공통 | `Enter` · `Space` 를 누르고 있으면 키가 반복될 때마다 `onPressed` 가 다시 불립니다. |
 | 공통 | 아이콘만 넣은 `label` 의 이름은 자동으로 만들지 않습니다. |
 
@@ -573,7 +573,7 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. 표의 `Widget` 은 Jaspr 
 | `contentGapStyle` | `CoreGapStyle?` | Gap between the mark, leading, text, shortcut / chevron and trailing parts. `null` → the size ladder. |
 | `labelDescriptionGapStyle` | `CoreGapStyle?` | Gap between the label and its description. `null` → [defaultLabelDescriptionGapStyle]. |
 | `borderRadius` | `CoreBorderRadius?` | Corner radius. `null` → the size row's corner (`defaultsBySize[size].borderRadius`, the row height × 0.25). A panel that holds the rows sets their corner here, through its Style for the rows. |
-| `leadingIconStyle` | `CoreIconStyle?` | Leading icon style (size; colour follows the foreground). `null` → the size ladder. |
+| `leadingIconStyle` | `CoreIconStyle?` | Leading icon style — the glyph's size, and its colour on a resting row. `null` → the size ladder, which states no colour: the glyph takes the row's foreground in every state. |
 | `markIconStyle` | `CoreIconStyle?` | Style of the mark (the toggle glyph). `null` → [defaultMarkIconStyle]. |
 | `chevronIconStyle` | `CoreIconStyle?` | Style of the submenu chevron. `null` → [defaultChevronIconStyle]. |
 | `labelStyle` | `CoreTextStyle?` | Label typography (role; colour follows the foreground). `null` → the size ladder. |
@@ -597,7 +597,7 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. 표의 `Widget` 은 Jaspr 
 필드 표는 소스의 설명 첫 문단입니다. 지금 코드의 동작 가운데 표와 다르거나 표에 없는 것은 다음과 같습니다.
 
 - `padding` — Jaspr Web 은 `left` 를 좌우에, `top` 을 위아래에 씁니다. `right` · `bottom` 을 다르게 줘도 반영되지 않습니다.
-- `leadingIconStyle` · `markIconStyle` — 두 플랫폼 모두 `size` 만 씁니다. 색은 행의 상태가 정합니다.
+- `markIconStyle` — 두 플랫폼 모두 `size` 만 씁니다. 색은 행의 상태가 정합니다.
 - `chevronIconStyle` — `color` 는 Flutter 에서는 행의 상태 색에 덮이고, Jaspr Web 에서는 선택 · 비활성 상태에서도 그 색이 그대로 적용됩니다.
 - `activeForegroundColor` — hover · 눌림 바탕이 있는 활성 행에서만 쓰이고, 선택한 행과 비활성 행에는 쓰이지 않습니다.
 - `pressedBackgroundColor` — `critical` 행은 hover 바탕을 이미 갖고 있어 이 값만 줘도 반영됩니다. 눌림 바탕의 기본값(`errorContainer`)도 따로 있어, `hoverBackgroundColor` 만 바꾸면 눌림 바탕은 그대로입니다. 둘 다 바꾸려면 두 값을 함께 줍니다.
