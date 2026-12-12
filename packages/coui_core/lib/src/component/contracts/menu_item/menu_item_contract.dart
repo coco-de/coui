@@ -12,7 +12,8 @@ import 'package:coui_core/src/component/contracts/menu_item/menu_item_tone.dart'
 /// Anatomy, start to end: `[ mark ] [ leading ] [ label / description ]
 /// [ shortcut | chevron ] [ trailing ]`. The mark is the toggle glyph a
 /// checkbox / radio row shows; the chevron replaces the shortcut when the
-/// row opens a submenu — the two never share the trailing seat.
+/// row opens a submenu — the two never share the trailing seat. A style
+/// whose `markPlacement` is `end` moves the mark seat after `[ trailing ]`.
 ///
 /// Drawn as `Clickable` + `Text` + `Icon` + `Gap`, not as a `Button`: a
 /// menu row's accessibility contract is different in kind (one tab stop

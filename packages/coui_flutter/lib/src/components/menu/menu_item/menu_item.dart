@@ -12,6 +12,8 @@ import 'package:flutter/scheduler.dart';
 /// [CoreMenuItemStyle.contentGapStyle] between each seat. A [description]
 /// makes the row grow past its minimum height and top-aligns the two lines;
 /// [hasSubmenu] draws the chevron where the [shortcut] would sit.
+/// [CoreMenuItemStyle.markPlacement] `end` moves the mark seat after
+/// `[ trailing ]`.
 ///
 /// Drawn as `Clickable` + `Text` + `Icon` + `Gap`, not as a `Button`: a
 /// menu row's accessibility contract is different in kind — a disabled
@@ -371,13 +373,14 @@ class _MenuItemState extends State<MenuItem> implements MenuGlideRow {
     final trailing = widget.trailing;
     final gap = Gap(gapStyle: resolved.contentGapStyle);
 
+    // The mark seat opens the row, or closes it after the trailing slot.
+    final markAtEnd = resolved.markPlacement == .end;
     final row = Row(
       // Two lines top-align (the description model); a single line sits
       // on the row's centre.
       crossAxisAlignment: widget.description == null ? .center : .start,
       children: [
-        ?mark,
-        if (mark != null) gap,
+        if (!markAtEnd && mark != null) ...[mark, gap],
         ?leading,
         if (leading != null) gap,
         Expanded(child: _buildText(resolved)),
@@ -385,6 +388,7 @@ class _MenuItemState extends State<MenuItem> implements MenuGlideRow {
         ?end,
         if (trailing != null) gap,
         ?trailing,
+        if (markAtEnd && mark != null) ...[gap, mark],
       ],
     );
 

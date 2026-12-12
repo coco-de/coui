@@ -117,6 +117,24 @@ Menu(
 
 radio 의 `radioMark` 에 `CoreMenuRadioMark.dot` 을 주면 고른 줄에 체크 대신 원 안의 점을 그립니다. 라디오 버튼 목록처럼 읽히게 하고 싶은 메뉴에 씁니다. 그림만 바뀌고 줄은 그대로 radio 입니다. 기본인 체크는 checkbox 의 표시와 무게가 같아, 한 메뉴에 둘이 섞여도 같은 크기로 보입니다. 한 묶음에서 한 줄만 `selected: true` 가 되게 하는 것은 호출자의 일입니다.
 
+고른 줄의 체크를 줄 끝에 붙이려면 `menuStyle` 의 `itemStyle` 에 `markPlacement: CoreMenuItemMarkPlacement.end` 를 줍니다. 표시 칸이 줄의 맨 끝으로 가서 라벨이 일반 줄과 같은 자리에서 시작하고, 헤딩도 표시 칸 몫의 앞 칸을 비워 두지 않습니다. 고른 줄의 라벨만 굵게 쓰려면 같은 자리에 `selectedLabelStyle` 을 적습니다. 앱의 모든 메뉴에 적용하려면 `CoreMenuItemTheme` 에 적습니다.
+
+```dart
+Menu(
+  menuStyle: CoreMenuStyle(
+    itemStyle: CoreMenuItemStyle(
+      markPlacement: CoreMenuItemMarkPlacement.end,
+      selectedLabelStyle: CoreTextStyle(fontWeight: CoreFontWeight.semiBold),
+    ),
+  ),
+  items: [
+    CoreMenuItem.label('정렬'),
+    CoreMenuItem.radio('이름순', selected: sort == 'name', onChanged: (_) => setSort('name')),
+    CoreMenuItem.radio('날짜순', selected: sort == 'date', onChanged: (_) => setSort('date')),
+  ],
+)
+```
+
 <a id="위젯-슬롯-leading-trailing-은-위젯-그대로"></a>
 
 ### 설명 · 단축키 · 아이콘
@@ -649,7 +667,7 @@ Flutter 의 메뉴는 포커스가 줄에 있을 때만 이 키들을 받습니�
 | 공통 | 하위 목록은 늘 펼쳐져 있는데도 부모 줄은 셰브런을 그립니다. Jaspr Web 은 부모 줄에 `aria-haspopup="menu"` 를 붙이고 `aria-expanded` 는 붙이지 않아, 눌러야 열리는 메뉴처럼 읽힐 수 있습니다. |
 | 공통 | 하위 목록의 상자는 안쪽 여백이 0 이고 넘치는 것을 잘라, 하위 줄의 포커스 링이 잘려 보일 수 있습니다. |
 | 공통 | 누를 수 있는 줄은 `leading` 이 없으면 아이콘 자리를 비워 두지 않습니다. 아이콘이 있는 줄과 없는 줄(`leading` 을 받지 않는 checkbox · radio 포함)이 섞이면 라벨 시작 위치가 어긋납니다. |
-| 공통 | checkbox 와 radio 가 없는 메뉴에서 헤딩의 앞 칸은 `leadingColumnWidth`(16)로 고정입니다. 앞 아이콘이 18 · 24 인 md · lg 에서는 헤딩 글자가 줄의 라벨보다 2 · 8 만큼 앞에서 시작합니다. |
+| 공통 | checkbox 와 radio 가 없거나 그 표시를 줄 끝(`markPlacement: end`)에 둔 메뉴에서 헤딩의 앞 칸은 `leadingColumnWidth`(16)로 고정입니다. 앞 아이콘이 18 · 24 인 md · lg 에서는 헤딩 글자가 줄의 라벨보다 2 · 8 만큼 앞에서 시작합니다. |
 | 공통 | `onPressed` · `onChanged` 가 없는 줄은 `disabled: true` 를 주기 전에는 비활성으로 보이지 않고 비활성으로 알려지지도 않습니다. |
 | 공통 | 헤딩의 여백과 부품 간격은 앱 전체의 `CoreMenuItemTheme` 을 읽지 않습니다. 이 테마로 줄의 `padding` · `contentGapStyle` 을 바꾸면 헤딩과 줄이 어긋날 수 있습니다. |
 | 공통 | 글자로 줄을 찾는 것은 키 하나가 글자 하나를 낼 때 동작합니다. 한글 자모 하나(`ㅂ`)는 그 자모로 시작하는 음절의 라벨(`보기`)과 맞지 않습니다. `Ctrl` · `Alt` · `Meta` 가 눌린 채 들어온 글자는 찾지 않으며, `AltGr` 를 `Ctrl` + `Alt` 로 알리는 환경에서는 `AltGr` 로 넣는 글자도 여기에 듭니다. |

@@ -451,7 +451,11 @@ class _MenuState extends State<Menu> {
       // through the scope; only a vertical panel has rows to scroll.
       maxHeight: component.vertical ? MenuFitScope.maybeOf(context) : null,
     );
-    final hasLeading = component.items.any((item) => item.hasLeading);
+    // A heading keeps a leading column for a leading glyph, and for a
+    // toggle row's mark while the marks sit at the row's start.
+    final hasLeading = component.items.any(
+      (item) => item.hasLeadingFor(resolved.markPlacement),
+    );
     // A panel with any toggle row reserves the mark column on every
     // interactive row, so the labels of a mixed group stay on one x
     // whether or not each row draws its mark.

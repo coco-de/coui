@@ -20,7 +20,9 @@ import 'package:coui_flutter/coui_flutter.dart';
 ///                  └─ Padding (padding)
 ///                       └─ Row
 ///                            ├─ mark (IconTheme ← markIconTheme*)
-///                            │    or the reserved column (markSlotWidth)
+///                            │    or the reserved column (markSlotWidth) —
+///                            │    here at `start`, after trailing at `end`
+///                            │    (markPlacement)
 ///                            ├─ Gap (contentGapStyle)
 ///                            ├─ leading (IconTheme ← leadingIconTheme*)
 ///                            ├─ Gap (contentGapStyle)
@@ -93,6 +95,7 @@ class ResolvedMenuItem {
     required this.selectedPressedColor,
     required this.duration,
     required this.curve,
+    this.markPlacement = CoreMenuItemStyle.defaultMarkPlacement,
   });
 
   /// Row height floor. A description line grows past it.
@@ -108,6 +111,10 @@ class ResolvedMenuItem {
   /// drawn — the mark glyph's own footprint, so the labels of a toggle
   /// group stay aligned whether or not each row is on.
   final double markSlotWidth;
+
+  /// Which end of the row the mark seat sits at — before the leading slot
+  /// (`start`) or after the trailing slot (`end`).
+  final CoreMenuItemMarkPlacement markPlacement;
 
   /// Nested gap between the seats — raw-forwarded to `Gap`.
   final CoreGapStyle contentGapStyle;
@@ -166,7 +173,9 @@ class ResolvedMenuItem {
   /// Label — the ladder's role in the tone's foreground.
   final TextStyle labelTextStyle;
 
-  /// Label while selected.
+  /// Label while selected — the ladder's role with
+  /// [CoreMenuItemStyle.selectedLabelStyle] laid over it, in the selected
+  /// foreground.
   final TextStyle selectedLabelTextStyle;
 
   /// Label while disabled.
@@ -361,10 +370,12 @@ ResolvedMenuItem resolveMenuItem(
     color: foregroundColor,
     theme: theme,
   );
-  final selectedLabelTextStyle = labelSlot.toValue(
-    color: selectedForegroundColor,
-    theme: theme,
-  );
+  // A selected row lays its own label typography over the resting one; the
+  // colour stays the selected foreground, as the resting label's stays the
+  // foreground.
+  final selectedLabelTextStyle = labelSlot
+      .merge(merged.selectedLabelStyle)
+      .toValue(color: selectedForegroundColor, theme: theme);
   final disabledLabelTextStyle = labelSlot.toValue(
     color: disabledForegroundColor,
     theme: theme,
@@ -547,5 +558,7 @@ ResolvedMenuItem resolveMenuItem(
     selectedPressedColor: selectedPressedColor,
     duration: duration,
     curve: curve,
+    markPlacement:
+        merged.markPlacement ?? CoreMenuItemStyle.defaultMarkPlacement,
   );
 }

@@ -20007,6 +20007,9 @@
                 "via": "CoreIconSize.size16 -> CoreSize.size16"
               }
             },
+            "markPlacement": {
+              "choice": "start"
+            },
             "chevronIconStyle": {
               "size": {
                 "v": 16.0,
@@ -26688,6 +26691,9 @@
                 "via": "CoreIconSize.size16 -> CoreSize.size16"
               }
             },
+            "markPlacement": {
+              "choice": "start"
+            },
             "chevronIconStyle": {
               "size": {
                 "v": 16.0,
@@ -27627,6 +27633,9 @@
               "via": "CoreIconSize.size16 -> CoreSize.size16"
             }
           },
+          "markPlacement": {
+            "choice": "start"
+          },
           "chevronIconStyle": {
             "size": {
               "v": 16.0,
@@ -28388,6 +28397,9 @@
                   "via": "CoreIconSize.size16 -> CoreSize.size16"
                 }
               },
+              "markPlacement": {
+                "choice": "start"
+              },
               "chevronIconStyle": {
                 "size": {
                   "v": 16.0,
@@ -28885,6 +28897,9 @@
                   "via": "CoreIconSize.size16 -> CoreSize.size16"
                 }
               },
+              "markPlacement": {
+                "choice": "start"
+              },
               "chevronIconStyle": {
                 "size": {
                   "v": 16.0,
@@ -29381,6 +29396,9 @@
                   "ref": "Component/icon-size/16",
                   "via": "CoreIconSize.size16 -> CoreSize.size16"
                 }
+              },
+              "markPlacement": {
+                "choice": "start"
               },
               "chevronIconStyle": {
                 "size": {
@@ -37488,6 +37506,9 @@
             "via": "CoreIconSize.size16 -> CoreSize.size16"
           }
         },
+        "markPlacement": {
+          "choice": "start"
+        },
         "chevronIconStyle": {
           "size": {
             "v": 16.0,
@@ -37958,6 +37979,7 @@
         }
       },
       "absent": {
+        "selectedLabelStyle": "text",
         "activeForegroundColor": "color"
       },
       "deprecated": [
@@ -37976,6 +37998,15 @@
         "state": null,
         "enabled": true,
         "other": [
+          {
+            "enum": "CoreMenuItemMarkPlacement",
+            "members": [
+              "start",
+              "end"
+            ],
+            "hidden": [],
+            "fields": {}
+          },
           {
             "enum": "CoreMenuItemSize",
             "members": [
@@ -38284,6 +38315,9 @@
                 "via": "CoreIconSize.size16 -> CoreSize.size16"
               }
             },
+            "markPlacement": {
+              "choice": "start"
+            },
             "chevronIconStyle": {
               "size": {
                 "v": 16.0,
@@ -38540,6 +38574,9 @@
               "ref": "Component/icon-size/16",
               "via": "CoreIconSize.size16 -> CoreSize.size16"
             }
+          },
+          "markPlacement": {
+            "choice": "start"
           },
           "chevronIconStyle": {
             "size": {
@@ -55340,6 +55377,9 @@
                   "via": "CoreIconSize.size16 -> CoreSize.size16"
                 }
               },
+              "markPlacement": {
+                "choice": "start"
+              },
               "chevronIconStyle": {
                 "size": {
                   "v": 16.0,
@@ -57920,6 +57960,9 @@
               "ref": "Component/icon-size/16",
               "via": "CoreIconSize.size16 -> CoreSize.size16"
             }
+          },
+          "markPlacement": {
+            "choice": "start"
           },
           "chevronIconStyle": {
             "size": {

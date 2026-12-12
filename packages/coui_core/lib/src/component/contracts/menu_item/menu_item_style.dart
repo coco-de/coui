@@ -6,6 +6,7 @@ import 'package:coui_core/src/color/core_color_token.dart';
 import 'package:coui_core/src/component/contracts/clickable/clickable_style.dart';
 import 'package:coui_core/src/component/contracts/gap/gap_style.dart';
 import 'package:coui_core/src/component/contracts/icon/icon_style.dart';
+import 'package:coui_core/src/component/contracts/menu_item/menu_item_mark_placement.dart';
 import 'package:coui_core/src/component/contracts/menu_item/menu_item_size.dart';
 import 'package:coui_core/src/component/contracts/menu_item/menu_item_tone.dart';
 import 'package:coui_core/src/component/core_style.dart';
@@ -53,8 +54,10 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
     this.borderRadius,
     this.leadingIconStyle,
     this.markIconStyle,
+    this.markPlacement,
     this.chevronIconStyle,
     this.labelStyle,
+    this.selectedLabelStyle,
     this.descriptionStyle,
     this.shortcutTextStyle,
     this.backgroundColor,
@@ -98,6 +101,11 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
   static const CoreIconStyle defaultMarkIconStyle = CoreIconStyle(
     size: CoreIconSize.size16,
   );
+
+  /// Default for [markPlacement] — the mark seat opens the row, so the
+  /// labels of a toggle group start after it.
+  static const CoreMenuItemMarkPlacement defaultMarkPlacement =
+      CoreMenuItemMarkPlacement.start;
 
   /// Default for [chevronIconStyle] — the submenu chevron, 16 for the
   /// same reason as the mark.
@@ -282,12 +290,24 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
   /// [defaultMarkIconStyle].
   final CoreIconStyle? markIconStyle;
 
+  /// Which end of the row the mark sits at — the drawn mark and the empty
+  /// column a `reserveMark` row keeps alike. `null` →
+  /// [defaultMarkPlacement] (`start`, before the leading slot);
+  /// [CoreMenuItemMarkPlacement.end] puts it after the trailing slot.
+  final CoreMenuItemMarkPlacement? markPlacement;
+
   /// Style of the submenu chevron. `null` → [defaultChevronIconStyle].
   final CoreIconStyle? chevronIconStyle;
 
   /// Label typography (role; colour follows the foreground). `null` →
   /// the size ladder.
   final CoreTextStyle? labelStyle;
+
+  /// Label typography of a selected row, laid over [labelStyle] — a weight
+  /// or a role that sets the chosen row apart; colour follows
+  /// [selectedForegroundColor]. `null` → a selected label reads like a
+  /// resting one. A disabled row does not read it.
+  final CoreTextStyle? selectedLabelStyle;
 
   /// Description typography and colour. `null` → the size ladder.
   final CoreTextStyle? descriptionStyle;
@@ -359,10 +379,14 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
           other.leadingIconStyle,
       markIconStyle:
           markIconStyle?.merge(other.markIconStyle) ?? other.markIconStyle,
+      markPlacement: other.markPlacement ?? markPlacement,
       chevronIconStyle:
           chevronIconStyle?.merge(other.chevronIconStyle) ??
           other.chevronIconStyle,
       labelStyle: labelStyle?.merge(other.labelStyle) ?? other.labelStyle,
+      selectedLabelStyle:
+          selectedLabelStyle?.merge(other.selectedLabelStyle) ??
+          other.selectedLabelStyle,
       descriptionStyle:
           descriptionStyle?.merge(other.descriptionStyle) ??
           other.descriptionStyle,
@@ -397,8 +421,10 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
     CoreBorderRadius? borderRadius,
     CoreIconStyle? leadingIconStyle,
     CoreIconStyle? markIconStyle,
+    CoreMenuItemMarkPlacement? markPlacement,
     CoreIconStyle? chevronIconStyle,
     CoreTextStyle? labelStyle,
+    CoreTextStyle? selectedLabelStyle,
     CoreTextStyle? descriptionStyle,
     CoreTextStyle? shortcutTextStyle,
     CoreColor? backgroundColor,
@@ -420,8 +446,10 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
     borderRadius: borderRadius ?? this.borderRadius,
     leadingIconStyle: leadingIconStyle ?? this.leadingIconStyle,
     markIconStyle: markIconStyle ?? this.markIconStyle,
+    markPlacement: markPlacement ?? this.markPlacement,
     chevronIconStyle: chevronIconStyle ?? this.chevronIconStyle,
     labelStyle: labelStyle ?? this.labelStyle,
+    selectedLabelStyle: selectedLabelStyle ?? this.selectedLabelStyle,
     descriptionStyle: descriptionStyle ?? this.descriptionStyle,
     shortcutTextStyle: shortcutTextStyle ?? this.shortcutTextStyle,
     backgroundColor: backgroundColor ?? this.backgroundColor,
@@ -452,8 +480,10 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
           borderRadius == other.borderRadius &&
           leadingIconStyle == other.leadingIconStyle &&
           markIconStyle == other.markIconStyle &&
+          markPlacement == other.markPlacement &&
           chevronIconStyle == other.chevronIconStyle &&
           labelStyle == other.labelStyle &&
+          selectedLabelStyle == other.selectedLabelStyle &&
           descriptionStyle == other.descriptionStyle &&
           shortcutTextStyle == other.shortcutTextStyle &&
           backgroundColor == other.backgroundColor &&
@@ -476,8 +506,10 @@ class CoreMenuItemStyle implements CoreStyle<CoreMenuItemStyle> {
     borderRadius,
     leadingIconStyle,
     markIconStyle,
+    markPlacement,
     chevronIconStyle,
     labelStyle,
+    selectedLabelStyle,
     descriptionStyle,
     shortcutTextStyle,
     backgroundColor,
