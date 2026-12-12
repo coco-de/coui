@@ -44,6 +44,7 @@ class Popover extends StatefulWidget
     this.dismissOnOutsideTap = true,
     this.dismissOnEscape = true,
     this.closeOnScroll = false,
+    this.follow = true,
     this.collision,
     this.widthConstraint,
     this.heightConstraint,
@@ -80,6 +81,25 @@ class Popover extends StatefulWidget
   /// it.
   final bool closeOnScroll;
 
+  /// Whether the open panel measures the trigger again on every frame and
+  /// moves with it. Defaults to true: a panel stays on a trigger that scrolls
+  /// or shifts while it is open.
+  ///
+  /// False places the panel once, when it opens — collision handling still
+  /// flips and shifts it — and schedules no frame while it sits still, so the
+  /// engine draws nothing while nothing changes and
+  /// `WidgetTester.pumpAndSettle` can settle with the panel open. It suits a
+  /// trigger that cannot move while the panel is open, such as a toolbar
+  /// button; `DropdownMenu`, `Menubar`, `NavigationMenu`, `HoverCard` and
+  /// `Tooltip` place their panels this way.
+  ///
+  /// Read when the panel opens, as [placement] and [modal] are: a change made
+  /// while it is open applies the next time it opens.
+  ///
+  /// Flutter only. The Web panel has no frame loop to stop: it is placed again
+  /// on scroll and resize events.
+  final bool follow;
+
   @override
   final Set<CorePopoverCollision>? collision;
 
@@ -108,6 +128,7 @@ class Popover extends StatefulWidget
     bool? dismissOnOutsideTap,
     bool? dismissOnEscape,
     bool? closeOnScroll,
+    bool? follow,
     Set<CorePopoverCollision>? collision,
     CorePopoverConstraint? widthConstraint,
     CorePopoverConstraint? heightConstraint,
@@ -125,6 +146,7 @@ class Popover extends StatefulWidget
       dismissOnOutsideTap: dismissOnOutsideTap ?? this.dismissOnOutsideTap,
       dismissOnEscape: dismissOnEscape ?? this.dismissOnEscape,
       closeOnScroll: closeOnScroll ?? this.closeOnScroll,
+      follow: follow ?? this.follow,
       collision: collision ?? this.collision,
       widthConstraint: widthConstraint ?? this.widthConstraint,
       heightConstraint: heightConstraint ?? this.heightConstraint,
@@ -247,6 +269,9 @@ class _PopoverState extends State<Popover> {
       consumeOutsideTaps: widget.dismissOnOutsideTap,
       dismissBackdropFocus: widget.dismissOnEscape,
       dismissDuration: resolved.closeAnimationDuration,
+      // Off, the panel is placed once and no frame is scheduled while it sits
+      // still — see [Popover.follow].
+      follow: widget.follow,
       heightConstraint: widget.heightConstraint ?? .flexible,
       margin: resolved.viewportMargin,
       modal: widget.modal,

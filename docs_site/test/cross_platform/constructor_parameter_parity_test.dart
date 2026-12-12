@@ -439,6 +439,16 @@ const Map<String, ({Set<String> webOnly, Set<String> flutterOnly})> _knownMismat
   // currently no equivalent toggle on the Web side.
   'layout/scaffold': (webOnly: {}, flutterOnly: {'resizeToAvoidBottomInset'}),
 
+  // `overlay/popover`: Flutter-only `follow` — whether the open panel
+  // measures its trigger again on every frame. Flutter has no event for "the
+  // trigger moved", so the overlay engine polls once a frame (its follow
+  // ticker), which keeps the engine drawing and `pumpAndSettle` from settling
+  // while a panel is open; `follow: false` lets a trigger that cannot move
+  // turn the poll off. The Web panel is placed again from scroll and resize
+  // events — the browser's own mechanism, nothing runs while nothing moves —
+  // so it has no poll to turn off. Same shape as `layout/scaffold` above.
+  'overlay/popover': (webOnly: {}, flutterOnly: {'follow'}),
+
   // `display/carousel`: large Flutter-only surface — Web's carousel is a
   // materially simpler implementation today. Needs a real feature-parity
   // pass (per `core/style-contract.md`'s default-A "완전 호환" mandate),

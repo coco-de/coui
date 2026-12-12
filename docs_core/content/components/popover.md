@@ -140,7 +140,7 @@ Popover(
 
 ### 열린 동안 바꾸기
 
-열려 있는 동안 `content`를 바꾸면 열린 패널이 따라갑니다. `placement`를 바꾼 값은 다음에 열 때 반영됩니다.
+열려 있는 동안 `content`를 바꾸면 열린 패널이 따라갑니다. `placement` · `follow`를 바꾼 값은 다음에 열 때 반영됩니다.
 
 <a id="사용-가이드라인-usage-guidelines"></a>
 
@@ -302,6 +302,14 @@ Web에서는 `heightConstraint`가 보이는 패널 상자의 높이를 바꾸�
 ### 트리거와의 간격
 
 트리거와 패널 사이는 `placementOffset`(기본 `CorePopoverStyle.defaultPlacementOffset`, 4)입니다. `DatePicker` · `TimePicker` · `ColorPicker` · `PhoneInput`은 기본이 같은 4이고, `Select` · `Autocomplete`는 4를 스스로 적습니다. `Fab`의 메뉴는 `Fab`의 `spacing`(기본 16)을 이 간격으로 넘깁니다.
+
+### 트리거 따라가기
+
+Flutter의 패널은 열려 있는 동안 매 프레임 트리거의 자리를 다시 재어, 스크롤되거나 밀려난 트리거를 따라갑니다(`follow`, 기본 `true`). 그동안 화면은 쉬지 않고 프레임을 그리고, 위젯 테스트의 `pumpAndSettle`은 패널이 열린 동안 끝나지 않습니다.
+
+툴바의 버튼처럼 열린 동안 트리거가 움직이지 않는 자리에서는 `follow: false`를 넘깁니다. 패널은 열 때 한 번 놓이고(뒤집기와 밀기는 그대로), 가만히 있는 동안 프레임을 그리지 않습니다. `DropdownMenu` · `Menubar` · `NavigationMenu` · `HoverCard` · `Tooltip`이 패널을 이렇게 놓습니다.
+
+Web에는 이 파라미터가 없습니다. Web의 패널은 스크롤과 크기 변화 때만 다시 놓여, 멈출 프레임 루프가 없습니다.
 
 ### 접히는 화면
 
@@ -566,7 +574,7 @@ Web에서 닫은 뒤 포커스를 트리거에 두어야 하면 앱이 옮깁니
 | 바깥 누르기 | 오버레이의 바깥 누름 감지(`modal`이면 배경막). `modal: false`면 누르는 순간 닫혀, 터치로 바깥을 끌어 스크롤해도 닫힐 수 있습니다. `dismissOnOutsideTap: false`여도 닫힐 수 있습니다. | 문서의 클릭 리스너(`modal`이면 배경막 클릭). 클릭할 때만 닫고, `dismissOnOutsideTap` 값을 따릅니다. |
 | `Escape` | `modal` + `dismissOnOutsideTap` | `dismissOnEscape` |
 | 충돌 처리 | 넘친 축을 뒤집고, 밀기는 늘 합니다. | 놓인 쪽만, 덜 넘칠 때 뒤집고, 밀기는 `collision`을 따릅니다. |
-| 위치 갱신 | 매 프레임 트리거의 자리를 다시 잽니다. | 스크롤과 패널 크기 변화 때 다시 잽니다. |
+| 위치 갱신 | 매 프레임 트리거의 자리를 다시 잽니다. `follow: false`면 열 때 한 번 놓습니다. | 스크롤과 패널 크기 변화 때 다시 잽니다. |
 | 크기 계산 | 패널은 내용의 폭을 먼저 묻습니다. `ListView` · `LayoutBuilder`처럼 답하지 못하는 위젯은 `SizedBox(width:)`로 폭을 정해 넣습니다. | 브라우저의 레이아웃 |
 | `heightConstraint` | 패널의 높이에 적용합니다. | 보이는 패널 상자의 높이에는 닿지 않을 수 있습니다. |
 | 패널의 글자 | 트리거가 놓인 자리의 글자 크기 · 굵기를 이어받습니다. | 패널이 올라가는 오버레이 호스트 자리의 글자를 따릅니다. |
@@ -579,7 +587,7 @@ Web에서 닫은 뒤 포커스를 트리거에 두어야 하면 앱이 옮깁니
 
 ## API
 
-`Popover`는 두 플랫폼이 같은 파라미터를 씁니다. Web의 위젯 타입은 `Component`이고 `onClose`의 타입은 `CoreVoidCallback?`입니다. 추가 Web 속성은 [플랫폼 차이](#플랫폼-차이)를 보세요.
+`Popover`는 Flutter 전용인 `follow`를 빼면 두 플랫폼이 같은 파라미터를 씁니다. Web의 위젯 타입은 `Component`이고 `onClose`의 타입은 `CoreVoidCallback?`입니다. 추가 Web 속성은 [플랫폼 차이](#플랫폼-차이)를 보세요.
 
 ### 위젯 파라미터
 
@@ -594,6 +602,7 @@ Web에서 닫은 뒤 포커스를 트리거에 두어야 하면 앱이 옮깁니
 | `dismissOnOutsideTap` | `bool` | `true` | 바깥을 누르면 닫습니다. Flutter는 `false`여도 닫힐 수 있습니다. |
 | `dismissOnEscape` | `bool` | `true` | Web에서 `Escape`로 닫습니다. Flutter의 `Escape` 동작은 바꾸지 않습니다. |
 | `closeOnScroll` | `bool` | `false` | 트리거를 담은 스크롤 영역이 움직이면 닫습니다. |
+| `follow` | `bool` | `true` | Flutter 전용. 열린 동안 매 프레임 트리거를 다시 재어 따라갑니다. `false`면 열 때 한 번 놓습니다([트리거 따라가기](#트리거-따라가기)). |
 | `collision` | `Set<CorePopoverCollision>?` | `null` | 화면을 넘을 때의 처리. `null`이면 `flip`과 `shift` |
 | `widthConstraint` | `CorePopoverConstraint?` | `null` | 패널 폭의 기준. `null`이면 `flexible` |
 | `heightConstraint` | `CorePopoverConstraint?` | `null` | 패널 높이의 기준. `null`이면 `flexible`. Web의 예외는 [알려진 제약](#알려진-제약)에 있습니다. |
