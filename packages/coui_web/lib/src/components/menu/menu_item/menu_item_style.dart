@@ -101,11 +101,12 @@ class ResolvedMenuItem implements WebResolvedChrome {
   final CoreIconStyle leadingIconStyle;
 
   /// Seat around the caller's leading glyph, or `null` when
-  /// [leadingIconStyle] states no colour — the glyph then inherits the
-  /// row's foreground and the row draws no seat for it. With a colour, the
-  /// seat carries it (the row's foreground when the row is selected or
-  /// inert) and the ink marker, so an ink the row states for its active
-  /// fill reaches the glyph as it reaches the label.
+  /// [leadingIconStyle] states no colour or the row is `critical` (which
+  /// reads none — `CoreMenuItemStyle.restingLeadingIconColor`) — the glyph
+  /// then inherits the row's foreground and the row draws no seat for it.
+  /// With a colour, the seat carries it (the row's foreground when the row
+  /// is selected or inert) and the ink marker, so an ink the row states for
+  /// its active fill reaches the glyph as it reaches the label.
   final WebElementChrome? leading;
 
   /// Mark glyph chrome — raw-forwarded to the composed `Icon`.
@@ -263,8 +264,13 @@ ResolvedMenuItem resolveMenuItem(
   // selected or inert (as the description and the shortcut take it), and
   // the ink marker, so an ink the row states for its active fill reaches
   // the glyph. The size ladder states no colour, so an unstated slot keeps
-  // the glyph on the row's foreground with no seat around it.
-  final leadingColor = leadingIconStyle.color;
+  // the glyph on the row's foreground with no seat around it — and so does a
+  // critical row, which reads no stated colour (#293): its glyph rests in
+  // the tone's foreground like its label.
+  final leadingColor = CoreMenuItemStyle.restingLeadingIconColor(
+    tone,
+    leadingIconStyle,
+  );
   final leadingInk = leadingColor == null
       ? null
       : (secondaryColor ?? leadingColor);
