@@ -1551,6 +1551,7 @@ Component _colorPickerPreview(BuildContext context, String? variant) {
   return switch (variant) {
     'chain' => const ColorPickerChainExample(),
     'inline' => const ColorPickerInlineExample(),
+    'spectrum' => const ColorPickerSpectrumExample(),
     _ => const ColorPickerDefaultExample(),
   };
 }

@@ -1323,6 +1323,8 @@ applyColorPickerChannelEdit
 behaviourOnly
 buildRefractionFilterMarkup
 buildSvgString
+colorPickerSpectrumHex
+colorPickerSpectrumPoint
 colorPickerTriplet
 debugResetRetiringSizeNotices
 debugRetiringSizeNoticeSink
@@ -1339,6 +1341,11 @@ kColorPickerChannelMaxHue
 kColorPickerChannelMaxPercent
 kColorPickerChannelMaxRgb
 kColorPickerHexLabel
+kColorPickerSpectrumColors
+kColorPickerSpectrumLargeStep
+kColorPickerSpectrumShade
+kColorPickerSpectrumShadeColor
+kColorPickerSpectrumStep
 kCoreDefaultWindowConstraints
 kCoreDescriptionCardRowWeightColors
 kDefaultFormValidationTrigger

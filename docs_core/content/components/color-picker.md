@@ -16,7 +16,7 @@ source: form/color_picker
 
 ## 플레이그라운드
 
-속성을 바꿔 보며 ColorPicker 를 확인하고, 만들어진 코드를 복사하세요. 트리거를 누르면 실제 패널이 열립니다. `promptMode` 를 `inline` 으로 바꾸면 패널이 그 자리에 펼쳐지고, 트리거가 없으므로 `showHexInput` 은 효과가 없습니다. 색의 타입이 달라 코드는 플랫폼마다 따로 보입니다.
+속성을 바꿔 보며 ColorPicker 를 확인하고, 만들어진 코드를 복사하세요. 트리거를 누르면 실제 패널이 열립니다. `promptMode` 를 `inline` 으로 바꾸면 패널이 그 자리에 펼쳐지고, 트리거가 없으므로 `showHexInput` 은 효과가 없습니다. `spectrum` 으로 바꾸면 색 상자가 그 자리에 놓이고, `showHexInput` 이 그 아래에 hex 입력을 둡니다. 색의 타입이 달라 코드는 플랫폼마다 따로 보입니다.
 
 <Playground component="color-picker" />
 
@@ -155,6 +155,7 @@ variant 와 크기 축은 없습니다. 패널을 어떻게 보일지는 `prompt
 | --- | --- |
 | `popover` (기본) | 닫힌 트리거를 보이고, 누르면 패널이 팝오버로 열립니다. 저장해야 색이 확정됩니다. |
 | `inline` | 트리거 없이 패널을 그 자리에 펼쳐 둡니다. 고치는 대로 확정됩니다. |
+| `spectrum` | 트리거와 패널 없이 색 상자 하나와 그 아래의 hex 입력을 그 자리에 둡니다. 고르는 대로 확정됩니다. |
 | `dialog` | 지금은 `popover` 와 똑같이 그립니다. |
 
 ### 팝오버
@@ -221,6 +222,51 @@ ColorPicker(
 - `enabled: false` 면 패널은 보이지만 입력을 받지 않습니다. 모드 탭 · HEX 칸 · 채널 칸 · 최근 색 · 스포이드 버튼은 비활성 모양이 되고, 채도 · 명도 영역, 색조 · 알파 막대, 비교 칸의 모양은 그대로입니다.
 - `showHexInput` · `showLabel` 은 효과가 없습니다. 패널에는 늘 HEX 칸이 있습니다.
 
+<a id="스펙트럼-spectrum"></a>
+
+### 스펙트럼
+
+`promptMode: CoreColorPickerPromptMode.spectrum` 은 옆 패널처럼 좁은 자리에서 색을 바로 고르는 모양입니다. 트리거와 팝오버 없이 색 상자 하나를 그리고, `showHexInput: true` 면 그 아래에 hex 입력을 둡니다. 고르는 대로 `onChanged` 를 부릅니다.
+
+<Preview demo="color-picker/spectrum" height="hug" />
+
+<Tabs groupId="platform">
+  <TabItem label="Flutter" value="flutter">
+
+```dart
+ColorPicker(
+  color: _color,
+  promptMode: CoreColorPickerPromptMode.spectrum,
+  showHexInput: true,
+  onChanged: (color) => setState(() => _color = color),
+)
+```
+
+  </TabItem>
+  <TabItem label="Web" value="web">
+
+```dart
+ColorPicker(
+  color: _hex,
+  promptMode: CoreColorPickerPromptMode.spectrum,
+  showHexInput: true,
+  onChanged: (hex) => setState(() => _hex = hex),
+)
+```
+
+  </TabItem>
+</Tabs>
+
+- **색 상자** — 부모의 폭을 채우고, 높이 160 · 모서리 8 입니다. 가로로 빨강 `#FF3434` · 노랑 `#FEDA34` · 초록 `#32BE68` · 파랑 `#3D5CDC` 를 고르게 잇고, 아래로 갈수록 검정을 덮어 맨 아래 줄은 85% 어둡습니다. 누르거나 끌면 그 자리의 색이 됩니다.
+- **핸들** — 고른 자리에 채도 · 명도 영역과 같은 핸들(지름 18, 흰 테두리 3)이 놓입니다. 색이 없으면 핸들이 없습니다.
+- **hex 입력** — 상자 아래 14 떨어져 폭을 채우는 `filled` 모양의 `md` [TextField](/components/text-field) 입니다. `#RRGGBB` 6자리가 되는 순간 `onChanged` 를 부르고, 핸들을 그 색에 가장 가까운 자리로 옮깁니다. `showLabel: true` 도 같은 입력을 켭니다.
+- 상자에 없는 색(보라 · 분홍 · 흰색 · 회색 등)은 hex 입력으로 넣습니다. 색은 넣은 그대로 두고, 핸들만 가장 가까운 자리에 놓입니다.
+- 상자에 포커스를 두고 방향키를 누르면 1%, `Shift` 와 함께 누르면 10% 씩 옮깁니다. 좌우는 색조, 위아래는 어둡기를 바꿉니다.
+- 고른 색은 최근 색에 넣지 않습니다. 넣으면 끄는 동안의 모든 색이 기록됩니다.
+- `enabled: false` 면 상자와 입력은 보이지만 입력을 받지 않습니다. hex 입력은 비활성 모양이 되고, 상자의 모양은 그대로입니다.
+- 폭이 정해지지 않은 부모(`Row` 안 등)에서 Flutter 는 `popoverWidth`(240)를 폭으로 씁니다. Web 의 상자는 늘 부모의 폭을 채웁니다(`width: 100%`).
+- 상자의 높이 · 모서리와 입력까지의 간격은 `spectrumHeight` · `spectrumBorderRadius` · `spectrumSpacing` 로, 핸들은 `pickMarker` 로 시작하는 필드로, 입력은 `hexInputStyle` 로 바꿉니다.
+
 <a id="동작-스펙-behavior"></a>
 <a id="상태-전환"></a>
 
@@ -234,7 +280,7 @@ ColorPicker(
 | 색 없음 | 채움 없는 점선 스와치와 자리표시 글자를 보입니다. |
 | 마우스 올림 | 필드 상자의 모양은 바뀌지 않습니다. 누르기 커서는 두 플랫폼 모두 스와치 위에서만 보입니다. |
 | 열림 (팝오버) | 150ms 동안 열리고 100ms 동안 닫힙니다. 트리거를 다시 누르거나 바깥을 누르면 닫히고, Web 은 `Escape` 로도 닫힙니다. |
-| 비활성 (팝오버 모드) | 스와치 테두리가 `disabledOutline` 이 되고, 채운 스와치는 반투명해집니다(점선 스와치는 점선 색만 바뀝니다). 필드 상자 · 글자 · 꺾쇠는 그대로입니다. 팝오버를 만들지 않아 열리지 않고, 트리거 옆 hex 입력도 비활성입니다. [인라인](/components/color-picker#인라인-inline)의 비활성은 따로 설명합니다. |
+| 비활성 (팝오버 모드) | 스와치 테두리가 `disabledOutline` 이 되고, 채운 스와치는 반투명해집니다(점선 스와치는 점선 색만 바뀝니다). 필드 상자 · 글자 · 꺾쇠는 그대로입니다. 팝오버를 만들지 않아 열리지 않고, 트리거 옆 hex 입력도 비활성입니다. [인라인](/components/color-picker#인라인-inline) · [스펙트럼](/components/color-picker#스펙트럼-spectrum)의 비활성은 따로 설명합니다. |
 
 `enabled` 의 기본값은 `true` 이고, `onChanged` 를 주지 않아도 바뀌지 않습니다.
 
@@ -259,10 +305,12 @@ ColorPicker(
 | 취소 · 트리거 다시 누르기 · 바깥 누르기 · `Escape`(Web) | 부르지 않고 마지막으로 확정한 색으로 되돌립니다. | 넣지 않습니다. |
 | 트리거 옆 hex 입력 | 6자리가 되는 즉시 부릅니다. | Flutter 는 넣고, Web 은 넣지 않습니다. |
 | 인라인 패널에서 색을 바꾸는 모든 조작 | 바로 부릅니다. | 넣지 않습니다. |
+| 스펙트럼에서 고르기 (누르기 · 끌기 · 방향키 · hex 입력) | 바로 부릅니다. | 넣지 않습니다. |
 
 ```text
 팝오버: 트리거 누름 → 패널에서 고치기 (트리거가 미리 보임) → 저장 → onChanged → 최근 색에 추가
 인라인: 패널에서 고치기 → onChanged
+스펙트럼: 상자에서 고르기 · hex 입력 → onChanged
 ```
 
 `onChanged` 가 넘기는 색은 불투명하고, Web 은 대문자 `#RRGGBB` 입니다. 반투명한 색이 든 최근 색 칸을 고른 경우는 예외입니다([알려진 제약](/components/color-picker#알려진-제약)). picker 는 확정한 색을 스스로 기억하므로, 팝오버에서 저장한 색은 `color` 를 다시 넘기지 않아도 트리거에 남습니다.
@@ -377,7 +425,7 @@ Flutter 에서 팝오버 패널은 앱의 맨 위 층에 그려져, 최근 색 �
 
 - **값 · 동작 · 표시 방식**은 위젯 속성으로 정합니다 — `color`, `onChanged`, `enabled`, `promptMode`, `pickerMode`, `showHexInput`, `showLabel`, `showAlpha`, `enableEyeDropper`.
 - **내용**은 위젯을 넣습니다 — `dialogTitle`, `placeholder`.
-- **보이는 값**(색 · 크기 · 간격)은 `colorPickerStyle`(`CoreColorPickerStyle`) 하나로 바꿉니다. 안에 그리는 부품은 그 부품의 Style 을 그대로 넘깁니다 — 팝오버는 `popoverStyle`(`CorePopoverStyle`), 인라인 패널 상자는 `inlinePanelStyle`(`CorePopupStyle`), 트리거 옆 hex 입력은 `hexInputStyle`(`CoreTextFieldStyle`), 모드 탭은 `modeTabsStyle`(`CoreToggleGroupStyle`), 최근 색 칸의 누르기 모양은 `recentSwatchClickableStyle`(`CoreClickableStyle`)입니다.
+- **보이는 값**(색 · 크기 · 간격)은 `colorPickerStyle`(`CoreColorPickerStyle`) 하나로 바꿉니다. 안에 그리는 부품은 그 부품의 Style 을 그대로 넘깁니다 — 팝오버는 `popoverStyle`(`CorePopoverStyle`), 인라인 패널 상자는 `inlinePanelStyle`(`CorePopupStyle`), 트리거 옆 · 스펙트럼 아래 hex 입력은 `hexInputStyle`(`CoreTextFieldStyle`), 모드 탭은 `modeTabsStyle`(`CoreToggleGroupStyle`), 최근 색 칸의 누르기 모양은 `recentSwatchClickableStyle`(`CoreClickableStyle`)입니다.
 - **라벨 · 설명 · 오류 문구**는 `ColorPicker` 가 그리지 않습니다. `FormField(label:, description:, error:)` 로 감싸고 그 `formFieldStyle` 로 꾸밉니다. `CoreColorPickerStyle` 의 `labelStyle` · `descriptionStyle` · `errorStyle` 은 효과가 없고 폐기 예고됐습니다.
 
 <a id="migration-옛-평면-필드-새-위치-매핑"></a>
@@ -538,7 +586,7 @@ class _ColorPickerChainExampleState extends State<ColorPickerChainExample> {
 
 | 요소 | Flutter | Jaspr Web |
 | --- | --- | --- |
-| 루트 | 역할 없음 | 팝오버 모드는 `role="group"`(비활성이면 역할 없음). 인라인은 `role="group"` 이고 비활성이면 `aria-disabled` |
+| 루트 | 역할 없음 | 팝오버 모드는 `role="group"`(비활성이면 역할 없음). 인라인 · 스펙트럼은 `role="group"` 이고 비활성이면 `aria-disabled` |
 | 트리거 | 열림 여부(`expanded`)만 알립니다. 누르기 동작은 알리지 않습니다. | 트리거 줄에 `role="group"`(비활성이면 `aria-disabled`). 줄을 감싼 팝오버 틀에 `aria-haspopup="dialog"` · `aria-expanded`, 열려 있는 동안 `aria-controls` |
 | 스와치 | 역할 없음, 포커스를 받지 않음 | `<button type="button">` |
 | 팝오버 패널 | 역할 없는 묶음 | `role="dialog"` |
@@ -546,6 +594,7 @@ class _ColorPickerChainExampleState extends State<ColorPickerChainExample> {
 | 모드 탭 | 하나만 고르는 선택 항목 | `role="radiogroup"` 안의 `role="radio"` · `aria-checked` |
 | 채도 · 명도 영역 | 없음 | 역할 없는 `<div>` |
 | 색조 · 알파 막대 | 없음 | `role="slider"`(값 속성 없음) |
+| 스펙트럼 상자 | 이름과 값이 있는 슬라이더. 늘리기 · 줄이기 동작을 알리고, 비활성이면 비활성으로 알립니다. | `role="slider"` · `aria-label` · `aria-valuemin="0"` · `aria-valuemax="100"` · `aria-valuenow`(가로 위치) · `aria-valuetext`(hex). 비활성이면 `aria-disabled` |
 | HEX · 채널 입력 | 텍스트 필드 | `<input>` |
 | 최근 색 | 버튼 | `role="button"` |
 | 스포이드 · 취소 · 저장 | 버튼 | `<button>` |
@@ -554,12 +603,13 @@ class _ColorPickerChainExampleState extends State<ColorPickerChainExample> {
 
 | 키 | Flutter | Jaspr Web |
 | --- | --- | --- |
-| `Tab` | 팝오버 모드의 스와치는 정지점이 아닙니다. `showHexInput` · `showLabel` 을 켜면 hex 입력이 정지점입니다. 인라인 패널은 모드 탭 · 입력 · 최근 색 · 버튼이 정지점입니다. | 스와치 → (트리거 옆 hex 입력). 열린 팝오버 패널은 페이지 내용 뒤의 층에 있어, 트리거 뒤의 페이지 요소를 모두 지난 다음에 닿습니다. 패널 안은 모드 탭(정지점 하나) → HEX → 채널 → 최근 색 → 스포이드 → 취소 → 저장 순서입니다. |
+| `Tab` | 팝오버 모드의 스와치는 정지점이 아닙니다. `showHexInput` · `showLabel` 을 켜면 hex 입력이 정지점입니다. 인라인 패널은 모드 탭 · 입력 · 최근 색 · 버튼이 정지점입니다. 스펙트럼은 상자 → hex 입력입니다. | 스와치 → (트리거 옆 hex 입력). 스펙트럼은 상자 → hex 입력입니다. 열린 팝오버 패널은 페이지 내용 뒤의 층에 있어, 트리거 뒤의 페이지 요소를 모두 지난 다음에 닿습니다. 패널 안은 모드 탭(정지점 하나) → HEX → 채널 → 최근 색 → 스포이드 → 취소 → 저장 순서입니다. |
 | `Enter` · `Space` | 팝오버를 열 수 없습니다. 패널 안의 모드 탭 · 버튼은 누릅니다. | 스와치에서 팝오버를 여닫습니다. |
 | `Escape` | 팝오버가 닫히지 않습니다. | 팝오버를 닫습니다. |
 | 모드 탭의 방향키 · `Home` · `End` | 좌우 · 상하 방향키(끝에서 순환)와 `Home` · `End` 가 모드를 바로 바꿉니다. 모드 탭은 `Tab` 정지점 하나입니다. | 좌우 · 상하 방향키(끝에서 순환)와 `Home` · `End` 가 모드를 바로 바꿉니다. |
 | 문자 · 숫자 | HEX · 채널 칸과 트리거 옆 hex 입력으로 값을 정합니다. | 같습니다. |
 | 채도 · 명도 · 색조의 방향키 | 동작하지 않습니다. | 동작하지 않고, 포커스도 받지 못합니다. |
+| 스펙트럼의 방향키 | 좌우는 색조를, 위아래는 어둡기를 1% 씩 옮기고, `Shift` 와 함께면 10% 씩 옮깁니다. 끝에서 멈춥니다. | 같습니다. |
 
 ### 스크린 리더
 
@@ -567,6 +617,7 @@ class _ColorPickerChainExampleState extends State<ColorPickerChainExample> {
 - **패널 이름** — Web 의 팝오버 `role="dialog"` 에는 이름이 없습니다. 그 안의 내용 상자에 "색상 선택기" `aria-label` 이 있지만 역할이 없는 `<div>` 입니다. Flutter 에는 이름이 없습니다.
 - **모드 탭** — 두 플랫폼 모두 고른 상태를 알립니다. Web 의 `radiogroup` 에는 이름이 없습니다.
 - **영역과 막대** — Web 은 채도 · 명도 영역에 "채도 및 명도", 막대에 "색조" · "알파" 이름을 붙이지만 값은 알리지 않습니다. Flutter 는 이름도 값도 없습니다.
+- **스펙트럼** — 두 플랫폼 모두 상자를 "색상 선택" 이름의 슬라이더로 알리고, 고른 hex 를 값으로 읽습니다. 색이 없으면 "고른 색이 없어요" 를 읽습니다. Flutter 의 늘리기 · 줄이기는 가로로 1% 씩 옮기고, Web 의 `aria-valuenow` 는 가로 위치(0–100)만 나타냅니다.
 - **입력** — 두 플랫폼 모두 HEX · 채널 칸에 이름이 없습니다. 칸 위의 이름표는 입력과 연결되지 않은 글자입니다.
 - **최근 색** — Web 은 칸마다 "최근 색상 #RRGGBB" 이름을 붙입니다. Flutter 칸에는 이름이 없습니다. 지금 색과 같은 칸이라는 것은 어느 쪽도 알리지 않습니다.
 - **스포이드** — 두 플랫폼 모두 "화면에서 색상 추출" 이름을 붙입니다.
@@ -579,17 +630,20 @@ class _ColorPickerChainExampleState extends State<ColorPickerChainExample> {
 - 팝오버를 열어도 포커스를 패널로 옮기지 않습니다.
 - 닫아도 포커스를 트리거로 되돌리지 않습니다.
 - 포커스를 가두지 않습니다. 팝오버는 배경을 막지 않으며, 모달 대화상자로 바꾸는 방법은 없습니다(`promptMode: dialog` 도 팝오버입니다).
+- 스펙트럼 상자는 키보드로 포커스를 받으면 상자 모서리를 따라 포커스 링을 그리고, 누르거나 끄는 동안에는 숨깁니다. 방향키를 누르면 다시 보입니다.
 
 ### 알려진 제약
 
 | 플랫폼 | 내용 |
 | --- | --- |
-| Flutter | 키보드로 팝오버를 열 수 없습니다. 트리거가 누르기 동작을 알리지 않아 보조 기술로도 열기 어렵습니다. 키보드 사용자에게는 인라인 모드나 `showHexInput` 을 씁니다. |
+| Flutter | 키보드로 팝오버를 열 수 없습니다. 트리거가 누르기 동작을 알리지 않아 보조 기술로도 열기 어렵습니다. 키보드 사용자에게는 인라인 · 스펙트럼 모드나 `showHexInput` 을 씁니다. |
 | 공통 | 채도 · 명도 영역과 색조 막대는 키보드로 조작할 수 없습니다. HEX · 채널 칸이 대신합니다. |
-| Jaspr Web | 채도 · 명도 영역과 색조 막대는 마우스 이벤트만 받아 터치 드래그가 동작하지 않고, 끄는 동안 영역 밖으로 나가면 따라오지 않습니다. |
+| Jaspr Web | 채도 · 명도 영역, 색조 막대와 스펙트럼 상자는 마우스 이벤트만 받아 터치 드래그가 동작하지 않고, 끄는 동안 영역 밖으로 나가면 따라오지 않습니다. |
+| 공통 | 스펙트럼 상자에는 보라 · 분홍 · 흰색 · 회색이 없습니다. 이런 색은 hex 입력으로 넣고, 핸들은 상자에서 가장 가까운 자리를 가리킵니다. |
+| 공통 | 스펙트럼은 두 축(색조 · 어둡기)을 가진 상자지만 보조 기술에는 값이 하나인 슬라이더로 알립니다. Flutter 의 늘리기 · 줄이기와 Web 의 `aria-valuenow` 는 가로 위치만 다룹니다. 어둡기는 방향키나 hex 입력으로 바꿉니다. |
 | Jaspr Web | 색조를 지금 색의 hex 에서 다시 계산합니다. 흰색 · 회색 · 검정을 고르면 영역의 바탕이 빨강 기준으로 바뀌고, 그 상태에서는 색조 막대를 움직여도 색이 바뀌지 않습니다. |
 | 공통 | 알파 막대는 표시만 합니다. 결과에는 알파가 없습니다. Flutter 는 반투명 색을 넘겨도 불투명하게 돌려주고, Web 은 8자리 hex 를 색 없음으로 읽습니다. |
-| 공통 | 패널의 HEX · 채널 칸과 트리거 옆 hex 입력은 값이 바뀌면 새로 만들어져 포커스가 빠집니다. 그래서 채널 칸에는 여러 자리 값을 이어서 치기 어렵습니다. 값을 붙여넣거나 HEX 칸에 6자리를 입력하세요. |
+| 공통 | 패널의 HEX · 채널 칸, 트리거 옆 · 스펙트럼 아래 hex 입력은 값이 바뀌면 새로 만들어져 포커스가 빠집니다. 그래서 채널 칸에는 여러 자리 값을 이어서 치기 어렵습니다. 값을 붙여넣거나 HEX 칸에 6자리를 입력하세요. |
 | 공통 | 트리거 옆 hex 입력을 누르면 팝오버도 함께 열리고 닫힙니다. |
 | 공통 | 팝오버가 열린 채 트리거 옆 hex 입력에 새 색을 넣으면 `onChanged` 는 새 색으로 불리지만, Flutter 의 패널은 옛 색에 머뭅니다. Web 은 그 색을 `color` 로 다시 넘기지 않을 때 그렇습니다. 이 상태에서 저장을 누르면 옛 색으로 `onChanged` 가 다시 불립니다. 입력한 뒤에는 저장 대신 취소하거나 바깥을 눌러 닫으세요. |
 | 공통 | 최근 색에는 불투명한 색만 넣습니다. `initialRecentColors` · `setHistory` · `addHistory` 로 반투명한 색을 넣고 그 칸을 고르면, Web 은 8자리 hex 를 그대로 넘기고 Flutter 는 검정이 됩니다. |
@@ -618,7 +672,8 @@ class _ColorPickerChainExampleState extends State<ColorPickerChainExample> {
 | 키보드로 열기 | 할 수 없습니다 | 스와치에서 `Enter` · `Space` |
 | 팝오버를 다시 열 때의 모드 탭 | `pickerMode` 로 돌아갑니다 | 마지막에 고른 모드가 남습니다 |
 | 인라인에서 `pickerMode` 를 바꾸면 | 따르지 않습니다 | 따릅니다 |
-| 채도 · 명도 · 색조의 터치 드래그 | 동작합니다 | 동작하지 않습니다 |
+| 채도 · 명도 · 색조 · 스펙트럼의 터치 드래그 | 동작합니다 | 동작하지 않습니다 |
+| 폭이 정해지지 않은 부모 안의 스펙트럼 | `popoverWidth`(240) 폭 | 부모의 폭을 채웁니다(`width: 100%`) |
 | 채널 칸의 화면 키보드 | 숫자 키보드 | 기본 키보드 |
 | 팝오버의 최근 색 범위 | 앱의 맨 위 층에서 보이는 범위 | 가장 가까운 범위 |
 | 트리거 옆 hex 입력의 최근 색 | 넣습니다 | 넣지 않습니다 |
@@ -647,9 +702,9 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. 색의 타입만 다릅니
 | 이름 | 타입 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `enabled` | `bool?` | `null` → `true` | `false` 면 비활성. `onChanged` 유무와 상관없습니다. |
-| `promptMode` | `CoreColorPickerPromptMode?` | `null` → `popover` | `popover` · `inline` · `dialog`(`popover` 와 같게 그림) |
+| `promptMode` | `CoreColorPickerPromptMode?` | `null` → `popover` | `popover` · `inline` · `spectrum` · `dialog`(`popover` 와 같게 그림) |
 | `pickerMode` | `CoreColorPickerMode?` | `null` → `rgb` | 처음 보이는 채널 입력(`rgb` · `hsl` · `hsv`) |
-| `showHexInput` | `bool?` | `null` → `false` | 트리거 옆 hex 입력(팝오버 모드) |
+| `showHexInput` | `bool?` | `null` → `false` | hex 입력. 팝오버 모드는 트리거 옆, 스펙트럼 모드는 상자 아래에 둡니다. |
 | `showLabel` | `bool?` | `null` → `false` | `showHexInput` 과 같은 입력을 켭니다. 라벨 글자는 그리지 않습니다. |
 | `showAlpha` | `bool?` | `null` → `false` | 알파 막대(표시만) |
 | `enableEyeDropper` | `bool?` | `null` → `true` | 지원하는 브라우저에서 스포이드 버튼 |
@@ -693,7 +748,7 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. 색의 타입만 다릅니
 | `sliderBorderRadius` | `CoreBorderRadius?` | Corner radius override for the hue / alpha slider bars. Falls back to [defaultSliderBorderRadius] when null. |
 | `recentSwatchBorderRadius` | `CoreBorderRadius?` | Corner radius override for a recent-color swatch. Falls back to [defaultRecentSwatchBorderRadius] when null. |
 | `saturationValueBorderRadius` | `CoreBorderRadius?` | Corner radius override for the 2D saturation/value area inside the popover. |
-| `pickMarkerSize` | `double?` | Side override (logical px) of the round picked-point handle on the saturation/value area and the hue bar. Falls back to [defaultPickMarkerSize] when null. |
+| `pickMarkerSize` | `double?` | Side override (logical px) of the round picked-point handle on the saturation/value area, the hue bar and the spectrum. Falls back to [defaultPickMarkerSize] when null. |
 | `pickMarkerBorderColor` | `CoreColor?` | Handle ring colour override. Falls back to [defaultPickMarkerBorderColor] when null. |
 | `pickMarkerBorderWidth` | `double?` | Handle ring width override (logical px). Falls back to [defaultPickMarkerBorderWidth] when null. |
 | `pickMarkerShadow` | `List<CoreShadowLayer>?` | Shadow layers under both picked-point handles. Falls back to [defaultPickMarkerShadow] when null. |
@@ -713,7 +768,7 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. 색의 타입만 다릅니
 | `dialogStyle` | `CoreDialogStyle?` | Dialog style for the modal-mode picker. |
 | `swatchButtonStyle` | `CoreButtonStyle?` | Style applied to each preset / history color swatch button. |
 | `recentSwatchClickableStyle` | `CoreClickableStyle?` | Style for each recent-color swatch's `Clickable` — press, focus ring and cursor overrides for the swatch. Laid over [defaultRecentSwatchClickableStyle] and passed to `Clickable(clickableStyle:)` as is. |
-| `hexInputStyle` | `CoreTextFieldStyle?` | Style applied to the hex input field (`showHexInput: true`). |
+| `hexInputStyle` | `CoreTextFieldStyle?` | Style applied to the hex input field (`showHexInput: true`) — beside the trigger, or under the spectrum in the `spectrum` presentation. |
 | `modeTabsStyle` | `CoreToggleGroupStyle?` | Style for the mode tabs, passed to their `ToggleGroup(toggleGroupStyle: …)` as is. |
 | `modeInputLabelStyle` | `CoreTextStyle?` | Channel caption (`R` / `G` / `B`) text style override. Falls back to [defaultModeInputLabelStyle] when null. |
 | `triggerBackgroundColor` | `CoreColor?` | Fill of the field-shaped trigger. Falls back to [defaultTriggerBackgroundColor] when null. |
@@ -734,6 +789,9 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. 색의 타입만 다릅니
 | `compareBorderColor` | `CoreColor?` | Border colour of the inline panel's comparison cell. Falls back to [defaultCompareBorderColor] when null. |
 | `compareBorderWidth` | `double?` | Border width (logical px) of the inline panel's comparison cell. Falls back to [defaultCompareBorderWidth] when null. |
 | `inlinePanelStyle` | `CorePopupStyle?` | Style of the panel box the inline presentation draws in place, passed to `Popup(popupStyle: …)`. Falls back to [defaultInlinePanelStyle] when null. |
+| `spectrumHeight` | `double?` | Height (logical px) of the `spectrum` presentation's colour box. Falls back to [defaultSpectrumHeight] when null. |
+| `spectrumBorderRadius` | `CoreBorderRadius?` | Corner radius of the `spectrum` presentation's colour box. Falls back to [defaultSpectrumBorderRadius] when null. |
+| `spectrumSpacing` | `double?` | Vertical spacing (logical px, pre-scaling) between the spectrum box and the hex input under it. Raw primitive — flows directly into `Column.spacing` (Flutter) and the `flex flex-col` parent's CSS `gap` (Web), not a `Gap` slot. Falls back to [defaultSpectrumSpacing] when null. |
 | `labelStyle` | `CoreTextStyle?` | **Deprecated (since 0.183)** — Wrap the picker in FormField(label: …) and style the label with its formFieldStyle.formLabelStyle instead — ColorPicker draws no label, so this slot never had an effect. Label text style. |
 | `descriptionStyle` | `CoreTextStyle?` | **Deprecated (since 0.183)** — Wrap the picker in FormField(description: …) and style the text with its formFieldStyle.descriptionTextStyle instead — ColorPicker draws no description, so this slot never had an effect. Description / helper text style. |
 | `errorStyle` | `CoreTextStyle?` | **Deprecated (since 0.183)** — Wrap the picker in FormField(error: …) and style the message with its formFieldStyle.validatorHintStyle instead — ColorPicker draws no error text, so this slot never had an effect. Error text style. |
@@ -744,13 +802,13 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. 색의 타입만 다릅니
 
 표의 설명 중 일부는 지금 동작과 다릅니다.
 
-- `popoverWidth` 는 패널의 내용 폭(기본 240)입니다. 팝오버 패널은 안쪽 여백 16 을 더해 272 폭이고(테두리 1 은 그 여백 안에 그립니다), 인라인 패널에도 닿습니다.
+- `popoverWidth` 는 패널의 내용 폭(기본 240)입니다. 팝오버 패널은 안쪽 여백 16 을 더해 272 폭이고(테두리 1 은 그 여백 안에 그립니다), 인라인 패널에도 닿습니다. 폭이 정해지지 않은 부모 안의 Flutter 스펙트럼도 이 폭을 씁니다.
 - `swatchButtonStyle` 은 최근 색 칸이 아니라 트리거 스와치에 닿고, 그중 너비와 `borderRadius` 만 읽습니다. 적으면 `swatchSize` · `swatchBorderRadius` 보다 우선합니다.
 - `borderWidth` 는 트리거 스와치(색 없음의 점선 포함)에만 닿습니다. 최근 색 칸의 테두리 폭은 `recentSwatchBorderWidth` · `recentSwatchSelectedBorderWidth` 로 바꿉니다. `borderColor` 는 트리거 스와치와 최근 색 칸 모두에 닿습니다(Flutter 의 고른 칸만 `selectedRingColor` 를 씁니다).
-- `pickMarkerBorderColor` · `pickMarkerBorderWidth` 는 채도 · 명도 핸들에만 닿습니다. 색조 핸들의 테두리는 `hueMarkerBorderColor` · `hueMarkerBorderWidth` 로 바꿉니다. `pickMarkerSize` · `pickMarkerShadow` 는 두 핸들에 닿습니다.
+- `pickMarkerBorderColor` · `pickMarkerBorderWidth` 는 채도 · 명도 핸들과 스펙트럼 핸들에만 닿습니다. 색조 핸들의 테두리는 `hueMarkerBorderColor` · `hueMarkerBorderWidth` 로 바꿉니다. `pickMarkerSize` · `pickMarkerShadow` 는 세 핸들 모두에 닿습니다.
 - `dialogStyle` 은 효과가 없습니다.
 - `popoverStyle` 의 `triggerStyle` 은 트리거 모양을 바꾸지 않습니다. 트리거는 `trigger` 로 시작하는 필드로 바꿉니다.
-- `hexInputStyle` 은 트리거 옆 hex 입력에만 닿고, 패널의 HEX · 채널 칸에는 닿지 않습니다.
+- `hexInputStyle` 은 트리거 옆 · 스펙트럼 아래 hex 입력에만 닿고, 패널의 HEX · 채널 칸에는 닿지 않습니다.
 - `recentSwatchSpacing` · `recentColumns` 의 최근 색은 두 플랫폼 모두 한 줄입니다. `recentColumns` 는 그 줄에 보이는 개수입니다.
 - `transitionDuration` 은 Flutter 에서 효과가 없습니다.
 

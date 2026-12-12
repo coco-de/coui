@@ -17076,6 +17076,38 @@
             "ref": "Primitives/duration/100",
             "via": "CoreDuration.instant -> ms100"
           }
+        },
+        "spectrumHeight": {
+          "v": 160.0,
+          "ref": "Primitives/space/160",
+          "via": "CoreSpace.space160"
+        },
+        "spectrumBorderRadius": {
+          "topLeft": {
+            "v": 8.0,
+            "ref": "Primitives/radius/8",
+            "via": "CoreRadius.radius8"
+          },
+          "topRight": {
+            "v": 8.0,
+            "ref": "Primitives/radius/8",
+            "via": "CoreRadius.radius8"
+          },
+          "bottomLeft": {
+            "v": 8.0,
+            "ref": "Primitives/radius/8",
+            "via": "CoreRadius.radius8"
+          },
+          "bottomRight": {
+            "v": 8.0,
+            "ref": "Primitives/radius/8",
+            "via": "CoreRadius.radius8"
+          }
+        },
+        "spectrumSpacing": {
+          "v": 14.0,
+          "ref": "Primitives/space/14",
+          "via": "CoreSpace.space14"
         }
       },
       "constants": {},
@@ -17138,7 +17170,8 @@
             "members": [
               "popover",
               "dialog",
-              "inline"
+              "inline",
+              "spectrum"
             ],
             "hidden": [],
             "fields": {}

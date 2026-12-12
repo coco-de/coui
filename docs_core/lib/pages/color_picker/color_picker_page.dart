@@ -27,6 +27,9 @@ const String demoNoColor = 'none';
 /// 최근 색 장면의 기록 — 최근 것부터.
 const List<String> demoRecentColors = ['#6750A4', '#3B82F6', '#10B981', '#F59E0B', '#E11D48', '#0F172A'];
 
+/// 스펙트럼 장면의 폭 — 옆 패널 한 칸. 스펙트럼은 부모의 폭을 채운다.
+const double demoSpectrumWidth = 272;
+
 /// 라벨 장면의 필드 라벨.
 const String demoFieldLabel = '브랜드 색';
 
@@ -36,12 +39,17 @@ const List<(String, String)> demoNamedColors = [('blue', '파랑'), ('green', '�
 /// 플레이그라운드. 없는 컴포넌트는 `null`.
 ///
 /// `dialog` 모드는 고르지 않는다 — 지금은 `popover` 와 같게 그려진다. 크기 축은
-/// 없다. `showHexInput` 은 팝오버 모드의 트리거에만 닿는다(인라인 패널은 늘
-/// HEX 칸을 갖는다).
+/// 없다. `showHexInput` 은 팝오버 모드의 트리거 옆과 스펙트럼 아래에 닿는다
+/// (인라인 패널은 늘 HEX 칸을 갖는다).
 DocsPlaygroundSpec? get playground => const DocsPlaygroundSpec(
   initial: {'promptMode': 'popover', 'pickerMode': 'rgb'},
   controls: [
-    DocsPlaygroundChoice(label: 'promptMode', prop: 'promptMode', options: ['popover', 'inline'], segmented: true),
+    DocsPlaygroundChoice(
+      label: 'promptMode',
+      prop: 'promptMode',
+      options: ['popover', 'inline', 'spectrum'],
+      segmented: true,
+    ),
     DocsPlaygroundChoice(label: 'pickerMode', prop: 'pickerMode', options: ['rgb', 'hsl', 'hsv'], segmented: true),
     DocsPlaygroundFlag(label: '색 없음', on: {'color': demoNoColor}),
     DocsPlaygroundFlag(label: 'showHexInput', on: {'showHexInput': 'true'}),

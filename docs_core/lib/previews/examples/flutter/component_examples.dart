@@ -646,6 +646,7 @@ export 'time_picker/time_picker_chain_example.dart';
 export 'color_picker/color_picker_default_example.dart';
 export 'color_picker/color_picker_chain_example.dart';
 export 'color_picker/color_picker_inline_example.dart';
+export 'color_picker/color_picker_spectrum_example.dart';
 
 // Command
 export 'command/command_default_example.dart';

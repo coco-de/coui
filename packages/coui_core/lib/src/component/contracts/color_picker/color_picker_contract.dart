@@ -3,6 +3,7 @@ library;
 
 import 'package:coui_core/src/component/contracts/color_picker/color_picker_style.dart';
 import 'package:coui_core/src/component/contracts/color_picker/core_color_picker_prompt_mode.dart';
+import 'package:coui_core/src/component/contracts/text_field/text_field_variant.dart';
 import 'package:coui_core/src/size/component_size.dart';
 
 /// Supported color picker interaction modes.
@@ -62,6 +63,12 @@ abstract interface class CoreColorPickerContract<W, Clr, ChangedCb, Ctrl> {
   /// Shared by Flutter and Web.
   static const CoreComponentSize defaultModeInputSize = CoreComponentSize.sm;
 
+  /// Variant of the hex input under the `spectrum` presentation
+  /// (`TextField`) — `filled`: a tinted field with no drawn edge, full
+  /// width under the spectrum. Shared by Flutter and Web.
+  static const CoreTextFieldVariant defaultSpectrumHexInputVariant =
+      CoreTextFieldVariant.filled;
+
   /// Current selected color value.
   Clr get color;
 
@@ -77,7 +84,9 @@ abstract interface class CoreColorPickerContract<W, Clr, ChangedCb, Ctrl> {
   /// Whether to display color value labels.
   bool? get showLabel;
 
-  /// Whether to show hex text input alongside picker.
+  /// Whether to show hex text input alongside picker — beside the trigger
+  /// in the popover presentation, under the spectrum in the `spectrum`
+  /// presentation.
   bool? get showHexInput;
 
   /// Color picker interface type (HSL, HSV, RGB).
@@ -87,7 +96,8 @@ abstract interface class CoreColorPickerContract<W, Clr, ChangedCb, Ctrl> {
   bool? get enableEyeDropper;
 
   /// How the picker UI is presented: a popover anchored to a field-shaped
-  /// trigger, a modal dialog, or a panel drawn in place (`inline`).
+  /// trigger, a modal dialog, a panel drawn in place (`inline`), or a
+  /// colour spectrum drawn in place (`spectrum`).
   CoreColorPickerPromptMode? get promptMode;
 
   /// Optional title for the picker dialog.
