@@ -154,7 +154,7 @@ Flutter의 `horizontal` 목록은 높이가 정해진 부모 안에서는 행이
 
 <Note>
 
-Flutter의 `grid`는 `columns`가 없으면 폭이 정해진 곳에서 행 상자가 그 폭을 다 차지해, 항목이 한 줄에 하나씩 놓입니다. 한 줄에 여러 개를 놓으려면 `columns`를 주세요. 화면에 있는 목록의 `axis`를 바꿀 때는 `key: ValueKey(axis)`를 함께 주어 목록을 새로 만듭니다.
+화면에 있는 목록의 `axis`를 바꿀 때는 `key: ValueKey(axis)`를 함께 주어 목록을 새로 만듭니다.
 
 </Note>
 
@@ -664,7 +664,6 @@ class _SortableChainExampleState extends State<SortableChainExample> {
 | 공통 | `enabled: true`인데 `onReorder`가 없으면 핸들이 활성 색과 `grab` 커서를 보이지만 끌리지 않습니다. |
 | 공통 | `iconStyle.color`나 `removeButtonStyle.leadingIconStyle.color`를 주면 제거 아이콘이 늘 그 색이라, 비활성 목록에서도 `disabledForegroundColor`가 적용되지 않습니다. 아이콘 색은 `handleColor`와 `removeButtonColor`로 바꾸세요. |
 | Flutter | 목록(`list`)과 항목(`listitem`)에 해당하는 시맨틱이 없어, 같은 코드가 두 플랫폼에서 다르게 읽힙니다. |
-| Flutter | `grid`에 `columns`가 없으면 행 상자가 받은 폭을 다 차지해, 폭이 정해진 곳에서는 항목이 한 줄에 하나씩 놓입니다. 한 줄에 여러 개를 놓으려면 `columns`를 주세요([열](#열)). |
 | Flutter | `horizontal`은 높이가 정해진 부모 안에서 행이 그 높이를 다 채웁니다. 감싸는 방법은 [축](#축)에 있습니다. |
 | Flutter | 기본(`dragActivation: immediate`)에서는 내용이 넘쳐 세로로 스크롤되는 영역(`ListView` · `SingleChildScrollView` 등) 안에서 터치로 핸들을 위아래로 끌어도 끌기가 시작되지 않을 수 있습니다. 끌기보다 짧은 움직임에서 스크롤이 먼저 반응합니다. `longPress`를 주면 길게 누른 항목이 스크롤보다 먼저 들려, 손을 떼지 않고 끌립니다([길게 눌러 집기](#길게-눌러-집기)). |
 | Flutter | 비활성 목록의 제거 버튼도 포인터를 올리면 아이콘이 `onSurface`가 되어, 활성 버튼처럼 보입니다. |
@@ -700,7 +699,6 @@ API는 같고, 아래 동작은 플랫폼마다 다릅니다. 놓일 자리를 �
 | 길게 눌러 집기(`longPress`) | 프레임워크의 지연 끌기 인식기가 누름을 잽니다. | 목록이 누름을 직접 잽니다. 들린 뒤에는 `touchmove` · `touchend`를 막고, 마우스 · 펜의 놓기로 생기는 `click`은 페이지에 넘기지 않습니다. 누르는 동안의 `contextmenu`와 브라우저 자체의 끌기(`dragstart`)도 막습니다. |
 | 제거 버튼 hover | 아이콘이 `onSurface`가 됩니다. 비활성 목록에서도 같습니다. | 색이 바뀌지 않습니다. |
 | `horizontal` 행의 높이 | 부모의 높이가 정해져 있으면 그 높이를 다 채웁니다. | 높이를 정한 블록 상자 안에서도 내용 높이입니다. |
-| `grid` 배치 | `columns`가 없으면 폭이 정해진 곳에서 한 줄에 하나씩([알려진 제약](#알려진-제약)). 있으면 같은 폭의 열 | `columns`가 없으면 폭에 맞춰 줄을 바꿉니다(`flex-wrap`). 있으면 같은 폭의 열(CSS grid) |
 | `grid` 한 줄의 높이 | 항목마다 제 높이이고 위쪽에 맞춥니다. 끝 칸도 같습니다. | 그 줄에서 가장 높은 항목에 맞춰 늘어납니다. 끝 칸을 담은 상자도 늘어나고, 그 안의 내용은 위쪽에 놓입니다. |
 | `grid` 줄 사이(`itemRunSpacing`) | `Wrap.runSpacing` | `row-gap`. `itemSpacing`과 같으면 따로 쓰지 않고 `gap`이 맡습니다. |
 | 끝 칸을 감싸는 것 | 없습니다. `columns`가 있는 `grid`에서는 한 열 폭의 `SizedBox`입니다. | `<div role="listitem" data-sortable-trailing>`. `horizontal`에서는 `align-self: center`를 받아 줄의 세로 가운데에 놓입니다. |

@@ -447,10 +447,8 @@ class _SortableState extends State<Sortable> {
         refraction: Theme.of(context).surfaceRefraction,
         child: AnimatedContainer(
           padding: resolved.itemPadding,
-          // The row is a floor, not a fixed height, and its content sits on
-          // the cross-axis centre of it (the Web twin's `items-center`).
+          // The row is a floor, not a fixed height.
           constraints: BoxConstraints(minHeight: resolved.itemMinHeight),
-          alignment: AlignmentDirectional.centerStart,
           decoration: BoxDecoration(
             color: effectiveBg,
             borderRadius: borderRadius,
@@ -461,11 +459,23 @@ class _SortableState extends State<Sortable> {
           ),
           duration: resolved.animationDuration,
           curve: resolved.curve,
-          child: DefaultTextStyle.merge(
-            style: widget.enabled
-                ? resolved.itemTextStyle
-                : resolved.disabledItemTextStyle,
-            child: content,
+          // The content sits on the cross-axis centre of the row (the Web
+          // twin's `items-center`). `widthFactor: 1` keeps the row as wide as
+          // its content where the width is left to it — a `.grid` cell
+          // without columns, whose `Wrap` offers the whole list width — the
+          // way the Web twin's wrapping row is; a `Container`'s own
+          // `alignment` fills a bounded width, which stacked a grid one item
+          // to a line. A row given its width (the stretched `.vertical` row,
+          // a `.grid` column) is that width either way.
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            widthFactor: 1,
+            child: DefaultTextStyle.merge(
+              style: widget.enabled
+                  ? resolved.itemTextStyle
+                  : resolved.disabledItemTextStyle,
+              child: content,
+            ),
           ),
         ),
       ),
@@ -858,6 +868,9 @@ class _SortableState extends State<Sortable> {
 
   /// Wraps [children] onto rows — of [Sortable.columns] equal columns when
   /// there are any.
+  ///
+  /// Without columns each item keeps its own width and a row takes as many
+  /// as fit, the Web twin's `flex-wrap`.
   ///
   /// A column is the width left once the gaps are taken out, divided
   /// evenly, so every row of a full grid ends flush with the list — the

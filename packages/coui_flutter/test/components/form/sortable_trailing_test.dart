@@ -660,16 +660,22 @@ void main() {
     testWidgets('spaces the lines of a grid without columns', (tester) async {
       await _pump(
         tester,
-        count: 3,
+        count: 12,
         columns: null,
         sortableStyle: const CoreSortableStyle(itemRunSpacing: 24),
       );
 
-      // Each item takes a line of its own here, so every gap is a row gap.
-      expect(
-        _pageRect(tester, 1).top - _pageRect(tester, 0).bottom,
-        moreOrLessEquals(24),
-      );
+      // The items keep their own width, so a line takes as many as fit and
+      // the next line starts the run spacing below.
+      final first = _pageRect(tester, 0);
+      final second = _pageRect(tester, 1);
+      expect(second.top, first.top);
+      expect(second.left - first.right, moreOrLessEquals(_kGap));
+      final nextLine = [
+        for (var i = 2; i < 12; i += 1) _pageRect(tester, i),
+      ].firstWhere((rect) => rect.top > first.top);
+      expect(nextLine.left, first.left);
+      expect(nextLine.top - first.bottom, moreOrLessEquals(24));
       expect(tester.widget<Wrap>(find.byType(Wrap)).spacing, _kGap);
     });
 
@@ -811,7 +817,9 @@ void main() {
           trailing: false,
           reorderable: reorderable,
         );
-        expect(tester.getSize(find.byType(Sortable)), const Size(320, 160));
+        // Three items, each as wide as its label, share one line of the list.
+        expect(tester.getSize(find.byType(Sortable)), const Size(320, _kRow));
+        expect(_pageRect(tester, 2).top, _pageRect(tester, 0).top);
         expect(_laidOut(tester), hasLength(3));
         final wrap = tester.widget<Wrap>(find.byType(Wrap));
         expect(wrap.runSpacing, wrap.spacing);

@@ -15888,6 +15888,7 @@
     "m7ca0709c60330d64": "None. hover · focus · pressed are covered with ⟦0:onSurface⟧ at 8% · 8% · 12%",
     "m7ca345fa91b2cef7": "Code width. Maximum width that can be received if there is a band (layout section)",
     "m7ca54a2e68779151": "Locale's \"Year Selection\" phrase",
+    "m7caad8d6673e5ebf": "When changing the ⟦0:axis⟧ of the list on the screen, provide ⟦1:key: ValueKey(axis)⟧ together to create a new list.",
     "m7caf8e8e848674f2": "⟦0:PageUp⟧ · ⟦1:PageDown⟧, ⟦2:Ctrl⟧ + up · down arrow",
     "m7cb40294769f8dc3": "Flutter also has ⟦0:resolveBreakpoint(context, boundaries: …)⟧. The returned value's ⟦1:width⟧, ⟦2:breakpoint⟧ (⟦3:CoreBreakpoint⟧), and ⟦4:tier⟧ allow reading width and six-tier values and intervals at once. The Jaspr Web package does not export this function.",
     "m7cc00c33bc972aff": "⟦0:registry⟧'s ⟦1:itemRects⟧ · ⟦2:dropZoneRects⟧ · ⟦3:itemData(id)⟧ · ⟦4:dropZoneData(id)⟧",

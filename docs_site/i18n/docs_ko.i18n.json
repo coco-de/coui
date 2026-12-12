@@ -15839,6 +15839,7 @@
     "m7ca0709c60330d64": "없음. hover · 포커스 · 눌림에는 ⟦0:onSurface⟧ 를 8% · 8% · 12% 로 덮음",
     "m7ca345fa91b2cef7": "코드 폭. 띠가 있으면 받을 수 있는 최대 폭 (배치 섹션)",
     "m7ca54a2e68779151": "로케일의 \"연도 선택\" 문구",
+    "m7caad8d6673e5ebf": "화면에 있는 목록의 ⟦0:axis⟧를 바꿀 때는 ⟦1:key: ValueKey(axis)⟧를 함께 주어 목록을 새로 만듭니다.",
     "m7caf8e8e848674f2": "⟦0:PageUp⟧ · ⟦1:PageDown⟧, ⟦2:Ctrl⟧ + 위 · 아래 화살표",
     "m7cb40294769f8dc3": "Flutter에는 ⟦0:resolveBreakpoint(context, boundaries: …)⟧도 있습니다. 돌려받은 값의 ⟦1:width⟧, ⟦2:breakpoint⟧(⟦3:CoreBreakpoint⟧), ⟦4:tier⟧로 폭과 6단계 값, 구간을 한 번에 읽습니다. Jaspr Web 패키지는 이 함수를 내보내지 않습니다.",
     "m7cc00c33bc972aff": "⟦0:registry⟧ 의 ⟦1:itemRects⟧ · ⟦2:dropZoneRects⟧ · ⟦3:itemData(id)⟧ · ⟦4:dropZoneData(id)⟧",
