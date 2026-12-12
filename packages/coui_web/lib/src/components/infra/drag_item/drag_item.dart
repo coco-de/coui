@@ -108,6 +108,7 @@ class _DragItemState extends State<DragItem> {
   DragScopeController? _scope;
   void Function()? _stopPointerStream;
   void Function()? _stopLayoutObserver;
+  bool _observeScheduled = false;
 
   Stopwatch? _sincePointerDown;
 
@@ -130,6 +131,25 @@ class _DragItemState extends State<DragItem> {
     );
     _handleMeasure();
     _stopLayoutObserver ??= observeLayoutChanges(_elementId, _handleMeasure);
+    if (_stopLayoutObserver == null) _scheduleObserve();
+  }
+
+  /// Measures and observes the element once the frame that renders it is
+  /// done.
+  ///
+  /// The first build registers the item before its element is in the
+  /// document, so neither the measure nor the observer took. Until the
+  /// engine's state next changed the item had no rect, and a keyboard pick-up
+  /// — which reads that rect, as nothing has pressed the item — did nothing.
+  void _scheduleObserve() {
+    if (_observeScheduled || !context.binding.isClient) return;
+    _observeScheduled = true;
+    context.binding.addPostFrameCallback(() {
+      _observeScheduled = false;
+      if (!mounted || _scope == null) return;
+      _handleMeasure();
+      _stopLayoutObserver ??= observeLayoutChanges(_elementId, _handleMeasure);
+    });
   }
 
   void _handleMeasure() => _scope?.measureItem(component.id, _elementId);

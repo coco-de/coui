@@ -679,6 +679,7 @@ export 'drag/drag_default_example.dart';
 export 'drag/drag_overlay_example.dart';
 export 'sortable/sortable_default_example.dart';
 export 'sortable/sortable_chain_example.dart';
+export 'sortable/sortable_tiles_example.dart';
 
 // Tabs
 export 'tabs/tabs_default_example.dart';

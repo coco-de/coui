@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:coui_flutter/coui_flutter.dart';
 // The key-event types sit outside the barrel's curated re-export surface.
 import 'package:flutter/services.dart'
@@ -18,6 +20,11 @@ typedef SortableItemBuilder =
       Widget? removeButton,
     );
 
+/// The engine activation a `longPress` list hands its items: rest for the
+/// long-press delay first.
+const CoreDragActivationConstraint _kLongPressActivation =
+    CoreDragActivationConstraint(delay: CoreSortableContract.longPressDelay);
+
 /// Unified cross-platform sortable list with token-based rendering.
 ///
 /// Drag a handle to reorder items. Other items animate out of the way
@@ -30,6 +37,15 @@ typedef SortableItemBuilder =
 /// position at a time, Space or Enter drops it and Escape puts it back.
 /// Every step is announced with the item's position, and a drop calls
 /// [onReorder] with the same `(oldIndex, newIndex)` a pointer drag would.
+///
+/// An [itemBuilder] that places no `dragHandle` makes the whole row the
+/// grab surface, and the row then takes the keyboard itself: it becomes a
+/// tab stop ahead of whatever focusable content it holds, and answers the
+/// same keys while it — not a child — has focus. [dragActivation]
+/// `longPress` leaves a short tap to that content and a swipe to an
+/// enclosing scroll view, lifting the item only after a press has rested.
+/// A [CoreSortableAxis.grid] list with [columns] lays its items out in
+/// equal columns.
 ///
 /// Example:
 /// ```dart
@@ -80,8 +96,15 @@ class Sortable extends StatefulWidget
     this.onRemove,
     this.enabled = true,
     this.removable = false,
+    this.dragActivation = CoreSortableContract.defaultDragActivation,
+    this.columns,
+    this.onReorderStart,
+    this.onReorderEnd,
     this.sortableStyle,
-  });
+  }) : assert(
+         columns == null || columns > 0,
+         'A grid needs at least one column.',
+       );
 
   @override
   final int itemCount;
@@ -105,6 +128,18 @@ class Sortable extends StatefulWidget
   final bool removable;
 
   @override
+  final CoreSortableDragActivation dragActivation;
+
+  @override
+  final int? columns;
+
+  @override
+  final CoreSortableReorderStartCallback? onReorderStart;
+
+  @override
+  final CoreSortableReorderEndCallback? onReorderEnd;
+
+  @override
   final CoreSortableStyle? sortableStyle;
 
   /// Returns a copy of this [Sortable] with the given fields replaced.
@@ -118,6 +153,10 @@ class Sortable extends StatefulWidget
     CoreSortableRemoveCallback? onRemove,
     bool? enabled,
     bool? removable,
+    CoreSortableDragActivation? dragActivation,
+    int? columns,
+    CoreSortableReorderStartCallback? onReorderStart,
+    CoreSortableReorderEndCallback? onReorderEnd,
     CoreSortableStyle? sortableStyle,
   }) {
     return Sortable(
@@ -129,6 +168,10 @@ class Sortable extends StatefulWidget
       onRemove: onRemove ?? this.onRemove,
       enabled: enabled ?? this.enabled,
       removable: removable ?? this.removable,
+      dragActivation: dragActivation ?? this.dragActivation,
+      columns: columns ?? this.columns,
+      onReorderStart: onReorderStart ?? this.onReorderStart,
+      onReorderEnd: onReorderEnd ?? this.onReorderEnd,
       sortableStyle: sortableStyle ?? this.sortableStyle,
     );
   }
@@ -190,6 +233,43 @@ class _SortableState extends State<Sortable> {
   /// The handle that holds keyboard focus, for its focus ring.
   int? _focusedHandleIndex;
 
+  /// One focus node per position for a row that takes the keyboard itself
+  /// — a row whose item builder placed no handle.
+  List<FocusNode> _rowFocusNodes = const [];
+
+  /// The row that holds keyboard focus itself — not a child of it — for its
+  /// focus ring.
+  int? _focusedRowIndex;
+
+  /// One key per position for a row that takes the keyboard itself.
+  ///
+  /// Lifting an item rebuilds the slot it leaves around a different
+  /// wrapper. The handle's focus node is the list's own and survives that,
+  /// but the content of a row without a handle is the caller's — a button
+  /// in it would be rebuilt, and the focus it held would fall back to the
+  /// row. The key carries the row across instead.
+  List<GlobalKey> _rowKeys = const [];
+
+  /// How many interactive handles are in the tree, per position. A
+  /// position with none is a row whose item builder left `dragHandle` out.
+  final Map<int, int> _placedHandles = {};
+
+  /// Positions whose row takes the keyboard itself, as of the last frame.
+  ///
+  /// Starts empty: every row is assumed to hold its handle, which is what a
+  /// list that places one looks like on its first frame — so such a list
+  /// never rebuilds for this. Which handles mounted is only known once the
+  /// rows have built, so a row without one is found after the frame and
+  /// rebuilt as a focus target then.
+  Set<int> _keyboardRows = const {};
+
+  /// Whether the handles may have come or gone since [_keyboardRows] was
+  /// last checked — set when the parent hands over a new item builder.
+  bool _keyboardRowsStale = true;
+
+  /// Whether a check of [_keyboardRows] already waits for the frame to end.
+  bool _keyboardRowsCheckScheduled = false;
+
   @override
   void initState() {
     super.initState();
@@ -203,6 +283,7 @@ class _SortableState extends State<Sortable> {
   void didUpdateWidget(Sortable oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.itemCount != widget.itemCount) _syncPerPosition();
+    _keyboardRowsStale = true;
   }
 
   /// Grows or shrinks the per-position focus nodes to the current item
@@ -220,6 +301,63 @@ class _SortableState extends State<Sortable> {
           FocusNode(debugLabel: 'Sortable handle $i'),
     ];
     if ((_focusedHandleIndex ?? 0) >= count) _focusedHandleIndex = null;
+    for (var i = count; i < _rowFocusNodes.length; i++) {
+      _rowFocusNodes[i].dispose();
+    }
+    _rowFocusNodes = [
+      for (var i = 0; i < count; i++)
+        if (i < _rowFocusNodes.length)
+          _rowFocusNodes[i]
+        else
+          _createRowFocusNode(i),
+    ];
+    _rowKeys = [
+      for (var i = 0; i < count; i++)
+        if (i < _rowKeys.length)
+          _rowKeys[i]
+        else
+          GlobalKey(debugLabel: 'Sortable row $i'),
+    ];
+    if ((_focusedRowIndex ?? 0) >= count) _focusedRowIndex = null;
+  }
+
+  FocusNode _createRowFocusNode(int index) {
+    final node = FocusNode(debugLabel: 'Sortable row $index');
+
+    return node..addListener(() => handleRowFocusChange(index, node));
+  }
+
+  /// Counts the interactive handle at [index] in or out of the tree.
+  void handleHandlePlaced(int index, {required bool placed}) {
+    final count = (_placedHandles[index] ?? 0) + (placed ? 1 : -1);
+    if (count > 0) {
+      _placedHandles[index] = count;
+    } else {
+      _placedHandles.remove(index);
+    }
+    _scheduleKeyboardRowsCheck();
+  }
+
+  /// Settles which rows take the keyboard themselves once the frame that
+  /// built them is done — the handles they placed have mounted by then.
+  void _scheduleKeyboardRowsCheck() {
+    if (_keyboardRowsCheckScheduled) return;
+    _keyboardRowsCheckScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _keyboardRowsCheckScheduled = false;
+      if (!mounted) return;
+      final rows = _canReorder
+          ? {
+              for (var i = 0; i < widget.itemCount; i++)
+                if (!_placedHandles.containsKey(i)) i,
+            }
+          : const <int>{};
+      if (rows.length == _keyboardRows.length &&
+          rows.containsAll(_keyboardRows)) {
+        return;
+      }
+      setState(() => _keyboardRows = rows);
+    });
   }
 
   /// Whether the list reorders at all — the same gate the engine path uses.
@@ -278,7 +416,7 @@ class _SortableState extends State<Sortable> {
         ? resolved.itemBorderColor
         : resolved.disabledItemBorderColor;
 
-    return MouseRegion(
+    final row = MouseRegion(
       onEnter: widget.enabled
           ? (_) {
               if (!_dragging) setState(() => _hoveredIndex = index);
@@ -322,6 +460,15 @@ class _SortableState extends State<Sortable> {
         ),
       ),
     );
+
+    // The floating copy stands in for the row and must not claim its focus
+    // node, and a list that cannot reorder has no keyboard path at all.
+    return interactive && _canReorder && _keyboardRows.contains(index)
+        ? KeyedSubtree(
+            key: _rowKeys[index],
+            child: _buildKeyboardRow(index, resolved, row),
+          )
+        : row;
   }
 
   /// Decorates the lifted (active) row with a subtle scale + shadow, ramped
@@ -401,23 +548,72 @@ class _SortableState extends State<Sortable> {
     // A node of its own: without the boundary the name would merge into
     // the row and be read as part of the item's text, and the focus the
     // keyboard lands on would have no name of its own.
-    return DragHandle(
+    //
+    // The presence count is how the list learns that this row placed its
+    // handle — and so that the row is not the keyboard's way in itself.
+    return _SortableHandlePresence(
+      index: index,
+      onPlaced: handleHandlePlaced,
+      child: DragHandle(
+        child: Semantics(
+          container: true,
+          label: l10n.sortableHandleLabel(
+            CoreSortableKeyboard.positionOf(index),
+            widget.itemCount,
+          ),
+          hint: l10n.sortableHandleHint,
+          child: Focus(
+            focusNode: _handleFocusNodes[index],
+            onKeyEvent: (_, event) => handleHandleKey(index, event),
+            onFocusChange: (focused) =>
+                handleHandleFocusChange(index, focused: focused),
+            child: FocusOutline(
+              focused: _focusedHandleIndex == index,
+              focusOutlineStyle: resolved.handleFocusOutlineStyle,
+              child: grip,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Makes a row with no handle the keyboard's way in to its own item.
+  ///
+  /// The row is a tab stop ahead of the content it holds, and the content
+  /// keeps its own order after it. Flutter lists a node's children before
+  /// the node itself and a reading order cannot separate a row from a child
+  /// flush with its corner, so the order is stated: the row first, then the
+  /// content as one group sorted the way the surrounding app sorts. The row
+  /// answers the handle's keys only while it holds focus itself, so a button
+  /// inside it keeps its own Space and Enter. The content still names the
+  /// row; the hint says how to move it.
+  Widget _buildKeyboardRow(
+    int index,
+    ResolvedSortable resolved,
+    Widget row,
+  ) {
+    final ambient = FocusTraversalGroup.maybeOf(context);
+
+    return FocusTraversalGroup(
+      policy: OrderedTraversalPolicy(secondary: ambient),
       child: Semantics(
         container: true,
-        label: l10n.sortableHandleLabel(
-          CoreSortableKeyboard.positionOf(index),
-          widget.itemCount,
-        ),
-        hint: l10n.sortableHandleHint,
-        child: Focus(
-          focusNode: _handleFocusNodes[index],
-          onKeyEvent: (_, event) => handleHandleKey(index, event),
-          onFocusChange: (focused) =>
-              handleHandleFocusChange(index, focused: focused),
-          child: FocusOutline(
-            focused: _focusedHandleIndex == index,
-            focusOutlineStyle: resolved.handleFocusOutlineStyle,
-            child: grip,
+        hint: CoUILocalizations.of(context).sortableHandleHint,
+        child: FocusTraversalOrder(
+          order: const NumericFocusOrder(0),
+          child: Focus(
+            focusNode: _rowFocusNodes[index],
+            onKeyEvent: (node, event) =>
+                node.hasPrimaryFocus ? handleHandleKey(index, event) : .ignored,
+            child: FocusOutline(
+              focused: _focusedRowIndex == index,
+              focusOutlineStyle: resolved.rowFocusOutlineStyle,
+              child: FocusTraversalOrder(
+                order: const NumericFocusOrder(1),
+                child: FocusTraversalGroup(policy: ambient, child: row),
+              ),
+            ),
           ),
         ),
       ),
@@ -524,10 +720,17 @@ class _SortableState extends State<Sortable> {
     // item, and its `dispose` would cancel the very session it is running.
     return DragItem(
       id: id,
-      // The handle owns the keyboard path — one position per key, with the
-      // position announced — so the row is not a second, pixel-stepping tab
-      // stop in front of it.
+      // A long press is the engine's own delayed activation: Flutter's
+      // delayed drag recognizer holds off until the press has rested, so a
+      // tap reaches the row's content and a swipe its scroll view first.
+      activationConstraint: widget.dragActivation == .longPress
+          ? _kLongPressActivation
+          : CoreDragItemContract.defaultActivationConstraint,
+      // The handle — or a row without one — owns the keyboard path, one
+      // position per key with the position announced, so the item is not a
+      // second, pixel-stepping tab stop in front of it.
       keyboardDraggable: false,
+      onDragStart: handleDragStart,
       onDragEnd: handleDragEnd,
       onDragCancel: handleDragCancel,
       child: content,
@@ -603,6 +806,9 @@ class _SortableState extends State<Sortable> {
   /// `sortable_style.dart`). An item on those axes is one of several
   /// sharing the main axis, not the only thing occupying it, so there is
   /// no "container width" for it to fill.
+  ///
+  /// A `.grid` with [Sortable.columns] is the exception: the columns share
+  /// the width, so each item is given its column's (see [_gridLayout]).
   Widget _layout(ResolvedSortable resolved, List<Widget> children) =>
       switch (widget.axis) {
         .vertical => Column(
@@ -616,12 +822,41 @@ class _SortableState extends State<Sortable> {
           spacing: resolved.itemSpacing,
           children: children,
         ),
-        .grid => Wrap(
-          spacing: resolved.itemSpacing,
-          runSpacing: resolved.itemSpacing,
-          children: children,
-        ),
+        .grid => _gridLayout(resolved, children),
       };
+
+  /// Wraps [children] onto rows — of [Sortable.columns] equal columns when
+  /// there are any.
+  ///
+  /// A column is the width left once the gaps are taken out, divided
+  /// evenly, so every row of a full grid ends flush with the list — the
+  /// Web twin's `repeat(columns, minmax(0, 1fr))`. Each item gets exactly
+  /// that width, and [Wrap] starts a new row every [Sortable.columns]
+  /// items. With nothing to divide — an unbounded width — the items keep
+  /// the width they take without columns.
+  Widget _gridLayout(ResolvedSortable resolved, List<Widget> children) {
+    Wrap wrap(List<Widget> items) => Wrap(
+      spacing: resolved.itemSpacing,
+      runSpacing: resolved.itemSpacing,
+      children: items,
+    );
+
+    final columns = widget.columns;
+    if (columns == null) return wrap(children);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (!width.isFinite) return wrap(children);
+        final gaps = resolved.itemSpacing * (columns - 1);
+        final column = math.max(0, (width - gaps) / columns).toDouble();
+
+        return wrap([
+          for (final child in children) SizedBox(width: column, child: child),
+        ]);
+      },
+    );
+  }
 
   @override
   void dispose() {
@@ -630,6 +865,9 @@ class _SortableState extends State<Sortable> {
       ..removeListener(handleEngineUpdate)
       ..dispose();
     for (final node in _handleFocusNodes) {
+      node.dispose();
+    }
+    for (final node in _rowFocusNodes) {
       node.dispose();
     }
     super.dispose();
@@ -649,8 +887,9 @@ class _SortableState extends State<Sortable> {
         _ => null,
       };
 
-  /// Routes a key pressed on the handle at [index] into the keyboard
-  /// reorder, and speaks a move the engine has no transition for.
+  /// Routes a key pressed on the handle at [index] — or on the row at
+  /// [index], when it has no handle — into the keyboard reorder, and speaks
+  /// a move the engine has no transition for.
   KeyEventResult handleHandleKey(int index, KeyEvent event) {
     if (event is KeyUpEvent) return .ignored;
     final key = _sortableKeyOf(event.logicalKey);
@@ -690,6 +929,24 @@ class _SortableState extends State<Sortable> {
     });
   }
 
+  /// Tracks the row that holds focus itself for its ring, and abandons a
+  /// keyboard move whose row let focus go — to another row, or to a child
+  /// of its own: either way the next key no longer reaches the item.
+  void handleRowFocusChange(int index, FocusNode node) {
+    if (!mounted) return;
+    final focused = node.hasPrimaryFocus;
+    if (!focused && _keyboard.isActive && _keyboard.fromIndex == index) {
+      _dragController.runtime.cancel(reason: .dismissed);
+    }
+    final ringed = focused
+        ? index
+        : _focusedRowIndex == index
+        ? null
+        : _focusedRowIndex;
+    if (ringed == _focusedRowIndex) return;
+    setState(() => _focusedRowIndex = ringed);
+  }
+
   /// The fuller sentence for an engine transition during a keyboard move.
   String? handleDescribeAnnouncement(CoreDragAnnouncement announcement) {
     if (!mounted) return null;
@@ -711,9 +968,20 @@ class _SortableState extends State<Sortable> {
     };
   }
 
+  /// The position an engine item id stands for.
+  static int _indexOf(CoreDragId id) => int.parse(id.value);
+
+  /// Tells the caller an item was picked up, by a pointer or a key.
+  void handleDragStart(CoreDragStartEvent event) =>
+      widget.onReorderStart?.call(_indexOf(event.session.activeId));
+
   /// Forgets a keyboard move the engine ended without a key from here —
-  /// the item was removed, or focus left the handle.
-  void handleDragCancel(CoreDragCancelEvent event) => _keyboard.release();
+  /// the item was removed, or focus left the handle — and tells the caller
+  /// the item went back where it started.
+  void handleDragCancel(CoreDragCancelEvent event) {
+    _keyboard.release();
+    widget.onReorderEnd?.call(_indexOf(event.session.activeId));
+  }
 
   /// Recomputes the live reorder on every engine tick.
   ///
@@ -750,16 +1018,24 @@ class _SortableState extends State<Sortable> {
     // already cleared that cache. Same function over the same rects and
     // transform, so the commit still matches what the preview showed.
     final resolution = _resolveFor(event.session);
-    if (!resolution.moves) return;
+    if (!resolution.moves) {
+      widget.onReorderEnd?.call(_indexOf(event.session.activeId));
+
+      return;
+    }
 
     // The rows are positional, so after the parent reorders its data the
-    // item the keyboard carried sits under the handle at its new position.
-    // Focus follows it there, or the next arrow would move a different item.
+    // item the keyboard carried sits under the handle at its new position —
+    // or is the row there, when it has no handle. Focus follows it, or the
+    // next arrow would move a different item.
     if (event.session.inputKind == .keyboard) {
       final landed = resolution.toIndex;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || landed >= _handleFocusNodes.length) return;
-        _handleFocusNodes[landed].requestFocus();
+        (_keyboardRows.contains(landed)
+                ? _rowFocusNodes[landed]
+                : _handleFocusNodes[landed])
+            .requestFocus();
       });
     }
 
@@ -773,6 +1049,7 @@ class _SortableState extends State<Sortable> {
       setState(() => _committing = false);
     });
     widget.onReorder?.call(resolution.fromIndex, resolution.toIndex);
+    widget.onReorderEnd?.call(resolution.toIndex);
   }
 
   @override
@@ -781,6 +1058,10 @@ class _SortableState extends State<Sortable> {
       context,
       sortableStyle: widget.sortableStyle,
     );
+    if (_keyboardRowsStale) {
+      _keyboardRowsStale = false;
+      _scheduleKeyboardRowsCheck();
+    }
 
     if (!widget.enabled || widget.onReorder == null) {
       // Non-interactive path: plain layout with native spacing.
@@ -830,4 +1111,50 @@ extension SortableStyleChain on Sortable {
   Sortable withStyle(CoreSortableStyle patch) => copyWith(
     sortableStyle: (sortableStyle ?? const CoreSortableStyle()).merge(patch),
   );
+}
+
+/// Counts one interactive handle in for as long as it is in the tree.
+///
+/// A row only learns whether its item builder placed the handle by the
+/// handle mounting, so the handle reports itself — in [State.initState] and
+/// [State.dispose], which never rebuild the list from inside its own build.
+class _SortableHandlePresence extends StatefulWidget {
+  const _SortableHandlePresence({
+    required this.index,
+    required this.onPlaced,
+    required this.child,
+  });
+
+  final int index;
+  final void Function(int index, {required bool placed}) onPlaced;
+  final Widget child;
+
+  @override
+  State<_SortableHandlePresence> createState() =>
+      _SortableHandlePresenceState();
+}
+
+class _SortableHandlePresenceState extends State<_SortableHandlePresence> {
+  @override
+  void initState() {
+    super.initState();
+    widget.onPlaced(widget.index, placed: true);
+  }
+
+  @override
+  void didUpdateWidget(_SortableHandlePresence oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index == widget.index) return;
+    oldWidget.onPlaced(oldWidget.index, placed: false);
+    widget.onPlaced(widget.index, placed: true);
+  }
+
+  @override
+  void dispose() {
+    widget.onPlaced(widget.index, placed: false);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
