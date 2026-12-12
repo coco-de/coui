@@ -2,6 +2,10 @@
 // rest and while active, unless the row states an ink for its active fill;
 // a selected or disabled row keeps drawing it in that state's foreground.
 // No colour stated keeps the glyph on the row's foreground, as before.
+//
+// #293 — the colour is a neutral row's only: a critical row's glyph rests in
+// the tone's foreground (error) whichever layer states a colour, and keeps
+// its selected / disabled / active-ink transitions.
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,6 +25,31 @@ Future<void> _pump(WidgetTester tester, Widget child) => pumpTestApp(
   tester,
   SizedBox(width: 240, child: child),
   theme: ThemeData.fromCore(CoreThemePresets.light),
+);
+
+/// The leading colour stated once, in the theme, for every row.
+const CoreComponentTheme _kMutedTheme = CoreComponentTheme(
+  menuItem: CoreMenuItemTheme(
+    style: CoreMenuItemStyle(leadingIconStyle: CoreIconStyle(color: _kMuted)),
+  ),
+);
+
+/// Runs [resolve] under [_kMutedTheme].
+Future<void> _pumpThemed(
+  WidgetTester tester,
+  void Function(BuildContext context) resolve,
+) => pumpTestApp(
+  tester,
+  componentTheme: _kMutedTheme,
+  SizedBox(
+    width: 240,
+    child: Builder(
+      builder: (context) {
+        resolve(context);
+        return const SizedBox();
+      },
+    ),
+  ),
 );
 
 Color _token(WidgetTester tester, CoreColor color) => Theme.of(
@@ -124,72 +153,164 @@ void main() {
     testWidgets('the theme states it, the instance wins, a size stays', (
       tester,
     ) async {
+      final themed = <CoreMenuItemTone, ResolvedMenuItem>{};
+      final instance = <CoreMenuItemTone, ResolvedMenuItem>{};
+      await _pumpThemed(
+        tester,
+        (context) {
+          for (final tone in CoreMenuItemTone.values) {
+            themed[tone] = resolveMenuItem(
+              context,
+              size: CoreMenuItemSize.sm,
+              tone: tone,
+            );
+            instance[tone] = resolveMenuItem(
+              context,
+              size: CoreMenuItemSize.sm,
+              tone: tone,
+              menuItemStyle: const CoreMenuItemStyle(
+                leadingIconStyle: CoreIconStyle(
+                  size: CoreIconSize.size20,
+                  color: _kInk,
+                ),
+              ),
+            );
+          }
+        },
+      );
+
+      final neutral = themed[CoreMenuItemTone.neutral]!;
+      expect(neutral.leadingIconTheme.color, _token(tester, _kMuted));
+      expect(
+        neutral.leadingIconTheme.color,
+        isNot(neutral.labelTextStyle.color),
+      );
+      expect(
+        instance[CoreMenuItemTone.neutral]!.leadingIconTheme.color,
+        _token(tester, _kInk),
+      );
+      // The size reaches every tone — only the colour is the neutral row's.
+      for (final tone in CoreMenuItemTone.values) {
+        expect(instance[tone]!.leadingIconTheme.size, 20, reason: '$tone');
+      }
+    });
+  });
+
+  group('a critical row reads no stated leading colour (#293)', () {
+    testWidgets('the theme and the instance colour rest in the error '
+        'foreground, active included', (tester) async {
       late ResolvedMenuItem themed;
       late ResolvedMenuItem instance;
-      await pumpTestApp(
+      await _pumpThemed(
         tester,
-        componentTheme: const CoreComponentTheme(
-          menuItem: CoreMenuItemTheme(
-            style: CoreMenuItemStyle(
-              leadingIconStyle: CoreIconStyle(color: _kMuted),
+        (context) {
+          themed = resolveMenuItem(
+            context,
+            size: CoreMenuItemSize.sm,
+            tone: CoreMenuItemTone.critical,
+          );
+          instance = resolveMenuItem(
+            context,
+            size: CoreMenuItemSize.sm,
+            tone: CoreMenuItemTone.critical,
+            menuItemStyle: const CoreMenuItemStyle(
+              leadingIconStyle: CoreIconStyle(color: _kInk),
             ),
-          ),
-        ),
-        SizedBox(
-          width: 240,
-          child: Builder(
-            builder: (context) {
-              themed = resolveMenuItem(
-                context,
-                size: CoreMenuItemSize.sm,
-                tone: CoreMenuItemTone.critical,
-              );
-              instance = resolveMenuItem(
-                context,
-                size: CoreMenuItemSize.sm,
-                tone: CoreMenuItemTone.critical,
-                menuItemStyle: const CoreMenuItemStyle(
-                  leadingIconStyle: CoreIconStyle(
-                    size: CoreIconSize.size20,
-                    color: _kInk,
-                  ),
-                ),
-              );
-              return const SizedBox();
-            },
-          ),
+          );
+        },
+      );
+
+      final error = _token(tester, CoreColor.error);
+      for (final row in [themed, instance]) {
+        expect(row.labelTextStyle.color, error);
+        expect(row.leadingIconTheme.color, error);
+        // The critical tone states a fill but no ink for its active state,
+        // so the active glyph keeps the resting one.
+        expect(row.activeLeadingIconTheme.color, error);
+      }
+    });
+
+    testWidgets('selected and disabled keep their own foreground', (
+      tester,
+    ) async {
+      late ResolvedMenuItem resolved;
+      await _pumpThemed(
+        tester,
+        (context) => resolved = resolveMenuItem(
+          context,
+          size: CoreMenuItemSize.sm,
+          tone: CoreMenuItemTone.critical,
         ),
       );
 
-      // Over the critical tone's error foreground too.
-      expect(themed.leadingIconTheme.color, _token(tester, _kMuted));
-      expect(themed.leadingIconTheme.color, isNot(themed.labelTextStyle.color));
-      expect(instance.leadingIconTheme.color, _token(tester, _kInk));
-      expect(instance.leadingIconTheme.size, 20);
+      expect(
+        resolved.selectedLeadingIconTheme.color,
+        resolved.selectedLabelTextStyle.color,
+      );
+      expect(
+        resolved.disabledLeadingIconTheme.color,
+        resolved.disabledLabelTextStyle.color,
+      );
+      expect(
+        resolved.disabledLeadingIconTheme.color,
+        isNot(_token(tester, CoreColor.error)),
+      );
+    });
+
+    testWidgets('an ink the row states for its active fill still wins while '
+        'active', (tester) async {
+      late ResolvedMenuItem resolved;
+      await _pump(
+        tester,
+        Builder(
+          builder: (context) {
+            resolved = resolveMenuItem(
+              context,
+              size: CoreMenuItemSize.sm,
+              tone: CoreMenuItemTone.critical,
+              menuItemStyle: _kActiveInk,
+            );
+            return const SizedBox();
+          },
+        ),
+      );
+
+      expect(resolved.leadingIconTheme.color, _token(tester, CoreColor.error));
+      expect(resolved.activeLeadingIconTheme.color, _token(tester, _kInk));
     });
   });
 
   group('MenuItem leading glyph colour (#280)', () {
     Future<Color? Function()> pumpRow(
       WidgetTester tester, {
-      required CoreMenuItemStyle menuItemStyle,
+      CoreMenuItemStyle? menuItemStyle,
+      CoreMenuItemTone tone = CoreMenuItemTone.neutral,
+      CoreComponentTheme? componentTheme,
       bool selected = false,
+      bool enabled = true,
     }) async {
       Color? color;
-      await _pump(
+      await pumpTestApp(
         tester,
-        MenuItem(
-          label: const Text('Copy'),
-          leading: Builder(
-            builder: (context) {
-              color = IconTheme.of(context).color;
-              return const SizedBox.square(dimension: 16);
-            },
+        SizedBox(
+          width: 240,
+          child: MenuItem(
+            label: const Text('Copy'),
+            tone: tone,
+            leading: Builder(
+              builder: (context) {
+                color = IconTheme.of(context).color;
+                return const SizedBox.square(dimension: 16);
+              },
+            ),
+            selected: selected,
+            enabled: enabled,
+            menuItemStyle: menuItemStyle,
+            onPressed: () {},
           ),
-          selected: selected,
-          menuItemStyle: menuItemStyle,
-          onPressed: () {},
         ),
+        theme: ThemeData.fromCore(CoreThemePresets.light),
+        componentTheme: componentTheme,
       );
       return () => color;
     }
@@ -262,5 +383,46 @@ void main() {
       );
       expect(color(), isNot(_token(tester, _kMuted)));
     });
+
+    testWidgets('a critical row under a themed colour draws the error '
+        'foreground at rest and under the pointer (#293)', (tester) async {
+      final mouse = await connectMouse(tester);
+      final color = await pumpRow(
+        tester,
+        tone: CoreMenuItemTone.critical,
+        componentTheme: _kMutedTheme,
+      );
+      final error = _token(tester, CoreColor.error);
+      expect(color(), error);
+
+      await hover(tester, mouse);
+      expect(color(), error);
+    });
+
+    testWidgets('a neutral row under the same theme keeps the themed colour '
+        '(#293)', (tester) async {
+      final color = await pumpRow(tester, componentTheme: _kMutedTheme);
+
+      expect(color(), _token(tester, _kMuted));
+    });
+
+    testWidgets(
+      'a disabled critical row draws the disabled foreground (#293)',
+      (
+        tester,
+      ) async {
+        final color = await pumpRow(
+          tester,
+          tone: CoreMenuItemTone.critical,
+          componentTheme: _kMutedTheme,
+          enabled: false,
+        );
+
+        expect(
+          color(),
+          _token(tester, CoreMenuItemStyle.defaultDisabledForegroundColor),
+        );
+      },
+    );
   });
 }

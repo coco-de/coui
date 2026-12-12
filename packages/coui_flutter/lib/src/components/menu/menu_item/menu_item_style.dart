@@ -126,11 +126,13 @@ class ResolvedMenuItem {
   final CoreClickableStyle clickableStyle;
 
   /// Ambient theme for the caller-supplied leading glyph — size from the
-  /// ladder, colour the one [CoreMenuItemStyle.leadingIconStyle] states,
-  /// else the resting foreground. `IconThemeData` rather than a
-  /// `CoreIconStyle` because the glyph is the caller's widget: the only
-  /// way to tint a widget one does not construct is the ambient theme
-  /// (`Button` forwards its leading / trailing the same way).
+  /// ladder, colour the one [CoreMenuItemStyle.leadingIconStyle] states on a
+  /// `neutral` row, else the resting foreground (a `critical` row always
+  /// takes it — [CoreMenuItemStyle.restingLeadingIconColor]).
+  /// `IconThemeData` rather than a `CoreIconStyle` because the glyph is the
+  /// caller's widget: the only way to tint a widget one does not construct
+  /// is the ambient theme (`Button` forwards its leading / trailing the same
+  /// way).
   final IconThemeData leadingIconTheme;
 
   /// [leadingIconTheme] while selected — the selected foreground.
@@ -421,8 +423,12 @@ ResolvedMenuItem resolveMenuItem(
   // ink for its active fill — the way the description and the shortcut keep
   // their own colour. A selected or disabled row draws it in that state's
   // foreground. The size ladder states no colour, so an unstated slot keeps
-  // the glyph on the foreground.
-  final leadingColor = leadingIconSlot.color;
+  // the glyph on the foreground — and a critical row reads no stated colour
+  // (#293), so its glyph rests in the tone's foreground like its label.
+  final leadingColor = CoreMenuItemStyle.restingLeadingIconColor(
+    tone,
+    leadingIconSlot,
+  );
   final restingLeadingColor = leadingColor == null
       ? foregroundColor
       : scheme.resolve(leadingColor).toValue();
