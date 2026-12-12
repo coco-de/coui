@@ -735,9 +735,11 @@ class _SortableState extends State<Sortable> {
             child: shell,
           );
 
-    // `DragItem` stays the outermost node so lifting a row never changes
-    // the tree *above* it: a wrapper swapped in mid-drag would remount the
-    // item, and its `dispose` would cancel the very session it is running.
+    // `DragItem` stays the outermost node this builds, so lifting a row
+    // never changes the tree *above* it: a wrapper swapped in mid-drag would
+    // remount the item, and its `dispose` would cancel the very session it
+    // is running. The layout's `TouchTarget` around it (`_reach`) is there
+    // whether the row is lifted or not, so it swaps nothing in.
     return DragItem(
       id: id,
       // A long press is the engine's own delayed activation: Flutter's
@@ -833,21 +835,46 @@ class _SortableState extends State<Sortable> {
   /// [Sortable.trailing] comes after the items, in the same flow and under
   /// the same rule — the vertical stack stretches it, a row or a grid
   /// leaves it its own width, and a grid with columns gives it one column.
+  ///
+  /// Every item is laid out inside the region that accepts a pointer
+  /// around it ([_reach]); the trailing is not.
   Widget _layout(ResolvedSortable resolved, List<Widget> children) =>
       switch (widget.axis) {
         .vertical => Column(
           mainAxisSize: .min,
           crossAxisAlignment: .stretch,
           spacing: resolved.itemSpacing,
-          children: [...children, ?_trailingSlot()],
+          children: [
+            for (final child in children) _reach(resolved, child),
+            ?_trailingSlot(),
+          ],
         ),
         .horizontal => Row(
           mainAxisSize: .min,
           spacing: resolved.itemSpacing,
-          children: [...children, ?_trailingSlot()],
+          children: [
+            for (final child in children) _reach(resolved, child),
+            ?_trailingSlot(),
+          ],
         ),
         .grid => _gridLayout(resolved, children),
       };
+
+  /// [row] as it accepts a pointer: anywhere within
+  /// [ResolvedSortable.itemTouchTargetSize] of its centre, on either axis,
+  /// laid out and painted at its own size.
+  ///
+  /// The outermost box of the row, because every [RenderBox] turns away a
+  /// pointer outside its own size before its child sees it — a box between
+  /// this and the layout (a grid column's [SizedBox]) would cut the region
+  /// back to the row. Inside it the pointer is handed to the nearest point
+  /// of the row, so [DragItem] starts a drag from the region of a row
+  /// without a handle (a row with one still grabs by the handle only), the
+  /// row's [MouseRegion] shows its hover and a control at the row's edge is
+  /// reached. Always in the tree, so lifting a row never changes the tree
+  /// above [DragItem] (see [_buildEngineItem]).
+  Widget _reach(ResolvedSortable resolved, Widget row) =>
+      TouchTarget(minimum: resolved.itemTouchTargetSize, child: row);
 
   /// [Sortable.trailing] as the last child of the layout, or `null` without
   /// one.
@@ -882,25 +909,33 @@ class _SortableState extends State<Sortable> {
   /// The rows are [ResolvedSortable.itemRunSpacing] apart, the items in a
   /// row [ResolvedSortable.itemSpacing]: only the latter is taken out of
   /// the width.
+  ///
+  /// The region around an item ([_reach]) wraps its column, not the other
+  /// way round: the column's box would turn away a pointer in the region.
   Widget _gridLayout(ResolvedSortable resolved, List<Widget> children) {
     Wrap wrap(List<Widget> items) => Wrap(
       spacing: resolved.itemSpacing,
       runSpacing: resolved.itemRunSpacing,
       children: items,
     );
+    List<Widget> reached() => [
+      for (final child in children) _reach(resolved, child),
+      ?_trailingSlot(),
+    ];
 
     final columns = widget.columns;
-    if (columns == null) return wrap([...children, ?_trailingSlot()]);
+    if (columns == null) return wrap(reached());
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        if (!width.isFinite) return wrap([...children, ?_trailingSlot()]);
+        if (!width.isFinite) return wrap(reached());
         final gaps = resolved.itemSpacing * (columns - 1);
         final column = math.max(0, (width - gaps) / columns).toDouble();
 
         return wrap([
-          for (final child in children) SizedBox(width: column, child: child),
+          for (final child in children)
+            _reach(resolved, SizedBox(width: column, child: child)),
           ?_trailingSlot(width: column),
         ]);
       },

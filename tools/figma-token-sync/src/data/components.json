@@ -60836,6 +60836,11 @@
           "ref": "Semantic/Dimension/control-size/lg",
           "via": "CoreControlSize.heightLg -> CoreSize.size48"
         },
+        "itemTouchTargetSize": {
+          "v": 24.0,
+          "ref": "Primitives/size/24",
+          "via": "CoreTouchTarget.minimum -> CoreA11ySize.minPointerTarget -> CoreSize.size24"
+        },
         "itemSpacing": {
           "v": 8.0,
           "ref": "Primitives/space/8",
