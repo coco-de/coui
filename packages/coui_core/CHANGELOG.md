@@ -15,6 +15,18 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Add `CoreStrokeWidth.hairlineAt` and `CoreSurfaceGeometryConstraint.hairline` / `atDevicePixelRatio`: the hairline step draws one pixel wide below a 2x screen on both platforms, as the Web's `--coui-stroke-width-0_5` already did (#6131).
 - Add the optional `NumberInput.errorText` contract so validation messages are distinct from normal descriptions.
 
+## [0.201.0](https://github.com/coco-de/coui/compare/coui_core-v0.200.0...coui_core-v0.201.0) (2026-12-12)
+
+
+### 기능
+
+* **color-picker:** ✨ 스펙트럼 상자와 hex 입력을 그 자리에 그리는 spectrum 표시 방식 ([#309](https://github.com/coco-de/coui/issues/309)) ([a49ddd6](https://github.com/coco-de/coui/commit/a49ddd660ec1bcbb474bbe09b7ec0b8db66587d0)), closes [#304](https://github.com/coco-de/coui/issues/304)
+
+
+### 버그 수정
+
+* **sortable:** 🐛 최소 터치 타깃보다 작은 행도 둘레에서 포인터를 받는다 ([#316](https://github.com/coco-de/coui/issues/316)) ([e95a8b2](https://github.com/coco-de/coui/commit/e95a8b2d05cf76df6040d080d02314dad4320b3e)), closes [#315](https://github.com/coco-de/coui/issues/315)
+
 ## [0.200.0](https://github.com/coco-de/coui/compare/coui_core-v0.199.0...coui_core-v0.200.0) (2026-12-12)
 
 
