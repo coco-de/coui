@@ -1,0 +1,382 @@
+{
+  "_comment": [
+    "Shared vectors for the long press that lifts an item of a Sortable whose dragActivation",
+    "is longPress (CoreSortableContract.longPressDelay, longPressTouchSlop, longPressMouseSlop and",
+    "exceedsLongPressSlop).",
+    "Read by coui_core (the constants, the slop predicate, and a reference reading of every",
+    "press), coui_flutter (every press is replayed on a Sortable as real pointer events, so the",
+    "framework's delayed drag recognizer has to answer the table) and coui_web (every press is",
+    "replayed on the Sortable's press tracker with a manual clock). A change on one platform",
+    "fails the other.",
+    "All coordinates are in logical px (Flutter) or CSS px (Web), relative to the top-left of",
+    "the first item of the list. All times are ms since the 'down'.",
+    "drift: a pointer of kind 'pointer' that went down at 'origin' and is now at 'point' - has it",
+    "drifted past the long-press slop of its kind?",
+    "presses: one pointer of kind 'pointer' ('touch' or 'mouse'), its events replayed in order,",
+    "with the clock advanced to 'until' after the last one. 'lifts' says whether the item was",
+    "picked up. An item is never picked up before longPressDelay; instants are kept clear of the",
+    "delay itself, so a tie between the timer and an event is never asked. Events: down, move,",
+    "up and cancel (the system took the pointer)."
+  ],
+  "delayMs": 500,
+  "touchSlop": 18,
+  "mouseSlop": 1,
+  "drift": [
+    {
+      "name": "a touch that has not moved is in place",
+      "pointer": "touch",
+      "origin": [
+        60,
+        24
+      ],
+      "point": [
+        60,
+        24
+      ],
+      "exceeds": false
+    },
+    {
+      "name": "a touch exactly the slop away is still in place",
+      "pointer": "touch",
+      "origin": [
+        60,
+        24
+      ],
+      "point": [
+        60,
+        42
+      ],
+      "exceeds": false
+    },
+    {
+      "name": "a touch a little past the slop has drifted",
+      "pointer": "touch",
+      "origin": [
+        60,
+        24
+      ],
+      "point": [
+        60,
+        42.5
+      ],
+      "exceeds": true
+    },
+    {
+      "name": "the slop is a distance, not a box - 13 by 13 is past 18",
+      "pointer": "touch",
+      "origin": [
+        60,
+        24
+      ],
+      "point": [
+        73,
+        37
+      ],
+      "exceeds": true
+    },
+    {
+      "name": "a mouse exactly 1 px away is still in place",
+      "pointer": "mouse",
+      "origin": [
+        60,
+        24
+      ],
+      "point": [
+        61,
+        24
+      ],
+      "exceeds": false
+    },
+    {
+      "name": "a mouse 2 px away has drifted",
+      "pointer": "mouse",
+      "origin": [
+        60,
+        24
+      ],
+      "point": [
+        62,
+        24
+      ],
+      "exceeds": true
+    }
+  ],
+  "presses": [
+    {
+      "name": "a touch held still past the delay lifts the item",
+      "pointer": "touch",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 800,
+          "kind": "up"
+        }
+      ],
+      "until": 850,
+      "lifts": true
+    },
+    {
+      "name": "a tap released before the delay does not lift the item",
+      "pointer": "touch",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 120,
+          "kind": "up"
+        }
+      ],
+      "until": 800,
+      "lifts": false
+    },
+    {
+      "name": "released a ms before the delay does not lift the item",
+      "pointer": "touch",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 499,
+          "kind": "up"
+        }
+      ],
+      "until": 800,
+      "lifts": false
+    },
+    {
+      "name": "released a ms after the delay lifted the item",
+      "pointer": "touch",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 501,
+          "kind": "up"
+        }
+      ],
+      "until": 550,
+      "lifts": true
+    },
+    {
+      "name": "a touch that jitters inside the slop still lifts the item",
+      "pointer": "touch",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 100,
+          "kind": "move",
+          "x": 70,
+          "y": 34
+        },
+        {
+          "at": 800,
+          "kind": "up"
+        }
+      ],
+      "until": 850,
+      "lifts": true
+    },
+    {
+      "name": "a touch that travels past the slop first is a scroll and never lifts the item",
+      "pointer": "touch",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 100,
+          "kind": "move",
+          "x": 60,
+          "y": 54
+        },
+        {
+          "at": 800,
+          "kind": "up"
+        }
+      ],
+      "until": 850,
+      "lifts": false
+    },
+    {
+      "name": "a touch that drifts past the slop and comes back stays dropped",
+      "pointer": "touch",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 100,
+          "kind": "move",
+          "x": 60,
+          "y": 54
+        },
+        {
+          "at": 200,
+          "kind": "move",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 900,
+          "kind": "up"
+        }
+      ],
+      "until": 950,
+      "lifts": false
+    },
+    {
+      "name": "a touch that moves after the delay drags the item it lifted",
+      "pointer": "touch",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 700,
+          "kind": "move",
+          "x": 60,
+          "y": 64
+        },
+        {
+          "at": 800,
+          "kind": "up"
+        }
+      ],
+      "until": 850,
+      "lifts": true
+    },
+    {
+      "name": "a touch the system takes before the delay does not lift the item",
+      "pointer": "touch",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 200,
+          "kind": "cancel"
+        }
+      ],
+      "until": 800,
+      "lifts": false
+    },
+    {
+      "name": "a mouse held still past the delay lifts the item",
+      "pointer": "mouse",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 800,
+          "kind": "up"
+        }
+      ],
+      "until": 850,
+      "lifts": true
+    },
+    {
+      "name": "a mouse click does not lift the item",
+      "pointer": "mouse",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 90,
+          "kind": "up"
+        }
+      ],
+      "until": 800,
+      "lifts": false
+    },
+    {
+      "name": "a mouse that moves 2 px before the delay is dragging, not pressing",
+      "pointer": "mouse",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 100,
+          "kind": "move",
+          "x": 62,
+          "y": 24
+        },
+        {
+          "at": 800,
+          "kind": "up"
+        }
+      ],
+      "until": 850,
+      "lifts": false
+    },
+    {
+      "name": "a mouse that moves exactly 1 px still lifts the item",
+      "pointer": "mouse",
+      "events": [
+        {
+          "at": 0,
+          "kind": "down",
+          "x": 60,
+          "y": 24
+        },
+        {
+          "at": 100,
+          "kind": "move",
+          "x": 61,
+          "y": 24
+        },
+        {
+          "at": 800,
+          "kind": "up"
+        }
+      ],
+      "until": 850,
+      "lifts": true
+    }
+  ]
+}

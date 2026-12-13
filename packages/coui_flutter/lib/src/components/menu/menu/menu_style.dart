@@ -44,6 +44,7 @@ class ResolvedMenu {
     required this.dividerPadding,
     required this.leadingColumnWidth,
     required this.submenuIndent,
+    this.markPlacement = CoreMenuItemStyle.defaultMarkPlacement,
   });
 
   /// Nested panel-box style raw-forwarded to the composed `Popup` — the
@@ -65,10 +66,17 @@ class ResolvedMenu {
   /// own size / tone ladders, so no scheme / scaling is applied here.
   final CoreMenuItemStyle itemStyle;
 
+  /// Where the rows draw their marks — the placement the composed rows
+  /// resolve: [itemStyle]'s, else the app's `CoreMenuItemTheme`, else
+  /// [CoreMenuItemStyle.defaultMarkPlacement]. A heading keeps a leading
+  /// column for the toggle rows' marks only while they sit at the start.
+  final CoreMenuItemMarkPlacement markPlacement;
+
   /// Insets of the non-interactive label / header row (already scaled) —
-  /// the top and sides are the insets the interactive rows take, so a
-  /// heading lines up with the entries under it; the bottom is the
-  /// heading's own ([CoreMenuStyle.labelBottomInset]).
+  /// the sides are the insets the interactive rows take, so a heading lines
+  /// up with the entries under it, and so is the top unless
+  /// [CoreMenuStyle.labelTopInset] states one; the bottom is the heading's
+  /// own ([CoreMenuStyle.labelBottomInset]).
   final EdgeInsets labelPadding;
 
   /// Nested gap between a label row's leading column and its text —
@@ -167,6 +175,13 @@ ResolvedMenu resolveMenu(
   final itemStyle = CoreMenuStyle.defaultItemStyle
       .merge(glass ? CoreMenuStyle.glassStyle.itemStyle : null)
       .merge(merged.itemStyle);
+  // Where the rows draw their marks: each row reads the app's row theme
+  // under the row slot this menu forwards, so the menu asks the same two in
+  // the same order.
+  final markPlacement =
+      itemStyle.markPlacement ??
+      theme.coreComponentTheme?.menuItem?.style?.markPlacement ??
+      CoreMenuItemStyle.defaultMarkPlacement;
 
   // The label row is the menu's own (a heading, not a `MenuItem`), but it
   // sits in the same column as the rows under it, so it takes the row's
@@ -178,12 +193,19 @@ ResolvedMenu resolveMenu(
         merged.labelBottomInset ?? CoreMenuStyle.defaultLabelBottomInset,
       ) *
       scaling;
+  // The top is the row's too, unless the menu states the heading's own.
+  final labelTopInset = merged.labelTopInset;
   final labelPadding =
       ((itemStyle.padding ?? sizeStyle.padding!).toValue(
                 geometry: theme.geometry,
               ) *
               scaling)
-          .copyWith(bottom: labelBottomInset);
+          .copyWith(
+            top: labelTopInset == null
+                ? null
+                : theme.geometry.space(labelTopInset) * scaling,
+            bottom: labelBottomInset,
+          );
   final labelGapStyle = sizeStyle.contentGapStyle!.merge(
     itemStyle.contentGapStyle,
   );
@@ -238,5 +260,6 @@ ResolvedMenu resolveMenu(
     dividerPadding: dividerPadding,
     leadingColumnWidth: leadingColumnWidth,
     submenuIndent: submenuIndent,
+    markPlacement: markPlacement,
   );
 }

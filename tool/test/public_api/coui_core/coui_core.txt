@@ -242,7 +242,11 @@ CoreComponentTheme
 CoreComponentVariant
 CoreConstantStageBreakpoint
 CoreConstrainedTableSize
+CoreContextMenuAnchor
 CoreContextMenuContract
+CoreContextMenuDock
+CoreContextMenuDockPlacement
+CoreContextMenuDockSide
 CoreContextMenuGlide
 CoreContextMenuLift
 CoreContextMenuLiftTimeline
@@ -612,6 +616,7 @@ CoreMenuContract
 CoreMenuItem
 CoreMenuItemContract
 CoreMenuItemKind
+CoreMenuItemMarkPlacement
 CoreMenuItemSize
 CoreMenuItemStyle
 CoreMenuItemTheme
@@ -952,11 +957,14 @@ CoreSortableAnnouncementKind
 CoreSortableAxis
 CoreSortableContract
 CoreSortableCrossResolution
+CoreSortableDragActivation
 CoreSortableKey
 CoreSortableKeyResult
 CoreSortableKeyboard
 CoreSortableRemoveCallback
 CoreSortableReorderCallback
+CoreSortableReorderEndCallback
+CoreSortableReorderStartCallback
 CoreSortableResolution
 CoreSortableStyle
 CoreSortableTheme
@@ -1135,6 +1143,7 @@ CoreTitleBarDragEndCallback
 CoreTitleBarDragStartCallback
 CoreTitleBarDragUpdateCallback
 CoreToastContract
+CoreToastLeadingMark
 CoreToastStyle
 CoreToastTheme
 CoreToastVariant
@@ -1318,6 +1327,8 @@ applyColorPickerChannelEdit
 behaviourOnly
 buildRefractionFilterMarkup
 buildSvgString
+colorPickerSpectrumHex
+colorPickerSpectrumPoint
 colorPickerTriplet
 debugResetRetiringSizeNotices
 debugRetiringSizeNoticeSink
@@ -1334,6 +1345,11 @@ kColorPickerChannelMaxHue
 kColorPickerChannelMaxPercent
 kColorPickerChannelMaxRgb
 kColorPickerHexLabel
+kColorPickerSpectrumColors
+kColorPickerSpectrumLargeStep
+kColorPickerSpectrumShade
+kColorPickerSpectrumShadeColor
+kColorPickerSpectrumStep
 kCoreDefaultWindowConstraints
 kCoreDescriptionCardRowWeightColors
 kDefaultFormValidationTrigger

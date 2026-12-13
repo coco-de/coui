@@ -56,6 +56,16 @@ const String _kDisabledSwatchEdgeClass =
 ///                  └─ Save Button
 /// ```
 ///
+/// The `spectrum` presentation replaces the popover with:
+///
+/// ```text
+/// spectrumRoot (<div role="group">)               // flex flex-col w-full + inline gap = spectrumSpacing
+///   ├─ FocusOutline(spectrumFocusOutlineStyle)
+///   │    └─ spectrum (<div role="slider">)          // the colour box, gradients inline
+///   │         └─ handle (<div>)                     // co_color_picker renders only with a colour
+///   └─ spectrumHexInputWrap (<div> wrapping TextField, optional)
+/// ```
+///
 /// `co_color_picker.dart` reads each slot's `className` + `inlineStyles`
 /// straight from `resolved.<slot>` — no merge / fallback / conversion
 /// in the widget body.
@@ -117,6 +127,10 @@ class ResolvedColorPicker implements WebResolvedChrome {
     required this.triggerChevronIconStyle,
     required this.recentTitleGapStyle,
     required this.inlinePanelStyle,
+    required this.spectrumRoot,
+    required this.spectrum,
+    required this.spectrumHexInputWrap,
+    required this.spectrumFocusOutlineStyle,
     @Deprecated(
       'Read by nothing — ColorPicker draws no label (since 0.183). Wrap the '
       'picker in a FormField with a label instead; this goes with '
@@ -325,6 +339,22 @@ class ResolvedColorPicker implements WebResolvedChrome {
 
   /// Style of the inline presentation's panel box, raw-forwarded to `Popup`.
   final CorePopupStyle inlinePanelStyle;
+
+  /// The `spectrum` presentation's root — a full-width column with the
+  /// spectrum box above the hex input, `spectrumSpacing` apart.
+  final WebElementChrome spectrumRoot;
+
+  /// The spectrum box — `spectrumHeight` tall, the corner radius and both
+  /// gradients inline: `kColorPickerSpectrumColors` left to right, under
+  /// black fading in to `kColorPickerSpectrumShade` toward the bottom.
+  final WebElementChrome spectrum;
+
+  /// Full-width wrapper of the hex input under the spectrum.
+  final WebElementChrome spectrumHexInputWrap;
+
+  /// Focus ring around the spectrum box, raw-forwarded to `FocusOutline` —
+  /// the box's corner radius, everything else `FocusOutline`'s own.
+  final CoreFocusOutlineStyle spectrumFocusOutlineStyle;
 
   /// The deprecated `CoreColorPickerStyle.labelStyle`, carried as is.
   /// Nothing reads it — `ColorPicker` draws no label.
@@ -705,6 +735,34 @@ ResolvedColorPicker resolveColorPicker(
     merged.inlinePanelStyle,
   );
 
+  // ─── Spectrum presentation ────────────────────────────
+  final spectrumHeight =
+      merged.spectrumHeight ?? CoreColorPickerStyle.defaultSpectrumHeight;
+  final spectrumCoreRadius =
+      merged.spectrumBorderRadius ??
+      CoreColorPickerStyle.defaultSpectrumBorderRadius;
+  final spectrumBorderRadius = spectrumCoreRadius.toValue();
+  // Native-API spacing — the `flex flex-col` root's CSS `gap`.
+  final spectrumSpacing =
+      merged.spectrumSpacing ?? CoreColorPickerStyle.defaultSpectrumSpacing;
+  // The spectrum's colours are fixed, not theme roles — a point of the
+  // spectrum is one colour in every brightness (`kColorPickerSpectrumColors`).
+  // The shade rides a float alpha, not a byte, so the colour under the
+  // pointer is the one `colorPickerSpectrumHex` computes.
+  final spectrumColorStops = [
+    for (final color in kColorPickerSpectrumColors) color.toValue(),
+  ].join(', ');
+  const shade = kColorPickerSpectrumShadeColor;
+  String shadeAt(num alpha) =>
+      'rgba(${shade.red}, ${shade.green}, ${shade.blue}, $alpha)';
+  final spectrumBackground =
+      'linear-gradient(to bottom, ${shadeAt(0)}, '
+      '${shadeAt(kColorPickerSpectrumShade)}), '
+      'linear-gradient(to right, $spectrumColorStops)';
+  final spectrumFocusOutlineStyle = CoreFocusOutlineStyle(
+    borderRadius: spectrumCoreRadius,
+  );
+
   // ─── Local builders ───────────────────────────────────
 
   /// Composes the color-picker root `<div>` Tailwind className. Shared
@@ -1035,6 +1093,32 @@ ResolvedColorPicker resolveColorPicker(
     },
   );
 
+  /// Spectrum root className — a full-width column.
+  String buildSpectrumRootClassName() =>
+      '${WebLayout.flex} ${WebLayout.flexCol} ${WebLayout.wFull}';
+
+  /// Inline CSS for the spectrum root — the vertical `gap` between the
+  /// spectrum box and the hex input (rendered natively by the `flex
+  /// flex-col` parent instead of a manual `Gap` interleave).
+  Styles buildSpectrumRootInlineStyles() =>
+      .new(raw: {'gap': spaceCss(spectrumSpacing)});
+
+  /// Spectrum box className. `outline-none` drops the browser's own focus
+  /// ring — `FocusOutline` draws the ring. Overflow stays visible so the
+  /// handle can sit on the edge; the corner radius clips the gradients.
+  String buildSpectrumClassName() =>
+      '${WebLayout.relative} ${WebLayout.wFull} cursor-crosshair outline-none';
+
+  /// Inline CSS for the spectrum box — height, corner radius and both
+  /// gradients.
+  Styles buildSpectrumInlineStyles() => .new(
+    raw: {
+      'height': '${spectrumHeight / kRemDivisor}rem',
+      'border-radius': spectrumBorderRadius,
+      'background': spectrumBackground,
+    },
+  );
+
   /// Action row className — Cancel / Save bottom row.
   String buildActionRowClassName() => WebLayout.flexItemsCenterFull;
 
@@ -1194,6 +1278,16 @@ ResolvedColorPicker resolveColorPicker(
     triggerChevronIconStyle: triggerChevronIconStyle,
     recentTitleGapStyle: recentTitleGapStyle,
     inlinePanelStyle: inlinePanelStyle,
+    spectrumRoot: WebElementChrome(
+      className: buildSpectrumRootClassName(),
+      inlineStyles: buildSpectrumRootInlineStyles(),
+    ),
+    spectrum: WebElementChrome(
+      className: buildSpectrumClassName(),
+      inlineStyles: buildSpectrumInlineStyles(),
+    ),
+    spectrumHexInputWrap: const WebElementChrome(className: WebLayout.wFull),
+    spectrumFocusOutlineStyle: spectrumFocusOutlineStyle,
     modeTabsStyle: modeTabsStyle,
     // The three text slots never had an effect and are deprecated; they
     // are still carried as is until they are removed.

@@ -2,7 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:material_ui/material_ui.dart' as material show SelectionArea;
-import 'package:flutter/widgets.dart' as fw show Stack, Positioned;
+import 'package:flutter/widgets.dart'
+    as fw
+    show Positioned, PositionedDirectional, Stack;
 
 typedef TableDataLabels = ({
   String number,
@@ -105,12 +107,27 @@ class TableDataView<T, TSortField> extends StatefulWidget {
 
   // ===== 리사이즈 관련 =====
 
+  /// Whether a column with [TableColumnDef.resizable] gets an edge in its
+  /// header to drag its width.
+  ///
+  /// The edge is on the column's trailing side, which is the left in a right
+  /// to left layout, and is drawn while the pointer is over it or dragging.
+  /// A width stays between [TableColumnDef.minWidth] and
+  /// [TableColumnDef.maxWidth]; when [expandColumnsToFill] has stretched the
+  /// column past its maximum, it may still be dragged up to that stretched
+  /// width.
   final bool enableColumnResize;
 
   final bool enableRowResize;
 
+  /// Holds the widths set by dragging, by column index.
+  ///
+  /// A width already in it is where that column starts, so it can be kept and
+  /// given back.
   final TableResizeController? resizeController;
 
+  /// Called with the column index and its new width each time a drag changes
+  /// that width; not when the pointer asks for the width it already has.
   final void Function(int columnIndex, double newWidth)? onColumnResized;
 
   final void Function(int rowIndex, double newHeight)? onRowResized;
@@ -135,6 +152,13 @@ class TableDataView<T, TSortField> extends StatefulWidget {
 
   // ===== 레이아웃 관련 =====
 
+  /// Whether the columns stretch to fill the viewport when they are narrower.
+  ///
+  /// The grid then stays exactly as wide as the viewport. Dragging a column
+  /// moves its own edge and the final column's, which takes up whatever the
+  /// others leave and so has no edge of its own; the columns in between keep
+  /// their width. When the columns are wider than the viewport the grid
+  /// scrolls sideways instead, and every resizable column has an edge.
   final bool expandColumnsToFill;
 
   final double? headerHeight;
@@ -294,16 +318,13 @@ class _DataViewState<T, S> extends State<TableDataView<T, S>> {
         baseWidth <= available;
     final columnScale = fits ? scale : scale * math.max(1.0, textScale);
     final ratio = fits ? available / baseWidth : 1.0;
-    final widths = {
-      for (final i in indices)
-        i:
-            widget.resizeController?.getColumnWidth(
-              i,
-              widget.columns[i].width * columnScale * ratio,
-            ) ??
-            _widths[columnId(i)] ??
-            widget.columns[i].width * columnScale * ratio,
-    };
+    final layout = _layoutColumns(
+      indices,
+      available: fits ? available : null,
+      columnScale: columnScale,
+      ratio: ratio,
+    );
+    final widths = layout.widths;
     final width = leading + widths.values.fold(0.0, (a, b) => a + b);
     final theme = resolveTable(context);
     final pageIds = widget.showCheckboxColumn
@@ -367,7 +388,20 @@ class _DataViewState<T, S> extends State<TableDataView<T, S>> {
               cell(
                 widths[i]!,
                 headerHeight,
-                _heading(i, widths[i]!, scale, columnScale, ratio),
+                _heading(
+                  i,
+                  widths[i]!,
+                  scale,
+                  columnScale,
+                  layout,
+                  theme,
+                  // A fitted grid ends in the column that takes up what the
+                  // others leave, so that one has no edge to drag.
+                  resizable:
+                      widget.enableColumnResize &&
+                      widget.columns[i].resizable &&
+                      !(layout.available != null && i == indices.last),
+                ),
                 header: true,
               ),
           ],
@@ -449,7 +483,6 @@ class _DataViewState<T, S> extends State<TableDataView<T, S>> {
               bottom: 0,
               height: 8,
               child: _ResizeGrip(
-                horizontal: false,
                 change: (dy) {
                   final h = math.max(
                     32.0,
@@ -530,13 +563,116 @@ class _DataViewState<T, S> extends State<TableDataView<T, S>> {
     );
   }
 
+  /// Works out how wide every shown column is drawn.
+  ///
+  /// With no [available] width the grid is free: a column is as wide as it
+  /// was given or dragged to, and the grid scrolls sideways when they add up
+  /// to more than the viewport.
+  ///
+  /// With one the grid is fitted and must stay exactly as wide as the
+  /// viewport. The final column takes up whatever the others leave, so
+  /// dragging a column moves its own edge and the final column's and nothing
+  /// in between.
+  _ColumnLayout _layoutColumns(
+    List<int> indices, {
+    required double? available,
+    required double columnScale,
+    required double ratio,
+  }) {
+    final dragged = widget.resizeController?.columnWidths;
+    double? chosen(int i) =>
+        dragged != null ? dragged[i] : _widths[columnId(i)];
+    final natural = {
+      for (final i in indices) i: widget.columns[i].width * columnScale * ratio,
+    };
+    final lowest = {
+      for (final i in indices)
+        i: math.min(
+          widget.columns[i].effectiveMinWidth * columnScale,
+          natural[i]!,
+        ),
+    };
+    final last = indices.lastOrNull;
+    final others = [
+      for (final i in indices)
+        if (i != last) i,
+    ];
+    final Map<int, double> widths;
+    if (available == null) {
+      widths = {for (final i in indices) i: chosen(i) ?? natural[i]!};
+    } else if (last == null || others.every((i) => chosen(i) == null)) {
+      widths = natural;
+    } else {
+      // The final column keeps at least its lowest. A width set in a wider
+      // viewport can ask for more than that leaves, so the others then give
+      // way together, each down to its own lowest and no further.
+      final asked = {for (final i in others) i: chosen(i) ?? natural[i]!};
+      final slack = {
+        for (final i in others) i: math.max<double>(0, asked[i]! - lowest[i]!),
+      };
+      final excess =
+          asked.values.fold<double>(0, (sum, w) => sum + w) -
+          (available - lowest[last]!);
+      final room = slack.values.fold<double>(0, (sum, s) => sum + s);
+      final cut = excess > 0 && room > 0
+          ? math.min<double>(1, excess / room)
+          : 0.0;
+      final kept = {for (final i in others) i: asked[i]! - slack[i]! * cut};
+      widths = {
+        ...kept,
+        last: math.max(
+          lowest[last]!,
+          available - kept.values.fold<double>(0, (sum, w) => sum + w),
+        ),
+      };
+    }
+    return _ColumnLayout(
+      widths: widths,
+      natural: natural,
+      lowest: lowest,
+      last: last,
+      available: available,
+    );
+  }
+
+  /// Applies a drag on column [index]: [raw] is the width the pointer asks
+  /// for, which is held to the column's own limits and, in a fitted grid, to
+  /// the room the other columns leave.
+  void _resizeColumn(
+    int index,
+    double raw,
+    double columnScale,
+    _ColumnLayout layout,
+  ) {
+    final col = widget.columns[index];
+    final min = col.effectiveMinWidth * columnScale;
+    var max = col.maxWidth == null
+        ? double.infinity
+        : math.max(col.maxWidth! * columnScale, layout.natural[index]!);
+    if (layout.room(index) case final room?) {
+      max = math.min(max, math.max(room, min));
+    }
+    final next = raw.clamp(min, max);
+    if (next == layout.widths[index]) return;
+    widget.resizeController?.setColumnWidth(
+      index,
+      next,
+      minWidth: min,
+      maxWidth: max,
+    );
+    setState(() => _widths[columnId(index)] = next);
+    widget.onColumnResized?.call(index, next);
+  }
+
   Widget _heading(
     int index,
     double width,
     double scale,
     double columnScale,
-    double ratio,
-  ) {
+    _ColumnLayout layout,
+    ResolvedTable theme, {
+    required bool resizable,
+  }) {
     final col = widget.columns[index];
     final field = col.sortField;
     final direction = field == null
@@ -613,44 +749,74 @@ class _DataViewState<T, S> extends State<TableDataView<T, S>> {
         ),
       );
     }
-    if (!widget.enableColumnResize || !col.resizable) return heading;
+    if (!resizable) return heading;
+    // The edge being dragged is the column's trailing one, which is the left
+    // edge when the text runs right to left.
     return fw.Stack(
       fit: StackFit.expand,
       children: [
-        fw.Positioned.fill(right: 8, child: heading),
-        fw.Positioned(
-          right: 0,
+        fw.PositionedDirectional(
+          start: 0,
+          end: 8,
+          top: 0,
+          bottom: 0,
+          child: heading,
+        ),
+        fw.PositionedDirectional(
+          end: 0,
           top: 0,
           bottom: 0,
           width: 8,
-          child: _ResizeGrip(
-            horizontal: true,
-            change: (dx) {
-              final current =
-                  widget.resizeController?.getColumnWidth(index, width) ??
-                  _widths[columnId(index)] ??
-                  width;
-              final min = col.effectiveMinWidth * columnScale;
-              final max = col.maxWidth == null
-                  ? double.infinity
-                  : math.max(
-                      col.maxWidth! * columnScale,
-                      col.width * columnScale * ratio,
-                    );
-              final next = (current + dx).clamp(min, max).toDouble();
-              widget.resizeController?.setColumnWidth(
-                index,
-                next,
-                minWidth: min,
-                maxWidth: max,
-              );
-              setState(() => _widths[columnId(index)] = next);
-              widget.onColumnResized?.call(index, next);
-            },
+          child: _ColumnGrip(
+            key: Key('column_resizer_$index'),
+            width: width,
+            theme: theme,
+            onResize: (next) => _resizeColumn(index, next, columnScale, layout),
           ),
         ),
       ],
     );
+  }
+}
+
+/// The widths one frame of the grid is drawn with.
+class _ColumnLayout {
+  const _ColumnLayout({
+    required this.widths,
+    required this.natural,
+    required this.lowest,
+    required this.last,
+    required this.available,
+  });
+
+  /// What each shown column is drawn at, by its index in the column list.
+  final Map<int, double> widths;
+
+  /// What each would be had the user dragged nothing.
+  final Map<int, double> natural;
+
+  /// The narrowest each may be squeezed to so that another can grow.
+  final Map<int, double> lowest;
+
+  /// The column drawn last, which a fitted grid lets take up what is left.
+  final int? last;
+
+  /// The viewport width the columns must add up to, or null when the grid is
+  /// free to scroll sideways instead.
+  final double? available;
+
+  /// The widest column [index] can be drawn in a fitted grid, or null in a
+  /// free one: what the columns between it and the end leave once the final
+  /// column has its lowest.
+  double? room(int index) {
+    final total = available;
+    final end = last;
+    if (total == null || end == null) return null;
+    var taken = lowest[end]!;
+    for (final entry in widths.entries) {
+      if (entry.key != index && entry.key != end) taken += entry.value;
+    }
+    return total - taken;
   }
 }
 
@@ -661,21 +827,89 @@ class _ColumnDrag {
 }
 
 class _ResizeGrip extends StatelessWidget {
-  const _ResizeGrip({required this.horizontal, required this.change});
-  final bool horizontal;
+  const _ResizeGrip({required this.change});
   final ValueChanged<double> change;
   @override
   Widget build(BuildContext context) => MouseRegion(
-    cursor: horizontal
-        ? SystemMouseCursors.resizeColumn
-        : SystemMouseCursors.resizeRow,
+    cursor: SystemMouseCursors.resizeRow,
     child: GestureDetector(
       excludeFromSemantics: true,
       behavior: .opaque,
-      onHorizontalDragUpdate: horizontal ? (d) => change(d.delta.dx) : null,
-      onVerticalDragUpdate: horizontal ? null : (d) => change(d.delta.dy),
+      onVerticalDragUpdate: (d) => change(d.delta.dy),
     ),
   );
+}
+
+/// The drag edge of a resizable column header.
+///
+/// It draws the resizer line while the pointer is over it or dragging, and
+/// turns the pointer's travel since the drag began into a width.
+class _ColumnGrip extends StatefulWidget {
+  const _ColumnGrip({
+    required this.width,
+    required this.theme,
+    required this.onResize,
+    super.key,
+  });
+
+  /// How wide the column is now; a drag is measured from this.
+  final double width;
+  final ResolvedTable theme;
+  final ValueChanged<double> onResize;
+
+  @override
+  State<_ColumnGrip> createState() => _ColumnGripState();
+}
+
+class _ColumnGripState extends State<_ColumnGrip> {
+  bool _hovered = false;
+  bool _dragging = false;
+  double _startWidth = 0;
+  double _startX = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = widget.theme;
+    final color = _dragging
+        ? theme.resizerDragColor
+        : _hovered
+        ? theme.resizerHoverColor
+        : Colors.transparent;
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeColumn,
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: GestureDetector(
+        excludeFromSemantics: true,
+        behavior: .opaque,
+        onHorizontalDragStart: (details) => setState(() {
+          _dragging = true;
+          _startWidth = widget.width;
+          _startX = details.globalPosition.dx;
+        }),
+        onHorizontalDragUpdate: (details) {
+          final travel = details.globalPosition.dx - _startX;
+          widget.onResize(
+            _startWidth +
+                (Directionality.of(context) == .rtl ? -travel : travel),
+          );
+        },
+        onHorizontalDragEnd: (_) => setState(() => _dragging = false),
+        onHorizontalDragCancel: () => setState(() => _dragging = false),
+        child: Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: SizedBox(
+            width: math.min(theme.resizerThickness, 8),
+            height: double.infinity,
+            child: ColoredBox(
+              key: const Key('column_resizer_line'),
+              color: color,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _PinnedHeader extends SliverPersistentHeaderDelegate {

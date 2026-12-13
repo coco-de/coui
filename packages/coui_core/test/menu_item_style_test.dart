@@ -443,4 +443,43 @@ void main() {
       expect(d.tone, CoreMenuItemTone.neutral);
     });
   });
+
+  group('restingLeadingIconColor (#293)', () {
+    const stated = CoreIconStyle(
+      size: CoreIconSize.size20,
+      color: CoreColor.onSurfaceVariant,
+    );
+
+    test('a neutral row reads the stated colour', () {
+      expect(
+        CoreMenuItemStyle.restingLeadingIconColor(.neutral, stated),
+        CoreColor.onSurfaceVariant,
+      );
+    });
+
+    test('a critical row reads none — its glyph takes the tone foreground', () {
+      expect(
+        CoreMenuItemStyle.restingLeadingIconColor(.critical, stated),
+        isNull,
+      );
+    });
+
+    test('no colour stated reads none on either tone', () {
+      for (final tone in CoreMenuItemTone.values) {
+        expect(
+          CoreMenuItemStyle.restingLeadingIconColor(tone, null),
+          isNull,
+          reason: '$tone',
+        );
+        expect(
+          CoreMenuItemStyle.restingLeadingIconColor(
+            tone,
+            const CoreIconStyle(size: CoreIconSize.size16),
+          ),
+          isNull,
+          reason: '$tone',
+        );
+      }
+    });
+  });
 }

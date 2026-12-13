@@ -85,6 +85,7 @@ workspace:
   - packages/coui_lints
   - packages/coui_mcp
   - packages/coui_web
+  - third_party/file_drop
 
 melos:
   bootstrap:

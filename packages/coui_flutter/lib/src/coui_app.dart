@@ -73,6 +73,7 @@ class CoUIApp extends StatefulWidget {
     required this.theme,
     this.themeMode = CoreThemeMode.system,
     this.title = '',
+    this.toastWidth,
   }) : routeInformationProvider = null,
        routeInformationParser = null,
        routerDelegate = null,
@@ -127,6 +128,7 @@ class CoUIApp extends StatefulWidget {
     required this.theme,
     this.themeMode = CoreThemeMode.system,
     this.title = '',
+    this.toastWidth,
   }) : assert(routerDelegate != null || routerConfig != null),
        navigatorObservers = null,
        navigatorKey = null,
@@ -342,6 +344,17 @@ class CoUIApp extends StatefulWidget {
   /// and body copy behave like native web text. Has no effect off-web.
   final bool enableWebTextSelection;
 
+  /// Width the app's [ToastLayer] lays each toast out at, before scaling.
+  ///
+  /// The layer this app mounts above its navigator takes no other
+  /// parameters, so this is where an app whose design states another toast
+  /// width says so — every [showToast] below it, a dialog's included, then
+  /// draws at that width. With `null`, `CoreToastStyle.defaultToastWidth`
+  /// (320). The theme scaling multiplies the width like the default, and a
+  /// screen with less room narrows the toast to the room it has. Mirrors
+  /// [ToastLayer.toastWidth].
+  final double? toastWidth;
+
   @override
   State<CoUIApp> createState() => _CoUIAppState();
 }
@@ -528,6 +541,7 @@ class _CoUIAppState extends State<CoUIApp> {
       scaling: widget.scaling,
       theme: widget.theme,
       themeMode: widget.themeMode,
+      toastWidth: widget.toastWidth,
       builder: widget.builder,
       child: child,
     );
@@ -769,6 +783,7 @@ class CoUILayer extends StatelessWidget {
     this.scaling,
     required this.theme,
     this.themeMode = CoreThemeMode.system,
+    this.toastWidth,
   });
 
   final Widget? child;
@@ -902,6 +917,11 @@ class CoUILayer extends StatelessWidget {
   /// Whether to mount a [PixelSnap] scope so descendants can align
   /// dimensions to the physical-pixel grid. Mirrors `CoUIApp.pixelSnap`.
   final bool pixelSnap;
+
+  /// Width the layer's [ToastLayer] lays each toast out at, before
+  /// scaling, or `null` for `CoreToastStyle.defaultToastWidth`. Mirrors
+  /// `CoUIApp.toastWidth`.
+  final double? toastWidth;
 
   @override
   Widget build(BuildContext context) => FoldScopeHost(
@@ -1086,6 +1106,7 @@ class _CoUILayerBody extends StatelessWidget {
             // drawer's backdrop transform (shadcn zoom-out) scales the
             // app content but never the toasts stacked above it.
             Widget content = ToastLayer(
+              toastWidth: layer.toastWidth,
               child: DrawerBackdropLayer(
                 child: layer.builder == null
                     ? (layer.child ?? const SizedBox.shrink())

@@ -27,7 +27,8 @@ const String _kMenuItemInkMarker = 'co-menu-item-ink';
 /// root (<div role="menuitem"> — the composed Clickable's box)
 ///   ├─ wash (<div>)                     // absolute overlay — :hover / :focus-visible / :active
 ///   ├─ markSeat (<div>)                 // * only when a mark shows or the column is reserved
-///   ├─ leading                          // caller-supplied Component, optional
+///   ├─ leading                          // caller-supplied Component, optional —
+///   │                                   // in a seat (<div>) when the slot states a colour
 ///   ├─ textColumn (<div>)
 ///   │    ├─ label
 ///   │    └─ description                 // * only when the caller gives one
@@ -35,6 +36,9 @@ const String _kMenuItemInkMarker = 'co-menu-item-ink';
 ///   ├─ chevron                          // * only when hasSubmenu
 ///   └─ trailing                         // caller-supplied Component, optional
 /// ```
+///
+/// [markPlacement] `end` moves markSeat after trailing: the row closes on
+/// the mark instead of opening with it.
 ///
 /// `menu_item.dart` reads each slot's `className` + `inlineStyles`
 /// straight from `resolved.<slot>` — no merge / fallback / conversion in
@@ -56,11 +60,13 @@ class ResolvedMenuItem implements WebResolvedChrome {
     required this.description,
     required this.shortcut,
     required this.leadingIconStyle,
+    this.leading,
     required this.markIconStyle,
     required this.chevronIconStyle,
     required this.contentGapStyle,
     required this.labelDescriptionGapStyle,
     required this.clickableStyle,
+    this.markPlacement = CoreMenuItemStyle.defaultMarkPlacement,
   });
 
   /// The row box — layout, insets, corner, fill and the resting
@@ -74,6 +80,10 @@ class ResolvedMenuItem implements WebResolvedChrome {
   /// Fixed-width seat that keeps the mark column's width whether or not
   /// this row draws a mark.
   final WebElementChrome markSeat;
+
+  /// Which end of the row [markSeat] sits at — before the leading slot
+  /// (`start`) or after the trailing slot (`end`).
+  final CoreMenuItemMarkPlacement markPlacement;
 
   /// Column holding the label and, when present, the description.
   final WebElementChrome textColumn;
@@ -89,6 +99,15 @@ class ResolvedMenuItem implements WebResolvedChrome {
 
   /// Leading glyph chrome — raw-forwarded to the composed `Icon`.
   final CoreIconStyle leadingIconStyle;
+
+  /// Seat around the caller's leading glyph, or `null` when
+  /// [leadingIconStyle] states no colour or the row is `critical` (which
+  /// reads none — `CoreMenuItemStyle.restingLeadingIconColor`) — the glyph
+  /// then inherits the row's foreground and the row draws no seat for it.
+  /// With a colour, the seat carries it (the row's foreground when the row
+  /// is selected or inert) and the ink marker, so an ink the row states for
+  /// its active fill reaches the glyph as it reaches the label.
+  final WebElementChrome? leading;
 
   /// Mark glyph chrome — raw-forwarded to the composed `Icon`.
   final CoreIconStyle markIconStyle;
@@ -221,8 +240,11 @@ ResolvedMenuItem resolveMenuItem(
   // size row states unless the row is selected or inert, where the row's
   // own foreground has to win or the second line would stay grey on a
   // filled background.
+  // A selected row lays its own label typography over the resting one; the
+  // colour stays the row's foreground. A disabled row does not read it.
   final labelStyle = sizeStyle.labelStyle!
       .merge(merged.labelStyle)
+      .merge(selected && enabled ? merged.selectedLabelStyle : null)
       .copyWith(color: foregroundColor);
   final descriptionBase = sizeStyle.descriptionStyle!.merge(
     merged.descriptionStyle,
@@ -237,6 +259,21 @@ ResolvedMenuItem resolveMenuItem(
   final shortcutStyle = secondaryColor == null
       ? shortcutBase
       : shortcutBase.copyWith(color: secondaryColor);
+  // A colour stated on the leading slot gives the caller's glyph a seat of
+  // its own: that colour at rest, the row's foreground when the row is
+  // selected or inert (as the description and the shortcut take it), and
+  // the ink marker, so an ink the row states for its active fill reaches
+  // the glyph. The size ladder states no colour, so an unstated slot keeps
+  // the glyph on the row's foreground with no seat around it — and so does a
+  // critical row, which reads no stated colour (#293): its glyph rests in
+  // the tone's foreground like its label.
+  final leadingColor = CoreMenuItemStyle.restingLeadingIconColor(
+    tone,
+    leadingIconStyle,
+  );
+  final leadingInk = leadingColor == null
+      ? null
+      : (secondaryColor ?? leadingColor);
 
   // ─── Stage 2 EMIT ─────────────────────────────────
   final fillEmit = emitColor(fill, fill, ColorTarget.background);
@@ -249,6 +286,9 @@ ResolvedMenuItem resolveMenuItem(
   final labelEmit = emitTypography(labelStyle, labelStyle);
   final descriptionEmit = emitTypography(descriptionStyle, descriptionStyle);
   final shortcutEmit = emitTypography(shortcutStyle, shortcutStyle);
+  final leadingEmit = leadingInk == null
+      ? null
+      : emitColor(leadingInk, leadingInk, ColorTarget.text);
 
   final rootRaw = <String, String>{
     'min-height': minHeightCss,
@@ -300,11 +340,23 @@ ResolvedMenuItem resolveMenuItem(
           : Styles(raw: shortcutEmit.inline),
     ),
     leadingIconStyle: leadingIconStyle,
+    leading: leadingEmit == null
+        ? null
+        : WebElementChrome(
+            className:
+                '$_kMenuItemInkMarker flex shrink-0 items-center '
+                '${leadingEmit.className}',
+            inlineStyles: leadingEmit.inline == null
+                ? null
+                : Styles(raw: leadingEmit.inline),
+          ),
     markIconStyle: markIconStyle,
     chevronIconStyle: chevronIconStyle,
     contentGapStyle: contentGapStyle,
     labelDescriptionGapStyle: labelDescriptionGapStyle,
     clickableStyle: clickableStyle,
+    markPlacement:
+        merged.markPlacement ?? CoreMenuItemStyle.defaultMarkPlacement,
   );
 }
 

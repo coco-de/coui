@@ -61,7 +61,9 @@ abstract final class CoreLayout {
   /// (8 × 35). The floor is [layout240] (Button · Menu 개편 §8-2).
   static const layout280 = 280.0;
 
-  /// 320px — an inline list's scroll ceiling.
+  /// 320px — an inline list's scroll ceiling; the width a toast layer lays
+  /// each toast out at, which a narrower screen shrinks
+  /// (`CoreToastStyle.defaultToastWidth`).
   static const layout320 = 320.0;
 
   /// 400px — a dialog list's scroll ceiling.

@@ -125,14 +125,39 @@ class Toast extends UiComponent implements CoreToastContract<Component> {
     // or reserve a gap for one it never draws.
     final iconStyle = resolved.iconStyle;
 
+    // What leads the message — the glyph above, a dot the style picks for
+    // every variant, or nothing — and the gap after it. No mark means no gap
+    // either: an invisible one would still occupy its width and its spacer.
+    // `showIcon` off is the same case by the caller's choice: the mark and
+    // the gap after it leave together, and the text starts at the panel's
+    // inset. The dot is decoration — the copy says which kind of toast it
+    // is — so it is hidden from assistive technology.
+    final (Component, CoreGapStyle)? leading = !showIcon
+        ? null
+        : switch (resolved.leadingMark) {
+            .icon =>
+              glyph == null || iconStyle == null
+                  ? null
+                  : (
+                      Icon(glyph, iconStyle: iconStyle),
+                      resolved.iconContentGapStyle,
+                    ),
+            .dot => (
+              span(
+                const [],
+                classes: resolved.dot.className,
+                styles: resolved.dot.inlineStyles,
+                attributes: const {'aria-hidden': 'true'},
+              ),
+              resolved.dotContentGapStyle,
+            ),
+            .none => null,
+          };
+
     final contentChildren = <Component>[
-      // The leading glyph. No glyph means no gap either — an invisible one
-      // would still occupy its width and its spacer. `showIcon` off is the
-      // same case by the caller's choice: the glyph and the gap after it
-      // leave together, and the text starts at the panel's inset.
-      if (showIcon && glyph != null && iconStyle != null) ...[
-        Icon(glyph, iconStyle: iconStyle),
-        Gap(gapStyle: resolved.iconContentGapStyle),
+      if (leading case (final mark, final gapStyle)) ...[
+        mark,
+        Gap(gapStyle: gapStyle),
       ],
       // Content area — message ↔ description spacer is a nested
       // `Gap` (Epic #1603 옵션 B nested-slot forwarding).
@@ -166,18 +191,36 @@ class Toast extends UiComponent implements CoreToastContract<Component> {
     final currentAction = action;
     if (currentAction != null) {
       contentChildren.add(Gap(gapStyle: resolved.contentActionGapStyle));
+      final styledAction = currentAction is Button
+          ? currentAction.copyWith(
+              buttonStyle:
+                  (currentAction.variant == CoreButtonVariant.plain
+                          ? resolved.plainActionButtonStyle
+                          : resolved.actionButtonStyle)
+                      .merge(
+                        currentAction.buttonStyle,
+                      ),
+            )
+          : currentAction;
+      // The action's pointer floor, when the style states one — laid on
+      // the action's own root (its outer attributes only, the contract
+      // `UiComponent.copyWith` exists for), under the action's own classes
+      // and styles, so a floor the action states itself still wins. A
+      // component that is not a CoUI one passes through untouched.
+      final touchTarget = resolved.actionTouchTarget;
       contentChildren.add(
-        currentAction is Button
-            ? currentAction.copyWith(
-                buttonStyle:
-                    (currentAction.variant == CoreButtonVariant.plain
-                            ? resolved.plainActionButtonStyle
-                            : resolved.actionButtonStyle)
-                        .merge(
-                          currentAction.buttonStyle,
-                        ),
+        touchTarget != null && styledAction is UiComponent
+            ? styledAction.copyWith(
+                classes: [
+                  ?styledAction.classes,
+                  touchTarget.className,
+                ].join(' '),
+                css: Styles.combine([
+                  ?touchTarget.inlineStyles,
+                  ?styledAction.css,
+                ]),
               )
-            : currentAction,
+            : styledAction,
       );
     }
 

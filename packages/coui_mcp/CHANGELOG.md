@@ -1,5 +1,26 @@
 # Changelog
 
+## [6.3.0](https://github.com/coco-de/coui/compare/coui_mcp-v6.2.0...coui_mcp-v6.3.0) (2026-12-12)
+
+
+### 기능
+
+* **color-picker:** ✨ 스펙트럼 상자와 hex 입력을 그 자리에 그리는 spectrum 표시 방식 ([#309](https://github.com/coco-de/coui/issues/309)) ([a49ddd6](https://github.com/coco-de/coui/commit/a49ddd660ec1bcbb474bbe09b7ec0b8db66587d0)), closes [#304](https://github.com/coco-de/coui/issues/304)
+
+## [6.2.0](https://github.com/coco-de/coui/compare/coui_mcp-v6.1.0...coui_mcp-v6.2.0) (2026-12-12)
+
+
+### 기능
+
+* **sortable:** ✨ 정렬하지 않는 끝 칸(trailing)과 격자 줄 사이 간격을 둔다 ([#308](https://github.com/coco-de/coui/issues/308)) ([c90a28c](https://github.com/coco-de/coui/commit/c90a28c9d02f02eedc7f65eab03aec716899906f)), closes [#305](https://github.com/coco-de/coui/issues/305)
+
+## [6.1.0](https://github.com/coco-de/coui/compare/coui_mcp-v6.0.0...coui_mcp-v6.1.0) (2026-12-12)
+
+
+### 기능
+
+* **sortable:** ✨ 길게 눌러 집기 · 손잡이 없는 행의 키보드 · 열 격자 ([#299](https://github.com/coco-de/coui/issues/299)) ([004d057](https://github.com/coco-de/coui/commit/004d0572bf17fe7257301440e85dc1e5aaef7f6b)), closes [#282](https://github.com/coco-de/coui/issues/282)
+
 ## [6.0.0](https://github.com/coco-de/coui/compare/coui_mcp-v5.0.0...coui_mcp-v6.0.0) (2026-12-08)
 
 

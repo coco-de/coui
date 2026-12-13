@@ -302,18 +302,19 @@ void main() {
       );
 
       // The box is the bar's flex item, so it spreads; its select region
-      // only stretches to the box's height.
+      // only stretches to the box's height. Both may be narrower than the
+      // label (`min-w-0`), so a long label is cut instead of spilling.
       expect(
         (_dom(_box).classes ?? '').split(' '),
-        contains(WebLayout.flex1),
+        containsAll([WebLayout.flex1, WebLayout.minWZero]),
       );
       final select =
           _select('main.dart').evaluate().first.component as Clickable;
-      expect(select.classes, WebLayout.selfStretch);
+      expect(select.classes, '${WebLayout.selfStretch} ${WebLayout.minWZero}');
       // A plain tab still spreads by its Clickable, as before.
       final plain =
           _select('pubspec.yaml').evaluate().first.component as Clickable;
-      expect(plain.classes, WebLayout.flex1);
+      expect(plain.classes, '${WebLayout.flex1} ${WebLayout.minWZero}');
     });
   });
 

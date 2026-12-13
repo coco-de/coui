@@ -40,7 +40,7 @@ source: overlay/toast
 </AnatomyItem>
 <AnatomyItem part="leading" name="icon">
 
-variant가 정하는 아이콘(16)입니다. 색은 글자색과 같습니다. neutral에는 없고, `showIcon: false`면 그리지 않습니다.
+variant가 정하는 아이콘(16)입니다. 색은 글자색과 같습니다. neutral에는 없고, `showIcon: false`면 그리지 않습니다. `leadingMark`로 이 자리에 점을 놓거나 비울 수 있습니다([아이콘 대신 점](#아이콘-대신-점)).
 
 </AnatomyItem>
 <AnatomyItem part="label" name="message">
@@ -121,6 +121,31 @@ Toast(
 )
 ```
 
+### 아이콘 대신 점
+
+`CoreToastStyle`의 `leadingMark`는 글 앞에 무엇을 놓을지 고릅니다. 기본값 `icon`은 variant의 아이콘을 그립니다. `dot`은 그 자리에 지름 8의 점을 그리고 글과 12 띄웁니다. `none`은 아무것도 놓지 않아 글이 패널 안쪽 여백에서 시작합니다. 스타일 값이라 테마의 `CoreToastTheme.style`에 한 번 주면 앱의 모든 토스트에 쓰입니다.
+
+점의 색은 variant가 정합니다. `neutral`은 `inverseOnSurface`의 50%인 회색, `success`는 `successIcon`, `destructive`는 `errorIcon`입니다. 아이콘이 없는 `neutral`에도 점은 붙습니다. 크기는 `dotSize`, 글과의 간격은 `dotContentGapStyle`로 바꿉니다. 점의 색은 아이콘의 색처럼 바꿀 수 없습니다. `showIcon: false`는 점도 함께 뺍니다.
+
+<Preview component="toast" props="variant=success;leadingMark=dot;dismiss" label="저장했어요" />
+
+```dart
+ThemeData.fromCore(
+  CoreThemePresets.light,
+  coreComponentTheme: CoreComponentTheme(
+    toast: CoreToastTheme(
+      style: CoreToastStyle(leadingMark: CoreToastLeadingMark.dot),
+    ),
+  ),
+)
+```
+
+<Note>
+
+점은 문구를 돕는 표시입니다. 어두운 모드에서는 말풍선이 밝은 회색이라 `success` · `destructive` 점의 대비가 비텍스트 기준 3:1에 못 미칩니다(약 2.8:1, 고대비 어두운 모드에서는 약 1.6:1). 성공 · 실패 같은 결과는 `message`의 글로 전하세요.
+
+</Note>
+
 <a id="동작-스펙-behavior"></a>
 
 ## 닫기와 행동
@@ -175,6 +200,28 @@ showToast(
 
 </Note>
 
+### 행동 버튼의 누르는 영역
+
+행동 버튼은 그린 크기만큼만 눌립니다. `xs`는 24, `sm`은 32입니다. 손가락으로 누르는 화면이라 더 넓혀야 하면 `actionTouchTargetSize`에 누르는 영역의 한 변 최소 길이를 줍니다. 버튼이 그리는 모양과 차지하는 자리는 그대로이고, 누르는 영역만 버튼을 가운데에 두고 그 길이까지 넓어집니다.
+
+- 넓힌 영역은 말풍선의 안쪽 여백까지만 닿고 말풍선 밖으로 나가지 않습니다. 닫기 버튼과 겹치는 곳에서는 닫기 버튼이 눌립니다.
+- 길이에는 테마의 배율(`scaling`)이 곱해집니다. 48을 주면 배율 1.25에서 60입니다.
+- 기본값은 0입니다. 주지 않으면 지금처럼 그린 크기만 눌립니다.
+- Web에서는 행동 컴포넌트의 바깥 요소에서 영역을 넓힙니다. CoUI 컴포넌트가 아닌 요소를 넣으면 넓히지 않습니다.
+
+```dart
+ThemeData.fromCore(
+  CoreThemePresets.light,
+  coreComponentTheme: CoreComponentTheme(
+    toast: CoreToastTheme(
+      style: CoreToastStyle(
+        actionTouchTargetSize: CoreA11ySize.touchTarget,
+      ),
+    ),
+  ),
+)
+```
+
 <a id="flutter-인프라-toastlayer"></a>
 
 ## 띄우기
@@ -219,7 +266,7 @@ toast.close();
 
 - 왼쪽 · 오른쪽은 화면의 실제 방향입니다. 오른쪽에서 왼쪽으로 읽는 언어에서도 뒤집히지 않습니다.
 - 층은 안전 영역 안에서 화면 가장자리를 24 띄웁니다(`padding`). 밀도를 compact로 바꾸면 20, spacious는 28입니다.
-- 층 안의 토스트 폭은 기본 320(테마 배율을 곱한 값)이고, 화면이 좁으면 남는 폭까지 줄어듭니다(`toastConstraints`).
+- 층 안의 토스트 폭은 기본 320(테마 배율을 곱한 값)이고, 화면이 좁으면 남는 폭까지 줄어듭니다. 폭은 `toastWidth`로 바꾸고, 준 값에도 테마 배율을 곱합니다. `CoUIApp`이 세운 층은 `CoUIApp(toastWidth: …)`로 바꿉니다. `toastConstraints`를 주면 `toastWidth`보다 우선하고, 준 값을 배율 없이 그대로 씁니다.
 - 새 토스트는 500ms 동안, 아래쪽 자리는 아래에서 · 위쪽 자리는 위에서 미끄러져 들어오며 나타납니다. 닫을 때는 거꾸로 움직입니다. 모션 줄이기를 켜면 움직임 없이 바로 바뀝니다.
 
 ### 쌓임과 펼침
@@ -241,7 +288,17 @@ toast.close();
 
 ### 층 설정 바꾸기
 
-`CoUIApp`에는 `ToastLayer`의 설정을 바꾸는 파라미터가 없습니다. 최대 개수 · 펼침 방식 · 여백 등을 바꾸려면 `ToastLayer`를 하나 더 세웁니다. `showToast`는 부른 자리에서 가장 가까운 층을 씁니다.
+`CoUIApp`이 세운 층에서 바꿀 수 있는 것은 토스트 폭 하나입니다. 디자인의 토스트 폭이 320이 아니면 `CoUIApp`에 `toastWidth`를 줍니다. 배율 전의 값을 주면 층이 테마 배율을 곱합니다. 대화상자 안에서 부른 토스트도 이 층에 올라가므로 같은 폭으로 그려집니다.
+
+```dart
+CoUIApp(
+  theme: appTheme,
+  toastWidth: 420,
+  home: HomePage(),
+)
+```
+
+최대 개수 · 펼침 방식 · 여백 등을 바꾸려면 `ToastLayer`를 하나 더 세웁니다. `showToast`는 부른 자리에서 가장 가까운 층을 씁니다.
 
 ```dart
 CoUIApp(
@@ -521,7 +578,7 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 ### 스크린 리더
 
 - 따로 이름을 받지 않고, `message`와 `description`의 글자를 읽습니다.
-- **아이콘에는 이름이 없습니다.** 성공 · 실패 같은 결과는 `message`의 글로 전해야 합니다.
+- **아이콘과 점에는 이름이 없습니다.** 성공 · 실패 같은 결과는 `message`의 글로 전해야 합니다.
 - `destructive`도 알리는 방식이 같습니다. Web에서 `role="alert"`로 바뀌지 않으므로, 실패를 읽던 문장을 끊고 알려야 한다면 화면에 남는 `Alert.destructive`를 씁니다.
 - Flutter 카드에 붙는 `liveRegion`은 알릴지 말지만 정합니다. 급한 정도(polite · assertive)를 고르는 값은 없습니다.
 
@@ -581,8 +638,8 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 | --- | --- | --- | --- |
 | `message` | `String` | 필수 | 알림의 첫 줄 |
 | `description` | `String?` | `null` | message 아래의 보조 설명 |
-| `variant` | `CoreToastVariant` | `CoreToastVariant.neutral` | `neutral` · `success` · `destructive`. 앞 아이콘을 정합니다. |
-| `showIcon` | `bool` | `true` | `false`면 아이콘과 그 뒤 간격을 함께 뺍니다. |
+| `variant` | `CoreToastVariant` | `CoreToastVariant.neutral` | `neutral` · `success` · `destructive`. 앞 아이콘과 점의 색을 정합니다. |
+| `showIcon` | `bool` | `true` | `false`면 앞의 아이콘이나 점과 그 뒤 간격을 함께 뺍니다. |
 | `onDismiss` | `VoidCallback?` | `null` | 주면 닫기 버튼이 생기고, 누르면 불립니다. |
 | `action` | `Widget?` | `null` | 글 뒤에 놓는 행동 |
 | `toastStyle` | `CoreToastStyle?` | `null` | 패널과 안쪽 부품의 겉모습 덮어쓰기 |
@@ -613,7 +670,8 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 | `expandMode` | `ExpandMode` | `ExpandMode.expandOnHover` | 쌓인 토스트를 펼치는 방식. `expandOnHover` 또는 `alwaysExpanded` |
 | `padding` | `EdgeInsetsGeometry?` | `null` | 화면 가장자리와의 여백. 없으면 네 변 24이고 밀도를 따릅니다. 직접 준 값에는 밀도를 적용하지 않습니다. |
 | `spacing` | `double` | `8` | 펼친 토스트 사이의 간격(높이가 같은 토스트끼리). 밀도를 따릅니다. |
-| `toastConstraints` | `BoxConstraints?` | `null` | 토스트 하나의 크기. 없으면 폭 320(테마 배율을 곱합니다) |
+| `toastConstraints` | `BoxConstraints?` | `null` | 토스트 하나의 크기. 준 값을 배율 없이 그대로 쓰고, `toastWidth`보다 우선합니다. 없으면 `toastWidth`의 폭 |
+| `toastWidth` | `double?` | `null` | 토스트 하나의 폭(배율 전). 없으면 320. 테마 배율은 직접 준 값에도 곱하고, 화면이 좁으면 남는 폭까지 줄어듭니다. `CoUIApp`이 세운 층은 `CoUIApp.toastWidth`로 줍니다. |
 | `collapsedOffset` | `Offset?` | `null` | 접힌 뒤 토스트를 한 단계마다 옮기는 세로 거리. 가로 값은 반영되지 않습니다. 없으면 12이고, 테마 배율은 직접 준 값에도 곱합니다. |
 | `collapsedScale` | `double` | `0.9` | 접힌 뒤 토스트가 한 단계마다 작아지는 배율 |
 | `collapsedOpacity` | `double` | `1` | 접힌 뒤 토스트가 한 단계마다 곱해 가는 불투명도 |
@@ -645,6 +703,9 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 | `contentActionGapStyle` | `CoreGapStyle?` | Style of the `Gap` between the message + description column and the action slot. `null` defers to [defaultContentActionGapStyle]. |
 | `iconStyle` | `CoreIconStyle?` | Leading-glyph style override. `null` defers to [defaultIconStyle]. |
 | `iconContentGapStyle` | `CoreGapStyle?` | Gap between the leading glyph and the content column. `null` defers to [defaultIconContentGapStyle]. |
+| `leadingMark` | `CoreToastLeadingMark?` | What leads the message — the variant's glyph, a dot, or nothing ([CoreToastLeadingMark]). `null` defers to [defaultLeadingMark] (`icon`). |
+| `dotSize` | `double?` | Diameter of the dot (logical px) when [leadingMark] is `dot`. `null` defers to [defaultDotSize] (8). |
+| `dotContentGapStyle` | `CoreGapStyle?` | Gap between the dot and the content column when [leadingMark] is `dot`. `null` defers to [defaultDotContentGapStyle] (12). |
 | `messageDescriptionGapStyle` | `CoreGapStyle?` | Style of the `Gap` between the message and description rows inside the content column. `null` defers to [defaultMessageDescriptionGapStyle]. |
 | `closeInset` | `CoreEdgeInsets?` | Close-button inset — the right side is the button's distance from the trailing edge, and the top and bottom sides bound the band the button is centred in vertically. Four-sided so the caller can shift the dismiss button on any axis; the button's own look is set in [closeButtonStyle]. When null, defers to [defaultCloseInset]. |
 | `transitionDuration` | `Duration?` | Duration of the panel's transitions when its look changes. When null, defers to [defaultTransitionDuration]. |
@@ -653,6 +714,7 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 | `actionButtonStyle` | `CoreButtonStyle?` | Action button style override. |
 | `plainActionButtonStyle` | `CoreButtonStyle?` | Extra styling for an action that is a `plain` `Button` — laid over [actionButtonStyle] (and its default) for that variant only, and merged onto [defaultPlainActionButtonStyle]. A caller's [actionButtonStyle] still wins over the default here, so a padding stated there reaches every variant. |
 | `closeButtonStyle` | `CoreButtonStyle?` | Close (dismiss) button style override. |
+| `actionTouchTargetSize` | `double?` | Smallest region, on either axis, around the action that accepts a pointer — before scaling. |
 
 ### `CoreToastStyle` 변형별 기본값 (`CoreToastVariantStyle`)
 
@@ -665,6 +727,7 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 | `borderColor` | inverseSurface | inverseSurface | inverseSurface |
 | `descriptionForeground` | inverseOnSurface (opacity 75%) | inverseOnSurface (opacity 75%) | inverseOnSurface (opacity 75%) |
 | `iconColor` | inverseOnSurface | inverseOnSurface | — |
+| `dotColor` | successIcon | errorIcon | inverseOnSurface (opacity 50%) |
 
 <!-- STYLE_TABLE:END -->
 

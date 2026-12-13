@@ -2,6 +2,7 @@
 library;
 
 import 'package:coui_core/src/component/contracts/menu/menu_style.dart';
+import 'package:coui_core/src/component/contracts/menu_item/menu_item_mark_placement.dart';
 import 'package:coui_core/src/component/contracts/menu_item/menu_item_size.dart';
 import 'package:coui_core/src/component/contracts/menu_item/menu_item_tone.dart';
 import 'package:coui_core/src/icon/icon_name.dart';
@@ -304,11 +305,15 @@ class CoreMenuItem<W> {
   ///
   /// `Menu` aligns every interactive row to a shared leading column
   /// when any entry in the panel has a leading slot.
-  bool get hasLeading =>
+  bool get hasLeading => hasLeadingFor(.start);
+
+  /// [hasLeading] in a panel whose rows draw their marks at
+  /// [markPlacement]: a checkbox or radio entry's mark takes the leading
+  /// column only while the marks sit at the row's start.
+  bool hasLeadingFor(CoreMenuItemMarkPlacement markPlacement) =>
       leading != null ||
       standardAction != null ||
-      kind == .checkbox ||
-      kind == .radio;
+      (markPlacement == .start && (kind == .checkbox || kind == .radio));
 }
 
 /// Contract for a unified static menu panel component.

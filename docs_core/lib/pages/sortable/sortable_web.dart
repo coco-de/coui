@@ -37,30 +37,27 @@ Component _list(List<String> items, {bool removable = false, bool enabled = true
   onRemove: (_) {},
   removable: removable,
   enabled: enabled,
-  itemBuilder: (index, dragHandle, removeButton) =>
-      _row(Text(items[index]), dragHandle, removeButton, axis: CoreSortableAxis.vertical),
+  itemBuilder: (index, dragHandle, removeButton) => _row(Text(items[index]), dragHandle, removeButton, fills: true),
 );
 
 /// 글자 없이 아이콘만 둔 항목 — 금지 카드의 그림.
 Component _iconOnlyList() => Sortable(
   itemCount: kSortablePreviewItems.length,
   onReorder: (_, _) {},
-  itemBuilder: (index, dragHandle, removeButton) =>
-      _row(Icon(LucideIcons.file), dragHandle, removeButton, axis: CoreSortableAxis.vertical),
+  itemBuilder: (index, dragHandle, removeButton) => _row(Icon(LucideIcons.file), dragHandle, removeButton, fills: true),
 );
 
 /// 항목 한 줄. 행의 상자는 `Sortable` 이 그리고, 여기서는 상자 안의 배치만
-/// 정한다. 세로 목록은 내용이 남는 폭을 채운다.
-Component _row(Component content, Component dragHandle, Component? removeButton, {required CoreSortableAxis axis}) {
-  final vertical = axis == CoreSortableAxis.vertical;
+/// 정한다. 세로 목록과 열 격자는 내용이 남는 폭을 채운다([fills]).
+Component _row(Component content, Component dragHandle, Component? removeButton, {required bool fills}) {
   final layout = '${WebLayout.flexItemsCenter} gap-${CoreSpace.scale.space8}';
   return div(
     [
       dragHandle,
-      if (vertical) div([content], classes: WebLayout.flex1) else content,
+      if (fills) div([content], classes: WebLayout.flex1) else content,
       ?removeButton,
     ],
-    classes: vertical ? '$layout ${WebLayout.flex1}' : layout,
+    classes: fills ? '$layout ${WebLayout.flex1}' : layout,
   );
 }
 
@@ -69,8 +66,9 @@ Component _sized(Component child, {double width = kSortablePreviewWidth}) =>
     div(styles: Styles(raw: {'width': pinnedLengthCss(width), 'max-width': '100%'}), [child]);
 
 /// 축에 맞는 상자 — 가로 목록은 내용만큼만 차지한다.
-Component _framed(CoreSortableAxis axis, Component child) => switch (axis) {
+Component _framed(Map<String, String> props, Component child) => switch (sortablePreviewAxis(props)) {
   CoreSortableAxis.vertical => _sized(child),
+  CoreSortableAxis.grid when sortablePreviewHasColumns(props) => _sized(child, width: kSortableColumnsPreviewWidth),
   CoreSortableAxis.grid => _sized(child, width: kSortableGridPreviewWidth),
   CoreSortableAxis.horizontal => div(styles: Styles(raw: {'max-width': '100%'}), [child]),
 };
@@ -133,20 +131,23 @@ class _SortablePreviewState extends State<_SortablePreview> {
   Component build(BuildContext context) {
     final props = component.props;
     final axis = sortablePreviewAxis(props);
+    final fills = sortablePreviewFills(props);
     return _framed(
-      axis,
+      props,
       Sortable(
         // 끄는 방향의 잠금은 목록이 처음 만들어질 때의 axis 로 정해지므로,
         // axis 가 바뀌면 새로 만든다.
         key: ValueKey(axis),
         itemCount: _items.length,
         axis: axis,
+        columns: sortablePreviewColumns(props),
+        dragActivation: sortablePreviewDragActivation(props),
         removable: previewFlag(props, 'removable'),
         enabled: previewFlag(props, 'enabled', fallback: true),
         onReorder: _handleReorder,
         onRemove: _handleRemove,
         itemBuilder: (index, dragHandle, removeButton) =>
-            _row(Text(_items[index]), dragHandle, removeButton, axis: axis),
+            _row(Text(_items[index]), dragHandle, removeButton, fills: fills),
       ),
     );
   }

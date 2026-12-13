@@ -7,6 +7,7 @@
 library;
 
 import 'package:coui_core/coui_core.dart';
+import 'package:coui_web/src/overlay/positioning/positioner.dart';
 import 'package:coui_web/src/overlay/positioning/rect.dart';
 
 /// Stub implementation of [OverlayPositioner] used during SSR.
@@ -20,6 +21,7 @@ class OverlayPositioner {
     required String popoverId,
     this.placement = CorePopoverStyle.defaultDropdownPlacement,
     this.gap = CorePopoverStyle.defaultFormPopoverPlacementOffset,
+    this.alignOffset = CorePopoverStyle.defaultAlignOffset,
     this.viewportPadding = CorePopoverStyle.defaultViewportPadding,
     this.collision = CorePopoverStyle.defaultCollision,
     this.closeOnOutsideClick = true,
@@ -30,6 +32,7 @@ class OverlayPositioner {
     this.fitViewportHeight = false,
     this.measureAnchor,
     this.measureTopInset,
+    this.placePanel,
     this.onPosition,
     this.onFit,
     this.onAnchorMeasured,
@@ -42,6 +45,10 @@ class OverlayPositioner {
 
   /// Gap between the trigger and the popover along the primary axis.
   final double gap;
+
+  /// Offset along the trigger's edge, on the other axis — positive towards
+  /// the right or the bottom (`CorePopoverStyle.alignOffset`).
+  final double alignOffset;
 
   /// Minimum distance between the popover and each viewport edge when
   /// [CorePopoverCollision.shift] is applied. Per-side values so the
@@ -78,6 +85,11 @@ class OverlayPositioner {
   /// Measures where the room for the panel begins at the top of the
   /// viewport. Never invoked in the stub (no DOM to measure during SSR).
   final double Function()? measureTopInset;
+
+  /// Places the panel in place of the placement and the collision policy.
+  /// Never invoked in the stub (no DOM to measure during SSR).
+  final OverlayPosition? Function(OverlaySize panel, OverlayViewport viewport)?
+  placePanel;
 
   /// Called with the flip/shift-resolved `(left, top)` origin + resolved
   /// placement. Never invoked in the stub (no DOM to measure during SSR).

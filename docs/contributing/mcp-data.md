@@ -218,7 +218,7 @@ dart run tool/gen_examples.dart
 | `packages/coui_mcp/test/examples_doc_test.dart` | 커밋된 `EXAMPLES.md`가 서버의 응답과 같은지 |
 | `packages/coui_mcp/test/src/resources/component_data_test.dart` | 리소스와 이름 조회 · 검색이 그 데이터를 읽은 결과 |
 | `packages/coui_mcp/test/src/tools/example_tools_test.dart` | 툴이 돌려주는 코드가 모든 컴포넌트, 플랫폼, 예제, 패턴에서 예제 파일의 펜스 그대로인지 |
-| `packages/coui_mcp/test/server_stdio_test.dart` | 서버를 실제로 띄워 보낸 요청이 그 데이터로 답하는지, 등록한 툴이 데이터를 읽는 다섯 개뿐인지 |
+| `packages/coui_mcp/test/server_stdio_test.dart` | 서버를 실제로 띄워 보낸 요청이 그 데이터로 답하는지, 등록한 툴이 데이터를 읽는 다섯 개뿐인지, 저장소 최상위의 `.mcp.json`에 적힌 명령이 저장소 최상위에서 이 서버를 띄우는지 |
 
 `docs_core`에서 실행합니다.
 

@@ -31,6 +31,63 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Preserve TextField placeholder typography independently of its value, including body hints over code values (#6275).
 - Keep Toast content beside its icon, let Accordion follow parent width constraints, and restore the icon-only navigation rail's Core minimum width (#6274, #6276, #6277).
 
+## [0.202.0](https://github.com/coco-de/coui/compare/coui_web-v0.201.0...coui_web-v0.202.0) (2026-12-12)
+
+
+### 기능
+
+* **color-picker:** ✨ 스펙트럼 상자와 hex 입력을 그 자리에 그리는 spectrum 표시 방식 ([#309](https://github.com/coco-de/coui/issues/309)) ([a49ddd6](https://github.com/coco-de/coui/commit/a49ddd660ec1bcbb474bbe09b7ec0b8db66587d0)), closes [#304](https://github.com/coco-de/coui/issues/304)
+
+
+### 버그 수정
+
+* **sortable:** 🐛 최소 터치 타깃보다 작은 행도 둘레에서 포인터를 받는다 ([#316](https://github.com/coco-de/coui/issues/316)) ([e95a8b2](https://github.com/coco-de/coui/commit/e95a8b2d05cf76df6040d080d02314dad4320b3e)), closes [#315](https://github.com/coco-de/coui/issues/315)
+
+## [0.201.0](https://github.com/coco-de/coui/compare/coui_web-v0.200.0...coui_web-v0.201.0) (2026-12-12)
+
+
+### 기능
+
+* **context-menu:** ✨ 메뉴를 들린 자식 옆에 붙여 여는 자리를 고른다 ([#310](https://github.com/coco-de/coui/issues/310)) ([ec4e074](https://github.com/coco-de/coui/commit/ec4e074b2c776fb4c3a5d0732ef96067a3a4f722)), closes [#306](https://github.com/coco-de/coui/issues/306)
+* **sortable:** ✨ 정렬하지 않는 끝 칸(trailing)과 격자 줄 사이 간격을 둔다 ([#308](https://github.com/coco-de/coui/issues/308)) ([c90a28c](https://github.com/coco-de/coui/commit/c90a28c9d02f02eedc7f65eab03aec716899906f)), closes [#305](https://github.com/coco-de/coui/issues/305)
+
+## [0.200.0](https://github.com/coco-de/coui/compare/coui_web-v0.199.0...coui_web-v0.200.0) (2026-12-12)
+
+
+### 기능
+
+* **sortable:** ✨ 길게 눌러 집기 · 손잡이 없는 행의 키보드 · 열 격자 ([#299](https://github.com/coco-de/coui/issues/299)) ([004d057](https://github.com/coco-de/coui/commit/004d0572bf17fe7257301440e85dc1e5aaef7f6b)), closes [#282](https://github.com/coco-de/coui/issues/282)
+* **toast:** ✨ 글 앞 표시를 스타일에서 아이콘 · 점 · 없음 가운데 고른다 ([#303](https://github.com/coco-de/coui/issues/303)) ([dd32ec9](https://github.com/coco-de/coui/commit/dd32ec9ac407d6efebd10aef95249b785c30613d)), closes [#301](https://github.com/coco-de/coui/issues/301)
+
+
+### 버그 수정
+
+* **deps:** 🐛 coui_web · coui_flutter 가 릴리스된 coui_core 0.198 을 쓰게 한다 ([#297](https://github.com/coco-de/coui/issues/297)) ([29204c7](https://github.com/coco-de/coui/commit/29204c7bcec6c0be80b00c5ad2cb070e080689c2))
+* **menu-item:** 🐛 critical 줄의 앞 아이콘은 적은 leadingIconStyle 색 대신 톤의 전경색으로 그린다 ([#300](https://github.com/coco-de/coui/issues/300)) ([abe4c08](https://github.com/coco-de/coui/commit/abe4c089c32c9b8a17944c620c7d6822def2df19)), closes [#293](https://github.com/coco-de/coui/issues/293)
+
+## [0.199.0](https://github.com/coco-de/coui/compare/coui_web-v0.198.0...coui_web-v0.199.0) (2026-12-12)
+
+
+### ⚠ BREAKING CHANGES
+
+* **app-bar:** AppBar 의 showDivider 기본값이 true 에서 false 로 바뀌어, 인자 없이 쓴 바는 아래 선을 그리지 않는다. 선이 필요한 화면은 showDivider: true 를 넘긴다. 선 색도 outlineVariant 에서 outlineSubtle 로 옅어진다.
+
+### 기능
+
+* **app-bar:** 아래 선을 기본으로 끄고 제목 · 아이콘 크기를 타이드온스킨 기준으로 바꾼다 ([#262](https://github.com/coco-de/coui/issues/262)) ([a71f272](https://github.com/coco-de/coui/commit/a71f2723e0dc92d8bc5bd7ff9279cc81f1128d61))
+* **badge:** label 여백 · 글자를 한 단 키우고 outlined 선을 톤의 40% 로 옅게 한다 ([#260](https://github.com/coco-de/coui/issues/260)) ([853ac7f](https://github.com/coco-de/coui/commit/853ac7fb578d6d7eaa6fd3720acdd1e63bcab164))
+* **chip:** 높이 · 여백 · 글자를 타이드온스킨 기준으로 바꾸고 low 선택을 흰 바탕의 진한 선으로 그린다 ([#261](https://github.com/coco-de/coui/issues/261)) ([694dc61](https://github.com/coco-de/coui/commit/694dc6106483dcd7aab113e4fbf3744a4d0a735e))
+* **menu-item:** ✨ leadingIconStyle 의 색을 앞 아이콘에 반영한다 ([#285](https://github.com/coco-de/coui/issues/285)) ([ec9368d](https://github.com/coco-de/coui/commit/ec9368d2632c18c554e3d55f74a68febd5e51f6b)), closes [#280](https://github.com/coco-de/coui/issues/280)
+* **menu-item:** ✨ 표시를 줄 끝에 두는 markPlacement 와 선택된 라벨의 selectedLabelStyle 을 더한다 ([#286](https://github.com/coco-de/coui/issues/286)) ([283a07c](https://github.com/coco-de/coui/commit/283a07ccc75ef12260a1f729474e65cde75da7e7)), closes [#281](https://github.com/coco-de/coui/issues/281)
+* **menu:** ✨ 헤딩의 위 여백을 따로 정하는 labelTopInset 을 더한다 ([#283](https://github.com/coco-de/coui/issues/283)) ([0acd5ae](https://github.com/coco-de/coui/commit/0acd5aecdbe14660b53f944e5abcd533f4495d17)), closes [#279](https://github.com/coco-de/coui/issues/279)
+* **popover:** ✨ 패널을 트리거의 가장자리를 따라 옮기는 alignOffset 을 더한다 ([#278](https://github.com/coco-de/coui/issues/278)) ([a6f0429](https://github.com/coco-de/coui/commit/a6f0429d0f0de8efa853aa25cd12ac62e81ca4d8)), closes [#277](https://github.com/coco-de/coui/issues/277)
+* **toast:** ✨ 토스트 행동의 누르는 영역을 넓히는 actionTouchTargetSize 를 더한다 ([#274](https://github.com/coco-de/coui/issues/274)) ([a6287ff](https://github.com/coco-de/coui/commit/a6287ff3a45f9b9ae600bc2bb6fd7d4e5435b3a2)), closes [#273](https://github.com/coco-de/coui/issues/273)
+
+
+### 버그 수정
+
+* **tabs:** 🐛 expand 로 나눈 탭에서 긴 라벨을 한 줄 말줄임표로 줄인다 ([#288](https://github.com/coco-de/coui/issues/288)) ([4fbda70](https://github.com/coco-de/coui/commit/4fbda701ecfc440618c84c8a1f3191850238cbb7)), closes [#287](https://github.com/coco-de/coui/issues/287)
+
 ## [0.198.0](https://github.com/coco-de/coui/compare/coui_web-v0.197.1...coui_web-v0.198.0) (2026-12-08)
 
 

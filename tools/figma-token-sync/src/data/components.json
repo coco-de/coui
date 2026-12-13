@@ -1854,6 +1854,11 @@
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
           },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
+          },
           "openAnimationDuration": {
             "v": 150.0,
             "ref": "Primitives/duration/150",
@@ -15948,6 +15953,11 @@
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
           },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
+          },
           "openAnimationDuration": {
             "v": 150.0,
             "ref": "Primitives/duration/150",
@@ -17066,6 +17076,38 @@
             "ref": "Primitives/duration/100",
             "via": "CoreDuration.instant -> ms100"
           }
+        },
+        "spectrumHeight": {
+          "v": 160.0,
+          "ref": "Primitives/space/160",
+          "via": "CoreSpace.space160"
+        },
+        "spectrumBorderRadius": {
+          "topLeft": {
+            "v": 8.0,
+            "ref": "Primitives/radius/8",
+            "via": "CoreRadius.radius8"
+          },
+          "topRight": {
+            "v": 8.0,
+            "ref": "Primitives/radius/8",
+            "via": "CoreRadius.radius8"
+          },
+          "bottomLeft": {
+            "v": 8.0,
+            "ref": "Primitives/radius/8",
+            "via": "CoreRadius.radius8"
+          },
+          "bottomRight": {
+            "v": 8.0,
+            "ref": "Primitives/radius/8",
+            "via": "CoreRadius.radius8"
+          }
+        },
+        "spectrumSpacing": {
+          "v": 14.0,
+          "ref": "Primitives/space/14",
+          "via": "CoreSpace.space14"
         }
       },
       "constants": {},
@@ -17128,7 +17170,8 @@
             "members": [
               "popover",
               "dialog",
-              "inline"
+              "inline",
+              "spectrum"
             ],
             "hidden": [],
             "fields": {}
@@ -19997,6 +20040,9 @@
                 "via": "CoreIconSize.size16 -> CoreSize.size16"
               }
             },
+            "markPlacement": {
+              "choice": "start"
+            },
             "chevronIconStyle": {
               "size": {
                 "v": 16.0,
@@ -20239,6 +20285,11 @@
             "via": "CoreSpace.space16"
           }
         },
+        "menuOffset": {
+          "v": 12.0,
+          "ref": "Primitives/space/12",
+          "via": "CoreSpace.space12"
+        },
         "liftScale": {
           "v": 1.04,
           "ref": null,
@@ -20331,7 +20382,17 @@
         "size": null,
         "state": null,
         "enabled": true,
-        "other": []
+        "other": [
+          {
+            "enum": "CoreContextMenuAnchor",
+            "members": [
+              "pointer",
+              "child"
+            ],
+            "hidden": [],
+            "fields": {}
+          }
+        ]
       },
       "props": {
         "slots": [
@@ -20547,6 +20608,11 @@
             "v": 4.0,
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
+          },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
           },
           "openAnimationDuration": {
             "v": 150.0,
@@ -26673,6 +26739,9 @@
                 "via": "CoreIconSize.size16 -> CoreSize.size16"
               }
             },
+            "markPlacement": {
+              "choice": "start"
+            },
             "chevronIconStyle": {
               "size": {
                 "v": 16.0,
@@ -27612,6 +27681,9 @@
               "via": "CoreIconSize.size16 -> CoreSize.size16"
             }
           },
+          "markPlacement": {
+            "choice": "start"
+          },
           "chevronIconStyle": {
             "size": {
               "v": 16.0,
@@ -28008,6 +28080,11 @@
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
           },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
+          },
           "openAnimationDuration": {
             "v": 150.0,
             "ref": "Primitives/duration/150",
@@ -28367,6 +28444,9 @@
                   "ref": "Component/icon-size/16",
                   "via": "CoreIconSize.size16 -> CoreSize.size16"
                 }
+              },
+              "markPlacement": {
+                "choice": "start"
               },
               "chevronIconStyle": {
                 "size": {
@@ -28865,6 +28945,9 @@
                   "via": "CoreIconSize.size16 -> CoreSize.size16"
                 }
               },
+              "markPlacement": {
+                "choice": "start"
+              },
               "chevronIconStyle": {
                 "size": {
                   "v": 16.0,
@@ -29361,6 +29444,9 @@
                   "ref": "Component/icon-size/16",
                   "via": "CoreIconSize.size16 -> CoreSize.size16"
                 }
+              },
+              "markPlacement": {
+                "choice": "start"
               },
               "chevronIconStyle": {
                 "size": {
@@ -37468,6 +37554,9 @@
             "via": "CoreIconSize.size16 -> CoreSize.size16"
           }
         },
+        "markPlacement": {
+          "choice": "start"
+        },
         "chevronIconStyle": {
           "size": {
             "v": 16.0,
@@ -37938,6 +38027,7 @@
         }
       },
       "absent": {
+        "selectedLabelStyle": "text",
         "activeForegroundColor": "color"
       },
       "deprecated": [
@@ -37956,6 +38046,15 @@
         "state": null,
         "enabled": true,
         "other": [
+          {
+            "enum": "CoreMenuItemMarkPlacement",
+            "members": [
+              "start",
+              "end"
+            ],
+            "hidden": [],
+            "fields": {}
+          },
           {
             "enum": "CoreMenuItemSize",
             "members": [
@@ -38264,6 +38363,9 @@
                 "via": "CoreIconSize.size16 -> CoreSize.size16"
               }
             },
+            "markPlacement": {
+              "choice": "start"
+            },
             "chevronIconStyle": {
               "size": {
                 "v": 16.0,
@@ -38520,6 +38622,9 @@
               "ref": "Component/icon-size/16",
               "via": "CoreIconSize.size16 -> CoreSize.size16"
             }
+          },
+          "markPlacement": {
+            "choice": "start"
           },
           "chevronIconStyle": {
             "size": {
@@ -38992,7 +39097,9 @@
       "variants": {},
       "sizes": {},
       "slots": {},
-      "absent": {},
+      "absent": {
+        "labelTopInset": "dim"
+      },
       "deprecated": [],
       "hostDerived": [],
       "derivedDefaults": {},
@@ -50785,6 +50892,11 @@
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
           },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
+          },
           "openAnimationDuration": {
             "v": 150.0,
             "ref": "Primitives/duration/150",
@@ -51445,6 +51557,11 @@
           "v": 4.0,
           "ref": "Primitives/space/4",
           "via": "CoreSpace.space4"
+        },
+        "alignOffset": {
+          "v": 0.0,
+          "ref": "Primitives/space/0",
+          "via": "CoreSpace.space0"
         },
         "openAnimationDuration": {
           "v": 150.0,
@@ -55308,6 +55425,9 @@
                   "via": "CoreIconSize.size16 -> CoreSize.size16"
                 }
               },
+              "markPlacement": {
+                "choice": "start"
+              },
               "chevronIconStyle": {
                 "size": {
                   "v": 16.0,
@@ -57443,6 +57563,11 @@
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
           },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
+          },
           "openAnimationDuration": {
             "v": 150.0,
             "ref": "Primitives/duration/150",
@@ -57883,6 +58008,9 @@
               "ref": "Component/icon-size/16",
               "via": "CoreIconSize.size16 -> CoreSize.size16"
             }
+          },
+          "markPlacement": {
+            "choice": "start"
           },
           "chevronIconStyle": {
             "size": {
@@ -60708,6 +60836,11 @@
           "ref": "Semantic/Dimension/control-size/lg",
           "via": "CoreControlSize.heightLg -> CoreSize.size48"
         },
+        "itemTouchTargetSize": {
+          "v": 24.0,
+          "ref": "Primitives/size/24",
+          "via": "CoreTouchTarget.minimum -> CoreA11ySize.minPointerTarget -> CoreSize.size24"
+        },
         "itemSpacing": {
           "v": 8.0,
           "ref": "Primitives/space/8",
@@ -61246,7 +61379,13 @@
       "behaviour": {},
       "variants": {},
       "sizes": {},
-      "slots": {},
+      "slots": {
+        "trailing": {
+          "type": "W?",
+          "required": false,
+          "repeated": false
+        }
+      },
       "absent": {},
       "deprecated": [
         "removeButtonColor",
@@ -61254,7 +61393,9 @@
         "removeButtonSize"
       ],
       "hostDerived": [],
-      "derivedDefaults": {},
+      "derivedDefaults": {
+        "itemRunSpacing": "itemSpacing"
+      },
       "untokenized": [],
       "section": {
         "name": "Form",
@@ -61265,10 +61406,26 @@
         "size": null,
         "state": null,
         "enabled": true,
-        "other": []
+        "other": [
+          {
+            "enum": "CoreSortableDragActivation",
+            "members": [
+              "immediate",
+              "longPress"
+            ],
+            "hidden": [],
+            "fields": {}
+          }
+        ]
       },
       "props": {
-        "slots": []
+        "slots": [
+          {
+            "name": "trailing",
+            "required": false,
+            "repeated": false
+          }
+        ]
       },
       "docs": {
         "description": "끌거나 키보드로 옮겨 순서를 바꾸는 목록입니다. 할 일이나 메뉴처럼 사용자가 순서를 직접 정하는 곳에 씁니다.",
@@ -72641,6 +72798,11 @@
             "ref": "Primitives/space/4",
             "via": "CoreSpace.space4"
           },
+          "alignOffset": {
+            "v": 0.0,
+            "ref": "Primitives/space/0",
+            "via": "CoreSpace.space0"
+          },
           "openAnimationDuration": {
             "v": 150.0,
             "ref": "Primitives/duration/150",
@@ -73745,6 +73907,21 @@
             "via": "CoreSpace.space10"
           }
         },
+        "leadingMark": {
+          "choice": "icon"
+        },
+        "dotSize": {
+          "v": 8.0,
+          "ref": "Primitives/size/8",
+          "via": "CoreSize.size8"
+        },
+        "dotContentGapStyle": {
+          "size": {
+            "v": 12.0,
+            "ref": "Primitives/space/12",
+            "via": "CoreSpace.space12"
+          }
+        },
         "messageDescriptionGapStyle": {
           "size": {
             "v": 2.0,
@@ -74270,6 +74447,11 @@
             }
           }
         },
+        "actionTouchTargetSize": {
+          "v": 0.0,
+          "ref": "Primitives/space/0",
+          "via": "CoreSpace.space0"
+        },
         "transitionDuration": {
           "v": 200.0,
           "ref": "Primitives/duration/200",
@@ -74310,6 +74492,11 @@
             "ref": "Primitives/space/24",
             "via": "CoreSpace.space24"
           }
+        },
+        "toastWidth": {
+          "v": 320.0,
+          "ref": "Primitives/layout/320",
+          "via": "CoreLayout.layout320"
         }
       },
       "constantsUnroutable": [],
@@ -74360,6 +74547,12 @@
               "argb": 4294967295,
               "opacity": 1.0,
               "fallbacks": []
+            },
+            "dotColor": {
+              "ref": "Semantic/color/success-icon",
+              "argb": 4282230364,
+              "opacity": 1.0,
+              "fallbacks": []
             }
           },
           "destructive": {
@@ -74404,6 +74597,12 @@
               "argb": 4294967295,
               "opacity": 1.0,
               "fallbacks": []
+            },
+            "dotColor": {
+              "ref": "Semantic/color/error-icon",
+              "argb": 4294924623,
+              "opacity": 1.0,
+              "fallbacks": []
             }
           },
           "neutral": {
@@ -74441,6 +74640,12 @@
               "ref": "Semantic/color/inverse-on-surface",
               "argb": 4294967295,
               "opacity": 0.75,
+              "fallbacks": []
+            },
+            "dotColor": {
+              "ref": "Semantic/color/inverse-on-surface",
+              "argb": 4294967295,
+              "opacity": 0.5,
               "fallbacks": []
             }
           }
@@ -74480,7 +74685,18 @@
         "size": null,
         "state": null,
         "enabled": false,
-        "other": []
+        "other": [
+          {
+            "enum": "CoreToastLeadingMark",
+            "members": [
+              "icon",
+              "dot",
+              "none"
+            ],
+            "hidden": [],
+            "fields": {}
+          }
+        ]
       },
       "props": {
         "slots": [

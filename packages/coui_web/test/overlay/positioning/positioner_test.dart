@@ -123,5 +123,66 @@ void main() {
       expect(b.left, a.left);
       expect(b.top, a.top + 10);
     });
+
+    // CorePopoverStyle.alignOffset (#277) — along the trigger's edge, across
+    // the axis the gap runs on.
+    group('alignOffset', () {
+      OverlayPosition along(CorePopoverPlacement placement, double offset) =>
+          computeOverlayPosition(
+            trigger: trigger,
+            popover: popover,
+            placement: placement,
+            gap: gap,
+            alignOffset: offset,
+          );
+
+      test('bottomStart with -12 starts the popover 12 before the trigger '
+          'left edge, the gap unchanged', () {
+        final p = along(.bottomStart, -12);
+        expect(p.left, trigger.left - 12);
+        expect(p.top, 344);
+      });
+
+      test('a top or bottom placement moves horizontally, positive right', () {
+        for (final placement in <CorePopoverPlacement>[
+          .top,
+          .topStart,
+          .topEnd,
+          .bottom,
+          .bottomStart,
+          .bottomEnd,
+        ]) {
+          final base = compute(placement);
+          final p = along(placement, 10);
+          expect(p.left, base.left + 10, reason: '$placement');
+          expect(p.top, base.top, reason: '$placement');
+        }
+      });
+
+      test('a left or right placement moves vertically, positive down', () {
+        for (final placement in <CorePopoverPlacement>[
+          .left,
+          .leftStart,
+          .leftEnd,
+          .right,
+          .rightStart,
+          .rightEnd,
+        ]) {
+          final base = compute(placement);
+          final p = along(placement, 10);
+          expect(p.left, base.left, reason: '$placement');
+          expect(p.top, base.top + 10, reason: '$placement');
+        }
+      });
+
+      test('zero, or leaving it out, places the popover as before', () {
+        for (final placement in CorePopoverPlacement.values) {
+          final p = along(placement, CorePopoverStyle.defaultAlignOffset);
+          final base = compute(placement);
+          expect(p.left, base.left, reason: '$placement');
+          expect(p.top, base.top, reason: '$placement');
+        }
+      });
+    });
   });
 }

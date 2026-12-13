@@ -228,4 +228,61 @@ void main() {
       }
     });
   });
+
+  group('CorePopoverPlacementFlutterExt.toPopoverOffset alignOffset', () {
+    const gap = 8.0;
+    const along = -12.0;
+
+    test('a top or bottom placement takes it on dx', () {
+      for (final p in [
+        CorePopoverPlacement.top,
+        CorePopoverPlacement.topStart,
+        CorePopoverPlacement.topEnd,
+      ]) {
+        expect(
+          p.toPopoverOffset(gap, alignOffset: along),
+          const Offset(along, -gap),
+        );
+      }
+      for (final p in [
+        CorePopoverPlacement.bottom,
+        CorePopoverPlacement.bottomStart,
+        CorePopoverPlacement.bottomEnd,
+      ]) {
+        expect(
+          p.toPopoverOffset(gap, alignOffset: along),
+          const Offset(along, gap),
+        );
+      }
+    });
+
+    test('a left or right placement takes it on dy', () {
+      for (final p in [
+        CorePopoverPlacement.left,
+        CorePopoverPlacement.leftStart,
+        CorePopoverPlacement.leftEnd,
+      ]) {
+        expect(
+          p.toPopoverOffset(gap, alignOffset: along),
+          const Offset(-gap, along),
+        );
+      }
+      for (final p in [
+        CorePopoverPlacement.right,
+        CorePopoverPlacement.rightStart,
+        CorePopoverPlacement.rightEnd,
+      ]) {
+        expect(
+          p.toPopoverOffset(gap, alignOffset: along),
+          const Offset(gap, along),
+        );
+      }
+    });
+
+    test('zero keeps the offset as it was', () {
+      for (final p in CorePopoverPlacement.values) {
+        expect(p.toPopoverOffset(gap, alignOffset: 0), p.toPopoverOffset(gap));
+      }
+    });
+  });
 }

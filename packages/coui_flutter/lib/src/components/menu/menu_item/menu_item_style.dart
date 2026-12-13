@@ -20,7 +20,9 @@ import 'package:coui_flutter/coui_flutter.dart';
 ///                  └─ Padding (padding)
 ///                       └─ Row
 ///                            ├─ mark (IconTheme ← markIconTheme*)
-///                            │    or the reserved column (markSlotWidth)
+///                            │    or the reserved column (markSlotWidth) —
+///                            │    here at `start`, after trailing at `end`
+///                            │    (markPlacement)
 ///                            ├─ Gap (contentGapStyle)
 ///                            ├─ leading (IconTheme ← leadingIconTheme*)
 ///                            ├─ Gap (contentGapStyle)
@@ -93,6 +95,7 @@ class ResolvedMenuItem {
     required this.selectedPressedColor,
     required this.duration,
     required this.curve,
+    this.markPlacement = CoreMenuItemStyle.defaultMarkPlacement,
   });
 
   /// Row height floor. A description line grows past it.
@@ -109,6 +112,10 @@ class ResolvedMenuItem {
   /// group stay aligned whether or not each row is on.
   final double markSlotWidth;
 
+  /// Which end of the row the mark seat sits at — before the leading slot
+  /// (`start`) or after the trailing slot (`end`).
+  final CoreMenuItemMarkPlacement markPlacement;
+
   /// Nested gap between the seats — raw-forwarded to `Gap`.
   final CoreGapStyle contentGapStyle;
 
@@ -119,10 +126,13 @@ class ResolvedMenuItem {
   final CoreClickableStyle clickableStyle;
 
   /// Ambient theme for the caller-supplied leading glyph — size from the
-  /// ladder, colour the resting foreground. `IconThemeData` rather than a
-  /// `CoreIconStyle` because the glyph is the caller's widget: the only
-  /// way to tint a widget one does not construct is the ambient theme
-  /// (`Button` forwards its leading / trailing the same way).
+  /// ladder, colour the one [CoreMenuItemStyle.leadingIconStyle] states on a
+  /// `neutral` row, else the resting foreground (a `critical` row always
+  /// takes it — [CoreMenuItemStyle.restingLeadingIconColor]).
+  /// `IconThemeData` rather than a `CoreIconStyle` because the glyph is the
+  /// caller's widget: the only way to tint a widget one does not construct
+  /// is the ambient theme (`Button` forwards its leading / trailing the same
+  /// way).
   final IconThemeData leadingIconTheme;
 
   /// [leadingIconTheme] while selected — the selected foreground.
@@ -141,8 +151,9 @@ class ResolvedMenuItem {
   /// [markIconTheme] while disabled.
   final IconThemeData disabledMarkIconTheme;
 
-  /// [leadingIconTheme] while hovered, focused or pressed — the tone's
-  /// active foreground, or the resting one when the tone states none.
+  /// [leadingIconTheme] while hovered, focused or pressed — the ink the
+  /// row states for its active fill, or [leadingIconTheme]'s colour when it
+  /// states none.
   final IconThemeData activeLeadingIconTheme;
 
   /// [markIconTheme] while hovered, focused or pressed.
@@ -164,7 +175,9 @@ class ResolvedMenuItem {
   /// Label — the ladder's role in the tone's foreground.
   final TextStyle labelTextStyle;
 
-  /// Label while selected.
+  /// Label while selected — the ladder's role with
+  /// [CoreMenuItemStyle.selectedLabelStyle] laid over it, in the selected
+  /// foreground.
   final TextStyle selectedLabelTextStyle;
 
   /// Label while disabled.
@@ -359,10 +372,12 @@ ResolvedMenuItem resolveMenuItem(
     color: foregroundColor,
     theme: theme,
   );
-  final selectedLabelTextStyle = labelSlot.toValue(
-    color: selectedForegroundColor,
-    theme: theme,
-  );
+  // A selected row lays its own label typography over the resting one; the
+  // colour stays the selected foreground, as the resting label's stays the
+  // foreground.
+  final selectedLabelTextStyle = labelSlot
+      .merge(merged.selectedLabelStyle)
+      .toValue(color: selectedForegroundColor, theme: theme);
   final disabledLabelTextStyle = labelSlot.toValue(
     color: disabledForegroundColor,
     theme: theme,
@@ -403,9 +418,23 @@ ResolvedMenuItem resolveMenuItem(
   // `IconTheme`; its size is the raw ladder value because `Icon` scales
   // the ambient size itself. The chevron is the row's own `Icon`, so it
   // takes a `CoreIconStyle` and self-resolves.
+  // A colour stated on the leading slot replaces the resting foreground for
+  // that glyph and holds while the row is active unless the row states an
+  // ink for its active fill — the way the description and the shortcut keep
+  // their own colour. A selected or disabled row draws it in that state's
+  // foreground. The size ladder states no colour, so an unstated slot keeps
+  // the glyph on the foreground — and a critical row reads no stated colour
+  // (#293), so its glyph rests in the tone's foreground like its label.
+  final leadingColor = CoreMenuItemStyle.restingLeadingIconColor(
+    tone,
+    leadingIconSlot,
+  );
+  final restingLeadingColor = leadingColor == null
+      ? foregroundColor
+      : scheme.resolve(leadingColor).toValue();
   final leadingIconTheme = IconThemeData(
     size: leadingIconSlot.size,
-    color: foregroundColor,
+    color: restingLeadingColor,
   );
   final selectedLeadingIconTheme = IconThemeData(
     size: leadingIconSlot.size,
@@ -429,7 +458,9 @@ ResolvedMenuItem resolveMenuItem(
   );
   final activeLeadingIconTheme = IconThemeData(
     size: leadingIconSlot.size,
-    color: activeForegroundColor,
+    color: activeForeground == null
+        ? restingLeadingColor
+        : activeForegroundColor,
   );
   final activeMarkIconTheme = IconThemeData(
     size: markIconSlot.size,
@@ -533,5 +564,7 @@ ResolvedMenuItem resolveMenuItem(
     selectedPressedColor: selectedPressedColor,
     duration: duration,
     curve: curve,
+    markPlacement:
+        merged.markPlacement ?? CoreMenuItemStyle.defaultMarkPlacement,
   );
 }

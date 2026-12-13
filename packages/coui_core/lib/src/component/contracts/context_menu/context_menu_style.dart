@@ -8,6 +8,7 @@ import 'package:coui_core/src/effect/shadow_scale.dart';
 import 'package:coui_core/src/motion/duration_token.dart';
 import 'package:coui_core/src/shape/border_radius.dart';
 import 'package:coui_core/src/shape/radius_role.dart';
+import 'package:coui_core/src/spacing/spacing.dart';
 import 'package:meta/meta.dart';
 
 /// Immutable style for a `ContextMenu`.
@@ -30,10 +31,13 @@ import 'package:meta/meta.dart';
 /// two seats must keep it identical whatever a style says. Semantic enums
 /// live on the widget.
 ///
+/// [menuOffset] is the distance a menu that docks beside its child
+/// (`anchor: CoreContextMenuAnchor.child`) keeps from it. A menu that opens at
+/// the pointer opens flush at it and reads no gap.
+///
 /// Kept as its own type (not shared with `CoreDropdownMenuStyle`) so the two
 /// anchored-menu surfaces can diverge — a context menu opens flush at the
-/// pointer (no trigger↔panel gap, hence no `menuOffset` field), a dropdown
-/// beneath its trigger.
+/// pointer or docks beside its child, a dropdown beneath its trigger.
 ///
 /// ```text
 /// CoreContextMenuStyle.defaultX                    // 디자인 시스템 기본값
@@ -49,6 +53,7 @@ class CoreContextMenuStyle implements CoreStyle<CoreContextMenuStyle> {
   /// Creates a [CoreContextMenuStyle].
   const CoreContextMenuStyle({
     this.menuStyle,
+    this.menuOffset,
     this.liftScale,
     this.liftDuration,
     this.liftDimOpacity,
@@ -65,6 +70,15 @@ class CoreContextMenuStyle implements CoreStyle<CoreContextMenuStyle> {
   /// divergence a one-line edit here instead of a resolver reaching
   /// into `CoreMenuStyle.defaultX` field by field.
   static const CoreMenuStyle defaultMenuStyle = CoreMenuStyle();
+
+  /// The distance between the child and a menu docked beside it — 12
+  /// ([CoreSpace.space12]).
+  ///
+  /// A designer-judgement value: wider than the 8 the menu keeps from the
+  /// viewport edge and from its preview, so the docked panel reads as the
+  /// child's menu and not as a part of the child, yet near enough for the two
+  /// to read as a pair. 8 would join them, 16 would separate them further.
+  static const double defaultMenuOffset = CoreSpace.space12;
 
   /// The size the lifted child reaches, as a multiple of its own — 1.04.
   ///
@@ -133,6 +147,17 @@ class CoreContextMenuStyle implements CoreStyle<CoreContextMenuStyle> {
   /// design-system defaults.
   final CoreMenuStyle? menuStyle;
 
+  /// The distance between the child and the panel of a menu docked beside it
+  /// (`anchor: CoreContextMenuAnchor.child`), in logical pixels (Flutter) or
+  /// CSS pixels (Web): the panel's start edge sits this far after the child's
+  /// end edge, or before its start edge when the menu docks on the start side.
+  /// `null` defers to [defaultMenuOffset].
+  ///
+  /// A position, not a size: neither seat scales it by the app's size scaling,
+  /// as neither scales the preview's gap or the viewport margin the menu keeps.
+  /// A menu that opens at the pointer does not read it.
+  final double? menuOffset;
+
   /// The size the lifted child reaches, as a multiple of its own.
   /// `null` defers to [defaultLiftScale].
   ///
@@ -187,6 +212,7 @@ class CoreContextMenuStyle implements CoreStyle<CoreContextMenuStyle> {
     if (other == null) return this;
     return CoreContextMenuStyle(
       menuStyle: _mergeMenu(menuStyle, other.menuStyle),
+      menuOffset: other.menuOffset ?? menuOffset,
       liftScale: other.liftScale ?? liftScale,
       liftDuration: other.liftDuration ?? liftDuration,
       liftDimOpacity: other.liftDimOpacity ?? liftDimOpacity,
@@ -200,6 +226,7 @@ class CoreContextMenuStyle implements CoreStyle<CoreContextMenuStyle> {
   /// overridden.
   CoreContextMenuStyle copyWith({
     CoreMenuStyle? menuStyle,
+    double? menuOffset,
     double? liftScale,
     Duration? liftDuration,
     double? liftDimOpacity,
@@ -209,6 +236,7 @@ class CoreContextMenuStyle implements CoreStyle<CoreContextMenuStyle> {
   }) {
     return CoreContextMenuStyle(
       menuStyle: menuStyle ?? this.menuStyle,
+      menuOffset: menuOffset ?? this.menuOffset,
       liftScale: liftScale ?? this.liftScale,
       liftDuration: liftDuration ?? this.liftDuration,
       liftDimOpacity: liftDimOpacity ?? this.liftDimOpacity,
@@ -224,6 +252,7 @@ class CoreContextMenuStyle implements CoreStyle<CoreContextMenuStyle> {
       other is CoreContextMenuStyle &&
           runtimeType == other.runtimeType &&
           menuStyle == other.menuStyle &&
+          menuOffset == other.menuOffset &&
           liftScale == other.liftScale &&
           liftDuration == other.liftDuration &&
           liftDimOpacity == other.liftDimOpacity &&
@@ -234,6 +263,7 @@ class CoreContextMenuStyle implements CoreStyle<CoreContextMenuStyle> {
   @override
   int get hashCode => Object.hashAll([
     menuStyle,
+    menuOffset,
     liftScale,
     liftDuration,
     liftDimOpacity,

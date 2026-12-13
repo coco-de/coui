@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "coui": {
+      "command": "dart",
+      "args": ["run", "packages/coui_mcp/bin/coui_mcp.dart"]
+    }
+  }
+}

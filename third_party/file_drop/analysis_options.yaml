@@ -1,0 +1,9 @@
+# 업스트림(infradise/file_drop) 소스를 이식한 패키지다. 이 저장소의 린트 규칙은 적용하지 않는다.
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
+    - linux/**

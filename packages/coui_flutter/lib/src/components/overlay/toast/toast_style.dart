@@ -24,6 +24,7 @@ import 'package:coui_flutter/coui_flutter.dart';
 ///                  │    │         └─ Text (description)   // rendered only when description != null
 ///                  │    ├─ Gap (contentActionGapStyle)  // when action != null
 ///                  │    └─ action                         // rendered only when action != null
+///                  │         (in TouchTarget when actionTouchTargetSize > 0)
 ///                  └─ Position > Button.plain         // rendered only when onDismiss != null
 ///                       └─ Icon (closeButtonStyle.leadingIconStyle)
 /// ```
@@ -66,6 +67,11 @@ class ResolvedToast {
     required this.surfaceSheen,
     required this.insetBoxShadow,
     this.castOutsideBox = false,
+    this.actionTouchTargetSize = CoreToastStyle.defaultActionTouchTargetSize,
+    this.leadingMark = CoreToastStyle.defaultLeadingMark,
+    this.dotSize = CoreToastStyle.defaultDotSize,
+    this.dotColor,
+    this.dotContentGapStyle = CoreToastStyle.defaultDotContentGapStyle,
   });
 
   /// Backdrop blur sigma for the toast panel, `null` when the active
@@ -127,6 +133,21 @@ class ResolvedToast {
   /// Nested [CoreGapStyle] for the glyph → content spacer. Forwarded raw
   /// (see [messageDescriptionGapStyle]).
   final CoreGapStyle iconContentGapStyle;
+
+  /// What leads the message — [CoreToastStyle.leadingMark] or its default
+  /// (the glyph).
+  final CoreToastLeadingMark leadingMark;
+
+  /// Dot diameter (scaling pre-applied), read when [leadingMark] is `dot`.
+  final double dotSize;
+
+  /// Dot colour — the variant row's `dotColor`, else its message colour.
+  /// Read when [leadingMark] is `dot`.
+  final Color? dotColor;
+
+  /// Nested [CoreGapStyle] for the dot → content spacer. Forwarded raw
+  /// (see [messageDescriptionGapStyle]).
+  final CoreGapStyle dotContentGapStyle;
 
   /// Nested [CoreGapStyle] for the content-column → action spacer —
   /// forwarded straight to `Gap(gapStyle: …)` between the content
@@ -201,6 +222,14 @@ class ResolvedToast {
   /// [actionButtonStyle] plus the inline inset a `plain` action needs —
   /// the bundle the widget forwards when the action is a `plain` `Button`.
   final CoreButtonStyle plainActionButtonStyle;
+
+  /// Smallest region, on either axis, around the action that accepts a
+  /// pointer (logical px, scaling pre-applied). `0` — the default — wraps
+  /// nothing; above it the widget wraps the action in a `TouchTarget`.
+  ///
+  /// [resolveToast] always states it. The default only keeps a value built
+  /// by hand compiling.
+  final double actionTouchTargetSize;
 }
 
 // ═══════════════════════════════════════════════════
@@ -331,6 +360,17 @@ ResolvedToast resolveToast(
       : CoreToastStyle.defaultIconStyle
             .merge(merged.iconStyle)
             .merge(CoreIconStyle(color: chrome.iconColor));
+  // The dot — drawn on every variant when the style picks it, in the
+  // variant row's dot colour (the message colour when the row states
+  // none). Its size is a layout dimension, so it scales with the panel.
+  final leadingMark = merged.leadingMark ?? CoreToastStyle.defaultLeadingMark;
+  final dotSize = (merged.dotSize ?? CoreToastStyle.defaultDotSize) * scaling;
+  final dotColor = scheme
+      .resolve(chrome.dotColor ?? chrome.foregroundColor)
+      .toValue();
+  final dotContentGapStyle = CoreToastStyle.defaultDotContentGapStyle.merge(
+    merged.dotContentGapStyle,
+  );
   final messageDescriptionGapStyle = CoreToastStyle
       .defaultMessageDescriptionGapStyle
       .merge(
@@ -394,6 +434,12 @@ ResolvedToast resolveToast(
     context,
     merged.transitionDuration ?? CoreToastStyle.defaultTransitionDuration,
   );
+  // A size like the action it surrounds, so the scaling applies — the
+  // floor an app states (48) is the one its controls are drawn against.
+  final actionTouchTargetSize =
+      (merged.actionTouchTargetSize ??
+          CoreToastStyle.defaultActionTouchTargetSize) *
+      scaling;
 
   // ─── Slot typography (paint-ready TextStyle) ──────────
   // EMIT Stage 2 (Flutter) — `default.merge(override).toValue(theme:,
@@ -455,6 +501,10 @@ ResolvedToast resolveToast(
     contentActionGapStyle: contentActionGapStyle,
     iconStyle: iconStyle,
     iconContentGapStyle: iconContentGapStyle,
+    leadingMark: leadingMark,
+    dotSize: dotSize,
+    dotColor: dotColor,
+    dotContentGapStyle: dotContentGapStyle,
     closeInset: closeInset,
     closeButtonStyle: closeButtonStyle,
     transitionDuration: transitionDuration,
@@ -464,6 +514,7 @@ ResolvedToast resolveToast(
     descriptionStyle: descriptionStyle,
     actionButtonStyle: actionButtonStyle,
     plainActionButtonStyle: plainActionButtonStyle,
+    actionTouchTargetSize: actionTouchTargetSize,
     surfaceBlur: surfaceBlur,
     surfaceSaturation: surfaceSaturation,
     surfaceBackdropBrightness: surfaceBackdropBrightness,
@@ -486,12 +537,17 @@ ResolvedToast resolveToast(
 ///   ├─ child                                  // the app
 ///   └─ Position.fill > SafeArea               // per location with entries
 ///        └─ Padding (padding)
-///             └─ Align > MouseRegion > Stacks
+///             └─ Align > MouseRegion > ConstrainedBox (toastWidth) > Stacks
 ///                  └─ ToastEntryLayout        // fanned out by spacing
+///                       └─ ConstrainedBox (toastWidth) > the toast
 /// ```
 class ResolvedToastLayer {
   /// Creates a [ResolvedToastLayer].
-  const ResolvedToastLayer({required this.padding, required this.spacing});
+  const ResolvedToastLayer({
+    required this.padding,
+    required this.spacing,
+    this.toastWidth = CoreToastStyle.defaultToastWidth,
+  });
 
   /// Room between the stacks and the edges of the screen (scaling
   /// pre-applied; the theme density moves the default, a caller's own
@@ -501,18 +557,27 @@ class ResolvedToastLayer {
   /// Gap between expanded toasts (logical px, the theme density and
   /// scaling pre-applied).
   final double spacing;
+
+  /// Width the layer lays each toast out at (logical px, scaling
+  /// pre-applied). A screen with less room narrows the toast to it.
+  ///
+  /// [resolveToastLayer] always states it. The default — the unscaled
+  /// `CoreToastStyle.defaultToastWidth` — only keeps a value built by hand
+  /// compiling.
+  final double toastWidth;
 }
 
 /// Resolves [ResolvedToastLayer] for the given [context].
 ///
 /// The layer's values come from its own parameters — [spacing] (always
-/// stated: the parameter defaults to `CoreToastStyle.defaultStackSpacing`)
-/// and an optional [padding] — not from a toast's style, which cannot state
-/// the room between all of them.
+/// stated: the parameter defaults to `CoreToastStyle.defaultStackSpacing`),
+/// an optional [padding] and an optional [toastWidth] — not from a toast's
+/// style, which cannot state the room between all of them.
 ResolvedToastLayer resolveToastLayer(
   BuildContext context, {
   required double spacing,
   EdgeInsetsGeometry? padding,
+  double? toastWidth,
 }) {
   final theme = Theme.of(context);
   final scaling = theme.scaling;
@@ -529,6 +594,17 @@ ResolvedToastLayer resolveToastLayer(
             geometry: theme.geometry,
           )) *
       scaling;
+  // guard-nested-override: toastWidth — the override is the layer's own
+  // [toastWidth] parameter (`CoUIApp.toastWidth` feeds the app's root
+  // layer), chained right below; a toast's style has no field for it
+  // because the layer lays every toast it stacks out at one width. A stated
+  // width is a size like the default, so the scaling applies to both.
+  final resolvedToastWidth =
+      (toastWidth ?? CoreToastStyle.defaultToastWidth) * scaling;
 
-  return ResolvedToastLayer(padding: resolvedPadding, spacing: resolvedSpacing);
+  return ResolvedToastLayer(
+    padding: resolvedPadding,
+    spacing: resolvedSpacing,
+    toastWidth: resolvedToastWidth,
+  );
 }

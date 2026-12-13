@@ -16,6 +16,7 @@ void main() {
     required OverlayRect trigger,
     required CorePopoverPlacement placement,
     Set<CorePopoverCollision> policy = CorePopoverStyle.defaultCollision,
+    double alignOffset = 0,
   }) {
     return resolveOverlayCollision(
       trigger: trigger,
@@ -23,6 +24,7 @@ void main() {
       placement: placement,
       viewport: viewport,
       gap: gap,
+      alignOffset: alignOffset,
       policy: policy,
     );
   }
@@ -140,6 +142,60 @@ void main() {
       );
       expect(r.shifted, isTrue);
       expect(r.position.top, 8);
+    });
+  });
+
+  // CorePopoverStyle.alignOffset (#277).
+  group('alignOffset', () {
+    test('without a collision the popover keeps the offset', () {
+      const trigger = OverlayRect(left: 300, top: 100, width: 100, height: 40);
+      final r = resolve(
+        trigger: trigger,
+        placement: .bottomStart,
+        alignOffset: -12,
+      );
+      expect(r.flipped, isFalse);
+      expect(r.shifted, isFalse);
+      expect(r.position.left, 288);
+      expect(r.position.top, 144);
+    });
+
+    test('a flip keeps the offset: it changes the side, not the alignment', () {
+      // As 'bottom overflows → flips to top', 12 to the left.
+      const trigger = OverlayRect(left: 300, top: 718, width: 100, height: 40);
+      final r = resolve(
+        trigger: trigger,
+        placement: .bottomStart,
+        alignOffset: -12,
+      );
+      expect(r.flipped, isTrue);
+      expect(r.placement, CorePopoverPlacement.topStart);
+      expect(r.position.left, 288);
+      expect(r.position.top, 394);
+    });
+
+    test('shift runs after it, so the popover stays inside the padding', () {
+      // trigger.left 10 - 12 = -2, inside the 8 of padding: shifted to 8.
+      const trigger = OverlayRect(left: 10, top: 100, width: 100, height: 40);
+      final r = resolve(
+        trigger: trigger,
+        placement: .bottomStart,
+        alignOffset: -12,
+      );
+      expect(r.shifted, isTrue);
+      expect(r.position.left, 8);
+    });
+
+    test('without shift in the policy the offset is kept as it is', () {
+      const trigger = OverlayRect(left: 10, top: 100, width: 100, height: 40);
+      final r = resolve(
+        trigger: trigger,
+        placement: .bottomStart,
+        alignOffset: -12,
+        policy: const {},
+      );
+      expect(r.shifted, isFalse);
+      expect(r.position.left, -2);
     });
   });
 

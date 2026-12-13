@@ -162,6 +162,7 @@ ResolvedPopover resolvePopover(
   // directly).
   final placementOffset =
       merged.placementOffset ?? CorePopoverStyle.defaultPlacementOffset;
+  final alignOffset = merged.alignOffset ?? CorePopoverStyle.defaultAlignOffset;
   final viewportPadding =
       merged.viewportPadding ?? CorePopoverStyle.defaultViewportPadding;
 
@@ -196,6 +197,7 @@ ResolvedPopover resolvePopover(
   final resolvedStyle = CorePopoverStyle(
     panelStyle: popupChrome.style,
     placementOffset: placementOffset,
+    alignOffset: alignOffset,
     viewportPadding: viewportPadding,
     triggerSizing: triggerSizing,
     openAnimationDuration: openDuration,
@@ -363,8 +365,9 @@ ResolvedPopover resolvePopover(
 /// Resolves the `OverlayPositioner` inputs that the popover's preferred
 /// [CorePopoverPlacement] does not already carry: the trigger↔panel
 /// `gap` (the merged `placementOffset` override, falling back to the
-/// design-system default), the `viewportPadding` used by the shift
-/// collision math, and the resolved [collision] set (the caller's
+/// design-system default), the `alignOffset` along the trigger's edge
+/// (`CorePopoverStyle.alignOffset`, likewise), the `viewportPadding` used by
+/// the shift collision math, and the resolved [collision] set (the caller's
 /// `component.collision` override falling back to
 /// `CorePopoverStyle.defaultCollision`). Walks the same nested-merge
 /// chain as [resolvePopover] so the engine and the chrome read one
@@ -377,10 +380,11 @@ ResolvedPopover resolvePopover(
 /// its collision math, where no spacing variable can reach. So it is moved
 /// here, by the [density] the document carries when the panel opens (the
 /// popover reads it at that moment, and a density switched while closed is
-/// the one the next open sees). The trigger↔panel gap is a position offset
-/// and stays as stated, as on Flutter.
+/// the one the next open sees). The trigger↔panel gap and the offset along
+/// the trigger's edge are position offsets and stay as stated, as on Flutter.
 ({
   double gap,
+  double alignOffset,
   CoreEdgeInsets viewportPadding,
   Set<CorePopoverCollision> collision,
 })
@@ -395,6 +399,7 @@ resolvePopoverConfig(
     popoverStyle,
   ]);
   final gap = merged.placementOffset ?? CorePopoverStyle.defaultPlacementOffset;
+  final alignOffset = merged.alignOffset ?? CorePopoverStyle.defaultAlignOffset;
   final viewportPadding = const CoreSurfaceGeometryConstraint()
       .atDensity(density)
       .insets(
@@ -406,6 +411,7 @@ resolvePopoverConfig(
   final resolvedCollision = collision ?? CorePopoverStyle.defaultCollision;
   return (
     gap: gap,
+    alignOffset: alignOffset,
     viewportPadding: viewportPadding,
     collision: resolvedCollision,
   );

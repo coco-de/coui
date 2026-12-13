@@ -21,19 +21,23 @@ WebPropPreviewBuilder? get propPreview => _colorPicker;
 /// 장면 이름(`color-picker/<장면>`) → 장면.
 final Map<String, Component Function()> demos = {
   'color-picker/anatomy': () => _picker(),
-  'color-picker/panel-anatomy': () => _withRecent(_picker(inline: true, showAlpha: true)),
+  'color-picker/panel-anatomy': () =>
+      _withRecent(_picker(promptMode: CoreColorPickerPromptMode.inline, showAlpha: true)),
   'color-picker/popover': () => _columns([
     ('기본', _picker()),
     ('showHexInput: true', _picker(showHexInput: true)),
   ]),
-  'color-picker/inline': () => _picker(inline: true),
+  'color-picker/inline': () => _picker(promptMode: CoreColorPickerPromptMode.inline),
+  'color-picker/spectrum': () => div(styles: Styles(raw: {'width': '${page.demoSpectrumWidth / 16}rem'}), [
+    _picker(promptMode: CoreColorPickerPromptMode.spectrum, showHexInput: true),
+  ]),
   'color-picker/states': () => _columns([
     ('고른 색', _picker()),
     ('색 없음', _picker(color: '')),
     ('비활성', _picker(enabled: false)),
     ('비활성 · 색 없음', _picker(color: '', enabled: false)),
   ]),
-  'color-picker/recent': () => _withRecent(_picker(inline: true)),
+  'color-picker/recent': () => _withRecent(_picker(promptMode: CoreColorPickerPromptMode.inline)),
   'color-picker/do-label': () => div(styles: Styles(raw: {'width': '15rem'}), [
     FormField(label: page.demoFieldLabel, child: _picker()),
   ]),
@@ -64,7 +68,7 @@ Component _colorPicker(Map<String, String> props, String? label) => ColorPicker(
 
 Component _picker({
   String color = page.demoColor,
-  bool inline = false,
+  CoreColorPickerPromptMode promptMode = CoreColorPickerContract.defaultPromptMode,
   bool enabled = true,
   bool showAlpha = false,
   bool showHexInput = false,
@@ -74,7 +78,7 @@ Component _picker({
   enabled: enabled,
   showAlpha: showAlpha,
   showHexInput: showHexInput,
-  promptMode: inline ? CoreColorPickerPromptMode.inline : CoreColorPickerContract.defaultPromptMode,
+  promptMode: promptMode,
 );
 
 /// 최근 색이 있는 기록 범위 — 패널의 "최근 사용" 줄이 보인다.

@@ -207,6 +207,38 @@ void main() {
       );
     });
 
+    // #279 — a heading that opens a group states its own top.
+    testServer('a stated top inset replaces the row top, the rest stays', (
+      tester,
+    ) async {
+      tester.pumpComponent(
+        CoUIWeb(
+          theme: .coui,
+          child: const Menu(
+            menuStyle: CoreMenuStyle(labelTopInset: 8),
+            items: [
+              CoreMenuItem<Component>.label('Navigation'),
+              CoreMenuItem<Component>.action('Home'),
+            ],
+          ),
+        ),
+      );
+      final response = await tester.request('/');
+      final heading = response.document!
+          .querySelectorAll('[role="presentation"]')
+          .firstWhere((e) => e.text.contains('Navigation'));
+
+      // 8 · 8 · 4 · 8 — the stated top (the sm row would leave 6), the row's
+      // sides, the heading's own bottom.
+      expect(
+        heading.attributes['style'] ?? '',
+        contains(
+          'padding: var(--coui-space-8) var(--coui-space-8) '
+          'var(--coui-space-4) var(--coui-space-8)',
+        ),
+      );
+    });
+
     testServer(
       'a divider entry sits in a holder that keeps 4 above and below',
       (

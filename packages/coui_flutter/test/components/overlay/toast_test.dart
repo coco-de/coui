@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
@@ -15,6 +17,8 @@ const _kChildText = 'toast child';
 material.Widget _buildApp(material.Widget child) => material.MaterialApp(
   home: Theme(data: const ThemeData(), child: child),
 );
+
+material.Widget _identity(material.Widget child) => child;
 
 void main() {
   group('ToastLocation enum', () {
@@ -175,6 +179,159 @@ void main() {
       );
 
       expect(find.byKey(childKey), findsOneWidget);
+    });
+  });
+
+  // The layer lays every toast it stacks out at one width. `CoUIApp`
+  // mounts a layer of its own above the navigator, so that layer's width is
+  // stated on the app — a dialog's toasts land there too.
+  group('ToastLayer toast width', () {
+    const toastKey = material.ValueKey('toast');
+    final unscaled = ThemeData.fromCore(
+      CoreThemePresets.previewLight.copyWith(
+        textScaling: 1,
+        sizeScaling: 1,
+        radiusScaling: 1,
+      ),
+    );
+
+    /// Pumps a [CoUIApp] and hands back a context below its navigator.
+    Future<BuildContext> pumpApp(
+      WidgetTester tester, {
+      double? toastWidth,
+      AdaptiveScaling? scaling,
+      Widget Function(Widget child) wrap = _identity,
+    }) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        CoUIApp(
+          theme: unscaled,
+          scaling: scaling,
+          toastWidth: toastWidth,
+          home: wrap(
+            material.Builder(
+              builder: (builderContext) {
+                context = builderContext;
+
+                return const material.SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      return context;
+    }
+
+    /// Shows a toast from [context] and measures the width it is laid out at.
+    Future<double> showAndMeasure(
+      WidgetTester tester,
+      BuildContext context,
+    ) async {
+      showToast(
+        context: context,
+        builder: (_, _) => const material.SizedBox(key: toastKey, height: 40),
+      );
+      await tester.pumpAndSettle();
+      final width = tester.getSize(find.byKey(toastKey)).width;
+      // Let the toast time out and close before the next pump.
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+
+      return width;
+    }
+
+    testWidgets('the app layer lays a toast out 320 wide by default', (
+      tester,
+    ) async {
+      final context = await pumpApp(tester);
+
+      expect(
+        await showAndMeasure(tester, context),
+        CoreToastStyle.defaultToastWidth,
+      );
+    });
+
+    testWidgets('CoUIApp.toastWidth sets the width of the app layer', (
+      tester,
+    ) async {
+      final context = await pumpApp(tester, toastWidth: 420);
+
+      expect(await showAndMeasure(tester, context), 420);
+    });
+
+    testWidgets('the scaling multiplies a stated width like the default', (
+      tester,
+    ) async {
+      const scaling = AdaptiveScaling(1.25);
+
+      final byDefault = await pumpApp(tester, scaling: scaling);
+      expect(await showAndMeasure(tester, byDefault), 400);
+
+      final stated = await pumpApp(tester, toastWidth: 420, scaling: scaling);
+      expect(await showAndMeasure(tester, stated), 525);
+    });
+
+    testWidgets('a toast raised from a dialog draws at the app width', (
+      tester,
+    ) async {
+      final context = await pumpApp(tester, toastWidth: 420);
+      late BuildContext dialogContext;
+      unawaited(
+        showDialog<void>(
+          context: context,
+          builder: (builderContext) {
+            dialogContext = builderContext;
+
+            return const material.SizedBox(width: 200, height: 100);
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(await showAndMeasure(tester, dialogContext), 420);
+    });
+
+    testWidgets('ToastLayer.toastWidth sets the width of its own layer', (
+      tester,
+    ) async {
+      final context = await pumpApp(
+        tester,
+        toastWidth: 420,
+        scaling: const AdaptiveScaling(1.25),
+        wrap: (child) => ToastLayer(toastWidth: 360, child: child),
+      );
+
+      expect(await showAndMeasure(tester, context), 450);
+    });
+
+    testWidgets('toastConstraints wins over toastWidth and is not scaled', (
+      tester,
+    ) async {
+      final context = await pumpApp(
+        tester,
+        scaling: const AdaptiveScaling(1.25),
+        wrap: (child) => ToastLayer(
+          toastConstraints: const BoxConstraints.tightFor(width: 280),
+          toastWidth: 360,
+          child: child,
+        ),
+      );
+
+      expect(await showAndMeasure(tester, context), 280);
+    });
+
+    testWidgets('a screen with less room narrows a stated width', (
+      tester,
+    ) async {
+      // 360 wide, less the layer's padding on each side (24).
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final context = await pumpApp(tester, toastWidth: 420);
+
+      expect(await showAndMeasure(tester, context), 360 - 24 * 2);
     });
   });
 

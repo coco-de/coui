@@ -32,6 +32,7 @@ import 'package:jaspr/jaspr.dart' show BuildContext;
 ///   │    └─ description (<div>)                    // co_toast renders only when description != null
 ///   ├─ Gap (contentActionGapStyle)               // co_toast renders only when action != null
 ///   ├─ action (caller-supplied Component)          // co_toast renders only when action != null
+///   │    (wears actionTouchTarget when it is non-null)
 ///   └─ closeWrapper (<div absolute>)               // co_toast renders only when onDismiss != null
 ///        └─ Button.plain (closeButtonStyle)       // dismiss affordance
 ///             └─ Icon(closeButtonStyle.leadingIconStyle)
@@ -76,6 +77,10 @@ class ResolvedToast implements WebResolvedChrome {
     required this.closeButtonStyle,
     required this.actionButtonStyle,
     required this.plainActionButtonStyle,
+    this.actionTouchTarget,
+    this.leadingMark = CoreToastStyle.defaultLeadingMark,
+    this.dot = const WebElementChrome(className: ''),
+    this.dotContentGapStyle = CoreToastStyle.defaultDotContentGapStyle,
   });
 
   /// Paint-ready chrome for the outermost `<div role="status">` toast
@@ -125,6 +130,18 @@ class ResolvedToast implements WebResolvedChrome {
   /// Nested [CoreGapStyle] for the glyph → content spacer.
   final CoreGapStyle iconContentGapStyle;
 
+  /// What leads the message — [CoreToastStyle.leadingMark] or its default
+  /// (the glyph).
+  final CoreToastLeadingMark leadingMark;
+
+  /// Paint-ready chrome for the dot `<span>` — a round box of the dot size
+  /// in the variant row's dot colour. `co_toast` draws it only when
+  /// [leadingMark] is `dot`.
+  final WebElementChrome dot;
+
+  /// Nested [CoreGapStyle] for the dot → content spacer.
+  final CoreGapStyle dotContentGapStyle;
+
   /// Nested [CoreButtonStyle] slot for the dismiss affordance —
   /// raw-forwarded to `Button(variant: .plain, buttonStyle: …)`. The
   /// `plain` variant owns the resting-opacity / hover-fade / foreground
@@ -144,6 +161,16 @@ class ResolvedToast implements WebResolvedChrome {
   /// [actionButtonStyle] plus the inline inset a `plain` action needs —
   /// the bundle the widget forwards when the action is a `plain` `Button`.
   final CoreButtonStyle plainActionButtonStyle;
+
+  /// Chrome laid on the action's own root element — the kit's
+  /// pointer-target marker and the floor it reads — or `null` when the
+  /// style states no floor (`actionTouchTargetSize` 0, the default).
+  ///
+  /// The marker grows only the region that accepts a pointer, through the
+  /// root's `::after`, so the action draws and takes room exactly as
+  /// before. It has to sit on the element that takes the click: an
+  /// ancestor's pseudo-element would take the pointer itself.
+  final WebElementChrome? actionTouchTarget;
 }
 
 // ════════════════════════════════════════════════════════════════
@@ -249,6 +276,20 @@ ResolvedToast resolveToast(
       : CoreToastStyle.defaultIconStyle
             .merge(merged.iconStyle)
             .merge(CoreIconStyle(color: variantStyle.iconColor));
+  // The dot — drawn on every variant when the style picks it, in the
+  // variant row's dot colour (the message colour when the row states
+  // none), as a token class like every other colour here. Rem, so the root
+  // size scales it the way `theme.scaling` scales the Flutter twin.
+  final leadingMark = merged.leadingMark ?? CoreToastStyle.defaultLeadingMark;
+  final dotSize = merged.dotSize ?? CoreToastStyle.defaultDotSize;
+  final dotColorEmit = emitColor(
+    null,
+    variantStyle.dotColor ?? variantStyle.foregroundColor,
+    .background,
+  );
+  final dotContentGapStyle = CoreToastStyle.defaultDotContentGapStyle.merge(
+    merged.dotContentGapStyle,
+  );
   final messageDescriptionGapStyle = CoreToastStyle
       .defaultMessageDescriptionGapStyle
       .merge(
@@ -309,6 +350,25 @@ ResolvedToast resolveToast(
       .merge(actionForegroundStyle)
       .merge(merged.actionButtonStyle)
       .merge(merged.plainActionButtonStyle);
+
+  // The action's pointer floor. `0` — the default — states none, and the
+  // action keeps its own classes; above it, the marker's global rule grows
+  // the action's region to the floor stated here. Rem, as every Web size,
+  // so the root size scales it the way `theme.scaling` scales the Flutter
+  // twin.
+  final actionTouchTargetSize =
+      merged.actionTouchTargetSize ??
+      CoreToastStyle.defaultActionTouchTargetSize;
+  final actionTouchTarget = actionTouchTargetSize > 0
+      ? WebElementChrome(
+          className: kWebTouchTargetMarker,
+          inlineStyles: Styles(
+            raw: {
+              kWebTouchTargetVar: '${actionTouchTargetSize / kRemDivisor}rem',
+            },
+          ),
+        )
+      : null;
 
   // Panel chrome transition — duration class carries the merged ms.
   final transitionDurationMs =
@@ -482,8 +542,24 @@ ResolvedToast resolveToast(
     contentActionGapStyle: contentActionGapStyle,
     iconStyle: iconStyle,
     iconContentGapStyle: iconContentGapStyle,
+    leadingMark: leadingMark,
+    dot: WebElementChrome(
+      className: <String>[
+        'block shrink-0 rounded-full',
+        dotColorEmit.className,
+      ].where((cls) => cls.isNotEmpty).join(' '),
+      inlineStyles: Styles(
+        raw: {
+          'width': '${dotSize / kRemDivisor}rem',
+          'height': '${dotSize / kRemDivisor}rem',
+          ...?dotColorEmit.inline,
+        },
+      ),
+    ),
+    dotContentGapStyle: dotContentGapStyle,
     closeButtonStyle: closeButtonStyle,
     actionButtonStyle: actionButtonStyle,
     plainActionButtonStyle: plainActionButtonStyle,
+    actionTouchTarget: actionTouchTarget,
   );
 }

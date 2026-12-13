@@ -3,15 +3,18 @@ import 'dart:async';
 import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/base/ui_events.dart';
 import 'package:coui_web/src/base/ui_stateful_component.dart';
+import 'package:coui_web/src/base/web_dom_utils.dart';
 import 'package:coui_web/src/base/web_element_chrome.dart';
 import 'package:coui_web/src/components/control/button/button.dart';
 import 'package:coui_web/src/components/control/toggle_group/toggle_group.dart';
 import 'package:coui_web/src/components/form/color_picker/color_picker_dom.dart';
+import 'package:coui_web/src/components/form/color_picker/color_picker_spectrum_keys.dart';
 import 'package:coui_web/src/components/form/color_picker/color_picker_style.dart';
 import 'package:coui_web/src/components/form/form/form_controller.dart';
 import 'package:coui_web/src/components/form/text_field/text_field.dart';
 import 'package:coui_web/src/components/icon/icon.dart';
 import 'package:coui_web/src/components/infra/clickable/clickable.dart';
+import 'package:coui_web/src/components/infra/focus_outline/focus_outline.dart';
 import 'package:coui_web/src/components/infra/popup/popup.dart';
 import 'package:coui_web/src/components/layout/gap/gap.dart';
 import 'package:coui_web/src/components/locale/coui_localizations/coui_localizations.dart';
@@ -56,7 +59,9 @@ int _coColorPickerIdCounter = 0;
 
 /// Unified before/after color picker — opens an anchored popover with
 /// HSV picker, hue slider, optional alpha slider, mode tabs, and an
-/// eye-dropper / Cancel / Save row.
+/// eye-dropper / Cancel / Save row. [promptMode] draws it in place
+/// instead: the same panel (`inline`), or a colour spectrum over a hex
+/// input (`spectrum`).
 ///
 /// Mirrors Flutter `ColorPicker` 1:1 — same hex string contract,
 /// same popover structure, same interaction model.
@@ -287,9 +292,28 @@ class _ColorPickerState extends State<ColorPicker> {
   /// caller resetting it.
   String? _lastEmittedHex;
 
-  bool get _isInline =>
-      (component.promptMode ?? CoreColorPickerContract.defaultPromptMode) ==
-      .inline;
+  /// Where the spectrum presentation marks the colour — the point last
+  /// picked on it, or the point nearest to a colour handed in or typed.
+  /// Kept with the hex it stands for ([_spectrumPointHex]), so a picked
+  /// point stays where the pointer left it rather than jumping to the
+  /// point its rounded hex maps back to.
+  ({double x, double y})? _spectrumPoint;
+
+  /// The hex [_spectrumPoint] stands for. A different current colour means
+  /// the colour came from elsewhere, and the point is found again.
+  String? _spectrumPointHex;
+
+  /// Tracks `:focus-visible` on the spectrum box to drive its
+  /// [FocusOutline] — the browser only matches it for keyboard-originated
+  /// focus, the same gate the Flutter twin applies.
+  bool _spectrumFocused = false;
+
+  CoreColorPickerPromptMode get _promptMode =>
+      component.promptMode ?? CoreColorPickerContract.defaultPromptMode;
+
+  bool get _isInline => _promptMode == .inline;
+
+  bool get _isSpectrum => _promptMode == .spectrum;
 
   /// Recent-colors storage shared across every [ColorPicker] mounted
   /// under the same [RecentColorsScope] (typically the one `CoUIWeb`
@@ -398,18 +422,8 @@ class _ColorPickerState extends State<ColorPicker> {
 
   void _setDraft(String hex) {
     if (!mounted || !_isEnabled) return;
-    if (_isInline) {
-      // Inline: every edit is committed as it happens. The recent-colours
-      // history is not touched — a drag would push every step.
-      _lastEmittedHex = hex;
-      setState(() {
-        _draftHex = hex;
-        _hexBuffer = hex;
-        _committedHex = hex;
-        _isEmptyBuffer = false;
-        _isEmptyCommitted = false;
-      });
-      component.onChanged?.call(hex);
+    if (_isInline || _isSpectrum) {
+      _commitLive(hex);
       return;
     }
     // Live-preview: also update `_hexBuffer` so the trigger swatch and
@@ -421,6 +435,36 @@ class _ColorPickerState extends State<ColorPicker> {
       _hexBuffer = hex;
       _isEmptyBuffer = false;
     });
+  }
+
+  /// Inline and spectrum: every edit is committed as it happens. The
+  /// recent-colours history is not touched — a drag would push every step.
+  void _commitLive(String hex) {
+    _lastEmittedHex = hex;
+    setState(() {
+      _draftHex = hex;
+      _hexBuffer = hex;
+      _committedHex = hex;
+      _isEmptyBuffer = false;
+      _isEmptyCommitted = false;
+    });
+    component.onChanged?.call(hex);
+  }
+
+  /// Commits the colour at the spectrum point ([x], [y]) and keeps the
+  /// point where it was picked. A point whose colour is the current one
+  /// moves the marker without reporting the same colour again.
+  void _pickSpectrum(double x, double y) {
+    if (!mounted || !_isEnabled) return;
+    final hex = colorPickerSpectrumHex(x: x, y: y);
+    final unchanged = hex == _hexBuffer && !_isEmptyBuffer;
+    _spectrumPoint = (x: x, y: y);
+    _spectrumPointHex = hex;
+    if (unchanged) {
+      setState(() {});
+      return;
+    }
+    _commitLive(hex);
   }
 
   /// Handles a tap on a recent-color swatch — routes the swatch's hex
@@ -1196,6 +1240,169 @@ class _ColorPickerState extends State<ColorPicker> {
     );
   }
 
+  /// Spectrum presentation — the colour box drawn in place, filling the
+  /// width it is given, and with [showHex] a filled hex input under it.
+  /// Every change is committed as it happens, like the inline panel.
+  Component _buildSpectrum(
+    BuildContext context,
+    ResolvedColorPicker resolved, {
+    required bool showHex,
+  }) {
+    if (_spectrumPointHex != _hexBuffer) {
+      _spectrumPoint = colorPickerSpectrumPoint(_hexBuffer);
+      _spectrumPointHex = _hexBuffer;
+    }
+    return div(
+      [
+        _buildSpectrumBox(context, resolved),
+        if (showHex) _buildSpectrumHexInput(resolved),
+      ],
+      id: component.id ?? _scopeId,
+      classes: component.rootClasses(resolved.spectrumRoot.className),
+      styles: component.css != null
+          ? Styles.combine([
+              ?resolved.spectrumRoot.inlineStyles,
+              component.css!,
+            ])
+          : resolved.spectrumRoot.inlineStyles,
+      attributes: {
+        ...component.componentAttributes,
+        'role': 'group',
+        if (!_isEnabled) 'aria-disabled': 'true',
+      },
+      events: component.events,
+    );
+  }
+
+  /// The spectrum box — announced as a slider named "select colour" whose
+  /// value text is the current hex. Pressing or dragging picks the point
+  /// under the pointer; the arrow keys move it (with Shift, further).
+  Component _buildSpectrumBox(
+    BuildContext context,
+    ResolvedColorPicker resolved,
+  ) {
+    final l10n = CouiLocalizations.of(context);
+    final point = _spectrumPoint ?? colorPickerSpectrumPoint(_hexBuffer);
+    final hex = _isEmptyBuffer ? null : _hexBuffer;
+    final spectrumId = '$_scopeId-spectrum';
+    const percent = 100;
+    return FocusOutline(
+      focused: _spectrumFocused,
+      focusOutlineStyle: resolved.spectrumFocusOutlineStyle,
+      child: Component.element(
+        tag: 'div',
+        id: spectrumId,
+        classes: _isEnabled
+            ? resolved.spectrum.className
+            : '${resolved.spectrum.className} '
+                  '${resolved.inlineInert.className}',
+        styles: resolved.spectrum.inlineStyles,
+        attributes: {
+          'role': 'slider',
+          'aria-label': l10n.colorPickerSelectLabel,
+          'aria-valuemin': '0',
+          'aria-valuemax': '$percent',
+          'aria-valuenow': '${(point.x * percent).round()}',
+          'aria-valuetext': hex ?? l10n.colorPickerPlaceholder,
+          // Keyboard-focusable only when it takes input (the Flutter
+          // twin's `FocusableActionDetector(enabled:)`).
+          if (_isEnabled) 'tabindex': '0' else 'aria-disabled': 'true',
+        },
+        events: {
+          // The ring is Dart-driven because `FocusOutline` takes a
+          // boolean: the browser's own `:focus-visible` match is read off
+          // the target and forwarded, so the ring shows for keyboard focus
+          // only. Typed handler — see the Slider's note on minified
+          // `event.target` dispatch.
+          'focus': EventHandlers.createElementTargetEventHandler(
+            (_, target) => setState(
+              () => _spectrumFocused = target.matches(':focus-visible'),
+            ),
+          ),
+          'blur': (_) => setState(() => _spectrumFocused = false),
+          if (_isEnabled) ...{
+            'mousedown': (event) {
+              // Grabbing the spectrum hides the ring even when it was
+              // already showing: `focus` does not fire again for a press
+              // on an element that already holds focus (the Flutter
+              // twin's `_focusFromPointer`).
+              if (_spectrumFocused) setState(() => _spectrumFocused = false);
+              _handleSpectrumPointer(event, spectrumId);
+            },
+            'mousemove': (event) {
+              if (isMouseEventDragging(event)) {
+                _handleSpectrumPointer(event, spectrumId);
+              }
+            },
+            'keydown': EventHandlers.createKeyboardEventHandler((event) {
+              final target = colorPickerSpectrumKeyTarget(
+                event.key,
+                // The point held in state, not the one this box was built
+                // with, so key presses that land before a rebuild add up.
+                from: _spectrumPoint ?? point,
+                shift: event.shiftKey,
+              );
+              if (target == null) return;
+              preventDefault(event);
+              // A key press is when the ring becomes meaningful (the
+              // Flutter twin's `_promotePointerFocus`).
+              if (!_spectrumFocused) setState(() => _spectrumFocused = true);
+              _pickSpectrum(target.x, target.y);
+            }),
+          },
+        },
+        children: [
+          if (hex != null)
+            _buildHandle(
+              resolved,
+              left: point.x * percent,
+              top: point.y * percent,
+              fill: hex,
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _handleSpectrumPointer(Object event, String elementId) {
+    if (!mounted || !_isEnabled) return;
+    final ratio = readMouseEventLocalRatio(event, elementId);
+    if (ratio == null) return;
+    _pickSpectrum(ratio.x, ratio.y);
+  }
+
+  /// The hex input under the spectrum — full width, filled, committing
+  /// each valid hex as it is typed.
+  Component _buildSpectrumHexInput(ResolvedColorPicker resolved) {
+    return Component.element(
+      tag: 'div',
+      classes: resolved.spectrumHexInputWrap.className,
+      styles: resolved.spectrumHexInputWrap.inlineStyles,
+      children: [
+        // Part of this composite: walled off from the enclosing
+        // `FormField`, which is shown the composite's own value.
+        FormFieldHandleScope.boundary(
+          child: TextField(
+            key: ValueKey(_isEmptyBuffer ? '' : _hexBuffer),
+            onChanged: (raw) {
+              final normalized = raw.startsWith('#') ? raw : '#$raw';
+              if (isValidHexColor(normalized)) {
+                _setDraft(normalizeHexColor(normalized));
+              }
+            },
+            initialValue: _isEmptyBuffer ? '' : _hexBuffer,
+            enabled: _isEnabled,
+            variant: CoreColorPickerContract.defaultSpectrumHexInputVariant,
+            textFieldStyle: resolved.hexInputStyle,
+            maxLength: _kHexInputMaxLength,
+            autocorrect: false,
+            selectAllOnFocus: true,
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -1232,6 +1439,8 @@ class _ColorPickerState extends State<ColorPicker> {
         component.pickerMode != null) {
       _activeMode = component.pickerMode!;
     }
+    // A disabled spectrum takes no focus, so it shows no ring.
+    if (!_isEnabled) _spectrumFocused = false;
   }
 
   @override
@@ -1265,6 +1474,14 @@ class _ColorPickerState extends State<ColorPicker> {
         (component.enableEyeDropper ??
             CoreColorPickerContract.defaultEnableEyeDropper) &&
         (!_eyeDropperCapabilityReady || isEyeDropperSupported);
+
+    if (_isSpectrum) {
+      return _buildSpectrum(
+        context,
+        resolved,
+        showHex: showLabel || showHexInput,
+      );
+    }
 
     // Trigger row — swatch (+ optional hex input) which the user
     // clicks to open the popover. [Popover] adds its own

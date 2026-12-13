@@ -42,4 +42,40 @@ void main() {
       expect(a.copyWith(dividerInset: 7), isNot(a));
     });
   });
+
+  // #279 — the heading's own top inset.
+  group('CoreMenuStyle labelTopInset', () {
+    test('is unstated by default: the heading top follows the row', () {
+      expect(const CoreMenuStyle().labelTopInset, isNull);
+      expect(CoreMenuStyle.defaultSubmenuStyle.labelTopInset, isNull);
+      expect(CoreMenuStyle.glassStyle.labelTopInset, isNull);
+    });
+
+    test('merge — a stated inset wins, an unstated one is kept', () {
+      const base = CoreMenuStyle(labelTopInset: 8, labelBottomInset: 2);
+
+      expect(base.merge(const CoreMenuStyle()).labelTopInset, 8);
+      expect(
+        base.merge(const CoreMenuStyle(labelTopInset: 10)).labelTopInset,
+        10,
+      );
+      expect(const CoreMenuStyle().merge(base).labelTopInset, 8);
+      expect(
+        base.merge(const CoreMenuStyle(labelTopInset: 10)).labelBottomInset,
+        2,
+      );
+    });
+
+    test('copyWith / == / hashCode carry it', () {
+      const a = CoreMenuStyle(labelTopInset: 8);
+      final b = a.copyWith(dividerInset: 6).copyWith();
+      const c = CoreMenuStyle(labelTopInset: 8, dividerInset: 6);
+
+      expect(b, c);
+      expect(b.hashCode, c.hashCode);
+      expect(a.copyWith(labelTopInset: 10).labelTopInset, 10);
+      expect(a, isNot(a.copyWith(labelTopInset: 10)));
+      expect(a, isNot(const CoreMenuStyle()));
+    });
+  });
 }

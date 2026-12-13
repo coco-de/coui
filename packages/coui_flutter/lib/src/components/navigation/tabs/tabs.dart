@@ -14,6 +14,9 @@ import 'package:coui_flutter/src/components/infra/roving_focus/roving_focus.dart
 ///
 /// Selecting a tab invokes [onChanged] with the new index. Horizontal
 /// swipe gestures also switch tabs when [swipeable] is `true`.
+/// [expand] gives every tab an equal share of the width; a label longer
+/// than its share ends in an ellipsis on one line, while a badge and a
+/// close × keep their size.
 /// Set [scrollable] to retain full labels in a horizontal viewport;
 /// in that mode drags scroll instead of selecting, and [expand] is ignored.
 /// A tab whose item carries [CoreTabItem.onClose] draws a close × after
@@ -167,15 +170,22 @@ class Tabs extends StatelessWidget implements CoreTabsContract<Widget> {
   /// badge composes neither the `Gap` nor the slot (a spacer with no
   /// sibling would widen the tab for nothing). Mirrors the Web
   /// `_buildTab`, whose span carries `Text` → `Gap` → badge.
+  ///
+  /// [fill] — `expand` without `scrollable` — bounds each tab to an equal
+  /// share, so the label alone gives way: it is [Flexible] here, and its
+  /// `Text` is cut to one line ending in an ellipsis. The badge and its
+  /// `Gap` keep their own size. Hugging and scrolling tabs are never
+  /// bounded, so they keep the plain row.
   static Widget _labelWithBadge(
     CoreTabItem<Widget> item,
     Widget label,
-    CoreGapStyle labelBadgeGapStyle,
-  ) {
+    CoreGapStyle labelBadgeGapStyle, {
+    required bool fill,
+  }) {
     return Row(
       mainAxisSize: .min,
       children: [
-        label,
+        if (fill) Flexible(child: label) else label,
         if (item.badge != null) Gap(gapStyle: labelBadgeGapStyle),
         ?item.badge,
       ],
@@ -209,10 +219,12 @@ class Tabs extends StatelessWidget implements CoreTabsContract<Widget> {
     ResolvedTabs resolved,
     List<FocusNode> focusNodes,
   ) {
+    final fill = expand && !scrollable;
     final tabButtons = <Widget>[
       for (var i = 0; i < tabs.length; i++)
         _TabButton(
           scrollable: scrollable,
+          fill: fill,
           item: tabs[i],
           index: i,
           isActive: i == selectedIndex,
@@ -224,7 +236,6 @@ class Tabs extends StatelessWidget implements CoreTabsContract<Widget> {
         ),
     ];
 
-    final fill = expand && !scrollable;
     final rowChildren = fill
         ? [for (final button in tabButtons) Expanded(child: button)]
         : tabButtons;
@@ -357,6 +368,7 @@ class Tabs extends StatelessWidget implements CoreTabsContract<Widget> {
 class _TabButton extends StatefulWidget {
   const _TabButton({
     required this.scrollable,
+    required this.fill,
     required this.item,
     required this.index,
     required this.isActive,
@@ -368,6 +380,11 @@ class _TabButton extends StatefulWidget {
   });
 
   final bool scrollable;
+
+  /// Whether the bar gives this tab an equal share of its width (`expand`
+  /// without `scrollable`) — the one mode whose tab can be narrower than
+  /// its label.
+  final bool fill;
   final CoreTabItem<Widget> item;
   final int index;
   final bool isActive;
@@ -378,7 +395,12 @@ class _TabButton extends StatefulWidget {
   /// list.
   final FocusNode focusNode;
   final VoidCallback? onSelected;
-  final Widget Function(CoreTabItem<Widget>, Widget, CoreGapStyle)
+  final Widget Function(
+    CoreTabItem<Widget>,
+    Widget,
+    CoreGapStyle, {
+    required bool fill,
+  })
   labelWithBadge;
 
   @override
@@ -431,12 +453,17 @@ class _TabButtonState extends State<_TabButton> {
                   ? resolved.activeContentTextStyle
                   : resolved.inactiveContentTextStyle)
               .copyWith(color: contentColor),
-      child: Text(item.label),
+      // An equal share can be narrower than the label: one line ending in
+      // an ellipsis, never an overflow (see `Tabs._labelWithBadge`).
+      child: widget.fill
+          ? Text(item.label, maxLines: 1, overflow: .ellipsis)
+          : Text(item.label),
     );
     final content = widget.labelWithBadge(
       item,
       label,
       resolved.labelBadgeGapStyle,
+      fill: widget.fill,
     );
 
     final decoration = widget.variant == .underline
@@ -515,6 +542,18 @@ class _TabButtonState extends State<_TabButton> {
     // `Listener` detect them here, where the select `Clickable` covers
     // only the label. The select region stretches to the box's height
     // and centres the label; the close × keeps its own size, centred.
+    // In an equal share the select region is the one that gives way
+    // (`Flexible`), so its label is cut and the × stays whole;
+    // `widthFactor: 1` keeps it hugging the label once it is bounded, as
+    // the unbounded `Center` of the other modes already does.
+    final select = Clickable(
+      focusNode: widget.focusNode,
+      onFocus: _handleRevealOnFocus,
+      onPressed: widget.onSelected,
+      enabled: _isEnabled,
+      clickableStyle: resolved.clickableStyle,
+      child: Center(widthFactor: 1, child: selectContent),
+    );
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
@@ -527,14 +566,7 @@ class _TabButtonState extends State<_TabButton> {
             mainAxisSize: .min,
             crossAxisAlignment: .stretch,
             children: [
-              Clickable(
-                focusNode: widget.focusNode,
-                onFocus: _handleRevealOnFocus,
-                onPressed: widget.onSelected,
-                enabled: _isEnabled,
-                clickableStyle: resolved.clickableStyle,
-                child: Center(child: selectContent),
-              ),
+              if (widget.fill) Flexible(child: select) else select,
               Gap(gapStyle: resolved.labelBadgeGapStyle),
               Center(
                 // The glyph is an icon, so the button has no text to name

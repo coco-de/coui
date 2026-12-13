@@ -58,7 +58,9 @@ class TableColumnDef<T, TSortField> {
 
   /// 리사이즈 가능 여부
   ///
-  /// true일 경우 컬럼 헤더 오른쪽에 드래그 핸들 표시
+  /// true일 경우 컬럼 헤더의 끝 경계에 드래그 핸들 표시 (오른쪽에서 왼쪽으로 쓰는
+  /// 언어에서는 왼쪽 경계). `Table.data`는 `enableColumnResize`도 켜야 하고,
+  /// `expandColumnsToFill` 표의 마지막 컬럼은 남는 너비를 받으므로 핸들이 없다.
   final bool resizable;
 
   /// 최소 컬럼 너비

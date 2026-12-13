@@ -9,14 +9,16 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// The context menu composes the unified `Menu` for its panel (box + rows +
 /// dividers + shortcuts), so all of that chrome resolves inside `Menu`.
 /// This output carries the panel `Popup`'s resolved open/close animation
-/// durations, the merged [menuStyle] raw-forwarded to the inner `Menu`, and
-/// the settled numbers of the opt-in lift (`liftChild`), which the lift host
-/// and the lifted copy read.
+/// durations, the merged [menuStyle] raw-forwarded to the inner `Menu`, the
+/// gap a panel docked beside its child keeps ([menuOffset]), and the settled
+/// numbers of the opt-in lift (`liftChild`), which the lift host and the
+/// lifted copy read.
 class ResolvedContextMenu {
   /// Creates a [ResolvedContextMenu].
   const ResolvedContextMenu({
     required this.panel,
     required this.menuStyle,
+    required this.menuOffset,
     required this.liftDuration,
     required this.liftScale,
     required this.liftDimOpacity,
@@ -34,6 +36,13 @@ class ResolvedContextMenu {
   /// .menuStyle`) raw-forwarded to the composed `Menu`'s `menuStyle` slot;
   /// `null` leaves the inner `Menu` at its design-system defaults.
   final CoreMenuStyle? menuStyle;
+
+  /// The distance between the child and a panel docked beside it
+  /// (`anchor: CoreContextMenuAnchor.child`), in logical pixels. A position,
+  /// like the viewport margin the engine keeps and the preview's gap, so it is
+  /// not multiplied by the theme's size scaling — the Web gap is the same CSS
+  /// pixels.
+  final double menuOffset;
 
   /// How long the lift's rise (and its way back from a release) takes, as the
   /// style states it and after reduced motion: a transition, so it is zero
@@ -98,6 +107,8 @@ ResolvedContextMenu resolveContextMenu(
   final menuStyle = CoreContextMenuStyle.defaultMenuStyle.merge(
     merged.menuStyle,
   );
+  final menuOffset =
+      merged.menuOffset ?? CoreContextMenuStyle.defaultMenuOffset;
   final liftDuration =
       merged.liftDuration ?? CoreContextMenuStyle.defaultLiftDuration;
   final liftScale = merged.liftScale ?? CoreContextMenuStyle.defaultLiftScale;
@@ -128,6 +139,7 @@ ResolvedContextMenu resolveContextMenu(
   return ResolvedContextMenu(
     panel: panel,
     menuStyle: menuStyle,
+    menuOffset: menuOffset,
     liftDuration: liftDurationValue,
     liftScale: liftScale,
     liftDimOpacity: liftDimOpacity,
@@ -191,11 +203,9 @@ ResolvedContextMenuLift resolveContextMenuLift(
     progress,
     opacity: menu.liftDimOpacity,
   );
-  final dim = const CoreColor.token(CoreColors.scrim).scaleAlpha(dimAlpha);
+  final dim = CoreColor.scrim.scaleAlpha(dimAlpha);
   final cast = CoreContextMenuLift.cast(progress, layers: menu.liftCast);
-  final shadowBase = scheme
-      .resolve(const CoreColor.token(CoreColors.shadow))
-      .toValue();
+  final shadowBase = scheme.resolve(CoreColor.shadow).toValue();
 
   // Stage 2 EMIT — Flutter native.
   final dimColor = scheme.resolve(dim).toValue();

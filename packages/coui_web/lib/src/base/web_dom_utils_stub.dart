@@ -42,6 +42,9 @@ Object? eventCurrentTarget(Object event) => null;
 /// Stub — no DOM on server.
 bool isPrimaryPointerPress(Object event) => true;
 
+/// Stub — no clicks on server.
+void swallowClickOfRelease() {}
+
 /// Stub — no DOM on server.
 ({double left, double top, double width, double height})? descendantRect(
   Object? root,
@@ -96,6 +99,9 @@ readScrollbarViewport(String elementId) => null;
 
 /// Stub — no DOM on server.
 bool eventTargetHasId(Object event, String elementId) => false;
+
+/// Stub — no DOM on server.
+bool eventTargetWithin(Object event, String selector) => false;
 
 /// Stub — no DOM on server, so nothing inside the box can own the click:
 /// the box gets it.

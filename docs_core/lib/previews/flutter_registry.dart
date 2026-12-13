@@ -1475,6 +1475,8 @@ Widget _dragPreview(String? variant) {
 Widget _sortablePreview(String? variant) {
   return switch (variant) {
     'chain' => const SortableChainExample(),
+    'tiles' => const SortableTilesExample(),
+    'trailing' => const SortableTrailingExample(),
     _ => const SortableDefaultExample(),
   };
 }
@@ -1518,6 +1520,7 @@ Widget _colorPickerPreview(String? variant) {
   return switch (variant) {
     'chain' => const ColorPickerChainExample(),
     'inline' => const ColorPickerInlineExample(),
+    'spectrum' => const ColorPickerSpectrumExample(),
     _ => const ColorPickerDefaultExample(),
   };
 }

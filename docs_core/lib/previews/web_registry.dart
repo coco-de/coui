@@ -1507,6 +1507,8 @@ Component _dragPreview(BuildContext context, String? variant) {
 Component _sortablePreview(BuildContext context, String? variant) {
   return switch (variant) {
     'chain' => const SortableChainExample(),
+    'tiles' => const SortableTilesExample(),
+    'trailing' => const SortableTrailingExample(),
     _ => const SortableDefaultExample(),
   };
 }
@@ -1550,6 +1552,7 @@ Component _colorPickerPreview(BuildContext context, String? variant) {
   return switch (variant) {
     'chain' => const ColorPickerChainExample(),
     'inline' => const ColorPickerInlineExample(),
+    'spectrum' => const ColorPickerSpectrumExample(),
     _ => const ColorPickerDefaultExample(),
   };
 }

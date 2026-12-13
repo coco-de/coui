@@ -143,6 +143,11 @@ class ResolvedTabs implements WebResolvedChrome {
 ///        └─ badge                       // caller-supplied Component, optional
 /// ```
 ///
+/// In an expanded bar (`expand` without `scrollable`) the label is cut to
+/// one line ending in an ellipsis when its share is too narrow; the badge
+/// sits in a `shrink-0` span and the close × takes `shrink-0`, so both
+/// keep their width.
+///
 /// A tab whose item carries `onClose` keeps the close × out of the select
 /// region, so a click on it never selects (`TabPane`'s rule):
 ///
@@ -517,7 +522,10 @@ ResolvedTabsRules resolveTabsRules(
 /// family (`emitTypography` / `emitColor`) — the browser resolves the
 /// token classes against the active (light / dark) palette at runtime.
 /// [closable] — the item carries `onClose` — puts the box outside the
-/// select `Clickable`, so an expanded bar spreads the box itself.
+/// select `Clickable`, so an expanded bar spreads the box itself. In an
+/// expanded bar every flex item between the bar and the label takes
+/// `min-w-0`, so a share narrower than the label cuts the label rather
+/// than overflowing.
 ResolvedTabsTab resolveTabsTab({
   required ResolvedTabs tabs,
   required CoreTabVariant variant,
@@ -678,8 +686,10 @@ ResolvedTabsTab resolveTabsTab({
         WebLayout.inlineFlexCenterNoWrap,
         if (expand) WebLayout.wFull,
         // A closable tab's box is the bar's flex item (the select
-        // `Clickable` sits inside it), so it is the one that spreads.
-        if (expand && closable) WebLayout.flex1,
+        // `Clickable` sits inside it), so it is the one that spreads —
+        // and, with `min-w-0`, the one that may be narrower than its
+        // label (a flex item's `min-width: auto` would hold it there).
+        if (expand && closable) ...[WebLayout.flex1, WebLayout.minWZero],
         labelEmit.className,
         contentEmit.className,
         'transition-all',
@@ -693,7 +703,7 @@ ResolvedTabsTab resolveTabsTab({
     return <String>[
       WebLayout.inlineFlexCenterNoWrap,
       if (expand) WebLayout.wFull,
-      if (expand && closable) WebLayout.flex1,
+      if (expand && closable) ...[WebLayout.flex1, WebLayout.minWZero],
       labelEmit.className,
       contentEmit.className,
       'transition-all',
@@ -770,9 +780,17 @@ ResolvedTabsTab resolveTabsTab({
       className: buildRootClassName(),
       inlineStyles: buildRootInlineStyles(),
     ),
-    select: const WebElementChrome(className: WebLayout.selfStretch),
-    selectContent: const WebElementChrome(
-      className: WebLayout.inlineFlexItemsCenter,
+    // In an equal share the select region and its row give way with the
+    // box (`min-w-0`), so the label is cut and the close × stays whole.
+    select: WebElementChrome(
+      className: expand
+          ? '${WebLayout.selfStretch} ${WebLayout.minWZero}'
+          : WebLayout.selfStretch,
+    ),
+    selectContent: WebElementChrome(
+      className: expand
+          ? '${WebLayout.inlineFlexItemsCenter} ${WebLayout.minWZero}'
+          : WebLayout.inlineFlexItemsCenter,
     ),
     underlineIndicator: buildUnderlineIndicator(),
   );

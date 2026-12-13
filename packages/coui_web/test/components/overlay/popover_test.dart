@@ -4,6 +4,8 @@ import 'package:coui_web/src/components/overlay/popover/popover_controller.dart'
 import 'package:coui_web/src/components/overlay/popover/popover_style.dart';
 import 'package:coui_web/src/overlay/overlay_host.dart';
 import 'package:coui_web/src/overlay/overlay_portal.dart';
+import 'package:coui_web/src/theme/coui_theme.dart';
+import 'package:coui_web/src/theme/theme_data.dart';
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 import 'package:jaspr_test/jaspr_test.dart';
@@ -173,6 +175,91 @@ void main() {
       );
 
       expect(gap, 12);
+    });
+  });
+
+  group('resolvePopoverConfig alignOffset (#277)', () {
+    testComponents('defaults to 0', (tester) async {
+      late double alignOffset;
+      pumpWithTheme(
+        tester,
+        _ContextCapture(
+          (context) => alignOffset = resolvePopoverConfig(context).alignOffset,
+        ),
+      );
+
+      expect(alignOffset, CorePopoverStyle.defaultAlignOffset);
+      expect(alignOffset, 0);
+    });
+
+    testComponents('the theme sets it and the instance wins over the theme', (
+      tester,
+    ) async {
+      late double themed;
+      late double instance;
+      tester.pumpComponent(
+        Theme(
+          data: ThemeData.coui.copyWith(
+            coreComponentTheme: const CoreComponentTheme(
+              popover: CorePopoverTheme(
+                style: CorePopoverStyle(alignOffset: -12),
+              ),
+            ),
+          ),
+          child: _ContextCapture((context) {
+            themed = resolvePopoverConfig(context).alignOffset;
+            instance = resolvePopoverConfig(
+              context,
+              popoverStyle: const CorePopoverStyle(alignOffset: 6),
+            ).alignOffset;
+          }),
+        ),
+      );
+
+      expect(themed, -12);
+      expect(instance, 6);
+    });
+
+    testComponents('is a position offset: the density does not move it', (
+      tester,
+    ) async {
+      final offsets = <double>[];
+      pumpWithTheme(
+        tester,
+        _ContextCapture((context) {
+          for (final density in CoreDensity.values) {
+            offsets.add(
+              resolvePopoverConfig(
+                context,
+                density: density,
+                popoverStyle: const CorePopoverStyle(alignOffset: -12),
+              ).alignOffset,
+            );
+          }
+        }),
+      );
+
+      expect(offsets, everyElement(-12));
+    });
+
+    testComponents('the fully resolved style carries it, filled', (
+      tester,
+    ) async {
+      late ResolvedPopover byDefault;
+      late ResolvedPopover stated;
+      pumpWithTheme(
+        tester,
+        _ContextCapture((context) {
+          byDefault = resolvePopover(context);
+          stated = resolvePopover(
+            context,
+            popoverStyle: const CorePopoverStyle(alignOffset: -12),
+          );
+        }),
+      );
+
+      expect(byDefault.style.alignOffset, CorePopoverStyle.defaultAlignOffset);
+      expect(stated.style.alignOffset, -12);
     });
   });
 

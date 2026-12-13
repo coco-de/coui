@@ -336,10 +336,24 @@ class Tabs extends UiComponent implements CoreTabsContract<Component> {
       // tabs pattern allows and which tells a reader why it is there.
       ...rovingAttributes,
     };
+    // An equal share (`expand` without `scrollable`) can be narrower than
+    // the label: the label alone gives way, on one line ending in an
+    // ellipsis, and the badge keeps its width (`shrink-0` — a `Badge`
+    // would otherwise wrap its count to give way too; the `Gap` is
+    // already pinned). The Flutter twin makes the label `Flexible`.
+    final fill = expand && !scrollable;
+    final badge = item.badge;
     final content = [
-      Text(item.label),
-      if (item.badge != null) Gap(gapStyle: labelBadgeGapStyle),
-      ?item.badge,
+      Text(item.label, overflow: fill ? .ellipsis : null),
+      if (badge != null) Gap(gapStyle: labelBadgeGapStyle),
+      if (fill && badge != null)
+        Component.element(
+          tag: 'span',
+          classes: '${WebLayout.inlineFlex} ${WebLayout.shrinkZero}',
+          children: [badge],
+        )
+      else
+        ?badge,
     ];
     final onClose = item.onClose;
     final underlineChrome = tabChrome.underlineIndicator;
@@ -381,6 +395,8 @@ class Tabs extends UiComponent implements CoreTabsContract<Component> {
             size: .sm,
             buttonStyle: resolved.closeButtonStyle,
             attributes: {'aria-label': ?closeLabel},
+            // In an equal share the × keeps its size; the label gives way.
+            classes: fill ? WebLayout.shrinkZero : null,
             child: Icon(LucideIcons.x, iconStyle: resolved.closeIconStyle),
           ),
           ?underlineIndicator,
@@ -392,15 +408,17 @@ class Tabs extends UiComponent implements CoreTabsContract<Component> {
     // keyboard activation / cursor / press feedback / focus ring; the
     // inner <span> carries only the indicator / label chrome. `flex-1`
     // on the Clickable root spreads expanded bars (structural layout
-    // passthrough — the inner span fills it with `w-full`). Inside the
-    // span: the label, then the item's caller-supplied `badge` behind a
-    // 1-off `Gap` — the Flutter `_labelWithBadge` row. A `Badge` paints
-    // its own colours, so it inherits nothing from the span's content
-    // colour class; no badge → no `Gap`.
+    // passthrough — the inner span fills it with `w-full`), and
+    // `min-w-0` lets it take a share narrower than its label (a flex
+    // item's `min-width: auto` would hold it at the label's width).
+    // Inside the span: the label, then the item's caller-supplied `badge`
+    // behind a 1-off `Gap` — the Flutter `_labelWithBadge` row. A `Badge`
+    // paints its own colours, so it inherits nothing from the span's
+    // content colour class; no badge → no `Gap`.
     return Clickable(
       onPressed: enabled && handler != null ? () => handler(index) : null,
       attributes: attributes,
-      classes: expand && !scrollable ? WebLayout.flex1 : null,
+      classes: fill ? '${WebLayout.flex1} ${WebLayout.minWZero}' : null,
       css: scrollable ? const Styles(raw: {'flex-shrink': '0'}) : null,
       enabled: enabled,
       clickableStyle: clickableStyle,

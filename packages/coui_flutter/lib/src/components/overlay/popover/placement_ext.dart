@@ -57,17 +57,27 @@ extension CorePopoverPlacementFlutterExt on CorePopoverPlacement {
   }
 
   /// Offset applied to move the popover [placementOffset] pixels away from
-  /// the trigger along the primary axis of the placement.
+  /// the trigger along the primary axis of the placement, and [alignOffset]
+  /// pixels along the trigger's edge on the other axis.
   ///
   /// Top placements push the popover up (negative `dy`), bottom placements
   /// push it down, left pushes it left, right pushes it right. Secondary
   /// axis alignment (`*Start` / `*End`) does not affect the offset.
-  Offset toPopoverOffset(double placementOffset) {
+  ///
+  /// [alignOffset] goes on `dx` for a top or bottom placement and on `dy`
+  /// for a left or right one, positive towards the right or the bottom —
+  /// measured on the screen, as the placement is
+  /// (`CorePopoverStyle.alignOffset`). Zero leaves the offset as it was.
+  Offset toPopoverOffset(double placementOffset, {double alignOffset = 0}) {
     return switch (this) {
-      .top || .topStart || .topEnd => Offset(0, -placementOffset),
-      .bottom || .bottomStart || .bottomEnd => Offset(0, placementOffset),
-      .left || .leftStart || .leftEnd => Offset(-placementOffset, 0),
-      .right || .rightStart || .rightEnd => Offset(placementOffset, 0),
+      .top || .topStart || .topEnd => Offset(alignOffset, -placementOffset),
+      .bottom ||
+      .bottomStart ||
+      .bottomEnd => Offset(alignOffset, placementOffset),
+      .left || .leftStart || .leftEnd => Offset(-placementOffset, alignOffset),
+      .right ||
+      .rightStart ||
+      .rightEnd => Offset(placementOffset, alignOffset),
     };
   }
 }

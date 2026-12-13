@@ -76,6 +76,7 @@ class ResolvedMenu implements WebResolvedChrome {
     required this.submenuIndent,
     required this.submenuChevronWrapper,
     this.rowsScroller,
+    this.markPlacement = CoreMenuItemStyle.defaultMarkPlacement,
   });
 
   /// Paint-ready chrome for the outermost `<div role="menu" |
@@ -110,6 +111,12 @@ class ResolvedMenu implements WebResolvedChrome {
   /// assembly), and fills whatever this slot leaves `null` from its own
   /// size / tone ladders.
   final CoreMenuItemStyle itemStyle;
+
+  /// Where the rows draw their marks — the placement the composed rows
+  /// resolve: [itemStyle]'s, else the app's `CoreMenuItemTheme`, else
+  /// [CoreMenuItemStyle.defaultMarkPlacement]. A heading keeps a leading
+  /// column for the toggle rows' marks only while they sit at the start.
+  final CoreMenuItemMarkPlacement markPlacement;
 
   /// Seat gap for the heading row — the same gap the rows under it use,
   /// so a heading's glyph and text sit on the rows' rhythm.
@@ -233,6 +240,13 @@ ResolvedMenu resolveMenu(
   final itemStyle = CoreMenuStyle.defaultItemStyle
       .merge(glass ? CoreMenuStyle.glassStyle.itemStyle : null)
       .merge(merged.itemStyle);
+  // Where the rows draw their marks: each row reads the app's row theme
+  // under the row slot this menu forwards, so the menu asks the same two in
+  // the same order.
+  final markPlacement =
+      itemStyle.markPlacement ??
+      context.theme.coreComponentTheme?.menuItem?.style?.markPlacement ??
+      CoreMenuItemStyle.defaultMarkPlacement;
 
   // ─── Per-entry resolved chrome values ─────────────────
   // Every value finished merge + fallback so the local builders below
@@ -242,8 +256,10 @@ ResolvedMenu resolveMenu(
   // sits in the same column as the rows under it, so it takes the row's
   // insets: the forwarded row chrome first, else the size ladder.
   final sizeStyle = CoreMenuItemStyle.defaultsBySize[size]!;
-  // Top and sides are the row's; only the bottom is the heading's own.
+  // The sides are the row's, and so is the top unless the menu states the
+  // heading's own; the bottom is the heading's own.
   final labelPadding = (itemStyle.padding ?? sizeStyle.padding!).copyWith(
+    top: merged.labelTopInset,
     bottom: merged.labelBottomInset ?? CoreMenuStyle.defaultLabelBottomInset,
   );
   final dividerInset = merged.dividerInset ?? CoreMenuStyle.defaultDividerInset;
@@ -402,6 +418,7 @@ ResolvedMenu resolveMenu(
     rowsScroller: cap == null ? null : resolveOverlayFitScroller(),
     submenuStyle: submenuStyle,
     itemStyle: itemStyle,
+    markPlacement: markPlacement,
     labelGapStyle: labelGapStyle,
     row: WebElementChrome(className: buildRowClassName()),
     label: WebElementChrome(

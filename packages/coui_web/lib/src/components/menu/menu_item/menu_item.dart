@@ -11,6 +11,8 @@ import 'package:coui_web/src/util/element_scope.dart';
 /// [CoreMenuItemStyle.contentGapStyle] between each seat. A [description]
 /// makes the row grow past its minimum height and top-aligns the two
 /// lines; [hasSubmenu] draws the chevron where the [shortcut] would sit.
+/// [CoreMenuItemStyle.markPlacement] `end` moves the mark seat after
+/// `[ trailing ]`.
 ///
 /// Drawn as `Clickable` + `Text` + `Icon` + `Gap`, not as a `Button`: a
 /// menu row's accessibility contract is different in kind — a disabled
@@ -181,6 +183,14 @@ class MenuItem extends UiComponent implements CoreMenuItemContract<Component> {
     );
 
     final gap = Gap(gapStyle: resolved.contentGapStyle);
+    // The caller's glyph takes its size from the slot. A slot that states a
+    // colour seats it in a box carrying that colour and the ink marker.
+    final leadingGlyph = leading == null
+        ? null
+        : IconTheme(
+            data: IconThemeData(size: resolved.leadingIconStyle.size),
+            child: leading!,
+          );
     // The chevron and the shortcut share one seat: a row that opens a
     // submenu has no shortcut to show, and showing both would put two
     // different promises in the same place.
@@ -195,6 +205,23 @@ class MenuItem extends UiComponent implements CoreMenuItemContract<Component> {
                   children: [shortcut!],
                 ));
 
+    // The mark seat opens the row, or closes it after the trailing slot.
+    final markSeat = mark != null || reserveMark
+        ? Component.element(
+            tag: 'div',
+            classes: resolved.markSeat.className,
+            styles: resolved.markSeat.inlineStyles,
+            children: [
+              if (mark != null)
+                IconTheme(
+                  data: IconThemeData(size: resolved.markIconStyle.size),
+                  child: mark!,
+                ),
+            ],
+          )
+        : null;
+    final markAtEnd = resolved.markPlacement == .end;
+
     final seats = <Component>[
       if (rules.css.isNotEmpty)
         Component.element(tag: 'style', children: [RawText(rules.css)]),
@@ -204,26 +231,20 @@ class MenuItem extends UiComponent implements CoreMenuItemContract<Component> {
         styles: resolved.wash.inlineStyles,
         children: const [],
       ),
-      if (mark != null || reserveMark) ...[
-        Component.element(
-          tag: 'div',
-          classes: resolved.markSeat.className,
-          styles: resolved.markSeat.inlineStyles,
-          children: [
-            if (mark != null)
-              IconTheme(
-                data: IconThemeData(size: resolved.markIconStyle.size),
-                child: mark!,
-              ),
-          ],
-        ),
+      if (markSeat != null && !markAtEnd) ...[
+        markSeat,
         gap,
       ],
-      if (leading != null) ...[
-        IconTheme(
-          data: IconThemeData(size: resolved.leadingIconStyle.size),
-          child: leading!,
-        ),
+      if (leadingGlyph != null) ...[
+        if (resolved.leading case final seat?)
+          Component.element(
+            tag: 'div',
+            classes: seat.className,
+            styles: seat.inlineStyles,
+            children: [leadingGlyph],
+          )
+        else
+          leadingGlyph,
         gap,
       ],
       Component.element(
@@ -250,6 +271,7 @@ class MenuItem extends UiComponent implements CoreMenuItemContract<Component> {
       ),
       if (trailingHint != null) ...[gap, trailingHint],
       if (trailing != null) ...[gap, trailing!],
+      if (markSeat != null && markAtEnd) ...[gap, markSeat],
     ];
 
     return Clickable(

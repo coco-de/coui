@@ -240,6 +240,117 @@ void main() {
       // The md row's insets (10 · 8); the bottom is still the heading's own.
       expect(resolved.labelPadding, const EdgeInsets.fromLTRB(10, 8, 10, 4));
     });
+
+    // #279 — a heading that opens a group states its own top.
+    testWidgets('a stated top inset replaces the row top, the rest stays', (
+      tester,
+    ) async {
+      late ResolvedMenu resolved;
+      await pumpTestApp(
+        tester,
+        Builder(
+          builder: (context) {
+            resolved = resolveMenu(
+              context,
+              menuStyle: const CoreMenuStyle(labelTopInset: 8),
+            );
+
+            return const SizedBox.shrink();
+          },
+        ),
+      );
+
+      // 8 above (the row would leave 6), the sm row's sides, 4 below.
+      expect(resolved.labelPadding, const EdgeInsets.fromLTRB(8, 8, 8, 4));
+    });
+
+    testWidgets('the theme states it, and the instance wins', (tester) async {
+      late ResolvedMenu themed;
+      late ResolvedMenu instance;
+      await pumpTestApp(
+        tester,
+        componentTheme: const CoreComponentTheme(
+          menu: CoreMenuTheme(style: CoreMenuStyle(labelTopInset: 8)),
+        ),
+        Builder(
+          builder: (context) {
+            themed = resolveMenu(context, size: CoreMenuItemSize.md);
+            instance = resolveMenu(
+              context,
+              size: CoreMenuItemSize.md,
+              menuStyle: const CoreMenuStyle(labelTopInset: 12),
+            );
+
+            return const SizedBox.shrink();
+          },
+        ),
+      );
+
+      expect(themed.labelPadding, const EdgeInsets.fromLTRB(10, 8, 10, 4));
+      expect(instance.labelPadding, const EdgeInsets.fromLTRB(10, 12, 10, 4));
+    });
+
+    testWidgets('scales with the theme, as the bottom inset does', (
+      tester,
+    ) async {
+      late ResolvedMenu resolved;
+      await pumpTestApp(
+        tester,
+        theme: const ThemeData(scaling: 2),
+        Builder(
+          builder: (context) {
+            resolved = resolveMenu(
+              context,
+              menuStyle: const CoreMenuStyle(labelTopInset: 8),
+            );
+
+            return const SizedBox.shrink();
+          },
+        ),
+      );
+
+      expect(resolved.labelPadding.top, 16);
+      expect(resolved.labelPadding.bottom, 8);
+    });
+
+    testWidgets('the heading row grows by what the top inset adds', (
+      tester,
+    ) async {
+      // Both menus in one pump: a second pump of the test app keeps the
+      // first route's content, so it would measure the first menu twice.
+      await pumpTestApp(
+        tester,
+        const Column(
+          mainAxisSize: .min,
+          children: [
+            Menu(
+              items: [
+                CoreMenuItem<Widget>.label('Default'),
+                CoreMenuItem<Widget>.action('Home'),
+              ],
+            ),
+            Menu(
+              menuStyle: CoreMenuStyle(labelTopInset: 8),
+              items: [
+                CoreMenuItem<Widget>.label('Stated'),
+                CoreMenuItem<Widget>.action('Home'),
+              ],
+            ),
+          ],
+        ),
+      );
+
+      double headingHeight(String label) => tester
+          .getSize(
+            find
+                .ancestor(of: find.text(label), matching: find.byType(Padding))
+                .first,
+          )
+          .height;
+
+      // The sm row leaves 6 above its text; the stated inset leaves 8.
+      expect(headingHeight('Stated') - headingHeight('Default'), 2);
+    });
   });
 
   group('Menu divider entry', () {

@@ -646,6 +646,7 @@ export 'time_picker/time_picker_chain_example.dart';
 export 'color_picker/color_picker_default_example.dart';
 export 'color_picker/color_picker_chain_example.dart';
 export 'color_picker/color_picker_inline_example.dart';
+export 'color_picker/color_picker_spectrum_example.dart';
 
 // Command
 export 'command/command_default_example.dart';
@@ -678,6 +679,8 @@ export 'drag/drag_default_example.dart';
 export 'drag/drag_overlay_example.dart';
 export 'sortable/sortable_default_example.dart';
 export 'sortable/sortable_chain_example.dart';
+export 'sortable/sortable_tiles_example.dart';
+export 'sortable/sortable_trailing_example.dart';
 
 // Tabs
 export 'tabs/tabs_default_example.dart';

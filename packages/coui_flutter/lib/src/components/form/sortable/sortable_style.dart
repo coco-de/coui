@@ -19,6 +19,7 @@ class ResolvedSortable {
     required this.disabledItemBorderColor,
     required this.itemBorderWidth,
     required this.itemMinHeight,
+    required this.itemTouchTargetSize,
     required this.surfaceOpacity,
     required this.surfaceBlur,
     required this.surfaceSaturation,
@@ -27,12 +28,14 @@ class ResolvedSortable {
     required this.handleIconStyle,
     required this.handleDisabledIconStyle,
     required this.handleFocusOutlineStyle,
+    required this.rowFocusOutlineStyle,
     required this.removeButtonStyle,
     required this.itemTextStyle,
     required this.disabledItemTextStyle,
     required this.disabledRemoveButtonStyle,
     required this.itemBorderRadius,
     required this.itemSpacing,
+    required this.itemRunSpacing,
     required this.itemPadding,
     required this.handlePadding,
     required this.animationDuration,
@@ -63,6 +66,11 @@ class ResolvedSortable {
 
   /// Resolved minimum item height (logical px, post-scaling).
   final double itemMinHeight;
+
+  /// Smallest region, on either axis, that accepts a pointer around each
+  /// row (logical px, post-scaling) — read by the `TouchTarget` the list
+  /// wraps each row in, which grows hit testing only.
+  final double itemTouchTargetSize;
 
   /// The active style's content-role material opacity, or `null` when the
   /// style states no material — regardless of whether an item's fill is
@@ -109,6 +117,13 @@ class ResolvedSortable {
   /// reorder. Raw-forwarded from the nested `handleStyle.focusOutlineStyle`
   /// slot; `FocusOutline` resolves its own defaults for whatever is null.
   final CoreFocusOutlineStyle? handleFocusOutlineStyle;
+
+  /// Focus ring around a row that takes the keyboard itself — a row whose
+  /// item builder placed no handle. The handle's ring (colour, width) on the
+  /// row's own corner radius: the handle slot names how the list shows
+  /// keyboard focus, and a ring that ignored the row's corners would cut
+  /// across them.
+  final CoreFocusOutlineStyle rowFocusOutlineStyle;
 
   /// Remove-button style — `defaultRemoveButtonStyle` chained with the
   /// flat remove fields and the per-instance `removeButtonStyle`
@@ -157,6 +172,10 @@ class ResolvedSortable {
 
   /// Resolved spacing between items (logical px, post-scaling).
   final double itemSpacing;
+
+  /// Resolved spacing between the rows a `.grid` wraps onto (logical px,
+  /// post-scaling) — [itemSpacing] unless the style states its own.
+  final double itemRunSpacing;
 
   /// Resolved inner padding of each item (paint-ready Flutter
   /// `EdgeInsetsGeometry` — directional, so it follows the reading
@@ -224,6 +243,10 @@ ResolvedSortable resolveSortable(
   // The handle's focus ring rides the same nested button-style slot as
   // its padding and colour — raw-forwarded, `FocusOutline` fills the rest.
   final handleFocusOutlineStyle = merged.handleStyle?.focusOutlineStyle;
+  final rowFocusOutlineStyle =
+      (handleFocusOutlineStyle ?? const CoreFocusOutlineStyle()).merge(
+        CoreFocusOutlineStyle(borderRadius: itemBorderRadius),
+      );
   final handlePadding =
       merged.handleStyle?.padding ??
       merged.handlePadding ??
@@ -368,9 +391,15 @@ ResolvedSortable resolveSortable(
   // re-reading theme.scaling.
   final itemBorderRadiusValue =
       itemBorderRadius.toValue(geometry: theme.geometry) * scaling;
-  final itemSpacing =
+  final itemSpacingCore =
+      merged.itemSpacing ?? CoreSortableStyle.defaultItemSpacing;
+  final itemSpacing = theme.geometry.space(itemSpacingCore) * scaling;
+  // The row gap of a grid — the item spacing in effect unless the style
+  // states its own, through the same geometry and scaling.
+  final itemRunSpacing =
       theme.geometry.space(
-        merged.itemSpacing ?? CoreSortableStyle.defaultItemSpacing,
+        merged.itemRunSpacing ??
+            CoreSortableStyle.defaultItemRunSpacing(itemSpacingCore),
       ) *
       scaling;
   final itemPadding =
@@ -386,6 +415,13 @@ ResolvedSortable resolveSortable(
   );
   final itemMinHeight =
       (merged.itemMinHeight ?? CoreSortableStyle.defaultItemMinHeight) *
+      scaling;
+  // A size like the rows it surrounds, so the scaling applies — a row the
+  // scaling grows past the floor is measured against the floor it grows
+  // with, and which rows reach out does not change with the scale.
+  final itemTouchTargetSize =
+      (merged.itemTouchTargetSize ??
+          CoreSortableStyle.defaultItemTouchTargetSize) *
       scaling;
 
   // Animation duration — nested `removeButtonStyle.animationDuration`
@@ -438,6 +474,7 @@ ResolvedSortable resolveSortable(
     disabledItemBorderColor: disabledItemBorderColor,
     itemBorderWidth: itemBorderWidth,
     itemMinHeight: itemMinHeight,
+    itemTouchTargetSize: itemTouchTargetSize,
     surfaceOpacity: surfaceOpacity,
     surfaceBlur: surfaceBlur,
     surfaceSaturation: surfaceSaturation,
@@ -446,12 +483,14 @@ ResolvedSortable resolveSortable(
     handleIconStyle: handleIconStyle,
     handleDisabledIconStyle: handleDisabledIconStyle,
     handleFocusOutlineStyle: handleFocusOutlineStyle,
+    rowFocusOutlineStyle: rowFocusOutlineStyle,
     removeButtonStyle: removeButtonStyle,
     itemTextStyle: itemTextStyle,
     disabledItemTextStyle: disabledItemTextStyle,
     disabledRemoveButtonStyle: disabledRemoveButtonStyle,
     itemBorderRadius: itemBorderRadiusValue,
     itemSpacing: itemSpacing,
+    itemRunSpacing: itemRunSpacing,
     itemPadding: itemPadding,
     handlePadding: handlePaddingValue,
     animationDuration: animationDuration,

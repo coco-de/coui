@@ -1,0 +1,162 @@
+{
+  "_comment": [
+    "Shared vectors for where a ContextMenu that docks beside its child puts its panel",
+    "(CoreContextMenuDock.place, CoreContextMenuDock.lifted and CoreContextMenuStyle.defaultMenuOffset).",
+    "Read by coui_core (the rule itself) and coui_web (the arithmetic the page runs between what",
+    "the overlay positioner measured and the rule). The Flutter tests open real menus and check",
+    "them against the same numbers: a card at x 300, 168 wide, gets its panel at x 480.",
+    "",
+    "The rule. A menu of w x h docks beside a child inside a room. The sides are tried end, then",
+    "start. On the end side the menu's start edge is 'gap' after the child's end edge; on the",
+    "start side its end edge is 'gap' before the child's start edge. 'end' is the right in 'ltr'",
+    "and the left in 'rtl'. A side has the room when the menu lies within the room's left and",
+    "right edges (touching an edge is inside). The menu's top is the child's top, slid back into",
+    "the room; a menu taller than the room starts at the room's top. When neither side has the",
+    "room there is no place ('expect': null) and the seat opens the menu at the pointer.",
+    "A child that lifts is docked beside its lifted copy: its box scaled about its centre by",
+    "'liftScale' (held to 1 or more).",
+    "",
+    "All numbers are px; a box is [left, top, right, bottom], half-open; 'menu' is [width, height];",
+    "'room' is the area the seat keeps panels inside (the window less the margin and the keyboard);",
+    "'gap' defaults to the table's 'gap', 'direction' to 'ltr', 'liftScale' to 1. A case's",
+    "'expect.box' is the menu's box and 'expect.side' the side it docked on."
+  ],
+  "gap": 12,
+  "cases": [
+    {
+      "name": "room at the end: the panel starts the gap after the child's end edge, tops level",
+      "child": [300, 152, 468, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "expect": { "side": "end", "box": [480, 152, 680, 302] }
+    },
+    {
+      "name": "a card 11 px higher: the panel follows its top",
+      "child": [300, 141, 468, 341],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "expect": { "side": "end", "box": [480, 141, 680, 291] }
+    },
+    {
+      "name": "no room at the end: the panel docks on the start side, the gap before the child",
+      "child": [700, 152, 868, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "expect": { "side": "start", "box": [488, 152, 688, 302] }
+    },
+    {
+      "name": "right to left: the end is the left",
+      "child": [300, 152, 468, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "direction": "rtl",
+      "expect": { "side": "end", "box": [88, 152, 288, 302] }
+    },
+    {
+      "name": "right to left with no room on the left: the panel docks on the right, the start side",
+      "child": [100, 152, 268, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "direction": "rtl",
+      "expect": { "side": "start", "box": [280, 152, 480, 302] }
+    },
+    {
+      "name": "neither side has the room: no place, the menu opens at the pointer",
+      "child": [100, 152, 900, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "expect": null
+    },
+    {
+      "name": "right to left, neither side has the room: no place",
+      "child": [100, 152, 900, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "direction": "rtl",
+      "expect": null
+    },
+    {
+      "name": "the gap is the style's: 20 puts the panel 20 from the child",
+      "child": [300, 152, 468, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "gap": 20,
+      "expect": { "side": "end", "box": [488, 152, 688, 302] }
+    },
+    {
+      "name": "no gap: the panel touches the child",
+      "child": [300, 152, 468, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "gap": 0,
+      "expect": { "side": "end", "box": [468, 152, 668, 302] }
+    },
+    {
+      "name": "a child near the bottom: the panel slides up until it ends at the room's bottom",
+      "child": [300, 680, 468, 740],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "expect": { "side": "end", "box": [480, 610, 680, 760] }
+    },
+    {
+      "name": "a child scrolled partly above the room: the panel slides down to the room's top",
+      "child": [300, -40, 468, 160],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "expect": { "side": "end", "box": [480, 8, 680, 158] }
+    },
+    {
+      "name": "a menu taller than the room starts at the room's top",
+      "child": [300, 152, 468, 352],
+      "menu": [200, 900],
+      "room": [8, 8, 1016, 760],
+      "expect": { "side": "end", "box": [480, 8, 680, 908] }
+    },
+    {
+      "name": "a panel that ends exactly on the room's right edge fits at the end",
+      "child": [636, 152, 804, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "expect": { "side": "end", "box": [816, 152, 1016, 302] }
+    },
+    {
+      "name": "one pixel further and the end side is out: the start side",
+      "child": [637, 152, 805, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "expect": { "side": "start", "box": [425, 152, 625, 302] }
+    },
+    {
+      "name": "a panel that starts exactly on the room's left edge fits at the start",
+      "child": [220, 152, 1000, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "expect": { "side": "start", "box": [8, 152, 208, 302] }
+    },
+    {
+      "name": "a lifted child: the panel docks beside the copy at its full size",
+      "child": [300, 152, 468, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "liftScale": 1.25,
+      "expect": { "side": "end", "box": [501, 127, 701, 277] }
+    },
+    {
+      "name": "a lifted child in right-to-left text: beside the copy, on the left",
+      "child": [300, 152, 468, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "liftScale": 1.25,
+      "direction": "rtl",
+      "expect": { "side": "end", "box": [67, 127, 267, 277] }
+    },
+    {
+      "name": "a lift smaller than 1 is held to 1: the panel docks beside the child itself",
+      "child": [300, 152, 468, 352],
+      "menu": [200, 150],
+      "room": [8, 8, 1016, 760],
+      "liftScale": 0.5,
+      "expect": { "side": "end", "box": [480, 152, 680, 302] }
+    }
+  ]
+}

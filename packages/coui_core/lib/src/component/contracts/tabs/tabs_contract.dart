@@ -120,7 +120,9 @@ abstract interface class CoreTabsContract<W> {
   /// `CoreProgressContract.size`).
   CoreTabsSize get size;
 
-  /// Whether the tabs expand to fill the available horizontal space.
+  /// Whether the tabs expand to fill the available horizontal space, each
+  /// taking an equal share. A label longer than its share is cut to one
+  /// line ending in an ellipsis; a badge and a close × keep their size.
   bool get expand;
 
   /// Whether labels retain their intrinsic width in a horizontally scrollable
