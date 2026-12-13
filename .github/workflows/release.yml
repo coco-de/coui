@@ -8,6 +8,10 @@ name: Release
 #     └→ [Release PR] chore(main): release ...  ← 계속 누적·갱신됨
 #          └→ (머지) → pubspec.yaml version 확정 + CHANGELOG.md + 태그 + GitHub Release
 #
+# 릴리스 PR 이 열려 있으면 그 브랜치의 형제 coui* 제약을 같은 커밋의 version: 에
+# 맞추고 워크스페이스 해석을 검사해, 결과를 PR head 의 커밋 상태
+# `Release / sibling constraints` 로 남긴다(아래 「형제 coui 제약」 단계).
+#
 # GitHub 릴리스와 태그를 만든다. pub.dev 배포는 별도 pub-* 태그가 시작한다.
 #
 # ℹ️ 버전이 오르는 커밋 타입은 Conventional Commits 규격을 따른다:
@@ -25,6 +29,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # 릴리스 PR head 에 형제 제약 검사 결과(커밋 상태)를 남긴다.
+  statuses: write
 
 concurrency:
   group: release-${{ github.ref }}
@@ -35,6 +41,9 @@ jobs:
     name: Release PR / Tag
     if: github.repository == 'coco-de/coui'
     runs-on: ubuntu-latest
+    env:
+      # separate-pull-requests: false 인 매니페스트 릴리스 PR 의 브랜치.
+      RELEASE_BRANCH: release-please--branches--main
     steps:
       # release-please 는 App 토큰으로 돌린다 — 기본 GITHUB_TOKEN 이 일으킨 이벤트는
       # 워크플로 실행을 시작하지 않아서(GitHub 동작), 그 토큰으로 연 릴리스 PR 은
@@ -82,3 +91,124 @@ jobs:
           token: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+
+      # ── 형제 coui 제약 ──────────────────────────────────────────────────────
+      # release-please 는 패키지마다 자기 version: 만 올린다. 릴리스가 coui_core 를
+      # 0.x 다음 마이너로 올려도 coui_flutter · coui_web 의 `coui_core: ^…` 는
+      # 그대로라, 그대로 머지하면 main 의 워크스페이스 해석이 깨지고 그 커밋에서
+      # 게시한 플랫폼 패키지는 이전 coui_core 로 풀린다.
+      #
+      # 그래서 열린 릴리스 PR 의 브랜치에서 같은 커밋의 version: 을 허용하지 않는
+      # 형제 제약을 그 판으로 올리고(tool/align_sibling_constraints.dart), Package
+      # checks 가 처음 도는 해석 단계를 여기서 돌린 뒤 같은 브랜치에 커밋한다.
+      # App 토큰으로 push 한 커밋에서는 Package checks 가 다시 돌지만, GITHUB_TOKEN
+      # 으로 내려앉으면 시작되지 않는다. 그래서 결과는 어느 쪽이든 PR head 의 커밋
+      # 상태 `Release / sibling constraints` 로 남긴다. release-please 는 PR 을
+      # 갱신할 때 브랜치를 main 위에서 다시 만들므로 실행마다 다시 맞춘다.
+      - name: 열린 릴리스 PR 찾기
+        id: release-pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # 이 저장소의 브랜치만 받는다 — 포크도 같은 이름의 브랜치로 PR 을 열 수 있다.
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --base main \
+            --head "$RELEASE_BRANCH" --state open \
+            --json number,headRefOid,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not)) | .[0] // empty | "\(.number) \(.headRefOid)"')
+          if [ -z "$pr" ]; then
+            echo '열린 릴리스 PR 이 없다 — 형제 제약을 맞추지 않는다.'
+            exit 0
+          fi
+          read -r number sha <<< "$pr"
+          echo "릴리스 PR #$number ($sha)"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      # 도구는 이 실행을 시작한 main 커밋의 것을 쓴다. 릴리스 PR 이 그대로면
+      # release-please 가 브랜치를 다시 만들지 않으므로, 브랜치에 든 도구는 이
+      # 워크플로보다 오래됐거나 아직 없을 수 있다.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.release-pr.outputs.sha != ''
+        with:
+          path: main
+          sparse-checkout: tool/align_sibling_constraints.dart
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: steps.release-pr.outputs.sha != ''
+        with:
+          ref: ${{ steps.release-pr.outputs.sha }}
+          path: release
+          persist-credentials: false
+
+      # Package checks(public-ci.yml)와 같은 Flutter 판이어야 해석 결과가 같다.
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        if: steps.release-pr.outputs.sha != ''
+        with:
+          flutter-version: '3.50.1'
+
+      # 워크스페이스가 아직 풀리지 않는 트리에서 돈다 — 도구는 dart: 라이브러리만 쓴다.
+      - name: 형제 coui 제약 맞추기
+        if: steps.release-pr.outputs.sha != ''
+        working-directory: release
+        run: |
+          status=0
+          dart ../main/tool/align_sibling_constraints.dart > "$RUNNER_TEMP/aligned.txt" || status=$?
+          cat "$RUNNER_TEMP/aligned.txt"
+          exit "$status"
+
+      # Package checks 가 처음 도는 단계와 같다. 남은 어긋남은 여기서 멈춘다.
+      # 워크스페이스 멤버는 pubspec.lock 에 없어 형제 제약을 올려도 잠금 파일은
+      # 바뀌지 않는다 — 잠금 파일이 바뀌어야 한다면 그것도 여기서 실패한다.
+      - name: 워크스페이스 해석
+        if: steps.release-pr.outputs.sha != ''
+        working-directory: release
+        run: flutter pub get --no-example --enforce-lockfile
+
+      - name: 맞춘 제약을 릴리스 브랜치에 커밋
+        id: push
+        if: steps.release-pr.outputs.sha != ''
+        working-directory: release
+        env:
+          TOKEN: ${{ steps.app-token.outputs.token || secrets.GITHUB_TOKEN }}
+        run: |
+          git add -u -- ':(glob)**/pubspec.yaml'
+          if ! git diff --cached --quiet; then
+            {
+              echo 'fix(deps): 🐛 형제 coui 제약을 같은 릴리스의 판으로 올린다'
+              echo
+              echo '이 릴리스의 version: 을 허용하지 않는 형제 coui 제약을 그 판으로 올린다.'
+              echo '그대로 머지하면 main 의 flutter pub get --enforce-lockfile 이 깨진다.'
+              echo
+              sed -n 's/^raised /- /p' "$RUNNER_TEMP/aligned.txt"
+              echo
+              echo 'Release 워크플로가 tool/align_sibling_constraints.dart 로 올렸고, 올린 트리에서'
+              echo 'flutter pub get --no-example --enforce-lockfile 이 통과했다. pubspec.lock 은 그대로다.'
+            } > "$RUNNER_TEMP/message.txt"
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -q -F "$RUNNER_TEMP/message.txt"
+            # 앞선 커밋에서 이어지는 push 만 받는다 — 그 사이 브랜치가 움직였으면 실패한다.
+            git push -q "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+              "HEAD:refs/heads/$RELEASE_BRANCH"
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: 릴리스 PR 에 결과 남기기
+        if: ${{ !cancelled() && steps.release-pr.outputs.sha != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.push.outputs.sha || steps.release-pr.outputs.sha }}
+          OUTCOME: ${{ steps.push.outcome }}
+          TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ "$OUTCOME" = success ]; then
+            state=success
+            description='형제 coui 제약이 같은 커밋의 판을 허용하고 워크스페이스가 풀린다'
+          else
+            state=failure
+            description='형제 coui 제약 맞추기나 워크스페이스 해석이 실패했다 — 실행 로그를 볼 것'
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" \
+            -f state="$state" -f context='Release / sibling constraints' \
+            -f description="$description" -f target_url="$TARGET_URL"
