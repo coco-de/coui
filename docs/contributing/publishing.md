@@ -31,6 +31,12 @@ Publish the Core version their manifests require before publishing either
 platform package. Dart resolves both dependencies together when a consumer
 installs the packages.
 
+While a release pull request is open, the
+[Release workflow](../../.github/workflows/release.yml) raises each sibling
+`coui*` constraint that does not allow the version in the same release, then
+checks that the workspace resolves. It reports the result as the
+`Release / sibling constraints` status on that pull request.
+
 ## Publish the first versions
 
 The person performing the initial upload signs in to pub.dev with their
