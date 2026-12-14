@@ -50,13 +50,13 @@ const actualFS=await import('node:fs/promises');
 const ioTargets=${JSON.stringify({trace: path + '.trace.jsonl', result: input.resultPath,
       cleanup: input.cleanupPath, nativeCalls: join(dir, 'native-calls.log')})};
 let captured=false, restored=false, restoredReads=0;
-const incomingEnvironment={width:1476,height:1031,
+const fixtureIncomingEnvironment={width:1476,height:1031,
  outerWidth:1728,outerHeight:1084,dpr:2,offline:false,
  mobile:false,touchPoints:0,screen:{width:1728,height:1117,availWidth:1728,
  availHeight:1000,colorDepth:24,pixelDepth:24,
  orientation:'landscape-primary',angle:0},
  visual:{width:1476,height:1031,scale:1,offsetLeft:0,offsetTop:0}};
-let environment=structuredClone(incomingEnvironment);
+let environment=structuredClone(fixtureIncomingEnvironment);
 const facts=JSON.stringify({logicalUnitId:'registry-scene-frame',sceneTag:'Preview',
  rect:{x:10,y:20,width:expectedClip.width,height:expectedClip.height},
  scroll:{x:0,y:0},viewport:contextMode?{width:800,height:1200,dpr:1}:
@@ -71,15 +71,15 @@ const fakePage={events:async()=>[],cdp:async(method,p)=>{
  await actualFS.appendFile(ioTargets.nativeCalls,method+'\\n');
  if(method==='Emulation.setDeviceMetricsOverride'){
   if(!contextMode)throw Error('UNDECLARED_METRICS_MUTATION');
-  if(mode!=='context-ignored-metrics')environment={...incomingEnvironment,
+  if(mode!=='context-ignored-metrics')environment={...fixtureIncomingEnvironment,
    width:p.width,height:p.height,dpr:p.deviceScaleFactor,
-   visual:{...incomingEnvironment.visual,width:p.width,height:p.height}};
+   visual:{...fixtureIncomingEnvironment.visual,width:p.width,height:p.height}};
   return {};
  }
  if(method==='Emulation.clearDeviceMetricsOverride'){
   if(['context-restore-failure','context-source-and-restore-failure'].includes(mode))
    throw Error('ACTUAL_RESTORE_REFUSED');
-  restored=true;environment=structuredClone(incomingEnvironment);return {};
+  restored=true;environment=structuredClone(fixtureIncomingEnvironment);return {};
  }
  if(method==='Page.navigate')return {};
  if(method==='Runtime.evaluate'){
@@ -87,7 +87,7 @@ const fakePage={events:async()=>[],cdp:async(method,p)=>{
    if(mode==='context-final-restoration-drift'&&restored&&++restoredReads>=2)
     environment={...environment,dpr:3};
    if(mode==='context-outer-only-restoration-drift'&&restored)
-    environment={...environment,outerHeight:incomingEnvironment.outerHeight+1};
+    environment={...environment,outerHeight:fixtureIncomingEnvironment.outerHeight+1};
    return {result:{value:structuredClone(environment)}};
   }
   return p.returnByValue===false?{result:{type:'object',objectId:'held-binding'}}:
