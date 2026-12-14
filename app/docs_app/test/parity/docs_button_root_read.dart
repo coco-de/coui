@@ -116,7 +116,8 @@ final class NativeDocsButtonRootRead {
           paintInput is! widgets.DecoratedBox ||
           object is! rendering.RenderDecoratedBox ||
           !identical(paintElement.renderObject, object) ||
-          !identical(object.decoration, paintInput.decoration) ||
+          object.decoration != paintInput.decoration ||
+          object.position != paintInput.position ||
           !paints.add(object)) {
         throw StateError('DOCS_BUTTON_ROOT_ACTUAL_PAINT_REQUIRED');
       }
@@ -137,8 +138,8 @@ final class NativeDocsButtonRootRead {
         ..._inputs(button), content.focus, content.focus.widget,
         content.interaction, content.interaction.widget,
         content.content, content.content.widget, paintElement, paintInput,
-        object, object.decoration, object.configuration,
-        object.configuration.textDirection, paintInput.position,
+        paintInput.decoration, object, object.decoration, object.configuration,
+        object.configuration.textDirection, paintInput.position, object.position,
       ]);
       final decoration = object.decoration;
       if (decoration is! widgets.BoxDecoration) {
