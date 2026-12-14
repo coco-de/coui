@@ -243,7 +243,8 @@ Map<String, Object?> _loadNormalDocsIcons() {
   final resolved = <String, coui.IconSvgData>{};
   // Validate every original name/alias before registering any missing icon.
   for (final name in collection.names) {
-    resolved['lucide:$name'] = collection.resolve(name) ??
+    resolved['lucide:$name'] =
+        collection.resolve(name) ??
         (throw StateError('The original Lucide name cannot resolve: $name'));
   }
   expect(resolved, isNotEmpty);
@@ -287,7 +288,8 @@ List<Map<String, Object?>> _expectMountedNormalIcons(
     if (id == coui.LucideIcons.externalLink.id) {
       externalLinks++;
     }
-    final data = coui.IconResolver.instance.get(id) ??
+    final data =
+        coui.IconResolver.instance.get(id) ??
         (throw StateError('The original mounted icon is unresolved: $id'));
     // Inspect only the public return of this actual mounted Icon element.
     // Its normal source paints a child when resolved, or an empty box while
@@ -310,7 +312,11 @@ List<Map<String, Object?>> _expectMountedNormalIcons(
     });
   }
   if (originalPreview) {
-    expect(externalLinks, 1, reason: 'The original Preview external-link glyph');
+    expect(
+      externalLinks,
+      1,
+      reason: 'The original Preview external-link glyph',
+    );
   }
   return List<Map<String, Object?>>.unmodifiable(recorded);
 }
