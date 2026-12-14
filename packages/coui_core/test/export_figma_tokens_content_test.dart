@@ -86,7 +86,7 @@ void main() {
     expect(only(_kContent)['name'], 'content/current');
     expect(only(_kStatus)['name'], 'content/status');
     expect(modes(_kContent), hasLength(13));
-    expect(modes(_kStatus), hasLength(12));
+    expect(modes(_kStatus), hasLength(13));
     for (final name in [_kContent, _kStatus]) {
       expect(modes(name).length, lessThanOrEqualTo(_kFigmaModeLimit));
       expect(modes(name).toSet(), hasLength(modes(name).length), reason: name);
@@ -125,7 +125,12 @@ void main() {
         expect(paths(), contains('$colour/color/$tone'), reason: tone);
       }
     }
-    expect(modes(_kStatus), hasLength(12));
+    // Warning alone has a solid face of its own, so its text is a tone too.
+    expect(
+      (values(_kStatus)['on-warning-solid'] as Map<String, dynamic>)['alias'],
+      '$colour/color/on-warning-solid',
+    );
+    expect(modes(_kStatus), hasLength(13));
   });
 
   test('a neutral tone is never also a status tone — a token is one mode of '

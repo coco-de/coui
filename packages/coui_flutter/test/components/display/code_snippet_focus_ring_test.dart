@@ -41,7 +41,7 @@ final _kSolidFaces =
       'tertiary': (get: (s) => s.tertiary, ink: CoreColors.onTertiary),
       'error': (get: (s) => s.error, ink: CoreColors.onError),
       'success': (get: (s) => s.success, ink: CoreColors.onSuccess),
-      'warning': (get: (s) => s.warning, ink: CoreColors.onWarning),
+      'warning': (get: (s) => s.warning, ink: CoreColors.onWarningSolid),
       'info': (get: (s) => s.info, ink: CoreColors.onInfo),
       'outline': (get: (s) => s.outline, ink: CoreColors.surface),
     };
@@ -145,9 +145,12 @@ void main() {
           expect(ring.opacity, 1, reason: 'the copy button holds focus');
           expect(ring.colour, _slot(tester, pair.ink));
           expect(_ratio(ring.colour, face), greaterThanOrEqualTo(3));
+          // The light amber `warning` face is the one the system ring would
+          // read on; it takes the ink like the rest.
+          final systemRingReads = name == 'warning' && modeName == 'Light';
           expect(
             _ratio(_slot(tester, CoreColors.focusRing), face),
-            lessThan(3),
+            systemRingReads ? greaterThanOrEqualTo(3) : lessThan(3),
             reason: 'the system ring is what this replaces',
           );
         });

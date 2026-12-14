@@ -403,10 +403,10 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
         ),
       ),
       CoreBannerEmphasis.solid: CoreBannerVariantStyle(
-        backgroundColor: CoreColor.token(CoreColors.warning),
-        iconColor: CoreColor.token(CoreColors.onWarning),
-        textColor: CoreColor.token(CoreColors.onWarning),
-        descriptionColor: CoreColor.token(CoreColors.onWarning),
+        backgroundColor: CoreColor.token(CoreColors.warningSolid),
+        iconColor: CoreColor.token(CoreColors.onWarningSolid),
+        textColor: CoreColor.token(CoreColors.onWarningSolid),
+        descriptionColor: CoreColor.token(CoreColors.onWarningSolid),
         focusOutlineStyle: CoreFocusOutlineStyle(
           offsetColor: CoreFocusRing.opaqueOffsetColor,
         ),

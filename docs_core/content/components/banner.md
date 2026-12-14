@@ -139,7 +139,7 @@ neutral을 뺀 네 종류에는 이름 있는 생성자 `Banner.info` · `Banner
 | `neutral` | `surfaceContainerLow` | `onSurface` | `primary` | `onPrimary` |
 | `info` | `infoContainer` | `onInfoContainer` | `info` | `onInfo` |
 | `success` | `successContainer` | `onSuccessContainer` | `success` | `onSuccess` |
-| `warning` | `warningContainer` | `onWarningContainer` | `warning` | `onWarning` |
+| `warning` | `warningContainer` | `onWarningContainer` | `warningSolid` | `onWarningSolid` |
 | `destructive` | `errorContainer` | `onErrorContainer` | `error` | `onError` |
 
 `weak`에서는 설명 색이 종류와 관계없이 `onSurfaceVariant`로 한 단 내려가 메시지와 설명이 구분됩니다.
@@ -221,6 +221,8 @@ if (showBanner)
 | `outline` | 버튼의 `surface` 채움 위에 메시지 색 글자가 놓입니다. | **쓰지 마세요.** 글자색이 버튼 채움과 같거나 거의 같아 읽을 수 없습니다. |
 | `secondary` · `tonal` · `destructive` | 자기 채움 위에 메시지 색 글자가 놓이므로 색 조합을 직접 확인하세요. | **쓰지 마세요.** 글자와 채움의 대비가 낮아 읽기 어렵습니다. |
 | `primary` (종류를 주지 않은 `Button`) | **쓰지 마세요.** 글자와 채움의 대비가 낮고, neutral에서는 글자가 거의 보이지 않습니다. | 글자색이 버튼 채움과 대비됩니다. 다만 neutral은 버튼 채움이 배너와 같아 버튼 경계가 보이지 않습니다. |
+
+라이트 모드의 `warning` `solid` 배너는 반대입니다. 바탕이 밝고 글자가 어두워서 `primary`에서는 글자가 거의 보이지 않고 `outline`에서는 읽힙니다. 모드마다 결과가 다르므로 `plain`이나 `ghost`를 쓰세요.
 
 <Cards columns="2">
 <Card demo="banner/action-plain" tone="do" eyebrow="이렇게 하세요">

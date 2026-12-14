@@ -162,7 +162,7 @@ div(classes: 'flex flex-col w-full', [
 </VariantRow>
 <VariantRow name="warning" component="chat" props="variant=warning;bare=true" label="확인하세요">
 
-면은 `warning`, 글자는 `onWarning` 입니다.
+면은 `warningSolid`, 글자는 `onWarningSolid` 입니다.
 
 </VariantRow>
 <VariantRow name="error" component="chat" props="variant=error;bare=true" label="실패했어요">
@@ -741,8 +741,8 @@ Chat(
 
 | 필드 | `neutral` | `primary` | `secondary` | `accent` | `info` | `success` | `warning` | `error` | `plain` |
 |------|------|------|------|------|------|------|------|------|------|
-| `backgroundColor` | surfaceContainerHigh | primary | secondary | tertiary | info | success | warning | error | transparent |
-| `foregroundColor` | onSurface | onPrimary | onSecondary | onTertiary | onInfo | onSuccess | onWarning | onError | onSurfaceVariant |
+| `backgroundColor` | surfaceContainerHigh | primary | secondary | tertiary | info | success | warningSolid | error | transparent |
+| `foregroundColor` | onSurface | onPrimary | onSecondary | onTertiary | onInfo | onSuccess | onWarningSolid | onError | onSurfaceVariant |
 | `padding` | — | — | — | — | — | — | — | — | zero |
 | `maxWidthFactor` | — | — | — | — | — | — | — | — | 1 |
 

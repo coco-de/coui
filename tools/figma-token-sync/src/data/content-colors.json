@@ -36,7 +36,8 @@
       "on-warning-container",
       "error",
       "on-error",
-      "on-error-container"
+      "on-error-container",
+      "on-warning-solid"
     ]
   }
 }

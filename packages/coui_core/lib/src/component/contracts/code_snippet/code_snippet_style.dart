@@ -237,7 +237,8 @@ class CoreCodeSnippetStyle implements CoreStyle<CoreCodeSnippetStyle> {
   /// A solid role fill is none of the tones the defaults are tuned for: the
   /// gutter's `onSurfaceVariant` ([defaultLineNumberTextStyle]) and the copy
   /// button's plain foreground measure 1.0–3.4:1 on it, and the copy
-  /// button's `focusRing` ring 1.00–2.76:1. [inkOnFace] states this ink on
+  /// button's `focusRing` ring 1.00–2.76:1 (4.94:1 on the light amber
+  /// `warningSolid`, the one face it would read on). [inkOnFace] states this ink on
   /// all three, which is what makes the line numbers, the glyph and the
   /// keyboard focus ring readable on the face however it was chosen — a
   /// colour getter, a project theme or a plain `backgroundColor` — and
@@ -250,6 +251,7 @@ class CoreCodeSnippetStyle implements CoreStyle<CoreCodeSnippetStyle> {
         (face: CoreColors.error, ink: CoreColors.onError),
         (face: CoreColors.success, ink: CoreColors.onSuccess),
         (face: CoreColors.warning, ink: CoreColors.onWarning),
+        (face: CoreColors.warningSolid, ink: CoreColors.onWarningSolid),
         (face: CoreColors.info, ink: CoreColors.onInfo),
         (face: CoreColors.outline, ink: CoreColors.surface),
       ];

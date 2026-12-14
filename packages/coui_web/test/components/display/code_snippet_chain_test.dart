@@ -71,8 +71,8 @@ final _kPairs =
       ),
       'warning': (
         get: (snippet) => snippet.warning,
-        face: CoreColors.warning,
-        ink: CoreColors.onWarning,
+        face: CoreColors.warningSolid,
+        ink: CoreColors.onWarningSolid,
       ),
       'info': (
         get: (snippet) => snippet.info,
@@ -122,7 +122,7 @@ final Map<String, CoreColorToken> _kTokensByName = {
     CoreColors.onTertiary,
     CoreColors.onError,
     CoreColors.onSuccess,
-    CoreColors.onWarning,
+    CoreColors.onWarningSolid,
     CoreColors.onInfo,
     CoreColors.surface,
   ])
@@ -313,14 +313,16 @@ void main() {
       expect(style.copyIconStyle, isNull);
     });
 
-    test('the Core face → ink table is the eight solid getters, pair for '
-        'pair', () {
+    test('the Core face → ink table is the eight solid getters and `warning`, '
+        'pair for pair', () {
       // The getters state the code colour with the face; the resolver states
       // the same ink on the gutter and the glyph from `solidFaceInks`. The two
-      // cannot drift apart without this failing.
+      // cannot drift apart without this failing. The table has one face no
+      // getter paints: `.warning` paints `warningSolid`, and `warning` itself
+      // is there for a caller who states it as `backgroundColor`.
       expect(
         CoreCodeSnippetStyle.solidFaceInks,
-        hasLength(_kSolidFaces.length),
+        hasLength(_kSolidFaces.length + 1),
       );
       for (final name in _kSolidFaces) {
         final pair = _kPairs[name]!;

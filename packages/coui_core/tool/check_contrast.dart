@@ -638,6 +638,8 @@ Map<String, CoreColor> _slots(ResolvedColorScheme s) => {
   'onWarning': s.onWarning,
   'warningContainer': s.warningContainer,
   'onWarningContainer': s.onWarningContainer,
+  'warningSolid': s.warningSolid,
+  'onWarningSolid': s.onWarningSolid,
   'info': s.info,
   'onInfo': s.onInfo,
   'infoContainer': s.infoContainer,

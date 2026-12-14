@@ -293,11 +293,12 @@ void main() {
       'error': CoreColors.error,
       'success': CoreColors.success,
       'warning': CoreColors.warning,
+      'warningSolid': CoreColors.warningSolid,
       'info': CoreColors.info,
       'outline': CoreColors.outline,
     };
 
-    test('the table names the eight solid role fills, once each', () {
+    test('the table names the nine solid role fills, once each', () {
       expect(
         [for (final entry in CoreCodeSnippetStyle.solidFaceInks) entry.face],
         unorderedEquals(faces.values),
@@ -458,12 +459,16 @@ void main() {
         // What the ink on the ring prevents, measured: the system ring meets
         // the face through a transparent gap, so the face is its neighbour on
         // both sides. 1.00 on primary and tertiary (the same colour), at most
-        // 2.76 elsewhere.
+        // 2.76 elsewhere. The one face it would read on is the light
+        // `warningSolid`, a light amber (4.94) — it takes the ink anyway, so
+        // the gutter, the glyph and the ring stay one colour on every face.
         final ring = CoreFocusRing.ringColor.token!.read(scheme)!;
         for (final entry in CoreCodeSnippetStyle.solidFaceInks) {
+          final readsOnIt =
+              mode == 'Light' && entry.face == CoreColors.warningSolid;
           expect(
             CoreContrast.ratio(ring, entry.face.read(scheme)!),
-            lessThan(3),
+            readsOnIt ? greaterThanOrEqualTo(3) : lessThan(3),
             reason: 'focusRing on ${entry.face.name}',
           );
         }
@@ -472,7 +477,7 @@ void main() {
       test('the defaults would not: the gutter and the glyph at rest read '
           'under 3.5:1 on a solid face, $mode', () {
         // What the ink on the face prevents, measured: the defaults of a
-        // surface tone laid on a solid fill. Under 3.5 on all eight, in every
+        // surface tone laid on a solid fill. Under 3.5 on all nine, in every
         // mode; the lowest is 1.00 (`onSurfaceVariant` on `primary`).
         final plain =
             CoreButtonStyle.defaultsByVariant[CoreButtonVariant.plain]!;
