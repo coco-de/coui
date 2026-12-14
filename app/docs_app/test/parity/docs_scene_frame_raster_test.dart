@@ -92,19 +92,20 @@ Future<List<Map<String, Object?>>> _loadNormalDocsFonts() async {
       jsonDecode(
             await rootBundle.loadString('FontManifest.json'),
           )
-          as List;
+          as List<Object?>;
   final loaders = <FontLoader>[];
   final readiness = <Map<String, Object?>>[];
   for (final entry in _normalDocsFonts.entries) {
     final family = entry.key;
     final declared = manifest
-        .cast<Map>()
+        .cast<Map<String, Object?>>()
         .where(
           (row) => row['family'] == family,
         )
         .toList(growable: false);
     expect(declared, hasLength(1), reason: 'Original normal family: $family');
-    final faces = (declared.single['fonts']! as List).cast<Map>();
+    final faces = (declared.single['fonts']! as List<Object?>)
+        .cast<Map<String, Object?>>();
     expect(
       faces.map(
         (face) => (
