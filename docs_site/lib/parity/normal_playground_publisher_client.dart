@@ -121,14 +121,12 @@ final class _Publisher implements NormalPlaygroundPublisher {
     }
     final readDraft = getDraft as JSFunction;
     final draft = readDraft.callAsFunction(themeApi, expectedPreset.toJS);
-    if (draft == null ||
-        !draft.isA<JSObject>() ||
-        _isArray(draft) ||
-        _objectKeys(draft as JSObject).length != 0) {
+    if (draft == null || !draft.isA<JSObject>() || _isArray(draft) || _objectKeys(draft as JSObject).length != 0) {
       throw StateError('NORMAL_PLAYGROUND_PRISTINE_NEUTRAL_PRESET_REQUIRED');
     }
     final sheetText = sheet.textContent;
-    if (sheetText == null || sheetText.isEmpty ||
+    if (sheetText == null ||
+        sheetText.isEmpty ||
         (_appearanceSettings != null &&
             (!identical(head, _appearanceHead) ||
                 !identical(settings, _appearanceSettings) ||
