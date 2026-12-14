@@ -9,7 +9,7 @@ import 'package:meta/meta.dart';
 
 /// CoUI's own Primitive → Semantic interpretation of [CouiPalette].
 ///
-/// Four tables, every one of them complete — all 129 slots in each mode.
+/// Four tables, every one of them complete — all 131 slots in each mode.
 /// The tables are the designer's semantic export translated once (code is
 /// the source from here on), so each can be laid next to the designer's
 /// column and compared line for line, and the Figma export, which has no
@@ -132,6 +132,12 @@ abstract final class CouiSemanticMapping {
       onWarning: c.white,
       warningContainer: c.warning.s100,
       onWarningContainer: c.warning.s700,
+      // The solid warning face is light amber under dark text, unlike the
+      // other three fills: dark enough for white text, yellow reads brown.
+      // `warning` stays the dark step for marks on the page, where this one
+      // would measure 2.07:1. Same pair as the dark table's.
+      warningSolid: c.warning.s400,
+      onWarningSolid: c.warning.s1000,
       info: c.info.s600,
       onInfo: c.white,
       infoContainer: c.info.s100,
@@ -278,6 +284,8 @@ abstract final class CouiSemanticMapping {
       onWarning: c.warning.s1000,
       warningContainer: c.warning.s950,
       onWarningContainer: c.warning.s400,
+      warningSolid: c.warning.s400,
+      onWarningSolid: c.warning.s1000,
       info: c.info.s400,
       onInfo: c.info.s1000,
       infoContainer: c.info.s950,
@@ -444,6 +452,8 @@ abstract final class CouiSemanticMapping {
       onWarning: c.white,
       warningContainer: c.warning.s100,
       onWarningContainer: c.warning.s1000,
+      warningSolid: c.warning.s800,
+      onWarningSolid: c.white,
       info: c.info.s800,
       onInfo: c.white,
       infoContainer: c.info.s100,
@@ -556,6 +566,8 @@ abstract final class CouiSemanticMapping {
       onWarning: c.black,
       warningContainer: c.warning.s900,
       onWarningContainer: c.white,
+      warningSolid: c.warning.s200,
+      onWarningSolid: c.black,
       info: c.info.s200,
       onInfo: c.black,
       infoContainer: c.info.s900,

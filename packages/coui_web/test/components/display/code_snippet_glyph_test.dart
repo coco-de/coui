@@ -69,8 +69,8 @@ final _kSolidFaces =
       ),
       'warning': (
         get: (snippet) => snippet.warning,
-        face: CoreColors.warning,
-        ink: CoreColors.onWarning,
+        face: CoreColors.warningSolid,
+        ink: CoreColors.onWarningSolid,
       ),
       'info': (
         get: (snippet) => snippet.info,
@@ -116,7 +116,7 @@ final Map<String, CoreColorToken> _kTokensByName = {
     CoreColors.onTertiary,
     CoreColors.onError,
     CoreColors.onSuccess,
-    CoreColors.onWarning,
+    CoreColors.onWarningSolid,
     CoreColors.onInfo,
     CoreColors.surface,
   ])
@@ -294,7 +294,7 @@ void main() {
       ),
       '.success.warning': (
         snippet: _kSnippet.success.warning,
-        ink: CoreColors.onWarning,
+        ink: CoreColors.onWarningSolid,
       ),
       'withStyle(backgroundColor: tertiary)': (
         snippet: _kSnippet.withStyle(

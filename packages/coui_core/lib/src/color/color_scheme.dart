@@ -129,6 +129,8 @@ class CoreColorScheme {
     CoreColor? onWarning,
     CoreColor? warningContainer,
     CoreColor? onWarningContainer,
+    CoreColor? warningSolid,
+    CoreColor? onWarningSolid,
     CoreColor? onInfo,
     CoreColor? infoContainer,
     CoreColor? onInfoContainer,
@@ -309,6 +311,8 @@ class CoreColorScheme {
          onWarningContainer,
          CoreColors.onWarningContainer,
        ),
+       warningSolid = _tagN(warningSolid, CoreColors.warningSolid),
+       onWarningSolid = _tagN(onWarningSolid, CoreColors.onWarningSolid),
        onInfo = _tagN(onInfo, CoreColors.onInfo),
        infoContainer = _tagN(infoContainer, CoreColors.infoContainer),
        onInfoContainer = _tagN(onInfoContainer, CoreColors.onInfoContainer),
@@ -572,6 +576,8 @@ class CoreColorScheme {
         map,
         'on-warning-container',
       ),
+      warningSolid: _nullable(map, 'warning-solid'),
+      onWarningSolid: _nullable(map, 'on-warning-solid'),
       onInfo: _nullable(map, 'on-info'),
       infoContainer: _nullable(map, 'info-container'),
       onInfoContainer: _nullable(map, 'on-info-container'),
@@ -746,6 +752,8 @@ class CoreColorScheme {
         onWarning: combine(a.onWarning, b.onWarning),
         warningContainer: combine(a.warningContainer, b.warningContainer),
         onWarningContainer: combine(a.onWarningContainer, b.onWarningContainer),
+        warningSolid: combine(a.warningSolid, b.warningSolid),
+        onWarningSolid: combine(a.onWarningSolid, b.onWarningSolid),
         info: combine(a.info, b.info)!,
         onInfo: combine(a.onInfo, b.onInfo),
         infoContainer: combine(a.infoContainer, b.infoContainer),
@@ -1030,6 +1038,8 @@ class CoreColorScheme {
       onWarning = const CoreColor.token(CoreColors.onWarning),
       warningContainer = const CoreColor.token(CoreColors.warningContainer),
       onWarningContainer = const CoreColor.token(CoreColors.onWarningContainer),
+      warningSolid = const CoreColor.token(CoreColors.warningSolid),
+      onWarningSolid = const CoreColor.token(CoreColors.onWarningSolid),
       onInfo = const CoreColor.token(CoreColors.onInfo),
       infoContainer = const CoreColor.token(CoreColors.infoContainer),
       onInfoContainer = const CoreColor.token(CoreColors.onInfoContainer),
@@ -1396,7 +1406,8 @@ class CoreColorScheme {
   /// Foreground on success container.
   final CoreColor? onSuccessContainer;
 
-  /// Warning color.
+  /// Warning color — a mark or a line on the page. A face that carries text
+  /// is [warningSolid].
   final CoreColor warning;
 
   /// Foreground on warning.
@@ -1407,6 +1418,21 @@ class CoreColorScheme {
 
   /// Foreground on warning container.
   final CoreColor? onWarningContainer;
+
+  /// Solid warning background — a filled badge, a solid banner, anything
+  /// that carries text or an icon on a warning-coloured face.
+  ///
+  /// Apart from [warning] because the two owe opposite things. [warning] is
+  /// a mark on the page (a dot, a line, a progress bar) and has to be dark
+  /// to show on white; a face that dark reads brown, not amber. This one is
+  /// light amber with dark text ([onWarningSolid]) and measures about 2:1 on
+  /// a white page, so it is never a mark.
+  ///
+  /// A scheme that leaves it out uses its own [warning] and [onWarning].
+  final CoreColor? warningSolid;
+
+  /// Foreground on [warningSolid].
+  final CoreColor? onWarningSolid;
 
   /// Info color.
   final CoreColor info;
@@ -1757,6 +1783,8 @@ class CoreColorScheme {
     add('on-warning', onWarning);
     add('warning-container', warningContainer);
     add('on-warning-container', onWarningContainer);
+    add('warning-solid', warningSolid);
+    add('on-warning-solid', onWarningSolid);
     add('info', info);
     add('on-info', onInfo);
     add('info-container', infoContainer);
@@ -1871,6 +1899,8 @@ class CoreColorScheme {
     CoreColor? onWarning,
     CoreColor? warningContainer,
     CoreColor? onWarningContainer,
+    CoreColor? warningSolid,
+    CoreColor? onWarningSolid,
     CoreColor? info,
     CoreColor? onInfo,
     CoreColor? infoContainer,
@@ -2008,6 +2038,8 @@ class CoreColorScheme {
       onWarning: onWarning ?? this.onWarning,
       warningContainer: warningContainer ?? this.warningContainer,
       onWarningContainer: onWarningContainer ?? this.onWarningContainer,
+      warningSolid: warningSolid ?? this.warningSolid,
+      onWarningSolid: onWarningSolid ?? this.onWarningSolid,
       onInfo: onInfo ?? this.onInfo,
       infoContainer: infoContainer ?? this.infoContainer,
       onInfoContainer: onInfoContainer ?? this.onInfoContainer,
@@ -2214,6 +2246,8 @@ class CoreColorScheme {
     onWarning,
     warningContainer,
     onWarningContainer,
+    warningSolid,
+    onWarningSolid,
     info,
     onInfo,
     infoContainer,
@@ -2379,6 +2413,15 @@ class CoreColorScheme {
       onWarning: onWarning ?? base.onWarning!,
       warningContainer: warningContainer ?? base.warningContainer!,
       onWarningContainer: onWarningContainer ?? base.onWarningContainer!,
+      // A scheme that states its own `warning` but no solid face keeps
+      // painting that colour: the default amber would belong to another
+      // palette. The text follows the face it sits on.
+      warningSolid: warningSolid ?? warning,
+      onWarningSolid:
+          onWarningSolid ??
+          (warningSolid == null
+              ? onWarning ?? base.onWarning!
+              : base.onWarningSolid!),
       onInfo: onInfo ?? base.onInfo!,
       infoContainer: infoContainer ?? base.infoContainer!,
       onInfoContainer: onInfoContainer ?? base.onInfoContainer!,

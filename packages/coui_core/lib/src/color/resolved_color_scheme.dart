@@ -74,6 +74,8 @@ class ResolvedColorScheme extends CoreColorScheme {
     required CoreColor onWarning,
     required CoreColor warningContainer,
     required CoreColor onWarningContainer,
+    required CoreColor warningSolid,
+    required CoreColor onWarningSolid,
     required CoreColor onInfo,
     required CoreColor infoContainer,
     required CoreColor onInfoContainer,
@@ -198,6 +200,8 @@ class ResolvedColorScheme extends CoreColorScheme {
          onWarning: onWarning,
          warningContainer: warningContainer,
          onWarningContainer: onWarningContainer,
+         warningSolid: warningSolid,
+         onWarningSolid: onWarningSolid,
          onInfo: onInfo,
          infoContainer: infoContainer,
          onInfoContainer: onInfoContainer,
@@ -391,6 +395,12 @@ class ResolvedColorScheme extends CoreColorScheme {
 
   @override
   CoreColor get onWarningContainer => super.onWarningContainer!;
+
+  @override
+  CoreColor get warningSolid => super.warningSolid!;
+
+  @override
+  CoreColor get onWarningSolid => super.onWarningSolid!;
 
   @override
   CoreColor get onInfo => super.onInfo!;

@@ -40,7 +40,7 @@ final _kSolidFaces =
       'tertiary': (get: (s) => s.tertiary, ink: CoreColors.onTertiary),
       'error': (get: (s) => s.error, ink: CoreColors.onError),
       'success': (get: (s) => s.success, ink: CoreColors.onSuccess),
-      'warning': (get: (s) => s.warning, ink: CoreColors.onWarning),
+      'warning': (get: (s) => s.warning, ink: CoreColors.onWarningSolid),
       'info': (get: (s) => s.info, ink: CoreColors.onInfo),
       'outline': (get: (s) => s.outline, ink: CoreColors.surface),
     };
@@ -231,7 +231,7 @@ void main() {
       ),
       '.success.warning': (
         snippet: _kSnippet.success.warning,
-        ink: CoreColors.onWarning,
+        ink: CoreColors.onWarningSolid,
       ),
       'withStyle(backgroundColor: tertiary)': (
         snippet: _kSnippet.withStyle(

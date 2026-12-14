@@ -473,7 +473,7 @@ void main() {
       ),
       'warning': (
         style: base.warning.codeSnippetStyle,
-        ink: CoreColors.onWarning,
+        ink: CoreColors.onWarningSolid,
       ),
       'info': (style: base.info.codeSnippetStyle, ink: CoreColors.onInfo),
       'outline': (

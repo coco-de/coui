@@ -403,15 +403,16 @@ extension CodeSnippetStyleChain on CodeSnippet {
     ),
   );
 
-  /// `backgroundColor: warning` and its paired ink `onWarning` as the code
-  /// colour (`codeTextStyle.color`); the line numbers, the copy glyph and the
-  /// copy button's focus ring take the same ink from the face itself
-  /// (`CoreCodeSnippetStyle.inkOnFace`).
+  /// `backgroundColor: warningSolid` and its paired ink `onWarningSolid` as
+  /// the code colour (`codeTextStyle.color`); the line numbers, the copy glyph
+  /// and the copy button's focus ring take the same ink from the face itself
+  /// (`CoreCodeSnippetStyle.inkOnFace`). The solid pair, not `warning`: that
+  /// one is a mark on the page, and a face that dark reads brown.
   CodeSnippet get warning => withStyle(
     const CoreCodeSnippetStyle(
-      backgroundColor: CoreColor.token(CoreColors.warning),
+      backgroundColor: CoreColor.token(CoreColors.warningSolid),
       codeTextStyle: CoreTextStyle(
-        color: CoreColor.token(CoreColors.onWarning),
+        color: CoreColor.token(CoreColors.onWarningSolid),
       ),
     ),
   );

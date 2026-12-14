@@ -256,6 +256,7 @@ abstract final class CoreContrast {
         'warningContainer',
         s.warningContainer,
       ),
+      text('onWarningSolid', s.onWarningSolid, 'warningSolid', s.warningSolid),
       text('onInfo', s.onInfo, 'info', s.info),
       text(
         'onInfoContainer',

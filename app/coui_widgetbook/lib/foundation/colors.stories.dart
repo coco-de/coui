@@ -48,6 +48,7 @@ class _ColorList extends StatelessWidget {
       :onSurface,
       :onTertiary,
       :onWarning,
+      :onWarningSolid,
       :outline,
       :primary,
       :secondary,
@@ -57,6 +58,7 @@ class _ColorList extends StatelessWidget {
       surfaceContainerHigh: raisedSurface,
       :tertiary,
       :warning,
+      :warningSolid,
     ) = colorScheme;
 
     // Sorted alphabetically (uppercase before lowercase in ASCII).
@@ -74,6 +76,7 @@ class _ColorList extends StatelessWidget {
       'onSurface': onSurface,
       'onTertiary': onTertiary,
       'onWarning': onWarning,
+      'onWarningSolid': onWarningSolid,
       'outline': outline,
       'primary': primary,
       'secondary': secondary,
@@ -83,6 +86,7 @@ class _ColorList extends StatelessWidget {
       'surfaceContainerHigh': raisedSurface,
       'tertiary': tertiary,
       'warning': warning,
+      'warningSolid': warningSolid,
     };
 
     final Map<String, CoreColor?>(:keys, :length, :values) = couiColors;

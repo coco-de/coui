@@ -109,6 +109,7 @@ void _highContrastSuite(String name, CoreSchemeSource source) {
         hcLight.onError,
         hcLight.onSuccess,
         hcLight.onWarning,
+        hcLight.onWarningSolid,
         hcLight.onInfo,
       ]) {
         expect(
@@ -124,6 +125,7 @@ void _highContrastSuite(String name, CoreSchemeSource source) {
         hcDark.onError,
         hcDark.onSuccess,
         hcDark.onWarning,
+        hcDark.onWarningSolid,
         hcDark.onInfo,
       ]) {
         expect(

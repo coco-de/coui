@@ -362,6 +362,8 @@ class ThemeConfig {
       '"warning-container":"rgb(var(--coui-warning-container))",'
       '"on-warning-container":'
       '"rgb(var(--coui-on-warning-container))",'
+      '"warning-solid":"rgb(var(--coui-warning-solid))",'
+      '"on-warning-solid":"rgb(var(--coui-on-warning-solid))",'
       'info:"rgb(var(--coui-info))",'
       '"on-info":"rgb(var(--coui-on-info))",'
       '"info-container":"rgb(var(--coui-info-container))",'
@@ -4126,6 +4128,8 @@ class ThemeConfig {
     put('error-pressed', s.errorPressed, base.errorPressed);
     put('on-success', s.onSuccess, base.onSuccess);
     put('on-warning', s.onWarning, base.onWarning);
+    put('warning-solid', s.warningSolid, base.warningSolid);
+    put('on-warning-solid', s.onWarningSolid, base.onWarningSolid);
     put('on-info', s.onInfo, base.onInfo);
     put('on-surface', s.onSurface, base.onSurface);
     put('on-surface-variant', s.onSurfaceVariant, base.onSurfaceVariant);

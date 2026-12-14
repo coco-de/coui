@@ -135,7 +135,7 @@
 .te-statuses { justify-content:center; flex-wrap:wrap; }
 .te-status-info { background:rgb(var(--coui-info)); color:rgb(var(--coui-on-info)); }
 .te-status-success { background:rgb(var(--coui-success)); color:rgb(var(--coui-on-success)); }
-.te-status-warning { background:rgb(var(--coui-warning)); color:rgb(var(--coui-on-warning)); }
+.te-status-warning { background:rgb(var(--coui-warning-solid)); color:rgb(var(--coui-on-warning-solid)); }
 .te-status-error { background:rgb(var(--coui-error)); color:rgb(var(--coui-on-error)); }
 .te-controls > details,.te-output { border:1px solid rgb(var(--site-line)); background:rgb(var(--site-card)); border-radius:.75rem; margin-block-end:.65rem; overflow:clip; }
 .te-controls summary,.te-output summary { padding:.8rem 1rem; font-weight:600; }
