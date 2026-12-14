@@ -1,6 +1,6 @@
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/rendering.dart'
-    show BoxHitTestEntry, BoxHitTestResult, RenderFlex;
+    show BoxHitTestEntry, BoxHitTestResult, RenderFlex, RenderPadding;
 
 /// A unified toast notification card.
 ///
@@ -147,18 +147,18 @@ class Toast extends StatelessWidget implements CoreToastContract<Widget> {
             .none => null,
           };
 
-    // Action widget — a `Button` action gets the resolved action chrome
-    // merged UNDER its own `buttonStyle` (variant foreground for the slab;
-    // the caller's fields win). Any other widget passes through (asChild).
-    // Same shape as Web; this side used to drop the slot on the floor, so a
-    // caller override could not fix the contrast here even when it did on
-    // Web.
+    // Action widget. A `Button` action gets the resolved action chrome merged
+    // UNDER its own `buttonStyle` (the caller's fields win); any other widget
+    // passes through (asChild).
     final currentAction = action;
+    final isPlainAction =
+        currentAction is Button &&
+        currentAction.variant == CoreButtonVariant.plain;
     var actionWidget = switch (currentAction) {
       null => null,
       final Button button => button.copyWith(
         buttonStyle:
-            (button.variant == CoreButtonVariant.plain
+            (isPlainAction
                     ? resolved.plainActionButtonStyle
                     : resolved.actionButtonStyle)
                 .merge(button.buttonStyle),
@@ -166,13 +166,25 @@ class Toast extends StatelessWidget implements CoreToastContract<Widget> {
       final Widget other => other,
     };
     // The action's touch target, when the style states one: hit testing
-    // only, so the action draws and takes room exactly as before. The row
-    // it sits in has to let the widened region through (`_ReachingRow`).
-    final reachesPastRow =
-        actionWidget != null && resolved.actionTouchTargetSize > 0;
-    if (reachesPastRow) {
+    // only, so the action draws and takes room exactly as before. The boxes
+    // it sits in have to let the widened region through (`_ReachingRow`,
+    // `_ReachingPadding`).
+    if (actionWidget != null && resolved.actionTouchTargetSize > 0) {
       actionWidget = TouchTarget(
         minimum: resolved.actionTouchTargetSize,
+        child: actionWidget,
+      );
+    }
+    // The slab is the opposite brightness of the page, and the action sits on
+    // it — so the action is drawn in that brightness too, its fill and label
+    // together. The panel itself is not: its colours are already the inverse
+    // pair, and flipping them would turn the slab back. `plain` has no fill to
+    // flip and wears the toast's own label colour, so it stays.
+    if (actionWidget != null && !isPlainAction) {
+      actionWidget = BrightnessScope(
+        brightness: Theme.of(context).coreBrightness == CoreBrightness.dark
+            ? CoreBrightness.light
+            : CoreBrightness.dark,
         child: actionWidget,
       );
     }
@@ -211,38 +223,44 @@ class Toast extends StatelessWidget implements CoreToastContract<Widget> {
               constraints: BoxConstraints(minHeight: resolved.minHeight),
               child: Padding(
                 padding: resolved.padding,
-                child: (reachesPastRow ? _ReachingRow.new : Row.new)(
+                child: _ReachingRow(
                   children: [
                     if (leading case (final mark, final gapStyle)) ...[
                       mark,
                       Gap(gapStyle: gapStyle),
                     ],
                     Expanded(
-                      child: Column(
-                        mainAxisSize: .min,
-                        crossAxisAlignment: .start,
-                        children: [
-                          // Message.
-                          DefaultTextStyle.merge(
-                            style: resolved.messageStyle,
-                            child: Text(message),
-                          ),
-                          // Description.
-                          if (description != null) ...[
-                            Gap(
-                              gapStyle: resolved.messageDescriptionGapStyle,
-                            ),
+                      child: Padding(
+                        padding: resolved.textPadding,
+                        child: Column(
+                          mainAxisSize: .min,
+                          crossAxisAlignment: .start,
+                          children: [
+                            // Message.
                             DefaultTextStyle.merge(
-                              style: resolved.descriptionStyle,
-                              child: Text(description!),
+                              style: resolved.messageStyle,
+                              child: Text(message),
                             ),
+                            // Description.
+                            if (description != null) ...[
+                              Gap(
+                                gapStyle: resolved.messageDescriptionGapStyle,
+                              ),
+                              DefaultTextStyle.merge(
+                                style: resolved.descriptionStyle,
+                                child: Text(description!),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                     ),
                     if (actionWidget != null) ...[
                       Gap(gapStyle: resolved.contentActionGapStyle),
-                      actionWidget,
+                      _ReachingPadding(
+                        padding: resolved.actionPadding,
+                        child: actionWidget,
+                      ),
                     ],
                   ],
                 ),
@@ -352,17 +370,15 @@ extension ToastStyleChain on Toast {
 ///
 /// A [TouchTarget] widens where its child accepts a pointer, but only as far
 /// as every box above it lets a position through — and a `RenderFlex` drops
-/// a position outside its own box before any child is asked. By default the
-/// row is exactly as tall as the action, so a target around the action
-/// would stop at the action's own edges and leave the panel's padding
-/// around it dead.
+/// a position outside its own box before any child is asked. The row ends at
+/// the panel's inline padding, so a target around a narrow action would stop
+/// there and leave that padding dead.
 ///
 /// This row asks its children wherever the position is. Each still decides
 /// by its own box, so only the target — which widens its own — takes a
 /// position outside the row. The panel bounds the reach: a position outside
 /// the panel never arrives here, and the dismiss button, hit-tested before
-/// the content, keeps its own area. Built only when the target is on, so a
-/// toast that states none keeps the plain [Row].
+/// the content, keeps its own area.
 class _ReachingRow extends Row {
   const _ReachingRow({required super.children});
 
@@ -400,6 +416,35 @@ class _RenderReachingRow extends RenderFlex {
     }
     // Outside the row only a child that reaches past its own box can take
     // the position; the row is still on the path to it.
+    if (!hitTestChildren(result, position: position)) return false;
+    result.add(BoxHitTestEntry(this, position));
+
+    return true;
+  }
+}
+
+/// The room around the action, letting its touch target reach past it for
+/// the reason [_ReachingRow] does: a narrow action's target is wider than
+/// the padded box, which would otherwise drop the position.
+class _ReachingPadding extends Padding {
+  const _ReachingPadding({required super.padding, super.child});
+
+  @override
+  RenderPadding createRenderObject(BuildContext context) =>
+      _RenderReachingPadding(
+        padding: padding,
+        textDirection: Directionality.maybeOf(context),
+      );
+}
+
+class _RenderReachingPadding extends RenderPadding {
+  _RenderReachingPadding({required super.padding, super.textDirection});
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (size.contains(position)) {
+      return super.hitTest(result, position: position);
+    }
     if (!hitTestChildren(result, position: position)) return false;
     result.add(BoxHitTestEntry(this, position));
 

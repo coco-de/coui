@@ -6,8 +6,8 @@ import 'package:test/test.dart';
 
 void main() {
   group('CoreToastStyle.actionTouchTargetSize', () {
-    test('the default states no floor', () {
-      expect(CoreToastStyle.defaultActionTouchTargetSize, 0);
+    test('the default is the smallest comfortable target', () {
+      expect(CoreToastStyle.defaultActionTouchTargetSize, 44);
       expect(const CoreToastStyle().actionTouchTargetSize, isNull);
     });
 
@@ -52,5 +52,55 @@ void main() {
       expect(a, isNot(c));
       expect(a, isNot(const CoreToastStyle()));
     });
+  });
+
+  group('CoreToastStyle.actionPadding', () {
+    const tight = CoreToastStyle(
+      actionPadding: CoreEdgeInsets.symmetric(vertical: 4),
+    );
+
+    test('the default keeps an sm action inside a one-line toast', () {
+      // The label line (20) in the text's block padding, against the `sm`
+      // row (32) in the action's: the same 48, so an action joining a
+      // one-line toast does not change its height.
+      const label = 20;
+      const panel = CoreToastStyle.defaultPanelPadding;
+      const action = CoreToastStyle.defaultActionPadding;
+
+      expect(
+        CoreControlSize.heightSm + action.top + action.bottom,
+        label + panel.top + panel.bottom,
+      );
+      expect(action.left, 0);
+      expect(action.right, 0);
+    });
+
+    test('merge, copyWith, equality and the hash carry it', () {
+      expect(tight.merge(const CoreToastStyle()), tight);
+      expect(
+        const CoreToastStyle().merge(tight).actionPadding,
+        tight.actionPadding,
+      );
+      expect(tight.copyWith(minHeight: 40).actionPadding, tight.actionPadding);
+      expect(
+        const CoreToastStyle()
+            .copyWith(actionPadding: tight.actionPadding)
+            .hashCode,
+        tight.hashCode,
+      );
+      expect(tight, isNot(const CoreToastStyle()));
+    });
+  });
+
+  test('only the plain action carries a colour cue of its own', () {
+    // Every other variant is drawn in the opposite brightness and answers
+    // hover with its own states; a wash or a colour stated for all of them
+    // would be laid over those.
+    expect(CoreToastStyle.defaultActionButtonStyle.stateLayer, isNull);
+    expect(CoreToastStyle.defaultActionButtonStyle.foregroundColor, isNull);
+    expect(
+      CoreToastStyle.defaultPlainActionButtonStyle.stateLayer,
+      CoreStateLayer.subtle,
+    );
   });
 }

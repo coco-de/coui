@@ -11,6 +11,7 @@ import 'package:coui_web/coui_web.dart';
 import 'package:test/test.dart';
 
 import '../helpers/brand_fixture.dart';
+import '../helpers/inverse_scope_css.dart';
 
 /// Every category slot's name, hue by hue.
 final List<String> _kNames = [
@@ -120,7 +121,7 @@ void main() {
           (.dark, false),
         ),
         'prefers-color-scheme: dark': (
-          () => entry.config.darkAutoVariableBlock,
+          () => withoutInverseScopes(entry.config.darkAutoVariableBlock),
           (.dark, false),
         ),
         'high contrast, light': (

@@ -1,6 +1,8 @@
 import 'package:coui_web/coui_web.dart';
 import 'package:test/test.dart';
 
+import '../helpers/inverse_scope_css.dart';
+
 /// A style that says one thing about colour and nothing about the rest.
 const _accentOnly = CoreSurfaceColorConstraint(accentChromaScale: 1.6);
 
@@ -119,7 +121,9 @@ void main() {
       // appended by script — and which lands last is not something the
       // library gets to decide. Comparing the numbers is the check; a
       // string match would pass on a selector that reads right and loses.
-      final contrast = _contrastSelectorsIn(config.cssVariables);
+      final contrast = _contrastSelectorsIn(
+        withoutInverseScopes(config.cssVariables),
+      );
       // Only blocks that *declare* a `--coui-*` slot. This group is about
       // two rules writing the same custom property — its premise test
       // above asserts exactly that overlap — and a rule declaring none
@@ -129,7 +133,7 @@ void main() {
       // *reads* the slots, which means it resolves whatever `:root` says
       // and high contrast still governs the values it draws with.
       final styles = _declaringSelectorsIn(
-        config.surfaceStyleVariableBlocks,
+        withoutInverseScopes(config.surfaceStyleVariableBlocks),
       ).where((selector) => !_isPanelFade(selector)).toList();
 
       for (final scoped in [false, true]) {

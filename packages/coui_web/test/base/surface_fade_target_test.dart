@@ -12,6 +12,8 @@ import 'package:coui_web/src/base/theme_config.dart';
 import 'package:coui_web/src/util/web_constants.dart';
 import 'package:test/test.dart';
 
+import '../helpers/inverse_scope_css.dart';
+
 /// The rule for [role]'s panel under [id]'s style.
 String _fade(
   CoreSurfaceStyleId id,
@@ -110,7 +112,7 @@ List<({String selector, String body})> _termRules(
   CoreSurfaceStyleId id,
   CoreSurfaceRole role,
 ) => [
-  for (final rule in _rulesOf(_fade(id, role)))
+  for (final rule in _rulesOf(withoutInverseScopes(_fade(id, role))))
     if (rule.body.contains('$kWebSurfacePassVar:')) rule,
 ];
 

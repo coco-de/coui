@@ -124,8 +124,8 @@ List<String> _cardLines(
     if (previewFlag(props, 'dismiss')) 'onDismiss: $onDismiss,',
     if (props['action'] case final action?) ...[
       'action: Button(',
-      '  variant: CoreButtonVariant.plain,',
-      '  size: CoreComponentSize.xs,',
+      '  variant: CoreButtonVariant.tonal,',
+      '  size: CoreComponentSize.sm,',
       for (final line in onAction) '  $line',
       '  child: Text(${quoted(action)}),',
       '),',

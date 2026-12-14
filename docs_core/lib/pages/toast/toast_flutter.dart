@@ -44,7 +44,7 @@ final Map<String, Widget Function()> demos = {
     ),
   ),
   'toast/do-quiet-action': () => _frame(Toast(message: '메일을 보관했어요', action: _action('되돌리기'))),
-  'toast/dont-filled-action': () => _frame(
+  'toast/dont-heavy-action': () => _frame(
     Toast(
       message: '메일을 보관했어요',
       action: _action('되돌리기', variant: CoreButtonVariant.outline),
@@ -88,9 +88,9 @@ Toast _card(Map<String, String> props, String? label, {VoidCallback? onDismiss, 
 }
 
 /// 토스트에 놓는 행동 버튼 — 플레이그라운드 코드(`toast_page.dart`)와 같은 모양.
-Widget _action(String label, {CoreButtonVariant variant = CoreButtonVariant.plain, VoidCallback? onPressed}) => Button(
+Widget _action(String label, {CoreButtonVariant variant = CoreButtonVariant.tonal, VoidCallback? onPressed}) => Button(
   variant: variant,
-  size: CoreComponentSize.xs,
+  size: CoreComponentSize.sm,
   onPressed: onPressed ?? () {},
   child: Text(label),
 );

@@ -442,6 +442,16 @@ export class VarLookup {
     }
     return undefined;
   }
+  /** A mode of the colour collection by name, with the collection object
+   *  `setExplicitVariableModeForCollection` takes. A frame pinned to one
+   *  mirrors `BrightnessScope` in the widgets. `undefined` when the document
+   *  has no such collection or mode. */
+  brightnessMode(name: 'Light' | 'Dark'): { collection: VariableCollection; modeId: string } | undefined {
+    const surface = this.tryGet('Semantic', 'color/surface');
+    const collection = surface && this.collectionsById.get(surface.variableCollectionId);
+    const mode = collection?.modes.find((m) => m.name === name);
+    return collection && mode ? { collection, modeId: mode.modeId } : undefined;
+  }
   /** A `Semantic/ Typography` variable by its own name —
    *  `font-size/label-large`, `letter-spacing/label-xl2`. `undefined` when
    *  the document has no such role (a file imported before the role

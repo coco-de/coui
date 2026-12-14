@@ -30,10 +30,23 @@ Button _undo({String? classes, Styles? css}) => Button(
 
 void main() {
   group('Toast action touch target', () {
-    testComponents('states no floor by default — the action is untouched', (
-      tester,
-    ) async {
+    testComponents('states 44 by default', (tester) async {
       pumpWithTheme(tester, Toast(message: 'Saved', action: _undo()));
+
+      final root = _actionRoot();
+      expect(root.classes!.split(' '), contains(_kMarker));
+      expect(root.styles!.properties[_kVar], '2.75rem');
+    });
+
+    testComponents('a stated 0 leaves the action untouched', (tester) async {
+      pumpWithTheme(
+        tester,
+        Toast(
+          message: 'Saved',
+          toastStyle: const CoreToastStyle(actionTouchTargetSize: 0),
+          action: _undo(),
+        ),
+      );
 
       final root = _actionRoot();
       expect((root.classes ?? '').split(' '), isNot(contains(_kMarker)));

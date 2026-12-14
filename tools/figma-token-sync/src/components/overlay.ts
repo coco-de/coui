@@ -4,6 +4,8 @@ import { slotNodes, SlotNodes, bindSlot, standInSlotNodes, bindOptionalSlot } fr
 import { kPlainDividerAxes, kMenuRestingSize, iconOpts, overlayGlyph, mainId } from '../overlay-composition';
 import { boundOrNull, bindLayoutBound } from '../layout-bound';
 import { setInstanceLabel } from '../instance-label';
+import type { SwapDefault } from '../component-props';
+import { kToastActionAxes, kToastActionLabel } from '../toast-action';
 import { iconShapeGlyphSize, kPlainButtonForeground } from '../button-defaults';
 import {
   ColorData,
@@ -1568,11 +1570,16 @@ function buildPopover(page: PageNode, lk: VarLookup): ComponentNode {
 // itself is what would break the moment Button's plain variant moves.
 //
 // `action` is a `W?` the widget appends to the content Row after
-// `Gap(contentActionGapStyle)`. It has a node now — a placeholder box, not a
-// `Button`: `action` is a caller slot and `CoreToastStyle` forwards no button
-// style, so defaulting it to a Button would assert a composition edge the
-// contract does not have (same reading as Dialog's `actions`). It starts
-// hidden, matching the widget's `null`, so the panel's picture is unchanged.
+// `Gap(contentActionGapStyle)`. It defaults to the action the component
+// recommends — a `tonal` `sm` `Button` (#332) — and starts hidden, matching the
+// widget's `null`. Its frame is pinned to `Dark`: both widgets draw the action
+// in the opposite brightness of the page, and the canvas rests on `Light`. A
+// pinned mode is one mode, so on a frame set to `Dark` the action does not turn
+// over the way the widgets' does.
+//
+// The block inset is the two children's own, not the row's: 14 around the text,
+// `actionPadding` (8) around the action. A one-line toast is 48 with a `sm`
+// action and without one.
 //
 // There is no leading status glyph: `Toast` has message / description /
 // action / onDismiss and no icon slot, and no icon field. The `circle-check`
@@ -1593,11 +1600,9 @@ function buildPopover(page: PageNode, lk: VarLookup): ComponentNode {
 // it is the composed Button's focus ring, not Toast's — repainting it on the
 // parent is what this epic's instance rule forbids. Toast has no own hover /
 // selected / disabled chrome to key an axis on.
-// Preview geometry for the `action` slot's placeholder box — TOAST has no
-// action-size field (the caller's widget decides), so these are this preview's
-// numbers, applied through `resize()` only.
-const kToastActionWidth = 64;
-const kToastActionHeight = 28;
+// The default's takeover from the `.Slot` stand-in the slot used to show
+// (`SwapDefault.takeover`).
+const kToastActionTakeover = 'Button tonal sm';
 
 // The two members of a boolean axis. Local rather than shared with `display.ts`'s
 // copy: an axis-member list is a naming convention, and importing one builder's
@@ -1673,6 +1678,9 @@ function buildToast(page: PageNode, lk: VarLookup): ComponentSetNode {
   const messageNodes: TextNode[] = [];
   const descriptionNodes: TextNode[] = [];
   const actionSlots: SlotNodes[] = [];
+  const actionVariant = bestVariantName(page, 'Button', kToastActionAxes);
+  // The sides an inset does not cover, as the action's own inset states them.
+  const noInset = TOAST.fields.actionPadding.l;
   // The leading glyphs — one per member that draws one, none on `neutral`.
   // Collected so `Show icon` can bind them (below).
   const glyphNodes: InstanceNode[] = [];
@@ -1750,7 +1758,9 @@ function buildToast(page: PageNode, lk: VarLookup): ComponentSetNode {
     // toast carrying an action lands on.
     content.minHeight = dimVal(TOAST.fields.minHeight);
     content.setBoundVariable('minHeight', lk.spaceLadder(dimVal(TOAST.fields.minHeight)));
-    bindPad(content, lk, pad); // logical CoreEdgeInsets.directional (start/end) — bindPad handles the RTL-aware dispatch
+    // Inline sides only; the block sides are the children's (see the header).
+    // logical CoreEdgeInsets.directional (start/end) — bindPad handles the RTL-aware dispatch
+    bindPad(content, lk, { ...pad, t: noInset, b: noInset });
     // The leading glyph, on the variants that carry one. Its colour comes
     // from the variant row rather than this file — the message colour, the
     // same ink as the text; the shape is what carries the state.
@@ -1783,6 +1793,7 @@ function buildToast(page: PageNode, lk: VarLookup): ComponentSetNode {
     }
     const col = autoFrame('message', 'VERTICAL');
     col.setBoundVariable('itemSpacing', lk.space(dimVal(TOAST.fields.messageDescriptionGapStyle.size)));
+    bindPad(col, lk, { l: noInset, t: pad.t, r: noInset, b: pad.b });
     const msg = makeLabel(
       '저장했어요',
       lk,
@@ -1802,8 +1813,12 @@ function buildToast(page: PageNode, lk: VarLookup): ComponentSetNode {
     // one-line height; `Show description` (bound after `finish()`) is what
     // reveals it, and the column's gap follows the visibility for free.
     desc.visible = false;
-    const action = standInSlotNodes(page, 'action', 'rectangular');
-    action.instance.resize(kToastActionWidth, kToastActionHeight);
+    const action = slotNodes('action', instanceOf(page, 'Button', actionVariant));
+    bindPad(action.holder, lk, TOAST.fields.actionPadding);
+    const inverse = lk.brightnessMode('Dark');
+    if (inverse && typeof action.holder.setExplicitVariableModeForCollection === 'function') {
+      action.holder.setExplicitVariableModeForCollection(inverse.collection, inverse.modeId);
+    }
     content.appendChild(action.holder);
     actionSlots.push(action);
     // Same reason: `Show action` defaults to false, and a panel measured
@@ -1889,7 +1904,11 @@ function buildToast(page: PageNode, lk: VarLookup): ComponentSetNode {
   // rather than restated here.
   const showIconProp = defineProp(set, 'Show icon', 'BOOLEAN', TOAST.behaviour.showIcon);
   for (const n of glyphNodes) bindVisibleProp(n, showIconProp);
-  const actionDefault = slotStandInDefault(page, 'rectangular');
+  const actionDefault: SwapDefault = {
+    id: mainId(page, 'Button', actionVariant),
+    replaces: slotStandInDefault(page, 'rectangular').id,
+    takeover: kToastActionTakeover,
+  };
   for (const a of actionSlots) {
     // `defineProp` reuses the id after the first variant — the property lives
     // on the SET, and every variant's node binds to that one id.
@@ -1898,6 +1917,9 @@ function buildToast(page: PageNode, lk: VarLookup): ComponentSetNode {
       defineProp(set, 'Action', 'INSTANCE_SWAP', actionDefault),
       defineProp(set, 'Show action', 'BOOLEAN', false),
     );
+    // After the bind: landing the property's main drops what was written into
+    // the instance before it.
+    setInstanceLabel(a.instance, kToastActionLabel);
   }
   vStackSet(set);
   return set;

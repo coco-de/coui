@@ -130,13 +130,13 @@ void main() {
     }
 
     for (final variant in CoreToastVariant.values) {
-      testComponents('toast ${variant.name} action', (tester) async {
+      testComponents('toast ${variant.name} plain action', (tester) async {
         final context = _themedContext(tester);
         final style = resolveToast(
           context,
           variant: variant,
           dismissible: true,
-        ).actionButtonStyle;
+        ).plainActionButtonStyle;
 
         expect(style.stateLayer, CoreStateLayer.subtle);
         final css = _rules(context, style);

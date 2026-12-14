@@ -19,6 +19,7 @@ import 'package:coui_core/src/shape/border_radius.dart';
 import 'package:coui_core/src/shape/radius_role.dart';
 import 'package:coui_core/src/shape/radius_scale.dart';
 import 'package:coui_core/src/shape/stroke_width.dart';
+import 'package:coui_core/src/size/a11y_size.dart';
 import 'package:coui_core/src/size/icon_size.dart';
 import 'package:coui_core/src/size/layout.dart' show CoreLayout;
 import 'package:coui_core/src/size/size.dart' show CoreSize;
@@ -75,6 +76,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
     this.transitionDuration,
     this.messageStyle,
     this.descriptionStyle,
+    this.actionPadding,
     this.actionButtonStyle,
     this.plainActionButtonStyle,
     this.closeButtonStyle,
@@ -275,43 +277,55 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
     ),
   );
 
+  /// Default [actionPadding] — 8 logical px above and below the action,
+  /// nothing on the inline axis (the content gap and the panel's inline
+  /// padding already place it there).
+  ///
+  /// The panel's own block padding (14) is the text's. Laid on the action
+  /// too, it made a one-line toast 60 tall with an `sm` action and 48
+  /// without one; 8 around the 32 row gives the same 48.
+  static const CoreEdgeInsets defaultActionPadding = CoreEdgeInsets.symmetric(
+    vertical: CoreSpace.space8,
+  );
+
   /// Default [actionButtonStyle] — the part of the action's chrome that is
   /// the same for every variant: the focus ring's gap band is on, the same
-  /// two-colour band as the close button for the same reason. Hover and
-  /// pressed lay the label colour over the action at the `subtle` ramp
-  /// (`stateLayer`): the label is pinned to the slab's colour on hover as
-  /// well as at rest, so the wash is the hover cue.
+  /// two-colour band as the close button for the same reason.
   ///
-  /// The resolvers lay the variant's foreground over it and the caller's
-  /// [actionButtonStyle] over that, then the action's own `buttonStyle`
-  /// wins in the widget — so any of them can restate the band. An action
-  /// that is not a `Button` passes through untouched (asChild), so this
-  /// value does not reach it.
+  /// It names no colour. The toast draws the action in the opposite
+  /// brightness, where the button's own variant colours already read on the
+  /// slab; a foreground laid over them here would flip along and vanish. The
+  /// `plain` variant is the one exception — see
+  /// [defaultPlainActionButtonStyle].
   ///
-  /// It states no inset: an action keeps its own variant's size row — see
-  /// [defaultPlainActionButtonStyle] for the one variant that needs one.
+  /// An action that is not a `Button` passes through untouched (asChild), so
+  /// this value does not reach it. It states no inset either: an action keeps
+  /// its own variant's size row.
   static const CoreButtonStyle defaultActionButtonStyle = CoreButtonStyle(
-    stateLayer: CoreStateLayer.subtle,
     focusOutlineStyle: CoreFocusOutlineStyle(
       offsetColor: CoreFocusRing.opaqueOffsetColor,
     ),
   );
 
-  /// Default [plainActionButtonStyle] — the inline inset for an action that
-  /// is a `plain` `Button`, and only that variant, for the same reason as
-  /// Banner's: `plain` sits flush with its label, so the wash was exactly
-  /// the word wide. 6 on each side widens the wash and the hit target
-  /// together; the block pair is 0 because the size row's height holds the
-  /// row (`xs` is 24), and the corner is the size row's own (6 at `xs`).
-  /// Other variants keep their own size row's inset.
+  /// Default [plainActionButtonStyle] — what an action that is a `plain`
+  /// `Button` gets over [defaultActionButtonStyle], and only that variant.
+  ///
+  /// `plain` stays in the toast's own brightness and wears the toast's label
+  /// colour (the resolvers lay it over this), on hover as well as at rest —
+  /// so the cue there is a wash of that colour at the `subtle` ramp
+  /// (`stateLayer`). It also sits flush with its label, so without an inset
+  /// the wash was exactly the word wide: 6 on each side widens the wash and
+  /// the hit target together. The block pair is 0 because the size row's
+  /// height holds the row (`xs` is 24), and the corner is the size row's own.
   static const CoreButtonStyle defaultPlainActionButtonStyle = CoreButtonStyle(
+    stateLayer: CoreStateLayer.subtle,
     padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space6),
   );
 
-  /// Default [actionTouchTargetSize] — no floor. The action accepts a
-  /// pointer where it is drawn, as it always has; an app that owes a touch
-  /// target (for example `CoreA11ySize.touchTarget`, 48) states it.
-  static const double defaultActionTouchTargetSize = CoreSpace.space0;
+  /// Default [actionTouchTargetSize] — 44, the smallest comfortable target.
+  /// Hit testing only: the action is drawn and placed as it is without it.
+  static const double defaultActionTouchTargetSize =
+      CoreA11ySize.minTouchTarget;
 
   /// Description-text foreground opacity the first inverse-surface toast
   /// used (90 %).
@@ -554,26 +568,27 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
   /// rather than packing variant into this style — Epic #1302 원칙
   /// 8 (asChild pattern).
   ///
-  /// Its default ([defaultActionButtonStyle]) names no colour, deliberately
-  /// — a flat default would name one colour for three variants; what the
-  /// resolver injects over it is instead the VARIANT's own foreground, the
-  /// same way [defaultCloseButtonStyle] is tinted with `closeForeground`:
+  /// Colours stated here resolve in the action's own brightness — the
+  /// opposite of the toast's — unless the action is a `plain` `Button`,
+  /// which stays in the toast's:
   ///
   /// ```text
   /// defaultActionButtonStyle             // focus band
-  ///   .merge(CoreButtonStyle(foregroundColor: variant.foregroundColor,
-  ///                          hoverForegroundColor: variant.foregroundColor))
   ///   .merge(actionButtonStyle)          // this slot
   ///   .merge(action.buttonStyle)         // the caller's own Button, wins
   /// ```
   ///
-  /// The action is the caller's widget, but it sits on the toast's own
-  /// slab, not on the page surface a `Button`'s default foreground was
-  /// chosen for — so the toast says what legible means there by laying the
-  /// variant's foreground under it. The caller's explicit style still wins
-  /// by merge order, and the caller's own `variant` is still theirs
-  /// (asChild).
+  /// The action sits on the toast's slab, not on the page surface a
+  /// `Button`'s colours were chosen for. Drawing it in the opposite
+  /// brightness moves its fill and its label together, so every variant
+  /// reads there with its own colours.
   final CoreButtonStyle? actionButtonStyle;
+
+  /// Padding around the action, inside the panel — the room above and below
+  /// it, in place of the panel's own block padding, which is the text's.
+  /// `null` defers to [defaultActionPadding] (8 above and below), which keeps
+  /// a one-line toast the same height with and without an `sm` action.
+  final CoreEdgeInsets? actionPadding;
 
   /// Extra styling for an action that is a `plain` `Button` — laid over
   /// [actionButtonStyle] (and its default) for that variant only, and
@@ -601,7 +616,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
   /// action and reaches into the panel's padding, never past the panel; the
   /// dismiss button, drawn above, keeps its own area where the two meet. A
   /// region smaller than the action changes nothing. Falls back to
-  /// [defaultActionTouchTargetSize] (no floor).
+  /// [defaultActionTouchTargetSize] (44); `0` states no floor.
   ///
   /// On Web the region rides the action's own root element (the kit's
   /// pointer-target marker), so an action that is not a CoUI component
@@ -647,6 +662,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
       transitionDuration: other.transitionDuration ?? transitionDuration,
       messageStyle: _mergeText(messageStyle, other.messageStyle),
       descriptionStyle: _mergeText(descriptionStyle, other.descriptionStyle),
+      actionPadding: other.actionPadding ?? actionPadding,
       actionButtonStyle: _mergeButton(
         actionButtonStyle,
         other.actionButtonStyle,
@@ -686,6 +702,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
     Duration? transitionDuration,
     CoreTextStyle? messageStyle,
     CoreTextStyle? descriptionStyle,
+    CoreEdgeInsets? actionPadding,
     CoreButtonStyle? actionButtonStyle,
     CoreButtonStyle? plainActionButtonStyle,
     CoreButtonStyle? closeButtonStyle,
@@ -714,6 +731,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
       transitionDuration: transitionDuration ?? this.transitionDuration,
       messageStyle: messageStyle ?? this.messageStyle,
       descriptionStyle: descriptionStyle ?? this.descriptionStyle,
+      actionPadding: actionPadding ?? this.actionPadding,
       actionButtonStyle: actionButtonStyle ?? this.actionButtonStyle,
       plainActionButtonStyle:
           plainActionButtonStyle ?? this.plainActionButtonStyle,
@@ -747,6 +765,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
           transitionDuration == other.transitionDuration &&
           messageStyle == other.messageStyle &&
           descriptionStyle == other.descriptionStyle &&
+          actionPadding == other.actionPadding &&
           actionButtonStyle == other.actionButtonStyle &&
           plainActionButtonStyle == other.plainActionButtonStyle &&
           closeButtonStyle == other.closeButtonStyle &&
@@ -773,6 +792,7 @@ class CoreToastStyle implements CoreStyle<CoreToastStyle> {
     transitionDuration,
     messageStyle,
     descriptionStyle,
+    actionPadding,
     actionButtonStyle,
     plainActionButtonStyle,
     closeButtonStyle,

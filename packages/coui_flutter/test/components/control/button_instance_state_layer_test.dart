@@ -111,14 +111,14 @@ void main() {
     }
 
     for (final variant in CoreToastVariant.values) {
-      testWidgets('toast ${variant.name} action', (tester) async {
+      testWidgets('toast ${variant.name} plain action', (tester) async {
         await pump(tester);
         final toast = resolveToast(
           context,
           variant: variant,
           dismissible: true,
         );
-        final style = toast.actionButtonStyle;
+        final style = toast.plainActionButtonStyle;
 
         expect(style.stateLayer, CoreStateLayer.subtle);
         final ink = style.foregroundColor!;

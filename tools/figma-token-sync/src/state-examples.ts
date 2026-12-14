@@ -5,10 +5,13 @@
 //
 // ─── 왜 세트가 아니라 예시인가 ────────────────────────────────────────────
 //
-// Banner 와 Toast 는 상태 축이 없다. 둘이 담는 버튼의 hover · pressed 표시는 버튼
-// 자신의 상태이고, 그 값은 부모가 버튼에 넘기는 `CoreButtonStyle.stateLayer` 다
-// (Banner · Toast 의 `actionButtonStyle` · Banner 의 `closeButtonStyle`). 세트에
-// 상태 축을 더하면 코드에 없는 축이 캔버스에 생기고(구조 변경), 인스턴스의 버튼 State
+// Toast 의 액션은 버튼 세트 자기 변형이 답이다 — `plain` 이 아닌 액션에는 부모가 색을
+// 넘기지 않으므로, 예시는 `Action` 을 버튼의 hover · pressed 멤버로 바꾸기만 한다.
+// 아래는 Banner 이야기다.
+//
+// Banner 는 상태 축이 없다. 담은 버튼의 hover · pressed 표시는 버튼 자신의 상태이고,
+// 그 값은 부모가 버튼에 넘기는 `CoreButtonStyle.stateLayer` 다
+// (`actionButtonStyle` · `closeButtonStyle`). 세트에 상태 축을 더하면 코드에 없는 축이 캔버스에 생기고(구조 변경), 인스턴스의 버튼 State
 // 만 바꾸면 버튼 세트 자기 변형의 값이 나온다 — `plain` 에는 상태 레이어가 없고,
 // 부모가 덮어쓴 글자색도 풀린다. 그래서 부모가 넘기는 값으로 그린 그림을 문서 블록에
 // 따로 둔다.
@@ -29,7 +32,7 @@
 import { COMPONENTS } from './data';
 import { Color, colorData } from './compat/v1';
 import { VarLookup, autoFrame, makeLabel } from './helpers';
-import { applyForwardedButtonStyle } from './instance-reach';
+import { kToastActionAxes, kToastActionLabel } from './toast-action';
 import { fillDataOnNode } from './paint';
 import { bestVariantName } from './component-props';
 import { mainComponentIdOf } from './identity';
@@ -134,19 +137,26 @@ function drawToastStates(
   lk: VarLookup,
   set: ComponentSetNode,
 ): StateExamplesResult {
-  const ramp = TOAST.fields.actionButtonStyle.stateLayer as Ramp;
   const rows = new Map(Object.entries(TOAST.variants.defaultsByVariant));
-  // 액션 자리에 넣는 버튼 — 이슈가 다루는 `plain`. Toast 가 크기를 말하지 않으므로
-  // 버튼 자신의 기본 크기다.
-  const plain = bestVariantName(page, 'Button', { Variant: 'plain' });
-  const plainId = plain === undefined ? null : mainComponentIdOf(page, 'Button', plain);
+  // 액션 자리에 넣는 버튼 — 세트의 기본값과 같은 버튼의 상태별 멤버다. 반대 밝기는
+  // 세트의 `action` 프레임이 지정한 모드에서 온다.
+  const actionIdOf = (state: Pose): string | null => {
+    const member = bestVariantName(page, 'Button', { ...kToastActionAxes, State: state });
+    return member === undefined ? null : mainComponentIdOf(page, 'Button', member);
+  };
+  const actionIds: Record<ToastPose, string | null> = {
+    'rest': actionIdOf('enabled'),
+    'action hover': actionIdOf('hover'),
+    'action pressed': actionIdOf('pressed'),
+    'close hover': actionIdOf('enabled'),
+  };
   const resting = rows.get(TOAST.axes.variant.default);
   const restPct = pct(colorData(resting?.closeForeground as Color)?.opacity ?? 1);
   const hoverPct = pct(colorData(resting?.closeHoverForeground as Color)?.opacity ?? 1);
   const block = blockFrame(
     lk,
     '상태 예시 — 액션 · 닫기 버튼',
-    `액션: 막 = 버튼 글자색 · hover ${pct(ramp.hover)} · pressed ${pct(ramp.pressed)}, 글자색은 그대로. ` +
+    '액션: 버튼 자신의 hover · pressed, 페이지와 반대 밝기로 그린다. ' +
       `닫기: 상태 레이어 없음, 쉴 때 글자색의 ${restPct} → hover ${hoverPct}.`,
   );
   let cellCount = 0;
@@ -155,7 +165,6 @@ function drawToastStates(
     if (combo['Dismissible'] !== 'true') continue;
     const row = rows.get(combo['Variant']);
     if (row === undefined) continue;
-    const ink = colorData(row.foregroundColor as Color);
     const closeRest = colorData(row.closeForeground as Color);
     const closeHover = colorData(row.closeHoverForeground as Color);
     const line = poseRow(lk, combo['Variant']);
@@ -163,27 +172,9 @@ function drawToastStates(
     for (const pose of poses) {
       const stage = stageOf(member, `${combo['Variant']} · ${pose}`);
       const inst = stage.children[0] as InstanceNode;
-      const action = showAction(inst, plainId);
-      if (action !== null && ink !== null) {
-        // The example's action is `plain`, so it wears the Toast's plain inset
-        // (`plainActionButtonStyle` states 6 a side so the wash is not exactly
-        // the word wide), forwarded the way the widget forwards it.
-        applyForwardedButtonStyle(action, lk, {
-          foregroundColor: ink,
-          padding: TOAST.fields.plainActionButtonStyle.padding,
-        });
-      }
+      const action = showAction(inst, actionIds[pose]);
+      if (action !== null) labelAction(action, kToastActionLabel);
       fitStage(stage);
-      if (action !== null && (pose === 'action hover' || pose === 'action pressed')) {
-        washButton(
-          stage,
-          lk,
-          action,
-          ink,
-          pose === 'action hover' ? ramp.hover : ramp.pressed,
-          pose === 'action hover' ? 'hover' : 'pressed',
-        );
-      }
       const glyph = closeGlyphIn(inst);
       const strength = (pose === 'close hover' ? closeHover : closeRest)?.opacity ?? 1;
       if (glyph !== null) (glyph as SceneNode & BlendMixin).opacity = strength;
@@ -207,6 +198,14 @@ function showAction(inst: InstanceNode, buttonId: string | null): InstanceNode |
   if (Object.keys(patch).length === 0) return null;
   inst.setProperties(patch);
   return buttonIn(inst, 'action');
+}
+
+// 바꾼 버튼의 글자. `instance-label.ts` 를 쓰지 않는다 — 이 파일은 모든 엔트리의 문서
+// 블록이 지나는 길이라, 그 모듈을 들이면 거기를 고칠 때마다 전부 다시 그린다.
+function labelAction(button: InstanceNode, text: string): void {
+  const props = button.componentProperties;
+  const key = Object.keys(props).find((k) => props[k].type === 'TEXT');
+  if (key !== undefined) button.setProperties({ [key]: text });
 }
 
 function closeGlyphIn(inst: InstanceNode): SceneNode | null {

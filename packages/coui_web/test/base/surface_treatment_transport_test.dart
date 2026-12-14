@@ -3,6 +3,8 @@ import 'package:coui_web/src/base/theme_config.dart';
 import 'package:coui_web/src/util/web_constants.dart';
 import 'package:test/test.dart';
 
+import '../helpers/inverse_scope_css.dart';
+
 // `role: .functional` at every liquidGlass call site below — that is the
 // role this preset's material actually rides now (#4424); the content
 // role draws flat under it and this builder emits nothing for a flat
@@ -539,10 +541,12 @@ void main() {
       // and they are the ones the dark value exists for.
       final recipe = CoreSurfaceRecipe.of(.liquidGlass);
       final floating = recipe.surfaceFor(.functional)!;
-      final rule = ThemeConfig.defaults().surfaceStyleTreatmentBlock(
-        .liquidGlass,
-        floating,
-        role: .functional,
+      final rule = withoutInverseScopes(
+        ThemeConfig.defaults().surfaceStyleTreatmentBlock(
+          .liquidGlass,
+          floating,
+          role: .functional,
+        ),
       );
 
       expect(
@@ -620,11 +624,13 @@ void main() {
       CoreSurfaceToken token, {
       required CoreSurfaceRole role,
       int depth = 0,
-    }) => ThemeConfig.defaults().surfaceStyleTreatmentBlock(
-      .liquidGlass,
-      token,
-      role: role,
-      depth: depth,
+    }) => withoutInverseScopes(
+      ThemeConfig.defaults().surfaceStyleTreatmentBlock(
+        .liquidGlass,
+        token,
+        role: role,
+        depth: depth,
+      ),
     );
 
     /// The body of the dark rule in the attribute form, or null.
