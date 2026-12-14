@@ -112,7 +112,7 @@ String get docsAnatomyRequestBindingScript =>
    const properties=new Set();
    for(const declaration of style.split(';').map(s=>s.trim()).filter(Boolean)){
     const at=declaration.indexOf(':'),name=declaration.slice(0,at).trim();
-    if(at<0||!['left','top'].includes(name)||properties.has(name)||!declaration.slice(at+1).trim())return false;
+    if(at<0||!['left','top','--docs-anatomy-push'].includes(name)||properties.has(name)||!declaration.slice(at+1).trim())return false;
     properties.add(name);
    }
   }

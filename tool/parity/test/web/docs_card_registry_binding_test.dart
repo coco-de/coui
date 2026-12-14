@@ -44,6 +44,52 @@ const firstOpaque=(node,t)=>{
 };
 ''';
 
+// Outer marker attributes retained from the actual normal docs-shell failure.
+// The ordinary SSR body/receipt is still produced by the real renderer below.
+// Coordinates are opaque test data, never expected geometry or crop inputs.
+// This structural mock credits no live annotation, geometry, owner or PNG.
+const _kPublishedAnatomyMarkerAttributes = <Map<String, String>>[
+  {
+    'class': 'docs-anatomy-marker is-left',
+    'data-index': '0',
+    'aria-hidden': 'true',
+    'style': '--docs-anatomy-push: 0px; '
+        'left: 304.656px; top: 120px;',
+  },
+  {
+    'class': 'docs-anatomy-marker is-top',
+    'data-index': '1',
+    'aria-hidden': 'true',
+    'style': '--docs-anatomy-push: 0px; '
+        'left: 357.656px; top: 87px;',
+  },
+  {
+    'class': 'docs-anatomy-marker is-top',
+    'data-index': '2',
+    'aria-hidden': 'true',
+    'style': '--docs-anatomy-push: 0px; '
+        'left: 399.996px; top: 86.5px;',
+  },
+  {
+    'class': 'docs-anatomy-marker is-top',
+    'data-index': '3',
+    'aria-hidden': 'true',
+    'style': '--docs-anatomy-push: 0px; '
+        'left: 442.336px; top: 87px;',
+  },
+
+];
+
+String get _appendPublishedAnatomyMarkers => '''
+const annotationAttributes=${jsonEncode(_kPublishedAnatomyMarkerAttributes)};
+if(request.currentSsrSource.currentRaw.originalSceneInput.anatomyParts.length!==annotationAttributes.length)
+ throw Error('ORIGINAL_FOUR_ANATOMY_PARTS_REQUIRED');
+for(const attributes of annotationAttributes)owner.childNodes.push(from({
+ nodeType:1,namespaceURI:'http://www.w3.org/1999/xhtml',localName:'span',
+ attributes,childNodes:[]
+},owner));
+''';
+
 Future<Map<String, Object?>> _sample(
   fixture.DocsFrameFixture actual, {
   String before = '',
@@ -472,6 +518,70 @@ request.requiredCurrentSsrKind=null;request.currentSsrSource=null;
     expect(sampled['cssReads'], 0);
     // This is the existing structural mock over a real normal SSR body.
     // It does not run docs-shell.js or prove live annotation/geometry.
+  });
+
+
+  test('normal Anatomy accepts the published marker push property', () async {
+    final scene = readDocsScenes(
+      'button',
+    ).singleWhere((s) => s.tag == 'Anatomy');
+    final actual = await fixture.renderDocsFrameFixture('button', scene);
+    expect(actual.builds, 1);
+    expect(actual.observations, 1);
+    final sampled = await _sample(
+      actual,
+      before: _appendPublishedAnatomyMarkers,
+    );
+    expect(sampled['error'], isNull);
+    expect(sampled['applied'], true);
+    expect(sampled['initially'], true);
+    expect(sampled['after'], true);
+    expect(sampled['fieldIsOwner'], true);
+    expect(sampled['paddingIsOwner'], true);
+    expect(sampled['cssReads'], 0);
+  });
+
+  // This raw-style control does not emulate browser CSSOM normalization.
+  for (final style in {
+    'unknown custom property': '--docs-anatomy-unpublished: 0px;',
+    'duplicate published property': '--docs-anatomy-push: 1px;',
+  }.entries) {
+    test('normal Anatomy rejects marker ${style.key}', () async {
+      final scene = readDocsScenes(
+        'button',
+      ).singleWhere((s) => s.tag == 'Anatomy');
+      final actual = await fixture.renderDocsFrameFixture('button', scene);
+      final sampled = await _sample(
+        actual,
+        before: '''
+$_appendPublishedAnatomyMarkers
+const marker=owner.childNodes[owner.childNodes.length-1];
+marker.setAttribute('style',marker.getAttribute('style')+${jsonEncode(style.value)});
+''',
+      );
+      expect(sampled['error'], 'DOCS_ANATOMY_EXACT_NORMAL_OWNED_TREE_CHANGED');
+      expect(sampled['cssReads'], 0);
+    });
+  }
+
+  test('held Anatomy rejects a changed published marker push value', () async {
+    final scene = readDocsScenes(
+      'button',
+    ).singleWhere((s) => s.tag == 'Anatomy');
+    final actual = await fixture.renderDocsFrameFixture('button', scene);
+    final sampled = await _sample(
+      actual,
+      before: _appendPublishedAnatomyMarkers,
+      after: '''
+const marker=owner.childNodes[owner.childNodes.length-1];
+marker.setAttribute('style',marker.getAttribute('style').replace(
+ '--docs-anatomy-push: 0px','--docs-anatomy-push: 1px'));
+''',
+    );
+    expect(sampled['error'], isNull);
+    expect(sampled['initially'], true);
+    expect(sampled['after'], false);
+    expect(sampled['cssReads'], 0);
   });
 
   for (final tag in ['Card', 'Preview', 'VariantRow']) {
