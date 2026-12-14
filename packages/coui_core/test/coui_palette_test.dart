@@ -160,7 +160,7 @@ void main() {
         'info/900': 0xFF033567,
         'info/950': 0xFF1D2B3D,
         'info/1000': 0xFF012144,
-        'warning/100': 0xFFF7F4E5,
+        'warning/100': 0xFFFFF4D6,
         'warning/200': 0xFFFFE18D,
         'warning/300': 0xFFFDC64D,
         'warning/400': 0xFFE9A91C,

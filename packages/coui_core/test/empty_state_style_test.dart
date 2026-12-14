@@ -104,4 +104,50 @@ void main() {
       expect(a == b, isFalse);
     });
   });
+
+  group('illustration', () {
+    test('each variant states its 4:3 box and the gap under it', () {
+      const expected = {
+        CoreEmptyStateVariant.normal: (160.0, 120.0, 24.0),
+        CoreEmptyStateVariant.compact: (120.0, 90.0, 16.0),
+        CoreEmptyStateVariant.large: (200.0, 150.0, 24.0),
+      };
+      for (final variant in CoreEmptyStateVariant.values) {
+        final row = CoreEmptyStateStyle.defaultsByVariant[variant]!;
+        expect(
+          (
+            row.illustrationWidth,
+            row.illustrationHeight,
+            row.illustrationTitleGapStyle.size,
+          ),
+          expected[variant],
+          reason: variant.name,
+        );
+      }
+    });
+
+    test('its fields take part in merge, copyWith, equality and hashCode', () {
+      const patches = [
+        CoreEmptyStateStyle(illustrationWidth: 10),
+        CoreEmptyStateStyle(illustrationHeight: 20),
+        CoreEmptyStateStyle(illustrationTitleGapStyle: CoreGapStyle(size: 30)),
+      ];
+      const base = CoreEmptyStateStyle(minHeight: 1);
+      for (final patch in patches) {
+        final merged = base.merge(patch);
+        expect(merged, isNot(base));
+        expect(merged.hashCode, isNot(base.hashCode));
+        expect(merged.merge(const CoreEmptyStateStyle()), merged);
+        expect(merged.copyWith(), merged);
+        expect(
+          base.copyWith(
+            illustrationWidth: patch.illustrationWidth,
+            illustrationHeight: patch.illustrationHeight,
+            illustrationTitleGapStyle: patch.illustrationTitleGapStyle,
+          ),
+          merged,
+        );
+      }
+    });
+  });
 }

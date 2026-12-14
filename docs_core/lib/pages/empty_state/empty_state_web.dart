@@ -10,7 +10,8 @@ import 'package:coui_web/coui_web.dart';
 import '../../shared/preview_props.dart';
 import '../../previews/props/web_prop_previews.dart';
 import '../page_kit_web.dart';
-import 'empty_state_page.dart' show emptyStateDemoStyle, emptyStatePreviewSample, emptyStateToneTitles;
+import 'empty_state_page.dart'
+    show emptyStateDemoStyle, emptyStatePicture, emptyStatePreviewSample, emptyStateToneTitles;
 
 /// 속성 → Component.
 ///
@@ -84,6 +85,12 @@ final Map<String, Component Function()> demos = {
       ),
     ],
   ),
+  'empty-state/illustration': () => EmptyState(
+    illustration: _picture(),
+    title: const Text('첫 프로젝트를 만들어 보세요'),
+    description: const Text('프로젝트를 만들면 여기에 모여요.'),
+    action: _action('프로젝트 만들기'),
+  ),
   'empty-state/custom-style': () => EmptyState(
     icon: Icon(LucideIcons.folderOpen),
     title: const Text('저장한 필터가 없어요'),
@@ -119,6 +126,31 @@ Component _action(String label) => Button(
   variant: CoreButtonVariant.outline,
   onPressed: () {},
   child: Text(label),
+);
+
+/// 일러스트 자리에 넣는 그림. 앱에서는 `img` 나 `svg` 가 온다.
+Component _picture() => svg(
+  viewBox: '0 0 160 120',
+  attributes: const {'aria-hidden': 'true'},
+  [
+    for (final shape in emptyStatePicture)
+      Component.element(
+        tag: 'rect',
+        attributes: {
+          'x': '${shape.x}',
+          'y': '${shape.y}',
+          'width': '${shape.width}',
+          'height': '${shape.height}',
+          'rx': '${shape.radius}',
+        },
+        styles: Styles(
+          raw: {
+            'fill': CoreColor.token(shape.color).toValue(),
+            if (shape.outlined) 'stroke': const CoreColor.token(CoreColors.outlineVariant).toValue(),
+          },
+        ),
+      ),
+  ],
 );
 
 /// 자리를 보이는 선 상자 — EmptyState 는 자기 상자를 그리지 않아, 선이 있어야

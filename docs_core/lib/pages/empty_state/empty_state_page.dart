@@ -67,6 +67,30 @@ const Map<CoreEmptyStateTone, String> emptyStateToneTitles = {
   CoreEmptyStateTone.success: '모두 끝났어요',
 };
 
+/// 일러스트 장면의 그림을 이루는 도형 하나 — 160 × 120 그림 안의 자리와 색.
+typedef EmptyStatePictureShape = ({
+  double x,
+  double y,
+  double width,
+  double height,
+  double radius,
+  CoreColorToken color,
+  bool outlined,
+});
+
+/// 일러스트 장면의 그림 — 글 몇 줄이 적힌 종이. 앱에서는 이 자리에 이미지나 SVG 가
+/// 온다. 두 플랫폼 장면이 같은 도형을 그리도록 여기서 함께 읽는다.
+const List<EmptyStatePictureShape> emptyStatePicture = [
+  (x: 32, y: 108, width: 96, height: 6, radius: 3, color: CoreColors.surfaceContainerHigh, outlined: false),
+  (x: 38, y: 24, width: 64, height: 78, radius: 8, color: CoreColors.surfaceContainerHighest, outlined: false),
+  (x: 56, y: 16, width: 68, height: 86, radius: 8, color: CoreColors.surface, outlined: true),
+  (x: 66, y: 28, width: 36, height: 5, radius: 2.5, color: CoreColors.surfaceContainerHigh, outlined: false),
+  (x: 66, y: 40, width: 48, height: 5, radius: 2.5, color: CoreColors.surfaceContainerHigh, outlined: false),
+  (x: 66, y: 52, width: 30, height: 5, radius: 2.5, color: CoreColors.primaryContainer, outlined: false),
+  (x: 66, y: 64, width: 42, height: 5, radius: 2.5, color: CoreColors.surfaceContainerHigh, outlined: false),
+  (x: 110, y: 78, width: 26, height: 26, radius: 13, color: CoreColors.primaryContainer, outlined: false),
+];
+
 /// 인스턴스 하나를 바꾸는 예시 — 본문의 "저장한 필터" 코드와 같은 값이다.
 const CoreEmptyStateStyle emptyStateDemoStyle = CoreEmptyStateStyle(
   minHeight: 0,

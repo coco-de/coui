@@ -16,7 +16,7 @@ source: display/empty_state
 
 ## 플레이그라운드
 
-목록이나 콘텐츠 영역이 비었을 때 그 자리에 아이콘 · 제목 · 설명 · 행동을 세로로 쌓아 가운데에 보여 줍니다. 필수는 `title` 하나입니다. 속성을 바꿔 보고 만들어진 코드를 복사하세요.
+목록이나 콘텐츠 영역이 비었을 때 그 자리에 아이콘(또는 일러스트) · 제목 · 설명 · 행동을 세로로 쌓아 가운데에 보여 줍니다. 필수는 `title` 하나입니다. 속성을 바꿔 보고 만들어진 코드를 복사하세요.
 
 `tone` 은 아이콘이나 글을 골라 주지 않습니다. 플레이그라운드는 톤에 맞는 예시 아이콘과 글을 함께 바꿔 보여 줍니다. 코드의 `resetFilters` · `retry` · `showHistory` 는 앱의 함수가 들어갈 자리입니다.
 
@@ -60,8 +60,9 @@ EmptyState 는 자기 상자를 그리지 않습니다. 테두리 · 모서리 �
 </Anatomy>
 
 - `icon` 을 주지 않거나 `showIcon: false` 이면 아이콘 상자와 그 아래 간격이 함께 빠집니다.
+- `illustration` 을 주면 아이콘 상자가 있던 자리에 일러스트와 그 아래 간격을 그립니다. `icon` 을 함께 줘도 일러스트만 그립니다.
 - `description` 을 주지 않거나 `showDescription: false` 이면 설명과 그 위 간격이 함께 빠집니다.
-- 실제로 그리는 조건은 `showIcon && icon != null`, `showDescription && description != null` 입니다. 아이콘이나 설명 위젯을 늘 만드는 코드라면 구조를 바꾸지 않고 두 값만 끄면 됩니다.
+- 실제로 그리는 조건은 `showIllustration && illustration != null`, `showIcon && icon != null`, `showDescription && description != null` 입니다. 아이콘은 일러스트를 그리지 않을 때만 나옵니다. 세 위젯을 늘 만드는 코드라면 구조를 바꾸지 않고 이 값만 끄면 됩니다.
 - `action` 은 `null` 이 아니면 그립니다. 설명이 없으면 제목 아래에 놓입니다.
 
 <Code language="dart" title="가장 많이 쓰는 모양">
@@ -106,6 +107,8 @@ EmptyState(
 | 아이콘 상자 지름 | 64 | 48 | 72 |
 | 아이콘 크기 | 28 | 20 | 32 |
 | 아이콘 → 제목 간격 | 16 | 12 | 20 |
+| 일러스트 칸 (가로 × 세로) | 160 × 120 | 120 × 90 | 200 × 150 |
+| 일러스트 → 제목 간격 | 24 | 16 | 24 |
 | 제목 → 설명 간격 | 8 | 6 | 8 |
 | 설명 → 행동 간격 | 24 | 16 | 24 |
 | 제목 글자 | `titleMedium` | `titleSmall` | `titleLarge` |
@@ -292,6 +295,29 @@ if (items.isEmpty)
   )
 </Code>
 
+### 일러스트로 알리기
+
+첫 화면이나 시작을 이끄는 자리에는 아이콘 대신 `illustration` 에 그림을 넣습니다.
+
+<Preview demo="empty-state/illustration" />
+
+<Code language="dart" title="일러스트가 있는 빈 상태 (Flutter)">
+EmptyState(
+  illustration: Image.asset('assets/empty_projects.png'),
+  title: Text('첫 프로젝트를 만들어 보세요'),
+  description: Text('프로젝트를 만들면 여기에 모여요.'),
+  action: Button(
+    variant: CoreButtonVariant.outline,
+    onPressed: handleCreate,
+    child: Text('프로젝트 만들기'),
+  ),
+)
+</Code>
+
+- 그림은 밀도가 정한 일러스트 칸 안에 비율을 지켜 맞춥니다. 칸은 가로 4 · 세로 3 비율이고, 비율이 다른 그림은 남는 자리를 비워 둡니다.
+- 일러스트 뒤에는 원을 그리지 않고 톤의 색도 입히지 않습니다. 그림의 색은 넣는 그림이 정합니다. 어두운 화면에서도 잘 보이는 그림을 씁니다.
+- Web 에서는 `img` 나 `svg` 를 그대로 넣습니다. `img` 에는 `alt` 를 적고, 꾸미는 그림이면 비워 둡니다.
+
 ### 검색 결과 없음
 
 검색어를 제목에 담으면 무엇을 찾지 못했는지 바로 보입니다. 검색을 되돌리는 버튼을 함께 둘 수 있습니다.
@@ -333,7 +359,7 @@ EmptyState(
 
 ## 배치
 
-아이콘 · 제목 · 설명 · 행동은 세로로 쌓여 가운데에 놓입니다. 안쪽 여백과 최소 높이의 기본값은 `variant` 가 정하고, 글의 최대 폭은 세 밀도 모두 400 입니다. 셋 다 테마나 `emptyStateStyle` 로 바꿀 수 있습니다. 화면의 어느 영역을 대신할지와 부모의 크기는 쓰는 화면이 정합니다.
+아이콘(또는 일러스트) · 제목 · 설명 · 행동은 세로로 쌓여 가운데에 놓입니다. 안쪽 여백과 최소 높이의 기본값은 `variant` 가 정하고, 글의 최대 폭은 세 밀도 모두 400 입니다. 셋 다 테마나 `emptyStateStyle` 로 바꿀 수 있습니다. 화면의 어느 영역을 대신할지와 부모의 크기는 쓰는 화면이 정합니다.
 
 아래 두 그림의 선은 자리를 보이려고 문서에서 두른 것입니다.
 
@@ -391,7 +417,7 @@ EmptyState 는 스크롤 영역을 만들지 않습니다.
 
 ## 테마와 스타일
 
-겉모습은 `emptyStateStyle`(`CoreEmptyStateStyle`) 하나로 바꿉니다. 안쪽 여백, 최소 높이, 글의 최대 폭, 세 간격, 아이콘의 크기와 색, 아이콘 상자의 크기 · 색 · 모서리, 제목과 설명의 글자 스타일을 담습니다. 필드 목록은 [API](#api) 끝의 표에 있습니다.
+겉모습은 `emptyStateStyle`(`CoreEmptyStateStyle`) 하나로 바꿉니다. 안쪽 여백, 최소 높이, 글의 최대 폭, 네 간격, 아이콘의 크기와 색, 아이콘 상자의 크기 · 색 · 모서리, 일러스트 칸의 크기, 제목과 설명의 글자 스타일을 담습니다. 필드 목록은 [API](#api) 끝의 표에 있습니다.
 
 <Split>
 
@@ -569,14 +595,14 @@ Web 에서 `href` 를 준 `Button` 은 링크(`<a>`)로 그려지므로 브라�
 ### 알려진 제약
 
 - **톤의 시각 차이는 색뿐입니다.** `tone` 은 아이콘 색과 아이콘 상자 색만 바꿉니다. 색을 가려 보기 어려운 환경에서는 이 차이가 전해지지 않을 수 있습니다. Web 의 강제 색 모드처럼 브라우저가 색을 시스템 색으로 바꾸는 환경에서도 톤끼리 같아 보일 수 있으며, EmptyState 에는 이를 막는 설정이 없습니다. 실패라는 사실을 `title` · `description` 에도 적고, 실패에는 다른 모양의 아이콘을 넘기세요.
-- **아이콘이 없으면 톤이 화면에 드러나지 않습니다.** `icon` 을 주지 않거나 `showIcon: false` 이면, 글이 같은 세 톤은 같은 화면이 됩니다. `failure` 의 알림 표시는 그대로라서 화면과 보조 기술이 받는 정보가 달라집니다.
+- **아이콘이 없으면 톤이 화면에 드러나지 않습니다.** `icon` 을 주지 않거나 `showIcon: false` 이거나 일러스트를 그리면, 글이 같은 세 톤은 같은 화면이 됩니다. `failure` 의 알림 표시는 그대로라서 화면과 보조 기술이 받는 정보가 달라집니다.
 - **색을 덮어쓰면 톤의 색이 사라집니다.** 테마나 인스턴스에 정한 아이콘 색 · 아이콘 상자 색은 톤의 색보다 우선합니다. `Icon` 에 직접 준 색과 앱 전체 `Icon` 테마의 색도 톤의 아이콘 색보다 우선합니다([값이 정해지는 순서](#값이-정해지는-순서)).
 
 <a id="크로스-플랫폼-차이점-platform-differences"></a>
 
 ## 플랫폼 차이
 
-`title` · `variant` · `tone` · `icon` · `showIcon` · `description` · `showDescription` · `action` · `emptyStateStyle` 은 두 플랫폼에서 같은 속성입니다. 클래스 이름도 `EmptyState` 로 같습니다.
+`title` · `variant` · `tone` · `icon` · `showIcon` · `illustration` · `showIllustration` · `description` · `showDescription` · `action` · `emptyStateStyle` 은 두 플랫폼에서 같은 속성입니다. 클래스 이름도 `EmptyState` 로 같습니다.
 
 | 항목 | Flutter | Jaspr Web |
 | --- | --- | --- |
@@ -584,6 +610,7 @@ Web 에서 `href` 를 준 `Button` 은 링크(`<a>`)로 그려지므로 브라�
 | `const` 생성 | `EmptyState` · `EmptyState.compact` 모두 가능 | `const` 생성자가 없습니다. |
 | 배치 구조 | `Center` 안의 `Column` | 세로 flex `<div>` |
 | 아이콘 크기 | 밀도별 크기를 `IconTheme` 으로 아이콘에 전달합니다. `theme.scaling` 이 1 이 아니면 아이콘에는 배율이 두 번 곱해집니다(아이콘 상자에는 한 번). `Icon` 에 크기를 직접 주면 한 번만 곱해집니다. | 아이콘이 놓이는 칸의 크기만 정합니다. 안의 `Icon` 크기는 바꾸지 않습니다. |
+| 일러스트 맞춤 | `FittedBox` 로 칸에 맞춰 키우거나 줄입니다. 크기가 없는 위젯에는 크기를 정해 줍니다. | `img` · `svg` 를 칸에 맞춥니다(`object-fit: contain`). 다른 요소는 칸을 채우기만 하고 비율을 지키지 않습니다. |
 | 아이콘 색 | `IconTheme` 으로 전달합니다. | 아이콘 칸의 글자색을 `Icon` 이 물려받습니다. |
 | 실패 알림 | `Semantics` 의 live region | `role="alert"` |
 | 폭 | 폭의 한계가 있으면 채웁니다. | 블록 부모에서는 채우고, 가로 flex 에서는 내용 폭입니다([폭](#폭)). |
@@ -607,6 +634,8 @@ Web 에서 `href` 를 준 `Button` 은 링크(`<a>`)로 그려지므로 브라�
 | `tone` | `CoreEmptyStateTone` | `neutral` | 비어 있는 이유 — `neutral` · `failure` · `success`. 아이콘 색과 아이콘 상자 색을 정하고, `failure` 는 알림 표시를 붙입니다. |
 | `icon` | `W?` | `null` | 아이콘 상자 안에 그리는 위젯 |
 | `showIcon` | `bool` | `true` | `false` 면 `icon` 이 있어도 그리지 않습니다. |
+| `illustration` | `W?` | `null` | 아이콘 상자 자리에 그리는 그림. `icon` 과 함께 주면 이것만 그립니다. |
+| `showIllustration` | `bool` | `true` | `false` 면 `illustration` 이 있어도 그리지 않습니다. `icon` 이 있으면 아이콘이 다시 나옵니다. |
 | `description` | `W?` | `null` | 제목 아래 보조 설명 |
 | `showDescription` | `bool` | `true` | `false` 면 `description` 이 있어도 그리지 않습니다. |
 | `action` | `W?` | `null` | 글 아래에 놓는 행동. 보통 Button 입니다. 글의 최대 폭 제한을 받지 않습니다. |
@@ -638,6 +667,9 @@ Web 에서 `href` 를 준 `Button` 은 링크(`<a>`)로 그려지므로 브라�
 | `iconBoxSize` | `double?` | Edge length of the circular icon box the icon sits in (logical px, pre-scaling). `null` → the variant's [CoreEmptyStateVariantStyle.iconBoxSize]. |
 | `iconBoxColor` | `CoreColor?` | Fill of the icon box. `null` → the tone's entry in [defaultsByTone]. |
 | `iconBoxBorderRadius` | `CoreBorderRadius?` | Corner radius of the icon box. `null` → [defaultIconBoxBorderRadius] (fully rounded — a circle). |
+| `illustrationWidth` | `double?` | Width of the box an illustration is fitted into (logical px, pre-scaling). The picture keeps its ratio inside it. `null` → the variant's [CoreEmptyStateVariantStyle.illustrationWidth]. |
+| `illustrationHeight` | `double?` | Height of the box an illustration is fitted into (logical px, pre-scaling). `null` → the variant's [CoreEmptyStateVariantStyle.illustrationHeight]. |
+| `illustrationTitleGapStyle` | `CoreGapStyle?` | Space between the illustration and the title, passed as is to `Gap(gapStyle: …)`. Laid over the variant's default (see [defaultsByVariant]). |
 | `titleTextStyle` | `CoreTextStyle?` | Title text style override, merged on top of the variant's title role (`titleMedium` normal / `titleSmall` compact). The role sets the weight; a weight stated here replaces it. |
 | `descriptionTextStyle` | `CoreTextStyle?` | Description text style override. |
 
@@ -649,6 +681,9 @@ Web 에서 `href` 를 준 `Button` 은 링크(`<a>`)로 그려지므로 브라�
 | `minHeight` | layout240 | space0 | layout240 |
 | `iconSize` | space28 | space20 | space32 |
 | `iconBoxSize` | space64 | space48 | space72 |
+| `illustrationWidth` | space160 | space120 | space200 |
+| `illustrationHeight` | space120 | 90 | 150 |
+| `illustrationTitleGapStyle` | CoreGapStyle(size: CoreSpace.space24) | CoreGapStyle(size: CoreSpace.space16) | CoreGapStyle(size: CoreSpace.space24) |
 | `iconTitleGapStyle` | CoreGapStyle(size: CoreSpace.space16) | CoreGapStyle(size: CoreSpace.space12) | CoreGapStyle(size: CoreSpace.space20) |
 | `titleDescriptionGapStyle` | CoreGapStyle(size: CoreSpace.space8) | CoreGapStyle(size: CoreSpace.space6) | CoreGapStyle(size: CoreSpace.space8) |
 | `descriptionActionGapStyle` | CoreGapStyle(size: CoreSpace.space24) | CoreGapStyle(size: CoreSpace.space16) | CoreGapStyle(size: CoreSpace.space24) |
