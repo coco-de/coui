@@ -186,9 +186,7 @@ final class DocsSceneFramePairPlan {
     required File flutterProducerIndex,
     required File webProducerIndex,
   }) {
-    for (final originalCase in cases) {
-      _requireCase(originalCase);
-    }
+    cases.forEach(_requireCase);
     final flutter = _readProducerIndex(flutterProducerIndex);
     final web = _readProducerIndex(webProducerIndex);
     for (final key in ['sourceHead', 'sourceTree', 'manifestSHA256']) {

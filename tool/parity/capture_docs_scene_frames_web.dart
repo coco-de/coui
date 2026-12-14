@@ -22,7 +22,9 @@ import 'src/web/runtime_capture.dart';
 import 'src/web/runtime_capture_artifacts.dart'
     show validateRuntimeCaptureArtifactOutput;
 
-const Map<String, bool> _unproved = {
+const _kBrowserSoftCap = Duration(seconds: 240);
+
+const Map<String, bool> _kUnproved = {
   'sourceAuthenticated': false,
   'sharedCaseAuthenticated': false,
   'sharedFrameProved': false,
@@ -51,7 +53,7 @@ void requireDocsSceneWebExport({
       raw['componentFieldsRead'] != false ||
       raw['paddingQuantityRead'] != false ||
       raw['metricsOrCSSMutation'] != false ||
-      _unproved.keys.any((key) => raw[key] != false) ||
+      _kUnproved.keys.any((key) => raw[key] != false) ||
       cleanupErrors is! List ||
       cleanupErrors.isNotEmpty ||
       png is! Map ||
@@ -185,9 +187,7 @@ Future<void> main(List<String> args) async {
     }
   }
 
-  for (final originalCase in plan.cases) {
-    requireScene(originalCase);
-  }
+  plan.cases.forEach(requireScene);
   final requestedOut = Directory(flags['out']!);
   final requestedCaptured = Directory(flags['captured-dir']!);
   if (!p.isAbsolute(requestedOut.path) ||
@@ -243,7 +243,7 @@ Future<void> main(List<String> args) async {
     'parentCleanupSecondsRequired': 60,
     'records': records,
     'cleanupErrors': cleanupErrors,
-    ..._unproved,
+    ..._kUnproved,
   };
   Object? primary;
   Timer? timer;
@@ -280,12 +280,12 @@ Future<void> main(List<String> args) async {
     final tailwind = loadVendoredTailwindScript(repoRoot: root);
     final fonts = buildLocalFontFaceCss(repoRoot: root);
     final icons = buildLocalIconifyHeadHtml(repoRoot: root);
-    final deadline = DateTime.now().add(const Duration(seconds: 240));
+    final deadline = DateTime.now().add(_kBrowserSoftCap);
     await phase('browser-six-begin', {
       'UTC': DateTime.now().toUtc().toIso8601String(),
       'softSeconds': 240,
     });
-    timer = Timer(const Duration(seconds: 240), () {
+    timer = Timer(_kBrowserSoftCap, () {
       expired = true;
       primary ??= StateError('Browser soft cap reached.');
       final current = active;
@@ -306,7 +306,7 @@ Future<void> main(List<String> args) async {
         records.add({
           'sceneTag': originalCase.sceneTag,
           'status': 'not-attempted-after-failure',
-          ..._unproved,
+          ..._kUnproved,
         });
         continue;
       }
@@ -382,7 +382,7 @@ Future<void> main(List<String> args) async {
           'runtimeEmbeddingRequired': requiresClientCapture(
             originalCase.originalEntry,
           ),
-          ..._unproved,
+          ..._kUnproved,
         });
       } on Object catch (error) {
         primary ??= error;
@@ -391,7 +391,7 @@ Future<void> main(List<String> args) async {
           'status': 'failed',
           'workDirectory': work.path,
           'failure': error.toString(),
-          ..._unproved,
+          ..._kUnproved,
         });
       } finally {
         active = null;
@@ -399,9 +399,7 @@ Future<void> main(List<String> args) async {
     }
     if (primary == null) {
       requireInputs();
-      for (final originalCase in plan.cases) {
-        requireScene(originalCase);
-      }
+      plan.cases.forEach(requireScene);
       if (expired || !DateTime.now().isBefore(deadline)) {
         throw StateError('Late final Web producer checks.');
       }
@@ -415,7 +413,7 @@ Future<void> main(List<String> args) async {
     records.add({
       'sceneTag': plan.cases[index].sceneTag,
       'status': 'not-attempted-after-failure',
-      ..._unproved,
+      ..._kUnproved,
     });
   }
   metadata['failure'] = primary?.toString();
