@@ -3,6 +3,11 @@ import 'dart:convert';
 import '../model/box_observation_source_spec.dart';
 import '../model/matrix_entry.dart';
 
+const kClientDocsButtonPaintSourceKind =
+    'canonical-client-docs-button-paint-root-v1';
+const kClientDocsButtonPaintSourceEvent =
+    'coui-parity-current-docs-button-paint-roots';
+
 const kClientDocsPlaygroundSourceKind =
     'canonical-client-docs-playground-stage-v1';
 const kClientDocsPlaygroundSourceEvent =
@@ -21,7 +26,11 @@ const kClientBoxSourceEvent = 'coui-parity-current-client-box-source';
 Map<String, Object?>? clientBoxSourceDescriptor(
   MatrixEntry entry, {
   required bool additiveBoxObservations,
+  bool clientButtonPaintRoots = false,
 }) {
+  if (clientButtonPaintRoots) {
+    return clientDocsButtonPaintSourceDescriptor(entry);
+  }
   const playground = BoxObservationSourceSpec.docsPlayground;
   final playgroundClaim = entry.probes.any((probe) {
     final source = probe.boxObservationSource;
@@ -179,3 +188,22 @@ String get clientBoxSourceRequestScript =>
     authority:'Exact current public client producer and complete same-mounted DOM nodes'}};
 }
 ''';
+
+/// Separate opt-in live-client roots. The ordinary descriptors stay unchanged.
+Map<String, Object?> clientDocsButtonPaintSourceDescriptor(MatrixEntry entry) {
+  final roots = entry.probes.where((probe) => probe.role == 'root').toList();
+  final source = roots.length == 1 ? roots.single.boxObservationSource : null;
+  if (entry.component != 'button' ||
+      !RegExp(r'^docs-v2-[0-9a-f]{32}$').hasMatch(entry.variant) ||
+      entry.probes.length != 1 ||
+      (source != BoxObservationSourceSpec.docsSizePreview &&
+          source != BoxObservationSourceSpec.wholeDocCard)) {
+    throw StateError('CLIENT_DOCS_BUTTON_PAINT_DESCRIPTOR_CHANGED');
+  }
+  return {
+    'kind': kClientDocsButtonPaintSourceKind,
+    'entryKey': entry.key,
+    'source': source!.toJson(),
+    'renderPhase': kClientBoxSourcePhase,
+  };
+}

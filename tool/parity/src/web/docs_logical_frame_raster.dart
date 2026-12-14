@@ -15,6 +15,7 @@ import '../model/matrix_entry.dart';
 import '../source/playground_value_authority.dart'
     show preparePlaygroundNavigationReceipt;
 import 'client_box_source_protocol.dart';
+import 'docs_button_client_paint_binding.dart';
 import 'docs_button_ssr_paint_binding.dart';
 import 'docs_card_registry_binding.dart';
 import 'docs_normal_variant_row_source.dart';
@@ -43,6 +44,7 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
   bool normalVariantRow = false,
   bool ownedChildLayout = false,
   bool ssrButtonPaintRoots = false,
+  bool clientButtonPaintRoots = false,
   DocsSceneFrameContextProfile? contextProfile,
 }) async {
   if (space <= 0 ||
@@ -68,6 +70,15 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
       'Button SSR roots require a separate original SizeSpec/Card diagnostic.',
     );
   }
+  if (clientButtonPaintRoots &&
+      (ownedChildLayout ||
+          ssrButtonPaintRoots ||
+          entry.component != 'button' ||
+          !const {'SizeSpec', 'Card'}.contains(scene.tag))) {
+    throw const FormatException(
+      'Client Button roots require a separate original SizeSpec/Card diagnostic.',
+    );
+  }
   if (normalVariantRow && scene.tag != 'VariantRow') {
     throw const FormatException('The normal wrapper path is VariantRow-only.');
   }
@@ -90,18 +101,25 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
     throw StateError('The frame work directory must be fresh.');
   }
   workDir.createSync(recursive: true);
-  final client = requiresClientCapture(entry);
+  final client = clientButtonPaintRoots || requiresClientCapture(entry);
   final clientSource = clientBoxSourceDescriptor(
     entry,
     additiveBoxObservations: true,
+    clientButtonPaintRoots: clientButtonPaintRoots,
   );
+  if (clientButtonPaintRoots && clientSource == null) {
+    throw StateError('The original client Button root descriptor is missing.');
+  }
   Map<String, Object?>? ssrSource;
   Map<String, Object?>? buttonPaintSource;
   Map<String, String>? route;
-  var requiredKind = requiredDocsSizeSsrKind(entry);
+  var requiredKind = clientButtonPaintRoots
+      ? null
+      : requiredDocsSizeSsrKind(entry);
   final harness = await prepareWebCaptureHarness(
     entry: entry,
     normalVariantRow: normalVariantRow,
+    clientButtonPaintRoots: clientButtonPaintRoots,
     sceneFrameContext: contextProfile,
     themeConfig: themeConfig,
     vendoredTailwindScript: vendoredTailwindScript,
@@ -204,12 +222,23 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
         'resultPath': result.absolute.path,
         'cleanupPath': cleanup.absolute.path,
         'request': request,
-        'binding': ssrButtonPaintRoots
+        'binding': clientButtonPaintRoots
+            ? docsButtonClientPaintRasterBindingScript
+            : ssrButtonPaintRoots
             ? docsButtonSsrPaintRasterBindingScript
             : ownedChildLayout
             ? docsOwnedChildLayoutRasterBindingScript
             : docsLogicalFrameRasterBindingScript,
-        'runtimeReady': client
+        // This marker is emitted by the actual client factory. The binding
+        // requires its typed owner exchange after the normal asset barriers,
+        // before any CSS/rectangle read; SSR markup cannot provide that lease.
+        'runtimeReady': clientButtonPaintRoots
+            ? '''() => {
+const nodes = [...document.querySelectorAll('[data-parity-client-key]')]
+  .filter(node => node.getAttribute('data-parity-client-key') === ${jsonEncode(entry.key)});
+return nodes.length === 1 && nodes[0].isConnected;
+}'''
+            : client
             ? runtimeCaptureReadyPredicate(entry, kCaptureAvailableWidthPx)
             : null,
         'fonts': kCaptureFontsReadyScript,
@@ -290,6 +319,16 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
       throw StateError('The original Button root diagnostic is missing.');
     }
     File('${workDir.path}/button-paint-roots.json')
+      ..createSync(exclusive: true)
+      ..writeAsStringSync(jsonEncode(diagnostic), flush: true);
+  }
+  if (clientButtonPaintRoots) {
+    final before = raw!['before'];
+    final diagnostic = before is Map ? before['clientButtonPaintRoots'] : null;
+    if (diagnostic is! Map) {
+      throw StateError('The original client Button root diagnostic is missing.');
+    }
+    File('${workDir.path}/client-button-paint-roots.json')
       ..createSync(exclusive: true)
       ..writeAsStringSync(jsonEncode(diagnostic), flush: true);
   }

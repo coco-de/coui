@@ -272,6 +272,7 @@ jobs:
           tool/parity/test/web/docs_owned_child_layout_probe_test.dart
           tool/parity/test/web/docs_button_ssr_paint_source_test.dart
           tool/parity/test/web/docs_button_ssr_paint_binding_test.dart
+          tool/parity/test/web/docs_button_client_paint_binding_test.dart
           tool/parity/test/web/docs_scene_frame_pair_driver_test.dart
           tool/parity/test/web/normal_playground_bundle_test.dart
           tool/parity/test/web/box_padding_current_ssr_source_test.dart
