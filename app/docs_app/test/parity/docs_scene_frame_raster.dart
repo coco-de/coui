@@ -1078,7 +1078,7 @@ List<Map<String, Object?>> _ownedSlotPaddingPath(
   List<Object?> held,
 ) {
   final result = <Map<String, Object?>>[];
-  bool reached = false;
+  var reached = false;
   // Read the complete ancestor path, not a selected first Padding by type.
   slot.visitAncestorElements((element) {
     held.addAll([element, element.widget]);

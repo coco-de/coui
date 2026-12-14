@@ -43,7 +43,7 @@ $_kOwnedChildLayoutRead
 ''';
 }
 
-const _kOwnedChildLayoutRead = r'''
+const _kOwnedChildLayoutRead = '''
   const owner=binding.frameSource;
   const roles=[],captions=[];
   const add=(role,node,{opaque=false}={})=>{

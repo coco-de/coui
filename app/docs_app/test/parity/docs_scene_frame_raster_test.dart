@@ -657,7 +657,7 @@ void main() {
       find.byType(FlutterDocsSizeSpec),
     );
     expect(rows, hasLength(normal.spec.rows.length));
-    for (final (index, row) in rows.cast<Map>().indexed) {
+    for (final (index, row) in rows.cast<Map<Object?, Object?>>().indexed) {
       expect(row['index'], index);
       final text = row['text']! as Map;
       expect(text['observed'], true);
@@ -693,8 +693,8 @@ void main() {
     await _mount(tester, frame);
     final observation = frame.bindOwnedChildLayout();
     final data = observation.read();
-    expect(data['media'], isA<Map>());
-    expect(data['body'], isA<Map>());
+    expect(data['media'], isA<Map<Object?, Object?>>());
+    expect(data['body'], isA<Map<Object?, Object?>>());
     expect(data['bodyPaddingPath'], isNotEmpty);
     expect(data['captionChildren'], hasLength(2));
     expect((data['paragraph']! as Map)['observed'], false);
@@ -715,10 +715,10 @@ void main() {
     final element = _firstSizeRoleElements(tester).caption;
     final original = element.widget as coui.WrappedText;
     final equal = coui.WrappedText(
-      child: original.child,
       hasRole: original.hasRole,
       lineHeightPx: original.lineHeightPx,
       style: original.style,
+      child: original.child,
     );
     try {
       element.owner!.buildScope(element, () => element.update(equal));

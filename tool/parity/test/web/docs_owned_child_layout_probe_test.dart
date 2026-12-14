@@ -120,7 +120,7 @@ Future<_Original> _original(String tag) =>
 
 // Real normal SSR input, simulated DOM/CSS/Range only. These controls execute
 // the generated script in Node; their rectangles are not browser measurements.
-const _kDom = r'''
+const _kDom = '''
 global.Element=class Element {};
 Element.prototype.getBoundingClientRect=function(){
   return {x:10,y:20,width:this.rectWidth??137,height:59};
@@ -297,9 +297,10 @@ figure.childNodes[original]=
     ),
     'owned text mutation': (
       tag: 'SizeSpec',
-      change:
-          "const old=code.childNodes[0].data;"
-          "code.childNodes[0].data='changed';",
+      change: '''
+const old=code.childNodes[0].data;
+code.childNodes[0].data='changed';
+''',
       restore: 'code.childNodes[0].data=old;',
     ),
     'caption reparent': (
@@ -344,7 +345,7 @@ bodyWrapper.childNodes[at]=Object.assign(Object.create(Element.prototype),old);
     'source receipt equal replacement': (
       tag: 'Card',
       change:
-          'const old=request.currentSsrSource;request.currentSsrSource='
+          'const old=request.currentSsrSource;request.currentSsrSource= '
           'JSON.parse(JSON.stringify(old));',
       restore: 'request.currentSsrSource=old;',
     ),
