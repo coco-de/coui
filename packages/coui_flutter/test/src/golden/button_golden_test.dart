@@ -1,6 +1,5 @@
 import 'package:alchemist/alchemist.dart';
 import 'package:coui_flutter/coui_flutter.dart';
-import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/golden_test_app.dart';
@@ -78,7 +77,7 @@ void main() {
             child: buildGoldenTestApp(
               const Button(
                 variant: CoreButtonVariant.primary,
-                child: material.Text('Disabled'),
+                child: Text('Disabled'),
               ),
             ),
           ),

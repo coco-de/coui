@@ -23,15 +23,15 @@ dependencies:
   flutter:
     sdk: flutter
   # embed 페이지(jaspr 컴포넌트)와 그 head 조각들.
-  jaspr: ^0.24.0-beta.1
+  jaspr: ^0.24.0-beta.3
   # site_head 의 docsContentTheme() — 본 사이트와 embed 가 공유하는 ContentTheme.
-  jaspr_content: ^0.6.0-beta.0
+  jaspr_content: ^0.6.0-beta.2
   # markdown/heading_slug.dart — docs_site 와 docs_app 이 공유하는 유니코드
   # 인식 heading anchor slug (package:markdown 의 ASCII 전용 슬러그 대체).
-  markdown: ^7.3.0
-  universal_web: ^1.1.1+1
+  markdown: ^7.4.0
+  universal_web: ^1.1.1+2
   # The shared Native rich-text link renderer owns this existing launcher edge.
-  url_launcher: ^6.3.2
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   # tool/code_samples_generator.dart 가 프리뷰 레지스트리와 예제 소스를

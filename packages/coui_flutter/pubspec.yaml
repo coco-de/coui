@@ -1,7 +1,7 @@
 name: coui_flutter
 description: "CoUI components for Flutter with shared design tokens, type-safe theming, and a matching component API for Jaspr."
 # x-release-please-start-version
-version: 0.206.0
+version: 0.206.1
 # x-release-please-end
 homepage: https://github.com/coco-de/coui
 repository: https://github.com/coco-de/coui/tree/main/packages/coui_flutter
@@ -16,34 +16,34 @@ resolution: workspace
 dependencies:
   collection: ^1.19.1
   coui_core: ^0.201.0
-  country_flags: ^4.0.1
-  cupertino_ui: ^1.0.0
-  data_widget: ^0.0.2
+  country_flags: ^4.2.0
+  cupertino_ui: ^1.1.8
+  data_widget: ^0.0.3
   dir_picker: ^0.8.1
   email_validator: ^3.0.0
-  expressions: ^0.2.5+2
-  file_drop: ^1.0.1
+  expressions: ^0.2.5+3
+  file_drop: ^1.0.2
   file_saver_ffi: ^0.12.2
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
   flutter_quill: ^11.6.0
-  flutter_svg: ^2.0.16
+  flutter_svg: ^2.6.0
   heroicons: ^0.11.0
-  image: ^4.5.4
-  markdown: ^7.3.1
-  material_ui: ^1.0.0
-  meta: ^1.18.3
+  image: ^4.13.1
+  markdown: ^7.4.0
+  material_ui: ^1.13.0
+  meta: ^1.19.0
   skeletonizer: ^3.0.0
   syntax_highlight_lite: ^0.0.1
   web: ^1.1.1
 
-  http: ^1.6.0
+  http: ^1.7.0
 dev_dependencies:
-  alchemist: ^0.14.0
+  alchemist: ^0.15.0
   archive: any
-  build_runner: ^2.10.4
+  build_runner: ^2.16.2
   # The parity matrix test and the calendar tests fix the date a calendar
   # treats as today with `withClock` (`CoreCalendarView.currentTime`).
   clock: any
@@ -59,7 +59,7 @@ dev_dependencies:
   lint: ^2.14.0
   mocktail: ^1.0.4
   path: ^1.9.1
-  very_good_analysis: ^11.0.0
+  very_good_analysis: ^11.1.0
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

@@ -11,37 +11,37 @@ environment:
   # Flutter 3.50's `flutter_test` pins test_api 0.7.14, whose only matching
   # `test` (1.32) needs analyzer >=13 <15 — as do jaspr_builder 0.24 and
   # coui_lints. The workspace does not resolve on 3.47.9 (3.48 and 3.49 were
-  # not tried). CI and docs builds use Flutter 3.50.1. The member packages
+  # not tried). CI and docs builds use Flutter 3.50.3. The member packages
   # keep their own floors; those are what a consumer of them needs.
-  flutter: ">=3.50.1"
+  flutter: ">=3.50.3"
 
 dev_dependencies:
   # analyzer · pub_semver 는 tool/api_vocabulary.dart 가 쓴다 — 컴포넌트
   # 생성자의 파라미터를 구문 트리로 읽는다. 범위는 docs_core · coui_core ·
   # coui_lints 와 같고, 둘 다 이미 전이 의존이라 새로 끌어오는 패키지는 없다.
   analyzer: ">=13.3.0 <15.0.0"
-  build_runner: ^2.10.4
+  build_runner: ^2.16.2
   # tool/parity 는 모든 캡처를 고정한 시각에 렌더한다(`withClock`) — 달력이
   # 오늘을 시계에서 읽는다(`CoreCalendarView.currentTime`).
   clock: any
   # crypto · path · yaml · test 는 tool/parity/ (파리티 게이트 CLI) 가 쓴다.
   # 셋 다 이미 전이 의존이라 새로 끌어오는 패키지는 없다.
-  crypto: ^3.0.7
+  crypto: ^3.0.8
   flutter_lints: ^6.0.0
   # `package:lint/strict.yaml` — 루트 analysis_options.yaml 의 두 번째
   # include. 선언이 없으면 `package:` URI 가 풀리지 않아 옵션 파일이 통째로
   # 버려진다(포매터 기본값으로 되돌아간다).
   lint: ^2.14.0
-  melos: ^7.1.1
+  melos: ^8.11.0
   # @immutable 애노테이션 — tool/parity/ (#3604) 의 값 타입에 쓴다. 이미
   # 전이 의존이라 새로 끌어오는 패키지는 없다.
-  meta: ^1.18.0
+  meta: ^1.19.0
   path: ^1.9.1
-  pub_semver: ^2.1.4
-  puppeteer: ^3.22.0
-  test: ^1.31.0
-  very_good_analysis: ^11.0.0
-  yaml: ^3.1.3
+  pub_semver: ^2.2.1
+  puppeteer: ^3.29.0
+  test: ^1.32.0
+  very_good_analysis: ^11.1.0
+  yaml: ^3.1.4
   # coui_web · jaspr · jaspr_test 는 tool/parity/ 의 SPIKE-3(#3602) 오프라인
   # Tailwind 하네스 PoC 가 쓴다. coui_web 은 워크스페이스 멤버
   # (resolution: workspace) 라 로컬 경로로 해석되고 pub.dev 를 거치지 않는다.
@@ -51,21 +51,21 @@ dev_dependencies:
   # 값 타입이 필요하다. coui_web 과 같은 워크스페이스 멤버라 로컬 경로로
   # 해석되고 pub.dev 를 거치지 않는다.
   coui_core: any
-  jaspr: ^0.24.0-beta.1
-  jaspr_test: ^0.24.0-beta.1
+  jaspr: ^0.24.0-beta.3
+  jaspr_test: ^0.24.0-beta.3
   # Match Jaspr's public DOM types when sampling authenticated render owners.
   # This package is already resolved transitively in the workspace.
-  universal_web: ^1.1.1
+  universal_web: ^1.1.1+2
   # html — tool/parity/src/web/ssr_render.dart (#3605) 가 SSR 전체 문서에서
   # <body> 내부만 잘라내는 데 쓴다. jaspr_test 의 전이 의존이라 새로 끌어오는
   # 패키지는 없다.
-  html: ^0.15.0
+  html: ^0.15.8
   # tool/parity/src/diff/pixel_diff.dart (#3607) 의 PixelDiff 신호가 쓴다.
   # 이미 coui_flutter 가 같은 버전으로 직접 의존 중이라(호스트에 ImageMagick
   # 부재 확인 — SPIKE-1 해소) 워크스페이스 해석 충돌을 피하려 버전을 맞춘다.
   # `.bmad/architecture-*.md` Technology Stack 절이 명시한 유일한 신규
   # 워크스페이스-루트 의존성.
-  image: ^4.5.4
+  image: ^4.13.1
   # docs_core 는 tool/parity/manifest.dart (#3604) 가 쓴다 —
   # `docs_core/lib/shared/component_catalog.dart` 가 카탈로그의 단일 출처라
   # (docs_site/docs_app 이 이미 그렇게 쓴다), 매트릭스 도출기가 손으로
@@ -85,7 +85,6 @@ workspace:
   - packages/coui_lints
   - packages/coui_mcp
   - packages/coui_web
-  - third_party/file_drop
 
 melos:
   bootstrap:
@@ -93,13 +92,13 @@ melos:
       sdk: ">=3.11.0 <4.0.0"
     dependencies:
     dev_dependencies:
-      build_runner: ^2.10.4
+      build_runner: ^2.16.2
       flutter_lints: ^6.0.0
-      jaspr_builder: ^0.24.0-beta.1
+      jaspr_builder: ^0.24.0-beta.3
       jaspr_lints: ^0.8.0-beta.0
       lint: ^2.14.0
-      melos: ^7.1.1
-      very_good_analysis: ^11.0.0
+      melos: ^8.11.0
+      very_good_analysis: ^11.1.0
     hooks:
       post: |
         echo "📦 Running pub get for additional packages..."
@@ -185,16 +184,16 @@ melos:
 
     analyze:all:
       description: "Run complete analysis on all packages"
-      run: |
-        echo "🔍 Running Dart analyzer..."
-        dart analyze .
       exec:
+        command: |
+          echo "🔍 Running Dart analyzer..."
+          dart analyze .
         concurrency: 1
 
     analyze:dart:
       description: "Run standard Dart analyzer"
-      run: dart analyze .
       exec:
+        command: dart analyze .
         concurrency: 1
 
     # =============================================================================
@@ -203,71 +202,71 @@ melos:
 
     lint:check:
       description: "Run lint check with summary report"
-      run: |
-        echo "========================================="
-        echo "🔍 LINT CHECK"
-        echo "========================================="
-        echo ""
-        echo "=== DART ANALYZER ==="
-        dart analyze . 2>&1 | tee /tmp/dart_lint.log || true
-        echo ""
-        echo "========================================="
-        echo "📊 LINT SUMMARY"
-        echo "========================================="
-        DART_ERRORS=$(grep -c " error - " /tmp/dart_lint.log 2>/dev/null || echo "0")
-        DART_WARNINGS=$(grep -c " warning - " /tmp/dart_lint.log 2>/dev/null || echo "0")
-        DART_INFO=$(grep -c " info - " /tmp/dart_lint.log 2>/dev/null || echo "0")
-        echo "🔴 Dart Errors:   $DART_ERRORS"
-        echo "🟡 Dart Warnings: $DART_WARNINGS"
-        echo "🔵 Dart Info:     $DART_INFO"
-        echo "========================================="
-        rm -f /tmp/dart_lint.log
       exec:
+        command: |
+          echo "========================================="
+          echo "🔍 LINT CHECK"
+          echo "========================================="
+          echo ""
+          echo "=== DART ANALYZER ==="
+          dart analyze . 2>&1 | tee /tmp/dart_lint.log || true
+          echo ""
+          echo "========================================="
+          echo "📊 LINT SUMMARY"
+          echo "========================================="
+          DART_ERRORS=$(grep -c " error - " /tmp/dart_lint.log 2>/dev/null || echo "0")
+          DART_WARNINGS=$(grep -c " warning - " /tmp/dart_lint.log 2>/dev/null || echo "0")
+          DART_INFO=$(grep -c " info - " /tmp/dart_lint.log 2>/dev/null || echo "0")
+          echo "🔴 Dart Errors:   $DART_ERRORS"
+          echo "🟡 Dart Warnings: $DART_WARNINGS"
+          echo "🔵 Dart Info:     $DART_INFO"
+          echo "========================================="
+          rm -f /tmp/dart_lint.log
         concurrency: 1
 
     lint:flutter:
       description: "Lint coui_flutter package only"
-      run: |
-        echo "🔍 Linting coui_flutter..."
-        dart analyze packages/coui_flutter
       exec:
+        command: |
+          echo "🔍 Linting coui_flutter..."
+          dart analyze packages/coui_flutter
         concurrency: 1
 
     lint:web:
       description: "Lint coui_web package only"
-      run: |
-        echo "🔍 Linting coui_web..."
-        dart analyze packages/coui_web
       exec:
+        command: |
+          echo "🔍 Linting coui_web..."
+          dart analyze packages/coui_web
         concurrency: 1
 
     lint:widgetbook:
       description: "Lint coui_widgetbook app only"
-      run: |
-        echo "🔍 Linting coui_widgetbook..."
-        dart analyze app/coui_widgetbook
       exec:
+        command: |
+          echo "🔍 Linting coui_widgetbook..."
+          dart analyze app/coui_widgetbook
         concurrency: 1
 
     lint:ci:
       description: "CI lint check with strict exit codes"
-      run: dart analyze . --fatal-infos
       exec:
+        command: dart analyze . --fatal-infos
         concurrency: 1
         failFast: true
 
     translate:validate:
       description: "Validate translation keys match code usage"
-      run: |
-        echo "🔍 Checking for missing translation keys..."
-        MISSING=$(dart analyze app/coui_widgetbook 2>&1 | grep -c "undefined_getter\|undefined_method" || echo "0")
-        echo "📊 Missing translation references: $MISSING"
-        if [ "$MISSING" -gt "0" ]; then
-          echo "⚠️  Run 'melos run generate:locale' to regenerate translations"
-        else
-          echo "✅ All translation keys are valid"
-        fi
       exec:
+        command: |
+          echo "🔍 Checking for missing translation keys..."
+          MISSING=$(dart analyze app/coui_widgetbook 2>&1 | grep -c "undefined_getter\|undefined_method" || echo "0")
+          echo "📊 Missing translation references: $MISSING"
+          if [ "$MISSING" -gt "0" ]; then
+            echo "⚠️  Run 'melos run generate:locale' to regenerate translations"
+          else
+            echo "✅ All translation keys are valid"
+          fi
         concurrency: 1
 
     # =============================================================================
@@ -276,53 +275,53 @@ melos:
 
     fix:all:
       description: "Apply all fixes with before/after reporting"
-      run: |
-        echo "========================================="
-        echo "📊 BEFORE FIXES"
-        echo "========================================="
-        BEFORE_ERRORS=$(dart analyze . 2>&1 | grep -c " error - " || echo "0")
-        BEFORE_WARNINGS=$(dart analyze . 2>&1 | grep -c " warning - " || echo "0")
-        echo "Errors: $BEFORE_ERRORS, Warnings: $BEFORE_WARNINGS"
-        echo ""
-        echo "🔧 Step 1: Applying Dart SDK fixes..."
-        dart fix --apply || true
-        echo ""
-        echo "📐 Step 2: Formatting code..."
-        dart format . --set-exit-if-changed > /dev/null 2>&1 || dart format .
-        echo ""
-        echo "========================================="
-        echo "📊 AFTER FIXES"
-        echo "========================================="
-        AFTER_ERRORS=$(dart analyze . 2>&1 | grep -c " error - " || echo "0")
-        AFTER_WARNINGS=$(dart analyze . 2>&1 | grep -c " warning - " || echo "0")
-        echo "Errors: $AFTER_ERRORS, Warnings: $AFTER_WARNINGS"
-        echo ""
-        echo "✅ Fixed: $((BEFORE_ERRORS - AFTER_ERRORS)) errors, $((BEFORE_WARNINGS - AFTER_WARNINGS)) warnings"
       exec:
+        command: |
+          echo "========================================="
+          echo "📊 BEFORE FIXES"
+          echo "========================================="
+          BEFORE_ERRORS=$(dart analyze . 2>&1 | grep -c " error - " || echo "0")
+          BEFORE_WARNINGS=$(dart analyze . 2>&1 | grep -c " warning - " || echo "0")
+          echo "Errors: $BEFORE_ERRORS, Warnings: $BEFORE_WARNINGS"
+          echo ""
+          echo "🔧 Step 1: Applying Dart SDK fixes..."
+          dart fix --apply || true
+          echo ""
+          echo "📐 Step 2: Formatting code..."
+          dart format . --set-exit-if-changed > /dev/null 2>&1 || dart format .
+          echo ""
+          echo "========================================="
+          echo "📊 AFTER FIXES"
+          echo "========================================="
+          AFTER_ERRORS=$(dart analyze . 2>&1 | grep -c " error - " || echo "0")
+          AFTER_WARNINGS=$(dart analyze . 2>&1 | grep -c " warning - " || echo "0")
+          echo "Errors: $AFTER_ERRORS, Warnings: $AFTER_WARNINGS"
+          echo ""
+          echo "✅ Fixed: $((BEFORE_ERRORS - AFTER_ERRORS)) errors, $((BEFORE_WARNINGS - AFTER_WARNINGS)) warnings"
         concurrency: 1
 
     fix:dart:
       description: "Apply Dart SDK fixes only"
-      run: dart fix --apply
       exec:
+        command: dart fix --apply
         concurrency: 1
 
     fix:dart:dry:
       description: "Preview Dart SDK fixes without applying"
-      run: dart fix --dry-run
       exec:
+        command: dart fix --dry-run
         concurrency: 1
 
     format:
       description: "Format all Dart code"
-      run: dart format .
       exec:
+        command: dart format .
         concurrency: 1
 
     format:check:
       description: "Check code formatting without changes"
-      run: dart format --set-exit-if-changed --output=none .
       exec:
+        command: dart format --set-exit-if-changed --output=none .
         concurrency: 1
 
     # =============================================================================
@@ -331,15 +330,15 @@ melos:
 
     test:select:
       description: "Run tests for selected packages"
-      run: |
-        if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
-          echo "🧪 Running Flutter tests..."
-          flutter test --coverage
-        else
-          echo "🧪 Running Dart tests..."  
-          dart test --coverage=coverage
-        fi
       exec:
+        command: |
+          if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
+            echo "🧪 Running Flutter tests..."
+            flutter test --coverage
+          else
+            echo "🧪 Running Dart tests..."  
+            dart test --coverage=coverage
+          fi
         failFast: true
         concurrency: 3 # Flutter/Jaspr 패키지가 적으므로 동시성 조정
       packageFilters:
@@ -364,8 +363,8 @@ melos:
       # Golden tests have their own gate below with `CI=true`. Running them
       # here without that define selects host-sensitive `goldens/macos/` and
       # makes the general suite fail on a mixed self-hosted runner fleet.
-      run: flutter test --coverage --exclude-tags parity,golden
       exec:
+        command: flutter test --coverage --exclude-tags parity,golden
         failFast: true
         concurrency: 2
       packageFilters:
@@ -387,8 +386,8 @@ melos:
       # leaks that suite's isolate, so the process never exits after
       # "Some tests failed." — the silent 45-minute hang. `test:coverage`
       # still collects coverage on demand.
-      run: dart test --exclude-tags perf
       exec:
+        command: dart test --exclude-tags perf
         failFast: true
         concurrency: 3
       packageFilters:
@@ -404,8 +403,8 @@ melos:
       # `golden:test` avoids with its `dirExists` filter. A package gaining
       # its first `perf` test must be added to `scope` (and declare the tag
       # in its `dart_test.yaml`).
-      run: dart test --tags perf
       exec:
+        command: dart test --tags perf
         failFast: false
         concurrency: 1
       packageFilters:
@@ -446,8 +445,8 @@ melos:
 
     golden:test:
       description: "Run golden tests for Flutter packages"
-      run: flutter test --tags golden --dart-define=CI=true --no-pub
       exec:
+        command: flutter test --tags golden --dart-define=CI=true --no-pub
         failFast: true
         concurrency: 1
       packageFilters:
@@ -465,8 +464,8 @@ melos:
       # define, so a single pass only writes one set — and golden:test compares
       # the CI set, so a CI-less update leaves goldens/ci/ stale/absent and the
       # CI job goes red on a "non-existent file" mismatch.
-      run: flutter test --tags golden --update-goldens --no-pub && flutter test --tags golden --dart-define=CI=true --update-goldens --no-pub
       exec:
+        command: flutter test --tags golden --update-goldens --no-pub && flutter test --tags golden --dart-define=CI=true --update-goldens --no-pub
         failFast: true
         concurrency: 1
       packageFilters:
@@ -479,15 +478,15 @@ melos:
 
     coverage:select:
       description: "Generate coverage for selected packages"
-      run: |
-        if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
-          flutter test --coverage
-          genhtml coverage/lcov.info -o coverage/html 2>/dev/null || echo "genhtml not available, raw lcov.info generated"
-        else
-          dart test --coverage=coverage
-          dart run coverage:format_coverage --lcov --in=coverage --out=coverage/lcov.info --report-on=lib
-        fi
       exec:
+        command: |
+          if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
+            flutter test --coverage
+            genhtml coverage/lcov.info -o coverage/html 2>/dev/null || echo "genhtml not available, raw lcov.info generated"
+          else
+            dart test --coverage=coverage
+            dart run coverage:format_coverage --lcov --in=coverage --out=coverage/lcov.info --report-on=lib
+          fi
         failFast: true
         concurrency: 2
       packageFilters:
@@ -510,11 +509,11 @@ melos:
 
     generate:select:
       description: "Run code generation for selected packages"
-      run: |
-        echo "⚙️ Running build_runner for $(basename $(pwd))..."
-        dart run build_runner build --delete-conflicting-outputs
-        echo "✅ Code generation completed!"
       exec:
+        command: |
+          echo "⚙️ Running build_runner for $(basename $(pwd))..."
+          dart run build_runner build --delete-conflicting-outputs
+          echo "✅ Code generation completed!"
         concurrency: 1
         failFast: true
       packageFilters:
@@ -527,12 +526,12 @@ melos:
 
     generate:clean:
       description: "Clean and regenerate all generated code"
-      run: |
-        echo "🧹 Cleaning previous generated files..."
-        dart run build_runner clean
-        echo "⚙️ Regenerating all code..."
-        dart run build_runner build --delete-conflicting-outputs
       exec:
+        command: |
+          echo "🧹 Cleaning previous generated files..."
+          dart run build_runner clean
+          echo "⚙️ Regenerating all code..."
+          dart run build_runner build --delete-conflicting-outputs
         concurrency: 1
       packageFilters:
         dependsOn:
@@ -624,10 +623,10 @@ melos:
 
     docs:generate:
       description: "Generate API documentation"
-      run: |
-        echo "📚 Generating API documentation..."
-        dart doc --output docs/api
       exec:
+        command: |
+          echo "📚 Generating API documentation..."
+          dart doc --output docs/api
         concurrency: 1
       packageFilters:
         dirExists: lib
@@ -648,10 +647,10 @@ melos:
 
     build:flutter:
       description: "Build Flutter packages"
-      run: |
-        echo "🔨 Building Flutter package: $(basename $(pwd))"
-        flutter build appbundle --release || flutter build web --release
       exec:
+        command: |
+          echo "🔨 Building Flutter package: $(basename $(pwd))"
+          flutter build appbundle --release || flutter build web --release
         concurrency: 2
       packageFilters:
         flutter: true
@@ -659,10 +658,10 @@ melos:
 
     build:web:
       description: "Build Jaspr web packages"
-      run: |
-        echo "🌐 Building Jaspr web package: $(basename $(pwd))"
-        dart run jaspr build
       exec:
+        command: |
+          echo "🌐 Building Jaspr web package: $(basename $(pwd))"
+          dart run jaspr build
         concurrency: 2
       packageFilters:
         dependsOn:
@@ -675,36 +674,36 @@ melos:
 
     deps:get:
       description: "Get dependencies for all packages"
-      run: |
-        if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
-          flutter pub get
-        else
-          dart pub get
-        fi
       exec:
+        command: |
+          if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
+            flutter pub get
+          else
+            dart pub get
+          fi
         concurrency: 4
 
     deps:upgrade:
       description: "Upgrade dependencies for all packages"
-      run: |
-        if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
-          flutter pub upgrade
-        else
-          dart pub upgrade
-        fi
       exec:
+        command: |
+          if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
+            flutter pub upgrade
+          else
+            dart pub upgrade
+          fi
         concurrency: 2
 
     deps:outdated:
       description: "Check for outdated dependencies"
-      run: |
-        echo "📋 Checking outdated dependencies for $(basename $(pwd)):"
-        if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
-          flutter pub outdated
-        else
-          dart pub outdated
-        fi
       exec:
+        command: |
+          echo "📋 Checking outdated dependencies for $(basename $(pwd)):"
+          if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
+            flutter pub outdated
+          else
+            dart pub outdated
+          fi
         concurrency: 1
 
     # =============================================================================
@@ -763,13 +762,13 @@ melos:
 
     clean:deep:
       description: "Deep clean all packages"
-      run: |
-        echo "🧹 Deep cleaning $(basename $(pwd))..."
-        rm -rf .dart_tool build coverage .packages pubspec.lock
-        if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
-          flutter clean
-        fi
       exec:
+        command: |
+          echo "🧹 Deep cleaning $(basename $(pwd))..."
+          rm -rf .dart_tool build coverage .packages pubspec.lock
+          if [ -f "pubspec.yaml" ] && grep -q "flutter:" pubspec.yaml; then
+            flutter clean
+          fi
         concurrency: 1
 
     # =============================================================================

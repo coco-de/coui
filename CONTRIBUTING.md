@@ -47,9 +47,9 @@ real files and explains the separate Figma-to-code review/export paths.
 - Repository access and Git. If cloning the private repository fails, request
   access from a maintainer.
 - Flutter with its bundled Dart SDK. The current root
-  [pubspec.yaml](pubspec.yaml) requires **Flutter ≥3.50.1** and **Dart ≥3.11.0,
+  [pubspec.yaml](pubspec.yaml) requires **Flutter ≥3.50.3** and **Dart ≥3.11.0,
   <4.0.0**; [CI](.github/workflows/public-ci.yml) pins the tested Flutter version.
-- Melos for workspace commands; CI currently uses **7.1.1**.
+- Melos for workspace commands; CI currently uses **8.11.0**.
 - For Web previews: the matching Jaspr CLI; see [first run](docs/contributing/getting-started.md).
 - For plugin work: Node.js/npm, Figma Desktop, and the static Pretendard fonts.
   See [Figma prerequisites](docs/contributing/figma.md).
@@ -67,7 +67,7 @@ executables on `PATH`:
 ```bash
 flutter --version
 flutter doctor
-dart pub global activate melos 7.1.1
+dart pub global activate melos 8.11.0
 flutter pub get
 melos bootstrap
 ```

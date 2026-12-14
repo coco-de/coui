@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:alchemist/alchemist.dart';
 import 'package:coui_flutter/coui_flutter.dart';
-import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/golden_test_app.dart';
@@ -40,7 +39,7 @@ class _OpenDialog extends StatelessWidget {
     width: width,
     height: _kScreenHeight,
     child: Navigator(
-      onGenerateRoute: (settings) => material.PageRouteBuilder<void>(
+      onGenerateRoute: (settings) => PageRouteBuilder<void>(
         settings: settings,
         pageBuilder: (_, _, _) => _DialogOpener(actions: actions),
       ),

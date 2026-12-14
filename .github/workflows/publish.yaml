@@ -51,6 +51,8 @@ jobs:
 
   publish:
     needs: release
+    # coui_web 은 아래 `*-web` 세 잡이 게시한다. 이유는 `validate-web` 의 주석.
+    if: needs.release.outputs.package != 'coui_web'
     permissions:
       contents: read
       id-token: write
@@ -58,3 +60,80 @@ jobs:
     with:
       working-directory: packages/${{ needs.release.outputs.package }}
       use-flutter: true
+
+  # Jaspr 0.24 는 아직 프리릴리스다. pub 은 프리릴리스에 기대는 정식판에 경고를 내고
+  # `--dry-run` 을 65 로 끝내는데, 위의 재사용 워크플로에는 그 경고를 받아들이는 입력이
+  # 없다. 그래서 coui_web 만 같은 세 단계(검사 → 네트워크를 끊고 압축 → OIDC 게시)를
+  # 여기서 밟는다. 검사는 그 Jaspr 경고 하나만 있을 때 통과한다.
+  # Jaspr 0.24 정식판이 나오면 `*-web` 세 잡과 `publish` 의 `if:` 를 지운다.
+  validate-web:
+    name: Validate coui_web
+    needs: release
+    if: needs.release.outputs.package == 'coui_web'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+
+      - name: Install dependencies
+        working-directory: packages/coui_web
+        run: dart pub get
+
+      - name: Publish - dry run
+        working-directory: packages/coui_web
+        run: |
+          status=0
+          output=$(dart pub publish --dry-run 2>&1) || status=$?
+          printf '%s\n' "$output"
+          if [ "$status" -eq 0 ]; then exit 0; fi
+          [ "$status" -eq 65 ] &&
+            grep -qF 'Package has 1 warning' <<<"$output" &&
+            grep -qF 'on a pre-release of another package' <<<"$output" &&
+            grep -qF 'needs jaspr version' <<<"$output"
+
+  package-web:
+    name: Package coui_web
+    needs: validate-web
+    permissions: {}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1
+
+      - name: Package archive for provenance
+        run: |
+          sudo -E unshare -n sudo -u "$(whoami)" -E env "PATH=$PATH" "HOME=$HOME" \
+            dart pub publish --to-archive="$RUNNER_TEMP/package.tar.gz" --skip-validation --directory=packages/coui_web
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: package-archive
+          path: ${{ runner.temp }}/package.tar.gz
+          if-no-files-found: error
+
+  publish-web:
+    name: Publish coui_web to pub.dev
+    needs: package-web
+    permissions:
+      id-token: write # pub.dev OIDC
+    runs-on: ubuntu-latest
+    steps:
+      # `id-token: write` 가 있으면 setup-dart 가 pub.dev 토큰을 등록한다.
+      - uses: dart-lang/setup-dart@6afc89df92d6eb3834022f73cd65adc8cdfcb92d # v1
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: package-archive
+          path: ${{ runner.temp }}/
+
+      - name: Publish to pub.dev
+        run: dart pub publish --from-archive="$RUNNER_TEMP/package.tar.gz" --force

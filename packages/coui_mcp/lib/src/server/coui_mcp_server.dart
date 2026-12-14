@@ -395,59 +395,54 @@ class CouiMcpServer {
     Uri uri,
     TemplateVariables vars,
     RequestHandlerExtra extra,
-  ) async {
-    final resourceUri = uri.toString();
-    final result = await _componentResources.getResource(resourceUri);
-    return _readResourceResultFromMap(uri, result);
-  }
+  ) => _readResource(uri, _componentResources.getResource);
 
   Future<ReadResourceResult> _handleComponentExamplesResource(
     Uri uri,
     TemplateVariables vars,
     RequestHandlerExtra extra,
-  ) async {
-    final resourceUri = uri.toString();
-    final result = await _componentResources.getResource(resourceUri);
-    return _readResourceResultFromMap(uri, result);
-  }
+  ) => _readResource(uri, _componentResources.getResource);
 
   Future<ReadResourceResult> _handleComponentApiResource(
     Uri uri,
     TemplateVariables vars,
     RequestHandlerExtra extra,
-  ) async {
-    final resourceUri = uri.toString();
-    final result = await _componentResources.getResource(resourceUri);
-    return _readResourceResultFromMap(uri, result);
-  }
+  ) => _readResource(uri, _componentResources.getResource);
 
   Future<ReadResourceResult> _handleComponentAccessibilityResource(
     Uri uri,
     TemplateVariables vars,
     RequestHandlerExtra extra,
-  ) async {
-    final resourceUri = uri.toString();
-    final result = await _componentResources.getResource(resourceUri);
-    return _readResourceResultFromMap(uri, result);
-  }
+  ) => _readResource(uri, _componentResources.getResource);
 
   Future<ReadResourceResult> _handleTokenResource(
     Uri uri,
     TemplateVariables vars,
     RequestHandlerExtra extra,
-  ) async {
-    final resourceUri = uri.toString();
-    final result = await _tokenResources.getResource(resourceUri);
-    return _readResourceResultFromMap(uri, result);
-  }
+  ) => _readResource(uri, _tokenResources.getResource);
 
   Future<ReadResourceResult> _handleCategoryResource(
     Uri uri,
     TemplateVariables vars,
     RequestHandlerExtra extra,
+  ) => _readResource(uri, _categoryResources.getResource);
+
+  /// Reads [uri] through [getResource] and keeps the reason of a refusal.
+  ///
+  /// The resource classes refuse with an [Exception] that says why. mcp_dart
+  /// answers anything but an [McpError] with a message that names only the
+  /// method, so the reason is carried over here.
+  Future<ReadResourceResult> _readResource(
+    Uri uri,
+    Future<Map<String, dynamic>> Function(String uri) getResource,
   ) async {
-    final resourceUri = uri.toString();
-    final result = await _categoryResources.getResource(resourceUri);
+    final Map<String, dynamic> result;
+    try {
+      result = await getResource(uri.toString());
+    } on Exception catch (error) {
+      throw McpError(ErrorCode.invalidParams.value, '$error');
+    }
+
     return _readResourceResultFromMap(uri, result);
   }
 
