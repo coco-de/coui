@@ -5,18 +5,40 @@ import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_app/src/markdown/docs_tag.dart';
 import 'package:docs_core/internal/preview/flutter_stage.dart'
     show DocsStage, FlutterDocsSizeSpec;
+import 'package:docs_core/internal/preview/scene_file.dart';
+import 'package:docs_core/internal/preview/scenes.dart';
+import 'package:docs_core/markdown/repo_root.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart' as rendering;
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../tool/parity/src/model/docs_surface_capture_request.dart'
+    show docsSurfaceBytesSha256, docsSurfaceJsonSha256;
+import '../../../../tool/parity/src/report/docs_scene_frame_pair.dart';
 import 'docs_scene_frame_raster.dart';
 
 // A separate opt-in artifact output.
 // Ordinary tests retain their PNGs in memory.
 // The existing producer CLI, capture directory and baselines are untouched.
 const _out = String.fromEnvironment('COUI_DOCS_SCENE_FRAME_OUT');
+const _pairManifest = String.fromEnvironment('COUI_DOCS_SCENE_PAIR_MANIFEST');
+const _pairManifestSha = String.fromEnvironment(
+  'COUI_DOCS_SCENE_PAIR_MANIFEST_SHA256',
+);
+const _pairCapturedDir = String.fromEnvironment(
+  'COUI_DOCS_SCENE_PAIR_CAPTURED_DIR',
+);
+const _pairSourceRoot = String.fromEnvironment(
+  'COUI_DOCS_SCENE_PAIR_SOURCE_ROOT',
+);
+const _pairSourceHead = String.fromEnvironment(
+  'COUI_DOCS_SCENE_PAIR_SOURCE_HEAD',
+);
+const _pairSourceTree = String.fromEnvironment(
+  'COUI_DOCS_SCENE_PAIR_SOURCE_TREE',
+);
 
 // Exact text-face declarations from docs_app and coui_flutter pubspecs.
 // These are normal family names and asset keys, not pixel-selected substitutes.
@@ -209,6 +231,17 @@ Future<void> _mount(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  if (const [
+    _pairManifest,
+    _pairManifestSha,
+    _pairCapturedDir,
+    _pairSourceRoot,
+    _pairSourceHead,
+    _pairSourceTree,
+  ].any((value) => value.isNotEmpty)) {
+    _registerOriginalPairCaptures();
+    return;
+  }
   List<Map<String, Object?>>? normalFontReadiness;
   setUpAll(() async {
     normalFontReadiness = await _loadNormalDocsFonts();
@@ -498,4 +531,254 @@ void main() {
     expect(frame.history()['retired'], true);
     await expectLater(frame.capture(), throwsStateError);
   });
+}
+
+// Explicit opt-in only. The ordinary sixteen tests and tag-named output above
+// retain their original registration, fixture, fonts and capture behavior.
+void _registerOriginalPairCaptures() {
+  if (const [
+        _out,
+        _pairManifest,
+        _pairManifestSha,
+        _pairCapturedDir,
+        _pairSourceRoot,
+        _pairSourceHead,
+        _pairSourceTree,
+      ].any((value) => value.isEmpty) ||
+      !_pairManifest.startsWith('/') ||
+      !_pairSourceRoot.startsWith('/') ||
+      !RegExp(r'^[0-9a-f]{64}$').hasMatch(_pairManifestSha) ||
+      !RegExp(r'^[0-9a-f]{40}$').hasMatch(_pairSourceHead) ||
+      !RegExp(r'^[0-9a-f]{40}$').hasMatch(_pairSourceTree)) {
+    throw ArgumentError(
+      'All seven explicit Native pair definitions are required.',
+    );
+  }
+  final root = Directory(_pairSourceRoot).resolveSymbolicLinksSync();
+  final manifest = File(_pairManifest);
+  final originalSource = File('$root/docs_core/content/components/button.md');
+  final sourceBytes = originalSource.readAsBytesSync();
+  void requireInputs() {
+    String git(List<String> args) {
+      final result = Process.runSync('git', ['-C', root, ...args]);
+      if (result.exitCode != 0) {
+        throw StateError(
+          'Native pair source observation failed: ${result.stderr}',
+        );
+      }
+      return (result.stdout as String).trim();
+    }
+
+    if (findRepoRoot().resolveSymbolicLinksSync() != root ||
+        Directory.current.resolveSymbolicLinksSync() !=
+            Directory('$root/app/docs_app').resolveSymbolicLinksSync() ||
+        git(['rev-parse', 'HEAD']) != _pairSourceHead ||
+        git(['rev-parse', 'HEAD^{tree}']) != _pairSourceTree ||
+        git(['status', '--porcelain']).isNotEmpty ||
+        docsSurfaceBytesSha256(manifest.readAsBytesSync()) !=
+            _pairManifestSha ||
+        !listEquals(originalSource.readAsBytesSync(), sourceBytes)) {
+      throw StateError('Native pair source or original manifest changed.');
+    }
+  }
+
+  requireInputs();
+  final decoded = jsonDecode(manifest.readAsStringSync());
+  if (decoded is! Map || decoded.length != 1 || decoded['entries'] is! List) {
+    throw const FormatException('The complete original manifest is required.');
+  }
+  final plan = prepareDocsSceneFramePairPlan(
+    manifest: decoded.cast<String, Object?>(),
+    buttonScenes: readDocsScenes('button'),
+  );
+  final tags = <DocsTag>[
+    for (final originalCase in plan.cases)
+      _originalPairTag(
+        originalCase.originalScene,
+        originalSource.readAsStringSync(),
+      ),
+  ];
+  for (final originalCase in plan.cases) {
+    final current = resolveDocsScene(
+      'button',
+      originalCase.originalEntry.variant,
+    );
+    if (docsSurfaceJsonSha256(current.toJson()) !=
+        docsSurfaceJsonSha256(originalCase.originalScene.toJson())) {
+      throw StateError(
+        'fixtureMismatch: full original Native scene/body changed.',
+      );
+    }
+  }
+  bool within(String parent, String child) =>
+      parent == child || child.startsWith('$parent/');
+  final requestedCaptured = Directory(_pairCapturedDir);
+  if (!_out.startsWith('/') ||
+      !_pairCapturedDir.startsWith('/') ||
+      _out.split('/').contains('..') ||
+      _pairCapturedDir.split('/').contains('..') ||
+      FileSystemEntity.typeSync(_out, followLinks: false) !=
+          FileSystemEntityType.notFound ||
+      FileSystemEntity.typeSync(_pairCapturedDir, followLinks: false) !=
+          FileSystemEntityType.directory) {
+    throw StateError(
+      'A fresh Native raw path and existing shared PNG directory are required.',
+    );
+  }
+  final captured = Directory(requestedCaptured.resolveSymbolicLinksSync());
+  final out = Directory(_out);
+  final physicalOut = '${out.parent.resolveSymbolicLinksSync()}/'
+      '${out.uri.pathSegments.where((part) => part.isNotEmpty).last}';
+  if (within(root, captured.path) ||
+      within(captured.path, root) ||
+      within(root, physicalOut) ||
+      within(physicalOut, root) ||
+      within(captured.path, physicalOut) ||
+      within(physicalOut, captured.path)) {
+    throw StateError(
+      'Native raw, shared PNG and source paths must be separate.',
+    );
+  }
+  final records = <Map<String, Object?>>[];
+  List<Map<String, Object?>>? normalFontReadiness;
+  setUpAll(() async {
+    requireInputs();
+    normalFontReadiness = await _loadNormalDocsFonts();
+    requireInputs();
+    out.createSync();
+  });
+  tearDownAll(() {
+    if (normalFontReadiness == null || !out.existsSync()) return;
+    File('${out.path}/index.json').writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert({
+        'sourceHead': _pairSourceHead,
+        'sourceTree': _pairSourceTree,
+        'manifestSHA256': _pairManifestSha,
+        'manifestEntries': plan.originalEntries.length,
+        'predeclaredCases': [for (final c in plan.cases) {
+          'descriptor': c.originalEntry.toJson(),
+          'scene': c.originalScene.toJson(),
+          'probeRole': c.probeRole,
+          'logicalUnitId': c.logicalUnitId,
+        }],
+        'entryKeysAndProbeRolesAreCorrelationOnly': true,
+        'normalFontsLoadedBeforeFirstMount': true,
+        'normalFontReadiness': normalFontReadiness,
+        'completedLocalPngs': records
+            .where((row) => row['completed'] == true)
+            .length,
+        'captures': records,
+        'wholeSixTagCaptureClaimed': false,
+        ...NativeDocsSceneFrameMount.unproved,
+      }),
+      flush: true,
+    );
+  });
+  for (final (index, originalCase) in plan.cases.indexed) {
+    testWidgets(
+      'opt-in original ${originalCase.sceneTag} canonical Native PNG', (
+      tester,
+    ) async {
+      NativeDocsSceneFrameMount? frame;
+      var completed = false;
+      try {
+        requireInputs();
+        frame = NativeDocsSceneFrameMount(originalTag: tags[index]);
+        await _mount(tester, frame);
+        final capture = await tester.runAsync(frame.capture);
+        if (capture == null) {
+          throw StateError('The actual Native capture did not complete.');
+        }
+        final facts = capture.facts;
+        if (facts['sceneTag'] != originalCase.sceneTag ||
+            facts['logicalUnitId'] != originalCase.logicalUnitId ||
+            facts['normalFactoryCalls'] != 1 ||
+            facts['wholeNormalBodyRemainsMounted'] != true ||
+            NativeDocsSceneFrameMount.unproved.keys.any(
+              (key) => facts[key] != false,
+            )) {
+          throw StateError(
+            'fixtureMismatch: the actual Native frame differs from '
+            'the original case.',
+          );
+        }
+        frame.requireCurrent();
+        requireInputs();
+        final exported = plan.exportOriginalPng(
+          originalCase: originalCase,
+          platform: .flutter,
+          entryKey: originalCase.originalEntry.key,
+          probeRole: originalCase.probeRole,
+          actualSceneTag: facts['sceneTag']! as String,
+          actualLogicalUnitId: facts['logicalUnitId']! as String,
+          pngBytes: capture.pngBytes,
+          capturedDir: captured,
+        );
+        final exportedBytes = exported.readAsBytesSync();
+        if (!listEquals(exportedBytes, capture.pngBytes)) {
+          throw StateError('The exclusive export changed the original PNG.');
+        }
+        frame.requireCurrent();
+        requireInputs();
+        records.add({
+          'entryKey': originalCase.originalEntry.key,
+          'probeRole': originalCase.probeRole,
+          'sceneTag': originalCase.sceneTag,
+          'completed': true,
+          'png': exported.path,
+          'pngBytes': exportedBytes.length,
+          'pngSHA256': docsSurfaceBytesSha256(exportedBytes),
+          'facts': facts,
+          'history': frame.history(),
+          ...NativeDocsSceneFrameMount.unproved,
+        });
+        completed = true;
+      } finally {
+        frame?.close();
+        if (!completed) {
+          records.add({
+            'entryKey': originalCase.originalEntry.key,
+            'probeRole': originalCase.probeRole,
+            'sceneTag': originalCase.sceneTag,
+            'completed': false,
+            'failure': 'Original failure remains in the unmodified '
+                'test reporter.',
+            'history': frame?.history(),
+            ...NativeDocsSceneFrameMount.unproved,
+          });
+        }
+      }
+    });
+  }
+}
+
+DocsTag _originalPairTag(DocsScene scene, String source) {
+  final matching = <DocsTag>[];
+  void visit(String markdown) {
+    for (final match in findDocsTags(markdown)) {
+      final tag = match.tag;
+      if (tag.name == scene.tag) {
+        final fragment = markdown.substring(match.start, match.end);
+        final parsed = visibleDocsScenes(
+          fragment,
+          sourcePath: 'original-button-fragment.md',
+        );
+        if (parsed.any((candidate) =>
+            candidate.reference == scene.reference &&
+            candidate.identity == scene.identity)) {
+          matching.add(tag);
+        }
+      }
+      final body = tag.innerMarkdown;
+      if (body != null) visit(body);
+    }
+  }
+
+  visit(source);
+  if (matching.length != 1) {
+    throw StateError(
+      'fixtureMismatch: missing or ambiguous original ${scene.tag} full body.',
+    );
+  }
+  return matching.single;
 }

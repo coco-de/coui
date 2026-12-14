@@ -12,10 +12,69 @@ import '../baseline/parity_platform.dart';
 import '../diff/comparator.dart';
 import '../model/box_observation_source_spec.dart';
 import '../model/capture_body.dart';
+import '../model/docs_surface_capture_request.dart'
+    show docsSurfaceJsonSha256;
 import '../model/matrix_entry.dart';
 import '../model/parity_theme.dart';
 import '../model/property_field.dart';
 import 'entry_loader.dart';
+
+/// Data selection only. Callers supply the pinned full original manifest and
+/// current readDocsScenes('button') results, never replicas of normal bodies.
+DocsSceneFramePairPlan prepareDocsSceneFramePairPlan({
+  required Map<String, Object?> manifest,
+  required List<DocsScene> buttonScenes,
+}) {
+  final rows = (manifest['entries']! as List).cast<Map<String, Object?>>();
+  if (rows.length != 20370 ||
+      rows.where((row) => row['surfaceStyle'] == 'defaultStyle').length !=
+          4074) {
+    throw const FormatException('Original full/default manifest required.');
+  }
+  final entries = <MatrixEntry>[];
+  for (final row in rows) {
+    final entry = MatrixEntry.fromJson(row);
+    if (docsSurfaceJsonSha256(entry.toJson()) != docsSurfaceJsonSha256(row) ||
+        entry.probes.isEmpty ||
+        entry.probes.map((probe) => probe.role).toSet().length !=
+            entry.probes.length ||
+        entry.probes.any((probe) =>
+          probe.fields.length != PropertyField.all.length ||
+          !probe.fields.containsAll(PropertyField.all))) {
+      throw const FormatException('Original descriptors/17 order changed.');
+    }
+    entries.add(entry);
+  }
+  final selected = <MatrixEntry>[];
+  final scenes = <String, DocsScene>{};
+  for (final tag in DocsSceneFramePairPlan._tags) {
+    final matches = buttonScenes.where((scene) =>
+      scene.tag == tag && switch (tag) {
+        'Anatomy' => scene.attributes['demo'] == 'button/anatomy',
+        'VariantRow' => scene.attributes['component'] == 'button' &&
+            scene.attributes['name'] == 'primary',
+        'Card' => scene.attributes['component'] == 'button' &&
+            scene.attributes['title'] == 'rectangle',
+        _ => scene.attributes['component'] == 'button',
+      }).toList();
+    if (matches.length != 1) {
+      throw StateError('Missing or ambiguous original Button $tag.');
+    }
+    final scene = matches.single;
+    final key = 'button-${scene.reference}-light-defaultStyle';
+    final matching = entries.where((entry) => entry.key == key).toList();
+    if (matching.length != 1 || matching.single.probes.length != 1) {
+      throw StateError('One complete original root descriptor is required.');
+    }
+    selected.add(matching.single);
+    scenes[scene.reference] = scene;
+  }
+  return DocsSceneFramePairPlan(
+    originalEntries: entries,
+    cases: selected,
+    scenesByVariant: scenes,
+  );
+}
 
 /// The initial normal-capture profile is light/defaultStyle, one of each tag.
 /// This does not select source scenes or grant source/owner/pair authority.

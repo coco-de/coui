@@ -158,7 +158,7 @@ void main() {
       before,
     );
     expect(() => plan.cases.clear(), throwsUnsupportedError);
-    expect(() => plan.originalEntries.clear(), throwsUnsupportedError);
+    expect(plan.originalEntries.clear, throwsUnsupportedError);
   });
 
   test('missing case and changed tag order cannot become a passing subset', () {
@@ -227,7 +227,7 @@ void main() {
       role: root.role,
       webSelector: root.webSelector,
       flutterFinder: root.flutterFinder,
-      fields: {PropertyField.widthPx},
+      fields: const {PropertyField.widthPx},
       nativeBoxSource: root.nativeBoxSource,
       boxObservationSource: root.boxObservationSource,
     );
@@ -361,10 +361,9 @@ void main() {
   test('one missing platform fails the batch and preserves existing files', () {
     final plan = _Fixture().plan();
     _exportAll(plan, directory);
-    final missing = File(
+    File(
       '${directory.path}/${plan.cases.last.originalEntry.key}.web.png',
-    );
-    missing.deleteSync();
+    ).deleteSync();
     expect(
       () => plan.compareExportedPixels(capturedDir: directory),
       throwsA(isA<InfraFailure>()),
