@@ -147,20 +147,31 @@ void installNormalPlaygroundTestControls(ClientAppBinding binding) {
         throw StateError('Detach the same normal test tree once, as a terminal control.');
       }
       requireSameOwnerPath();
+      if (!root.mounted || !owner.mounted || !nodes.single.mounted) {
+        throw StateError('The held public Elements must be mounted before detach.');
+      }
       detached = true;
       // Normal public framework lifecycle recursively unmounts/disposes.
       // No direct State.dispose, DOM removal or remount is substituted.
       binding.detachRootComponent();
       final absent = _global.getProperty<JSAny?>(_normalPublication.toJS) == null;
       final oldRejected = !current();
-      if (binding.rootElement != null || !absent || !oldRejected || stage.isConnected) {
+      final heldElementsUnmounted = <String, bool>{
+        'root': !root.mounted,
+        'owner': !owner.mounted,
+        'stage': !nodes.single.mounted,
+      };
+      if (binding.rootElement != null || !absent || !oldRejected ||
+          heldElementsUnmounted.values.any((value) => !value)) {
         throw StateError('The normal framework detach did not finish the expected lifecycle.');
       }
       return jsonEncode({
         'rootElementNull': true,
         'ownNormalPublicationAbsent': true,
         'oldCaptureLeaseRejected': true,
-        'heldStageDisconnected': true,
+        // Hydrated SSR DOM may stay connected after public unmount.
+        'heldStageDisconnected': !stage.isConnected,
+        'heldElementsUnmounted': heldElementsUnmounted,
         'publicFrameworkDetachInvoked': true,
         'remountAttempted': false,
         'privateStateRead': false,
