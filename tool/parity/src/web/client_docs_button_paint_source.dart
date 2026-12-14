@@ -664,10 +664,16 @@ final class _Reader {
       final childRender = child.slot.target?.renderObject;
       if (childRender is! DomRenderElement ||
           !identical(childRender.parent, render) ||
-          !identical(childRender.node.previousSibling,
-              i == 0 ? null : render.node.childNodes.item(i - 1)) ||
-          !identical(childRender.node.nextSibling,
-              i + 1 == elements.length ? null : render.node.childNodes.item(i + 1)) ||
+          !identical(
+            childRender.node.previousSibling,
+            i == 0 ? null : render.node.childNodes.item(i - 1),
+          ) ||
+          !identical(
+            childRender.node.nextSibling,
+            i + 1 == elements.length
+                ? null
+                : render.node.childNodes.item(i + 1),
+          ) ||
           !identical(childRender.node.parentNode, render.node) ||
           !identical(render.node.childNodes.item(i), childRender.node)) {
         throw _changed('exact immediate Element/render/DOM edge');
