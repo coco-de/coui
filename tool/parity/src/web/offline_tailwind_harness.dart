@@ -11,6 +11,8 @@ import 'package:coui_web/coui_web.dart'
     show CoreBreakpointTier, ThemeConfig, kTypographyTierAttribute;
 import 'package:path/path.dart' as p;
 
+import '../model/docs_scene_frame_context.dart';
+
 /// 벤더 스크립트의 저장소-루트 상대 경로 — 유일한 정본.
 ///
 /// 버전을 올릴 때 이 상수 · `vendor/tailwind/README.md` 의 provenance 표 ·
@@ -98,6 +100,7 @@ String buildOfflineTailwindHarnessHtml({
   String? surfaceStyleId,
   String additionalHeadHtml = '',
   String animationFreezeCss = kCaptureAnimationFreezeCss,
+  DocsSceneFrameContextProfile? sceneFrameContext,
 }) {
   final styleAttr = surfaceStyleId == null
       ? ''
@@ -105,9 +108,14 @@ String buildOfflineTailwindHarnessHtml({
   final tierAttr =
       ' $kTypographyTierAttribute="${CoreBreakpointTier.desktop.name}"';
 
+  final contextAttributes = sceneFrameContext == null
+      ? ''
+      : ' lang="${sceneFrameContext.localeTag}"'
+            ' dir="${sceneFrameContext.textDirection}"';
+
   return '''
 <!doctype html>
-<html data-theme="$theme"$styleAttr$tierAttr>
+<html data-theme="$theme"$styleAttr$tierAttr$contextAttributes>
 <head>
 <meta charset="utf-8">
 <script>$vendoredTailwindScript</script>

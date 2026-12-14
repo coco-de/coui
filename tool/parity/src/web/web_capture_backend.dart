@@ -25,6 +25,7 @@ import '../model/capture_body.dart';
 import '../model/capture_clock.dart';
 import '../model/capture_motion.dart';
 import '../model/capture_surface.dart';
+import '../model/docs_scene_frame_context.dart';
 import '../model/docs_surface_capture_request.dart';
 import '../model/matrix_entry.dart';
 import '../model/network_image_fixture.dart';
@@ -444,6 +445,7 @@ File writeHarnessFile({
   required String fontFaceCss,
   required String iconifyHeadHtml,
   required Directory harnessDir,
+  DocsSceneFrameContextProfile? sceneFrameContext,
 }) {
   return _writeHarnessFile(
     entry: entry,
@@ -453,6 +455,7 @@ File writeHarnessFile({
     fontFaceCss: fontFaceCss,
     iconifyHeadHtml: iconifyHeadHtml,
     harnessDir: harnessDir,
+    sceneFrameContext: sceneFrameContext,
     animationFreezeCss: kFixedTimeCaptureComponents.contains(entry.component)
         ? kCaptureInitialAnimationCss
         : kCaptureAnimationFreezeCss,
@@ -471,6 +474,7 @@ File writeNormalDocsSurfaceHarnessFile({
   required String fontFaceCss,
   required String iconifyHeadHtml,
   required Directory harnessDir,
+  DocsSceneFrameContextProfile? sceneFrameContext,
 }) {
   return _writeHarnessFile(
     entry: entry,
@@ -480,6 +484,7 @@ File writeNormalDocsSurfaceHarnessFile({
     fontFaceCss: fontFaceCss,
     iconifyHeadHtml: iconifyHeadHtml,
     harnessDir: harnessDir,
+    sceneFrameContext: sceneFrameContext,
     animationFreezeCss: '',
     caretStyle: '',
   );
@@ -493,6 +498,7 @@ File _writeHarnessFile({
   required String fontFaceCss,
   required String iconifyHeadHtml,
   required Directory harnessDir,
+  DocsSceneFrameContextProfile? sceneFrameContext,
   required String animationFreezeCss,
   required String caretStyle,
 }) {
@@ -528,6 +534,7 @@ File _writeHarnessFile({
     additionalHeadHtml:
         '<style>$fontFaceCss</style>\n$iconifyHeadHtml$docsHead$caretStyle',
     animationFreezeCss: animationFreezeCss,
+    sceneFrameContext: sceneFrameContext,
   );
 
   harnessDir.createSync(recursive: true);
@@ -549,6 +556,7 @@ Future<File> prepareWebCaptureHarness({
   void Function(Map<String, String> route, String? requiredKind)?
   onDocumentationSceneRoute,
   bool normalVariantRow = false,
+  DocsSceneFrameContextProfile? sceneFrameContext,
 }) async {
   requireCaptureProbes(
     component: entry.component,
@@ -583,6 +591,7 @@ Future<File> prepareWebCaptureHarness({
     fontFaceCss: fontFaceCss,
     iconifyHeadHtml: iconifyHeadHtml,
     harnessDir: harnessDir,
+    sceneFrameContext: sceneFrameContext,
   );
 }
 

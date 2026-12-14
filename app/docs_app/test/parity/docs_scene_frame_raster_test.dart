@@ -15,6 +15,7 @@ import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../tool/parity/src/assets/local_icons.dart';
+import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart'
     show docsSurfaceBytesSha256, docsSurfaceJsonSha256;
 import '../../../../tool/parity/src/report/docs_scene_frame_pair.dart';
@@ -25,6 +26,9 @@ import 'docs_scene_frame_raster.dart';
 // The existing producer CLI, capture directory and baselines are untouched.
 const _out = String.fromEnvironment('COUI_DOCS_SCENE_FRAME_OUT');
 const _pairManifest = String.fromEnvironment('COUI_DOCS_SCENE_PAIR_MANIFEST');
+const _pairContextName = String.fromEnvironment(
+  'COUI_DOCS_SCENE_PAIR_CONTEXT_PROFILE',
+);
 const _pairManifestSha = String.fromEnvironment(
   'COUI_DOCS_SCENE_PAIR_MANIFEST_SHA256',
 );
@@ -333,8 +337,17 @@ Future<void> _mount(
     tester.view.physicalSize = incomingPhysicalSize;
     tester.view.devicePixelRatio = incomingDevicePixelRatio;
   });
-  tester.view.physicalSize = widgets.Size(physicalWidth, 1200);
-  tester.view.devicePixelRatio = 1;
+  final profile = frame.contextProfile;
+  if (profile != null && physicalWidth != profile.logicalWidth) {
+    throw StateError('The predeclared six-scene width cannot be fitted.');
+  }
+  tester.view.physicalSize = profile == null
+      ? widgets.Size(physicalWidth, 1200)
+      : widgets.Size(
+          profile.logicalWidth * profile.devicePixelRatio,
+          profile.logicalHeight * profile.devicePixelRatio,
+        );
+  tester.view.devicePixelRatio = profile?.devicePixelRatio ?? 1;
   addTearDown(frame.close);
   await tester.pumpWidget(
     coui.CoUIApp(
@@ -343,12 +356,90 @@ Future<void> _mount(
       home: widgets.SingleChildScrollView(child: frame.widget),
     ),
   );
-  await tester.pumpAndSettle();
+  if (profile == null) {
+    await tester.pumpAndSettle();
+  } else {
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 3),
+    );
+  }
   if (bind) frame.bindCurrent();
+}
+
+Future<Map<String, Object?>> _restoreDeclaredSceneView(
+  WidgetTester tester,
+  widgets.Size incomingPhysicalSize,
+  double incomingDevicePixelRatio, {
+  List<String>? cleanupErrors,
+}) async {
+  Object? primary;
+  StackTrace? primaryStack;
+  void retain(Object error, StackTrace stack) {
+    cleanupErrors?.add(error.toString());
+    primary ??= error;
+    primaryStack ??= stack;
+  }
+
+  try {
+    await tester.pumpWidget(const widgets.SizedBox.shrink());
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 3),
+    );
+    final error = tester.takeException();
+    if (error != null) throw StateError('Normal unmount failed: $error');
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
+  // A failed unmount or setter must not prevent later restoration attempts.
+  try {
+    tester.view.physicalSize = incomingPhysicalSize;
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
+  try {
+    tester.view.devicePixelRatio = incomingDevicePixelRatio;
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
+  try {
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 3),
+    );
+    final error = tester.takeException();
+    if (error != null) {
+      throw StateError('Native view restoration failed: $error');
+    }
+    if (tester.view.physicalSize != incomingPhysicalSize ||
+        tester.view.devicePixelRatio != incomingDevicePixelRatio) {
+      throw StateError('Incoming observable Native view was not restored.');
+    }
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
+  if (primary != null) Error.throwWithStackTrace(primary!, primaryStack!);
+  return {
+    'physicalSize': {
+      'width': incomingPhysicalSize.width,
+      'height': incomingPhysicalSize.height,
+    },
+    'devicePixelRatio': incomingDevicePixelRatio,
+    'incomingObservableViewRestored': true,
+    'hiddenOverrideIdentityProved': false,
+    'fontRegistryRestorationClaimed': false,
+  };
 }
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  if (_pairContextName.isNotEmpty && _pairManifest.isEmpty) {
+    throw ArgumentError('Six-scene context requires the original pair entry.');
+  }
   if (const [
     _pairManifest,
     _pairManifestSha,
@@ -664,11 +755,98 @@ void main() {
     expect(frame.history()['retired'], true);
     await expectLater(frame.capture(), throwsStateError);
   });
+
+  testWidgets('declared frame context consumes view and original raster', (
+    tester,
+  ) async {
+    const profile = DocsSceneFrameContextProfile.originalNormalSixSceneV1;
+    final incomingSize = tester.view.physicalSize;
+    final incomingDpr = tester.view.devicePixelRatio;
+    addTearDown(() {
+      tester.view.physicalSize = incomingSize;
+      tester.view.devicePixelRatio = incomingDpr;
+    });
+    tester.view.physicalSize = const widgets.Size(1110, 2220);
+    tester.view.devicePixelRatio = 1.5;
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('Preview'),
+      contextProfile: profile,
+    );
+    try {
+      await _mount(tester, frame);
+      final image = await tester.runAsync(frame.capture);
+      expect(image, isNotNull);
+      final facts = image!.facts;
+      final context = facts['declaredContext']! as Map;
+      expect(context['profile'], profile.toJson());
+      expect(context['viewDevicePixelRatio'], 1);
+      expect(context['ambientLocaleAtFrame'], 'en-US');
+      expect(context['ambientDirectionAtFrame'], 'ltr');
+      expect(facts['pixelRatio'], 1);
+      expect(frame.normalFactoryCalls, 1);
+      frame.close();
+      final restored = await _restoreDeclaredSceneView(
+        tester, const widgets.Size(1110, 2220), 1.5,
+      );
+      expect(restored['incomingObservableViewRestored'], true);
+      expect(tester.view.devicePixelRatio, 1.5);
+      expect(frame.requireCurrent, throwsStateError);
+    } finally {
+      frame.close();
+      await _restoreDeclaredSceneView(tester, incomingSize, incomingDpr);
+    }
+  });
+
+  testWidgets('profile mutation retires the owner despite equal restoration', (
+    tester,
+  ) async {
+    const profile = DocsSceneFrameContextProfile.originalNormalSixSceneV1;
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('Preview'), contextProfile: profile,
+    );
+    await _mount(tester, frame);
+    tester.view.devicePixelRatio = 2;
+    expect(frame.requireCurrent, throwsStateError);
+    tester.view.devicePixelRatio = 1;
+    expect(frame.requireCurrent, throwsStateError);
+    expect(frame.history()['completed'], false);
+  });
+
+  testWidgets('unconsumed context fails binding without a replacement owner', (
+    tester,
+  ) async {
+    const profile = DocsSceneFrameContextProfile.originalNormalSixSceneV1;
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('Preview'), contextProfile: profile,
+    );
+    await _mount(tester, frame, bind: false);
+    tester.view.physicalSize = const widgets.Size(900, 1200);
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 3),
+    );
+    expect(tester.takeException(), isNull);
+    expect(
+      frame.bindCurrent,
+      throwsA(isA<StateError>().having(
+        (error) => error.message, 'message',
+        'DOCS_SIX_CONTEXT_PROFILE_NOT_CONSUMED',
+      )),
+    );
+    expect(frame.history()['retired'], true);
+    tester.view.physicalSize = const widgets.Size(800, 1200);
+    expect(frame.bindCurrent, throwsStateError);
+  });
+
 }
 
-// Explicit opt-in only. The ordinary sixteen tests and tag-named output above
-// retain their original registration, fixture, fonts and capture behavior.
+// Explicit opt-in only. The original sixteen test bodies and tag-named output
+// retain their fixture, fonts and capture behavior. Context controls are separate.
 void _registerOriginalPairCaptures() {
+  final contextProfile = _pairContextName.isEmpty
+      ? null
+      : DocsSceneFrameContextProfile.fromName(_pairContextName);
   if (const [
         _out,
         _pairManifest,
@@ -797,6 +975,8 @@ void _registerOriginalPairCaptures() {
         'sourceTree': _pairSourceTree,
         'manifestSHA256': _pairManifestSha,
         'manifestEntries': plan.originalEntries.length,
+        if (contextProfile != null)
+          'declaredSceneFrameContext': contextProfile.toJson(),
         'predeclaredCases': [
           for (final c in plan.cases)
             {
@@ -845,9 +1025,14 @@ void _registerOriginalPairCaptures() {
         final cleanupErrors = <String>[];
         var frameClosed = false;
         var postExportCurrentObserved = false;
+        final incomingPhysicalSize = tester.view.physicalSize;
+        final incomingDevicePixelRatio = tester.view.devicePixelRatio;
+        Map<String, Object?>? contextRestoration;
         try {
           requireInputs();
-          frame = NativeDocsSceneFrameMount(originalTag: tags[index]);
+          frame = NativeDocsSceneFrameMount(
+            originalTag: tags[index], contextProfile: contextProfile,
+          );
           await _mount(tester, frame);
           final mountedIcons = _expectMountedNormalIcons(
             tester,
@@ -915,6 +1100,21 @@ void _registerOriginalPairCaptures() {
             primary ??= error;
             primaryStack ??= stack;
           }
+          if (contextProfile != null) {
+            try {
+              contextRestoration = await _restoreDeclaredSceneView(
+                tester, incomingPhysicalSize, incomingDevicePixelRatio,
+                cleanupErrors: cleanupErrors,
+              );
+              requireInputs();
+            } on Object catch (error, stack) {
+              if (!cleanupErrors.contains(error.toString())) {
+                cleanupErrors.add(error.toString());
+              }
+              primary ??= error;
+              primaryStack ??= stack;
+            }
+          }
           records.add({
             'entryKey': originalCase.originalEntry.key,
             'probeRole': originalCase.probeRole,
@@ -926,6 +1126,9 @@ void _registerOriginalPairCaptures() {
                 candidate != null &&
                 postExportCurrentObserved &&
                 frameClosed &&
+                (contextProfile == null ||
+                    contextRestoration?['incomingObservableViewRestored'] ==
+                        true) &&
                 cleanupErrors.isEmpty &&
                 closedHistory?['attempted'] == true &&
                 closedHistory?['completed'] == true &&
@@ -935,6 +1138,8 @@ void _registerOriginalPairCaptures() {
             'postExportCurrentObserved': postExportCurrentObserved,
             'cleanupErrors': cleanupErrors,
             'history': closedHistory,
+            if (contextProfile != null)
+              'declaredContextRestoration': contextRestoration,
             ...NativeDocsSceneFrameMount.unproved,
           });
         }

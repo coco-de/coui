@@ -1,4 +1,5 @@
-// Opt-in normal-docs frame only. No emulation, stylesheet or image substitution.
+// Natural frames never set metrics. The separate declared-context opt-in
+// applies viewport/DPR only; no stylesheet or image substitution is performed.
 const fs = await import('node:fs/promises');
 const sync = await import('node:fs');
 const crypto = await import('node:crypto');
@@ -6,6 +7,29 @@ const input = JSON.parse(await fs.readFile(__INSTRUCTIONS__, 'utf8'));
 const group = `docs-frame-${crypto.randomUUID()}`;
 const calls = [], errors = [], events = [];
 let sequence = 0, page, lease, node, initial, initialQuad, failure, terminal;
+let contextMetricsAttempted = false, incomingEnvironment, contextCleanupDeadline;
+const contextProfile = input.sceneFrameContext ?? null;
+const expectedContextProfile = {
+  schemaVersion: 1, profile: 'original-normal-six-scene-context-v1',
+  view: {logicalWidth: 800, logicalHeight: 1200, devicePixelRatio: 1},
+  rasterPixelsPerLogicalPixel: 1, localeTag: 'en-US',
+  localeScope: 'frame-host-only-not-navigator-or-used-paragraph', direction: 'ltr',
+  textScalingPolicy: 'existing-normal-host-no-extra-override',
+  animationPolicy: 'existing-per-route-policy-unchanged',
+};
+const environmentScript = `() => ({width:innerWidth,height:innerHeight,
+  outerWidth,outerHeight,
+  dpr:devicePixelRatio,offline:!navigator.onLine,
+  mobile:navigator.userAgentData?.mobile ?? null,
+  touchPoints:navigator.maxTouchPoints,
+  screen:{width:screen.width,height:screen.height,availWidth:screen.availWidth,
+    availHeight:screen.availHeight,colorDepth:screen.colorDepth,
+    pixelDepth:screen.pixelDepth,orientation:screen.orientation?.type,
+    angle:screen.orientation?.angle},
+  visual:{width:visualViewport?.width,height:visualViewport?.height,
+    scale:visualViewport?.scale,offsetLeft:visualViewport?.offsetLeft,
+    offsetTop:visualViewport?.offsetTop}})`;
+const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const trace = (operation, phase) => sync.appendFileSync(
   __INSTRUCTIONS__ + '.trace.jsonl',
   JSON.stringify({sequence: ++sequence, operation, phase, errorCode: null}) + '\n',
@@ -23,10 +47,14 @@ const cancelled = async () => {
 const cdp = async (method, params, cleanup = false) => {
   if (terminal) throw terminal;
   if (!cleanup) await cancelled();
+  const cleanupRemaining = cleanup && contextCleanupDeadline !== undefined
+    ? contextCleanupDeadline - performance.now() : input.cleanupCallTimeoutMs;
+  if (cleanup && Math.floor(cleanupRemaining) < 1)
+    throw Error('Six-scene observable restoration deadline reached');
   calls.push(method);
   let value;
   try { value = await page.cdp(method, params, {timeout: cleanup
-    ? input.cleanupCallTimeoutMs
+    ? Math.max(1, Math.floor(Math.min(input.cleanupCallTimeoutMs, cleanupRemaining)))
     : Math.max(1, Math.min(input.timeoutMs, input.softDeadlineEpochMs - Date.now()))}); }
   catch (error) {
     if (String(error?.code || '').startsWith('EGO_') ||
@@ -35,6 +63,9 @@ const cdp = async (method, params, cleanup = false) => {
     throw error;
   }
   if (!cleanup) await cancelled();
+  if (cleanup && contextCleanupDeadline !== undefined &&
+      performance.now() >= contextCleanupDeadline)
+    throw Error('Late six-scene observable restoration response');
   if (value.exceptionDetails) throw Error(
     value.exceptionDetails.exception?.description || value.exceptionDetails.text);
   return value;
@@ -43,6 +74,34 @@ const evaluate = async expression => (await cdp('Runtime.evaluate', {
   expression, awaitPromise: true, returnByValue: true,
 })).result?.value;
 const expr = (script, ...args) => `(${script})(${args.map(value => JSON.stringify(value)).join(',')})`;
+const readEnvironment = async (cleanup = false) => (await cdp(
+  'Runtime.evaluate', {expression: expr(environmentScript), returnByValue: true},
+  cleanup)).result?.value;
+const supportedIncoming = e => e && e.mobile === false && e.touchPoints === 0 &&
+  typeof e.offline === 'boolean' &&
+  [e.width, e.height, e.outerWidth, e.outerHeight, e.dpr,
+    e.screen?.width, e.screen?.height,
+    e.screen?.availWidth, e.screen?.availHeight, e.screen?.colorDepth,
+    e.screen?.pixelDepth, e.screen?.angle, e.visual?.width,
+    e.visual?.height].every(Number.isFinite) &&
+  Number.isInteger(e.width) && Number.isInteger(e.height) &&
+  e.width > 0 && e.height > 0 && e.outerWidth > 0 && e.outerHeight > 0 &&
+  e.dpr > 0 &&
+  e.screen.width > 0 && e.screen.height > 0 &&
+  ['portrait-primary', 'portrait-secondary', 'landscape-primary',
+    'landscape-secondary'].includes(e.screen.orientation) &&
+  e.visual.width > 0 && e.visual.height > 0 && e.visual.scale === 1 &&
+  e.visual.offsetLeft === 0 && e.visual.offsetTop === 0;
+const consumesContext = e => supportedIncoming(e) &&
+  e.width === contextProfile.view.logicalWidth &&
+  e.height === contextProfile.view.logicalHeight &&
+  e.dpr === contextProfile.view.devicePixelRatio;
+const requireContextEnvironment = async () => {
+  if (!contextProfile) return;
+  const value = await readEnvironment();
+  if (!consumesContext(value))
+    throw Error('Actual six-scene viewport/DPR was not consumed');
+};
 const pump = async () => {
   await cancelled(); calls.push('Page.events');
   const batch = await page.events();
@@ -62,6 +121,7 @@ const wait = async (condition, label) => {
   throw Error(`Normal-document frame timed out: ${label}`);
 };
 const read = async () => {
+  await requireContextEnvironment();
   const result = await cdp('Runtime.callFunctionOn', {
     objectId: lease, functionDeclaration: 'function(){return this.read();}',
     objectGroup: group, returnByValue: true,
@@ -110,10 +170,41 @@ const updateOutcome = () => {
 };
 try {
   trace('worker', 'entry');
+  if (contextProfile !== null && !equal(contextProfile, expectedContextProfile))
+    throw Error('Foreign or altered six-scene context profile');
   calls.push('taskSpace');
   const task = await taskSpace(input.space);
   if (task.ownership !== 'agent') throw Error('Actual owned space required');
   page = task.page(input.page);
+  if (contextProfile) {
+    incomingEnvironment = await readEnvironment();
+    if (!supportedIncoming(incomingEnvironment))
+      throw Error('Unsupported incoming six-scene desktop environment');
+    result.declaredContext = {
+      profile: contextProfile, profileConsumed: false,
+      incomingEnvironment, incomingObservableEnvironmentRestored: false,
+      hiddenOverrideIdentityProved: false,
+      imageOrCSSSubstitutionNeverApplied: true,
+      restorationScope: 'exact-recorded-environment-object-only',
+      restorationObservedKeys: Object.keys(incomingEnvironment),
+      navigationOrPriorDocumentRestorationClaimed: false,
+    };
+    // Mark before awaiting: a failed response does not prove no mutation.
+    contextMetricsAttempted = true;
+    result.metricsOrCSSMutation = true;
+    cleanup.metricsNeverSet = false;
+    const parameters = {
+      width: contextProfile.view.logicalWidth,
+      height: contextProfile.view.logicalHeight,
+      deviceScaleFactor: contextProfile.view.devicePixelRatio, mobile: false,
+    };
+    result.declaredContext.requestedDeviceMetrics = parameters;
+    await cdp('Emulation.setDeviceMetricsOverride', parameters);
+    await wait(async () => consumesContext(await readEnvironment()),
+      'declared viewport/DPR');
+    result.declaredContext.afterSetupEnvironment = await readEnvironment();
+    await requireContextEnvironment();
+  }
   const navigation = await cdp('Page.navigate', {url: input.url});
   if (navigation.errorText) throw Error(navigation.errorText);
   await wait(() => evaluate(`location.href===${JSON.stringify(input.url)}&&document.readyState==='complete'`), 'normal load');
@@ -122,7 +213,7 @@ try {
   await evaluate(expr(input.images));
   await evaluate(expr(input.twoFrames));
   const acquired = await cdp('Runtime.evaluate', {
-    expression: expr(input.binding, input.request, input.logicalUnitId, input.sceneTag),
+    expression: expr(input.binding, input.request, input.logicalUnitId, input.sceneTag, contextProfile),
     objectGroup: group, returnByValue: false,
   });
   lease = acquired.result?.objectId;
@@ -139,6 +230,14 @@ try {
   initialQuad = JSON.stringify(quad);
   await read();
   result.before = facts;
+  if (contextProfile) {
+    if (!equal(facts.declaredContext?.profile, contextProfile) ||
+        facts.declaredContext?.documentLanguage !== contextProfile.localeTag ||
+        facts.declaredContext?.direction !== contextProfile.direction)
+      throw Error('Actual held owner lacks its declared context');
+    result.declaredContext.profileConsumed = true;
+    result.declaredContext.frameHost = facts.declaredContext;
+  }
   result.actualBorderQuad = quad;
   // Existing Dart egoCaptureClips/captureCdpClip supplies the original clip.
   // No selector is used for raster ownership after the existing binding.
@@ -173,6 +272,10 @@ try {
   result.originalPNG = {path: input.pngPath, bytes: png.length,
     sha256: crypto.createHash('sha256').update(png).digest('hex'),
     pixelWidth: png.readUInt32BE(16), pixelHeight: png.readUInt32BE(20)};
+  if (contextProfile &&
+      (png.readUInt32BE(16) !== clip.width * contextProfile.rasterPixelsPerLogicalPixel ||
+       png.readUInt32BE(20) !== clip.height * contextProfile.rasterPixelsPerLogicalPixel))
+    throw Error('Original PNG did not consume the declared raster density');
   result.actualClip = clip;
   result.after = JSON.parse(await read());
   await box(); await pump(); await read();
@@ -193,6 +296,31 @@ try {
     } catch (error) {
       cleanup.steps.remoteObjectGroup = {status: 'failed'};
       diagnosticFailure(error);
+    }
+  }
+  if (contextMetricsAttempted) {
+    contextCleanupDeadline = performance.now() + input.cleanupCallTimeoutMs;
+    try {
+      await cdp('Emulation.clearDeviceMetricsOverride', {}, true);
+      let observed = await readEnvironment(true);
+      while (!equal(observed, incomingEnvironment)) {
+        if (contextCleanupDeadline - performance.now() <= 10)
+          throw Error('Incoming observable six-scene environment not restored');
+        await new Promise(resolve => setTimeout(resolve, 10));
+        observed = await readEnvironment(true);
+      }
+      // A separate final full sample prevents a transient equal read qualifying.
+      const finalEnvironment = await readEnvironment(true);
+      if (!equal(finalEnvironment, incomingEnvironment))
+        throw Error('Final incoming six-scene environment changed');
+      result.declaredContext.afterRestorationEnvironment = finalEnvironment;
+      result.declaredContext.incomingObservableEnvironmentRestored = true;
+      cleanup.steps.declaredContext = {status: 'restored'};
+    } catch (error) {
+      cleanup.steps.declaredContext = {status: 'failed'};
+      diagnosticFailure(error);
+    } finally {
+      contextCleanupDeadline = undefined;
     }
   }
   // Preserve failure-only console information after remote release has had
