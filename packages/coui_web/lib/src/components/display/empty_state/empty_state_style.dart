@@ -21,6 +21,8 @@ import 'package:jaspr/jaspr.dart';
 /// root (<div>)
 ///   ├─ iconWrapper (<div>)                  // co_empty_state renders only when icon shown
 ///   ├─ Gap(iconTitleGapStyle)                // co_empty_state renders only when icon shown
+///   ├─ illustrationBox (<div>)              // in the icon's place, when an illustration is shown
+///   ├─ Gap(illustrationTitleGapStyle)        // in the icon's place, when an illustration is shown
 ///   ├─ textBlock (<div>)                     // width-capped title + description stack
 ///   │    ├─ title (<div>)
 ///   │    ├─ Gap(titleDescriptionGapStyle)    // co_empty_state renders only when description shown
@@ -38,6 +40,8 @@ class ResolvedEmptyState implements WebResolvedChrome {
     required this.iconBox,
     required this.iconWrapper,
     required this.iconTitleGapStyle,
+    required this.illustrationBox,
+    required this.illustrationTitleGapStyle,
     required this.textBlock,
     required this.title,
     required this.titleDescriptionGapStyle,
@@ -69,6 +73,16 @@ class ResolvedEmptyState implements WebResolvedChrome {
   /// renders the gap only when the icon is shown.
   final CoreGapStyle iconTitleGapStyle;
 
+  /// Paint-ready chrome for the illustration box `<div>` — the variant's
+  /// size, no fill and no tone colour. Its child fills it and keeps its
+  /// ratio. Rendered only while the illustration is shown, in place of
+  /// [iconBox].
+  final WebElementChrome illustrationBox;
+
+  /// Nested [CoreGapStyle] for the illustration → title spacer. The widget
+  /// renders the gap only when the illustration is shown.
+  final CoreGapStyle illustrationTitleGapStyle;
+
   /// Paint-ready chrome for the title + description wrapper `<div>` —
   /// the only element the redesign caps at a max width
   /// (`CoreLayout.layout400`); the stack itself fills its host.
@@ -92,6 +106,16 @@ class ResolvedEmptyState implements WebResolvedChrome {
   /// The widget renders the gap only when `action != null`.
   final CoreGapStyle descriptionActionGapStyle;
 }
+
+/// Fits the caller's picture into the illustration box the way Flutter's
+/// `BoxFit.contain` does: the child takes the whole box and the replaced
+/// content (`<img>`, or an `<svg>` with a `viewBox`) keeps its ratio inside.
+/// The cap holds a child that states its own larger size. A child-selector
+/// variant, because the picture is the caller's component and the widget does
+/// not touch it.
+const _kIllustrationFitClass =
+    '[&>*]:block [&>*]:h-full [&>*]:max-h-full [&>*]:w-full '
+    '[&>*]:max-w-full [&>*]:object-contain';
 
 // ═══════════════════════════════════════════════════
 // Resolver — entry point
@@ -132,6 +156,10 @@ ResolvedEmptyState resolveEmptyState(
   // ─── Resolved chrome values ───────────────────────────
   final iconSize = merged.iconStyle?.size ?? variantChrome.iconSize;
   final iconBoxSize = merged.iconBoxSize ?? variantChrome.iconBoxSize;
+  final illustrationWidth =
+      merged.illustrationWidth ?? variantChrome.illustrationWidth;
+  final illustrationHeight =
+      merged.illustrationHeight ?? variantChrome.illustrationHeight;
   // Nested [CoreGapStyle] slots forwarded straight to `Gap`. The variant
   // default carries the gap, the per-instance override is merged on top,
   // and the merged slot is forwarded raw — `Gap` resolves its own
@@ -139,6 +167,8 @@ ResolvedEmptyState resolveEmptyState(
   final iconTitleGapStyle = variantChrome.iconTitleGapStyle.merge(
     merged.iconTitleGapStyle,
   );
+  final illustrationTitleGapStyle = variantChrome.illustrationTitleGapStyle
+      .merge(merged.illustrationTitleGapStyle);
   final titleDescriptionGapStyle = variantChrome.titleDescriptionGapStyle.merge(
     merged.titleDescriptionGapStyle,
   );
@@ -302,6 +332,16 @@ ResolvedEmptyState resolveEmptyState(
       inlineStyles: buildIconWrapperInlineStyles(),
     ),
     iconTitleGapStyle: iconTitleGapStyle,
+    illustrationBox: WebElementChrome(
+      className: '${WebLayout.maxWFull} $_kIllustrationFitClass',
+      inlineStyles: Styles(
+        raw: {
+          'width': '${illustrationWidth / kRemDivisor}rem',
+          'height': '${illustrationHeight / kRemDivisor}rem',
+        },
+      ),
+    ),
+    illustrationTitleGapStyle: illustrationTitleGapStyle,
     textBlock: WebElementChrome(
       className: buildTextBlockClassName(),
       inlineStyles: buildTextBlockInlineStyles(),

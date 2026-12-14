@@ -40,7 +40,21 @@ abstract interface class CoreEmptyStateContract<W> {
   /// an icon widget can toggle it off without restructuring — the same
   /// `showX` + nullable-slot pairing `Chip`'s leading/trailing uses.
   /// Effective visibility is `showIcon && icon != null`.
+  ///
+  /// The icon is not drawn while [illustration] is.
   bool get showIcon;
+
+  /// Optional picture displayed above the title, in place of the icon box.
+  ///
+  /// Drawn as given — no circle behind it and no tone colour — and fitted,
+  /// keeping its ratio, into a box the [variant] sizes. While it is drawn
+  /// the [icon] and the gap under it are not.
+  W? get illustration;
+
+  /// Whether [illustration] renders when non-null. Effective visibility is
+  /// `showIllustration && illustration != null`; `false` gives the place
+  /// back to [icon].
+  bool get showIllustration;
 
   /// Optional description providing more context.
   W? get description;

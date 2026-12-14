@@ -23,11 +23,13 @@ final EmptyStateComponent = Component<EmptyState, StoryArgs<EmptyState>>(
   docComment: r'''Unified cross-platform empty state.
 
 Displays a placeholder view when there is no content, with optional
-icon, title, description, and action button.
+icon or illustration, title, description, and action button. The redesign draws no
+box of its own — no border, no radius, no background — just a
+centred content stack over whatever surface hosts it.
 
 Implements [CoreEmptyStateContract] from `coui_core` for a
-consistent cross-platform API. All chrome (padding / colours / gaps /
-border / icon size) flows through [emptyStateStyle] — a single
+consistent cross-platform API. All chrome (padding / gaps / icon
+size / typography) flows through [emptyStateStyle] — a single
 [CoreEmptyStateStyle] slot — so widget-level overrides never split
 the merge chain.
 
@@ -71,6 +73,7 @@ class EmptyStateInputArgs extends StoryArgs<EmptyState> {
     Arg<String>? title,
     Arg<String>? description,
     Arg<bool>? showIcon,
+    Arg<bool>? showIllustration,
     Arg<bool>? showAction,
   }) : this.titleArg = $initArg('title', title, StringArg('No results found'))!,
        this.descriptionArg = $initArg(
@@ -79,12 +82,18 @@ class EmptyStateInputArgs extends StoryArgs<EmptyState> {
          StringArg('Try adjusting your search or filter criteria'),
        )!,
        this.showIconArg = $initArg('showIcon', showIcon, BoolArg(true))!,
+       this.showIllustrationArg = $initArg(
+         'showIllustration',
+         showIllustration,
+         BoolArg(false),
+       )!,
        this.showActionArg = $initArg('showAction', showAction, BoolArg(true))!;
 
   EmptyStateInputArgs.fixed({
     String title = 'No results found',
     String description = 'Try adjusting your search or filter criteria',
     bool showIcon = true,
+    bool showIllustration = false,
     bool showAction = true,
   }) : this.titleArg = $initArg('title', Arg.fixed(title), null)!,
        this.descriptionArg = $initArg(
@@ -93,6 +102,11 @@ class EmptyStateInputArgs extends StoryArgs<EmptyState> {
          null,
        )!,
        this.showIconArg = $initArg('showIcon', Arg.fixed(showIcon), null)!,
+       this.showIllustrationArg = $initArg(
+         'showIllustration',
+         Arg.fixed(showIllustration),
+         null,
+       )!,
        this.showActionArg = $initArg(
          'showAction',
          Arg.fixed(showAction),
@@ -105,6 +119,8 @@ class EmptyStateInputArgs extends StoryArgs<EmptyState> {
 
   final Arg<bool> showIconArg;
 
+  final Arg<bool> showIllustrationArg;
+
   final Arg<bool> showActionArg;
 
   String get title => titleArg.value;
@@ -113,8 +129,16 @@ class EmptyStateInputArgs extends StoryArgs<EmptyState> {
 
   bool get showIcon => showIconArg.value;
 
+  bool get showIllustration => showIllustrationArg.value;
+
   bool get showAction => showActionArg.value;
 
   @override
-  List<Arg?> get list => [titleArg, descriptionArg, showIconArg, showActionArg];
+  List<Arg?> get list => [
+    titleArg,
+    descriptionArg,
+    showIconArg,
+    showIllustrationArg,
+    showActionArg,
+  ];
 }

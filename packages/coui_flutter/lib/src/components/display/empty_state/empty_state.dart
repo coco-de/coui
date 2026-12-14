@@ -3,7 +3,7 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// Unified cross-platform empty state.
 ///
 /// Displays a placeholder view when there is no content, with optional
-/// icon, title, description, and action button. The redesign draws no
+/// icon or illustration, title, description, and action button. The redesign draws no
 /// box of its own — no border, no radius, no background — just a
 /// centred content stack over whatever surface hosts it.
 ///
@@ -36,6 +36,8 @@ class EmptyState extends StatelessWidget
     this.tone = CoreEmptyStateTone.defaultTone,
     this.icon,
     this.showIcon = true,
+    this.illustration,
+    this.showIllustration = true,
     this.description,
     this.showDescription = true,
     this.action,
@@ -51,6 +53,8 @@ class EmptyState extends StatelessWidget
     this.tone = CoreEmptyStateTone.defaultTone,
     this.icon,
     this.showIcon = true,
+    this.illustration,
+    this.showIllustration = true,
     this.description,
     this.showDescription = true,
     this.action,
@@ -73,6 +77,12 @@ class EmptyState extends StatelessWidget
   final bool showIcon;
 
   @override
+  final Widget? illustration;
+
+  @override
+  final bool showIllustration;
+
+  @override
   final Widget? description;
 
   @override
@@ -93,6 +103,8 @@ class EmptyState extends StatelessWidget
     CoreEmptyStateTone? tone,
     Widget? icon,
     bool? showIcon,
+    Widget? illustration,
+    bool? showIllustration,
     Widget? description,
     bool? showDescription,
     Widget? action,
@@ -105,6 +117,8 @@ class EmptyState extends StatelessWidget
       tone: tone ?? this.tone,
       icon: icon ?? this.icon,
       showIcon: showIcon ?? this.showIcon,
+      illustration: illustration ?? this.illustration,
+      showIllustration: showIllustration ?? this.showIllustration,
       description: description ?? this.description,
       showDescription: showDescription ?? this.showDescription,
       action: action ?? this.action,
@@ -121,13 +135,25 @@ class EmptyState extends StatelessWidget
       emptyStateStyle: emptyStateStyle,
     );
 
-    final effectiveIcon = showIcon ? icon : null;
+    final effectiveIllustration = showIllustration ? illustration : null;
+    // The illustration takes the icon box's place; the two are never stacked.
+    final effectiveIcon = showIcon && effectiveIllustration == null
+        ? icon
+        : null;
     final effectiveDescription = showDescription ? description : null;
 
     final content = Column(
       mainAxisAlignment: .center,
       mainAxisSize: .min,
       children: [
+        if (effectiveIllustration != null) ...[
+          SizedBox(
+            width: resolved.illustrationWidth,
+            height: resolved.illustrationHeight,
+            child: FittedBox(child: effectiveIllustration),
+          ),
+          Gap(gapStyle: resolved.illustrationTitleGapStyle),
+        ],
         if (effectiveIcon != null) ...[
           DecoratedBox(
             decoration: BoxDecoration(
@@ -200,11 +226,7 @@ class EmptyState extends StatelessWidget
     // half an axis (`widget/failure-surfaces.md`).
     if (tone != .failure) return stack;
 
-    return CoUISemantics(
-      role: .alert,
-      container: true,
-      child: stack,
-    );
+    return CoUISemantics(role: .alert, container: true, child: stack);
   }
 }
 

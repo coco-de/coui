@@ -20,6 +20,7 @@ import {
   bestVariantName,
   bindRadiusN,
   bindSize,
+  fillData,
   glyphOpts,
   instanceOf,
   lockWidth,
@@ -36,6 +37,7 @@ import { enumerateAxisAssignments } from '../axis-combos';
 import { dimVal, textStyleData } from '../compat/v1';
 import {
   kDraggablePanelExample,
+  kEmptyStateExample,
   kHoverCardExample,
   kMockupDeviceExample,
   kNavigationMenuExample,
@@ -379,6 +381,68 @@ function buildMockupDeviceExample(page: PageNode, lk: VarLookup): ComponentNode 
   return c;
 }
 
+// The empty state's picture (#335): two sheets, a few lines of writing and a
+// dot, over a soft shadow — the designer's placeholder, in the same shapes and
+// tokens. The slot takes any illustration; this one only shows where it stands
+// and how large. Every shape scales with the box, because a member sizes the
+// instance to its own illustration box.
+function buildEmptyStateExample(page: PageNode, lk: VarLookup): ComponentNode {
+  const c = mintPanelComp(page, kEmptyStateExample, 'VERTICAL', lk, {});
+  c.primaryAxisSizingMode = 'FIXED';
+  c.counterAxisSizingMode = 'FIXED';
+  c.layoutMode = 'NONE';
+  c.fills = [];
+  c.clipsContent = false;
+  // g7-preview-only: the picture's box (designer's copy, the `normal` member's 160 × 120) — the illustration is the caller's widget.
+  c.resize(160, 120);
+  const scale: Constraints = { horizontal: 'SCALE', vertical: 'SCALE' };
+  const place = <T extends RectangleNode | EllipseNode>(
+    node: T,
+    name: string,
+    color: string,
+    box: readonly [number, number, number, number],
+  ): T => {
+    const [x, y, w, h] = box;
+    node.name = name;
+    c.appendChild(node);
+    node.resize(w, h);
+    node.x = x;
+    node.y = y;
+    node.constraints = scale;
+    fillData(node, lk, { color: color });
+    return node;
+  };
+  const sheet = (name: string, color: string, box: readonly [number, number, number, number]): RectangleNode => {
+    const node = place(figma.createRectangle(), name, color, box);
+    // g7-preview-only: the sample sheet's corner (designer's copy).
+    bindRadiusN(node, lk, 8);
+    return node;
+  };
+  // g7-preview-only: the sample picture's shapes (designer's copy) — x, y, width, height inside the 160 × 120 box.
+  place(figma.createEllipse(), 'shadow', 'surface-container-high', [32, 108, 96, 6]);
+  // g7-preview-only: the back sheet and its 6° tilt (designer's copy).
+  sheet('back sheet', 'surface-container-highest', [36, 20, 64, 82]).rotation = 6;
+  // g7-preview-only: the front sheet (designer's copy).
+  const front = sheet('front sheet', 'surface', [56, 16, 68, 86]);
+  // g7-preview-only: the front sheet's hairline (designer's copy draws it at 0.5).
+  setBorder(front, lk, 'outline-variant', 0.5, 1);
+  // g7-preview-only: the lines of writing — y, width and ink of each (designer's copy).
+  const lines: readonly (readonly [number, number, string])[] = [
+    [28, 36, 'surface-container-high'],
+    [40, 48, 'surface-container-high'],
+    [52, 30, 'primary-container'],
+    [64, 42, 'surface-container-high'],
+    [76, 24, 'surface-container-high'],
+  ];
+  for (const [y, width, ink] of lines) {
+    // g7-preview-only: a line's left edge and thickness (designer's copy); fully round ends.
+    bindRadiusN(place(figma.createRectangle(), 'line', ink, [66, y, width, 5]), lk, 9999);
+  }
+  // g7-preview-only: the dot at the sheet's corner (designer's copy).
+  place(figma.createEllipse(), 'dot', 'primary-container', [110, 78, 26, 26]);
+  return c;
+}
+
 export const FIXTURE_BUILDERS: RegistryEntry[] = [
   {
     section: 'Infra',
@@ -454,5 +518,15 @@ export const FIXTURE_BUILDERS: RegistryEntry[] = [
     },
     build: buildMockupDeviceExample,
     needs: ['Avatar', 'Progress'],
+  },
+  {
+    section: 'Display',
+    name: kEmptyStateExample,
+    fixture: {
+      description: 'EmptyState 의 Illustration 슬롯 기본 예시 — 종이 두 장 그림. 라이브러리에 게시되지 않는다.',
+      checkedBy: 'default example drill',
+    },
+    build: buildEmptyStateExample,
+    needs: [],
   },
 ];

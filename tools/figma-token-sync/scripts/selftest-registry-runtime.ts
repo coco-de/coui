@@ -213,6 +213,7 @@ import {
   kMockupDeviceExample,
   kNavigationMenuExample,
   kPopoverExample,
+  kEmptyStateExample,
   kRefreshTriggerExample,
 } from '../src/default-examples';
 import {
@@ -4175,6 +4176,7 @@ function defaultExampleDrill(): string | null {
     kDraggablePanelExample,
     kRefreshTriggerExample,
     kMockupDeviceExample,
+    kEmptyStateExample,
   ];
   const idOf = new Map<string, string>();
   for (const name of examples) {
@@ -4284,9 +4286,43 @@ function defaultExampleDrill(): string | null {
     ['DraggablePanel', 'Panel', 'panel content', kDraggablePanelExample],
     ['RefreshTrigger', 'Child', 'child content', kRefreshTriggerExample],
     ['MockupDevice', 'Child', 'child', kMockupDeviceExample],
+    ['EmptyState', 'Illustration', 'illustration', kEmptyStateExample],
   ] as const) {
     const fault = ownSwap(owner, prop, slotName, example);
     if (fault) return fault;
+  }
+
+  // EmptyState (#335): the illustration and the gap under it are one pair
+  // behind `Show illustration`, off by default, at the variant's own box and
+  // gap — and the member stops growing at the width it is drawn at.
+  const empty = builtByName.get('EmptyState')!;
+  const edefs = empty.componentPropertyDefinitions;
+  const showIllustration = Object.keys(edefs).find((k) => k.split('#')[0] === 'Show illustration');
+  if (!showIllustration || edefs[showIllustration].defaultValue !== false) {
+    return 'EmptyState has no `Show illustration` that is off by default';
+  }
+  const pictures: Record<string, readonly [number, number, number, number]> = {
+    normal: [160, 120, 24, 464],
+    compact: [120, 90, 16, 300],
+    large: [200, 150, 24, 464],
+  };
+  for (const m of empty.children) {
+    const [w, h, gap, cap] = pictures[parseVariantKey(m.name).Variant];
+    const names = m.children.map((n) => n.name);
+    const at = names.indexOf('illustration');
+    if (at < 0 || names[at + 1] !== 'illustration-title gap' || names[at + 2] !== 'text') {
+      return `EmptyState ${m.name} stacks [${names.join(' | ')}], not illustration → gap → text`;
+    }
+    const picture = m.children[at];
+    const spacer = m.children[at + 1];
+    if (picture.width !== w || picture.height !== h || spacer.height !== gap) {
+      return `EmptyState ${m.name} draws ${picture.width} × ${picture.height} over ${spacer.height}, not ${w} × ${h} over ${gap}`;
+    }
+    for (const n of [picture, spacer]) {
+      const refs = (n.componentPropertyReferences ?? {}) as Record<string, string>;
+      if (refs.visible !== showIllustration) return `EmptyState ${m.name}: \`${n.name}\` is not behind \`Show illustration\``;
+    }
+    if (m.maxWidth !== cap || m.width !== cap) return `EmptyState ${m.name} is ${m.width} wide and stops at ${String(m.maxWidth)}, not ${cap}`;
   }
 
   // RefreshTrigger: the indicator's band sits above the content, never over
@@ -4375,9 +4411,9 @@ if (defaultExample !== null) {
   process.exit(1);
 }
 console.log(
-  'default example drill: 6 `.Example/…` fixtures compose the kit (Avatar · Button · Progress); ' +
+  'default example drill: 7 `.Example/…` fixtures compose the kit (Avatar · Button · Progress); ' +
     'Popover · HoverCard · NavigationMenu show theirs in the Popup, DraggablePanel · RefreshTrigger · ' +
-    'MockupDevice default their swap to it (taking over from the stand-in once), RefreshTrigger keeps ' +
+    'MockupDevice · EmptyState default their swap to it (taking over from the stand-in once), RefreshTrigger keeps ' +
     'its band above the content, MockupBrowser shows the hero and Mockup inherits both.',
 );
 

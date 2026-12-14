@@ -1,6 +1,7 @@
 /// <reference types="@figma/plugin-typings" />
 
 import { bindLayoutBound } from '../layout-bound';
+import { exampleInstance, exampleMainId, kEmptyStateExample } from '../default-examples';
 import {
   kChipCloseName,
   CHIP,
@@ -3023,6 +3024,8 @@ function buildEmptyState(page: PageNode, lk: VarLookup): ComponentSetNode {
   // put a gap where the code puts nothing (both widgets render the gap
   // inside the same `if` as its slot).
   const iconGaps: FrameNode[] = [];
+  const illustrations: InstanceNode[] = [];
+  const illustrationGaps: FrameNode[] = [];
   const descGaps: FrameNode[] = [];
   const actionGaps: FrameNode[] = [];
   const actionHolders: FrameNode[] = [];
@@ -3083,6 +3086,10 @@ function buildEmptyState(page: PageNode, lk: VarLookup): ComponentSetNode {
     } else {
       lockWidth(c, dimVal(f.maxTextWidth) + dimVal(variant.padding.l) + dimVal(variant.padding.r));
     }
+    // An instance is laid in with FILL; this is where it stops growing, at the
+    // width its member is drawn at (#335). Canvas only: the widget fills its
+    // host and caps the text alone, which draws the same block.
+    c.maxWidth = c.width;
     // Both tones state their glyph colour outright — `neutral`
     // `on-surface-variant`, `failure` Semantic/error. That colour *is* the
     // tone axis: a tone that only changed the announcement would be
@@ -3115,6 +3122,22 @@ function buildEmptyState(page: PageNode, lk: VarLookup): ComponentSetNode {
     const iconGap = gapSpacer('icon-title gap', lk, variant.iconTitleGapStyle.size);
     c.appendChild(iconGap);
     iconGaps.push(iconGap);
+    // The illustration stands where the icon box does: the variant's own box
+    // (160 × 120 / 120 × 90 / 200 × 150) and its own gap, no circle and no tone
+    // colour. The widget draws it INSTEAD of the icon; Figma has no "one or the
+    // other", so it is a second pair of layers behind its own boolean, off by
+    // default, and a designer turns `Show icon` off with it (#335).
+    const illustration = exampleInstance(page, kEmptyStateExample, 'illustration');
+    c.appendChild(illustration);
+    bindSize(illustration, lk, variant.illustrationWidth, variant.illustrationHeight);
+    illustrations.push(illustration);
+    const illustrationGap = gapSpacer(
+      'illustration-title gap',
+      lk,
+      variant.illustrationTitleGapStyle.size,
+    );
+    c.appendChild(illustrationGap);
+    illustrationGaps.push(illustrationGap);
     const titleStyle = mergeTextStyleData(
       textStyleData(f.titleTextStyle),
       textStyleData(variant.titleTextStyle),
@@ -3228,6 +3251,16 @@ function buildEmptyState(page: PageNode, lk: VarLookup): ComponentSetNode {
   const iconShownProp = defineProp(set, 'Show icon', 'BOOLEAN', true);
   for (const n of iconBoxes) bindVisibleProp(n, iconShownProp);
   for (const n of iconGaps) bindVisibleProp(n, iconShownProp);
+  const illustrationProp = defineProp(
+    set,
+    'Illustration',
+    'INSTANCE_SWAP',
+    exampleMainId(page, kEmptyStateExample),
+  );
+  for (const n of illustrations) bindSwapProp(n, illustrationProp);
+  const illustrationShownProp = defineProp(set, 'Show illustration', 'BOOLEAN', false);
+  for (const n of illustrations) bindVisibleProp(n, illustrationShownProp);
+  for (const n of illustrationGaps) bindVisibleProp(n, illustrationShownProp);
   const descShownProp = defineProp(set, 'Show description', 'BOOLEAN', true);
   for (const n of descNodes) bindVisibleProp(n, descShownProp);
   for (const n of descGaps) bindVisibleProp(n, descShownProp);
@@ -4224,7 +4257,7 @@ export const DISPLAY_DATA: RegistryEntry[] = [
     build: buildDescriptionCard,
     needs: ['Divider', 'Icon', 'Button'],
   },
-  { section: 'Display', name: 'EmptyState', build: buildEmptyState, needs: ['Icon', 'Button'] },
+  { section: 'Display', name: 'EmptyState', build: buildEmptyState, needs: ['Icon', 'Button', kEmptyStateExample] },
   { section: 'Display', name: 'Indicator', build: buildIndicator, needs: ['Avatar', 'Badge'] },
   { section: 'Display', name: 'DotIndicator', build: buildDotIndicator, needs: ['FocusOutline'] },
   { section: 'Display', name: 'Loading', sizing: { width: 'fixed', height: 'fixed', why: 'loading.dart SizedBox.square(resolved.size); bar 변형은 size × size/4' }, build: buildLoading },

@@ -25,7 +25,7 @@ import 'package:meta/meta.dart';
 /// drew — `EmptyState` states no box of its own any more (no border, no
 /// radius, no background), just a centred content stack. The style
 /// carries the stack's flat dimensional fields plus nested slot styles
-/// for the icon, title, and description.
+/// for the icon, illustration, title, and description.
 ///
 /// ```text
 /// CoreEmptyStateStyle.defaults*
@@ -48,6 +48,9 @@ class CoreEmptyStateStyle implements CoreStyle<CoreEmptyStateStyle> {
     this.iconBoxSize,
     this.iconBoxColor,
     this.iconBoxBorderRadius,
+    this.illustrationWidth,
+    this.illustrationHeight,
+    this.illustrationTitleGapStyle,
     this.titleTextStyle,
     this.descriptionTextStyle,
   });
@@ -103,6 +106,21 @@ class CoreEmptyStateStyle implements CoreStyle<CoreEmptyStateStyle> {
   /// Corner radius of the icon box. `null` → [defaultIconBoxBorderRadius]
   /// (fully rounded — a circle).
   final CoreBorderRadius? iconBoxBorderRadius;
+
+  /// Width of the box an illustration is fitted into (logical px,
+  /// pre-scaling). The picture keeps its ratio inside it. `null` → the
+  /// variant's [CoreEmptyStateVariantStyle.illustrationWidth].
+  final double? illustrationWidth;
+
+  /// Height of the box an illustration is fitted into (logical px,
+  /// pre-scaling). `null` → the variant's
+  /// [CoreEmptyStateVariantStyle.illustrationHeight].
+  final double? illustrationHeight;
+
+  /// Space between the illustration and the title, passed as is to
+  /// `Gap(gapStyle: …)`. Laid over the variant's default (see
+  /// [defaultsByVariant]).
+  final CoreGapStyle? illustrationTitleGapStyle;
 
   /// Title text style override, merged on top of the variant's title
   /// role (`titleMedium` normal / `titleSmall` compact). The role sets
@@ -200,6 +218,14 @@ class CoreEmptyStateStyle implements CoreStyle<CoreEmptyStateStyle> {
     size: CoreSpace.space24,
   );
 
+  /// Default illustration → title spacer, matching the
+  /// [illustrationTitleGapStyle] nested slot. Also the `normal` entry of
+  /// [defaultsByVariant] — the same step as the one above the action, so a
+  /// picture stands as far from the text as the action does.
+  static const CoreGapStyle defaultIllustrationTitleGapStyle = CoreGapStyle(
+    size: CoreSpace.space24,
+  );
+
   /// Minimum stack height of the `normal` variant — `CoreLayout.layout240`,
   /// the same bound `CoreLayout`'s own doc names as "an empty state's
   /// minimum height (so a panel does not collapse when its results
@@ -222,6 +248,9 @@ class CoreEmptyStateStyle implements CoreStyle<CoreEmptyStateStyle> {
       minHeight: defaultMinHeight,
       iconSize: CoreSpace.space28,
       iconBoxSize: CoreSpace.space64,
+      illustrationWidth: CoreSpace.space160,
+      illustrationHeight: CoreSpace.space120,
+      illustrationTitleGapStyle: defaultIllustrationTitleGapStyle,
       iconTitleGapStyle: defaultIconTitleGapStyle,
       titleDescriptionGapStyle: defaultTitleDescriptionGapStyle,
       descriptionActionGapStyle: defaultDescriptionActionGapStyle,
@@ -236,6 +265,12 @@ class CoreEmptyStateStyle implements CoreStyle<CoreEmptyStateStyle> {
       minHeight: CoreSpace.space0,
       iconSize: CoreSpace.space20,
       iconBoxSize: CoreSpace.space48,
+      illustrationWidth: CoreSpace.space120,
+      // 90 and `large`'s 150 hold the box at 4:3. They are this component's
+      // own values: no spacing step is 90 or 150, and one box does not earn
+      // a token (#335).
+      illustrationHeight: 90,
+      illustrationTitleGapStyle: CoreGapStyle(size: CoreSpace.space16),
       iconTitleGapStyle: CoreGapStyle(size: CoreSpace.space12),
       titleDescriptionGapStyle: CoreGapStyle(size: CoreSpace.space6),
       descriptionActionGapStyle: CoreGapStyle(size: CoreSpace.space16),
@@ -250,6 +285,9 @@ class CoreEmptyStateStyle implements CoreStyle<CoreEmptyStateStyle> {
       minHeight: defaultMinHeight,
       iconSize: CoreSpace.space32,
       iconBoxSize: CoreSpace.space72,
+      illustrationWidth: CoreSpace.space200,
+      illustrationHeight: 150,
+      illustrationTitleGapStyle: defaultIllustrationTitleGapStyle,
       iconTitleGapStyle: CoreGapStyle(size: CoreSpace.space20),
       titleDescriptionGapStyle: defaultTitleDescriptionGapStyle,
       descriptionActionGapStyle: defaultDescriptionActionGapStyle,
@@ -281,6 +319,12 @@ class CoreEmptyStateStyle implements CoreStyle<CoreEmptyStateStyle> {
       iconBoxSize: other.iconBoxSize ?? iconBoxSize,
       iconBoxColor: other.iconBoxColor ?? iconBoxColor,
       iconBoxBorderRadius: other.iconBoxBorderRadius ?? iconBoxBorderRadius,
+      illustrationWidth: other.illustrationWidth ?? illustrationWidth,
+      illustrationHeight: other.illustrationHeight ?? illustrationHeight,
+      illustrationTitleGapStyle: _mergeGap(
+        illustrationTitleGapStyle,
+        other.illustrationTitleGapStyle,
+      ),
       titleTextStyle: _mergeText(titleTextStyle, other.titleTextStyle),
       descriptionTextStyle: _mergeText(
         descriptionTextStyle,
@@ -302,6 +346,9 @@ class CoreEmptyStateStyle implements CoreStyle<CoreEmptyStateStyle> {
     double? iconBoxSize,
     CoreColor? iconBoxColor,
     CoreBorderRadius? iconBoxBorderRadius,
+    double? illustrationWidth,
+    double? illustrationHeight,
+    CoreGapStyle? illustrationTitleGapStyle,
     CoreTextStyle? titleTextStyle,
     CoreTextStyle? descriptionTextStyle,
   }) {
@@ -318,6 +365,10 @@ class CoreEmptyStateStyle implements CoreStyle<CoreEmptyStateStyle> {
       iconBoxSize: iconBoxSize ?? this.iconBoxSize,
       iconBoxColor: iconBoxColor ?? this.iconBoxColor,
       iconBoxBorderRadius: iconBoxBorderRadius ?? this.iconBoxBorderRadius,
+      illustrationWidth: illustrationWidth ?? this.illustrationWidth,
+      illustrationHeight: illustrationHeight ?? this.illustrationHeight,
+      illustrationTitleGapStyle:
+          illustrationTitleGapStyle ?? this.illustrationTitleGapStyle,
       titleTextStyle: titleTextStyle ?? this.titleTextStyle,
       descriptionTextStyle: descriptionTextStyle ?? this.descriptionTextStyle,
     );
@@ -338,6 +389,9 @@ class CoreEmptyStateStyle implements CoreStyle<CoreEmptyStateStyle> {
           iconBoxSize == other.iconBoxSize &&
           iconBoxColor == other.iconBoxColor &&
           iconBoxBorderRadius == other.iconBoxBorderRadius &&
+          illustrationWidth == other.illustrationWidth &&
+          illustrationHeight == other.illustrationHeight &&
+          illustrationTitleGapStyle == other.illustrationTitleGapStyle &&
           titleTextStyle == other.titleTextStyle &&
           descriptionTextStyle == other.descriptionTextStyle;
 
@@ -353,32 +407,26 @@ class CoreEmptyStateStyle implements CoreStyle<CoreEmptyStateStyle> {
     iconBoxSize,
     iconBoxColor,
     iconBoxBorderRadius,
+    illustrationWidth,
+    illustrationHeight,
+    illustrationTitleGapStyle,
     titleTextStyle,
     descriptionTextStyle,
   );
 
-  static CoreTextStyle? _mergeText(
-    CoreTextStyle? base,
-    CoreTextStyle? other,
-  ) {
+  static CoreTextStyle? _mergeText(CoreTextStyle? base, CoreTextStyle? other) {
     if (base == null) return other;
     if (other == null) return base;
     return base.merge(other);
   }
 
-  static CoreIconStyle? _mergeIcon(
-    CoreIconStyle? base,
-    CoreIconStyle? other,
-  ) {
+  static CoreIconStyle? _mergeIcon(CoreIconStyle? base, CoreIconStyle? other) {
     if (base == null) return other;
     if (other == null) return base;
     return base.merge(other);
   }
 
-  static CoreGapStyle? _mergeGap(
-    CoreGapStyle? base,
-    CoreGapStyle? other,
-  ) {
+  static CoreGapStyle? _mergeGap(CoreGapStyle? base, CoreGapStyle? other) {
     if (base == null) return other;
     if (other == null) return base;
     return base.merge(other);
@@ -403,6 +451,10 @@ class CoreEmptyStateVariantStyle {
     required this.iconTitleGapStyle,
     required this.titleDescriptionGapStyle,
     required this.descriptionActionGapStyle,
+    this.illustrationWidth = CoreSpace.space160,
+    this.illustrationHeight = CoreSpace.space120,
+    this.illustrationTitleGapStyle =
+        CoreEmptyStateStyle.defaultIllustrationTitleGapStyle,
     this.titleTextStyle = CoreEmptyStateStyle.defaultTitleTextStyle,
     this.descriptionTextStyle = CoreEmptyStateStyle.defaultDescriptionTextStyle,
   });
@@ -425,6 +477,19 @@ class CoreEmptyStateVariantStyle {
   /// 72 `large`. The box is a circle
   /// ([CoreEmptyStateStyle.defaultIconBoxBorderRadius]).
   final double iconBoxSize;
+
+  /// Default illustration box width (logical px) — 160 `normal` / 120
+  /// `compact` / 200 `large`.
+  final double illustrationWidth;
+
+  /// Default illustration box height (logical px) — 120 `normal` / 90
+  /// `compact` / 150 `large`, the 4:3 of its width.
+  final double illustrationHeight;
+
+  /// Default illustration → title spacer — 24 `normal` · `large` / 16
+  /// `compact`. Merged with any per-instance
+  /// [CoreEmptyStateStyle.illustrationTitleGapStyle] override.
+  final CoreGapStyle illustrationTitleGapStyle;
 
   /// Default icon → title spacer — merged with any per-instance
   /// [CoreEmptyStateStyle.iconTitleGapStyle] override and forwarded raw
