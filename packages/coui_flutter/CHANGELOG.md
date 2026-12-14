@@ -1,5 +1,14 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.206.1](https://github.com/coco-de/coui/compare/coui_flutter-v0.206.0...coui_flutter-v0.206.1) (2026-12-14)
+
+
+### 버그 수정
+
+* **deps:** 🐛 Flutter 3.50.3 · Dart 3.14.3 기준으로 의존성을 최신 버전으로 올린다 ([d08c4fc](https://github.com/coco-de/coui/commit/d08c4fce9e4ab4a5b91f1970b17f264618ea6996))
+* **parity:** 🐛 sample the Button’s retained exterior outline ([#320](https://github.com/coco-de/coui/issues/320)) ([e8635ab](https://github.com/coco-de/coui/commit/e8635ab01d04ce4ed1dfcf1194831796302b48c1))
+* **toast:** 🐛 대화상자 안의 토스트를 대화상자 위의 가장 가까운 층에 띄운다 ([#327](https://github.com/coco-de/coui/issues/327)) ([3462ab1](https://github.com/coco-de/coui/commit/3462ab102c4cc366dfc834f30fdeeab08a576fbd)), closes [#319](https://github.com/coco-de/coui/issues/319)
+
 ## [0.206.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.205.0...coui_flutter-v0.206.0) (2026-12-12)
 
 
