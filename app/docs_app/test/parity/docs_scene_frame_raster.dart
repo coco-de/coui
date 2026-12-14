@@ -236,10 +236,16 @@ final class NativeDocsSceneFrameMount {
       data['media'] = _ownedChildBoxData(mediaElement, root, held);
       data['body'] = _ownedChildBoxData(bodyElement, root, held);
       data['mediaPaddingPath'] = _ownedSlotPaddingPath(
-        mediaElement, cardElement, root, held,
+        mediaElement,
+        cardElement,
+        root,
+        held,
       );
       data['bodyPaddingPath'] = _ownedSlotPaddingPath(
-        bodyElement, cardElement, root, held,
+        bodyElement,
+        cardElement,
+        root,
+        held,
       );
       data['captionChildren'] = [
         for (final (index, child) in captionChildren.indexed)
@@ -252,7 +258,8 @@ final class NativeDocsSceneFrameMount {
     }
     requireCurrent();
     return _OwnedChildSnapshot(
-      List<Object?>.unmodifiable(held), jsonEncode(data),
+      List<Object?>.unmodifiable(held),
+      jsonEncode(data),
     );
   }
 
@@ -389,7 +396,10 @@ final class NativeDocsSceneFrameMount {
     ];
     final route = <String, Object?>{};
     final unit = _normalUnit(
-      result, identities, route, ownedChildren: ownedChildren,
+      result,
+      identities,
+      route,
+      ownedChildren: ownedChildren,
     );
     ownedChildren?.unit = unit;
     final frame = unit.findRenderObject();
@@ -543,10 +553,16 @@ final class NativeDocsSceneFrameMount {
     'VariantRow' => _variantUnit(result, identities, route),
     'Playground' => _playgroundUnit(result, identities, route),
     'SizeSpec' => _sizeUnit(
-      result, identities, route, ownedChildren: ownedChildren,
+      result,
+      identities,
+      route,
+      ownedChildren: ownedChildren,
     ),
     'Card' => _cardUnit(
-      result, identities, route, ownedChildren: ownedChildren,
+      result,
+      identities,
+      route,
+      ownedChildren: ownedChildren,
     ),
     _ => throw UnsupportedError('No normal scene-frame binding for this tag.'),
   };
@@ -802,7 +818,9 @@ final class NativeDocsSceneFrameMount {
         throw StateError('DOCS_SCENE_FRAME_SIZE_CAPTION_REQUIRED');
       }
       ownedChildren?.rows.add((
-        row: row, preview: children[0], caption: children[1],
+        row: row,
+        preview: children[0],
+        caption: children[1],
       ));
     }
     ownedChildren?.padding = padding;
@@ -927,11 +945,14 @@ final class _OwnedChildRoles {
   widgets.Element? padding;
   widgets.Element? wrap;
   widgets.Element? card;
-  final List<({
-    widgets.Element row,
-    widgets.Element preview,
-    widgets.Element caption,
-  })> rows = [];
+  final List<
+    ({
+      widgets.Element row,
+      widgets.Element preview,
+      widgets.Element caption,
+    })
+  >
+  rows = [];
 }
 
 final class _OwnedChildSnapshot {
@@ -968,7 +989,8 @@ Map<String, Object?> _ownedChildBoxData(
   final box = _ownedChildBox(element);
   final matrix = box.getTransformTo(root);
   final bounds = rendering.MatrixUtils.transformRect(
-    matrix, ui.Offset.zero & box.size,
+    matrix,
+    ui.Offset.zero & box.size,
   );
   if (!bounds.isFinite || matrix.storage.any((value) => !value.isFinite)) {
     throw StateError('DOCS_OWNED_CHILD_NONFINITE_GEOMETRY');
@@ -1124,11 +1146,24 @@ Map<String, Object?> _ownedCaptionText(
   }
   final style = span is widgets.TextSpan ? span.style : null;
   held.addAll([
-    textElement, input.child, owner, richText, paragraph, span,
-    paragraph.textScaler, paragraph.locale, style,
-    paragraph.textAlign, paragraph.textDirection, paragraph.maxLines,
-    paragraph.softWrap, paragraph.overflow, paragraph.strutStyle,
-    paragraph.textWidthBasis, paragraph.textHeightBehavior, paragraph.hyphens,
+    textElement,
+    input.child,
+    owner,
+    richText,
+    paragraph,
+    span,
+    paragraph.textScaler,
+    paragraph.locale,
+    style,
+    paragraph.textAlign,
+    paragraph.textDirection,
+    paragraph.maxLines,
+    paragraph.softWrap,
+    paragraph.overflow,
+    paragraph.strutStyle,
+    paragraph.textWidthBasis,
+    paragraph.textHeightBehavior,
+    paragraph.hyphens,
   ]);
   final box = _ownedChildBoxData(owner, root, held);
   final text = span.toPlainText();
@@ -1172,25 +1207,30 @@ Map<String, Object?> _ownedCaptionText(
     'overflow': paragraph.overflow.name,
     'textWidthBasis': paragraph.textWidthBasis.name,
     'hyphens': paragraph.hyphens.name,
-    'strutStyle': strut == null ? null : {
-      'fontFamily': strut.fontFamily,
-      'fontFamilyFallback': strut.fontFamilyFallback,
-      'fontSize': strut.fontSize,
-      'height': strut.height,
-      'leading': strut.leading,
-      'fontWeight': strut.fontWeight?.value,
-      'fontStyle': strut.fontStyle?.name,
-      'forceStrutHeight': strut.forceStrutHeight,
-      'leadingDistribution': strut.leadingDistribution?.name,
-    },
-    'textHeightBehavior': heightBehavior == null ? null : {
-      'applyHeightToFirstAscent': heightBehavior.applyHeightToFirstAscent,
-      'applyHeightToLastDescent': heightBehavior.applyHeightToLastDescent,
-      'leadingDistribution': heightBehavior.leadingDistribution.name,
-    },
+    'strutStyle': strut == null
+        ? null
+        : {
+            'fontFamily': strut.fontFamily,
+            'fontFamilyFallback': strut.fontFamilyFallback,
+            'fontSize': strut.fontSize,
+            'height': strut.height,
+            'leading': strut.leading,
+            'fontWeight': strut.fontWeight?.value,
+            'fontStyle': strut.fontStyle?.name,
+            'forceStrutHeight': strut.forceStrutHeight,
+            'leadingDistribution': strut.leadingDistribution?.name,
+          },
+    'textHeightBehavior': heightBehavior == null
+        ? null
+        : {
+            'applyHeightToFirstAscent': heightBehavior.applyHeightToFirstAscent,
+            'applyHeightToLastDescent': heightBehavior.applyHeightToLastDescent,
+            'leadingDistribution': heightBehavior.leadingDistribution.name,
+          },
     'noTextScaling': paragraph.textScaler == widgets.TextScaler.noScaling,
     'scaledFontSize': style?.fontSize == null
-        ? null : paragraph.textScaler.scale(style!.fontSize!),
+        ? null
+        : paragraph.textScaler.scale(style!.fontSize!),
     'fragmentBoxesInFrame': fragmentData,
     'engineLineMetricsProved': false,
     'shapingLocaleProved': false,

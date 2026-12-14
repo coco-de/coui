@@ -54,7 +54,9 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
   final source = entry.probes.single.boxObservationSource;
   final scene = resolveDocsScene(entry.component, entry.variant);
   if (ownedChildLayout && scene.tag != 'SizeSpec' && scene.tag != 'Card') {
-    throw const FormatException('Owned child layout supports SizeSpec/Card only.');
+    throw const FormatException(
+      'Owned child layout supports SizeSpec/Card only.',
+    );
   }
   if (normalVariantRow && scene.tag != 'VariantRow') {
     throw const FormatException('The normal wrapper path is VariantRow-only.');

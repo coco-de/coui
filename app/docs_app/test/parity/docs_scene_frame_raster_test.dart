@@ -543,9 +543,10 @@ void main() {
     ) async {
       final frame = NativeDocsSceneFrameMount(originalTag: _originalTag(tag));
       await _mount(tester, frame);
-      final childLayout = _ownedChildLayout &&
-          const {'SizeSpec', 'Card'}.contains(tag)
-          ? frame.bindOwnedChildLayout() : null;
+      final childLayout =
+          _ownedChildLayout && const {'SizeSpec', 'Card'}.contains(tag)
+          ? frame.bindOwnedChildLayout()
+          : null;
       final mountedIcons = _expectMountedNormalIcons(
         tester,
         originalPreview: tag == 'Preview',
@@ -666,10 +667,10 @@ void main() {
       expect(text['shapingLocaleProved'], false);
     }
     final roles = _firstSizeRoleElements(tester);
-    final padding = roles.padding.findRenderObject()!
-        as rendering.RenderPadding;
-    final raw = (data['previewPadding']! as Map)['currentRenderPadding']!
-        as Map;
+    final padding =
+        roles.padding.findRenderObject()! as rendering.RenderPadding;
+    final raw =
+        (data['previewPadding']! as Map)['currentRenderPadding']! as Map;
     expect(raw['top'], padding.padding.resolve(padding.textDirection).top);
     expect(data['tableRead'], false);
     for (final key in NativeDocsSceneFrameMount.unproved.keys) {
@@ -740,22 +741,28 @@ void main() {
     final left = ValueNotifier(true);
     addTearDown(left.dispose);
     final retained = widgets.KeyedSubtree(
-      key: widgets.GlobalKey(), child: frame.widget,
+      key: widgets.GlobalKey(),
+      child: frame.widget,
     );
-    await _mount(tester, frame, testHost: (_) =>
-      widgets.ValueListenableBuilder<bool>(
-      valueListenable: left,
-      builder: (context, isLeft, child) => widgets.Column(children: [
-        widgets.Padding(
-          padding: widgets.EdgeInsets.zero,
-          child: isLeft ? retained : const widgets.SizedBox(),
+    await _mount(
+      tester,
+      frame,
+      testHost: (_) => widgets.ValueListenableBuilder<bool>(
+        valueListenable: left,
+        builder: (context, isLeft, child) => widgets.Column(
+          children: [
+            widgets.Padding(
+              padding: widgets.EdgeInsets.zero,
+              child: isLeft ? retained : const widgets.SizedBox(),
+            ),
+            widgets.Padding(
+              padding: widgets.EdgeInsets.zero,
+              child: isLeft ? const widgets.SizedBox() : retained,
+            ),
+          ],
         ),
-        widgets.Padding(
-          padding: widgets.EdgeInsets.zero,
-          child: isLeft ? const widgets.SizedBox() : retained,
-        ),
-      ]),
-    ));
+      ),
+    );
     final observation = frame.bindOwnedChildLayout();
     final original = _firstSizeRoleElements(tester).caption;
     left.value = false;
@@ -778,8 +785,9 @@ void main() {
     );
     await _mount(tester, frame);
     final observation = frame.bindOwnedChildLayout();
-    final box = _firstSizeRoleElements(tester).padding.findRenderObject()!
-        as rendering.RenderPadding;
+    final box =
+        _firstSizeRoleElements(tester).padding.findRenderObject()!
+            as rendering.RenderPadding;
     final original = box.padding;
     try {
       box.padding = const widgets.EdgeInsets.all(53);
@@ -800,8 +808,8 @@ void main() {
     );
     await _mount(tester, frame);
     final observation = frame.bindOwnedChildLayout();
-    final caption = _firstSizeRoleElements(tester).caption.widget
-        as coui.WrappedText;
+    final caption =
+        _firstSizeRoleElements(tester).caption.widget as coui.WrappedText;
     final element = tester.element(find.byWidget(caption.child));
     final paragraph = element.findRenderObject()! as rendering.RenderParagraph;
     final original = paragraph.textScaler;
@@ -824,8 +832,8 @@ void main() {
     );
     await _mount(tester, frame);
     final observation = frame.bindOwnedChildLayout();
-    final caption = _firstSizeRoleElements(tester).caption.widget
-        as coui.WrappedText;
+    final caption =
+        _firstSizeRoleElements(tester).caption.widget as coui.WrappedText;
     final element = tester.element(find.byWidget(caption.child));
     final paragraph = element.findRenderObject()! as rendering.RenderParagraph;
     final original = paragraph.locale;

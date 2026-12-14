@@ -96,12 +96,17 @@ Future<_Original> _original(String tag) =>
       );
       expect(receipts, hasLength(1));
       expect(receipts.single.containsKey('error'), false);
-      final capture = html.parseFragment(body).querySelectorAll(
-        '[data-parity-key]',
-      ).single;
-      final owner = capture.querySelectorAll(
-        entry.probes.single.webSelector,
-      ).single;
+      final capture = html
+          .parseFragment(body)
+          .querySelectorAll(
+            '[data-parity-key]',
+          )
+          .single;
+      final owner = capture
+          .querySelectorAll(
+            entry.probes.single.webSelector,
+          )
+          .single;
       return (
         entry: entry,
         tag: tag,
@@ -244,13 +249,19 @@ void main() {
         final raw = _sizeRowCount(await _original(tag));
         final fragments = layout['ownedCaptionFragments']! as List;
         expect(fragments, hasLength(raw));
-        expect(fragments.map((f) => (f as Map)['index']),
-          List.generate(raw, (index) => index));
+        expect(
+          fragments.map((f) => (f as Map)['index']),
+          List.generate(raw, (index) => index),
+        );
         expect(result['rangeTargetsAreOwned'], true);
         expect(result['rangeTargetCount'], greaterThan(0));
         final rows = layout['rows']! as List;
-        expect(rows.every((r) =>
-          ((r as Map)['rawStyle'] as Map?)?['line-height'] == 'normal'), true);
+        expect(
+          rows.every(
+            (r) => ((r as Map)['rawStyle'] as Map?)?['line-height'] == 'normal',
+          ),
+          true,
+        );
       } else {
         expect(layout['ownedCaptionFragments'], isEmpty);
         expect(result['rangeTargetCount'], 0);
@@ -286,7 +297,8 @@ figure.childNodes[original]=
     ),
     'owned text mutation': (
       tag: 'SizeSpec',
-      change: "const old=code.childNodes[0].data;"
+      change:
+          "const old=code.childNodes[0].data;"
           "code.childNodes[0].data='changed';",
       restore: 'code.childNodes[0].data=old;',
     ),
@@ -331,7 +343,8 @@ bodyWrapper.childNodes[at]=Object.assign(Object.create(Element.prototype),old);
     ),
     'source receipt equal replacement': (
       tag: 'Card',
-      change: 'const old=request.currentSsrSource;request.currentSsrSource='
+      change:
+          'const old=request.currentSsrSource;request.currentSsrSource='
           'JSON.parse(JSON.stringify(old));',
       restore: 'request.currentSsrSource=old;',
     ),
