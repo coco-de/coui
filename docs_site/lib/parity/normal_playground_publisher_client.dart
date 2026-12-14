@@ -17,6 +17,10 @@ import 'normal_playground_source.dart';
 external JSObject get _global;
 @JS('Reflect.deleteProperty')
 external bool _delete(JSObject object, JSString key);
+@JS('Object.keys')
+external JSArray<JSString> _objectKeys(JSObject object);
+@JS('Array.isArray')
+external bool _isArray(JSAny? value);
 
 const _kBridge = '__couiNormalPlaygroundCapture';
 
@@ -65,6 +69,12 @@ final class _Publisher implements NormalPlaygroundPublisher {
   bool _attempted = false;
   bool _disposed = false;
   final web.Element? _documentRoot = web.document.documentElement;
+  web.Element? _appearanceHead;
+  web.Element? _appearanceSettings;
+  web.Element? _appearanceSheet;
+  String? _appearanceSheetText;
+  JSObject? _appearanceApi;
+  JSFunction? _appearanceGetDraft;
 
   Map<String, Object?> _appearance() {
     final current = web.document.documentElement;
@@ -79,7 +89,71 @@ final class _Publisher implements NormalPlaygroundPublisher {
         palette != 'neutral') {
       throw StateError('NORMAL_PLAYGROUND_DECLARED_APPEARANCE_REQUIRED');
     }
-    return {'theme': theme, 'surfaceStyle': style, 'palette': palette};
+    // These are the existing normal appearance script's public outputs. The
+    // URL selects an input; it does not prove the preset actually consumed it.
+    final head = web.document.head;
+    final settings = web.document.getElementById('docs-appearance');
+    final sheet = web.document.getElementById('docs-preset-css');
+    final expectedPreset = 'coui-$theme';
+    final api = _global.getProperty<JSAny?>('couiDocsTheme'.toJS);
+    if (head == null ||
+        settings == null ||
+        sheet == null ||
+        web.document.querySelectorAll('#docs-appearance').length != 1 ||
+        web.document.querySelectorAll('#docs-preset-css').length != 1 ||
+        settings.localName != 'script' ||
+        settings.getAttribute('src') != '/docs-appearance.js' ||
+        !identical(settings.parentNode, head) ||
+        sheet.localName != 'style' ||
+        !identical(sheet.parentNode, head) ||
+        settings.getAttribute('data-selected') != expectedPreset ||
+        settings.hasAttribute('data-palette') ||
+        settings.hasAttribute('data-preset') ||
+        api == null ||
+        !api.isA<JSObject>() ||
+        _isArray(api)) {
+      throw StateError('NORMAL_PLAYGROUND_ACTUAL_NEUTRAL_PRESET_REQUIRED');
+    }
+    final themeApi = api as JSObject;
+    final getDraft = themeApi.getProperty<JSAny?>('getDraft'.toJS);
+    if (getDraft == null || !getDraft.isA<JSFunction>()) {
+      throw StateError('NORMAL_PLAYGROUND_PUBLIC_DRAFT_READER_REQUIRED');
+    }
+    final readDraft = getDraft as JSFunction;
+    final draft = readDraft.callAsFunction(themeApi, expectedPreset.toJS);
+    if (draft == null ||
+        !draft.isA<JSObject>() ||
+        _isArray(draft) ||
+        _objectKeys(draft as JSObject).length != 0) {
+      throw StateError('NORMAL_PLAYGROUND_PRISTINE_NEUTRAL_PRESET_REQUIRED');
+    }
+    final sheetText = sheet.textContent;
+    if (sheetText == null || sheetText.isEmpty ||
+        (_appearanceSettings != null &&
+            (!identical(head, _appearanceHead) ||
+                !identical(settings, _appearanceSettings) ||
+                !identical(sheet, _appearanceSheet) ||
+                sheetText != _appearanceSheetText ||
+                !identical(themeApi, _appearanceApi) ||
+                !identical(readDraft, _appearanceGetDraft)))) {
+      throw StateError('NORMAL_PLAYGROUND_ACTUAL_PRESET_CHANGED');
+    }
+    _appearanceHead ??= head;
+    _appearanceSettings ??= settings;
+    _appearanceSheet ??= sheet;
+    _appearanceSheetText ??= sheetText;
+    _appearanceApi ??= themeApi;
+    _appearanceGetDraft ??= readDraft;
+    return {
+      'theme': theme,
+      'surfaceStyle': style,
+      'palette': palette,
+      'selectedPreset': expectedPreset,
+      'paletteAttribute': settings.getAttribute('data-palette'),
+      'presetAttribute': settings.getAttribute('data-preset'),
+      'pristineNeutralDraft': true,
+      'actualPresetSheetRetained': true,
+    };
   }
 
   JSObject _acquire(JSString key, JSString reference) {
