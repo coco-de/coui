@@ -6,10 +6,17 @@ import 'package:flutter/widgets.dart' show WidgetsFlutterBinding;
 import 'package:jaspr/client.dart';
 
 import 'normal_playground_capture.client.options.dart';
+import 'normal_playground_test_controls_client.dart';
 
 void main() {
   Jaspr.initializeApp(options: defaultClientOptions);
   WidgetsFlutterBinding.ensureInitialized();
   DesktopDrop.instance.init();
-  runApp(const ClientApp());
+  final binding = runApp(const ClientApp());
+  if (const bool.fromEnvironment(
+    'COUI_NORMAL_PLAYGROUND_TEST_CONTROLS',
+    defaultValue: false,
+  )) {
+    installNormalPlaygroundTestControls(binding);
+  }
 }

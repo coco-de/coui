@@ -106,6 +106,11 @@ Future<Map<String, Object?>> captureEgoNormalPlaygroundBundle({
     host: InternetAddress.loopbackIPv4.address,
     port: server.port,
     path: '/',
+    queryParameters: {
+      'theme': entry.theme.name,
+      'style': entry.surfaceStyle.name,
+      'palette': 'neutral',
+    },
   );
   Map<String, Object?>? raw;
   Object? primary;
@@ -206,6 +211,7 @@ Future<Map<String, Object?>> captureEgoNormalPlaygroundBundle({
     final observed = raw!;
     final before = observed['before'];
     final route = before is Map ? before['normalRoute'] : null;
+    final appearance = route is Map ? route['normalHostAppearance'] : null;
     if (observed['entryKey'] != entry.key ||
         observed['sceneTag'] != 'Playground' ||
         observed['logicalUnitId'] !=
@@ -219,6 +225,10 @@ Future<Map<String, Object?>> captureEgoNormalPlaygroundBundle({
         route['factoryCalls'] != 1 ||
         route['captureAvailableWidthPx'] !=
             bundle.input['captureAvailableWidthPx'] ||
+        appearance is! Map ||
+        appearance['theme'] != entry.theme.name ||
+        appearance['surfaceStyle'] != entry.surfaceStyle.name ||
+        appearance['palette'] != 'neutral' ||
         route['fullNormalCodeAndControlsRemainMounted'] != true) {
       throw StateError('The actual complete normal State route is required.');
     }

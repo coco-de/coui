@@ -3,10 +3,13 @@ import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
 import 'package:docs_core/internal/preview/normal_playground_mounted_route.dart';
+import 'package:coui_web/coui_web.dart' as coui;
 import 'package:jaspr/client.dart';
 import 'package:jaspr/dom.dart' show div;
+import 'package:web/web.dart' as web;
 
 import '../components/docs_playground.dart';
+import '../components/site_theme_names.dart';
 import 'normal_playground_publisher.dart';
 import 'normal_playground_source.dart';
 
@@ -61,6 +64,25 @@ final class _Publisher implements NormalPlaygroundPublisher {
   late final _Publication publication;
   bool _attempted = false;
   bool _disposed = false;
+  final web.Element? _documentRoot = web.document.documentElement;
+
+  Map<String, Object?> _appearance() {
+    final current = web.document.documentElement;
+    final descriptor = (source.payload['descriptor']! as Map)
+        .cast<String, Object?>();
+    final theme = current?.getAttribute(kSiteThemeAttribute);
+    final style = current?.getAttribute(coui.kSurfaceStyleAttribute) ??
+        coui.CoreSurfaceStyleId.defaultId.name;
+    final palette = Uri.parse(web.window.location.href).queryParameters['palette'];
+    if (current == null ||
+        !identical(current, _documentRoot) ||
+        theme != descriptor['theme'] ||
+        style != descriptor['surfaceStyle'] ||
+        palette != 'neutral') {
+      throw StateError('NORMAL_PLAYGROUND_DECLARED_APPEARANCE_REQUIRED');
+    }
+    return {'theme': theme, 'surfaceStyle': style, 'palette': palette};
+  }
 
   JSObject _acquire(JSString key, JSString reference) {
     if (_disposed ||
@@ -72,6 +94,7 @@ final class _Publisher implements NormalPlaygroundPublisher {
     }
     _attempted = true;
     source.requireCurrent();
+    final appearance = _appearance();
     source.requireCurrent(result: declaration);
     if (declaration.component != source.scene.attributes['component'] ||
         declaration.panelId.isEmpty ||
@@ -86,12 +109,17 @@ final class _Publisher implements NormalPlaygroundPublisher {
       sceneReference: source.scene.reference,
     );
     route.requireCurrent();
-    final facts = jsonEncode({...source.inputFacts(), ...route.facts()});
+    final facts = jsonEncode({
+      ...source.inputFacts(),
+      ...route.facts(),
+      'normalHostAppearance': appearance,
+    });
     var closed = false;
     bool validate() {
       try {
         if (_disposed || closed || !identical(_global.getProperty<JSAny?>(_kBridge.toJS), publication)) return false;
         source.requireCurrent();
+        _appearance();
         route.requireCurrent();
         return true;
       } on Object {
