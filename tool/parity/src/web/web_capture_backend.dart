@@ -251,13 +251,30 @@ Future<String> renderCaptureBodyHtml(
   MatrixEntry entry, {
   int availableWidthPx = kCaptureAvailableWidthPx,
   void Function(Map<String, Object?>)? onCurrentBoxSource,
+  void Function(Map<String, Object?>)? onCurrentDocsButtonPaintSource,
   void Function(Map<String, String> route, String? requiredKind)?
   onDocumentationSceneRoute,
   bool normalVariantRow = false,
 }) async {
+  final observeButtonPaintSource = onCurrentDocsButtonPaintSource != null;
+  if (observeButtonPaintSource &&
+      (onCurrentBoxSource == null ||
+          entry.component != 'button' ||
+          entry.probes.length != 1 ||
+          !const [
+            BoxObservationSourceSpec.docsSizePreview,
+            BoxObservationSourceSpec.wholeDocCard,
+          ].contains(entry.probes.single.boxObservationSource))) {
+    throw const FormatException(
+      'Button SSR roots require the original SizeSpec/Card frame source.',
+    );
+  }
   var sourceRecorder = onCurrentBoxSource == null
       ? null
-      : DocsSizeSsrSource.forEntry(entry) ??
+      : DocsSizeSsrSource.forEntry(
+              entry,
+              observeButtonPaintSource: observeButtonPaintSource,
+            ) ??
             PublicWrapperSsrSource.forEntry(entry) ??
             CardAccordionFrameSsrSource.forEntry(entry) ??
             BottomActionBarSsrSource.forEntry(entry) ??
@@ -306,6 +323,7 @@ Future<String> renderCaptureBodyHtml(
         entry,
         scene,
         normalVariantRow: normalRow,
+        observeButtonPaintSource: observeButtonPaintSource,
       );
       if (docs != null) {
         if (sourceRecorder != null) {
@@ -407,6 +425,27 @@ Future<String> renderCaptureBodyHtml(
     }
   }
   if (witness != null) onCurrentBoxSource?.call(witness);
+  if (onCurrentDocsButtonPaintSource != null) {
+    late Map<String, Object?> buttonPaintWitness;
+    try {
+      if (witness == null || witness.containsKey('error')) {
+        throw StateError('The original SSR frame did not complete.');
+      }
+      final completed = switch (recorder) {
+        DocsSizeSsrSource source => source.completedDocsButtonPaintSource,
+        DocsCardRegistrySsrSource source =>
+          source.completedDocsButtonPaintSource,
+        _ => null,
+      };
+      if (completed == null) {
+        throw StateError('The original Button SSR roots did not complete.');
+      }
+      buttonPaintWitness = completed;
+    } on Object catch (error) {
+      buttonPaintWitness = {'error': '$error'};
+    }
+    onCurrentDocsButtonPaintSource(buttonPaintWitness);
+  }
   return html;
 }
 
@@ -553,6 +592,7 @@ Future<File> prepareWebCaptureHarness({
   required Directory harnessDir,
   int availableWidthPx = kCaptureAvailableWidthPx,
   void Function(Map<String, Object?>)? onCurrentBoxSource,
+  void Function(Map<String, Object?>)? onCurrentDocsButtonPaintSource,
   void Function(Map<String, String> route, String? requiredKind)?
   onDocumentationSceneRoute,
   bool normalVariantRow = false,
@@ -567,12 +607,16 @@ Future<File> prepareWebCaptureHarness({
     ),
   );
   final clientCapture = requiresClientCapture(entry);
+  if (clientCapture && onCurrentDocsButtonPaintSource != null) {
+    throw const FormatException('Button root diagnostics require normal SSR.');
+  }
   final initialBody =
       !clientCapture || entry.variant.startsWith(docsScenePrefix)
       ? await renderCaptureBodyHtml(
           entry,
           availableWidthPx: availableWidthPx,
           onCurrentBoxSource: onCurrentBoxSource,
+          onCurrentDocsButtonPaintSource: onCurrentDocsButtonPaintSource,
           onDocumentationSceneRoute: onDocumentationSceneRoute,
           normalVariantRow: normalVariantRow,
         )

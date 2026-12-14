@@ -15,6 +15,7 @@ import '../model/matrix_entry.dart';
 import '../source/playground_value_authority.dart'
     show preparePlaygroundNavigationReceipt;
 import 'client_box_source_protocol.dart';
+import 'docs_button_ssr_paint_binding.dart';
 import 'docs_card_registry_binding.dart';
 import 'docs_normal_variant_row_source.dart';
 import 'docs_owned_child_layout_probe.dart';
@@ -41,6 +42,7 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
   int timeoutMs = 30000,
   bool normalVariantRow = false,
   bool ownedChildLayout = false,
+  bool ssrButtonPaintRoots = false,
   DocsSceneFrameContextProfile? contextProfile,
 }) async {
   if (space <= 0 ||
@@ -56,6 +58,14 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
   if (ownedChildLayout && scene.tag != 'SizeSpec' && scene.tag != 'Card') {
     throw const FormatException(
       'Owned child layout supports SizeSpec/Card only.',
+    );
+  }
+  if (ssrButtonPaintRoots &&
+      (ownedChildLayout ||
+          entry.component != 'button' ||
+          !const {'SizeSpec', 'Card'}.contains(scene.tag))) {
+    throw const FormatException(
+      'Button SSR roots require a separate original SizeSpec/Card diagnostic.',
     );
   }
   if (normalVariantRow && scene.tag != 'VariantRow') {
@@ -86,6 +96,7 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
     additiveBoxObservations: true,
   );
   Map<String, Object?>? ssrSource;
+  Map<String, Object?>? buttonPaintSource;
   Map<String, String>? route;
   var requiredKind = requiredDocsSizeSsrKind(entry);
   final harness = await prepareWebCaptureHarness(
@@ -98,6 +109,9 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
     iconifyHeadHtml: iconifyHeadHtml,
     harnessDir: workDir,
     onCurrentBoxSource: client ? null : (value) => ssrSource = value,
+    onCurrentDocsButtonPaintSource: ssrButtonPaintRoots
+        ? (value) => buttonPaintSource = value
+        : null,
     onDocumentationSceneRoute: client
         ? null
         : (value, kind) {
@@ -105,6 +119,10 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
             requiredKind = kind;
           },
   );
+  if (ssrButtonPaintRoots &&
+      (buttonPaintSource == null || buttonPaintSource!.containsKey('error'))) {
+    throw StateError('The original Button SSR roots were not observed.');
+  }
   final payload = client
       ? <String, Object?>{
           'key': entry.key,
@@ -149,6 +167,11 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
           },
     'requiredCurrentSsrKind': requiredKind,
     'currentClientBoxSource': clientSource,
+    if (buttonPaintSource != null)
+      'currentDocsButtonPaintSource': {
+        ...buttonPaintSource!,
+        'harnessURL': '$url',
+      },
     if (route != null) ...{
       'documentationSceneTag': scene.tag,
       'documentationSceneRoute': route,
@@ -181,7 +204,9 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
         'resultPath': result.absolute.path,
         'cleanupPath': cleanup.absolute.path,
         'request': request,
-        'binding': ownedChildLayout
+        'binding': ssrButtonPaintRoots
+            ? docsButtonSsrPaintRasterBindingScript
+            : ownedChildLayout
             ? docsOwnedChildLayoutRasterBindingScript
             : docsLogicalFrameRasterBindingScript,
         'runtimeReady': client
@@ -255,6 +280,16 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
       throw StateError('The original owned child diagnostic is missing.');
     }
     File('${workDir.path}/owned-child-layout.json')
+      ..createSync(exclusive: true)
+      ..writeAsStringSync(jsonEncode(diagnostic), flush: true);
+  }
+  if (ssrButtonPaintRoots) {
+    final before = raw!['before'];
+    final diagnostic = before is Map ? before['buttonPaintRoots'] : null;
+    if (diagnostic is! Map) {
+      throw StateError('The original Button root diagnostic is missing.');
+    }
+    File('${workDir.path}/button-paint-roots.json')
       ..createSync(exclusive: true)
       ..writeAsStringSync(jsonEncode(diagnostic), flush: true);
   }
