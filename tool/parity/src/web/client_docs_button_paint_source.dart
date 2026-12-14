@@ -205,7 +205,7 @@ final class ClientDocsButtonPaintSource
       _retired = true;
       if (firstFailure) {
         try {
-          web.console.error(('CLIENT_DOCS_BUTTON_INITIALIZATION: $error').toJS);
+          web.console.error('CLIENT_DOCS_BUTTON_INITIALIZATION: $error'.toJS);
         } on Object {
           // Failure-only logging cannot replace the original failure.
         }
@@ -273,7 +273,7 @@ final class ClientDocsButtonPaintSource
           remaining();
           capture.setAttribute(
             _kReadyAttribute,
-            descriptor['entryKey'] as String,
+            descriptor['entryKey']! as String,
           );
           requireInitializingMount(marked: true);
           final settled = _input!.read(root);
@@ -828,8 +828,7 @@ final class _Reader {
         if (identical(expected, harnessCapture)) {
           final attrs = Map<String, String>.of(
             (rootData['attributes']! as Map).cast<String, String>(),
-          );
-          attrs.remove(_kReadyAttribute);
+          )..remove(_kReadyAttribute);
           initializingRoot['attributes'] = attrs;
         }
         initializingValues

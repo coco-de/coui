@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:coui_web/coui_web.dart';
+import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/site_head.dart' show docsContentTheme;
 import 'package:html/parser.dart' as html;
@@ -342,7 +343,7 @@ void main() {
           expect(body.children, hasLength(1));
           expect(body.children.single.localName, 'script');
           // The public canonical loader compiles the real entry once per
-          // process. No fake script, SDK, browser or client mount is substituted.
+          // process. It substitutes no fake SDK, script or client mount.
           expect(body.children.single.text, await loadRuntimeCaptureScript());
           expect(body.querySelector('[data-parity-key]'), isNull);
           expect(body.querySelector('.docs-size-spec, .docs-card'), isNull);
