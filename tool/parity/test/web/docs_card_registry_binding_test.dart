@@ -739,6 +739,23 @@ owner.childNodes[owner.childNodes.length-1].setAttribute('style',${jsonEncode(st
     },
   );
 
+  test('normal Stepper bounds reject a following marker', () async {
+    final scene = readDocsScenes(
+      'stepper',
+    ).singleWhere((s) => s.tag == 'Anatomy');
+    final actual = await fixture.renderDocsFrameFixture('stepper', scene);
+    final sampled = await _sample(
+      actual,
+      before: '''
+$_appendObservedStepperDecorations
+const bounds=owner.childNodes.pop();
+owner.childNodes.splice(owner.childNodes.length-1,0,bounds);
+''',
+    );
+    expect(sampled['error'], 'DOCS_ANATOMY_EXACT_NORMAL_OWNED_TREE_CHANGED');
+    expect(sampled['cssReads'], 0);
+  });
+
   test('normal Stepper bounds reject a same-looking duplicate', () async {
     final scene = readDocsScenes(
       'stepper',
