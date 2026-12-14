@@ -13,8 +13,8 @@ import 'package:jaspr/jaspr.dart';
 /// Mirrors Flutter `EmptyState`. Every chrome / dimensional / nested-slot
 /// override flows through the single [emptyStateStyle] (a
 /// [CoreEmptyStateStyle]). The semantic enum (`variant`) and behaviour
-/// fields (`title` / `icon` / `description` / `action`) stay flat on the
-/// component. The redesign draws no box of its own — no border, no
+/// fields (`title` / `icon` / `illustration` / `description` / `action`)
+/// stay flat on the component. The redesign draws no box of its own — no border, no
 /// radius, no background — just a centred content stack.
 ///
 /// ```text
@@ -42,6 +42,8 @@ class EmptyState extends UiComponent
     this.tone = CoreEmptyStateTone.defaultTone,
     this.icon,
     this.showIcon = true,
+    this.illustration,
+    this.showIllustration = true,
     this.description,
     this.showDescription = true,
     this.action,
@@ -62,6 +64,8 @@ class EmptyState extends UiComponent
     this.tone = CoreEmptyStateTone.defaultTone,
     this.icon,
     this.showIcon = true,
+    this.illustration,
+    this.showIllustration = true,
     this.description,
     this.showDescription = true,
     this.action,
@@ -90,6 +94,12 @@ class EmptyState extends UiComponent
   final bool showIcon;
 
   @override
+  final Component? illustration;
+
+  @override
+  final bool showIllustration;
+
+  @override
   final Component? description;
 
   @override
@@ -115,6 +125,8 @@ class EmptyState extends UiComponent
     bool? showDescription,
     Component? icon,
     bool? showIcon,
+    Component? illustration,
+    bool? showIllustration,
     Component? action,
     CoreEmptyStateVariant? variant,
     CoreEmptyStateTone? tone,
@@ -127,6 +139,8 @@ class EmptyState extends UiComponent
       tone: tone ?? this.tone,
       icon: icon ?? this.icon,
       showIcon: showIcon ?? this.showIcon,
+      illustration: illustration ?? this.illustration,
+      showIllustration: showIllustration ?? this.showIllustration,
       description: description ?? this.description,
       showDescription: showDescription ?? this.showDescription,
       action: action ?? this.action,
@@ -164,10 +178,22 @@ class EmptyState extends UiComponent
       emptyStateStyle: emptyStateStyle,
     );
 
-    final effectiveIcon = showIcon ? icon : null;
+    final effectiveIllustration = showIllustration ? illustration : null;
+    // The illustration takes the icon box's place; the two are never stacked.
+    final effectiveIcon = showIcon && effectiveIllustration == null
+        ? icon
+        : null;
     final effectiveDescription = showDescription ? description : null;
 
     final children = <Component>[
+      if (effectiveIllustration != null) ...[
+        div(
+          [effectiveIllustration],
+          classes: resolved.illustrationBox.className,
+          styles: resolved.illustrationBox.inlineStyles,
+        ),
+        Gap(gapStyle: resolved.illustrationTitleGapStyle),
+      ],
       if (effectiveIcon != null) ...[
         div(
           [

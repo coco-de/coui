@@ -18978,6 +18978,13 @@
               "via": "CoreSpace.space24"
             }
           },
+          "illustrationTitleGapStyle": {
+            "size": {
+              "v": 24.0,
+              "ref": "Primitives/space/24",
+              "via": "CoreSpace.space24"
+            }
+          },
           "minHeight": {
             "v": 240.0,
             "ref": "Primitives/layout/240",
@@ -27089,6 +27096,13 @@
             "via": "CoreSpace.space24"
           }
         },
+        "illustrationTitleGapStyle": {
+          "size": {
+            "v": 24.0,
+            "ref": "Primitives/space/24",
+            "via": "CoreSpace.space24"
+          }
+        },
         "minHeight": {
           "v": 240.0,
           "ref": "Primitives/layout/240",
@@ -27200,6 +27214,23 @@
               "ref": "Primitives/space/64",
               "via": "CoreSpace.space64"
             },
+            "illustrationWidth": {
+              "v": 160.0,
+              "ref": "Primitives/space/160",
+              "via": "CoreSpace.space160"
+            },
+            "illustrationHeight": {
+              "v": 120.0,
+              "ref": "Primitives/space/120",
+              "via": "CoreSpace.space120"
+            },
+            "illustrationTitleGapStyle": {
+              "size": {
+                "v": 24.0,
+                "ref": "Primitives/space/24",
+                "via": "CoreSpace.space24"
+              }
+            },
             "iconTitleGapStyle": {
               "size": {
                 "v": 16.0,
@@ -27262,6 +27293,23 @@
               "v": 48.0,
               "ref": "Primitives/space/48",
               "via": "CoreSpace.space48"
+            },
+            "illustrationWidth": {
+              "v": 120.0,
+              "ref": "Primitives/space/120",
+              "via": "CoreSpace.space120"
+            },
+            "illustrationHeight": {
+              "v": 90.0,
+              "ref": null,
+              "via": null
+            },
+            "illustrationTitleGapStyle": {
+              "size": {
+                "v": 16.0,
+                "ref": "Primitives/space/16",
+                "via": "CoreSpace.space16"
+              }
             },
             "iconTitleGapStyle": {
               "size": {
@@ -27329,6 +27377,23 @@
               "ref": "Primitives/space/72",
               "via": "CoreSpace.space72"
             },
+            "illustrationWidth": {
+              "v": 200.0,
+              "ref": "Primitives/space/200",
+              "via": "CoreSpace.space200"
+            },
+            "illustrationHeight": {
+              "v": 150.0,
+              "ref": null,
+              "via": null
+            },
+            "illustrationTitleGapStyle": {
+              "size": {
+                "v": 24.0,
+                "ref": "Primitives/space/24",
+                "via": "CoreSpace.space24"
+              }
+            },
             "iconTitleGapStyle": {
               "size": {
                 "v": 20.0,
@@ -27372,6 +27437,11 @@
           "repeated": false
         },
         "icon": {
+          "type": "W?",
+          "required": false,
+          "repeated": false
+        },
+        "illustration": {
           "type": "W?",
           "required": false,
           "repeated": false
@@ -27427,6 +27497,11 @@
           },
           {
             "name": "icon",
+            "required": false,
+            "repeated": false
+          },
+          {
+            "name": "illustration",
             "required": false,
             "repeated": false
           },

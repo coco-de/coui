@@ -29,6 +29,7 @@ export const kNavigationMenuExample = '.Example/NavigationMenu content';
 export const kDraggablePanelExample = '.Example/DraggablePanel content';
 export const kRefreshTriggerExample = '.Example/RefreshTrigger content';
 export const kMockupDeviceExample = '.Example/MockupDevice screen';
+export const kEmptyStateExample = '.Example/EmptyState illustration';
 
 /** An instance of an example, named for the slot it fills. */
 export function exampleInstance(page: PageNode, example: string, name: string): InstanceNode {

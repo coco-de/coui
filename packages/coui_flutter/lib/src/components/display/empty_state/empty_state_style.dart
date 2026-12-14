@@ -25,6 +25,9 @@ class ResolvedEmptyState {
     required this.iconBoxSize,
     required this.iconBoxColor,
     required this.iconBoxBorderRadius,
+    required this.illustrationWidth,
+    required this.illustrationHeight,
+    required this.illustrationTitleGapStyle,
     required this.titleTextStyle,
     required this.descriptionTextStyle,
   });
@@ -73,6 +76,17 @@ class ResolvedEmptyState {
 
   /// Effective icon box corner radius (post-scaling).
   final BorderRadius iconBoxBorderRadius;
+
+  /// Effective illustration box width (logical px, post-scaling).
+  final double illustrationWidth;
+
+  /// Effective illustration box height (logical px, post-scaling).
+  final double illustrationHeight;
+
+  /// Nested [CoreGapStyle] for the illustration → title spacer —
+  /// forwarded straight to `Gap(gapStyle: …)` inside the widget. Same
+  /// scaling contract as [iconTitleGapStyle].
+  final CoreGapStyle illustrationTitleGapStyle;
 
   /// Paint-ready title [TextStyle] — the variant's title role (title
   /// colour, the role's own weight) with the per-instance
@@ -142,6 +156,10 @@ ResolvedEmptyState resolveEmptyState(
       (merged.iconBoxBorderRadius ??
               CoreEmptyStateStyle.defaultIconBoxBorderRadius)
           .toValue(geometry: theme.geometry);
+  final illustrationWidth =
+      (merged.illustrationWidth ?? variantChrome.illustrationWidth) * scaling;
+  final illustrationHeight =
+      (merged.illustrationHeight ?? variantChrome.illustrationHeight) * scaling;
   // Nested [CoreGapStyle] slots forwarded straight to `Gap`. The
   // variant default is merged with the per-instance override, and the
   // merged slot is forwarded raw — `Gap`'s own resolver multiplies
@@ -150,6 +168,8 @@ ResolvedEmptyState resolveEmptyState(
   final iconTitleGapStyle = variantChrome.iconTitleGapStyle.merge(
     merged.iconTitleGapStyle,
   );
+  final illustrationTitleGapStyle = variantChrome.illustrationTitleGapStyle
+      .merge(merged.illustrationTitleGapStyle);
   final titleDescriptionGapStyle = variantChrome.titleDescriptionGapStyle.merge(
     merged.titleDescriptionGapStyle,
   );
@@ -197,6 +217,9 @@ ResolvedEmptyState resolveEmptyState(
     iconBoxSize: iconBoxSize,
     iconBoxColor: iconBoxColor,
     iconBoxBorderRadius: iconBoxBorderRadius,
+    illustrationWidth: illustrationWidth,
+    illustrationHeight: illustrationHeight,
+    illustrationTitleGapStyle: illustrationTitleGapStyle,
     titleTextStyle: titleTextStyle,
     descriptionTextStyle: descriptionTextStyle,
   );

@@ -10,7 +10,8 @@ import 'package:coui_flutter/coui_flutter.dart';
 import '../../shared/preview_props.dart';
 import '../../previews/props/flutter_prop_previews.dart';
 import '../page_kit_flutter.dart';
-import 'empty_state_page.dart' show emptyStateDemoStyle, emptyStatePreviewSample, emptyStateToneTitles;
+import 'empty_state_page.dart'
+    show emptyStateDemoStyle, emptyStatePicture, emptyStatePreviewSample, emptyStateToneTitles;
 
 /// 속성 → Widget.
 ///
@@ -81,6 +82,12 @@ final Map<String, Widget Function()> demos = {
       description: Text('필터를 바꿔 보세요.'),
     ),
   ),
+  'empty-state/illustration': () => EmptyState(
+    illustration: _picture(),
+    title: const Text('첫 프로젝트를 만들어 보세요'),
+    description: const Text('프로젝트를 만들면 여기에 모여요.'),
+    action: _action('프로젝트 만들기'),
+  ),
   'empty-state/custom-style': () => const EmptyState(
     icon: Icon(LucideIcons.folderOpen),
     title: Text('저장한 필터가 없어요'),
@@ -115,6 +122,39 @@ Widget _action(String label) => Button(
   variant: CoreButtonVariant.outline,
   onPressed: () {},
   child: Text(label),
+);
+
+/// 일러스트 자리에 넣는 그림. 앱에서는 이미지나 SVG 위젯이 온다.
+Widget _picture() => Builder(
+  builder: (context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: CoreSpace.space160,
+      height: CoreSpace.space120,
+      child: Stack(
+        children: [
+          for (final shape in emptyStatePicture)
+            Positioned(
+              left: shape.x,
+              top: shape.y,
+              width: shape.width,
+              height: shape.height,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.resolve(CoreColor.token(shape.color)).toValue(),
+                  borderRadius: BorderRadius.all(Radius.circular(shape.radius)),
+                  border: shape.outlined
+                      ? Border.all(
+                          color: scheme.resolve(const CoreColor.token(CoreColors.outlineVariant)).toValue(),
+                        )
+                      : null,
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  },
 );
 
 /// 카드의 스켈레톤 · 스피너를 멈춘 그림. 계속 도는 애니메이션이 있으면 네이티브
