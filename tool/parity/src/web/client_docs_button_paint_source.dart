@@ -253,7 +253,11 @@ final class ClientDocsButtonPaintSource
         final before = _input!.read(root);
         final after = _input!.read(root);
         if (!initial.same(before) || !before.same(after)) {
-          throw _changed('unchanged armed owner and synchronous double read');
+          throw _changed(
+            'unchanged armed owner and synchronous double read; '
+            'armed=${initial.changeSummary(before)}; '
+            'synchronous=${before.changeSummary(after)}',
+          );
         }
         first = before;
         final data = <String, Object?>{
@@ -573,6 +577,22 @@ final class _Read {
   final Map<String, Object?> frameRaw;
   final String literal;
   bool same(_Read other) => literal == other.literal && _same(held, other.held);
+
+  // Failure-only summaries of the two snapshots already compared above.
+  // Never re-read, rebaseline or accept a changed owner to obtain diagnostics.
+  String changeSummary(_Read other) => jsonEncode({
+    'literalEqual': literal == other.literal,
+    'heldCounts': [held.length, other.held.length],
+    'changedReferences': [
+      for (var i = 0; i < held.length && i < other.held.length; i++)
+        if (!identical(held[i], other.held[i]))
+          {
+            'index': i,
+            'beforeType': held[i].runtimeType.toString(),
+            'afterType': other.held[i].runtimeType.toString(),
+          },
+    ],
+  });
 }
 
 final class _Reader {
