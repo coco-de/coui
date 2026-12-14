@@ -195,8 +195,8 @@ Future<_NormalDocsFontReadiness> _loadNormalDocsFonts() async {
     await loader.load();
   }
   return (
-    sourceFaces: List.unmodifiable(readiness),
-    aliases: List.unmodifiable(aliases),
+    sourceFaces: List<Map<String, Object?>>.unmodifiable(readiness),
+    aliases: List<Map<String, Object?>>.unmodifiable(aliases),
   );
 }
 
