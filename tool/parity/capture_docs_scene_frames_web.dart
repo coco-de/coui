@@ -152,16 +152,24 @@ Future<void> main(List<String> args) async {
     'ego-helper',
     'ego-helper-sha256',
   };
-  final acceptedFlags = {...requiredFlags, 'context-profile'};
-  final contextFlagCount = flags.containsKey('context-profile') ? 1 : 0;
-  if (args.length != requiredFlags.length + contextFlagCount ||
+  final acceptedFlags = {
+    ...requiredFlags,
+    'context-profile',
+    'owned-child-layout',
+  };
+  final optionalFlagCount =
+      (flags.containsKey('context-profile') ? 1 : 0) +
+      (flags.containsKey('owned-child-layout') ? 1 : 0);
+  if (args.length != requiredFlags.length + optionalFlagCount ||
       flags.keys.toSet().difference(acceptedFlags).isNotEmpty ||
       requiredFlags.difference(flags.keys.toSet()).isNotEmpty ||
       flags.values.any((value) => value.isEmpty) ||
       !RegExp(r'^[0-9a-f]{40}$').hasMatch(flags['source-head']!) ||
       !RegExp(r'^[0-9a-f]{40}$').hasMatch(flags['source-tree']!) ||
       !RegExp(r'^[0-9a-f]{64}$').hasMatch(flags['manifest-sha256']!) ||
-      !RegExp(r'^[0-9a-f]{64}$').hasMatch(flags['ego-helper-sha256']!)) {
+      !RegExp(r'^[0-9a-f]{64}$').hasMatch(flags['ego-helper-sha256']!) ||
+      (flags.containsKey('owned-child-layout') &&
+          flags['owned-child-layout'] != 'true')) {
     throw ArgumentError('All eleven explicit opt-in flags are required.');
   }
   final contextName = flags['context-profile'];
@@ -281,6 +289,8 @@ Future<void> main(List<String> args) async {
     'sourceTree': flags['source-tree'],
     'manifestSHA256': flags['manifest-sha256'],
     'manifestEntries': plan.originalEntries.length,
+    if (flags['owned-child-layout'] == 'true')
+      'ownedChildLayoutDiagnosticRequested': true,
     if (contextProfile != null)
       'declaredSceneFrameContext': contextProfile.toJson(),
     'predeclaredCases': [
@@ -386,6 +396,9 @@ Future<void> main(List<String> args) async {
           entry: originalCase.originalEntry,
           normalVariantRow: originalCase.sceneTag == 'VariantRow',
           contextProfile: contextProfile,
+          ownedChildLayout:
+              flags['owned-child-layout'] == 'true' &&
+              const {'SizeSpec', 'Card'}.contains(originalCase.sceneTag),
           space: space,
           page: page,
           workDir: work,
@@ -435,6 +448,10 @@ Future<void> main(List<String> args) async {
           'entryKey': originalCase.originalEntry.key,
           'probeRole': originalCase.probeRole,
           'rawResult': '${work.path}/result.json',
+          if (flags['owned-child-layout'] == 'true' &&
+              const {'SizeSpec', 'Card'}.contains(originalCase.sceneTag))
+            'ownedChildLayoutDiagnostic':
+                '${work.path}/owned-child-layout.json',
           if (contextProfile != null) 'declaredContext': raw['declaredContext'],
           'originalPNG': originalPng.path,
           'exportedPNG': exported.path,

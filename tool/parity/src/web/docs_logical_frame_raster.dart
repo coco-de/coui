@@ -17,6 +17,7 @@ import '../source/playground_value_authority.dart'
 import 'client_box_source_protocol.dart';
 import 'docs_card_registry_binding.dart';
 import 'docs_normal_variant_row_source.dart';
+import 'docs_owned_child_layout_probe.dart';
 import 'docs_playground_binding.dart';
 import 'docs_size_binding.dart';
 import 'docs_size_ssr_source.dart';
@@ -39,6 +40,7 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
   File? sourceManifest,
   int timeoutMs = 30000,
   bool normalVariantRow = false,
+  bool ownedChildLayout = false,
   DocsSceneFrameContextProfile? contextProfile,
 }) async {
   if (space <= 0 ||
@@ -51,6 +53,9 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
   }
   final source = entry.probes.single.boxObservationSource;
   final scene = resolveDocsScene(entry.component, entry.variant);
+  if (ownedChildLayout && scene.tag != 'SizeSpec' && scene.tag != 'Card') {
+    throw const FormatException('Owned child layout supports SizeSpec/Card only.');
+  }
   if (normalVariantRow && scene.tag != 'VariantRow') {
     throw const FormatException('The normal wrapper path is VariantRow-only.');
   }
@@ -174,7 +179,9 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
         'resultPath': result.absolute.path,
         'cleanupPath': cleanup.absolute.path,
         'request': request,
-        'binding': docsLogicalFrameRasterBindingScript,
+        'binding': ownedChildLayout
+            ? docsOwnedChildLayoutRasterBindingScript
+            : docsLogicalFrameRasterBindingScript,
         'runtimeReady': client
             ? runtimeCaptureReadyPredicate(entry, kCaptureAvailableWidthPx)
             : null,
@@ -238,6 +245,16 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
       'stdin=$stdinError; worker=${raw?['failure']}; logs=$logErrors; '
       'retained raw files: ${workDir.path}',
     );
+  }
+  if (ownedChildLayout) {
+    final before = raw!['before'];
+    final diagnostic = before is Map ? before['ownedChildLayout'] : null;
+    if (diagnostic is! Map) {
+      throw StateError('The original owned child diagnostic is missing.');
+    }
+    File('${workDir.path}/owned-child-layout.json')
+      ..createSync(exclusive: true)
+      ..writeAsStringSync(jsonEncode(diagnostic), flush: true);
   }
   return Map.unmodifiable(raw!);
 }
