@@ -5,7 +5,9 @@ import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_app/src/markdown/docs_tag.dart';
 import 'package:docs_core/internal/preview/flutter_stage.dart'
     show DocsStage, FlutterDocsSizeSpec;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart' as rendering;
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,6 +17,59 @@ import 'docs_scene_frame_raster.dart';
 // Ordinary tests retain their PNGs in memory.
 // The existing producer CLI, capture directory and baselines are untouched.
 const _out = String.fromEnvironment('COUI_DOCS_SCENE_FRAME_OUT');
+
+// Exact text-face declarations from docs_app and coui_flutter pubspecs.
+// These are normal family names and asset keys, not pixel-selected substitutes.
+const _normalDocsFonts = <String, List<({String asset, int weight})>>{
+  'Pretendard': [
+    (asset: 'fonts/Pretendard-Thin.otf', weight: 100),
+    (asset: 'fonts/Pretendard-ExtraLight.otf', weight: 200),
+    (asset: 'fonts/Pretendard-Light.otf', weight: 300),
+    (asset: 'fonts/Pretendard-Regular.otf', weight: 400),
+    (asset: 'fonts/Pretendard-Medium.otf', weight: 500),
+    (asset: 'fonts/Pretendard-SemiBold.otf', weight: 600),
+    (asset: 'fonts/Pretendard-Bold.otf', weight: 700),
+    (asset: 'fonts/Pretendard-ExtraBold.otf', weight: 800),
+    (asset: 'fonts/Pretendard-Black.otf', weight: 900),
+  ],
+  'packages/coui_flutter/GeistSans': [
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-Regular.otf',
+      weight: 400,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-Medium.otf',
+      weight: 500,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-SemiBold.otf',
+      weight: 600,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-Bold.otf',
+      weight: 700,
+    ),
+  ],
+  'packages/coui_flutter/GeistMono': [
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-Regular.otf',
+      weight: 400,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-Medium.otf',
+      weight: 500,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-SemiBold.otf',
+      weight: 600,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-Bold.otf',
+      weight: 700,
+    ),
+  ],
+};
+
 
 const _tags = [
   'Preview',
@@ -32,6 +87,62 @@ const _units = {
   'SizeSpec': 'documentation-size-preview-frame',
   'Card': 'whole-documentation-card',
 };
+
+
+Future<List<Map<String, Object?>>> _loadNormalDocsFonts() async {
+  final manifest = jsonDecode(
+    await rootBundle.loadString('FontManifest.json'),
+  ) as List;
+  final loaders = <FontLoader>[];
+  final readiness = <Map<String, Object?>>[];
+  for (final entry in _normalDocsFonts.entries) {
+    final family = entry.key;
+    final declared = manifest.cast<Map>().where(
+      (row) => row['family'] == family,
+    ).toList(growable: false);
+    expect(declared, hasLength(1), reason: 'Original normal family: $family');
+    final faces = (declared.single['fonts']! as List).cast<Map>();
+    expect(
+      faces.map((face) => (
+        asset: face['asset']! as String,
+        weight: face['weight']! as int,
+      )),
+      unorderedEquals(entry.value),
+      reason: 'Exact original normal assets and weights: $family',
+    );
+    final loader = FontLoader(family);
+    for (final face in entry.value) {
+      final bundled = await rootBundle.load(face.asset);
+      final bundledBytes = bundled.buffer.asUint8List(
+        bundled.offsetInBytes,
+        bundled.lengthInBytes,
+      );
+      final sourcePath = family == 'Pretendard'
+          ? face.asset
+          : '../../${face.asset}';
+      final sourceBytes = await File(sourcePath).readAsBytes();
+      expect(
+        listEquals(bundledBytes, sourceBytes),
+        true,
+        reason: 'Bundled face must equal its normal declared source: '
+            '${face.asset}',
+      );
+      loader.addFont(Future.value(bundled));
+      readiness.add({
+        'family': family,
+        'asset': face.asset,
+        'weight': face.weight,
+        'bytes': bundledBytes.length,
+      });
+    }
+    loaders.add(loader);
+  }
+  // Validate every asset first, then finish all engine loads before mounting.
+  for (final loader in loaders) {
+    await loader.load();
+  }
+  return List.unmodifiable(readiness);
+}
 
 DocsTag _originalTag(String name, {String component = 'button'}) {
   final source = File(
@@ -90,6 +201,11 @@ Future<void> _mount(
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  List<Map<String, Object?>>? normalFontReadiness;
+  setUpAll(() async {
+    normalFontReadiness = await _loadNormalDocsFonts();
+  });
   final recorded = <Map<String, Object?>>[];
   setUpAll(() {
     if (_out.isEmpty) return;
@@ -104,9 +220,11 @@ void main() {
     Directory(_out).createSync(recursive: true);
   });
   tearDownAll(() {
-    if (_out.isEmpty) return;
+    if (_out.isEmpty || normalFontReadiness == null) return;
     File('$_out/index.json').writeAsStringSync(
       const JsonEncoder.withIndent('  ').convert({
+        'normalFontsLoadedBeforeFirstMount': true,
+        'normalFontReadiness': normalFontReadiness,
         'implementedTags': _tags,
         'completedLocalPngs': recorded.length,
         'captures': recorded,
