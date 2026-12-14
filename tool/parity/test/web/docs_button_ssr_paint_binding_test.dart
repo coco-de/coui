@@ -137,7 +137,7 @@ const from=(data,parent=null)=>{
     removeAttribute:name=>{delete attributes[name];},
     cloneNode:()=>from(data,parent)});
   node.childNodes=data.childNodes.map(child=>from(child,node));
-  Object.defineProperty(node,'children',{
+  Object.defineProperty(node,'children',{configurable:true,
     get:()=>node.childNodes.filter(child=>child.nodeType===1)});
   Object.defineProperty(node,'attributes',{
     get:()=>Object.entries(attributes).map(([name,value])=>({name,value}))});

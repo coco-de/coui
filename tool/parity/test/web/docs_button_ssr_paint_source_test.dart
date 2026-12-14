@@ -1,3 +1,5 @@
+import 'dart:isolate';
+
 import 'package:coui_web/coui_web.dart' as coui;
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
@@ -43,7 +45,13 @@ void main() {
       final actual = await _render(scene);
       final frame = actual.complete();
       final paint = actual.paint()!;
-      expect(actual.body, original.body);
+      // Independent SSR runs allocate process-local host IDs. Compare the
+      // entire bodies from fresh isolates with the same initial ID state,
+      // without resetting private counters or filtering any emitted markup.
+      expect(
+        await _bodyInFreshIsolate(scene, enabled: true),
+        await _bodyInFreshIsolate(scene, enabled: false),
+      );
       expect(frame, baseline);
       expect(actual.builds, 1);
       expect(paint.keys.toSet(), {
@@ -310,6 +318,15 @@ MarkupRenderElement _firstRoot(_Fixture actual) {
       ).slot.target!.renderObject
       as MarkupRenderElement;
 }
+
+Future<String> _bodyInFreshIsolate(
+  DocsScene scene, {
+  required bool enabled,
+}) => Isolate.run(() async {
+  final fixture = await _render(scene, enabled: enabled);
+  fixture.complete();
+  return fixture.body;
+});
 
 Future<_Fixture> _render(
   DocsScene scene, {
