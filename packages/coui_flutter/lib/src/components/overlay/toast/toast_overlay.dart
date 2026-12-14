@@ -50,6 +50,10 @@ typedef ToastBuilder =
 /// The specified location with configurable animation, dismissal behavior,.
 /// And automatic timeout.
 ///
+/// Inside a dialog, that is a layer above the dialog — usually the one
+/// [CoUIApp] mounts above the navigator — not a layer of the screen the
+/// dialog covers, which would draw the toast under the dialog's barrier.
+///
 /// The function handles theme capture and data inheritance to ensure the toast.
 /// Maintains consistent styling and access to inherited data from the calling.
 /// Context. Toast notifications are managed through a layered system that.
@@ -102,8 +106,22 @@ ToastOverlay showToast({
   if (layer == null) {
     layer = Data.maybeFindMessenger<_ToastLayerState>(context);
   } else {
-    themes = InheritedTheme.capture(from: context, to: layer.context);
-    data = Data.capture(from: context, to: layer.context);
+    // The capture stops at the layer, so the layer has to be above
+    // [context]. A dialog or popover carries the data of where it was
+    // opened — a screen's own layer too — but stands in the navigator's
+    // overlay, over that screen (#319). The nearest layer above takes the
+    // toast instead: `CoUIApp`'s, above the navigator, draws it over the
+    // route, where the screen's layer would draw it under the barrier. With
+    // no layer above, the carried one keeps it and the capture runs to the
+    // root, as release builds already did.
+    BuildContext? captureTo = layer.context;
+    if (!_isSelfOrAncestor(captureTo, context)) {
+      final above = context.findAncestorStateOfType<_ToastLayerState>();
+      layer = above ?? layer;
+      captureTo = above?.context;
+    }
+    themes = InheritedTheme.capture(from: context, to: captureTo);
+    data = Data.capture(from: context, to: captureTo);
   }
   assert(layer != null, 'No ToastLayer found in context');
 
@@ -122,6 +140,22 @@ ToastOverlay showToast({
   final result = layer!.addEntry(entry);
 
   return result;
+}
+
+/// Whether [ancestor] is [context] itself or above it — the contexts
+/// [InheritedTheme.capture] and [Data.capture] can stop at.
+bool _isSelfOrAncestor(BuildContext ancestor, BuildContext context) {
+  if (ancestor == context) {
+    return true;
+  }
+  var found = false;
+  context.visitAncestorElements((element) {
+    found = element == ancestor;
+
+    return !found;
+  });
+
+  return found;
 }
 
 /// Screen position enumeration for toast notification placement.
