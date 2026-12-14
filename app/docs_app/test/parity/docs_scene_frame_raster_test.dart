@@ -8,7 +8,7 @@ import 'package:docs_core/internal/preview/flutter_stage.dart'
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/markdown/repo_root.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show ValueNotifier, listEquals;
 import 'package:flutter/rendering.dart' as rendering;
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter/widgets.dart' as widgets;
@@ -25,6 +25,7 @@ import 'docs_scene_frame_raster.dart';
 // Ordinary tests retain their PNGs in memory.
 // The existing producer CLI, capture directory and baselines are untouched.
 const _out = String.fromEnvironment('COUI_DOCS_SCENE_FRAME_OUT');
+const _ownedChildLayout = bool.fromEnvironment('COUI_DOCS_OWNED_CHILD_LAYOUT');
 const _pairManifest = String.fromEnvironment('COUI_DOCS_SCENE_PAIR_MANIFEST');
 const _pairContextName = String.fromEnvironment(
   'COUI_DOCS_SCENE_PAIR_CONTEXT_PROFILE',
@@ -330,6 +331,7 @@ Future<void> _mount(
   NativeDocsSceneFrameMount frame, {
   bool bind = true,
   double physicalWidth = 800,
+  widgets.Widget Function(widgets.Widget)? testHost,
 }) async {
   final incomingPhysicalSize = tester.view.physicalSize;
   final incomingDevicePixelRatio = tester.view.devicePixelRatio;
@@ -357,7 +359,9 @@ Future<void> _mount(
       supportedLocales: profile == null
           ? const [widgets.Locale('en', 'US')]
           : const [widgets.Locale('ko')],
-      home: widgets.SingleChildScrollView(child: frame.widget),
+      home: widgets.SingleChildScrollView(
+        child: testHost?.call(frame.widget) ?? frame.widget,
+      ),
     ),
   );
   if (profile == null) {
@@ -370,6 +374,40 @@ Future<void> _mount(
     );
   }
   if (bind) frame.bindCurrent();
+}
+
+void _writeOwnedChildLayouts(List<Map<String, Object?>> rows) {
+  if (!_ownedChildLayout || _out.isEmpty) return;
+  File('$_out/owned-child-layout.json').writeAsStringSync(
+    const JsonEncoder.withIndent('  ').convert({
+      'observations': rows,
+      'scope': 'original-mounted-child-layout-only',
+      'shapingLocaleProved': false,
+      'fontIdentityProved': false,
+      ...NativeDocsSceneFrameMount.unproved,
+    }),
+    flush: true,
+  );
+}
+
+List<widgets.Element> _directChildren(widgets.Element element) {
+  final children = <widgets.Element>[];
+  element.visitChildren(children.add);
+  return children;
+}
+
+({widgets.Element padding, widgets.Element caption}) _firstSizeRoleElements(
+  WidgetTester tester,
+) {
+  // The exact normal registry return, then its declared first row's slots.
+  // This negative-control lookup does not select text by value or box size.
+  final normal = tester.element(find.byType(FlutterDocsSizeSpec));
+  final column = _directChildren(normal).single;
+  final preview = _directChildren(column).first;
+  final padding = _directChildren(preview).single;
+  final wrap = _directChildren(padding).single;
+  final row = _directChildren(wrap).first;
+  return (padding: padding, caption: _directChildren(row)[1]);
 }
 
 Future<Map<String, Object?>> _restoreDeclaredSceneView(
@@ -462,6 +500,7 @@ void main() {
     normalIconReadiness = _loadNormalDocsIcons();
   });
   final recorded = <Map<String, Object?>>[];
+  final ownedChildLayouts = <Map<String, Object?>>[];
   setUpAll(() {
     if (_out.isEmpty) return;
     if (!_out.startsWith('/') ||
@@ -495,6 +534,7 @@ void main() {
         ...NativeDocsSceneFrameMount.unproved,
       }),
     );
+    _writeOwnedChildLayouts(ownedChildLayouts);
   });
 
   for (final tag in _tags) {
@@ -503,6 +543,10 @@ void main() {
     ) async {
       final frame = NativeDocsSceneFrameMount(originalTag: _originalTag(tag));
       await _mount(tester, frame);
+      final childLayout =
+          _ownedChildLayout && const {'SizeSpec', 'Card'}.contains(tag)
+          ? frame.bindOwnedChildLayout()
+          : null;
       final mountedIcons = _expectMountedNormalIcons(
         tester,
         originalPreview: tag == 'Preview',
@@ -582,6 +626,7 @@ void main() {
         greaterThan(0),
       );
       frame.requireCurrent();
+      if (childLayout != null) ownedChildLayouts.add(childLayout.read());
       expect(frame.history()['completed'], true);
       await expectLater(frame.capture(), throwsStateError);
       if (_out.isNotEmpty) {
@@ -597,6 +642,215 @@ void main() {
       }
     });
   }
+
+  testWidgets('owned SizeSpec read retains real rows and caption paragraphs', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('SizeSpec'),
+    );
+    await _mount(tester, frame);
+    final observation = frame.bindOwnedChildLayout();
+    final data = observation.read();
+    final rows = data['rows']! as List;
+    final normal = tester.widget<FlutterDocsSizeSpec>(
+      find.byType(FlutterDocsSizeSpec),
+    );
+    expect(rows, hasLength(normal.spec.rows.length));
+    for (final (index, row) in rows.cast<Map<Object?, Object?>>().indexed) {
+      expect(row['index'], index);
+      final text = row['text']! as Map;
+      expect(text['observed'], true);
+      expect(text['text'], normal.spec.rows[index].size.name);
+      expect(text['fragmentBoxesInFrame'], isNotEmpty);
+      expect(text['engineLineMetricsProved'], false);
+      expect(text['shapingLocaleProved'], false);
+    }
+    final roles = _firstSizeRoleElements(tester);
+    final padding =
+        roles.padding.findRenderObject()! as rendering.RenderPadding;
+    final raw =
+        (data['previewPadding']! as Map)['currentRenderPadding']! as Map;
+    expect(raw['top'], padding.padding.resolve(padding.textDirection).top);
+    expect(data['tableRead'], false);
+    for (final key in NativeDocsSceneFrameMount.unproved.keys) {
+      expect(data[key], false);
+    }
+    ((rows.first as Map)['text']! as Map)['text'] = 'changed data copy';
+    final freshRows = observation.read()['rows']! as List;
+    final freshText = (freshRows.first as Map)['text']! as Map;
+    expect(freshText['text'], normal.spec.rows.first.size.name);
+    expect(frame.history()['attempted'], false);
+    observation.requireCurrent();
+    frame.close();
+    expect(observation.read, throwsStateError);
+  });
+
+  testWidgets('owned Card read keeps public slots and paragraph opaque', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('Card'));
+    await _mount(tester, frame);
+    final observation = frame.bindOwnedChildLayout();
+    final data = observation.read();
+    expect(data['media'], isA<Map<Object?, Object?>>());
+    expect(data['body'], isA<Map<Object?, Object?>>());
+    expect(data['bodyPaddingPath'], isNotEmpty);
+    expect(data['captionChildren'], hasLength(2));
+    expect((data['paragraph']! as Map)['observed'], false);
+    expect(data['shapingLocaleProved'], false);
+    expect(frame.normalFactoryCalls, 1);
+    expect(frame.history()['attempted'], false);
+    observation.requireCurrent();
+  });
+
+  testWidgets('equal caption replacement cannot reuse a cached child read', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('SizeSpec'),
+    );
+    await _mount(tester, frame);
+    final observation = frame.bindOwnedChildLayout();
+    final element = _firstSizeRoleElements(tester).caption;
+    final original = element.widget as coui.WrappedText;
+    final equal = coui.WrappedText(
+      hasRole: original.hasRole,
+      lineHeightPx: original.lineHeightPx,
+      style: original.style,
+      child: original.child,
+    );
+    try {
+      element.owner!.buildScope(element, () => element.update(equal));
+      await tester.pumpAndSettle();
+      expect(observation.read, throwsStateError);
+    } finally {
+      element.owner!.buildScope(element, () => element.update(original));
+      await tester.pumpAndSettle();
+    }
+    expect(observation.read, throwsStateError);
+    expect(frame.normalFactoryCalls, 1);
+  });
+
+  testWidgets('keyed ancestor reparenting rejects the same child identities', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('SizeSpec'),
+    );
+    final left = ValueNotifier(true);
+    addTearDown(left.dispose);
+    final retained = widgets.KeyedSubtree(
+      key: widgets.GlobalKey(),
+      child: frame.widget,
+    );
+    await _mount(
+      tester,
+      frame,
+      testHost: (_) => widgets.ValueListenableBuilder<bool>(
+        valueListenable: left,
+        builder: (context, isLeft, child) => widgets.Column(
+          children: [
+            widgets.Padding(
+              padding: widgets.EdgeInsets.zero,
+              child: isLeft ? retained : const widgets.SizedBox(),
+            ),
+            widgets.Padding(
+              padding: widgets.EdgeInsets.zero,
+              child: isLeft ? const widgets.SizedBox() : retained,
+            ),
+          ],
+        ),
+      ),
+    );
+    final observation = frame.bindOwnedChildLayout();
+    final original = _firstSizeRoleElements(tester).caption;
+    left.value = false;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(_firstSizeRoleElements(tester).caption, same(original));
+    expect(original.mounted, true);
+    expect(observation.read, throwsStateError);
+    left.value = true;
+    await tester.pumpAndSettle();
+    expect(observation.read, throwsStateError);
+    expect(frame.normalFactoryCalls, 1);
+  });
+
+  testWidgets('observed padding drift stays stale after restoration', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('SizeSpec'),
+    );
+    await _mount(tester, frame);
+    final observation = frame.bindOwnedChildLayout();
+    final box =
+        _firstSizeRoleElements(tester).padding.findRenderObject()!
+            as rendering.RenderPadding;
+    final original = box.padding;
+    try {
+      box.padding = const widgets.EdgeInsets.all(53);
+      expect(observation.read, throwsStateError);
+    } finally {
+      box.padding = original;
+      await tester.pumpAndSettle();
+    }
+    expect(observation.read, throwsStateError);
+    expect(frame.history()['attempted'], false);
+  });
+
+  testWidgets('observed paragraph scaler drift cannot rebaseline', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('SizeSpec'),
+    );
+    await _mount(tester, frame);
+    final observation = frame.bindOwnedChildLayout();
+    final caption =
+        _firstSizeRoleElements(tester).caption.widget as coui.WrappedText;
+    final element = tester.element(find.byWidget(caption.child));
+    final paragraph = element.findRenderObject()! as rendering.RenderParagraph;
+    final original = paragraph.textScaler;
+    try {
+      paragraph.textScaler = const widgets.TextScaler.linear(2);
+      expect(observation.read, throwsStateError);
+    } finally {
+      paragraph.textScaler = original;
+      await tester.pumpAndSettle();
+    }
+    expect(observation.read, throwsStateError);
+    expect(frame.history()['attempted'], false);
+  });
+
+  testWidgets('paragraph locale drift is separate from frame currentness', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('SizeSpec'),
+    );
+    await _mount(tester, frame);
+    final observation = frame.bindOwnedChildLayout();
+    final caption =
+        _firstSizeRoleElements(tester).caption.widget as coui.WrappedText;
+    final element = tester.element(find.byWidget(caption.child));
+    final paragraph = element.findRenderObject()! as rendering.RenderParagraph;
+    final original = paragraph.locale;
+    try {
+      paragraph.locale = const widgets.Locale('ja');
+      await tester.pumpAndSettle();
+      // The old raster quantity does not claim to read paragraph locale.
+      frame.requireCurrent();
+      expect(observation.read, throwsStateError);
+    } finally {
+      paragraph.locale = original;
+      await tester.pumpAndSettle();
+    }
+    frame.requireCurrent();
+    expect(observation.read, throwsStateError);
+    expect(frame.normalFactoryCalls, 1);
+  });
 
   for (final tagName in ['VariantRow', 'Playground', 'SizeSpec', 'Card']) {
     testWidgets(
@@ -963,6 +1217,7 @@ void _registerOriginalPairCaptures() {
     );
   }
   final records = <Map<String, Object?>>[];
+  final ownedChildLayouts = <Map<String, Object?>>[];
   _NormalDocsFontReadiness? normalFontReadiness;
   Map<String, Object?>? normalIconReadiness;
   setUpAll(() async {
@@ -1021,6 +1276,7 @@ void _registerOriginalPairCaptures() {
       }),
       flush: true,
     );
+    _writeOwnedChildLayouts(ownedChildLayouts);
   });
   for (final (index, originalCase) in plan.cases.indexed) {
     testWidgets(
@@ -1029,6 +1285,8 @@ void _registerOriginalPairCaptures() {
         tester,
       ) async {
         NativeDocsSceneFrameMount? frame;
+        NativeDocsOwnedChildLayoutRead? childLayout;
+        Map<String, Object?>? childCandidate;
         Map<String, Object?>? candidate;
         Map<String, Object?>? closedHistory;
         Object? primary;
@@ -1046,6 +1304,10 @@ void _registerOriginalPairCaptures() {
             contextProfile: contextProfile,
           );
           await _mount(tester, frame);
+          if (_ownedChildLayout &&
+              const {'SizeSpec', 'Card'}.contains(originalCase.sceneTag)) {
+            childLayout = frame.bindOwnedChildLayout();
+          }
           final mountedIcons = _expectMountedNormalIcons(
             tester,
             originalPreview: originalCase.sceneTag == 'Preview',
@@ -1086,6 +1348,7 @@ void _registerOriginalPairCaptures() {
           frame.requireCurrent();
           requireInputs();
           postExportCurrentObserved = true;
+          childCandidate = childLayout?.read();
           candidate = {
             'normalMountedIcons': mountedIcons,
             'png': exported.path,
@@ -1156,6 +1419,13 @@ void _registerOriginalPairCaptures() {
               'declaredContextRestoration': contextRestoration,
             ...NativeDocsSceneFrameMount.unproved,
           });
+          if (records.last['completed'] == true && childCandidate != null) {
+            ownedChildLayouts.add({
+              'entryKey': originalCase.originalEntry.key,
+              'probeRole': originalCase.probeRole,
+              ...childCandidate,
+            });
+          }
         }
         if (primary != null) Error.throwWithStackTrace(primary, primaryStack!);
       },

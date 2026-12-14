@@ -152,6 +152,117 @@ final class NativeDocsSceneFrameMount {
     }
   }
 
+  /// Optional child-layout diagnostics, separate from the PNG/frame quantity.
+  /// The returned cached read never authenticates fields, fonts or pairs.
+  NativeDocsOwnedChildLayoutRead bindOwnedChildLayout() {
+    if (!const {'SizeSpec', 'Card'}.contains(originalTag.name)) {
+      throw UnsupportedError('No owned-child diagnostic for this scene.');
+    }
+    final before = _readOwnedChildLayout();
+    final after = _readOwnedChildLayout();
+    if (!before.same(after)) {
+      throw StateError('DOCS_OWNED_CHILD_LAYOUT_CHANGED');
+    }
+    return NativeDocsOwnedChildLayoutRead._(this, before);
+  }
+
+  _OwnedChildSnapshot _readOwnedChildLayout() {
+    requireCurrent();
+    final roles = _OwnedChildRoles();
+    final frame = _read(ownedChildren: roles);
+    if (!_held!.same(frame)) {
+      throw StateError('DOCS_OWNED_CHILD_FRAME_CHANGED');
+    }
+    final unit = roles.unit!;
+    final root = _ownedChildBox(unit);
+    final held = <Object?>[...frame.identities];
+    // Ambient/parent changes must not reuse a read of the original child path.
+    unit.visitAncestorElements((element) {
+      held.addAll([element, element.widget]);
+      return true;
+    });
+    final data = <String, Object?>{
+      'sceneTag': originalTag.name,
+      'logicalUnitId': logicalUnitId,
+      'scope': 'original-mounted-child-layout-only',
+      'frame': _ownedChildBoxData(unit, root, held),
+      'shapingLocaleProved': false,
+      'fontIdentityProved': false,
+      ...unproved,
+    };
+    if (originalTag.name == 'SizeSpec') {
+      data['previewPadding'] = _ownedChildPadding(roles.padding!, root, held);
+      data['wrap'] = _ownedChildBoxData(roles.wrap!, root, held);
+      data['rows'] = [
+        for (final (index, row) in roles.rows.indexed)
+          {
+            'index': index,
+            'row': _ownedChildBoxData(row.row, root, held),
+            'preview': _ownedChildBoxData(row.preview, root, held),
+            'caption': _ownedChildBoxData(row.caption, root, held),
+            'text': _ownedCaptionText(row.caption, root, held),
+          },
+      ];
+      data['tableRead'] = false;
+    } else {
+      final wrapper = roles.card!;
+      final cardElement = _single(wrapper);
+      final input = cardElement.widget;
+      // This diagnostic covers the existing original non-link preview Card.
+      // Other normal Card branches keep their existing capture behavior.
+      if (originalTag.attributes['href'] != null ||
+          input.runtimeType != coui.Card) {
+        throw UnsupportedError('No direct original public Card slot return.');
+      }
+      final card = input as coui.Card;
+      final media = card.media;
+      final body = card.body;
+      if (media is! DocsStage ||
+          !identical(media.attributes, originalTag.attributes) ||
+          body is! widgets.Column ||
+          card.child != null ||
+          card.header != null ||
+          card.footer != null ||
+          card.overlay != null ||
+          card.onTap != null) {
+        throw UnsupportedError('The original preview Card slots are required.');
+      }
+      held.addAll([cardElement, card, media, body]);
+      final mediaElement = _ownedSlotElement(cardElement, media, held);
+      final bodyElement = _ownedSlotElement(cardElement, body, held);
+      final declarations = <Object>[];
+      final captionChildren = _column(bodyElement, declarations);
+      held.addAll(declarations);
+      data['media'] = _ownedChildBoxData(mediaElement, root, held);
+      data['body'] = _ownedChildBoxData(bodyElement, root, held);
+      data['mediaPaddingPath'] = _ownedSlotPaddingPath(
+        mediaElement,
+        cardElement,
+        root,
+        held,
+      );
+      data['bodyPaddingPath'] = _ownedSlotPaddingPath(
+        bodyElement,
+        cardElement,
+        root,
+        held,
+      );
+      data['captionChildren'] = [
+        for (final (index, child) in captionChildren.indexed)
+          {'index': index, 'box': _ownedChildBoxData(child, root, held)},
+      ];
+      data['paragraph'] = {
+        'observed': false,
+        'reason': 'Card text interiors have no retained paragraph role.',
+      };
+    }
+    requireCurrent();
+    return _OwnedChildSnapshot(
+      List<Object?>.unmodifiable(held),
+      jsonEncode(data),
+    );
+  }
+
   /// The caller uses the existing WidgetTester.runAsync image-read barrier.
   /// No pump, rebuild, layout flush, focus operation or metrics setter occurs.
   Future<NativeDocsSceneFramePng> capture() async {
@@ -251,7 +362,7 @@ final class NativeDocsSceneFrameMount {
     'innerMarkdown': originalTag.innerMarkdown,
   });
 
-  _FrameSnapshot _read() {
+  _FrameSnapshot _read({_OwnedChildRoles? ownedChildren}) {
     _requireOpen();
     final keyedElement = _resultKey.currentContext;
     final boundaryElement = _boundaryKey.currentContext;
@@ -284,7 +395,13 @@ final class NativeDocsSceneFrameMount {
       result,
     ];
     final route = <String, Object?>{};
-    final unit = _normalUnit(result, identities, route);
+    final unit = _normalUnit(
+      result,
+      identities,
+      route,
+      ownedChildren: ownedChildren,
+    );
+    ownedChildren?.unit = unit;
     final frame = unit.findRenderObject();
     final boundary = boundaryElement.findRenderObject();
     if (frame is! rendering.RenderBox ||
@@ -428,14 +545,25 @@ final class NativeDocsSceneFrameMount {
   widgets.Element _normalUnit(
     widgets.Element result,
     List<Object> identities,
-    Map<String, Object?> route,
-  ) => switch (originalTag.name) {
+    Map<String, Object?> route, {
+    _OwnedChildRoles? ownedChildren,
+  }) => switch (originalTag.name) {
     'Preview' => _normalStage(result, identities, compact: false),
     'Anatomy' => _anatomyUnit(result, identities),
     'VariantRow' => _variantUnit(result, identities, route),
     'Playground' => _playgroundUnit(result, identities, route),
-    'SizeSpec' => _sizeUnit(result, identities, route),
-    'Card' => _cardUnit(result, identities, route),
+    'SizeSpec' => _sizeUnit(
+      result,
+      identities,
+      route,
+      ownedChildren: ownedChildren,
+    ),
+    'Card' => _cardUnit(
+      result,
+      identities,
+      route,
+      ownedChildren: ownedChildren,
+    ),
     _ => throw UnsupportedError('No normal scene-frame binding for this tag.'),
   };
 
@@ -644,8 +772,9 @@ final class NativeDocsSceneFrameMount {
   widgets.Element _sizeUnit(
     widgets.Element result,
     List<Object> identities,
-    Map<String, Object?> route,
-  ) {
+    Map<String, Object?> route, {
+    _OwnedChildRoles? ownedChildren,
+  }) {
     final input = result.widget;
     if (input.runtimeType != FlutterDocsSizeSpec) {
       throw StateError('DOCS_SCENE_FRAME_SIZE_SPEC_ORIGINAL_RETURN_REQUIRED');
@@ -684,10 +813,18 @@ final class NativeDocsSceneFrameMount {
       throw StateError('DOCS_SCENE_FRAME_SIZE_ORIGINAL_ROWS_REQUIRED');
     }
     for (final row in rows) {
-      if (_column(row, identities).length != 2) {
+      final children = _column(row, identities);
+      if (children.length != 2) {
         throw StateError('DOCS_SCENE_FRAME_SIZE_CAPTION_REQUIRED');
       }
+      ownedChildren?.rows.add((
+        row: row,
+        preview: children[0],
+        caption: children[1],
+      ));
     }
+    ownedChildren?.padding = padding;
+    ownedChildren?.wrap = wrap;
     if (_column(children[1], identities).length !=
         sizeInput.spec.rows.length + 1) {
       throw StateError('DOCS_SCENE_FRAME_SIZE_ORIGINAL_TABLE_REQUIRED');
@@ -715,8 +852,9 @@ final class NativeDocsSceneFrameMount {
   widgets.Element _cardUnit(
     widgets.Element result,
     List<Object> identities,
-    Map<String, Object?> route,
-  ) {
+    Map<String, Object?> route, {
+    _OwnedChildRoles? ownedChildren,
+  }) {
     // Normal standalone Card returns _DocsCards, whose direct public layout
     // retains exactly the original _DocsCard declaration. No private name or
     // getter is consulted. Its complete mounted return is the declared unit.
@@ -767,8 +905,336 @@ final class NativeDocsSceneFrameMount {
       card,
     ]);
     route['wholeOriginalCardIncludingCaptionAndBody'] = true;
+    ownedChildren?.card = card;
     return card;
   }
+}
+
+/// A cached in-process diagnostic of original child layout, never a PNG owner.
+/// An observed failed guard permanently retires this read, even after repair.
+final class NativeDocsOwnedChildLayoutRead {
+  NativeDocsOwnedChildLayoutRead._(this._frame, this._held);
+
+  final NativeDocsSceneFrameMount _frame;
+  final _OwnedChildSnapshot _held;
+  bool _retired = false;
+
+  /// Returns a copy only while the original frame and child parameters match.
+  Map<String, Object?> read() {
+    requireCurrent();
+    return (jsonDecode(_held.literal) as Map).cast<String, Object?>();
+  }
+
+  void requireCurrent() {
+    try {
+      if (_retired) throw StateError('DOCS_OWNED_CHILD_LAYOUT_RETIRED');
+      final before = _frame._readOwnedChildLayout();
+      final after = _frame._readOwnedChildLayout();
+      if (!_held.same(before) || !before.same(after)) {
+        throw StateError('DOCS_OWNED_CHILD_LAYOUT_CHANGED');
+      }
+    } on Object {
+      _retired = true;
+      rethrow;
+    }
+  }
+}
+
+final class _OwnedChildRoles {
+  widgets.Element? unit;
+  widgets.Element? padding;
+  widgets.Element? wrap;
+  widgets.Element? card;
+  final List<
+    ({
+      widgets.Element row,
+      widgets.Element preview,
+      widgets.Element caption,
+    })
+  >
+  rows = [];
+}
+
+final class _OwnedChildSnapshot {
+  const _OwnedChildSnapshot(this.identities, this.literal);
+  final List<Object?> identities;
+  final String literal;
+
+  bool same(_OwnedChildSnapshot other) =>
+      literal == other.literal &&
+      identities.length == other.identities.length &&
+      identities.indexed.every(
+        (entry) => identical(entry.$2, other.identities[entry.$1]),
+      );
+}
+
+rendering.RenderBox _ownedChildBox(widgets.Element element) {
+  final box = element.findRenderObject();
+  if (!element.mounted ||
+      box is! rendering.RenderBox ||
+      !box.attached ||
+      !box.hasSize ||
+      box.debugNeedsLayout ||
+      box.debugNeedsPaint) {
+    throw StateError('DOCS_OWNED_CHILD_LAYOUT_UNSETTLED');
+  }
+  return box;
+}
+
+Map<String, Object?> _ownedChildBoxData(
+  widgets.Element element,
+  rendering.RenderBox root,
+  List<Object?> held,
+) {
+  final box = _ownedChildBox(element);
+  final matrix = box.getTransformTo(root);
+  final bounds = rendering.MatrixUtils.transformRect(
+    matrix,
+    ui.Offset.zero & box.size,
+  );
+  if (!bounds.isFinite || matrix.storage.any((value) => !value.isFinite)) {
+    throw StateError('DOCS_OWNED_CHILD_NONFINITE_GEOMETRY');
+  }
+  held.addAll([element, element.widget, box, box.parent]);
+  return {
+    'size': _size(box.size),
+    'constraints': {
+      'minWidth': _number(box.constraints.minWidth),
+      'maxWidth': _number(box.constraints.maxWidth),
+      'minHeight': _number(box.constraints.minHeight),
+      'maxHeight': _number(box.constraints.maxHeight),
+    },
+    'transformToFrame': [for (final value in matrix.storage) _number(value)],
+    'boundsInFrame': {
+      'left': _number(bounds.left),
+      'top': _number(bounds.top),
+      'width': _number(bounds.width),
+      'height': _number(bounds.height),
+    },
+  };
+}
+
+Map<String, Object?> _ownedChildPadding(
+  widgets.Element element,
+  rendering.RenderBox root,
+  List<Object?> held,
+) {
+  final box = _ownedChildBox(element);
+  if (element is! widgets.RenderObjectElement ||
+      element.widget is! widgets.Padding ||
+      box is! rendering.RenderPadding ||
+      !identical(element.renderObject, box)) {
+    throw StateError('DOCS_OWNED_CHILD_PADDING_OWNER_REQUIRED');
+  }
+  final parameter = box.padding;
+  final direction = box.textDirection;
+  held.addAll([parameter, direction]);
+  final resolved = parameter.resolve(direction);
+  return {
+    'box': _ownedChildBoxData(element, root, held),
+    'direction': direction?.name,
+    'currentRenderPadding': {
+      'left': _number(resolved.left),
+      'top': _number(resolved.top),
+      'right': _number(resolved.right),
+      'bottom': _number(resolved.bottom),
+    },
+    'quantity': 'current-public-render-padding-parameter-only',
+  };
+}
+
+widgets.Element _ownedSlotElement(
+  widgets.Element owner,
+  widgets.Widget declaration,
+  List<Object?> held,
+) {
+  final matches = <widgets.Element>[];
+  void visit(widgets.Element element) {
+    if (!element.mounted) {
+      throw StateError('DOCS_OWNED_CHILD_SLOT_UNMOUNTED');
+    }
+    held.addAll([element, element.widget]);
+    if (identical(element.widget, declaration)) {
+      matches.add(element);
+      return;
+    }
+    element.visitChildren((child) {
+      held.addAll([element, child]);
+      visit(child);
+    });
+  }
+
+  visit(owner);
+  if (matches.length != 1) {
+    throw StateError('DOCS_OWNED_CHILD_EXACT_SLOT_REQUIRED');
+  }
+  return matches.single;
+}
+
+List<Map<String, Object?>> _ownedSlotPaddingPath(
+  widgets.Element slot,
+  widgets.Element owner,
+  rendering.RenderBox root,
+  List<Object?> held,
+) {
+  final result = <Map<String, Object?>>[];
+  var reached = false;
+  // Read the complete ancestor path, not a selected first Padding by type.
+  slot.visitAncestorElements((element) {
+    held.addAll([element, element.widget]);
+    reached = identical(element, owner);
+    if (reached) return false;
+    if (element is widgets.RenderObjectElement &&
+        element.widget is widgets.Padding &&
+        element.renderObject is rendering.RenderPadding) {
+      result.add(_ownedChildPadding(element, root, held));
+    }
+    return true;
+  });
+  if (!reached) throw StateError('DOCS_OWNED_CHILD_SLOT_PATH_CHANGED');
+  return result;
+}
+
+Map<String, Object?> _ownedCaptionText(
+  widgets.Element caption,
+  rendering.RenderBox root,
+  List<Object?> held,
+) {
+  final input = caption.widget;
+  if (input is! coui.WrappedText || input.child is! widgets.Text) {
+    return {'observed': false, 'reason': 'No original caption Text slot.'};
+  }
+  final textElement = _ownedSlotElement(caption, input.child, held);
+  final paragraph = textElement.findRenderObject();
+  if (paragraph is! rendering.RenderParagraph) {
+    return {
+      'observed': false,
+      'reason': 'The Text render root is not a paragraph.',
+    };
+  }
+  final owners = <widgets.RenderObjectElement>[];
+  void visit(widgets.Element element) {
+    if (element is widgets.RenderObjectElement &&
+        identical(element.renderObject, paragraph)) {
+      owners.add(element);
+    }
+    element.visitChildren(visit);
+  }
+
+  visit(textElement);
+  if (owners.length != 1 || owners.single.widget is! widgets.RichText) {
+    return {'observed': false, 'reason': 'No exact mounted RichText owner.'};
+  }
+  final owner = owners.single;
+  final richText = owner.widget as widgets.RichText;
+  final span = paragraph.text;
+  if (!identical(richText.text, span) ||
+      !identical(richText.textScaler, paragraph.textScaler) ||
+      richText.textAlign != paragraph.textAlign ||
+      richText.maxLines != paragraph.maxLines ||
+      richText.softWrap != paragraph.softWrap ||
+      richText.overflow != paragraph.overflow ||
+      richText.strutStyle != paragraph.strutStyle ||
+      richText.textWidthBasis != paragraph.textWidthBasis ||
+      richText.textHeightBehavior != paragraph.textHeightBehavior ||
+      richText.hyphens != paragraph.hyphens ||
+      (richText.textDirection ?? widgets.Directionality.of(owner)) !=
+          paragraph.textDirection ||
+      (richText.locale ?? widgets.Localizations.maybeLocaleOf(owner)) !=
+          paragraph.locale) {
+    throw StateError('DOCS_OWNED_CHILD_TEXT_CHANNEL_CHANGED');
+  }
+  final style = span is widgets.TextSpan ? span.style : null;
+  held.addAll([
+    textElement,
+    input.child,
+    owner,
+    richText,
+    paragraph,
+    span,
+    paragraph.textScaler,
+    paragraph.locale,
+    style,
+    paragraph.textAlign,
+    paragraph.textDirection,
+    paragraph.maxLines,
+    paragraph.softWrap,
+    paragraph.overflow,
+    paragraph.strutStyle,
+    paragraph.textWidthBasis,
+    paragraph.textHeightBehavior,
+    paragraph.hyphens,
+  ]);
+  final box = _ownedChildBoxData(owner, root, held);
+  final text = span.toPlainText();
+  final fragments = paragraph.getBoxesForSelection(
+    widgets.TextSelection(baseOffset: 0, extentOffset: text.length),
+  );
+  final matrix = paragraph.getTransformTo(root);
+  final strut = paragraph.strutStyle;
+  final heightBehavior = paragraph.textHeightBehavior;
+  final fragmentData = <Map<String, Object?>>[];
+  for (final fragment in fragments) {
+    final rect = rendering.MatrixUtils.transformRect(matrix, fragment.toRect());
+    if (!rect.isFinite) {
+      throw StateError('DOCS_OWNED_CHILD_NONFINITE_TEXT_FRAGMENT');
+    }
+    fragmentData.add({
+      'left': _number(rect.left),
+      'top': _number(rect.top),
+      'width': _number(rect.width),
+      'height': _number(rect.height),
+      'direction': fragment.direction.name,
+    });
+  }
+  return {
+    'observed': true,
+    'box': box,
+    'text': text,
+    'fontFamily': style?.fontFamily,
+    'fontFamilyFallback': style?.fontFamilyFallback,
+    'fontWeight': style?.fontWeight?.value,
+    'fontSize': style?.fontSize,
+    'height': style?.height,
+    'letterSpacing': style?.letterSpacing,
+    'paragraphLocale': paragraph.locale?.toLanguageTag(),
+    'declaredRichTextLocale': richText.locale?.toLanguageTag(),
+    'paragraphDirection': paragraph.textDirection.name,
+    'declaredRichTextDirection': richText.textDirection?.name,
+    'textAlign': paragraph.textAlign.name,
+    'maxLines': paragraph.maxLines,
+    'softWrap': paragraph.softWrap,
+    'overflow': paragraph.overflow.name,
+    'textWidthBasis': paragraph.textWidthBasis.name,
+    'hyphens': paragraph.hyphens.name,
+    'strutStyle': strut == null
+        ? null
+        : {
+            'fontFamily': strut.fontFamily,
+            'fontFamilyFallback': strut.fontFamilyFallback,
+            'fontSize': strut.fontSize,
+            'height': strut.height,
+            'leading': strut.leading,
+            'fontWeight': strut.fontWeight?.value,
+            'fontStyle': strut.fontStyle?.name,
+            'forceStrutHeight': strut.forceStrutHeight,
+            'leadingDistribution': strut.leadingDistribution?.name,
+          },
+    'textHeightBehavior': heightBehavior == null
+        ? null
+        : {
+            'applyHeightToFirstAscent': heightBehavior.applyHeightToFirstAscent,
+            'applyHeightToLastDescent': heightBehavior.applyHeightToLastDescent,
+            'leadingDistribution': heightBehavior.leadingDistribution.name,
+          },
+    'noTextScaling': paragraph.textScaler == widgets.TextScaler.noScaling,
+    'scaledFontSize': style?.fontSize == null
+        ? null
+        : paragraph.textScaler.scale(style!.fontSize!),
+    'fragmentBoxesInFrame': fragmentData,
+    'engineLineMetricsProved': false,
+    'shapingLocaleProved': false,
+  };
 }
 
 /// Retained local bytes/data only; this object has no enrollment/use method.
