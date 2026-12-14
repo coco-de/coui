@@ -487,17 +487,14 @@ void main() {
         'values=$valueNames unproved=$unprovedNames',
       );
       sample.requireCurrent();
-      debugPrint(
-        'NATIVE_BORDER_DIAGNOSTIC ${jsonEncode({
-          'theme': dark ? 'dark' : 'light',
-          'rawBorder': (sample.raw['paint']! as Map)['border'],
-          'observedBorderWidthPx': sample.values[PropertyField.borderWidthPx],
-          'borderWidthUnprovedReason':
-              sample.unproved[PropertyField.borderWidthPx],
-          'borderColorUnprovedReason':
-              sample.unproved[PropertyField.borderColor],
-        })}',
-      );
+      final borderDiagnostic = <String, Object?>{
+        'theme': dark ? 'dark' : 'light',
+        'rawBorder': (sample.raw['paint']! as Map)['border'],
+        'observedBorderWidthPx': sample.values[PropertyField.borderWidthPx],
+        'borderWidthUnprovedReason': sample.unproved[PropertyField.borderWidthPx],
+        'borderColorUnprovedReason': sample.unproved[PropertyField.borderColor],
+      };
+      debugPrint('NATIVE_BORDER_DIAGNOSTIC ${jsonEncode(borderDiagnostic)}');
       expect(tester.view.physicalSize, viewport);
       expect(tester.view.devicePixelRatio, dpr);
     });
