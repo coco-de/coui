@@ -74,7 +74,7 @@ abstract final class CouiColorPresets {
       s1000: CoreColor(0xFF012144),
     ),
     warning: CouiStatusRamp(
-      s100: CoreColor(0xFFF7F4E5),
+      s100: CoreColor(0xFFFFF4D6),
       s200: CoreColor(0xFFFFE18D),
       s300: CoreColor(0xFFFDC64D),
       s400: CoreColor(0xFFE9A91C),
