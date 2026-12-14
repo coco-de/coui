@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:coui_web/coui_web.dart';
 import 'package:docs_core/internal/preview/scene_file.dart';
-import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/site_head.dart' show docsContentTheme;
 import 'package:html/parser.dart' as html;
 import 'package:image/image.dart' as img;
