@@ -12,8 +12,7 @@ import 'package:docs_core/markdown/repo_root.dart';
 import 'package:path/path.dart' as p;
 
 import 'src/cli/flags.dart';
-import 'src/model/docs_surface_capture_request.dart'
-    show docsSurfaceJsonSha256;
+import 'src/model/docs_surface_capture_request.dart' show docsSurfaceJsonSha256;
 import 'src/report/docs_scene_frame_pair.dart';
 import 'src/web/docs_logical_frame_raster.dart';
 import 'src/web/local_fonts.dart';
@@ -33,6 +32,7 @@ const Map<String, bool> _unproved = {
   'wholePaintExtentProved': false,
   'pairEligible': false,
 };
+
 /// Checks the retained normal producer result, not a new source capability.
 /// The existing capture already performed held-node guards and remote release.
 void requireDocsSceneWebExport({
@@ -43,7 +43,8 @@ void requireDocsSceneWebExport({
 }) {
   final png = raw['originalPNG'];
   final cleanupErrors = raw['cleanupErrors'];
-  if (raw['captureComplete'] != true || raw['failure'] != null ||
+  if (raw['captureComplete'] != true ||
+      raw['failure'] != null ||
       raw['entryKey'] != originalCase.originalEntry.key ||
       raw['sceneTag'] != originalCase.sceneTag ||
       raw['logicalUnitId'] != originalCase.logicalUnitId ||
@@ -51,8 +52,10 @@ void requireDocsSceneWebExport({
       raw['paddingQuantityRead'] != false ||
       raw['metricsOrCSSMutation'] != false ||
       _unproved.keys.any((key) => raw[key] != false) ||
-      cleanupErrors is! List || cleanupErrors.isNotEmpty ||
-      png is! Map || png['path'] != originalPngPath ||
+      cleanupErrors is! List ||
+      cleanupErrors.isNotEmpty ||
+      png is! Map ||
+      png['path'] != originalPngPath ||
       png['bytes'] != pngBytes.length ||
       png['sha256'] != sha256.convert(pngBytes).toString()) {
     throw StateError('Failed, late or foreign original frame result.');
@@ -73,7 +76,8 @@ void publishDocsSceneWebIndex({
   pending
     ..createSync(exclusive: true)
     ..writeAsStringSync(
-      const JsonEncoder.withIndent('  ').convert(metadata), flush: true,
+      const JsonEncoder.withIndent('  ').convert(metadata),
+      flush: true,
     );
   if (FileSystemEntity.typeSync(index.path, followLinks: false) !=
       FileSystemEntityType.notFound) {
@@ -85,8 +89,17 @@ void publishDocsSceneWebIndex({
 Future<void> main(List<String> args) async {
   final flags = parseFlags(args);
   const requiredFlags = {
-    'source-root', 'source-head', 'source-tree', 'manifest', 'manifest-sha256',
-    'out', 'captured-dir', 'space', 'page', 'ego-helper', 'ego-helper-sha256',
+    'source-root',
+    'source-head',
+    'source-tree',
+    'manifest',
+    'manifest-sha256',
+    'out',
+    'captured-dir',
+    'space',
+    'page',
+    'ego-helper',
+    'ego-helper-sha256',
   };
   if (args.length != requiredFlags.length ||
       flags.keys.toSet().difference(requiredFlags).isNotEmpty ||
@@ -118,9 +131,12 @@ Future<void> main(List<String> args) async {
       }
       return (result.stdout as String).trim();
     }
-    final pathHead = Platform.environment['PATH']?.split(
-      Platform.isWindows ? ';' : ':',
-    ).first;
+
+    final pathHead = Platform.environment['PATH']
+        ?.split(
+          Platform.isWindows ? ';' : ':',
+        )
+        .first;
     if (git(['rev-parse', 'HEAD']) != flags['source-head'] ||
         git(['rev-parse', 'HEAD^{tree}']) != flags['source-tree'] ||
         git(['status', '--porcelain']).isNotEmpty ||
@@ -135,17 +151,20 @@ Future<void> main(List<String> args) async {
       );
     }
   }
+
   requireInputs();
   for (final entry in {
     'docs_core': 'docs_core/lib/internal/preview/scenes.dart',
     'coui_web': 'packages/coui_web/lib/coui_web.dart',
   }.entries) {
     final library = entry.key == 'docs_core'
-        ? 'internal/preview/scenes.dart' : 'coui_web.dart';
+        ? 'internal/preview/scenes.dart'
+        : 'coui_web.dart';
     final resolved = await Isolate.resolvePackageUri(
       Uri.parse('package:${entry.key}/$library'),
     );
-    if (resolved == null || resolved.scheme != 'file' ||
+    if (resolved == null ||
+        resolved.scheme != 'file' ||
         File.fromUri(resolved).resolveSymbolicLinksSync() !=
             File(p.join(root, entry.value)).resolveSymbolicLinksSync()) {
       throw StateError('Capture packages must resolve to this checkout.');
@@ -157,13 +176,15 @@ Future<void> main(List<String> args) async {
   );
   void requireScene(DocsSceneFramePairCase originalCase) {
     final current = resolveDocsScene(
-      'button', originalCase.originalEntry.variant,
+      'button',
+      originalCase.originalEntry.variant,
     );
     if (docsSurfaceJsonSha256(current.toJson()) !=
         docsSurfaceJsonSha256(originalCase.originalScene.toJson())) {
       throw StateError('The full original normal scene/body changed.');
     }
   }
+
   for (final originalCase in plan.cases) {
     requireScene(originalCase);
   }
@@ -174,17 +195,21 @@ Future<void> main(List<String> args) async {
       requestedOut.path.split(Platform.pathSeparator).contains('..') ||
       requestedCaptured.path.split(Platform.pathSeparator).contains('..') ||
       FileSystemEntity.typeSync(
-        requestedCaptured.path, followLinks: false,
-      ) != FileSystemEntityType.directory) {
+            requestedCaptured.path,
+            followLinks: false,
+          ) !=
+          FileSystemEntityType.directory) {
     throw StateError('Fresh raw and existing shared PNG paths are required.');
   }
   final captured = Directory(requestedCaptured.resolveSymbolicLinksSync());
-  if (p.equals(root, captured.path) || p.isWithin(root, captured.path) ||
+  if (p.equals(root, captured.path) ||
+      p.isWithin(root, captured.path) ||
       p.isWithin(captured.path, root)) {
     throw StateError('Shared PNG output must be outside the source checkout.');
   }
   final out = validateRuntimeCaptureArtifactOutput(
-    outputDirectory: requestedOut, sourceRoot: Directory(root),
+    outputDirectory: requestedOut,
+    sourceRoot: Directory(root),
     additionalDisjointPaths: [captured.path],
   );
   // Validate all cases before O1, browser work or output creation.
@@ -197,18 +222,26 @@ Future<void> main(List<String> args) async {
   final records = <Map<String, Object?>>[];
   final cleanupErrors = <String>[];
   final metadata = <String, Object?>{
-    'sourceHead': flags['source-head'], 'sourceTree': flags['source-tree'],
+    'sourceHead': flags['source-head'],
+    'sourceTree': flags['source-tree'],
     'manifestSHA256': flags['manifest-sha256'],
     'manifestEntries': plan.originalEntries.length,
-    'predeclaredCases': [for (final c in plan.cases) {
-      'descriptor': c.originalEntry.toJson(), 'scene': c.originalScene.toJson(),
-      'probeRole': c.probeRole, 'logicalUnitId': c.logicalUnitId,
-    }],
+    'predeclaredCases': [
+      for (final c in plan.cases)
+        {
+          'descriptor': c.originalEntry.toJson(),
+          'scene': c.originalScene.toJson(),
+          'probeRole': c.probeRole,
+          'logicalUnitId': c.logicalUnitId,
+        },
+    ],
     'entryKeysAndProbeRolesAreCorrelationOnly': true,
     'runtimeOptimization': 'O1-existing-canonical-loader',
     'SSRJavaScriptExecutionClaimed': false,
-    'browserSoftSeconds': 240, 'parentHardSecondsRequired': 300,
-    'parentCleanupSecondsRequired': 60, 'records': records,
+    'browserSoftSeconds': 240,
+    'parentHardSecondsRequired': 300,
+    'parentCleanupSecondsRequired': 60,
+    'records': records,
     'cleanupErrors': cleanupErrors,
     ..._unproved,
   };
@@ -220,20 +253,23 @@ Future<void> main(List<String> args) async {
     stdout.writeln(jsonEncode({'phase': name, ...data}));
     await stdout.flush();
   }
+
   try {
     requestRuntimeCaptureArtifactRetention(
       sourceRoot: Directory(root),
       outputDirectory: Directory('${out.path}/runtime-compile'),
       additionalDisjointPaths: [
-        captured.path, ...documentDirs.map((dir) => dir.path),
+        captured.path,
+        ...documentDirs.map((dir) => dir.path),
       ],
     );
     await phase('runtime-O1-prewarm-begin', {
       'UTC': DateTime.now().toUtc().toIso8601String(),
     });
     final script = await loadRuntimeCaptureScript();
-    metadata['prewarmedJavaScriptSHA256'] =
-        sha256.convert(utf8.encode(script)).toString();
+    metadata['prewarmedJavaScriptSHA256'] = sha256
+        .convert(utf8.encode(script))
+        .toString();
     metadata['runtimeArtifactsManifest'] =
         '${out.path}/runtime-compile/runtime-capture-artifacts.v1.json';
     await phase('runtime-O1-prewarm-end', {
@@ -246,7 +282,8 @@ Future<void> main(List<String> args) async {
     final icons = buildLocalIconifyHeadHtml(repoRoot: root);
     final deadline = DateTime.now().add(const Duration(seconds: 240));
     await phase('browser-six-begin', {
-      'UTC': DateTime.now().toUtc().toIso8601String(), 'softSeconds': 240,
+      'UTC': DateTime.now().toUtc().toIso8601String(),
+      'softSeconds': 240,
     });
     timer = Timer(const Duration(seconds: 240), () {
       expired = true;
@@ -255,7 +292,8 @@ Future<void> main(List<String> args) async {
       if (current != null && current.existsSync()) {
         try {
           File('${current.path}/cancel.json').writeAsStringSync(
-            '{"reason":"browser-soft-cap"}', flush: true,
+            '{"reason":"browser-soft-cap"}',
+            flush: true,
           );
         } on Object catch (error) {
           metadata['cancelWriteFailure'] = error.toString();
@@ -265,8 +303,11 @@ Future<void> main(List<String> args) async {
     });
     for (final (index, originalCase) in plan.cases.indexed) {
       if (primary != null || expired) {
-        records.add({'sceneTag': originalCase.sceneTag,
-          'status': 'not-attempted-after-failure', ..._unproved});
+        records.add({
+          'sceneTag': originalCase.sceneTag,
+          'status': 'not-attempted-after-failure',
+          ..._unproved,
+        });
         continue;
       }
       final work = documentDirs[index];
@@ -279,12 +320,22 @@ Future<void> main(List<String> args) async {
           throw StateError('Browser soft cap reached.');
         }
         final third = remaining ~/ 3;
-        final timeout = third < 1 ? 1 : third > 30000 ? 30000 : third;
+        final timeout = third < 1
+            ? 1
+            : third > 30000
+            ? 30000
+            : third;
         final raw = await captureEgoDocsLogicalFrame(
-          entry: originalCase.originalEntry, space: space, page: page,
-          workDir: work, themeConfig: theme, vendoredTailwindScript: tailwind,
-          fontFaceCss: fonts, iconifyHeadHtml: icons,
-          sourceManifest: manifest, timeoutMs: timeout,
+          entry: originalCase.originalEntry,
+          space: space,
+          page: page,
+          workDir: work,
+          themeConfig: theme,
+          vendoredTailwindScript: tailwind,
+          fontFaceCss: fonts,
+          iconifyHeadHtml: icons,
+          sourceManifest: manifest,
+          timeoutMs: timeout,
         );
         if (expired || !DateTime.now().isBefore(deadline)) {
           throw StateError('Late original frame result.');
@@ -294,39 +345,54 @@ Future<void> main(List<String> args) async {
         final originalPng = File('${work.path}/frame.png');
         final bytes = originalPng.readAsBytesSync();
         requireDocsSceneWebExport(
-          originalCase: originalCase, raw: raw,
-          originalPngPath: originalPng.path, pngBytes: bytes,
+          originalCase: originalCase,
+          raw: raw,
+          originalPngPath: originalPng.path,
+          pngBytes: bytes,
         );
         if (expired || !DateTime.now().isBefore(deadline)) {
           throw StateError('Late original frame result before export.');
         }
         final exported = plan.exportOriginalPng(
-          originalCase: originalCase, platform: .web,
+          originalCase: originalCase,
+          platform: .web,
           entryKey: originalCase.originalEntry.key,
           probeRole: originalCase.probeRole,
           actualSceneTag: raw['sceneTag']! as String,
           actualLogicalUnitId: raw['logicalUnitId']! as String,
-          pngBytes: bytes, capturedDir: captured,
+          pngBytes: bytes,
+          capturedDir: captured,
         );
         if (expired || !DateTime.now().isBefore(deadline)) {
           throw StateError('Late original PNG export.');
         }
-        records.add({'sceneTag': originalCase.sceneTag, 'status': 'exported',
-          'logicalUnitId': raw['logicalUnitId'], 'failure': null,
+        records.add({
+          'sceneTag': originalCase.sceneTag,
+          'status': 'exported',
+          'logicalUnitId': raw['logicalUnitId'],
+          'failure': null,
           'cleanupErrors': raw['cleanupErrors'],
           'entryKey': originalCase.originalEntry.key,
           'probeRole': originalCase.probeRole,
           'rawResult': '${work.path}/result.json',
-          'originalPNG': originalPng.path, 'exportedPNG': exported.path,
-          'bytes': bytes.length, 'sha256': sha256.convert(bytes).toString(),
+          'originalPNG': originalPng.path,
+          'exportedPNG': exported.path,
+          'bytes': bytes.length,
+          'sha256': sha256.convert(bytes).toString(),
           'runtimeEmbeddingRequired': requiresClientCapture(
             originalCase.originalEntry,
-          ), ..._unproved});
+          ),
+          ..._unproved,
+        });
       } on Object catch (error) {
         primary ??= error;
-        records.add({'sceneTag': originalCase.sceneTag, 'status': 'failed',
-          'workDirectory': work.path, 'failure': error.toString(),
-          ..._unproved});
+        records.add({
+          'sceneTag': originalCase.sceneTag,
+          'status': 'failed',
+          'workDirectory': work.path,
+          'failure': error.toString(),
+          ..._unproved,
+        });
       } finally {
         active = null;
       }
@@ -346,16 +412,21 @@ Future<void> main(List<String> args) async {
     timer?.cancel();
   }
   for (var index = records.length; index < plan.cases.length; index++) {
-    records.add({'sceneTag': plan.cases[index].sceneTag,
-      'status': 'not-attempted-after-failure', ..._unproved});
+    records.add({
+      'sceneTag': plan.cases[index].sceneTag,
+      'status': 'not-attempted-after-failure',
+      ..._unproved,
+    });
   }
   metadata['failure'] = primary?.toString();
-  metadata['exportedWebPngCount'] =
-      records.where((row) => row['status'] == 'exported').length;
+  metadata['exportedWebPngCount'] = records
+      .where((row) => row['status'] == 'exported')
+      .length;
   metadata['wholeLibraryParityClaimed'] = false;
   try {
     publishDocsSceneWebIndex(
-      index: File('${out.path}/index.json'), metadata: metadata,
+      index: File('${out.path}/index.json'),
+      metadata: metadata,
     );
   } on Object catch (error) {
     primary ??= error;

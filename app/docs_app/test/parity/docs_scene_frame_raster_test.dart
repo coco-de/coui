@@ -627,7 +627,8 @@ void _registerOriginalPairCaptures() {
   }
   final captured = Directory(requestedCaptured.resolveSymbolicLinksSync());
   final out = Directory(_out);
-  final physicalOut = '${out.parent.resolveSymbolicLinksSync()}/'
+  final physicalOut =
+      '${out.parent.resolveSymbolicLinksSync()}/'
       '${out.uri.pathSegments.where((part) => part.isNotEmpty).last}';
   if (within(root, captured.path) ||
       within(captured.path, root) ||
@@ -650,7 +651,8 @@ void _registerOriginalPairCaptures() {
   tearDownAll(() {
     if (normalFontReadiness == null || !out.existsSync()) return;
     requireInputs();
-    final allCompleted = records.length == plan.cases.length &&
+    final allCompleted =
+        records.length == plan.cases.length &&
         records.every((row) => row['completed'] == true);
     File('${out.path}/index.json').writeAsStringSync(
       const JsonEncoder.withIndent('  ').convert({
@@ -658,12 +660,15 @@ void _registerOriginalPairCaptures() {
         'sourceTree': _pairSourceTree,
         'manifestSHA256': _pairManifestSha,
         'manifestEntries': plan.originalEntries.length,
-        'predeclaredCases': [for (final c in plan.cases) {
-          'descriptor': c.originalEntry.toJson(),
-          'scene': c.originalScene.toJson(),
-          'probeRole': c.probeRole,
-          'logicalUnitId': c.logicalUnitId,
-        }],
+        'predeclaredCases': [
+          for (final c in plan.cases)
+            {
+              'descriptor': c.originalEntry.toJson(),
+              'scene': c.originalScene.toJson(),
+              'probeRole': c.probeRole,
+              'logicalUnitId': c.logicalUnitId,
+            },
+        ],
         'entryKeysAndProbeRolesAreCorrelationOnly': true,
         'normalFontsLoadedBeforeFirstMount': true,
         'normalFontReadiness': normalFontReadiness,
@@ -685,104 +690,109 @@ void _registerOriginalPairCaptures() {
   });
   for (final (index, originalCase) in plan.cases.indexed) {
     testWidgets(
-      'opt-in original ${originalCase.sceneTag} canonical Native PNG', (
-      tester,
-    ) async {
-      NativeDocsSceneFrameMount? frame;
-      Map<String, Object?>? candidate;
-      Map<String, Object?>? closedHistory;
-      Object? primary;
-      StackTrace? primaryStack;
-      final cleanupErrors = <String>[];
-      var frameClosed = false;
-      var postExportCurrentObserved = false;
-      try {
-        requireInputs();
-        frame = NativeDocsSceneFrameMount(originalTag: tags[index]);
-        await _mount(tester, frame);
-        final capture = await tester.runAsync(frame.capture);
-        if (capture == null) {
-          throw StateError('The actual Native capture did not complete.');
-        }
-        final facts = capture.facts;
-        if (facts['sceneTag'] != originalCase.sceneTag ||
-            facts['logicalUnitId'] != originalCase.logicalUnitId ||
-            facts['normalFactoryCalls'] != 1 ||
-            facts['wholeNormalBodyRemainsMounted'] != true ||
-            NativeDocsSceneFrameMount.unproved.keys.any(
-              (key) => facts[key] != false,
-            )) {
-          throw StateError(
-            'fixtureMismatch: the actual Native frame differs from '
-            'the original case.',
-          );
-        }
-        frame.requireCurrent();
-        requireInputs();
-        final exported = plan.exportOriginalPng(
-          originalCase: originalCase,
-          platform: .flutter,
-          entryKey: originalCase.originalEntry.key,
-          probeRole: originalCase.probeRole,
-          actualSceneTag: facts['sceneTag']! as String,
-          actualLogicalUnitId: facts['logicalUnitId']! as String,
-          pngBytes: capture.pngBytes,
-          capturedDir: captured,
-        );
-        final exportedBytes = exported.readAsBytesSync();
-        if (!listEquals(exportedBytes, capture.pngBytes)) {
-          throw StateError('The exclusive export changed the original PNG.');
-        }
-        frame.requireCurrent();
-        requireInputs();
-        postExportCurrentObserved = true;
-        candidate = {
-          'png': exported.path,
-          'pngBytes': exportedBytes.length,
-          'pngSHA256': docsSurfaceBytesSha256(exportedBytes),
-          'facts': facts,
-        };
-      } on Object catch (error, stack) {
-        primary = error;
-        primaryStack = stack;
-      } finally {
+      'opt-in original ${originalCase.sceneTag} canonical Native PNG',
+      (
+        tester,
+      ) async {
+        NativeDocsSceneFrameMount? frame;
+        Map<String, Object?>? candidate;
+        Map<String, Object?>? closedHistory;
+        Object? primary;
+        StackTrace? primaryStack;
+        final cleanupErrors = <String>[];
+        var frameClosed = false;
+        var postExportCurrentObserved = false;
         try {
-          final mounted = frame;
-          if (mounted != null) {
-            mounted.close();
-            closedHistory = mounted.history();
-            frameClosed = closedHistory['retired'] == true;
-            if (!frameClosed) {
-              throw StateError('The actual Native frame did not close.');
-            }
+          requireInputs();
+          frame = NativeDocsSceneFrameMount(originalTag: tags[index]);
+          await _mount(tester, frame);
+          final capture = await tester.runAsync(frame.capture);
+          if (capture == null) {
+            throw StateError('The actual Native capture did not complete.');
           }
+          final facts = capture.facts;
+          if (facts['sceneTag'] != originalCase.sceneTag ||
+              facts['logicalUnitId'] != originalCase.logicalUnitId ||
+              facts['normalFactoryCalls'] != 1 ||
+              facts['wholeNormalBodyRemainsMounted'] != true ||
+              NativeDocsSceneFrameMount.unproved.keys.any(
+                (key) => facts[key] != false,
+              )) {
+            throw StateError(
+              'fixtureMismatch: the actual Native frame differs from '
+              'the original case.',
+            );
+          }
+          frame.requireCurrent();
+          requireInputs();
+          final exported = plan.exportOriginalPng(
+            originalCase: originalCase,
+            platform: .flutter,
+            entryKey: originalCase.originalEntry.key,
+            probeRole: originalCase.probeRole,
+            actualSceneTag: facts['sceneTag']! as String,
+            actualLogicalUnitId: facts['logicalUnitId']! as String,
+            pngBytes: capture.pngBytes,
+            capturedDir: captured,
+          );
+          final exportedBytes = exported.readAsBytesSync();
+          if (!listEquals(exportedBytes, capture.pngBytes)) {
+            throw StateError('The exclusive export changed the original PNG.');
+          }
+          frame.requireCurrent();
+          requireInputs();
+          postExportCurrentObserved = true;
+          candidate = {
+            'png': exported.path,
+            'pngBytes': exportedBytes.length,
+            'pngSHA256': docsSurfaceBytesSha256(exportedBytes),
+            'facts': facts,
+          };
         } on Object catch (error, stack) {
-          cleanupErrors.add(error.toString());
-          primary ??= error;
-          primaryStack ??= stack;
+          primary = error;
+          primaryStack = stack;
+        } finally {
+          try {
+            final mounted = frame;
+            if (mounted != null) {
+              mounted.close();
+              closedHistory = mounted.history();
+              frameClosed = closedHistory['retired'] == true;
+              if (!frameClosed) {
+                throw StateError('The actual Native frame did not close.');
+              }
+            }
+          } on Object catch (error, stack) {
+            cleanupErrors.add(error.toString());
+            primary ??= error;
+            primaryStack ??= stack;
+          }
+          records.add({
+            'entryKey': originalCase.originalEntry.key,
+            'probeRole': originalCase.probeRole,
+            'sceneTag': originalCase.sceneTag,
+            'logicalUnitId': originalCase.logicalUnitId,
+            ...?candidate,
+            'completed':
+                primary == null &&
+                candidate != null &&
+                postExportCurrentObserved &&
+                frameClosed &&
+                cleanupErrors.isEmpty &&
+                closedHistory?['attempted'] == true &&
+                closedHistory?['completed'] == true &&
+                closedHistory?['failure'] == null,
+            'failure': primary?.toString(),
+            'frameClosed': frameClosed,
+            'postExportCurrentObserved': postExportCurrentObserved,
+            'cleanupErrors': cleanupErrors,
+            'history': closedHistory,
+            ...NativeDocsSceneFrameMount.unproved,
+          });
         }
-        records.add({
-          'entryKey': originalCase.originalEntry.key,
-          'probeRole': originalCase.probeRole,
-          'sceneTag': originalCase.sceneTag,
-          'logicalUnitId': originalCase.logicalUnitId,
-          ...?candidate,
-          'completed': primary == null && candidate != null &&
-              postExportCurrentObserved && frameClosed &&
-              cleanupErrors.isEmpty &&
-              closedHistory?['attempted'] == true &&
-              closedHistory?['completed'] == true &&
-              closedHistory?['failure'] == null,
-          'failure': primary?.toString(),
-          'frameClosed': frameClosed,
-          'postExportCurrentObserved': postExportCurrentObserved,
-          'cleanupErrors': cleanupErrors,
-          'history': closedHistory,
-          ...NativeDocsSceneFrameMount.unproved,
-        });
-      }
-      if (primary != null) Error.throwWithStackTrace(primary, primaryStack!);
-    });
+        if (primary != null) Error.throwWithStackTrace(primary, primaryStack!);
+      },
+    );
   }
 }
 
@@ -797,9 +807,11 @@ DocsTag _originalPairTag(DocsScene scene, String source) {
           fragment,
           sourcePath: 'original-button-fragment.md',
         );
-        if (parsed.any((candidate) =>
-            candidate.reference == scene.reference &&
-            candidate.identity == scene.identity)) {
+        if (parsed.any(
+          (candidate) =>
+              candidate.reference == scene.reference &&
+              candidate.identity == scene.identity,
+        )) {
           matching.add(tag);
         }
       }

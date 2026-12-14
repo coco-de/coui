@@ -38,9 +38,11 @@ DocsSceneFramePairPlan prepareDocsSceneFramePairPlan({
         entry.probes.isEmpty ||
         entry.probes.map((probe) => probe.role).toSet().length !=
             entry.probes.length ||
-        entry.probes.any((probe) =>
-          probe.fields.length != PropertyField.all.length ||
-          !probe.fields.containsAll(PropertyField.all))) {
+        entry.probes.any(
+          (probe) =>
+              probe.fields.length != PropertyField.all.length ||
+              !probe.fields.containsAll(PropertyField.all),
+        )) {
       throw const FormatException('Original descriptors/17 order changed.');
     }
     entries.add(entry);
@@ -48,15 +50,22 @@ DocsSceneFramePairPlan prepareDocsSceneFramePairPlan({
   final selected = <MatrixEntry>[];
   final scenes = <String, DocsScene>{};
   for (final tag in DocsSceneFramePairPlan._tags) {
-    final matches = buttonScenes.where((scene) =>
-      scene.tag == tag && switch (tag) {
-        'Anatomy' => scene.attributes['demo'] == 'button/anatomy',
-        'VariantRow' => scene.attributes['component'] == 'button' &&
-            scene.attributes['name'] == 'primary',
-        'Card' => scene.attributes['component'] == 'button' &&
-            scene.attributes['title'] == 'rectangle',
-        _ => scene.attributes['component'] == 'button',
-      }).toList();
+    final matches = buttonScenes
+        .where(
+          (scene) =>
+              scene.tag == tag &&
+              switch (tag) {
+                'Anatomy' => scene.attributes['demo'] == 'button/anatomy',
+                'VariantRow' =>
+                  scene.attributes['component'] == 'button' &&
+                      scene.attributes['name'] == 'primary',
+                'Card' =>
+                  scene.attributes['component'] == 'button' &&
+                      scene.attributes['title'] == 'rectangle',
+                _ => scene.attributes['component'] == 'button',
+              },
+        )
+        .toList();
     if (matches.length != 1) {
       throw StateError('Missing or ambiguous original Button $tag.');
     }
@@ -188,15 +197,19 @@ final class DocsSceneFramePairPlan {
       }
     }
     final flutterPngs = _requireProducerIndex(
-      flutter.data, .flutter, capturedDir,
+      flutter.data,
+      .flutter,
+      capturedDir,
     );
     final webPngs = _requireProducerIndex(web.data, .web, capturedDir);
     final pairs = <(DocsSceneFramePairCase, Uint8List, Uint8List)>[];
     for (final (index, originalCase) in cases.indexed) {
       Uint8List read(({File file, int bytes, String sha256}) declared) {
         if (FileSystemEntity.typeSync(
-              declared.file.path, followLinks: false,
-            ) != FileSystemEntityType.file) {
+              declared.file.path,
+              followLinks: false,
+            ) !=
+            FileSystemEntityType.file) {
           throw const InfraFailure('The original regular PNG is required.');
         }
         final bytes = readCapturedPng(declared.file);
@@ -206,6 +219,7 @@ final class DocsSceneFramePairPlan {
         }
         return bytes;
       }
+
       pairs.add((originalCase, read(flutterPngs[index]), read(webPngs[index])));
     }
     if (docsSurfaceBytesSha256(flutterProducerIndex.readAsBytesSync()) !=
@@ -228,7 +242,8 @@ final class DocsSceneFramePairPlan {
   }
 
   ({Map<String, Object?> data, String sha256}) _readProducerIndex(File file) {
-    if (!p.isAbsolute(file.path) || p.basename(file.path) != 'index.json' ||
+    if (!p.isAbsolute(file.path) ||
+        p.basename(file.path) != 'index.json' ||
         FileSystemEntity.typeSync(file.path, followLinks: false) !=
             FileSystemEntityType.file) {
       throw const InfraFailure('The final producer index.json is required.');
@@ -250,14 +265,19 @@ final class DocsSceneFramePairPlan {
     bool unproved(Map<Object?, Object?> value) => _unprovedGateKeys.every(
       (key) => value[key] == false,
     );
-    final declarations = [for (final originalCase in cases) {
-      'descriptor': originalCase.originalEntry.toJson(),
-      'scene': originalCase.originalScene.toJson(),
-      'probeRole': originalCase.probeRole,
-      'logicalUnitId': originalCase.logicalUnitId,
-    }];
-    if (!data.containsKey('failure') || data['failure'] != null ||
-        !noErrors(data['cleanupErrors']) || !unproved(data) ||
+    final declarations = [
+      for (final originalCase in cases)
+        {
+          'descriptor': originalCase.originalEntry.toJson(),
+          'scene': originalCase.originalScene.toJson(),
+          'probeRole': originalCase.probeRole,
+          'logicalUnitId': originalCase.logicalUnitId,
+        },
+    ];
+    if (!data.containsKey('failure') ||
+        data['failure'] != null ||
+        !noErrors(data['cleanupErrors']) ||
+        !unproved(data) ||
         data['cancelWriteFailure'] != null ||
         data['entryKeysAndProbeRolesAreCorrelationOnly'] != true ||
         data['manifestEntries'] != originalEntries.length ||
@@ -270,7 +290,8 @@ final class DocsSceneFramePairPlan {
     }
     final native = platform == ParityPlatform.flutter;
     final rows = data[native ? 'captures' : 'records'];
-    if (rows is! List || rows.length != cases.length ||
+    if (rows is! List ||
+        rows.length != cases.length ||
         data[native ? 'completedLocalPngs' : 'exportedWebPngCount'] !=
             cases.length) {
       throw const InfraFailure('Both producers must accept all six cases.');
@@ -283,8 +304,10 @@ final class DocsSceneFramePairPlan {
           row['probeRole'] != originalCase.probeRole ||
           row['sceneTag'] != originalCase.sceneTag ||
           row['logicalUnitId'] != originalCase.logicalUnitId ||
-          !row.containsKey('failure') || row['failure'] != null ||
-          !noErrors(row['cleanupErrors']) || !unproved(row) ||
+          !row.containsKey('failure') ||
+          row['failure'] != null ||
+          !noErrors(row['cleanupErrors']) ||
+          !unproved(row) ||
           (native ? row['completed'] != true : row['status'] != 'exported')) {
         throw const InfraFailure(
           'A producer case failed or was not attempted.',
@@ -297,8 +320,10 @@ final class DocsSceneFramePairPlan {
             row['postExportCurrentObserved'] != true ||
             history is! Map<String, Object?> ||
             history['attempted'] != true ||
-            history['completed'] != true || history['retired'] != true ||
-            !history.containsKey('failure') || history['failure'] != null ||
+            history['completed'] != true ||
+            history['retired'] != true ||
+            !history.containsKey('failure') ||
+            history['failure'] != null ||
             facts is! Map<String, Object?> ||
             facts['sceneTag'] != originalCase.sceneTag ||
             facts['logicalUnitId'] != originalCase.logicalUnitId) {
@@ -309,9 +334,13 @@ final class DocsSceneFramePairPlan {
       final path = row[native ? 'png' : 'exportedPNG'];
       final bytes = row[native ? 'pngBytes' : 'bytes'];
       final sha256 = row[native ? 'pngSHA256' : 'sha256'];
-      if (path is! String || !p.isAbsolute(path) ||
-          !p.equals(path, file.path) || bytes is! int || bytes <= 0 ||
-          sha256 is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(sha256)) {
+      if (path is! String ||
+          !p.isAbsolute(path) ||
+          !p.equals(path, file.path) ||
+          bytes is! int ||
+          bytes <= 0 ||
+          sha256 is! String ||
+          !RegExp(r'^[0-9a-f]{64}$').hasMatch(sha256)) {
         throw const InfraFailure('Original canonical PNG declaration differs.');
       }
       result.add((file: file, bytes: bytes, sha256: sha256));
@@ -320,9 +349,14 @@ final class DocsSceneFramePairPlan {
   }
 
   static const Set<String> _unprovedGateKeys = {
-    'sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFrameProved',
-    'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
-    'cropCorrespondenceProved', 'wholePaintExtentProved', 'pairEligible',
+    'sourceAuthenticated',
+    'sharedCaseAuthenticated',
+    'sharedFrameProved',
+    'constraintCorrespondenceProved',
+    'textScaleEquivalenceProved',
+    'cropCorrespondenceProved',
+    'wholePaintExtentProved',
+    'pairEligible',
   };
 
   void _requireCase(DocsSceneFramePairCase originalCase) {

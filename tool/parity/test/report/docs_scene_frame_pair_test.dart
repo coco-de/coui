@@ -131,17 +131,22 @@ void _exportAll(DocsSceneFramePairPlan plan, Directory directory) {
 
 // These final indices are synthetic run data, not producer/source authority.
 const Map<String, bool> _unproved = {
-  'sourceAuthenticated': false, 'sharedCaseAuthenticated': false,
-  'sharedFrameProved': false, 'constraintCorrespondenceProved': false,
-  'textScaleEquivalenceProved': false, 'cropCorrespondenceProved': false,
-  'wholePaintExtentProved': false, 'pairEligible': false,
+  'sourceAuthenticated': false,
+  'sharedCaseAuthenticated': false,
+  'sharedFrameProved': false,
+  'constraintCorrespondenceProved': false,
+  'textScaleEquivalenceProved': false,
+  'cropCorrespondenceProved': false,
+  'wholePaintExtentProved': false,
+  'pairEligible': false,
 };
 
 File _index(Directory directory, ParityPlatform platform) =>
     File('${directory.path}/${platform.wireName}-producer/index.json');
 
 List<ComparisonResult> _compare(
-  DocsSceneFramePairPlan plan, Directory directory,
+  DocsSceneFramePairPlan plan,
+  Directory directory,
 ) => plan.compareExportedPixels(
   capturedDir: directory,
   flutterProducerIndex: _index(directory, .flutter),
@@ -149,7 +154,8 @@ List<ComparisonResult> _compare(
 );
 
 void _writeProducerIndices(
-  DocsSceneFramePairPlan plan, Directory directory,
+  DocsSceneFramePairPlan plan,
+  Directory directory,
 ) {
   for (final platform in ParityPlatform.values) {
     final native = platform == ParityPlatform.flutter;
@@ -165,41 +171,65 @@ void _writeProducerIndices(
         'probeRole': originalCase.probeRole,
         'sceneTag': originalCase.sceneTag,
         'logicalUnitId': originalCase.logicalUnitId,
-        'failure': null, 'cleanupErrors': <Object?>[],
+        'failure': null,
+        'cleanupErrors': <Object?>[],
         if (native) ...{
-          'completed': true, 'frameClosed': true,
+          'completed': true,
+          'frameClosed': true,
           'postExportCurrentObserved': true,
-          'png': file.path, 'pngBytes': bytes.length,
+          'png': file.path,
+          'pngBytes': bytes.length,
           'pngSHA256': docsSurfaceBytesSha256(bytes),
-          'facts': {'sceneTag': originalCase.sceneTag,
-            'logicalUnitId': originalCase.logicalUnitId},
-          'history': {'attempted': true, 'completed': true,
-            'retired': true, 'failure': null},
+          'facts': {
+            'sceneTag': originalCase.sceneTag,
+            'logicalUnitId': originalCase.logicalUnitId,
+          },
+          'history': {
+            'attempted': true,
+            'completed': true,
+            'retired': true,
+            'failure': null,
+          },
         } else ...{
-          'status': 'exported', 'exportedPNG': file.path,
-          'bytes': bytes.length, 'sha256': docsSurfaceBytesSha256(bytes),
+          'status': 'exported',
+          'exportedPNG': file.path,
+          'bytes': bytes.length,
+          'sha256': docsSurfaceBytesSha256(bytes),
         },
         ..._unproved,
       });
     }
     final file = _index(directory, platform);
     file.parent.createSync(recursive: true);
-    file.writeAsStringSync(jsonEncode({
-      'sourceHead': 'a' * 40, 'sourceTree': 'b' * 40,
-      'manifestSHA256': 'c' * 64,
-      'manifestEntries': plan.originalEntries.length,
-      'predeclaredCases': [for (final originalCase in plan.cases) {
-        'descriptor': originalCase.originalEntry.toJson(),
-        'scene': originalCase.originalScene.toJson(),
-        'probeRole': originalCase.probeRole,
-        'logicalUnitId': originalCase.logicalUnitId,
-      }],
-      'entryKeysAndProbeRolesAreCorrelationOnly': true,
-      'failure': null, 'cleanupErrors': <Object?>[],
-      if (native) ...{'completedLocalPngs': 6, 'captures': rows}
-      else ...{'exportedWebPngCount': 6, 'records': rows},
-      ..._unproved,
-    }), flush: true);
+    file.writeAsStringSync(
+      jsonEncode({
+        'sourceHead': 'a' * 40,
+        'sourceTree': 'b' * 40,
+        'manifestSHA256': 'c' * 64,
+        'manifestEntries': plan.originalEntries.length,
+        'predeclaredCases': [
+          for (final originalCase in plan.cases)
+            {
+              'descriptor': originalCase.originalEntry.toJson(),
+              'scene': originalCase.originalScene.toJson(),
+              'probeRole': originalCase.probeRole,
+              'logicalUnitId': originalCase.logicalUnitId,
+            },
+        ],
+        'entryKeysAndProbeRolesAreCorrelationOnly': true,
+        'failure': null,
+        'cleanupErrors': <Object?>[],
+        if (native) ...{
+          'completedLocalPngs': 6,
+          'captures': rows,
+        } else ...{
+          'exportedWebPngCount': 6,
+          'records': rows,
+        },
+        ..._unproved,
+      }),
+      flush: true,
+    );
   }
 }
 
@@ -457,7 +487,9 @@ void main() {
     for (final changes in <Map<String, Object?>>[
       {'failure': 'post-export currentness failed'},
       {'completedLocalPngs': 5},
-      {'cleanupErrors': ['actual close failed']},
+      {
+        'cleanupErrors': ['actual close failed'],
+      },
     ]) {
       final bad = (jsonDecode(original) as Map).cast<String, Object?>();
       index.writeAsStringSync(jsonEncode({...bad, ...changes}), flush: true);
@@ -499,9 +531,14 @@ void main() {
     final index = _index(directory, .flutter);
     final original = index.readAsStringSync();
     for (final changes in <Map<String, Object?>>[
-      {'frameClosed': false}, {'postExportCurrentObserved': false},
-      {'cleanupErrors': ['close failed']}, {'entryKey': 'foreign'},
-      {'logicalUnitId': 'foreign'}, {'png': '${directory.path}/foreign.png'},
+      {'frameClosed': false},
+      {'postExportCurrentObserved': false},
+      {
+        'cleanupErrors': ['close failed'],
+      },
+      {'entryKey': 'foreign'},
+      {'logicalUnitId': 'foreign'},
+      {'png': '${directory.path}/foreign.png'},
       {'pngSHA256': '0' * 64},
     ]) {
       final bad = (jsonDecode(original) as Map).cast<String, Object?>();
@@ -516,8 +553,9 @@ void main() {
   test('a PNG replaced after successful indices is not compared', () {
     final plan = _Fixture().plan();
     _exportAll(plan, directory);
-    File('${directory.path}/${plan.cases.first.originalEntry.key}.web.png')
-        .writeAsBytesSync(_png(red: 255), flush: true);
+    File(
+      '${directory.path}/${plan.cases.first.originalEntry.key}.web.png',
+    ).writeAsBytesSync(_png(red: 255), flush: true);
     expect(() => _compare(plan, directory), throwsA(isA<InfraFailure>()));
     expect(directory.listSync().whereType<File>(), hasLength(12));
   });

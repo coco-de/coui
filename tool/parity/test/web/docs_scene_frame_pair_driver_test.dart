@@ -19,7 +19,12 @@ import '../../src/model/probe_spec.dart';
 import '../../src/report/docs_scene_frame_pair.dart';
 
 const List<String> _tags = [
-  'Preview', 'Anatomy', 'VariantRow', 'Playground', 'SizeSpec', 'Card',
+  'Preview',
+  'Anatomy',
+  'VariantRow',
+  'Playground',
+  'SizeSpec',
+  'Card',
 ];
 const List<BoxObservationSourceSpec> _units = [
   BoxObservationSourceSpec.docsStage,
@@ -30,48 +35,60 @@ const List<BoxObservationSourceSpec> _units = [
   BoxObservationSourceSpec.wholeDocCard,
 ];
 
-List<DocsScene> _scenes() => [for (final tag in _tags)
-  DocsScene(
-    tag: tag,
-    attributes: switch (tag) {
-      'Anatomy' => {'demo': 'button/anatomy'},
-      'VariantRow' => {'component': 'button', 'name': 'primary'},
-      'Card' => {'component': 'button', 'title': 'rectangle'},
-      _ => {'component': 'button'},
-    },
-    selections: [PreviewSelection.attributes({'component': 'button'})],
-    origins: ['synthetic/button.md:$tag'],
-    nativeCardAttributes: tag == 'Card'
-        ? {'component': 'button', 'title': 'rectangle'} : null,
-    nativeCardBody: tag == 'Card' ? 'Original synthetic card body' : null,
-  ),
+List<DocsScene> _scenes() => [
+  for (final tag in _tags)
+    DocsScene(
+      tag: tag,
+      attributes: switch (tag) {
+        'Anatomy' => {'demo': 'button/anatomy'},
+        'VariantRow' => {'component': 'button', 'name': 'primary'},
+        'Card' => {'component': 'button', 'title': 'rectangle'},
+        _ => {'component': 'button'},
+      },
+      selections: [
+        PreviewSelection.attributes({'component': 'button'}),
+      ],
+      origins: ['synthetic/button.md:$tag'],
+      nativeCardAttributes: tag == 'Card'
+          ? {'component': 'button', 'title': 'rectangle'}
+          : null,
+      nativeCardBody: tag == 'Card' ? 'Original synthetic card body' : null,
+    ),
 ];
 
 Map<String, Object?> _manifest(List<DocsScene> scenes) {
   final otherStyle = CoreSurfaceStyleId.values.firstWhere(
     (style) => style != CoreSurfaceStyleId.defaultStyle,
   );
-  return {'entries': [for (var index = 0; index < 20370; index++)
-    MatrixEntry(
-      component: 'button',
-      variant: index < 6 ? scenes[index].reference : 'synthetic-$index',
-      theme: ParityTheme.light,
-      surfaceStyle: index < 4074 ? .defaultStyle : otherStyle,
-      tier: ParityTier.t2,
-      probes: [rootProbeSpec(
-        key: 'button-'
-            '${index < 6 ? scenes[index].reference : 'synthetic-$index'}'
-            '-light-${index < 4074 ? 'defaultStyle' : otherStyle.name}',
-        flutterClassName: 'Button',
-        boxObservationSource: index < 6
-            ? _units[index] : BoxObservationSourceSpec.docsStage,
-      )],
-    ).toJson(),
-  ]};
+  return {
+    'entries': [
+      for (var index = 0; index < 20370; index++)
+        MatrixEntry(
+          component: 'button',
+          variant: index < 6 ? scenes[index].reference : 'synthetic-$index',
+          theme: ParityTheme.light,
+          surfaceStyle: index < 4074 ? .defaultStyle : otherStyle,
+          tier: ParityTier.t2,
+          probes: [
+            rootProbeSpec(
+              key:
+                  'button-'
+                  '${index < 6 ? scenes[index].reference : 'synthetic-$index'}'
+                  '-light-${index < 4074 ? 'defaultStyle' : otherStyle.name}',
+              flutterClassName: 'Button',
+              boxObservationSource: index < 6
+                  ? _units[index]
+                  : BoxObservationSourceSpec.docsStage,
+            ),
+          ],
+        ).toJson(),
+    ],
+  };
 }
 
 Map<String, Object?> _raw(
-  DocsSceneFramePairCase originalCase, Uint8List png,
+  DocsSceneFramePairCase originalCase,
+  Uint8List png,
 ) => {
   'captureComplete': true,
   'entryKey': originalCase.originalEntry.key,
@@ -80,13 +97,20 @@ Map<String, Object?> _raw(
   'componentFieldsRead': false,
   'paddingQuantityRead': false,
   'metricsOrCSSMutation': false,
-  'sourceAuthenticated': false, 'sharedCaseAuthenticated': false,
-  'sharedFrameProved': false, 'constraintCorrespondenceProved': false,
-  'textScaleEquivalenceProved': false, 'cropCorrespondenceProved': false,
-  'wholePaintExtentProved': false, 'pairEligible': false,
+  'sourceAuthenticated': false,
+  'sharedCaseAuthenticated': false,
+  'sharedFrameProved': false,
+  'constraintCorrespondenceProved': false,
+  'textScaleEquivalenceProved': false,
+  'cropCorrespondenceProved': false,
+  'wholePaintExtentProved': false,
+  'pairEligible': false,
   'cleanupErrors': <Object?>[],
-  'originalPNG': {'path': '/synthetic/frame.png', 'bytes': png.length,
-    'sha256': sha256.convert(png).toString()},
+  'originalPNG': {
+    'path': '/synthetic/frame.png',
+    'bytes': png.length,
+    'sha256': sha256.convert(png).toString(),
+  },
 };
 
 void main() {
@@ -97,7 +121,8 @@ void main() {
     scenes = _scenes();
     manifest = _manifest(scenes);
     plan = prepareDocsSceneFramePairPlan(
-      manifest: manifest, buttonScenes: scenes,
+      manifest: manifest,
+      buttonScenes: scenes,
     );
   });
 
@@ -114,32 +139,50 @@ void main() {
       );
       expect(originalCase.originalEntry.variant, scenes[index].reference);
     }
-    expect(plan.cases.last.originalScene.nativeCardBody,
-      'Original synthetic card body');
+    expect(
+      plan.cases.last.originalScene.nativeCardBody,
+      'Original synthetic card body',
+    );
   });
 
   test('missing or ambiguous original branches cannot become a subset', () {
-    expect(() => prepareDocsSceneFramePairPlan(
-      manifest: manifest, buttonScenes: scenes.take(5).toList(),
-    ), throwsStateError);
-    expect(() => prepareDocsSceneFramePairPlan(
-      manifest: manifest, buttonScenes: [...scenes, scenes.first],
-    ), throwsStateError);
+    expect(
+      () => prepareDocsSceneFramePairPlan(
+        manifest: manifest,
+        buttonScenes: scenes.take(5).toList(),
+      ),
+      throwsStateError,
+    );
+    expect(
+      () => prepareDocsSceneFramePairPlan(
+        manifest: manifest,
+        buttonScenes: [...scenes, scenes.first],
+      ),
+      throwsStateError,
+    );
   });
 
   test('full count and field order are required before capture', () {
     final rows = manifest['entries']! as List;
-    expect(() => prepareDocsSceneFramePairPlan(
-      manifest: {'entries': rows.take(20369).toList()}, buttonScenes: scenes,
-    ), throwsFormatException);
+    expect(
+      () => prepareDocsSceneFramePairPlan(
+        manifest: {'entries': rows.take(20369).toList()},
+        buttonScenes: scenes,
+      ),
+      throwsFormatException,
+    );
     final first = rows.first as Map<String, Object?>;
     final probe = (first['probes']! as List).first as Map<String, Object?>;
     final fields = probe['fields'];
     try {
       probe['fields'] = (fields! as List).reversed.toList();
-      expect(() => prepareDocsSceneFramePairPlan(
-        manifest: manifest, buttonScenes: scenes,
-      ), throwsFormatException);
+      expect(
+        () => prepareDocsSceneFramePairPlan(
+          manifest: manifest,
+          buttonScenes: scenes,
+        ),
+        throwsFormatException,
+      );
     } finally {
       probe['fields'] = fields;
     }
@@ -147,52 +190,85 @@ void main() {
 
   test('original normal body changes cannot borrow a prior descriptor', () {
     final changed = DocsScene.fromJson({
-      ...scenes.last.toJson(), 'nativeCardBody': 'Changed original body',
+      ...scenes.last.toJson(),
+      'nativeCardBody': 'Changed original body',
     });
-    expect(() => prepareDocsSceneFramePairPlan(
-      manifest: manifest, buttonScenes: [...scenes.take(5), changed],
-    ), throwsStateError);
+    expect(
+      () => prepareDocsSceneFramePairPlan(
+        manifest: manifest,
+        buttonScenes: [...scenes.take(5), changed],
+      ),
+      throwsStateError,
+    );
   });
 
   test('checks retained PNG bytes and exact result correlation', () {
     final originalCase = plan.cases.first;
-    final png = Uint8List.fromList(img.encodePng(
-      img.Image(width: 2, height: 2, numChannels: 4),
-    ));
+    final png = Uint8List.fromList(
+      img.encodePng(
+        img.Image(width: 2, height: 2, numChannels: 4),
+      ),
+    );
     final raw = _raw(originalCase, png);
     driver.requireDocsSceneWebExport(
-      originalCase: originalCase, raw: raw,
-      originalPngPath: '/synthetic/frame.png', pngBytes: png,
+      originalCase: originalCase,
+      raw: raw,
+      originalPngPath: '/synthetic/frame.png',
+      pngBytes: png,
     );
     for (final changes in <Map<String, Object?>>[
-      {'entryKey': 'foreign'}, {'sceneTag': 'Card'},
-      {'logicalUnitId': 'foreign'}, {'pairEligible': true},
-      {'cleanupErrors': ['release failed']},
+      {'entryKey': 'foreign'},
+      {'sceneTag': 'Card'},
+      {'logicalUnitId': 'foreign'},
+      {'pairEligible': true},
+      {
+        'cleanupErrors': ['release failed'],
+      },
       {'captureComplete': false, 'failure': 'fixtureMismatch: original bodies'},
-      {'originalPNG': {...(raw['originalPNG']! as Map), 'sha256': '0' * 64}},
+      {
+        'originalPNG': {...(raw['originalPNG']! as Map), 'sha256': '0' * 64},
+      },
     ]) {
       final failed = {...raw, ...changes};
       final before = jsonEncode(failed);
-      expect(() => driver.requireDocsSceneWebExport(
-        originalCase: originalCase, raw: failed,
-        originalPngPath: '/synthetic/frame.png', pngBytes: png,
-      ), throwsStateError);
+      expect(
+        () => driver.requireDocsSceneWebExport(
+          originalCase: originalCase,
+          raw: failed,
+          originalPngPath: '/synthetic/frame.png',
+          pngBytes: png,
+        ),
+        throwsStateError,
+      );
       expect(jsonEncode(failed), before);
     }
     png[0] = 0;
-    expect(() => driver.requireDocsSceneWebExport(
-      originalCase: originalCase, raw: raw,
-      originalPngPath: '/synthetic/frame.png', pngBytes: png,
-    ), throwsStateError);
+    expect(
+      () => driver.requireDocsSceneWebExport(
+        originalCase: originalCase,
+        raw: raw,
+        originalPngPath: '/synthetic/frame.png',
+        pngBytes: png,
+      ),
+      throwsStateError,
+    );
   });
 
   test('incomplete flags fail before source or IO', () async {
     await expectLater(driver.main(const []), throwsArgumentError);
-    await expectLater(driver.main(const [
-      '--manifest=unused', '--source-head=unused', '--source-tree=unused',
-      '--out=unused', '--space=1', '--page=p1',
-      '--ego-helper=unused', '--ego-helper-sha256=unused',
-    ]), throwsArgumentError);
+    await expectLater(
+      driver.main(const [
+        '--manifest=unused',
+        '--source-head=unused',
+        '--source-tree=unused',
+        '--out=unused',
+        '--space=1',
+        '--page=p1',
+        '--ego-helper=unused',
+        '--ego-helper-sha256=unused',
+      ]),
+      throwsArgumentError,
+    );
   });
 
   test('Web final index follows a complete flushed pending write', () {
@@ -203,9 +279,13 @@ void main() {
       driver.publishDocsSceneWebIndex(index: index, metadata: metadata);
       expect(jsonDecode(index.readAsStringSync()), metadata);
       expect(File('${index.path}.pending').existsSync(), isFalse);
-      expect(() => driver.publishDocsSceneWebIndex(
-        index: index, metadata: {'failure': 'replacement'},
-      ), throwsStateError);
+      expect(
+        () => driver.publishDocsSceneWebIndex(
+          index: index,
+          metadata: {'failure': 'replacement'},
+        ),
+        throwsStateError,
+      );
       expect(jsonDecode(index.readAsStringSync()), metadata);
     } finally {
       out.deleteSync(recursive: true);
@@ -217,9 +297,13 @@ void main() {
     try {
       final index = File('${out.path}/index.json');
       Directory('${index.path}.pending').createSync();
-      expect(() => driver.publishDocsSceneWebIndex(
-        index: index, metadata: {'failure': null, 'records': []},
-      ), throwsA(isA<FileSystemException>()));
+      expect(
+        () => driver.publishDocsSceneWebIndex(
+          index: index,
+          metadata: {'failure': null, 'records': []},
+        ),
+        throwsA(isA<FileSystemException>()),
+      );
       expect(index.existsSync(), isFalse);
       expect(Directory('${index.path}.pending').existsSync(), isTrue);
     } finally {
