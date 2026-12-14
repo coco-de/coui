@@ -491,7 +491,8 @@ void main() {
         'theme': dark ? 'dark' : 'light',
         'rawBorder': (sample.raw['paint']! as Map)['border'],
         'observedBorderWidthPx': sample.values[PropertyField.borderWidthPx],
-        'borderWidthUnprovedReason': sample.unproved[PropertyField.borderWidthPx],
+        'borderWidthUnprovedReason':
+            sample.unproved[PropertyField.borderWidthPx],
         'borderColorUnprovedReason': sample.unproved[PropertyField.borderColor],
       };
       debugPrint('NATIVE_BORDER_DIAGNOSTIC ${jsonEncode(borderDiagnostic)}');
