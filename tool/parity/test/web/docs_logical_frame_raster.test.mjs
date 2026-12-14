@@ -15,7 +15,7 @@ async function fixture(mode) {
   const profile = {
     schemaVersion: 1, profile: 'original-normal-six-scene-context-v1',
     view: {logicalWidth: 800, logicalHeight: 1200, devicePixelRatio: 1},
-    rasterPixelsPerLogicalPixel: 1, localeTag: 'en-US',
+    rasterPixelsPerLogicalPixel: 1, localeTag: 'ko',
     localeScope: 'frame-host-only-not-navigator-or-used-paragraph', direction: 'ltr',
     textScalingPolicy: 'existing-normal-host-no-extra-override',
     animationPolicy: 'existing-per-route-policy-unchanged',
@@ -62,7 +62,7 @@ const facts=JSON.stringify({logicalUnitId:'registry-scene-frame',sceneTag:'Previ
  scroll:{x:0,y:0},viewport:contextMode?{width:800,height:1200,dpr:1}:
  {width:1476,height:1031,dpr:2},
  ...(contextMode?{declaredContext:{profile,
- documentLanguage:mode==='context-foreign-language'?'en-GB':'en-US',
+ documentLanguage:mode==='context-foreign-language'?'en-GB':'ko',
  direction:'ltr',visual:{width:800,height:1200,scale:1,offsetLeft:0,offsetTop:0},
  usedParagraphLocaleOrScalerProved:false,
  existingAnimationAndTextScalingPoliciesUnchanged:true}}:{})});

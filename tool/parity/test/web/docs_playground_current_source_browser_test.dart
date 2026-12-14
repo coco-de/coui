@@ -10,7 +10,9 @@ import 'package:docs_core/internal/preview/selection.dart';
 import 'package:jaspr_test/client_test.dart';
 
 import '../../src/model/box_observation_source_spec.dart';
+import '../../src/model/docs_scene_frame_context.dart';
 import '../../src/web/client_box_source_protocol.dart';
+import '../../src/web/client_docs_playground_source.dart';
 import '../../src/web/runtime_capture_entry.dart' show runtimeCaptureApp;
 
 @JS('Function')
@@ -90,6 +92,85 @@ return JSON.stringify({initial,current:reply.validateCurrentBinding(reply),recei
 }
 
 void main() {
+  for (final invalidProfile in <Object?>[
+    null,
+    42,
+    'unknown',
+    {'profile': DocsSceneFrameContextProfile.name},
+  ]) {
+    testClient('closed scene profile rejects $invalidProfile', (tester) async {
+      expect(
+        () => ClientDocsPlaygroundSource.fromConfig({
+          ..._config(),
+          'sceneFrameContext': invalidProfile,
+        }),
+        throwsStateError,
+      );
+    });
+  }
+  testClient('closed scene profile rejects an additional key', (tester) async {
+    expect(
+      () => ClientDocsPlaygroundSource.fromConfig({
+        ..._config(),
+        'sceneFrameContext': DocsSceneFrameContextProfile.name,
+        'extra': true,
+      }),
+      throwsStateError,
+    );
+  });
+  testClient('declared profile retains original config currentness', (
+    tester,
+  ) async {
+    final config = {
+      ..._config(),
+      'sceneFrameContext': DocsSceneFrameContextProfile.name,
+    };
+    tester.pumpComponent(runtimeCaptureApp(config));
+    await _ready();
+    expect(_exchange(config)['current'], true);
+    config['sceneFrameContext'] = 'unknown';
+    expect(_exchange(config)['error'], isNotNull);
+  });
+
+  testClient('declared scene locale reaches the mounted public root', (
+    tester,
+  ) async {
+    final config = _config();
+    final natural = runtimeCaptureApp(config) as Fragment;
+    expect(
+      natural.children.whereType<coui.CoUIWeb>().single.locale,
+      isNull,
+    );
+    expect(
+      () => runtimeCaptureApp({...config, 'sceneFrameContext': 'unknown'}),
+      throwsFormatException,
+    );
+    final app =
+        runtimeCaptureApp({
+              ...config,
+              'sceneFrameContext': DocsSceneFrameContextProfile.name,
+            })
+            as Fragment;
+    expect(
+      app.children.whereType<coui.CoUIWeb>().single.locale,
+      const coui.Locale('ko'),
+    );
+    tester.pumpComponent(app);
+    await _ready();
+    expect(
+      _function('_', 'return document.documentElement.lang;')
+          .callAsFunction()!
+          .dartify(),
+      'ko',
+    );
+    expect(
+      _function('_', 'return document.documentElement.dir;')
+          .callAsFunction()!
+          .dartify(),
+      'ltr',
+    );
+  });
+
   testClient('actual public normal route retains complete source prefix', (
     tester,
   ) async {

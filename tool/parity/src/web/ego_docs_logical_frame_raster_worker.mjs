@@ -12,7 +12,7 @@ const contextProfile = input.sceneFrameContext ?? null;
 const expectedContextProfile = {
   schemaVersion: 1, profile: 'original-normal-six-scene-context-v1',
   view: {logicalWidth: 800, logicalHeight: 1200, devicePixelRatio: 1},
-  rasterPixelsPerLogicalPixel: 1, localeTag: 'en-US',
+  rasterPixelsPerLogicalPixel: 1, localeTag: 'ko',
   localeScope: 'frame-host-only-not-navigator-or-used-paragraph', direction: 'ltr',
   textScalingPolicy: 'existing-normal-host-no-extra-override',
   animationPolicy: 'existing-per-route-policy-unchanged',

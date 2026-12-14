@@ -157,8 +157,8 @@ void main() {
     final declared = html(
       DocsSceneFrameContextProfile.originalNormalSixSceneV1,
     );
-    expect(original, isNot(contains('lang="en-US"')));
-    expect(declared.replaceFirst(' lang="en-US" dir="ltr"', ''), original);
+    expect(original, isNot(contains('lang="ko"')));
+    expect(declared.replaceFirst(' lang="ko" dir="ltr"', ''), original);
   });
 
   test('context record cannot bypass restoration or the natural gate', () {
@@ -189,7 +189,7 @@ void main() {
       'incomingEnvironment': incoming,
       'afterRestorationEnvironment': Map<String, Object?>.from(incoming),
       'afterSetupEnvironment': {'width': 800, 'height': 1200, 'dpr': 1},
-      'frameHost': {'documentLanguage': 'en-US', 'direction': 'ltr'},
+      'frameHost': {'documentLanguage': 'ko', 'direction': 'ltr'},
       'incomingObservableEnvironmentRestored': true,
       'hiddenOverrideIdentityProved': false,
       'imageOrCSSSubstitutionNeverApplied': true,

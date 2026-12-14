@@ -17,7 +17,8 @@ final class DocsSceneFrameContextProfile {
   int get logicalHeight => 1200;
   double get devicePixelRatio => 1;
   double get rasterPixelsPerLogicalPixel => 1;
-  String get localeTag => 'en-US';
+  // Preserve the original Korean document host, including Playground's root.
+  String get localeTag => 'ko';
   String get textDirection => 'ltr';
 
   Map<String, Object?> toJson() => {

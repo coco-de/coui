@@ -353,6 +353,10 @@ Future<void> _mount(
     coui.CoUIApp(
       theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light),
       scaling: .desktop,
+      locale: profile == null ? null : const widgets.Locale('ko'),
+      supportedLocales: profile == null
+          ? const [widgets.Locale('en', 'US')]
+          : const [widgets.Locale('ko')],
       home: widgets.SingleChildScrollView(child: frame.widget),
     ),
   );
@@ -780,7 +784,7 @@ void main() {
       final context = facts['declaredContext']! as Map;
       expect(context['profile'], profile.toJson());
       expect(context['viewDevicePixelRatio'], 1);
-      expect(context['ambientLocaleAtFrame'], 'en-US');
+      expect(context['ambientLocaleAtFrame'], 'ko');
       expect(context['ambientDirectionAtFrame'], 'ltr');
       expect(facts['pixelRatio'], 1);
       expect(frame.normalFactoryCalls, 1);

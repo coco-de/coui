@@ -106,6 +106,8 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
           'width': kCaptureAvailableWidthPx,
           'scene': scene.toJson(),
           'currentClientBoxSource': ?clientSource,
+          if (contextProfile != null)
+            'sceneFrameContext': DocsSceneFrameContextProfile.name,
         }
       : null;
   final url = harness.absolute.uri.replace(
