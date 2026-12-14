@@ -765,7 +765,7 @@ packages:
     source: hosted
     version: "0.24.0-beta.3"
   jaspr_content:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: jaspr_content
       sha256: "5c47eb25565a1c0b59f2cbd2e4af9a0194a4fdc91b202ecc935d188017ea037f"
