@@ -97,8 +97,23 @@ String get docsAnatomyRequestBindingScript =>
  // This preserves every existing resolver index/range/uniqueness/side rule.
  // Only outer decoration parameters are read, never an annotation interior.
  const annotation=(n,used)=>{
-  if(n?.nodeType!==1||n.namespaceURI!=='http://www.w3.org/1999/xhtml'||n.localName!=='span')return false;
+  if(n?.nodeType!==1||n.namespaceURI!=='http://www.w3.org/1999/xhtml'||n.localName!=='span'||used.has('bounds'))return false;
   const names=Array.from(n.attributes).map(a=>a.name);
+  // The normal publisher appends at most one bounds span, after markers.
+  // It is outer decoration only, never a geometry or quantity source.
+  if(n.getAttribute('class')==='docs-anatomy-bounds'){
+   if(!specs.some(spec=>spec.what==='container')||names.length!==3||
+   !['class','aria-hidden','style'].every(k=>names.includes(k))||n.getAttribute('aria-hidden')!=='true')return false;
+   const style=n.getAttribute('style'),properties=new Set();
+   if(typeof style!=='string')return false;
+   for(const declaration of style.split(';').map(s=>s.trim()).filter(Boolean)){
+    const at=declaration.indexOf(':'),name=declaration.slice(0,at).trim();
+    if(at<0||!['left','top','width','height'].includes(name)||properties.has(name)||!declaration.slice(at+1).trim())return false;
+    properties.add(name);
+   }
+   if(properties.size!==4)return false;
+   used.add('bounds');return true;
+  }
   if(!['class','data-index','aria-hidden'].every(k=>names.includes(k))||names.some(k=>!['class','data-index','aria-hidden','hidden','style'].includes(k))||
   n.getAttribute('aria-hidden')!=='true')return false;
   const rawIndex=n.getAttribute('data-index'),index=Number(rawIndex);
