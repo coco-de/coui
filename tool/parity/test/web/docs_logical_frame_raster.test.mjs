@@ -250,7 +250,8 @@ test('real cleanup-publication EISDIR cannot publish a healthy capture', async (
 // Wire/refusal controls only. These do not prove browser environment behavior.
 test('declared context wire applies once, releases, and restores incoming raw', async () => {
   const value = await fixture('context-current');
-  assert.equal(value.code, 0);
+  assert.equal(value.code, 0, JSON.stringify({failure: value.result?.failure,
+    cleanupErrors: value.result?.cleanupErrors, stderr: value.stderr}));
   assert.equal(value.result.captureComplete, true);
   assert.equal(value.result.metricsOrCSSMutation, true);
   assert.equal(value.cleanup.metricsNeverSet, false);
