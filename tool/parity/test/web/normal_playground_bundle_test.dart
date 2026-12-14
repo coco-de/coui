@@ -118,7 +118,7 @@ void main() {
     bundle.input['foreign'] = true;
     expect(bundle.requireCurrent, throwsStateError);
     final other = open();
-    other.data['files'] = [];
+    other.data['files'] = <Map<String, Object?>>[];
     expect(() => other.readAsset('/main.dart.js'), throwsStateError);
   });
   test('new symbolic link cannot disappear from the current roster', () {

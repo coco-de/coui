@@ -259,7 +259,8 @@ Future<Map<String, Object?>> captureEgoNormalPlaygroundBundle({
   if (primary != null) Error.throwWithStackTrace(primary, primaryStack!);
   if (httpErrors.isNotEmpty || cleanupErrors.isNotEmpty) {
     throw StateError(
-      'Original normal build assets/cleanup failed: $httpErrors; $cleanupErrors',
+      'Original normal build assets/cleanup failed: '
+      '$httpErrors; $cleanupErrors',
     );
   }
   return Map<String, Object?>.unmodifiable({

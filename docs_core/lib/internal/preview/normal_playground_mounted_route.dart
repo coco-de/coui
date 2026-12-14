@@ -266,7 +266,7 @@ final class _NormalReader {
     final output = _domOutput(e, original);
     final dom = output.component;
     final render = output.renderObject;
-    if (dom is! DomComponent || render is! DomRenderElement || !render.node.isConnected) {
+    if (!render.node.isConnected) {
       throw StateError('NORMAL_PLAYGROUND_CONNECTED_OWNED_DOM_REQUIRED');
     }
     final actual = _ordered(output, dom.children ?? const []);
@@ -310,10 +310,10 @@ final class _NormalReader {
 DomElement _domOutput(Element e, Component original) {
   if (!identical(e.component, original)) throw StateError('NORMAL_PLAYGROUND_ORIGINAL_DECLARATION_REQUIRED');
   final output = _sole(e);
-  if (output is! DomElement || output.component is! DomComponent || !identical(e.slot.target, output)) {
+  if (output is! DomElement || !identical(e.slot.target, output)) {
     throw StateError('NORMAL_PLAYGROUND_PUBLIC_DOM_OUTPUT_REQUIRED');
   }
-  final dom = output.component as DomComponent;
+  final dom = output.component;
   final List<Component> children;
   final String tag;
   final String? id;
@@ -387,8 +387,9 @@ List<Element> _children(Element e) {
 
 Element _sole(Element e) {
   final all = _children(e);
-  if (all.length != 1 || !identical(all.single.parent, e))
+  if (all.length != 1 || !identical(all.single.parent, e)) {
     throw StateError('NORMAL_PLAYGROUND_SINGLE_RETURN_EDGE_REQUIRED');
+  }
   return all.single;
 }
 

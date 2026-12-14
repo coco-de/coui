@@ -265,7 +265,8 @@ Future<String?> _saveFrameLog(Stream<List<int>> stream, File file) async {
 /// Keep the selected real node and the original existing validator in-realm.
 /// No wrapper walking, style values, marker interiors or inferred replacement.
 String get docsLogicalFrameRasterBindingScript =>
-    docsLogicalFrameRasterLeaseScript('''  const binders = {
+    docsLogicalFrameRasterLeaseScript('''
+  const binders = {
     'documentation-playground-stage': $docsPlaygroundRequestBindingScript,
     'registry-scene-frame': $docsCardRegistryRequestBindingScript,
     'documentation-size-preview-frame': $docsSizeRequestBindingScript,
@@ -295,7 +296,7 @@ String docsLogicalFrameRasterLeaseScript(
 }) =>
     '''
 (request, logicalUnitId, sceneTag, contextProfile) => {
-${ownerBinding}  const root=binding.frameSource;
+$ownerBinding  const root=binding.frameSource;
   if (!(root instanceof Element) || root!==binding.fieldUnitElement)
     throw Error('DOCS_LOGICAL_FRAME_OWNER_REQUIRED');
   const rect=Element.prototype.getBoundingClientRect;
@@ -332,7 +333,7 @@ ${ownerBinding}  const root=binding.frameSource;
        !binding.validateCurrentBinding() || !root.isConnected)
       throw Error('DOCS_LOGICAL_FRAME_SOURCE_CHANGED');
     const r=rect.call(root);
-    const value={logicalUnitId,sceneTag,${readFields}
+    const value={logicalUnitId,sceneTag,$readFields
       rect:{x:r.x,y:r.y,width:r.width,height:r.height},
       scroll:{x:scrollX,y:scrollY},
       viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},

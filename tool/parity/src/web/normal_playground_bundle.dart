@@ -103,8 +103,9 @@ File indexCompletedNormalPlaygroundBundle({
     followLinks: false,
   )) {
     if (entity is Directory) continue;
-    if (entity is! File)
+    if (entity is! File) {
       throw StateError('A regular original build asset is required.');
+    }
     _regular(entity);
     files.add({
       'path': p.relative(entity.path, from: directory.path),
@@ -172,14 +173,12 @@ final class CompletedNormalPlaygroundBundle {
     final inputFile = File(inputRef['path']! as String);
     _requireFingerprint(inputFile, inputRef);
     final input = _json(inputFile);
-    final bundle = CompletedNormalPlaygroundBundle._(
+    return CompletedNormalPlaygroundBundle._(
       directory,
       index,
       data,
       input,
-    );
-    bundle.requireCurrent();
-    return bundle;
+    )..requireCurrent();
   }
   final Directory directory;
   final File index;
@@ -214,7 +213,7 @@ final class CompletedNormalPlaygroundBundle {
       );
     }
     final files = (data['files']! as List)
-        .cast<Map>()
+        .cast<Map<String, Object?>>()
         .map((x) => x.cast<String, Object?>())
         .toList();
     _requireAssetBoundary(directory, files);
@@ -224,10 +223,11 @@ final class CompletedNormalPlaygroundBundle {
       followLinks: false,
     )) {
       if (entity is Directory) continue;
-      if (entity is! File)
+      if (entity is! File) {
         throw StateError(
           'The original build asset roster contains a link or special file.',
         );
+      }
       _regular(entity);
       actual.add(p.relative(entity.path, from: directory.path));
     }
@@ -253,7 +253,7 @@ final class CompletedNormalPlaygroundBundle {
         ? 'index.html'
         : requestPath.replaceFirst(RegExp('^/'), '');
     if (p.isAbsolute(relative) || p.split(relative).contains('..')) return null;
-    final matches = (data['files']! as List).cast<Map>().where(
+    final matches = (data['files']! as List).cast<Map<String, Object?>>().where(
       (row) => row['path'] == relative,
     );
     if (matches.length != 1) return null;
@@ -287,8 +287,8 @@ void _requireClosedBuild(Directory directory, Map<String, Object?> input) {
       'The actual successful original embedded build is required.',
     );
   }
-  final stages = (end['stages']! as List).cast<Map>();
-  final declared = (config['stages']! as List).cast<Map>();
+  final stages = (end['stages']! as List).cast<Map<String, Object?>>();
+  final declared = (config['stages']! as List).cast<Map<String, Object?>>();
   if (stages.isEmpty ||
       stages.length != declared.length ||
       stages.indexed.any(
@@ -303,7 +303,7 @@ void _requireClosedBuild(Directory directory, Map<String, Object?> input) {
         return argv.contains('build') &&
             argv.contains('--optimize=1') &&
             (argv.contains('--input=$kNormalPlaygroundServerEntry') ||
-                (argv.indexOf('--input') >= 0 &&
+                (argv.contains('--input') &&
                     argv.indexOf('--input') + 1 < argv.length &&
                     argv[argv.indexOf('--input') + 1] ==
                         kNormalPlaygroundServerEntry));
@@ -332,7 +332,8 @@ void _requireAssetBoundary(Directory root, List<Map<String, Object?>> files) {
         p.join(root.path, 'index.html'),
       ).readAsStringSync().contains(kNormalPlaygroundClientBundle)) {
     throw StateError(
-      'The original peer bundle and normal Flutter bootstrap assets are required.',
+      'The original peer bundle and normal Flutter bootstrap assets '
+      'are required.',
     );
   }
 }

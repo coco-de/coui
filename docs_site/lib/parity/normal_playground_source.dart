@@ -4,7 +4,6 @@ library;
 
 import 'dart:convert';
 
-import 'package:coui_web/coui_web.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:jaspr_content/jaspr_content.dart' as markdown;
 

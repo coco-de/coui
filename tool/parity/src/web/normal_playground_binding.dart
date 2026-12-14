@@ -48,7 +48,8 @@ String normalPlaygroundReadyScript({
   required String entryKey,
   required String sceneReference,
 }) =>
-    '''() => {
+    '''
+() => {
  const value=globalThis.__couiNormalPlaygroundCapture;
  return !!value && value.route===${jsonEncode(kNormalPlaygroundMountedRoute)} &&
    value.entryKey===${jsonEncode(entryKey)} &&
