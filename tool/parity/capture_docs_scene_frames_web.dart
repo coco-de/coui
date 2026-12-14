@@ -59,6 +59,29 @@ void requireDocsSceneWebExport({
   }
 }
 
+/// A partial or interrupted write remains evidence, never the final index.
+void publishDocsSceneWebIndex({
+  required File index,
+  required Map<String, Object?> metadata,
+}) {
+  final pending = File('${index.path}.pending');
+  if (p.basename(index.path) != 'index.json' ||
+      FileSystemEntity.typeSync(index.path, followLinks: false) !=
+          FileSystemEntityType.notFound) {
+    throw StateError('The final Web index must be fresh.');
+  }
+  pending
+    ..createSync(exclusive: true)
+    ..writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(metadata), flush: true,
+    );
+  if (FileSystemEntity.typeSync(index.path, followLinks: false) !=
+      FileSystemEntityType.notFound) {
+    throw StateError('The final Web index appeared before publication.');
+  }
+  pending.renameSync(index.path);
+}
+
 Future<void> main(List<String> args) async {
   final flags = parseFlags(args);
   const requiredFlags = {
@@ -172,6 +195,7 @@ Future<void> main(List<String> args) async {
       Directory('${out.path}/${index + 1}-${originalCase.sceneTag}'),
   ];
   final records = <Map<String, Object?>>[];
+  final cleanupErrors = <String>[];
   final metadata = <String, Object?>{
     'sourceHead': flags['source-head'], 'sourceTree': flags['source-tree'],
     'manifestSHA256': flags['manifest-sha256'],
@@ -185,6 +209,7 @@ Future<void> main(List<String> args) async {
     'SSRJavaScriptExecutionClaimed': false,
     'browserSoftSeconds': 240, 'parentHardSecondsRequired': 300,
     'parentCleanupSecondsRequired': 60, 'records': records,
+    'cleanupErrors': cleanupErrors,
     ..._unproved,
   };
   Object? primary;
@@ -234,6 +259,7 @@ Future<void> main(List<String> args) async {
           );
         } on Object catch (error) {
           metadata['cancelWriteFailure'] = error.toString();
+          cleanupErrors.add(error.toString());
         }
       }
     });
@@ -286,6 +312,8 @@ Future<void> main(List<String> args) async {
           throw StateError('Late original PNG export.');
         }
         records.add({'sceneTag': originalCase.sceneTag, 'status': 'exported',
+          'logicalUnitId': raw['logicalUnitId'], 'failure': null,
+          'cleanupErrors': raw['cleanupErrors'],
           'entryKey': originalCase.originalEntry.key,
           'probeRole': originalCase.probeRole,
           'rawResult': '${work.path}/result.json',
@@ -303,6 +331,15 @@ Future<void> main(List<String> args) async {
         active = null;
       }
     }
+    if (primary == null) {
+      requireInputs();
+      for (final originalCase in plan.cases) {
+        requireScene(originalCase);
+      }
+      if (expired || !DateTime.now().isBefore(deadline)) {
+        throw StateError('Late final Web producer checks.');
+      }
+    }
   } on Object catch (error) {
     primary ??= error;
   } finally {
@@ -317,8 +354,8 @@ Future<void> main(List<String> args) async {
       records.where((row) => row['status'] == 'exported').length;
   metadata['wholeLibraryParityClaimed'] = false;
   try {
-    File('${out.path}/index.json').writeAsStringSync(
-      const JsonEncoder.withIndent('  ').convert(metadata), flush: true,
+    publishDocsSceneWebIndex(
+      index: File('${out.path}/index.json'), metadata: metadata,
     );
   } on Object catch (error) {
     primary ??= error;

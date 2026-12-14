@@ -649,6 +649,9 @@ void _registerOriginalPairCaptures() {
   });
   tearDownAll(() {
     if (normalFontReadiness == null || !out.existsSync()) return;
+    requireInputs();
+    final allCompleted = records.length == plan.cases.length &&
+        records.every((row) => row['completed'] == true);
     File('${out.path}/index.json').writeAsStringSync(
       const JsonEncoder.withIndent('  ').convert({
         'sourceHead': _pairSourceHead,
@@ -667,6 +670,12 @@ void _registerOriginalPairCaptures() {
         'completedLocalPngs': records
             .where((row) => row['completed'] == true)
             .length,
+        'failure': allCompleted
+            ? null
+            : 'The original Native run did not complete.',
+        'cleanupErrors': [
+          for (final row in records) ...(row['cleanupErrors']! as List<String>),
+        ],
         'captures': records,
         'wholeSixTagCaptureClaimed': false,
         ...NativeDocsSceneFrameMount.unproved,
@@ -680,7 +689,13 @@ void _registerOriginalPairCaptures() {
       tester,
     ) async {
       NativeDocsSceneFrameMount? frame;
-      var completed = false;
+      Map<String, Object?>? candidate;
+      Map<String, Object?>? closedHistory;
+      Object? primary;
+      StackTrace? primaryStack;
+      final cleanupErrors = <String>[];
+      var frameClosed = false;
+      var postExportCurrentObserved = false;
       try {
         requireInputs();
         frame = NativeDocsSceneFrameMount(originalTag: tags[index]);
@@ -720,34 +735,53 @@ void _registerOriginalPairCaptures() {
         }
         frame.requireCurrent();
         requireInputs();
-        records.add({
-          'entryKey': originalCase.originalEntry.key,
-          'probeRole': originalCase.probeRole,
-          'sceneTag': originalCase.sceneTag,
-          'completed': true,
+        postExportCurrentObserved = true;
+        candidate = {
           'png': exported.path,
           'pngBytes': exportedBytes.length,
           'pngSHA256': docsSurfaceBytesSha256(exportedBytes),
           'facts': facts,
-          'history': frame.history(),
+        };
+      } on Object catch (error, stack) {
+        primary = error;
+        primaryStack = stack;
+      } finally {
+        try {
+          final mounted = frame;
+          if (mounted != null) {
+            mounted.close();
+            closedHistory = mounted.history();
+            frameClosed = closedHistory['retired'] == true;
+            if (!frameClosed) {
+              throw StateError('The actual Native frame did not close.');
+            }
+          }
+        } on Object catch (error, stack) {
+          cleanupErrors.add(error.toString());
+          primary ??= error;
+          primaryStack ??= stack;
+        }
+        records.add({
+          'entryKey': originalCase.originalEntry.key,
+          'probeRole': originalCase.probeRole,
+          'sceneTag': originalCase.sceneTag,
+          'logicalUnitId': originalCase.logicalUnitId,
+          ...?candidate,
+          'completed': primary == null && candidate != null &&
+              postExportCurrentObserved && frameClosed &&
+              cleanupErrors.isEmpty &&
+              closedHistory?['attempted'] == true &&
+              closedHistory?['completed'] == true &&
+              closedHistory?['failure'] == null,
+          'failure': primary?.toString(),
+          'frameClosed': frameClosed,
+          'postExportCurrentObserved': postExportCurrentObserved,
+          'cleanupErrors': cleanupErrors,
+          'history': closedHistory,
           ...NativeDocsSceneFrameMount.unproved,
         });
-        completed = true;
-      } finally {
-        frame?.close();
-        if (!completed) {
-          records.add({
-            'entryKey': originalCase.originalEntry.key,
-            'probeRole': originalCase.probeRole,
-            'sceneTag': originalCase.sceneTag,
-            'completed': false,
-            'failure': 'Original failure remains in the unmodified '
-                'test reporter.',
-            'history': frame?.history(),
-            ...NativeDocsSceneFrameMount.unproved,
-          });
-        }
       }
+      if (primary != null) Error.throwWithStackTrace(primary, primaryStack!);
     });
   }
 }

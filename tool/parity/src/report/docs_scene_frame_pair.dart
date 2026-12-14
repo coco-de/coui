@@ -13,7 +13,7 @@ import '../diff/comparator.dart';
 import '../model/box_observation_source_spec.dart';
 import '../model/capture_body.dart';
 import '../model/docs_surface_capture_request.dart'
-    show docsSurfaceJsonSha256;
+    show docsSurfaceBytesSha256, docsSurfaceJsonSha256;
 import '../model/matrix_entry.dart';
 import '../model/parity_theme.dart';
 import '../model/property_field.dart';
@@ -169,20 +169,50 @@ final class DocsSceneFramePairPlan {
     return file;
   }
 
-  /// Pixel-only diagnostics using the existing comparator and thresholds.
-  /// Loads every original pair before comparison; there is no passing subset.
-  /// No properties, baseline promotion, resizing or pair eligibility is added.
+  /// Pixel-only diagnostics, after both final producer indices accept all six.
+  /// Indices are retained run results, not source/owner/pair capabilities.
+  /// Root still verifies each actual producer EOF0 separately.
   List<ComparisonResult> compareExportedPixels({
     required Directory capturedDir,
+    required File flutterProducerIndex,
+    required File webProducerIndex,
   }) {
-    final pairs = <(DocsSceneFramePairCase, Uint8List, Uint8List)>[];
     for (final originalCase in cases) {
       _requireCase(originalCase);
-      pairs.add((
-        originalCase,
-        readCapturedPng(_file(capturedDir, originalCase, .flutter)),
-        readCapturedPng(_file(capturedDir, originalCase, .web)),
-      ));
+    }
+    final flutter = _readProducerIndex(flutterProducerIndex);
+    final web = _readProducerIndex(webProducerIndex);
+    for (final key in ['sourceHead', 'sourceTree', 'manifestSHA256']) {
+      if (flutter.data[key] != web.data[key]) {
+        throw const InfraFailure('Producer source/manifest epochs differ.');
+      }
+    }
+    final flutterPngs = _requireProducerIndex(
+      flutter.data, .flutter, capturedDir,
+    );
+    final webPngs = _requireProducerIndex(web.data, .web, capturedDir);
+    final pairs = <(DocsSceneFramePairCase, Uint8List, Uint8List)>[];
+    for (final (index, originalCase) in cases.indexed) {
+      Uint8List read(({File file, int bytes, String sha256}) declared) {
+        if (FileSystemEntity.typeSync(
+              declared.file.path, followLinks: false,
+            ) != FileSystemEntityType.file) {
+          throw const InfraFailure('The original regular PNG is required.');
+        }
+        final bytes = readCapturedPng(declared.file);
+        if (bytes.length != declared.bytes ||
+            docsSurfaceBytesSha256(bytes) != declared.sha256) {
+          throw const InfraFailure('PNG differs from final producer index.');
+        }
+        return bytes;
+      }
+      pairs.add((originalCase, read(flutterPngs[index]), read(webPngs[index])));
+    }
+    if (docsSurfaceBytesSha256(flutterProducerIndex.readAsBytesSync()) !=
+            flutter.sha256 ||
+        docsSurfaceBytesSha256(webProducerIndex.readAsBytesSync()) !=
+            web.sha256) {
+      throw const InfraFailure('Final producer index changed while loading.');
     }
     return List.unmodifiable([
       for (final (originalCase, flutterPng, webPng) in pairs)
@@ -196,6 +226,104 @@ final class DocsSceneFramePairPlan {
         ),
     ]);
   }
+
+  ({Map<String, Object?> data, String sha256}) _readProducerIndex(File file) {
+    if (!p.isAbsolute(file.path) || p.basename(file.path) != 'index.json' ||
+        FileSystemEntity.typeSync(file.path, followLinks: false) !=
+            FileSystemEntityType.file) {
+      throw const InfraFailure('The final producer index.json is required.');
+    }
+    final bytes = file.readAsBytesSync();
+    final Object? decoded = jsonDecode(utf8.decode(bytes));
+    if (decoded is! Map<String, Object?>) {
+      throw const InfraFailure('Malformed final producer index.');
+    }
+    return (data: decoded, sha256: docsSurfaceBytesSha256(bytes));
+  }
+
+  List<({File file, int bytes, String sha256})> _requireProducerIndex(
+    Map<String, Object?> data,
+    ParityPlatform platform,
+    Directory capturedDir,
+  ) {
+    bool noErrors(Object? value) => value is List && value.isEmpty;
+    bool unproved(Map<Object?, Object?> value) => _unprovedGateKeys.every(
+      (key) => value[key] == false,
+    );
+    final declarations = [for (final originalCase in cases) {
+      'descriptor': originalCase.originalEntry.toJson(),
+      'scene': originalCase.originalScene.toJson(),
+      'probeRole': originalCase.probeRole,
+      'logicalUnitId': originalCase.logicalUnitId,
+    }];
+    if (!data.containsKey('failure') || data['failure'] != null ||
+        !noErrors(data['cleanupErrors']) || !unproved(data) ||
+        data['cancelWriteFailure'] != null ||
+        data['entryKeysAndProbeRolesAreCorrelationOnly'] != true ||
+        data['manifestEntries'] != originalEntries.length ||
+        docsSurfaceJsonSha256(data['predeclaredCases']) !=
+            docsSurfaceJsonSha256(declarations) ||
+        !RegExp(r'^[0-9a-f]{40}$').hasMatch('${data['sourceHead']}') ||
+        !RegExp(r'^[0-9a-f]{40}$').hasMatch('${data['sourceTree']}') ||
+        !RegExp(r'^[0-9a-f]{64}$').hasMatch('${data['manifestSHA256']}')) {
+      throw const InfraFailure('Failed/incomplete/foreign producer index.');
+    }
+    final native = platform == ParityPlatform.flutter;
+    final rows = data[native ? 'captures' : 'records'];
+    if (rows is! List || rows.length != cases.length ||
+        data[native ? 'completedLocalPngs' : 'exportedWebPngCount'] !=
+            cases.length) {
+      throw const InfraFailure('Both producers must accept all six cases.');
+    }
+    final result = <({File file, int bytes, String sha256})>[];
+    for (final (index, originalCase) in cases.indexed) {
+      final row = rows[index];
+      if (row is! Map<String, Object?> ||
+          row['entryKey'] != originalCase.originalEntry.key ||
+          row['probeRole'] != originalCase.probeRole ||
+          row['sceneTag'] != originalCase.sceneTag ||
+          row['logicalUnitId'] != originalCase.logicalUnitId ||
+          !row.containsKey('failure') || row['failure'] != null ||
+          !noErrors(row['cleanupErrors']) || !unproved(row) ||
+          (native ? row['completed'] != true : row['status'] != 'exported')) {
+        throw const InfraFailure(
+          'A producer case failed or was not attempted.',
+        );
+      }
+      if (native) {
+        final history = row['history'];
+        final facts = row['facts'];
+        if (row['frameClosed'] != true ||
+            row['postExportCurrentObserved'] != true ||
+            history is! Map<String, Object?> ||
+            history['attempted'] != true ||
+            history['completed'] != true || history['retired'] != true ||
+            !history.containsKey('failure') || history['failure'] != null ||
+            facts is! Map<String, Object?> ||
+            facts['sceneTag'] != originalCase.sceneTag ||
+            facts['logicalUnitId'] != originalCase.logicalUnitId) {
+          throw const InfraFailure('Native final currentness/close failed.');
+        }
+      }
+      final file = _file(capturedDir, originalCase, platform);
+      final path = row[native ? 'png' : 'exportedPNG'];
+      final bytes = row[native ? 'pngBytes' : 'bytes'];
+      final sha256 = row[native ? 'pngSHA256' : 'sha256'];
+      if (path is! String || !p.isAbsolute(path) ||
+          !p.equals(path, file.path) || bytes is! int || bytes <= 0 ||
+          sha256 is! String || !RegExp(r'^[0-9a-f]{64}$').hasMatch(sha256)) {
+        throw const InfraFailure('Original canonical PNG declaration differs.');
+      }
+      result.add((file: file, bytes: bytes, sha256: sha256));
+    }
+    return result;
+  }
+
+  static const Set<String> _unprovedGateKeys = {
+    'sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFrameProved',
+    'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
+    'cropCorrespondenceProved', 'wholePaintExtentProved', 'pairEligible',
+  };
 
   void _requireCase(DocsSceneFramePairCase originalCase) {
     if (!cases.any((candidate) => identical(candidate, originalCase))) {

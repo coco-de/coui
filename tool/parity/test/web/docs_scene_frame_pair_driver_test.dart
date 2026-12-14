@@ -1,5 +1,6 @@
 // Synthetic manifest/result controls; no Ego, renderer or capture execution.
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:coui_web/coui_web.dart' show CoreSurfaceStyleId;
@@ -192,5 +193,37 @@ void main() {
       '--out=unused', '--space=1', '--page=p1',
       '--ego-helper=unused', '--ego-helper-sha256=unused',
     ]), throwsArgumentError);
+  });
+
+  test('Web final index follows a complete flushed pending write', () {
+    final out = Directory.systemTemp.createTempSync('docs-web-index-');
+    try {
+      final index = File('${out.path}/index.json');
+      final metadata = <String, Object?>{'failure': null, 'records': []};
+      driver.publishDocsSceneWebIndex(index: index, metadata: metadata);
+      expect(jsonDecode(index.readAsStringSync()), metadata);
+      expect(File('${index.path}.pending').existsSync(), isFalse);
+      expect(() => driver.publishDocsSceneWebIndex(
+        index: index, metadata: {'failure': 'replacement'},
+      ), throwsStateError);
+      expect(jsonDecode(index.readAsStringSync()), metadata);
+    } finally {
+      out.deleteSync(recursive: true);
+    }
+  });
+
+  test('actual pending-write IO failure leaves no final Web index', () {
+    final out = Directory.systemTemp.createTempSync('docs-web-index-io-');
+    try {
+      final index = File('${out.path}/index.json');
+      Directory('${index.path}.pending').createSync();
+      expect(() => driver.publishDocsSceneWebIndex(
+        index: index, metadata: {'failure': null, 'records': []},
+      ), throwsA(isA<FileSystemException>()));
+      expect(index.existsSync(), isFalse);
+      expect(Directory('${index.path}.pending').existsSync(), isTrue);
+    } finally {
+      out.deleteSync(recursive: true);
+    }
   });
 }
