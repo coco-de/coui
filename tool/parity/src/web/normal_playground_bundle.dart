@@ -296,7 +296,9 @@ void _requireClosedBuild(
           originalInput.absolute.path ||
       pins[originalInput.absolute.path] !=
           sha256.convert(originalInput.readAsBytesSync()).toString()) {
-    throw StateError('The exact input consumed by the normal build is required.');
+    throw StateError(
+      'The exact input consumed by the normal build is required.',
+    );
   }
   final buildSite = p.join(sourceRoot, 'docs_site');
   if (p.normalize(servingDirectory.absolute.path) !=
