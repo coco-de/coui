@@ -126,8 +126,13 @@ Element.prototype.getBoundingClientRect=function(){
   return {x:10,y:20,width:this.rectWidth??137,height:59};
 };
 const from=(data,parent=null)=>{
-  if(data.nodeType!==1)return {nodeType:data.nodeType,data:data.data,
-    parentNode:parent,parentElement:parent,isConnected:true};
+  if(data.nodeType!==1){
+    const node={nodeType:data.nodeType,data:data.data,nodeValue:data.data,
+      parentNode:parent,parentElement:parent,isConnected:true};
+    Object.defineProperty(node,'textContent',{
+      get:()=>node.data,set:value=>{node.data=value;node.nodeValue=value;}});
+    return node;
+  }
   const n=Object.create(Element.prototype),a={...data.attributes};
   Object.assign(n,{nodeType:1,localName:data.localName,
     namespaceURI:data.namespaceURI,parentNode:parent,parentElement:parent,
@@ -180,18 +185,19 @@ Future<Map<String, Object?>> _observe(
       '''
 $_kDom
 const capture=from(${jsonEncode(original.capture)});
-let owner=capture;
+let selectedResult=capture;
 for(const index of ${jsonEncode(original.ownerPath)})
-  owner=owner.childNodes[index];
+  selectedResult=selectedResult.childNodes[index];
 const selector=${jsonEncode(selector)},request=${jsonEncode(request)};
 const tag=${jsonEncode(original.tag)};
+const owner=tag==='SizeSpec'?selectedResult.children[0]:selectedResult;
 const figure=tag==='SizeSpec'?owner.children[0]:null;
 const caption=figure?.children[1],code=caption?.children[0];
 const sourceAttributes=
   request.currentSsrSource.currentRaw.originalSceneInput?.attributes;
 const bodyWrapper=tag==='Card'?owner.children[1+
   (sourceAttributes.eyebrow!=null?1:0)+(sourceAttributes.title!=null?1:0)]:null;
-global.document={querySelectorAll:s=>s===selector?[owner]:[],
+global.document={querySelectorAll:s=>s===selector?[selectedResult]:[],
   createRange:()=>{let text;return {
     selectNodeContents:n=>{if(n.nodeType!==3 || n.parentNode.localName!=='code')
       throw Error('ONLY_ORIGINAL_CAPTION_TEXT');text=n;rangeTargets.push(n);},
