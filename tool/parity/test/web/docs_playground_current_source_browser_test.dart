@@ -7,6 +7,7 @@ import 'dart:js_interop';
 import 'package:coui_web/coui_web.dart' as coui;
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/internal/preview/selection.dart';
+import 'package:jaspr/jaspr.dart' show Fragment;
 import 'package:jaspr_test/client_test.dart';
 
 import '../../src/model/box_observation_source_spec.dart';
