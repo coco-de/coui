@@ -35,7 +35,7 @@ void main() {
       expect(report['sourceRoleCount'], 7);
       expect(report['fieldStatusCountPerPlatform'], 119);
       expect(report['pairEligible'], false);
-      final rows = (report['rows']! as List).cast<Map>();
+      final rows = (report['rows']! as List).cast<Map<String, Object?>>();
       expect(rows, hasLength(7));
       for (final row in rows) {
         expect(row['numericComparedFieldCount'], 0);

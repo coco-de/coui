@@ -10,8 +10,8 @@ import 'package:jaspr/dom.dart' show Styles, a, div, figure, section;
 import 'package:universal_web/web.dart' as web;
 
 import '../model/box_observation_source_spec.dart';
-import '../model/docs_scene_frame_context.dart';
 import '../model/docs_original_button_role_capture.dart';
+import '../model/docs_scene_frame_context.dart';
 import '../model/docs_surface_capture_request.dart';
 import '../source/docs_original_button_role.dart';
 import 'capture_settling.dart';
@@ -551,8 +551,9 @@ final class ClientDocsButtonPaintSource
       _busy = true;
       try {
         final roleCase = _roleCase;
-        if (roleCase == null)
+        if (roleCase == null) {
           throw _changed('consumed roles were not requested');
+        }
         requireRoleRoute();
         if (!identical(event.target, capture) ||
             docsSurfaceJsonSha256(exchange.request.dartify()) !=

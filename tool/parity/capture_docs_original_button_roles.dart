@@ -18,9 +18,9 @@ import 'src/web/ego_docs_original_button_role_backend.dart';
 import 'src/web/local_fonts.dart';
 import 'src/web/local_icons.dart';
 import 'src/web/offline_tailwind_harness.dart';
-import 'src/web/runtime_capture_artifacts.dart';
+import 'src/web/runtime_capture.dart';
 
-/// Explicit internal Ego producer. Inputs are original entries, never role keys.
+/// Explicit internal Ego producer using original entry descriptors and roles.
 /// Outputs sampled statuses, not a source-authenticated parity verdict.
 Future<void> main(List<String> args) async {
   try {

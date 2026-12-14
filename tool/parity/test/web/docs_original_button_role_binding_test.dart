@@ -42,7 +42,7 @@ global.document={documentElement:{},querySelectorAll:()=>[node]};
 $before
 let lease,initial=null,error=null,changed=null,restored=null,history=null,finished=null;
 try {
-  lease=(${docsOriginalButtonRoleBindingScript})(roleCase);
+  lease=($docsOriginalButtonRoleBindingScript)(roleCase);
   initial=JSON.parse(lease.read());
   $after
   try{changed=JSON.parse(lease.read());}catch(e){error=String(e);}

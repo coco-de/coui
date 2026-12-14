@@ -62,7 +62,7 @@ final class DocsOriginalButtonRoleRecipe {
         ? 'size-row:$selectionIndex.preview'
         : 'card-preview';
     final path = List<int>.unmodifiable([
-      scene.tag == 'SizeSpec' ? selectionIndex : 0,
+      if (scene.tag == 'SizeSpec') selectionIndex else 0,
       0,
     ]);
     final parentContext = originalRequest.context.toJson();

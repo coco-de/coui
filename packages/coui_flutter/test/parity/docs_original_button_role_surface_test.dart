@@ -6,7 +6,6 @@ import 'package:docs_core/internal/preview/flutter_stage.dart';
 import 'package:docs_core/internal/preview/native_docs_tag.dart';
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

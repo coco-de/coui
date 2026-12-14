@@ -14,7 +14,13 @@ import 'docs_button_consumed_surface.dart';
 /// This adapter never finds an entry by type, rebuilds it, or authenticates it.
 final class NativeDocsOriginalButtonRoleSurface
     implements NativeButtonConsumedSurface {
-  NativeDocsOriginalButtonRoleSurface._({
+  NativeDocsOriginalButtonRoleSurface._(
+    this._paintInput,
+    this._paintDeclaration,
+    this._textDeclaration,
+    this._content,
+    this._coordinateRoot,
+    this._requireOriginalRoleCurrent, {
     required this.recipe,
     required this.componentElement,
     required this.button,
@@ -23,24 +29,12 @@ final class NativeDocsOriginalButtonRoleSurface
     required this.paint,
     required this.textElement,
     required this.text,
-    required Widget paintInput,
-    required Decoration paintDeclaration,
-    required InlineSpan textDeclaration,
-    required ({Element focus, Element interaction, Element content}) content,
     required List<Widget> contentInputs,
-    required RenderBox coordinateRoot,
     required List<RenderObject> renderPath,
-    required void Function() requireOriginalRoleCurrent,
     required this.opacityPath,
     required this.focusRing,
-  }) : _paintInput = paintInput,
-       _paintDeclaration = paintDeclaration,
-       _textDeclaration = textDeclaration,
-       _content = content,
-       _contentInputs = List.unmodifiable(contentInputs),
-       _coordinateRoot = coordinateRoot,
-       _renderPath = List.unmodifiable(renderPath),
-       _requireOriginalRoleCurrent = requireOriginalRoleCurrent;
+  }) : _contentInputs = List.unmodifiable(contentInputs),
+       _renderPath = List.unmodifiable(renderPath);
 
   factory NativeDocsOriginalButtonRoleSurface.bind({
     required DocsOriginalButtonRoleRecipe recipe,
@@ -91,6 +85,12 @@ final class NativeDocsOriginalButtonRoleSurface
       throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_UNPROVED_OWNERS');
     }
     final result = NativeDocsOriginalButtonRoleSurface._(
+      painted.widget,
+      paint.decoration,
+      text.text,
+      content,
+      frameCoordinateRoot,
+      requireOriginalRoleCurrent,
       recipe: recipe,
       componentElement: originalButtonElement,
       button: originalButton,
@@ -99,18 +99,12 @@ final class NativeDocsOriginalButtonRoleSurface
       paint: paint,
       textElement: textElement,
       text: text,
-      paintInput: painted.widget,
-      paintDeclaration: paint.decoration,
-      textDeclaration: text.text,
-      content: content,
       contentInputs: [
         content.focus.widget,
         content.interaction.widget,
         content.content.widget,
       ],
-      coordinateRoot: frameCoordinateRoot,
       renderPath: _path(geometry, frameCoordinateRoot),
-      requireOriginalRoleCurrent: requireOriginalRoleCurrent,
       opacityPath: NativeButtonConsumedOpacityPath.bind(
         component: originalButtonElement,
         button: originalButton,
@@ -123,8 +117,7 @@ final class NativeDocsOriginalButtonRoleSurface
         button: originalButton,
         geometry: geometry,
       ),
-    );
-    result.requireCurrent();
+    )..requireCurrent();
     return result;
   }
 

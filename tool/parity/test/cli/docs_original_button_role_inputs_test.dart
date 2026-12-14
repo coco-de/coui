@@ -42,7 +42,7 @@ void main() {
   test('missing or duplicate original keys fail before any browser work', () {
     final c = originalRoleFixture('Card');
     final size = originalRoleFixture('SizeSpec');
-    for (final rows in [
+    for (final rows in <List<Map<String, Object?>>>[
       [],
       [size.originalRequest.descriptor],
       [c.originalRequest.descriptor, c.originalRequest.descriptor],

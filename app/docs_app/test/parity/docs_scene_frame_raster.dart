@@ -18,8 +18,8 @@ import 'package:docs_core/shared/playground_spec.dart'
 import 'package:flutter/rendering.dart' as rendering;
 import 'package:flutter/widgets.dart' as widgets;
 
-import '../../../../packages/coui_flutter/test/parity/docs_root_raster_geometry.dart';
 import '../../../../packages/coui_flutter/test/parity/docs_original_button_role_surface.dart';
+import '../../../../packages/coui_flutter/test/parity/docs_root_raster_geometry.dart';
 import '../../../../tool/parity/src/model/box_observation_source_spec.dart';
 import '../../../../tool/parity/src/model/docs_original_button_role_capture.dart';
 import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
@@ -105,7 +105,7 @@ final class NativeDocsSceneFrameMount {
   DocsOriginalButtonRoleCapture? _originalRoleCapture;
   List<NativeDocsOriginalButtonRoleSurface>? _originalRoleSurfaces;
   String? _originalRolePhase;
-  final Map<String, DocsSurfaceCaptureRecord> _originalRoleRecords = {};
+  late final Map<String, DocsSurfaceCaptureRecord> _originalRoleRecords = {};
 
   int get normalFactoryCalls => _factoryCalls;
   String get logicalUnitId => switch (originalTag.name) {

@@ -7,8 +7,8 @@ import 'src/model/docs_original_button_role_capture.dart';
 import 'src/report/docs_original_button_roles.dart';
 import 'src/source/docs_original_button_role.dart';
 
-/// --cases=<JSON case array> --flutter=<capture array> --web=<capture array>
-/// --out=<new JSON path>. Exit0 means diagnostics written, never parity PASS.
+/// File flags: `--cases`, `--flutter`, `--web`, and `--out`.
+/// Inputs are JSON arrays; output is a new JSON file with pairEligible=false.
 void main(List<String> args) {
   try {
     final flags = <String, String>{};
@@ -38,8 +38,9 @@ void main(List<String> args) {
     List<DocsOriginalButtonRoleCapture> captures(String platform) => [
       for (final value in read(platform))
         (() {
-          if (value is! Map)
+          if (value is! Map) {
             throw const FormatException('Capture object required.');
+          }
           final roleCase = DocsOriginalButtonRoleCase.fromJson(value['case']);
           return DocsOriginalButtonRoleCapture.fromJson(
             value,
@@ -53,11 +54,11 @@ void main(List<String> args) {
       flutter: captures('flutter'),
       web: captures('web'),
     );
-    final output = File(flags['out']!);
-    output.createSync(exclusive: true);
-    output.writeAsStringSync(
-      '${const JsonEncoder.withIndent('  ').convert(report)}\n',
-    );
+    File(flags['out']!)
+      ..createSync(exclusive: true)
+      ..writeAsStringSync(
+        '${const JsonEncoder.withIndent('  ').convert(report)}\n',
+      );
     stdout.writeln(
       'Original Button roles: ${report['sourceRoleCount']}; '
       '${report['fieldStatusCountPerPlatform']} statuses/platform; '

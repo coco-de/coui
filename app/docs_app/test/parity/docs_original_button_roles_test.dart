@@ -4,10 +4,8 @@ import 'dart:io';
 import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/native_docs_tag.dart';
 import 'package:docs_core/internal/preview/scene_file.dart';
-import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/markdown/repo_root.dart';
 import 'package:flutter/foundation.dart' show listEquals;
-import 'package:flutter/rendering.dart' show EnginePhase;
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
@@ -31,8 +29,8 @@ const _casesPath = String.fromEnvironment(
   'COUI_DOCS_ORIGINAL_BUTTON_ROLE_CASES',
 );
 const _outPath = String.fromEnvironment('COUI_DOCS_ORIGINAL_BUTTON_ROLE_OUT');
-const _phase = 'actual-original-Native-docs-Button-role-read';
-const _profile = DocsSceneFrameContextProfile.originalNormalSixSceneV1;
+const DocsSceneFrameContextProfile _profile =
+    DocsSceneFrameContextProfile.originalNormalSixSceneV1;
 
 // Exact normal asset validation/loading reused from the existing frame fixture.
 // No fallback face, synthetic test font, style or family is selected by pixels.
@@ -225,7 +223,7 @@ DocsOriginalButtonRoleCase _unitCase(String tag, {bool dark = false}) {
         (tag != 'Card' || scene.attributes['title'] == 'rectangle'),
   );
   final theme = dark ? ParityTheme.dark : ParityTheme.light;
-  final style = coui.CoreSurfaceStyleId.defaultId;
+  const style = coui.CoreSurfaceStyleId.defaultId;
   final key = 'button-${scene.reference}-${theme.name}-${style.name}';
   final entry = MatrixEntry(
     component: 'button',
@@ -327,8 +325,9 @@ Future<Map<String, Object?>> _restoreView(
       const Duration(seconds: 3),
     );
     final error = tester.takeException();
-    if (error != null)
+    if (error != null) {
       throw StateError('Native role view restore failed: $error');
+    }
     if (tester.view.physicalSize != physicalSize ||
         tester.view.devicePixelRatio != dpr) {
       throw StateError(
@@ -484,8 +483,9 @@ List<DocsOriginalButtonRoleCase> _readCases(File file) {
 }
 
 void _writeFresh(File file, Object? value) {
-  file.createSync(exclusive: true);
-  file.writeAsStringSync(
+  file
+    ..createSync(exclusive: true)
+    ..writeAsStringSync(
     const JsonEncoder.withIndent('  ').convert(value),
     flush: true,
   );
@@ -580,7 +580,6 @@ void main() {
             mounted = await _mount(tester, roleCase);
             candidate = mounted.frame.bindOriginalButtonRoles(
               roleCase,
-              actualPhase: _phase,
             );
             _requireCompleted(candidate, roleCase);
             expect(mounted.frame.normalFactoryCalls, 1);
@@ -715,7 +714,8 @@ void main() {
   // No producer/source/viewport/font or cross-platform proof is inferred.
   for (final tag in ['SizeSpec', 'Card']) {
     testWidgets(
-      'original $tag normal caller collects field17 without changing root diagnostic',
+      'original $tag normal caller collects field17 '
+      'without changing root diagnostic',
       (tester) async {
         final roleCase = _unitCase(tag);
         final mounted = await _mount(tester, roleCase);
@@ -724,12 +724,11 @@ void main() {
         final before = jsonEncode(roots.read());
         final capture = mounted.frame.bindOriginalButtonRoles(
           roleCase,
-          actualPhase: _phase,
         );
         _requireCompleted(capture, roleCase);
         expect(jsonEncode(roots.read()), before);
         expect(
-          mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase),
+          mounted.frame.bindOriginalButtonRoles(roleCase),
           same(capture),
         );
         expect(mounted.frame.normalFactoryCalls, 1);
@@ -740,7 +739,6 @@ void main() {
         expect(
           () => mounted.frame.bindOriginalButtonRoles(
             roleCase,
-            actualPhase: _phase,
           ),
           throwsStateError,
         );
@@ -782,17 +780,16 @@ void main() {
     final mounted = await _mount(tester, roleCase);
     final capture = mounted.frame.bindOriginalButtonRoles(
       roleCase,
-      actualPhase: _phase,
     );
     final history = capture.records.values.single.toJson();
     final foreign = DocsOriginalButtonRoleCase.fromJson(roleCase.toJson());
     expect(
-      () => mounted.frame.bindOriginalButtonRoles(foreign, actualPhase: _phase),
+      () => mounted.frame.bindOriginalButtonRoles(foreign),
       throwsStateError,
     );
     expect(
       () =>
-          mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase),
+          mounted.frame.bindOriginalButtonRoles(roleCase),
       throwsStateError,
     );
     expect(capture.records.values.single.toJson(), history);
@@ -804,13 +801,12 @@ void main() {
       final mounted = await _mount(tester, roleCase);
       final capture = mounted.frame.bindOriginalButtonRoles(
         roleCase,
-        actualPhase: _phase,
       );
       final history = capture.records.values
           .map((record) => record.toJson())
           .toList();
       final completedRows = mounted.frame.originalButtonRoleRecordsHistory;
-      expect(() => completedRows.clear(), throwsUnsupportedError);
+      expect(completedRows.clear, throwsUnsupportedError);
       final attributes = mounted.frame.originalTag.attributes;
       final original = attributes['label'];
       try {
@@ -818,7 +814,6 @@ void main() {
         expect(
           () => mounted.frame.bindOriginalButtonRoles(
             roleCase,
-            actualPhase: _phase,
           ),
           throwsStateError,
         );
@@ -832,7 +827,6 @@ void main() {
       expect(
         () => mounted.frame.bindOriginalButtonRoles(
           roleCase,
-          actualPhase: _phase,
         ),
         throwsStateError,
       );

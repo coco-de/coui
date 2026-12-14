@@ -263,8 +263,8 @@ void main() {
           surface.textLeaf.node.data,
           (surface.button.child as coui.Text).data,
         );
-        final read = surface.read(actualPhase: _phase);
-        read.requireFor(surface, recipe.request);
+        final read = surface.read(actualPhase: _phase)
+          ..requireFor(surface, recipe.request);
         expect(
           read.record.observation.fields.map((field) => field.field),
           PropertyField.values,
@@ -385,8 +385,7 @@ void main() {
   ) async {
     final mounted = await _mount(tester, 'Card');
     final recipe = mounted.recipe(0);
-    final surface = mounted.bind(0, recipe);
-    surface.requireCurrent();
+    final surface = mounted.bind(0, recipe)..requireCurrent();
     final foreign = mounted.recipe(0);
     expect(() => mounted.bind(0, foreign), throwsStateError);
     expect(surface.requireCurrent, throwsStateError);

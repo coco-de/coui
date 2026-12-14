@@ -18,7 +18,8 @@ import 'ego_capture_backend.dart';
 import 'web_capture_backend.dart';
 
 /// A late source/worker/cleanup failure never discards a sealed local DTO.
-/// [capture] remains historical data; this exception is never a successful read.
+/// [capture] remains historical data. This exception never represents a
+/// successful read.
 final class DocsOriginalButtonRoleCaptureFailure implements Exception {
   const DocsOriginalButtonRoleCaptureFailure(this.cause, this.capture);
   final Object cause;
@@ -142,7 +143,7 @@ return ready===${jsonEncode(entry.key)};
   void retainHistory() {
     if (!result.existsSync()) return;
     try {
-      final raw = (jsonDecode(result.readAsStringSync()) as Map);
+      final raw = jsonDecode(result.readAsStringSync()) as Map;
       final literal = raw['captureLiteral'];
       if (literal is String) {
         historical = DocsOriginalButtonRoleCapture.fromJson(
