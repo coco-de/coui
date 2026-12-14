@@ -145,7 +145,7 @@ jobs:
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         if: steps.release-pr.outputs.sha != ''
         with:
-          flutter-version: '3.50.1'
+          flutter-version: '3.50.3'
 
       # 워크스페이스가 아직 풀리지 않는 트리에서 돈다 — 도구는 dart: 라이브러리만 쓴다.
       - name: 형제 coui 제약 맞추기

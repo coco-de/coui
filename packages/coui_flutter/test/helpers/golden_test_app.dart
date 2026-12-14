@@ -1,9 +1,9 @@
 import 'package:coui_flutter/coui_flutter.dart';
-import 'package:flutter/material.dart' as material;
+import 'package:material_ui/material_ui.dart' as material show Material;
 
 /// Wraps a widget in a minimal CoUI widget tree for golden tests.
 ///
-/// Unlike [buildTestApp], this avoids [material.Overlay] which
+/// Unlike [buildTestApp], this avoids an [Overlay] which
 /// causes infinite constraint issues in Alchemist golden scenarios.
 /// A per-component [CoreComponentTheme] is injected through
 /// `ThemeData.coreComponentTheme` (the old `ComponentTheme` provider is gone).

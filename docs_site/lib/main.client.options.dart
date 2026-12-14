@@ -61,72 +61,105 @@ ClientOptions get defaultClientOptions => ClientOptions(
     _url_launcher_web.UrlLauncherPlugin.registerWith(registrar);
     registrar.registerMessageHandler();
   },
-  clients: {
-    'docs_core:web_preview': ClientLoader(
-      (p) => _web_preview.WebPreview(
-        component: p.get<String>('component'),
-        variant: p.get<String?>('variant'),
-        panelId: p.get<String?>('panelId'),
-        chainStep: p.get<int?>('chainStep'),
-      ),
-      loader: _web_preview.loadLibrary,
-    ),
-    'chain_shuffle_control': ClientLoader(
-      (p) => _chain_shuffle_control.ChainShuffleControl(
-        panelId: p.get<String>('panelId'),
-        component: p.get<String>('component'),
-      ),
-      loader: _chain_shuffle_control.loadLibrary,
-    ),
-    'docs_playground': ClientLoader(
-      (p) => _docs_playground.DocsPlayground(
-        component: p.get<String>('component'),
-        panelId: p.get<String>('panelId'),
-      ),
-      loader: _docs_playground.loadLibrary,
-    ),
-    'docs_search': ClientLoader(
-      (p) => _docs_search.DocsSearch(),
-      loader: _docs_search.loadLibrary,
-    ),
-    'flutter_preview': ClientLoader(
-      (p) => _flutter_preview.FlutterPreview(
-        component: p.get<String>('component'),
-        variant: p.get<String?>('variant'),
-        panelId: p.get<String?>('panelId'),
-      ),
-      loader: _flutter_preview.loadLibrary,
-    ),
-    'preview_gallery': ClientLoader(
-      (p) => _preview_gallery.PreviewGallery(
-        componentName: p.get<String>('componentName'),
-        variants: p.get<List<Object?>>('variants').cast<String>(),
-        panelId: p.get<String>('panelId'),
-      ),
-      loader: _preview_gallery.loadLibrary,
-    ),
-    'site_preset_swatches': ClientLoader(
-      (p) => _site_preset_swatches.SitePresetSwatches(
-        compact: p.get<bool>('compact'),
-        showName: p.get<bool>('showName'),
-      ),
-      loader: _site_preset_swatches.loadLibrary,
-    ),
-    'site_theme_controls': ClientLoader(
-      (p) => _site_theme_controls.SiteThemeControls(),
-      loader: _site_theme_controls.loadLibrary,
-    ),
-    'theme_preview_activity': ClientLoader(
-      (p) => _theme_preview_activity.ThemePreviewActivity(),
-      loader: _theme_preview_activity.loadLibrary,
-    ),
-    'jaspr_content:zoomable_image': ClientLoader(
-      (p) => _zoomable_image.ZoomableImage(
-        src: p.get<String>('src'),
-        alt: p.get<String?>('alt'),
-        caption: p.get<String?>('caption'),
-      ),
-      loader: _zoomable_image.loadLibrary,
-    ),
-  },
+  clients: _$clients,
 );
+
+// A top-level function, so hot reload picks up added or removed clients.
+Map<String, ClientLoader> _$clients() => {
+  'docs_core:web_preview': ClientLoader(
+    (p) => _web_preview.WebPreview(
+      component: p.get<String>('component'),
+      variant: p.get<String?>('variant'),
+      panelId: p.get<String?>('panelId'),
+      chainStep: p.get<int?>('chainStep'),
+    ),
+    loader: _web_preview.loadLibrary,
+    libraryId: kDebugMode
+        ? 'package:docs_core/components/web_preview.dart'
+        : null,
+  ),
+  'chain_shuffle_control': ClientLoader(
+    (p) => _chain_shuffle_control.ChainShuffleControl(
+      panelId: p.get<String>('panelId'),
+      component: p.get<String>('component'),
+    ),
+    loader: _chain_shuffle_control.loadLibrary,
+    libraryId: kDebugMode
+        ? 'package:docs_site/components/chain_shuffle_control.dart'
+        : null,
+  ),
+  'docs_playground': ClientLoader(
+    (p) => _docs_playground.DocsPlayground(
+      component: p.get<String>('component'),
+      panelId: p.get<String>('panelId'),
+    ),
+    loader: _docs_playground.loadLibrary,
+    libraryId: kDebugMode
+        ? 'package:docs_site/components/docs_playground.dart'
+        : null,
+  ),
+  'docs_search': ClientLoader(
+    (p) => _docs_search.DocsSearch(),
+    loader: _docs_search.loadLibrary,
+    libraryId: kDebugMode
+        ? 'package:docs_site/components/docs_search.dart'
+        : null,
+  ),
+  'flutter_preview': ClientLoader(
+    (p) => _flutter_preview.FlutterPreview(
+      component: p.get<String>('component'),
+      variant: p.get<String?>('variant'),
+      panelId: p.get<String?>('panelId'),
+    ),
+    loader: _flutter_preview.loadLibrary,
+    libraryId: kDebugMode
+        ? 'package:docs_site/components/flutter_preview.dart'
+        : null,
+  ),
+  'preview_gallery': ClientLoader(
+    (p) => _preview_gallery.PreviewGallery(
+      componentName: p.get<String>('componentName'),
+      variants: p.get<List<Object?>>('variants').cast<String>(),
+      panelId: p.get<String>('panelId'),
+    ),
+    loader: _preview_gallery.loadLibrary,
+    libraryId: kDebugMode
+        ? 'package:docs_site/components/preview_gallery.dart'
+        : null,
+  ),
+  'site_preset_swatches': ClientLoader(
+    (p) => _site_preset_swatches.SitePresetSwatches(
+      compact: p.get<bool>('compact'),
+      showName: p.get<bool>('showName'),
+    ),
+    loader: _site_preset_swatches.loadLibrary,
+    libraryId: kDebugMode
+        ? 'package:docs_site/components/site_preset_swatches.dart'
+        : null,
+  ),
+  'site_theme_controls': ClientLoader(
+    (p) => _site_theme_controls.SiteThemeControls(),
+    loader: _site_theme_controls.loadLibrary,
+    libraryId: kDebugMode
+        ? 'package:docs_site/components/site_theme_controls.dart'
+        : null,
+  ),
+  'theme_preview_activity': ClientLoader(
+    (p) => _theme_preview_activity.ThemePreviewActivity(),
+    loader: _theme_preview_activity.loadLibrary,
+    libraryId: kDebugMode
+        ? 'package:docs_site/components/theme_preview_activity.dart'
+        : null,
+  ),
+  'jaspr_content:zoomable_image': ClientLoader(
+    (p) => _zoomable_image.ZoomableImage(
+      src: p.get<String>('src'),
+      alt: p.get<String?>('alt'),
+      caption: p.get<String?>('caption'),
+    ),
+    loader: _zoomable_image.loadLibrary,
+    libraryId: kDebugMode
+        ? 'package:jaspr_content/components/_internal/zoomable_image.dart'
+        : null,
+  ),
+};

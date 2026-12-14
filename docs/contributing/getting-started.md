@@ -13,7 +13,7 @@
 | Node.js/npm | Figma 플러그인 | [Figma 준비](figma.md)와 플러그인 lockfile |
 | Figma Desktop + Pretendard | Figma 실제 렌더 확인 | [Figma 준비](figma.md) |
 
-패키지 검사는 Flutter `3.50.1`을 사용합니다. 워크스페이스 명령은 Melos `7.1.1` 기준입니다.
+패키지 검사는 Flutter `3.50.3`을 사용합니다. 워크스페이스 명령은 Melos `8.11.0` 기준입니다.
 Flutter가 함께 배포하는 Dart를 사용하세요. 서로 다른 SDK 설치의 `dart`와
 `flutter`가 PATH에 섞이면 의존성 해석과 포맷 결과가 달라질 수 있습니다.
 
@@ -42,7 +42,7 @@ cd coui
 Windows는 Dart가 안내하는 Pub Cache의 `bin`)가 PATH에 있어야 합니다.
 
 ```bash
-dart pub global activate melos 7.1.1
+dart pub global activate melos 8.11.0
 flutter pub get
 melos bootstrap
 git status --short
@@ -100,7 +100,7 @@ CLI는 `docs_site`가 쓰는 `jaspr`와 같은 0.N 계열이어야 합니다. 0.
 0.24 프로젝트를 "Incompatible jaspr dependency"로 거부합니다.
 
 ```bash
-dart pub global activate jaspr_cli 0.24.0-beta.1
+dart pub global activate jaspr_cli 0.24.0-beta.3
 cd docs_site
 jaspr serve
 ```
