@@ -42,7 +42,7 @@ final class DocsNormalVariantRowSource {
       throw StateError('The original normal VariantRow source changed.');
     }
     final page = markdown.Page(
-      path: file.path.replaceAll('\\', '/'),
+      path: file.path.replaceAll(r'\', '/'),
       url: '/',
       content: source,
       config: const markdown.PageConfig(parsers: [markdown.MarkdownParser()]),

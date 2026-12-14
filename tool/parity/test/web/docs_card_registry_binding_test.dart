@@ -334,7 +334,7 @@ void main() {
       );
       final value = await _sample(
         actual,
-        before: r'''
+        before: '''
 const row=owner.parentElement;
 row.setAttribute('style','width: 220px');
 const cap=request.currentSsrSource.currentRaw.capture;
@@ -355,8 +355,8 @@ tree.attributes.style='width: 220px';
     'text sibling attribute':
         "owner.parentElement.children[1].setAttribute('class','foreign');",
     'detached original body':
-        "owner.parentElement.children[1].children[1].isConnected=false;",
-    'same-looking replacement text column': r'''
+        'owner.parentElement.children[1].children[1].isConnected=false;',
+    'same-looking replacement text column': '''
 const row=owner.parentElement,text=row.children[1];
 const copy=n=>n.nodeType===1?{nodeType:1,namespaceURI:n.namespaceURI,localName:n.localName,
  attributes:Object.fromEntries(n.attributes.map(a=>[a.name,a.value])),childNodes:n.childNodes.map(copy)}:

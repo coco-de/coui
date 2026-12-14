@@ -238,7 +238,7 @@ void main() {
           original.innerMarkdown!.trim(),
         );
         expect(stage.querySelector('.docs-variant-text'), isNull);
-        expect(stage.text, contains(original.attributes['label']!));
+        expect(stage.text, contains(original.attributes['label']));
         expect(receipts, hasLength(1));
         expect(receipts.single.containsKey('error'), false);
         final raw = receipts.single['currentRaw']! as Map;

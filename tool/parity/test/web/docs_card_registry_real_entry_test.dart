@@ -195,7 +195,7 @@ void main() {
         contains('화면에서 가장 중요한 행동 하나에 씁니다.'),
       );
       expect(actual.owner.querySelector('.docs-variant-text'), isNull);
-      expect(actual.owner.text, contains(scene.attributes['label']!));
+      expect(actual.owner.text, contains(scene.attributes['label']));
       expect(actual.entry.probes.single.webSelector, declaredSelector);
       final raw = actual.receipt!['currentRaw']! as Map;
       expect(raw['normalVariantRowInput'], isNotNull);
