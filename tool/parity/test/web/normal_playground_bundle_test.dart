@@ -86,7 +86,7 @@ void main() {
       'automaticRetry': false,
       'officialPIDAbsent': true,
       'officialPGAbsent': true,
-      'jobDirectoriesPresent': [],
+      'jobDirectoriesPresent': <String>[],
     });
     for (final name in [
       'flutter_bootstrap.js',

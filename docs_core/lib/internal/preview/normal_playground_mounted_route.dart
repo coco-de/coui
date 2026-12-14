@@ -266,7 +266,7 @@ final class _NormalReader {
     final output = _domOutput(e, original);
     final dom = output.component;
     final render = output.renderObject;
-    if (!render.node.isConnected) {
+    if (render is! DomRenderElement || !render.node.isConnected) {
       throw StateError('NORMAL_PLAYGROUND_CONNECTED_OWNED_DOM_REQUIRED');
     }
     final actual = _ordered(output, dom.children ?? const []);

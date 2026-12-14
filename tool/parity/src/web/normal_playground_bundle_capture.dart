@@ -199,7 +199,8 @@ Future<Map<String, Object?>> captureEgoNormalPlaygroundBundle({
         logErrors.any((x) => x != null) ||
         raw?['captureComplete'] != true) {
       throw StateError(
-        'Normal embedded Playground failed; stdin=$stdinError; worker=${raw?['failure']}; logs=$logErrors',
+        'Normal embedded Playground failed; stdin=$stdinError; '
+        'worker=${raw?['failure']}; logs=$logErrors',
       );
     }
     final observed = raw!;
