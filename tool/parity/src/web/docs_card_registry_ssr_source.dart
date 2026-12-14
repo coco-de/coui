@@ -377,7 +377,9 @@ class DocsCardRegistrySsrSource implements CurrentSsrBoxSource {
     if (hasBody) {
       final body = reader.owned(text.children[at++], 'div');
       _plain(body, 'docs-variant-body content', 1);
-      children.add(reader.tree(body, [reader.opaque(body, 0, 'markdown-body')]));
+      children.add(
+        reader.tree(body, [reader.opaque(body, 0, 'markdown-body')]),
+      );
     }
     return reader.tree(outer, [stage, reader.tree(text, children)]);
   }

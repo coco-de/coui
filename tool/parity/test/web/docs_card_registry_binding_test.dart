@@ -173,8 +173,11 @@ Future<Map<String, Object?>> _sample(
   String after = '',
 }) async {
   final source = actual.entry.probes.single.boxObservationSource!.toJson();
-  final selector = (actual.receipt?['currentRaw'] as Map?)
-          ?.containsKey('normalVariantRowInput') == true
+  final selector =
+      (actual.receipt?['currentRaw'] as Map?)?.containsKey(
+            'normalVariantRowInput',
+          ) ==
+          true
       ? docsNormalVariantRowSelector(actual.entry)
       : actual.entry.probes.single.webSelector;
   final receipt = actual.receipt == null
@@ -222,8 +225,11 @@ Future<Map<String, Object?>> _sampleFrameRaster(
   fixture.DocsFrameFixture actual, {
   String after = '',
 }) async {
-  final selector = (actual.receipt?['currentRaw'] as Map?)
-          ?.containsKey('normalVariantRowInput') == true
+  final selector =
+      (actual.receipt?['currentRaw'] as Map?)?.containsKey(
+            'normalVariantRowInput',
+          ) ==
+          true
       ? docsNormalVariantRowSelector(actual.entry)
       : actual.entry.probes.single.webSelector;
   final source = actual.entry.probes.single.boxObservationSource!.toJson();
@@ -287,51 +293,69 @@ const pairFor=classes=>{
 ''';
 
 void main() {
-  test('normal VariantRow binds its actual stage and keeps the text sibling', () async {
-    final scene = readDocsScenes('button').singleWhere(
-      (value) => value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
-    );
-    final actual = await fixture.renderDocsFrameFixture(
-      'button', scene, normalVariantRow: true,
-    );
-    final value = await _sample(actual);
-    expect(value['error'], isNull);
-    expect(value['fieldIsOwner'], true);
-    expect(value['paddingIsOwner'], true);
-    expect(value['initially'], true);
-    expect(value['after'], true);
-    expect(value['cssReads'], 0);
-    final frame = await _sampleFrameRaster(actual);
-    expect(frame['error'], isNull);
-    expect(frame['sameRoot'], true);
-    expect(frame['closedRejected'], true);
-    expect(frame['cssReads'], 0);
-  });
+  test(
+    'normal VariantRow binds its actual stage and keeps the text sibling',
+    () async {
+      final scene = readDocsScenes('button').singleWhere(
+        (value) =>
+            value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
+      );
+      final actual = await fixture.renderDocsFrameFixture(
+        'button',
+        scene,
+        normalVariantRow: true,
+      );
+      final value = await _sample(actual);
+      expect(value['error'], isNull);
+      expect(value['fieldIsOwner'], true);
+      expect(value['paddingIsOwner'], true);
+      expect(value['initially'], true);
+      expect(value['after'], true);
+      expect(value['cssReads'], 0);
+      final frame = await _sampleFrameRaster(actual);
+      expect(frame['error'], isNull);
+      expect(frame['sameRoot'], true);
+      expect(frame['closedRejected'], true);
+      expect(frame['cssReads'], 0);
+    },
+  );
 
-  test('normal VariantRow rejects a coherently substituted wrapper layout', () async {
-    final scene = readDocsScenes('button').singleWhere(
-      (value) => value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
-    );
-    final actual = await fixture.renderDocsFrameFixture(
-      'button', scene, normalVariantRow: true,
-    );
-    final value = await _sample(actual, before: r'''
+  test(
+    'normal VariantRow rejects a coherently substituted wrapper layout',
+    () async {
+      final scene = readDocsScenes('button').singleWhere(
+        (value) =>
+            value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
+      );
+      final actual = await fixture.renderDocsFrameFixture(
+        'button',
+        scene,
+        normalVariantRow: true,
+      );
+      final value = await _sample(
+        actual,
+        before: r'''
 const row=owner.parentElement;
 row.setAttribute('style','width: 220px');
 const cap=request.currentSsrSource.currentRaw.capture;
 const elements=t=>(t.children??[]).filter(c=>c.nodeType===1);
 const tree=elements(elements(elements(cap)[0])[0])[0];
 tree.attributes.style='width: 220px';
-''');
-    expect(value['applied'], isNull);
-    expect(value['error'], 'DOCS_FRAME_EXACT_FACTORY_OWNED_GRAMMAR_CHANGED');
-    expect(value['cssReads'], 0);
-  });
+''',
+      );
+      expect(value['applied'], isNull);
+      expect(value['error'], 'DOCS_FRAME_EXACT_FACTORY_OWNED_GRAMMAR_CHANGED');
+      expect(value['cssReads'], 0);
+    },
+  );
 
   final normalVariantChanges = <String, String>{
-    'wrapper layout attribute': "owner.parentElement.setAttribute('style','width: 220px');",
-    'text sibling attribute': "owner.parentElement.children[1].setAttribute('class','foreign');",
-    'detached original body': "owner.parentElement.children[1].children[1].isConnected=false;",
+    'wrapper layout attribute':
+        "owner.parentElement.setAttribute('style','width: 220px');",
+    'text sibling attribute':
+        "owner.parentElement.children[1].setAttribute('class','foreign');",
+    'detached original body':
+        "owner.parentElement.children[1].children[1].isConnected=false;",
     'same-looking replacement text column': r'''
 const row=owner.parentElement,text=row.children[1];
 const copy=n=>n.nodeType===1?{nodeType:1,namespaceURI:n.namespaceURI,localName:n.localName,
@@ -344,10 +368,13 @@ row.childNodes[row.childNodes.indexOf(text)]=from(copy(text),row);
   for (final change in normalVariantChanges.entries) {
     test('normal VariantRow rejects ${change.key}', () async {
       final scene = readDocsScenes('button').singleWhere(
-        (value) => value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
+        (value) =>
+            value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
       );
       final actual = await fixture.renderDocsFrameFixture(
-        'button', scene, normalVariantRow: true,
+        'button',
+        scene,
+        normalVariantRow: true,
       );
       final value = await _sample(actual, after: change.value);
       expect(value['error'], isNull);

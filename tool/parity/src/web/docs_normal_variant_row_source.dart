@@ -12,8 +12,12 @@ import '../model/matrix_entry.dart';
 /// An opt-in call to the normal site's factory with its original AST node.
 /// The legacy scene reference deliberately does not acquire a body field.
 final class DocsNormalVariantRowSource {
-  DocsNormalVariantRowSource._(this.scene, this._file, this._markdown, this.node)
-    : _sceneInput = jsonEncode(scene.toJson()),
+  DocsNormalVariantRowSource._(
+    this.scene,
+    this._file,
+    this._markdown,
+    this.node,
+  ) : _sceneInput = jsonEncode(scene.toJson()),
       _input = jsonEncode(_nodeValue(node)),
       _held = _nodeObjects(node);
 
@@ -22,7 +26,9 @@ final class DocsNormalVariantRowSource {
         scene.reference != entry.variant ||
         scene.origins.length != 1 ||
         !RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$').hasMatch(entry.component)) {
-      throw StateError('One original normal VariantRow occurrence is required.');
+      throw StateError(
+        'One original normal VariantRow occurrence is required.',
+      );
     }
     final file = File(
       '${findRepoRoot().path}/docs_core/content/components/${entry.component}.md',
@@ -68,8 +74,9 @@ final class DocsNormalVariantRowSource {
       if (child is! markdown.ElementNode ||
           child.tag != 'p' ||
           child.attributes.isNotEmpty ||
-          (child.children ?? const <markdown.Node>[])
-              .any((item) => item is! markdown.TextNode)) {
+          (child.children ?? const <markdown.Node>[]).any(
+            (item) => item is! markdown.TextNode,
+          )) {
         throw StateError('A richer normal VariantRow body is unsupported.');
       }
     }
