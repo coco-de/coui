@@ -40,14 +40,15 @@ String get normalPlaygroundRasterBindingScript =>
       live.close===close && validate.call(live)===true,
     closeNormalLease:()=>close.call(live)};
 ''',
-      readFields:'normalRoute:binding.normalRouteFacts,',
-      finishBinding:'binding.closeNormalLease();',
+      readFields: 'normalRoute:binding.normalRouteFacts,',
+      finishBinding: 'binding.closeNormalLease();',
     );
 
 String normalPlaygroundReadyScript({
   required String entryKey,
   required String sceneReference,
-}) => '''() => {
+}) =>
+    '''() => {
  const value=globalThis.__couiNormalPlaygroundCapture;
  return !!value && value.route===${jsonEncode(kNormalPlaygroundMountedRoute)} &&
    value.entryKey===${jsonEncode(entryKey)} &&

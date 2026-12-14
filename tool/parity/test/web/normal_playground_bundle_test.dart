@@ -10,10 +10,11 @@ import 'package:test/test.dart';
 
 import '../../src/web/normal_playground_bundle.dart';
 
-const _head='1111111111111111111111111111111111111111';
-const _tree='2222222222222222222222222222222222222222';
+const _head = '1111111111111111111111111111111111111111';
+const _tree = '2222222222222222222222222222222222222222';
 
-void _json(File file,Object value)=>file.writeAsStringSync(jsonEncode(value));
+void _json(File file, Object value) =>
+    file.writeAsStringSync(jsonEncode(value));
 
 void main() {
   late Directory root;
@@ -23,78 +24,120 @@ void main() {
   late File index;
 
   setUp(() {
-    root=Directory.systemTemp.createTempSync('normal-playground-bundle-');
-    assets=Directory('${root.path}/assets')..createSync();
-    control=Directory('${root.path}/control')..createSync();
-    input=File('${root.path}/input.json');
-    index=File('${root.path}/index.json');
-    _json(input,{'sourceHead':_head,'sourceTree':_tree,'sourceRoot':'${root.path}/source'});
-    final stage={'name':'normal-build','argv':['jaspr','build','--optimize=1',
-      '--input',kNormalPlaygroundServerEntry]};
-    _json(File('${control.path}/config.ACTUAL-GO.json'),{
-      'sourceHead':_head,'sourceTree':_tree,'stages':[stage],
+    root = Directory.systemTemp.createTempSync('normal-playground-bundle-');
+    assets = Directory('${root.path}/assets')..createSync();
+    control = Directory('${root.path}/control')..createSync();
+    input = File('${root.path}/input.json');
+    index = File('${root.path}/index.json');
+    _json(input, {
+      'sourceHead': _head,
+      'sourceTree': _tree,
+      'sourceRoot': '${root.path}/source',
     });
-    _json(File('${control.path}/START.runner.json'),{'source':{'Git':[_head,_tree]}});
-    _json(File('${control.path}/EOF.runner.json'),{
-      'source':{'Git':[_head,_tree]},'exitCode':0,'primaryError':null,
-      'postcheckError':null,'stages':[{...stage,'exitCode':0}],
+    final stage = {
+      'name': 'normal-build',
+      'argv': [
+        'jaspr',
+        'build',
+        '--optimize=1',
+        '--input',
+        kNormalPlaygroundServerEntry,
+      ],
+    };
+    _json(File('${control.path}/config.ACTUAL-GO.json'), {
+      'sourceHead': _head,
+      'sourceTree': _tree,
+      'stages': [stage],
     });
-    _json(File('${control.path}/EOF.official.json'),{
-      'exitCode':0,'TERMRequested':false,'forcedKill':false,'automaticRetry':false,
-      'officialPIDAbsent':true,'officialPGAbsent':true,'jobDirectoriesPresent':[],
+    _json(File('${control.path}/START.runner.json'), {
+      'source': {
+        'Git': [_head, _tree],
+      },
     });
-    for (final name in ['flutter_bootstrap.js','flutter.js','main.dart.js',
-      kNormalPlaygroundClientBundle]) {
+    _json(File('${control.path}/EOF.runner.json'), {
+      'source': {
+        'Git': [_head, _tree],
+      },
+      'exitCode': 0,
+      'primaryError': null,
+      'postcheckError': null,
+      'stages': [
+        {...stage, 'exitCode': 0},
+      ],
+    });
+    _json(File('${control.path}/EOF.official.json'), {
+      'exitCode': 0,
+      'TERMRequested': false,
+      'forcedKill': false,
+      'automaticRetry': false,
+      'officialPIDAbsent': true,
+      'officialPGAbsent': true,
+      'jobDirectoriesPresent': [],
+    });
+    for (final name in [
+      'flutter_bootstrap.js',
+      'flutter.js',
+      'main.dart.js',
+      kNormalPlaygroundClientBundle,
+    ]) {
       File('${assets.path}/$name').writeAsStringSync('original $name');
     }
     File('${assets.path}/index.html').writeAsStringSync(
-      '<script src="$kNormalPlaygroundClientBundle"></script>');
-    indexCompletedNormalPlaygroundBundle(directory:assets,buildControl:control,
-      originalInput:input,output:index);
+      '<script src="$kNormalPlaygroundClientBundle"></script>',
+    );
+    indexCompletedNormalPlaygroundBundle(
+      directory: assets,
+      buildControl: control,
+      originalInput: input,
+      output: index,
+    );
   });
-  tearDown(()=>root.deleteSync(recursive:true));
+  tearDown(() => root.deleteSync(recursive: true));
 
-  CompletedNormalPlaygroundBundle open()=>
-    CompletedNormalPlaygroundBundle.open(directory:assets,index:index);
+  CompletedNormalPlaygroundBundle open() =>
+      CompletedNormalPlaygroundBundle.open(directory: assets, index: index);
 
-  test('an original asset is served byte-for-byte without rebuilding',() {
-    final bundle=open();
-    expect(bundle.readAsset('/main.dart.js'),File('${assets.path}/main.dart.js').readAsBytesSync());
-    expect(bundle.readAsset('/../outside'),isNull);
-    expect(bundle.readAsset('/absent.js'),isNull);
+  test('an original asset is served byte-for-byte without rebuilding', () {
+    final bundle = open();
+    expect(
+      bundle.readAsset('/main.dart.js'),
+      File('${assets.path}/main.dart.js').readAsBytesSync(),
+    );
+    expect(bundle.readAsset('/../outside'), isNull);
+    expect(bundle.readAsset('/absent.js'), isNull);
     bundle.requireCurrent();
   });
-  test('changed input file is rejected after a successful open',() {
-    final bundle=open();
-    _json(input,{'sourceHead':_head,'sourceTree':_tree,'changed':true});
-    expect(bundle.requireCurrent,throwsStateError);
-    expect(()=>bundle.readAsset('/main.dart.js'),throwsStateError);
+  test('changed input file is rejected after a successful open', () {
+    final bundle = open();
+    _json(input, {'sourceHead': _head, 'sourceTree': _tree, 'changed': true});
+    expect(bundle.requireCurrent, throwsStateError);
+    expect(() => bundle.readAsset('/main.dart.js'), throwsStateError);
   });
-  test('mutated in-memory input or index is rejected',() {
-    final bundle=open();
-    bundle.input['foreign']=true;
-    expect(bundle.requireCurrent,throwsStateError);
-    final other=open();
-    other.data['files']=[];
-    expect(()=>other.readAsset('/main.dart.js'),throwsStateError);
+  test('mutated in-memory input or index is rejected', () {
+    final bundle = open();
+    bundle.input['foreign'] = true;
+    expect(bundle.requireCurrent, throwsStateError);
+    final other = open();
+    other.data['files'] = [];
+    expect(() => other.readAsset('/main.dart.js'), throwsStateError);
   });
-  test('new symbolic link cannot disappear from the current roster',() {
-    final bundle=open();
+  test('new symbolic link cannot disappear from the current roster', () {
+    final bundle = open();
     Link('${assets.path}/late.js').createSync('${assets.path}/main.dart.js');
-    expect(bundle.requireCurrent,throwsStateError);
+    expect(bundle.requireCurrent, throwsStateError);
   });
-  test('changed requested asset bytes are never served',() {
-    final bundle=open();
+  test('changed requested asset bytes are never served', () {
+    final bundle = open();
     File('${assets.path}/main.dart.js').writeAsStringSync('replacement');
-    expect(()=>bundle.readAsset('/main.dart.js'),throwsStateError);
+    expect(() => bundle.readAsset('/main.dart.js'), throwsStateError);
   });
-  test('failed or missing final build outcome rejects existing assets',() {
-    final bundle=open();
-    final end=File('${control.path}/EOF.runner.json');
-    final data=(jsonDecode(end.readAsStringSync()) as Map)..['exitCode']=1;
-    _json(end,data);
-    expect(bundle.requireCurrent,throwsStateError);
+  test('failed or missing final build outcome rejects existing assets', () {
+    final bundle = open();
+    final end = File('${control.path}/EOF.runner.json');
+    final data = (jsonDecode(end.readAsStringSync()) as Map)..['exitCode'] = 1;
+    _json(end, data);
+    expect(bundle.requireCurrent, throwsStateError);
     File('${control.path}/EOF.official.json').deleteSync();
-    expect(open,throwsA(isA<FileSystemException>()));
+    expect(open, throwsA(isA<FileSystemException>()));
   });
 }

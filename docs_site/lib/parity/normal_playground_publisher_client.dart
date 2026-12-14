@@ -47,10 +47,10 @@ final class _Publisher implements NormalPlaygroundPublisher {
       throw StateError('NORMAL_PLAYGROUND_PUBLICATION_ALREADY_PRESENT');
     }
     publication = _Publication(
-      route:'mounted-normal-docs-playground-state-return-v1',
-      entryKey:source.entryKey,
-      sceneReference:source.scene.reference,
-      acquire:_acquire.toJS,
+      route: 'mounted-normal-docs-playground-state-return-v1',
+      entryKey: source.entryKey,
+      sceneReference: source.scene.reference,
+      acquire: _acquire.toJS,
     );
     _global.setProperty(_kBridge.toJS, publication);
   }
@@ -63,7 +63,9 @@ final class _Publisher implements NormalPlaygroundPublisher {
   bool _disposed = false;
 
   JSObject _acquire(JSString key, JSString reference) {
-    if (_disposed || _attempted || key.toDart != source.entryKey ||
+    if (_disposed ||
+        _attempted ||
+        key.toDart != source.entryKey ||
         reference.toDart != source.scene.reference ||
         !identical(_global.getProperty<JSAny?>(_kBridge.toJS), publication)) {
       throw StateError('NORMAL_PLAYGROUND_SINGLE_CURRENT_ACQUISITION_REQUIRED');
@@ -72,7 +74,8 @@ final class _Publisher implements NormalPlaygroundPublisher {
     source.requireCurrent();
     source.requireCurrent(result: declaration);
     if (declaration.component != source.scene.attributes['component'] ||
-        declaration.panelId.isEmpty || source.factoryCalls != 1) {
+        declaration.panelId.isEmpty ||
+        source.factoryCalls != 1) {
       throw StateError('NORMAL_PLAYGROUND_ORIGINAL_FACTORY_RETURN_REQUIRED');
     }
     final route = NormalPlaygroundMountedRoute.bind(
@@ -83,21 +86,29 @@ final class _Publisher implements NormalPlaygroundPublisher {
       sceneReference: source.scene.reference,
     );
     route.requireCurrent();
-    final facts = jsonEncode({...source.inputFacts(),...route.facts()});
-    var closed=false;
+    final facts = jsonEncode({...source.inputFacts(), ...route.facts()});
+    var closed = false;
     bool validate() {
       try {
-        if (_disposed || closed ||
-            !identical(_global.getProperty<JSAny?>(_kBridge.toJS),publication)) return false;
+        if (_disposed || closed || !identical(_global.getProperty<JSAny?>(_kBridge.toJS), publication)) return false;
         source.requireCurrent();
         route.requireCurrent();
         return true;
-      } on Object {closed=true;route.retire();return false;}
+      } on Object {
+        closed = true;
+        route.retire();
+        return false;
+      }
     }
+
     // Only the returned remote lease retains the route. Failure cleanup's
     // original object-group release drops it; the global one-shot publisher
     // never retains a DOM/route lease or permits reacquisition.
-    void close() {closed=true;route.retire();}
+    void close() {
+      closed = true;
+      route.retire();
+    }
+
     return _Lease(
       stage: route.stage.node,
       validate: validate.toJS,
@@ -108,9 +119,9 @@ final class _Publisher implements NormalPlaygroundPublisher {
 
   @override
   void dispose() {
-    _disposed=true;
-    if (identical(_global.getProperty<JSAny?>(_kBridge.toJS),publication)) {
-      _delete(_global,_kBridge.toJS);
+    _disposed = true;
+    if (identical(_global.getProperty<JSAny?>(_kBridge.toJS), publication)) {
+      _delete(_global, _kBridge.toJS);
     }
   }
 }

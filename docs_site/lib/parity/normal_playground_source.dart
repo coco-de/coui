@@ -13,10 +13,10 @@ import '../components/docs_preview_blocks.dart';
 
 final class NormalPlaygroundSource {
   NormalPlaygroundSource._(this.payload, this.scene, this.node)
-      : _payloadBytes = jsonEncode(payload),
-        _sceneBytes = jsonEncode(scene.toJson()),
-        _nodeBytes = jsonEncode(_nodeValue(node)),
-        _nodeReferences = _nodeObjects(node);
+    : _payloadBytes = jsonEncode(payload),
+      _sceneBytes = jsonEncode(scene.toJson()),
+      _nodeBytes = jsonEncode(_nodeValue(node)),
+      _nodeReferences = _nodeObjects(node);
 
   factory NormalPlaygroundSource.parse(String payloadJson) {
     final payload = (jsonDecode(payloadJson) as Map).cast<String, Object?>();
@@ -33,18 +33,19 @@ final class NormalPlaygroundSource {
         descriptor['theme'] != 'light' ||
         descriptor['surfaceStyle'] != 'defaultStyle' ||
         payload['probeRole'] != 'root' ||
-        component is! String || scene.selections.length != 1 ||
+        component is! String ||
+        scene.selections.length != 1 ||
         scene.selections.single.component != component ||
         path != 'docs_core/content/components/$component.md' ||
         descriptor['key'] != '$component-${scene.reference}-light-defaultStyle' ||
-        width is! int || width <= 0) {
+        width is! int ||
+        width <= 0) {
       throw StateError('One original normal Playground root is required.');
     }
     final declared = visibleDocsScenes(source, sourcePath: path).where(
       (candidate) => candidate.reference == scene.reference,
     );
-    if (declared.length != 1 ||
-        jsonEncode(declared.single.toJson()) != jsonEncode(scene.toJson())) {
+    if (declared.length != 1 || jsonEncode(declared.single.toJson()) != jsonEncode(scene.toJson())) {
       throw StateError('The original Playground document/scene changed.');
     }
     final parsed = parseOriginalDocsScenePage(source, sourcePath: path);
@@ -62,8 +63,7 @@ final class NormalPlaygroundSource {
 
     visit(parsed.nodes, path);
     if (matches.length != 1 ||
-        jsonEncode(_sorted(matches.single.attributes)) !=
-            jsonEncode(_sorted(scene.attributes))) {
+        jsonEncode(_sorted(matches.single.attributes)) != jsonEncode(_sorted(scene.attributes))) {
       throw StateError('The retained original Playground node is required.');
     }
     return NormalPlaygroundSource._(payload, scene, matches.single);
@@ -89,8 +89,7 @@ final class NormalPlaygroundSource {
     if (_attempted) throw StateError('The normal Playground factory is one-shot.');
     _attempted = true;
     final returned = DocsPreviewBlocks().create(node, const markdown.NodesBuilder([]));
-    if (returned is! DocsPlayground ||
-        returned.component != node.attributes['component'] || returned.panelId.isEmpty) {
+    if (returned is! DocsPlayground || returned.component != node.attributes['component'] || returned.panelId.isEmpty) {
       throw StateError('The original DocsPlayground return is required.');
     }
     _returned = returned;

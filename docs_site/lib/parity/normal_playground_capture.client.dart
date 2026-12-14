@@ -8,7 +8,7 @@ import 'package:jaspr/client.dart';
 import 'normal_playground_capture.client.options.dart';
 
 void main() {
-  Jaspr.initializeApp(options:defaultClientOptions);
+  Jaspr.initializeApp(options: defaultClientOptions);
   WidgetsFlutterBinding.ensureInitialized();
   DesktopDrop.instance.init();
   runApp(const ClientApp());

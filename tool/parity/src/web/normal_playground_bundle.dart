@@ -17,11 +17,15 @@ const String kNormalPlaygroundServerEntry =
     'lib/parity/normal_playground_capture.server.dart';
 const String kNormalPlaygroundClientBundle =
     'normal_playground_capture.client.dart.js';
-const Map<String,bool> _kUnproved = {
-  'sourceAuthenticated':false,'sharedCaseAuthenticated':false,
-  'sharedFrameProved':false,'constraintCorrespondenceProved':false,
-  'textScaleEquivalenceProved':false,'cropCorrespondenceProved':false,
-  'wholePaintExtentProved':false,'pairEligible':false,
+const Map<String, bool> _kUnproved = {
+  'sourceAuthenticated': false,
+  'sharedCaseAuthenticated': false,
+  'sharedFrameProved': false,
+  'constraintCorrespondenceProved': false,
+  'textScaleEquivalenceProved': false,
+  'cropCorrespondenceProved': false,
+  'wholePaintExtentProved': false,
+  'pairEligible': false,
 };
 
 /// Reuses the original full six-case selection. Only its Playground case is
@@ -37,40 +41,49 @@ File prepareNormalPlaygroundBuildInput({
   if (!p.isAbsolute(sourceRoot.path) ||
       !RegExp(r'^[0-9a-f]{40}$').hasMatch(sourceHead) ||
       !RegExp(r'^[0-9a-f]{40}$').hasMatch(sourceTree) ||
-      sha256.convert(manifest.readAsBytesSync()).toString()!=manifestSHA256) {
-    throw StateError('The explicit original source/manifest input is required.');
+      sha256.convert(manifest.readAsBytesSync()).toString() != manifestSHA256) {
+    throw StateError(
+      'The explicit original source/manifest input is required.',
+    );
   }
-  const logical='docs_core/content/components/button.md';
-  final file=File(p.join(sourceRoot.path,logical));
+  const logical = 'docs_core/content/components/button.md';
+  final file = File(p.join(sourceRoot.path, logical));
   _regular(file);
-  final markdown=file.readAsStringSync();
-  final scenes=visibleDocsScenes(markdown,sourcePath:logical);
-  final plan=prepareDocsSceneFramePairPlan(
-    manifest:(jsonDecode(manifest.readAsStringSync()) as Map).cast(),
-    buttonScenes:scenes,
+  final markdown = file.readAsStringSync();
+  final scenes = visibleDocsScenes(markdown, sourcePath: logical);
+  final plan = prepareDocsSceneFramePairPlan(
+    manifest: (jsonDecode(manifest.readAsStringSync()) as Map).cast(),
+    buttonScenes: scenes,
   );
-  final original=plan.cases.singleWhere((value)=>value.sceneTag=='Playground');
-  final payload={
-    'entryKey':original.originalEntry.key,
-    'probeRole':original.probeRole,
-    'descriptor':original.originalEntry.toJson(),
-    'scene':original.originalScene.toJson(),
-    'manifestSHA256':manifestSHA256,
-    'manifestEntries':plan.originalEntries.length,
-    'sourceRoot':sourceRoot.absolute.path,
-    'sourceHead':sourceHead,'sourceTree':sourceTree,
-    'sourcePath':logical,'sourceFile':file.absolute.path,
-    'markdown':markdown,
-    'markdownSHA256':sha256.convert(file.readAsBytesSync()).toString(),
-    'captureAvailableWidthPx':kCaptureAvailableWidthPx,
-    'entryKeysAndProbeRolesAreCorrelationOnly':true,
+  final original = plan.cases.singleWhere(
+    (value) => value.sceneTag == 'Playground',
+  );
+  final payload = {
+    'entryKey': original.originalEntry.key,
+    'probeRole': original.probeRole,
+    'descriptor': original.originalEntry.toJson(),
+    'scene': original.originalScene.toJson(),
+    'manifestSHA256': manifestSHA256,
+    'manifestEntries': plan.originalEntries.length,
+    'sourceRoot': sourceRoot.absolute.path,
+    'sourceHead': sourceHead,
+    'sourceTree': sourceTree,
+    'sourcePath': logical,
+    'sourceFile': file.absolute.path,
+    'markdown': markdown,
+    'markdownSHA256': sha256.convert(file.readAsBytesSync()).toString(),
+    'captureAvailableWidthPx': kCaptureAvailableWidthPx,
+    'entryKeysAndProbeRolesAreCorrelationOnly': true,
     ..._kUnproved,
   };
-  if (FileSystemEntity.typeSync(output.path,followLinks:false)!=FileSystemEntityType.notFound ||
-      p.isWithin(sourceRoot.path,output.absolute.path)) {
+  if (FileSystemEntity.typeSync(output.path, followLinks: false) !=
+          FileSystemEntityType.notFound ||
+      p.isWithin(sourceRoot.path, output.absolute.path)) {
     throw StateError('A fresh external build-input path is required.');
   }
-  output..createSync(exclusive:true)..writeAsStringSync(jsonEncode(payload),flush:true);
+  output
+    ..createSync(exclusive: true)
+    ..writeAsStringSync(jsonEncode(payload), flush: true);
   return output;
 }
 
@@ -82,100 +95,152 @@ File indexCompletedNormalPlaygroundBundle({
   required File originalInput,
   required File output,
 }) {
-  final input=_json(originalInput);
-  _requireClosedBuild(buildControl,input);
-  final files=<Map<String,Object?>>[];
-  for (final entity in directory.listSync(recursive:true,followLinks:false)) {
+  final input = _json(originalInput);
+  _requireClosedBuild(buildControl, input);
+  final files = <Map<String, Object?>>[];
+  for (final entity in directory.listSync(
+    recursive: true,
+    followLinks: false,
+  )) {
     if (entity is Directory) continue;
-    if (entity is! File) throw StateError('A regular original build asset is required.');
+    if (entity is! File)
+      throw StateError('A regular original build asset is required.');
     _regular(entity);
-    files.add({'path':p.relative(entity.path,from:directory.path),..._fingerprint(entity)});
+    files.add({
+      'path': p.relative(entity.path, from: directory.path),
+      ..._fingerprint(entity),
+    });
   }
-  files.sort((a,b)=>(a['path']! as String).compareTo(b['path']! as String));
-  _requireAssetBoundary(directory,files);
-  if (p.isWithin(directory.path,output.absolute.path) ||
-      p.isWithin(input['sourceRoot']! as String,output.absolute.path) ||
-      FileSystemEntity.typeSync(output.path,followLinks:false)!=FileSystemEntityType.notFound) {
+  files.sort((a, b) => (a['path']! as String).compareTo(b['path']! as String));
+  _requireAssetBoundary(directory, files);
+  if (p.isWithin(directory.path, output.absolute.path) ||
+      p.isWithin(input['sourceRoot']! as String, output.absolute.path) ||
+      FileSystemEntity.typeSync(output.path, followLinks: false) !=
+          FileSystemEntityType.notFound) {
     throw StateError('A fresh external build-index path is required.');
   }
-  output..createSync(exclusive:true)..writeAsStringSync(jsonEncode({
-    'route':'normal-docs-playground-embedded-bundle-v1',
-    'sourceHead':input['sourceHead'],'sourceTree':input['sourceTree'],
-    'originalInput':{'path':originalInput.absolute.path,..._fingerprint(originalInput)},
-    'buildControl':buildControl.absolute.path,
-    'buildControlRefs':{
-      for (final name in ['config.ACTUAL-GO.json','START.runner.json','EOF.runner.json','EOF.official.json'])
-        name:_fingerprint(File(p.join(buildControl.path,name))),
-    },
-    'files':files,
-    'externalNetworkResourcesQualified':false,
-    ..._kUnproved,
-  }),flush:true);
+  output
+    ..createSync(exclusive: true)
+    ..writeAsStringSync(
+      jsonEncode({
+        'route': 'normal-docs-playground-embedded-bundle-v1',
+        'sourceHead': input['sourceHead'],
+        'sourceTree': input['sourceTree'],
+        'originalInput': {
+          'path': originalInput.absolute.path,
+          ..._fingerprint(originalInput),
+        },
+        'buildControl': buildControl.absolute.path,
+        'buildControlRefs': {
+          for (final name in [
+            'config.ACTUAL-GO.json',
+            'START.runner.json',
+            'EOF.runner.json',
+            'EOF.official.json',
+          ])
+            name: _fingerprint(File(p.join(buildControl.path, name))),
+        },
+        'files': files,
+        'externalNetworkResourcesQualified': false,
+        ..._kUnproved,
+      }),
+      flush: true,
+    );
   return output;
 }
 
 final class CompletedNormalPlaygroundBundle {
-  CompletedNormalPlaygroundBundle._(this.directory,this.index,this.data,this.input)
-      :_indexSHA=sha256.convert(index.readAsBytesSync()).toString(),
-       _dataJson=jsonEncode(data),_inputJson=jsonEncode(input);
+  CompletedNormalPlaygroundBundle._(
+    this.directory,
+    this.index,
+    this.data,
+    this.input,
+  ) : _indexSHA = sha256.convert(index.readAsBytesSync()).toString(),
+      _dataJson = jsonEncode(data),
+      _inputJson = jsonEncode(input);
   factory CompletedNormalPlaygroundBundle.open({
     required Directory directory,
     required File index,
   }) {
     _regular(index);
-    final data=_json(index);
-    if (data['route']!='normal-docs-playground-embedded-bundle-v1' ||
-        _kUnproved.keys.any((key)=>data[key]!=false)) {
+    final data = _json(index);
+    if (data['route'] != 'normal-docs-playground-embedded-bundle-v1' ||
+        _kUnproved.keys.any((key) => data[key] != false)) {
       throw StateError('The distinct original embedded build is required.');
     }
-    final inputRef=(data['originalInput']! as Map).cast<String,Object?>();
-    final inputFile=File(inputRef['path']! as String);
-    _requireFingerprint(inputFile,inputRef);
-    final input=_json(inputFile);
-    final bundle=CompletedNormalPlaygroundBundle._(directory,index,data,input);
+    final inputRef = (data['originalInput']! as Map).cast<String, Object?>();
+    final inputFile = File(inputRef['path']! as String);
+    _requireFingerprint(inputFile, inputRef);
+    final input = _json(inputFile);
+    final bundle = CompletedNormalPlaygroundBundle._(
+      directory,
+      index,
+      data,
+      input,
+    );
     bundle.requireCurrent();
     return bundle;
   }
   final Directory directory;
   final File index;
-  final Map<String,Object?> data;
-  final Map<String,Object?> input;
+  final Map<String, Object?> data;
+  final Map<String, Object?> input;
   final String _indexSHA;
   final String _dataJson;
   final String _inputJson;
 
   void _requireInputCurrent() {
     _regular(index);
-    if (jsonEncode(data)!=_dataJson || jsonEncode(input)!=_inputJson ||
-        sha256.convert(index.readAsBytesSync()).toString()!=_indexSHA ||
-        data['sourceHead']!=input['sourceHead'] || data['sourceTree']!=input['sourceTree']) {
+    if (jsonEncode(data) != _dataJson ||
+        jsonEncode(input) != _inputJson ||
+        sha256.convert(index.readAsBytesSync()).toString() != _indexSHA ||
+        data['sourceHead'] != input['sourceHead'] ||
+        data['sourceTree'] != input['sourceTree']) {
       throw StateError('The completed normal build input changed.');
     }
-    final ref=(data['originalInput']! as Map).cast<String,Object?>();
-    _requireFingerprint(File(ref['path']! as String),ref);
+    final ref = (data['originalInput']! as Map).cast<String, Object?>();
+    _requireFingerprint(File(ref['path']! as String), ref);
   }
 
   void requireCurrent() {
     _requireInputCurrent();
-    final control=Directory(data['buildControl']! as String);
-    _requireClosedBuild(control,input);
-    final refs=(data['buildControlRefs']! as Map).cast<String,Object?>();
+    final control = Directory(data['buildControl']! as String);
+    _requireClosedBuild(control, input);
+    final refs = (data['buildControlRefs']! as Map).cast<String, Object?>();
     for (final entry in refs.entries) {
-      _requireFingerprint(File(p.join(control.path,entry.key)),(entry.value! as Map).cast());
+      _requireFingerprint(
+        File(p.join(control.path, entry.key)),
+        (entry.value! as Map).cast(),
+      );
     }
-    final files=(data['files']! as List).cast<Map>().map((x)=>x.cast<String,Object?>()).toList();
-    _requireAssetBoundary(directory,files);
-    final actual=<String>{};
-    for (final entity in directory.listSync(recursive:true,followLinks:false)) {
+    final files = (data['files']! as List)
+        .cast<Map>()
+        .map((x) => x.cast<String, Object?>())
+        .toList();
+    _requireAssetBoundary(directory, files);
+    final actual = <String>{};
+    for (final entity in directory.listSync(
+      recursive: true,
+      followLinks: false,
+    )) {
       if (entity is Directory) continue;
-      if (entity is! File) throw StateError('The original build asset roster contains a link or special file.');
+      if (entity is! File)
+        throw StateError(
+          'The original build asset roster contains a link or special file.',
+        );
       _regular(entity);
-      actual.add(p.relative(entity.path,from:directory.path));
+      actual.add(p.relative(entity.path, from: directory.path));
     }
-    if (actual.length!=files.length || !actual.containsAll(files.map((row)=>row['path']! as String))) {
+    if (actual.length != files.length ||
+        !actual.containsAll(files.map((row) => row['path']! as String))) {
       throw StateError('The original build asset roster changed.');
     }
-    for (final row in files) {_requireFingerprint(File(p.join(directory.path,row['path']! as String)),row);}
+    for (final row in files) {
+      _requireFingerprint(
+        File(p.join(directory.path, row['path']! as String)),
+        row,
+      );
+    }
   }
 
   /// No remote URL, outside path, old artifact, rebuild or response rewriting.
@@ -184,39 +249,64 @@ final class CompletedNormalPlaygroundBundle {
     // response checks the small sealed input/index plus its own original bytes,
     // without rehashing the complete Flutter bundle for every asset request.
     _requireInputCurrent();
-    final relative=requestPath=='/'?'index.html':requestPath.replaceFirst(RegExp('^/'),'');
+    final relative = requestPath == '/'
+        ? 'index.html'
+        : requestPath.replaceFirst(RegExp('^/'), '');
     if (p.isAbsolute(relative) || p.split(relative).contains('..')) return null;
-    final matches=(data['files']! as List).cast<Map>().where((row)=>row['path']==relative);
-    if (matches.length!=1) return null;
-    final file=File(p.join(directory.path,relative));
-    return _readVerified(file,matches.single.cast());
+    final matches = (data['files']! as List).cast<Map>().where(
+      (row) => row['path'] == relative,
+    );
+    if (matches.length != 1) return null;
+    final file = File(p.join(directory.path, relative));
+    return _readVerified(file, matches.single.cast());
   }
 }
 
-void _requireClosedBuild(Directory directory,Map<String,Object?> input) {
-  final config=_json(File(p.join(directory.path,'config.ACTUAL-GO.json')));
-  final start=_json(File(p.join(directory.path,'START.runner.json')));
-  final end=_json(File(p.join(directory.path,'EOF.runner.json')));
-  final official=_json(File(p.join(directory.path,'EOF.official.json')));
-  if (config['sourceHead']!=input['sourceHead'] || config['sourceTree']!=input['sourceTree'] ||
-      end['exitCode']!=0 || official['exitCode']!=0 || end['primaryError']!=null || end['postcheckError']!=null ||
-      official['TERMRequested']!=false || official['forcedKill']!=false || official['automaticRetry']!=false ||
-      official['officialPIDAbsent']!=true || official['officialPGAbsent']!=true ||
+void _requireClosedBuild(Directory directory, Map<String, Object?> input) {
+  final config = _json(File(p.join(directory.path, 'config.ACTUAL-GO.json')));
+  final start = _json(File(p.join(directory.path, 'START.runner.json')));
+  final end = _json(File(p.join(directory.path, 'EOF.runner.json')));
+  final official = _json(File(p.join(directory.path, 'EOF.official.json')));
+  if (config['sourceHead'] != input['sourceHead'] ||
+      config['sourceTree'] != input['sourceTree'] ||
+      end['exitCode'] != 0 ||
+      official['exitCode'] != 0 ||
+      end['primaryError'] != null ||
+      end['postcheckError'] != null ||
+      official['TERMRequested'] != false ||
+      official['forcedKill'] != false ||
+      official['automaticRetry'] != false ||
+      official['officialPIDAbsent'] != true ||
+      official['officialPGAbsent'] != true ||
       (official['jobDirectoriesPresent']! as List).isNotEmpty ||
-      docsSurfaceJsonSha256((start['source']! as Map)['Git'])!=docsSurfaceJsonSha256([input['sourceHead'],input['sourceTree']]) ||
-      docsSurfaceJsonSha256((end['source']! as Map)['Git'])!=docsSurfaceJsonSha256([input['sourceHead'],input['sourceTree']])) {
-    throw StateError('The actual successful original embedded build is required.');
+      docsSurfaceJsonSha256((start['source']! as Map)['Git']) !=
+          docsSurfaceJsonSha256([input['sourceHead'], input['sourceTree']]) ||
+      docsSurfaceJsonSha256((end['source']! as Map)['Git']) !=
+          docsSurfaceJsonSha256([input['sourceHead'], input['sourceTree']])) {
+    throw StateError(
+      'The actual successful original embedded build is required.',
+    );
   }
-  final stages=(end['stages']! as List).cast<Map>();
-  final declared=(config['stages']! as List).cast<Map>();
-  if (stages.isEmpty || stages.length!=declared.length || stages.indexed.any((entry)=>
-      entry.$2['exitCode']!=0 || entry.$2['name']!=declared[entry.$1]['name'] ||
-      docsSurfaceJsonSha256(entry.$2['argv'])!=docsSurfaceJsonSha256(declared[entry.$1]['argv'])) ||
+  final stages = (end['stages']! as List).cast<Map>();
+  final declared = (config['stages']! as List).cast<Map>();
+  if (stages.isEmpty ||
+      stages.length != declared.length ||
+      stages.indexed.any(
+        (entry) =>
+            entry.$2['exitCode'] != 0 ||
+            entry.$2['name'] != declared[entry.$1]['name'] ||
+            docsSurfaceJsonSha256(entry.$2['argv']) !=
+                docsSurfaceJsonSha256(declared[entry.$1]['argv']),
+      ) ||
       !stages.any((row) {
-        final argv=(row['argv']! as List).cast<String>();
-        return argv.contains('build') && argv.contains('--optimize=1') &&
-          (argv.contains('--input=$kNormalPlaygroundServerEntry') ||
-           (argv.indexOf('--input')>=0 && argv.indexOf('--input')+1<argv.length && argv[argv.indexOf('--input')+1]==kNormalPlaygroundServerEntry));
+        final argv = (row['argv']! as List).cast<String>();
+        return argv.contains('build') &&
+            argv.contains('--optimize=1') &&
+            (argv.contains('--input=$kNormalPlaygroundServerEntry') ||
+                (argv.indexOf('--input') >= 0 &&
+                    argv.indexOf('--input') + 1 < argv.length &&
+                    argv[argv.indexOf('--input') + 1] ==
+                        kNormalPlaygroundServerEntry));
       })) {
     throw StateError('The declared normal peer build did not complete.');
   }
@@ -224,35 +314,63 @@ void _requireClosedBuild(Directory directory,Map<String,Object?> input) {
   // changed physical output as sourceSTART==EOF or a new source capability.
 }
 
-void _requireAssetBoundary(Directory root,List<Map<String,Object?>> files) {
-  final names=files.map((row)=>row['path']! as String).toSet();
-  if (!names.containsAll(['index.html','flutter_bootstrap.js','flutter.js','main.dart.js']) ||
-      !names.any((name)=>p.basename(name)==kNormalPlaygroundClientBundle) ||
-      files.any((row)=>p.isAbsolute(row['path']! as String) || p.split(row['path']! as String).contains('..')) ||
-      !File(p.join(root.path,'index.html')).readAsStringSync().contains(kNormalPlaygroundClientBundle)) {
-    throw StateError('The original peer bundle and normal Flutter bootstrap assets are required.');
+void _requireAssetBoundary(Directory root, List<Map<String, Object?>> files) {
+  final names = files.map((row) => row['path']! as String).toSet();
+  if (!names.containsAll([
+        'index.html',
+        'flutter_bootstrap.js',
+        'flutter.js',
+        'main.dart.js',
+      ]) ||
+      !names.any((name) => p.basename(name) == kNormalPlaygroundClientBundle) ||
+      files.any(
+        (row) =>
+            p.isAbsolute(row['path']! as String) ||
+            p.split(row['path']! as String).contains('..'),
+      ) ||
+      !File(
+        p.join(root.path, 'index.html'),
+      ).readAsStringSync().contains(kNormalPlaygroundClientBundle)) {
+    throw StateError(
+      'The original peer bundle and normal Flutter bootstrap assets are required.',
+    );
   }
 }
+
 void _regular(File file) {
-  if (FileSystemEntity.typeSync(file.path,followLinks:false)!=FileSystemEntityType.file) {
+  if (FileSystemEntity.typeSync(file.path, followLinks: false) !=
+      FileSystemEntityType.file) {
     throw StateError('An original regular build file is required.');
   }
 }
-Map<String,Object?> _fingerprint(File file) {
-  _regular(file);final bytes=file.readAsBytesSync();
-  return {'sha256':sha256.convert(bytes).toString(),'bytes':bytes.length,'mode':file.statSync().mode&0x1ff};
-}
-void _requireFingerprint(File file,Map<String,Object?> expected) {
-  _readVerified(file,expected);
-}
-List<int> _readVerified(File file,Map<String,Object?> expected) {
+
+Map<String, Object?> _fingerprint(File file) {
   _regular(file);
-  final bytes=file.readAsBytesSync();
+  final bytes = file.readAsBytesSync();
+  return {
+    'sha256': sha256.convert(bytes).toString(),
+    'bytes': bytes.length,
+    'mode': file.statSync().mode & 0x1ff,
+  };
+}
+
+void _requireFingerprint(File file, Map<String, Object?> expected) {
+  _readVerified(file, expected);
+}
+
+List<int> _readVerified(File file, Map<String, Object?> expected) {
   _regular(file);
-  if (sha256.convert(bytes).toString()!=expected['sha256'] ||
-      bytes.length!=expected['bytes'] || (file.statSync().mode&0x1ff)!=expected['mode']) {
-    throw StateError('An original completed build byte/mode changed: ${file.path}');
+  final bytes = file.readAsBytesSync();
+  _regular(file);
+  if (sha256.convert(bytes).toString() != expected['sha256'] ||
+      bytes.length != expected['bytes'] ||
+      (file.statSync().mode & 0x1ff) != expected['mode']) {
+    throw StateError(
+      'An original completed build byte/mode changed: ${file.path}',
+    );
   }
   return bytes;
 }
-Map<String,Object?> _json(File file)=>(jsonDecode(file.readAsStringSync()) as Map).cast<String,Object?>();
+
+Map<String, Object?> _json(File file) =>
+    (jsonDecode(file.readAsStringSync()) as Map).cast<String, Object?>();

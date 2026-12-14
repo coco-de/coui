@@ -52,13 +52,16 @@ final class NormalPlaygroundMountedRoute {
     if (_retired) throw StateError('NORMAL_PLAYGROUND_ROUTE_RETIRED');
     try {
       final current = _read(
-        captureElement, captureDeclaration, normalDeclaration, componentName,
+        captureElement,
+        captureDeclaration,
+        normalDeclaration,
+        componentName,
       );
       if (!_same(current.held, _initial.held) || current.bytes != _initial.bytes) {
         throw StateError('NORMAL_PLAYGROUND_MOUNTED_RETURN_CHANGED');
       }
     } on Object {
-      _retired=true;
+      _retired = true;
       rethrow;
     }
   }
@@ -90,8 +93,7 @@ final class NormalPlaygroundMountedRoute {
 }
 
 final class _NormalRead {
-  _NormalRead(this.capture, this.registry, this.stage, this.held, this.values)
-      : bytes = jsonEncode(values);
+  _NormalRead(this.capture, this.registry, this.stage, this.held, this.values) : bytes = jsonEncode(values);
   final DomRenderElement capture;
   final DomRenderElement registry;
   final DomRenderElement stage;
@@ -123,11 +125,16 @@ _NormalRead _read(
   reader.path(_path(capElement, normalElement));
   final resultElement = _sole(normalElement);
   final result = resultElement.component;
-  if (result is! div || result.classes != 'docs-playground not-content' ||
-      result.children.length != 1 || result.children.single is! coui.CoUIWeb ||
+  if (result is! div ||
+      result.classes != 'docs-playground not-content' ||
+      result.children.length != 1 ||
+      result.children.single is! coui.CoUIWeb ||
       !_maps(result.attributes ?? const {}, {
         coui.kTypographyTierAttribute: coui.CoreBreakpointTier.desktop.name,
-      }) || result.styles != null || result.events != null || result.id != null) {
+      }) ||
+      result.styles != null ||
+      result.events != null ||
+      result.id != null) {
     throw StateError('NORMAL_PLAYGROUND_ACTUAL_STATE_RETURN_REQUIRED');
   }
   final registry = reader.owned(resultElement, result, 'normal-return');
@@ -137,7 +144,8 @@ _NormalRead _read(
     throw StateError('NORMAL_PLAYGROUND_ORIGINAL_APP_EDGE_CHANGED');
   }
   final inner = app.child;
-  if (inner is! div || inner.classes != 'docs-playground-inner' ||
+  if (inner is! div ||
+      inner.classes != 'docs-playground-inner' ||
       !_maps(inner.attributes ?? const {}, {'data-playground-component': component}) ||
       inner.children.length != 2) {
     throw StateError('NORMAL_PLAYGROUND_ORIGINAL_INNER_REQUIRED');
@@ -150,12 +158,12 @@ _NormalRead _read(
   final innerDom = reader.owned(innerElement, inner, 'inner');
   final actualInner = _children(_domOutput(innerElement, inner));
   final main = inner.children.first;
-  if (main is! div ||
-      !{'docs-playground-main','docs-playground-main is-bare'}.contains(main.classes)) {
+  if (main is! div || !{'docs-playground-main', 'docs-playground-main is-bare'}.contains(main.classes)) {
     throw StateError('NORMAL_PLAYGROUND_MAIN_REQUIRED');
   }
   final spec = kDocsPlaygrounds[component];
-  if (spec == null || main.children.length != (spec.controls.isEmpty ? 1 : 2) ||
+  if (spec == null ||
+      main.children.length != (spec.controls.isEmpty ? 1 : 2) ||
       main.classes != (spec.controls.isEmpty ? 'docs-playground-main is-bare' : 'docs-playground-main')) {
     throw StateError('NORMAL_PLAYGROUND_ORIGINAL_CONTROLS_REQUIRED');
   }
@@ -163,8 +171,7 @@ _NormalRead _read(
   reader.owned(mainElement, main, 'main');
   final mainChildren = _children(_domOutput(mainElement, main));
   final stageInput = main.children.first;
-  if (stageInput is! div || stageInput.classes != 'docs-playground-stage' ||
-      stageInput.children.length != 2) {
+  if (stageInput is! div || stageInput.classes != 'docs-playground-stage' || stageInput.children.length != 2) {
     throw StateError('NORMAL_PLAYGROUND_ORIGINAL_STAGE_REQUIRED');
   }
   final stageElement = mainChildren.first;
@@ -172,10 +179,13 @@ _NormalRead _read(
   final stageChildren = _children(_domOutput(stageElement, stageInput));
   final platforms = stageInput.children[0];
   final panes = stageInput.children[1];
-  if (platforms is! div || platforms.classes != 'docs-playground-platforms' ||
-      platforms.children.length != 1 || panes is! div ||
-      !{'docs-playground-panes','docs-playground-panes is-both'}.contains(panes.classes) ||
-      panes.children.isEmpty || panes.children.length > 2) {
+  if (platforms is! div ||
+      platforms.classes != 'docs-playground-platforms' ||
+      platforms.children.length != 1 ||
+      panes is! div ||
+      !{'docs-playground-panes', 'docs-playground-panes is-both'}.contains(panes.classes) ||
+      panes.children.isEmpty ||
+      panes.children.length > 2) {
     throw StateError('NORMAL_PLAYGROUND_PLATFORM_AND_PANES_REQUIRED');
   }
   reader.owned(stageChildren[0], platforms, 'platforms');
@@ -183,8 +193,8 @@ _NormalRead _read(
   final paneElements = _children(_domOutput(stageChildren[1], panes));
   for (final (index, pane) in panes.children.indexed) {
     final allowed = index == 0
-        ? const {'docs-playground-pane','docs-playground-pane is-hidden'}
-        : const {'docs-playground-pane is-flutter','docs-playground-pane is-flutter is-hidden'};
+        ? const {'docs-playground-pane', 'docs-playground-pane is-hidden'}
+        : const {'docs-playground-pane is-flutter', 'docs-playground-pane is-flutter is-hidden'};
     if (pane is! div || !allowed.contains(pane.classes) || pane.children.length != 1) {
       throw StateError('NORMAL_PLAYGROUND_ORIGINAL_PANE_REQUIRED');
     }
@@ -192,7 +202,8 @@ _NormalRead _read(
   }
   if (main.children.length == 2) {
     final controls = main.children[1];
-    if (controls is! div || controls.classes != 'docs-playground-controls' ||
+    if (controls is! div ||
+        controls.classes != 'docs-playground-controls' ||
         controls.children.length != spec.controls.length) {
       throw StateError('NORMAL_PLAYGROUND_ORIGINAL_CONTROL_ROSTER_REQUIRED');
     }
@@ -226,7 +237,7 @@ final class _NormalReader {
 
   void path(List<Element> path) {
     for (final e in path) {
-      held.addAll([e,e.component,e.parent,e.slot,e.slot.target,e.slot.target?.renderObject,..._children(e)]);
+      held.addAll([e, e.component, e.parent, e.slot, e.slot.target, e.slot.target?.renderObject, ..._children(e)]);
     }
   }
 
@@ -236,12 +247,12 @@ final class _NormalReader {
     if (target == null || render is! DomRenderObject) {
       throw StateError('NORMAL_PLAYGROUND_CURRENT_SLOT_REQUIRED');
     }
-    held.addAll([e,e.component,e.parent,e.slot,target,render]);
+    held.addAll([e, e.component, e.parent, e.slot, target, render]);
     if (render is DomRenderFragment) {
       final input = target.component;
       if (input is! Fragment) throw StateError('NORMAL_PLAYGROUND_FRAGMENT_REQUIRED');
-      final actual = _ordered(target,input.children);
-      held.addAll([input,input.children,...input.children,...actual]);
+      final actual = _ordered(target, input.children);
+      held.addAll([input, input.children, ...input.children, ...actual]);
       return [for (final child in actual) ...frontier(child)];
     }
     if (render is! DomRenderElement && render is! DomRenderText) {
@@ -252,39 +263,54 @@ final class _NormalReader {
   }
 
   DomRenderElement owned(Element e, Component original, String role) {
-    final output = _domOutput(e,original);
+    final output = _domOutput(e, original);
     final dom = output.component;
     final render = output.renderObject;
     if (dom is! DomComponent || render is! DomRenderElement || !render.node.isConnected) {
       throw StateError('NORMAL_PLAYGROUND_CONNECTED_OWNED_DOM_REQUIRED');
     }
-    final actual = _ordered(output,dom.children ?? const []);
+    final actual = _ordered(output, dom.children ?? const []);
     final roots = [for (final child in actual) ...frontier(child)];
     if (roots.length != render.node.childNodes.length ||
-        roots.indexed.any((entry) => !identical(entry.$2.node,render.node.childNodes.item(entry.$1)))) {
+        roots.indexed.any((entry) => !identical(entry.$2.node, render.node.childNodes.item(entry.$1)))) {
       throw StateError('NORMAL_PLAYGROUND_COMPLETE_DOM_ROSTER_REQUIRED');
     }
-    final expected = <String,String>{
+    final expected = <String, String>{
       'id': ?dom.id,
       if (dom.classes?.isNotEmpty == true) 'class': dom.classes!,
       if (dom.styles?.properties.isNotEmpty == true)
         'style': dom.styles!.properties.entries.map((e) => '${e.key}: ${e.value}').join('; '),
       ...?dom.attributes,
     };
-    if (!_maps(expected,_attributes(render.node)) || render.node.localName != dom.tag) {
+    if (!_maps(expected, _attributes(render.node)) || render.node.localName != dom.tag) {
       throw StateError('NORMAL_PLAYGROUND_DOM_DECLARATION_CHANGED');
     }
-    held.addAll([e,original,e.parent,e.slot,e.slot.target,output,dom,render,render.node,
-      dom.styles,dom.attributes,dom.events,...?dom.events?.values,dom.children,...?dom.children]);
-    values[role] = {'attributes':expected,'eventKeys':dom.events?.keys.toList(),'rootCount':roots.length};
+    held.addAll([
+      e,
+      original,
+      e.parent,
+      e.slot,
+      e.slot.target,
+      output,
+      dom,
+      render,
+      render.node,
+      dom.styles,
+      dom.attributes,
+      dom.events,
+      ...?dom.events?.values,
+      dom.children,
+      ...?dom.children,
+    ]);
+    values[role] = {'attributes': expected, 'eventKeys': dom.events?.keys.toList(), 'rootCount': roots.length};
     return render;
   }
 }
 
 DomElement _domOutput(Element e, Component original) {
-  if (!identical(e.component,original)) throw StateError('NORMAL_PLAYGROUND_ORIGINAL_DECLARATION_REQUIRED');
+  if (!identical(e.component, original)) throw StateError('NORMAL_PLAYGROUND_ORIGINAL_DECLARATION_REQUIRED');
   final output = _sole(e);
-  if (output is! DomElement || output.component is! DomComponent || !identical(e.slot.target,output)) {
+  if (output is! DomElement || output.component is! DomComponent || !identical(e.slot.target, output)) {
     throw StateError('NORMAL_PLAYGROUND_PUBLIC_DOM_OUTPUT_REQUIRED');
   }
   final dom = output.component as DomComponent;
@@ -297,13 +323,31 @@ DomElement _domOutput(Element e, Component original) {
   final Object? events;
   switch (original) {
     case final div input:
-      children=input.children;tag='div';id=input.id;classes=input.classes;styles=input.styles;attrs=input.attributes;events=input.events;
+      children = input.children;
+      tag = 'div';
+      id = input.id;
+      classes = input.classes;
+      styles = input.styles;
+      attrs = input.attributes;
+      events = input.events;
     case final section input:
-      children=input.children;tag='section';id=input.id;classes=input.classes;styles=input.styles;attrs=input.attributes;events=input.events;
-    default:throw StateError('NORMAL_PLAYGROUND_DECLARED_DOM_TYPE_REQUIRED');
+      children = input.children;
+      tag = 'section';
+      id = input.id;
+      classes = input.classes;
+      styles = input.styles;
+      attrs = input.attributes;
+      events = input.events;
+    default:
+      throw StateError('NORMAL_PLAYGROUND_DECLARED_DOM_TYPE_REQUIRED');
   }
-  if (dom.tag != tag || dom.id != id || dom.classes != classes || !identical(dom.styles,styles) ||
-      !identical(dom.attributes,attrs) || !identical(dom.events,events) || !_same(dom.children ?? const [],children)) {
+  if (dom.tag != tag ||
+      dom.id != id ||
+      dom.classes != classes ||
+      !identical(dom.styles, styles) ||
+      !identical(dom.attributes, attrs) ||
+      !identical(dom.events, events) ||
+      !_same(dom.children ?? const [], children)) {
     throw StateError('NORMAL_PLAYGROUND_COMPLETE_FORWARDING_REQUIRED');
   }
   return output;
@@ -311,39 +355,58 @@ DomElement _domOutput(Element e, Component original) {
 
 List<Element> _path(Element root, Element target) {
   final reversed = <Element>[];
-  Element? current=target;
+  Element? current = target;
   while (current != null) {
     reversed.add(current);
-    if (identical(current,root)) return reversed.reversed.toList();
-    current=current.parent;
+    if (identical(current, root)) return reversed.reversed.toList();
+    current = current.parent;
   }
   throw StateError('NORMAL_PLAYGROUND_OWNER_ANCESTOR_CHANGED');
 }
+
 Element _unique(Element root, Component declaration) {
-  final found=<Element>[];
+  final found = <Element>[];
   void visit(Element e) {
-    if (identical(e.component,declaration)) {found.add(e);return;}
+    if (identical(e.component, declaration)) {
+      found.add(e);
+      return;
+    }
     e.visitChildren(visit);
   }
+
   visit(root);
   if (found.length != 1) throw StateError('NORMAL_PLAYGROUND_SINGLE_ORIGINAL_MOUNT_REQUIRED');
   return found.single;
 }
-List<Element> _children(Element e) {final out=<Element>[];e.visitChildren(out.add);return out;}
+
+List<Element> _children(Element e) {
+  final out = <Element>[];
+  e.visitChildren(out.add);
+  return out;
+}
+
 Element _sole(Element e) {
-  final all=_children(e);
-  if (all.length != 1 || !identical(all.single.parent,e)) throw StateError('NORMAL_PLAYGROUND_SINGLE_RETURN_EDGE_REQUIRED');
+  final all = _children(e);
+  if (all.length != 1 || !identical(all.single.parent, e))
+    throw StateError('NORMAL_PLAYGROUND_SINGLE_RETURN_EDGE_REQUIRED');
   return all.single;
 }
-List<Element> _ordered(Element e,List<Component> expected) {
-  final all=_children(e);
-  if (all.length != expected.length || all.indexed.any((entry) => !identical(entry.$2.parent,e) || !identical(entry.$2.component,expected[entry.$1]))) {
+
+List<Element> _ordered(Element e, List<Component> expected) {
+  final all = _children(e);
+  if (all.length != expected.length ||
+      all.indexed.any(
+        (entry) => !identical(entry.$2.parent, e) || !identical(entry.$2.component, expected[entry.$1]),
+      )) {
     throw StateError('NORMAL_PLAYGROUND_DECLARED_CHILD_ORDER_CHANGED');
   }
   return all;
 }
-Map<String,String> _attributes(web.Element node) => {
-  for (var i=0;i<node.attributes.length;i++) node.attributes.item(i)!.name:node.attributes.item(i)!.value,
+
+Map<String, String> _attributes(web.Element node) => {
+  for (var i = 0; i < node.attributes.length; i++) node.attributes.item(i)!.name: node.attributes.item(i)!.value,
 };
-bool _same(List<Object?> a,List<Object?> b) => a.length==b.length && a.indexed.every((entry) => identical(entry.$2,b[entry.$1]));
-bool _maps(Map<String,String> a,Map<String,String> b) => a.length==b.length && a.keys.every((key) => a[key]==b[key]);
+bool _same(List<Object?> a, List<Object?> b) =>
+    a.length == b.length && a.indexed.every((entry) => identical(entry.$2, b[entry.$1]));
+bool _maps(Map<String, String> a, Map<String, String> b) =>
+    a.length == b.length && a.keys.every((key) => a[key] == b[key]);
