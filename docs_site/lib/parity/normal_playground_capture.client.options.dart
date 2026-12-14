@@ -10,6 +10,7 @@ import 'package:dir_picker/dir_picker.dart' as _dir_picker;
 import 'package:docs_core/components/web_preview.dart' deferred as _web_preview;
 import 'package:docs_site/components/docs_playground.dart'
     deferred as _docs_playground;
+import 'package:docs_site/components/docs_search.dart' deferred as _docs_search;
 import 'package:docs_site/components/flutter_preview.dart'
     deferred as _flutter_preview;
 import 'package:docs_site/components/site_preset_swatches.dart'
@@ -77,6 +78,13 @@ Map<String, ClientLoader> _$clients() => {
     loader: _docs_playground.loadLibrary,
     libraryId: kDebugMode
         ? 'package:docs_site/components/docs_playground.dart'
+        : null,
+  ),
+  'docs_search': ClientLoader(
+    (p) => _docs_search.DocsSearch(),
+    loader: _docs_search.loadLibrary,
+    libraryId: kDebugMode
+        ? 'package:docs_site/components/docs_search.dart'
         : null,
   ),
   'flutter_preview': ClientLoader(

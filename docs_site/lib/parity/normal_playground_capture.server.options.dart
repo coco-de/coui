@@ -7,6 +7,7 @@
 import 'package:jaspr/server.dart';
 import 'package:docs_core/components/web_preview.dart' as _web_preview;
 import 'package:docs_site/components/docs_playground.dart' as _docs_playground;
+import 'package:docs_site/components/docs_search.dart' as _docs_search;
 import 'package:docs_site/components/flutter_preview.dart' as _flutter_preview;
 import 'package:docs_site/components/site_preset_swatches.dart'
     as _site_preset_swatches;
@@ -41,6 +42,9 @@ ServerOptions get defaultServerOptions => ServerOptions(
           'docs_playground',
           params: __docs_playgroundDocsPlayground,
         ),
+    _docs_search.DocsSearch: ClientTarget<_docs_search.DocsSearch>(
+      'docs_search',
+    ),
     _flutter_preview.FlutterPreview:
         ClientTarget<_flutter_preview.FlutterPreview>(
           'flutter_preview',
