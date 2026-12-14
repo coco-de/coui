@@ -921,7 +921,7 @@
           "warning": {
             "backgroundColor": {
               "ref": "Semantic/color/warning-container",
-              "argb": 4294440165,
+              "argb": 4294964438,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -3298,7 +3298,7 @@
             },
             "tonalBackgroundColor": {
               "ref": "Semantic/color/warning-container",
-              "argb": 4294440165,
+              "argb": 4294964438,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -4930,7 +4930,7 @@
           "warning/weak": {
             "backgroundColor": {
               "ref": "Semantic/color/warning-container",
-              "argb": 4294440165,
+              "argb": 4294964438,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -14930,7 +14930,7 @@
         },
         "warningLineColor": {
           "ref": "Semantic/color/warning-container",
-          "argb": 4294440165,
+          "argb": 4294964438,
           "opacity": 1.0,
           "fallbacks": []
         },
