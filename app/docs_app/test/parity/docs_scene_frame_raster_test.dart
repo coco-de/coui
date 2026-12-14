@@ -786,7 +786,9 @@ void main() {
       expect(frame.normalFactoryCalls, 1);
       frame.close();
       final restored = await _restoreDeclaredSceneView(
-        tester, const widgets.Size(1110, 2220), 1.5,
+        tester,
+        const widgets.Size(1110, 2220),
+        1.5,
       );
       expect(restored['incomingObservableViewRestored'], true);
       expect(tester.view.devicePixelRatio, 1.5);
@@ -802,7 +804,8 @@ void main() {
   ) async {
     const profile = DocsSceneFrameContextProfile.originalNormalSixSceneV1;
     final frame = NativeDocsSceneFrameMount(
-      originalTag: _originalTag('Preview'), contextProfile: profile,
+      originalTag: _originalTag('Preview'),
+      contextProfile: profile,
     );
     await _mount(tester, frame);
     tester.view.devicePixelRatio = 2;
@@ -817,7 +820,8 @@ void main() {
   ) async {
     const profile = DocsSceneFrameContextProfile.originalNormalSixSceneV1;
     final frame = NativeDocsSceneFrameMount(
-      originalTag: _originalTag('Preview'), contextProfile: profile,
+      originalTag: _originalTag('Preview'),
+      contextProfile: profile,
     );
     await _mount(tester, frame, bind: false);
     tester.view.physicalSize = const widgets.Size(900, 1200);
@@ -829,16 +833,18 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(
       frame.bindCurrent,
-      throwsA(isA<StateError>().having(
-        (error) => error.message, 'message',
-        'DOCS_SIX_CONTEXT_PROFILE_NOT_CONSUMED',
-      )),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          'DOCS_SIX_CONTEXT_PROFILE_NOT_CONSUMED',
+        ),
+      ),
     );
     expect(frame.history()['retired'], true);
     tester.view.physicalSize = const widgets.Size(800, 1200);
     expect(frame.bindCurrent, throwsStateError);
   });
-
 }
 
 // Explicit opt-in only. The original sixteen test bodies and tag-named output
@@ -1031,7 +1037,8 @@ void _registerOriginalPairCaptures() {
         try {
           requireInputs();
           frame = NativeDocsSceneFrameMount(
-            originalTag: tags[index], contextProfile: contextProfile,
+            originalTag: tags[index],
+            contextProfile: contextProfile,
           );
           await _mount(tester, frame);
           final mountedIcons = _expectMountedNormalIcons(
@@ -1103,7 +1110,9 @@ void _registerOriginalPairCaptures() {
           if (contextProfile != null) {
             try {
               contextRestoration = await _restoreDeclaredSceneView(
-                tester, incomingPhysicalSize, incomingDevicePixelRatio,
+                tester,
+                incomingPhysicalSize,
+                incomingDevicePixelRatio,
                 cleanupErrors: cleanupErrors,
               );
               requireInputs();

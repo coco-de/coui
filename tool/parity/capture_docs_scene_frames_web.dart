@@ -50,11 +50,13 @@ void requireDocsSceneWebExport({
   final context = raw['declaredContext'];
   final incoming = context is Map ? context['incomingEnvironment'] : null;
   final restored = context is Map
-      ? context['afterRestorationEnvironment'] : null;
+      ? context['afterRestorationEnvironment']
+      : null;
   final setup = context is Map ? context['afterSetupEnvironment'] : null;
   final host = context is Map ? context['frameHost'] : null;
   final viewport = raw['before'] is Map
-      ? (raw['before']! as Map)['viewport'] : null;
+      ? (raw['before']! as Map)['viewport']
+      : null;
   final contextValid = contextProfile == null
       ? raw['metricsOrCSSMutation'] == false && context == null
       : raw['metricsOrCSSMutation'] == true &&
@@ -63,9 +65,16 @@ void requireDocsSceneWebExport({
                 docsSurfaceJsonSha256(contextProfile.toJson()) &&
             incoming is Map &&
             incoming.keys.toSet().containsAll(const {
-              'width', 'height', 'outerWidth', 'outerHeight', 'dpr',
-              'offline', 'mobile', 'touchPoints',
-              'screen', 'visual',
+              'width',
+              'height',
+              'outerWidth',
+              'outerHeight',
+              'dpr',
+              'offline',
+              'mobile',
+              'touchPoints',
+              'screen',
+              'visual',
             }) &&
             restored is Map &&
             docsSurfaceJsonSha256(incoming) ==
@@ -426,8 +435,7 @@ Future<void> main(List<String> args) async {
           'entryKey': originalCase.originalEntry.key,
           'probeRole': originalCase.probeRole,
           'rawResult': '${work.path}/result.json',
-          if (contextProfile != null)
-            'declaredContext': raw['declaredContext'],
+          if (contextProfile != null) 'declaredContext': raw['declaredContext'],
           'originalPNG': originalPng.path,
           'exportedPNG': exported.path,
           'bytes': bytes.length,

@@ -130,12 +130,17 @@ void main() {
 
   test('six profile is closed and is not a VariantRow receipt alias', () {
     const profile = DocsSceneFrameContextProfile.originalNormalSixSceneV1;
-    expect(DocsSceneFrameContextProfile.fromName(
-      DocsSceneFrameContextProfile.name,
-    ), same(profile));
+    expect(
+      DocsSceneFrameContextProfile.fromName(
+        DocsSceneFrameContextProfile.name,
+      ),
+      same(profile),
+    );
     for (final name in ['original-normal-variant-row-v1', 'unknown']) {
-      expect(() => DocsSceneFrameContextProfile.fromName(name),
-        throwsFormatException);
+      expect(
+        () => DocsSceneFrameContextProfile.fromName(name),
+        throwsFormatException,
+      );
     }
     expect(profile.toJson()['rasterPixelsPerLogicalPixel'], 1);
   });
@@ -144,7 +149,8 @@ void main() {
     String html(DocsSceneFrameContextProfile? profile) =>
         buildOfflineTailwindHarnessHtml(
           bodyHtml: '<main>Original untouched normal body</main>',
-          themeConfig: ThemeConfig.defaults(), vendoredTailwindScript: '',
+          themeConfig: ThemeConfig.defaults(),
+          vendoredTailwindScript: '',
           sceneFrameContext: profile,
         );
     final original = html(null);
@@ -163,14 +169,23 @@ void main() {
     );
     final raw = _raw(originalCase, png);
     final incoming = <String, Object?>{
-      'width': 1476, 'height': 1031, 'outerWidth': 1728, 'outerHeight': 1084,
-      'dpr': 2, 'offline': false,
-      'mobile': false, 'touchPoints': 0, 'screen': {'height': 1117},
+      'width': 1476,
+      'height': 1031,
+      'outerWidth': 1728,
+      'outerHeight': 1084,
+      'dpr': 2,
+      'offline': false,
+      'mobile': false,
+      'touchPoints': 0,
+      'screen': {'height': 1117},
       'visual': {'scale': 1},
     };
-    raw['before'] = {'viewport': {'width': 800, 'height': 1200, 'dpr': 1}};
+    raw['before'] = {
+      'viewport': {'width': 800, 'height': 1200, 'dpr': 1},
+    };
     final context = <String, Object?>{
-      'profile': profile.toJson(), 'profileConsumed': true,
+      'profile': profile.toJson(),
+      'profileConsumed': true,
       'incomingEnvironment': incoming,
       'afterRestorationEnvironment': Map<String, Object?>.from(incoming),
       'afterSetupEnvironment': {'width': 800, 'height': 1200, 'dpr': 1},
@@ -183,15 +198,19 @@ void main() {
     raw['declaredContext'] = context;
     void require(DocsSceneFrameContextProfile? selected) =>
         driver.requireDocsSceneWebExport(
-          originalCase: originalCase, raw: raw,
-          originalPngPath: '/synthetic/frame.png', pngBytes: png,
+          originalCase: originalCase,
+          raw: raw,
+          originalPngPath: '/synthetic/frame.png',
+          pngBytes: png,
           contextProfile: selected,
         );
     expect(() => require(profile), returnsNormally);
     expect(() => require(null), throwsStateError);
-    for (final key in ['profileConsumed',
+    for (final key in [
+      'profileConsumed',
       'incomingObservableEnvironmentRestored',
-      'imageOrCSSSubstitutionNeverApplied']) {
+      'imageOrCSSSubstitutionNeverApplied',
+    ]) {
       context[key] = false;
       expect(() => require(profile), throwsStateError);
       context[key] = true;

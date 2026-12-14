@@ -168,8 +168,7 @@ final class NativeDocsSceneFrameMount {
       final ratio = contextProfile?.rasterPixelsPerLogicalPixel ?? 1.0;
       final width = (held.bounds.width * ratio).ceil();
       final height = (held.bounds.height * ratio).ceil();
-      if ((width * 4 + 1) * height >
-          maximumWireBytes) {
+      if ((width * 4 + 1) * height > maximumWireBytes) {
         throw StateError('DOCS_SCENE_FRAME_DECODED_BYTE_LIMIT');
       }
       image = await held.layer.toImage(held.bounds, pixelRatio: ratio);
@@ -380,10 +379,11 @@ final class NativeDocsSceneFrameMount {
         !current.hasConfiguration ||
         !identical(current.flutterView, view) ||
         current.size != logicalSize ||
-        logicalSize != widgets.Size(
-          profile.logicalWidth.toDouble(),
-          profile.logicalHeight.toDouble(),
-        ) ||
+        logicalSize !=
+            widgets.Size(
+              profile.logicalWidth.toDouble(),
+              profile.logicalHeight.toDouble(),
+            ) ||
         view.devicePixelRatio != profile.devicePixelRatio ||
         current.configuration.devicePixelRatio != profile.devicePixelRatio ||
         !current.configuration.logicalConstraints.isTight ||
