@@ -15,6 +15,7 @@ import '../source/playground_value_authority.dart'
     show preparePlaygroundNavigationReceipt;
 import 'client_box_source_protocol.dart';
 import 'docs_card_registry_binding.dart';
+import 'docs_normal_variant_row_source.dart';
 import 'docs_playground_binding.dart';
 import 'docs_size_binding.dart';
 import 'docs_size_ssr_source.dart';
@@ -36,6 +37,7 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
   required String iconifyHeadHtml,
   File? sourceManifest,
   int timeoutMs = 30000,
+  bool normalVariantRow = false,
 }) async {
   if (space <= 0 ||
       page.isEmpty ||
@@ -47,6 +49,9 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
   }
   final source = entry.probes.single.boxObservationSource;
   final scene = resolveDocsScene(entry.component, entry.variant);
+  if (normalVariantRow && scene.tag != 'VariantRow') {
+    throw const FormatException('The normal wrapper path is VariantRow-only.');
+  }
   final eligible = switch (source) {
     BoxObservationSourceSpec.docsPlayground => scene.tag == 'Playground',
     BoxObservationSourceSpec.docsStage => const [
@@ -76,6 +81,7 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
   var requiredKind = requiredDocsSizeSsrKind(entry);
   final harness = await prepareWebCaptureHarness(
     entry: entry,
+    normalVariantRow: normalVariantRow,
     themeConfig: themeConfig,
     vendoredTailwindScript: vendoredTailwindScript,
     fontFaceCss: fontFaceCss,
@@ -114,7 +120,9 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
       actualRuntimePayload: payload,
     );
   }
-  final selector = entry.probes.single.webSelector;
+  final selector = normalVariantRow && scene.tag == 'VariantRow'
+      ? docsNormalVariantRowSelector(entry)
+      : entry.probes.single.webSelector;
   final request = <String, Object?>{
     'requested': true,
     'selector': selector,

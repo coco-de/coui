@@ -17,6 +17,7 @@ import '../../src/manifest/capture_probes.dart';
 import '../../src/model/box_observation_source_spec.dart';
 import '../../src/model/matrix_entry.dart';
 import '../../src/web/docs_card_registry_ssr_source.dart';
+import '../../src/web/docs_normal_variant_row_source.dart';
 import '../../src/web/ssr_render.dart';
 
 typedef DocsFrameFixture = ({
@@ -54,16 +55,30 @@ Future<DocsFrameFixture> renderDocsFrameFixture(
   String component,
   DocsScene scene, {
   String theme = 'light',
+  bool normalVariantRow = false,
   void Function(Element root)? beforeObserve,
   void Function(Element root)? afterResponseBeforeComplete,
 }) async {
   final entry = docsFrameEntry(component, scene, theme);
-  final recorder = DocsCardRegistrySsrSource.forEntry(entry, scene);
+  final normalRow = normalVariantRow
+      ? DocsNormalVariantRowSource.read(entry, scene)
+      : null;
+  final recorder = DocsCardRegistrySsrSource.forEntry(
+    entry,
+    scene,
+    normalVariantRow: normalRow,
+  );
   var builds = 0;
   var observations = 0;
   Element? normalRoot;
   final body = await renderComponentBodyHtml(
-    _OriginalDocumentationBuild(entry, scene, recorder, () => builds++),
+    _OriginalDocumentationBuild(
+      entry,
+      scene,
+      recorder,
+      () => builds++,
+      normalRow,
+    ),
     onMountedRoot: recorder == null
         ? null
         : (root) {
@@ -82,7 +97,13 @@ Future<DocsFrameFixture> renderDocsFrameFixture(
     body: body,
     receipt: receipt,
     capture: fragment.querySelectorAll('[data-parity-key]').single,
-    owner: fragment.querySelectorAll(entry.probes.single.webSelector).single,
+    owner: fragment
+        .querySelectorAll(
+          normalVariantRow
+              ? docsNormalVariantRowSelector(entry)
+              : entry.probes.single.webSelector,
+        )
+        .single,
     builds: builds,
     observations: observations,
   );
@@ -94,18 +115,22 @@ class _OriginalDocumentationBuild extends StatelessComponent {
     this.scene,
     this.recorder,
     this.onBuild,
+    this.normalVariantRow,
   );
   final MatrixEntry entry;
   final DocsScene scene;
   final DocsCardRegistrySsrSource? recorder;
   final void Function() onBuild;
+  final DocsNormalVariantRowSource? normalVariantRow;
   @override
   Component build(BuildContext context) {
     onBuild();
-    final result = kWebPreviewRegistry[entry.component]!(
-      context,
-      entry.variant,
-    );
+    final result =
+        normalVariantRow?.build() ??
+        kWebPreviewRegistry[entry.component]!(
+          context,
+          entry.variant,
+        );
     final capture = div(
       [docsSceneHost(scene, result)],
       styles: const Styles(raw: {'display': 'inline-block', 'width': '800px'}),
@@ -144,6 +169,111 @@ List<(String, DocsScene)> documentationBranchFixtures() {
 }
 
 void main() {
+  test(
+    'opt-in normal VariantRow retains the original caption/body and stage',
+    () async {
+      final scene = readDocsScenes('button').singleWhere(
+        (value) =>
+            value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
+      );
+      final entry = docsFrameEntry('button', scene, 'light');
+      final declaredSelector = entry.probes.single.webSelector;
+      final actual = await renderDocsFrameFixture(
+        'button',
+        scene,
+        normalVariantRow: true,
+      );
+      final row = actual.capture.querySelector('.docs-variant-row')!;
+      expect(actual.builds, 1);
+      expect(actual.observations, 1);
+      expect(row.classes, contains('docs-variant-row'));
+      expect(row.children.first, same(actual.owner));
+      expect(row.children.last.classes, contains('docs-variant-text'));
+      expect(row.querySelector('.docs-variant-name')!.text, 'primary');
+      expect(
+        row.querySelector('.docs-variant-body')!.text,
+        contains('화면에서 가장 중요한 행동 하나에 씁니다.'),
+      );
+      expect(actual.owner.querySelector('.docs-variant-text'), isNull);
+      expect(actual.owner.text, contains(scene.attributes['label']));
+      expect(actual.entry.probes.single.webSelector, declaredSelector);
+      final raw = actual.receipt!['currentRaw']! as Map;
+      expect(raw['normalVariantRowInput'], isNotNull);
+      expect(
+        (raw['opaqueFrontiers']! as List).map(
+          (value) => (value as Map)['purpose'],
+        ),
+        ['preview', 'variant-name', 'markdown-body'],
+      );
+      final legacy = await renderDocsFrameFixture('button', scene);
+      expect(legacy.body, isNot(contains('class="docs-variant-row')));
+      expect(
+        (legacy.receipt!['currentRaw']! as Map).containsKey(
+          'normalVariantRowInput',
+        ),
+        false,
+      );
+    },
+  );
+
+  test('normal VariantRow factory is one-shot with the retained AST input', () {
+    final scene = readDocsScenes('button').singleWhere(
+      (value) =>
+          value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
+    );
+    final source = DocsNormalVariantRowSource.read(
+      docsFrameEntry('button', scene, 'light'),
+      scene,
+    );
+    final result = source.build();
+    source.requireCurrent(result: result);
+    expect(source.build, throwsStateError);
+    final original = source.node.attributes['label']!;
+    try {
+      source.node.attributes['label'] = 'foreign source input';
+      expect(source.requireCurrent, throwsStateError);
+    } finally {
+      source.node.attributes['label'] = original;
+    }
+    source.requireCurrent(result: result);
+  });
+
+  test('normal VariantRow rejects same-looking replacement body AST nodes', () {
+    final scene = readDocsScenes('button').singleWhere(
+      (value) =>
+          value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
+    );
+    final source = DocsNormalVariantRowSource.read(
+      docsFrameEntry('button', scene, 'light'),
+      scene,
+    );
+    final foreign = DocsNormalVariantRowSource.read(
+      docsFrameEntry('button', scene, 'light'),
+      scene,
+    );
+    final children = source.node.children!;
+    final original = children.first;
+    try {
+      children[0] = foreign.node.children!.first;
+      expect(source.build, throwsStateError);
+    } finally {
+      children[0] = original;
+    }
+  });
+
+  test('normal VariantRow rejects an ambiguous original occurrence', () {
+    final scene = readDocsScenes('button').singleWhere(
+      (value) =>
+          value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
+    );
+    final entry = docsFrameEntry('button', scene, 'light');
+    scene.origins.add(scene.origins.single);
+    expect(
+      () => DocsNormalVariantRowSource.read(entry, scene),
+      throwsStateError,
+    );
+  });
+
   for (final theme in ['light', 'dark']) {
     test('original Avatar SVG frontier / $theme', () async {
       final scene = readDocsScenes('avatar').singleWhere(

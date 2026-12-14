@@ -72,6 +72,10 @@ dev_dependencies:
   # 컴포넌트 목록을 복제하지 않고 그 파일을 직접 import 한다. 워크스페이스
   # 멤버라 로컬 경로로 해석된다.
   docs_core: any
+  # The opt-in normal VariantRow author calls the site factory itself.
+  # Both already participate in the resolved workspace dependency graph.
+  docs_site: any
+  jaspr_content: ^0.6.0-beta.2
 
 workspace:
   - app/coui_widgetbook
