@@ -136,7 +136,7 @@ source: display/badge
 
 톤마다 세 세기와 점의 색이 `CoreBadgeStyle.defaultsByTone` 의 `CoreBadgeToneStyle` 한 행에 있습니다. 값은 API 의 "`CoreBadgeStyle` 톤별 기본값" 표에 있습니다 — `filled*` · `tonal*` 은 면과 글자, `outlined*` 는 선과 글자, `dotColor` 는 점의 색입니다.
 
-- 상태 톤 넷(`info` · `success` · `warning` · `destructive`)과 `primary` 는 그 톤의 시맨틱 색을 읽습니다 — `filled` 는 톤 색 위의 `on` 색, `tonal` 은 컨테이너 위의 컨테이너 글자색입니다. `destructive` 의 색 이름은 `error` 입니다.
+- 상태 톤 넷(`info` · `success` · `warning` · `destructive`)과 `primary` 는 그 톤의 시맨틱 색을 읽습니다 — `filled` 는 톤 색 위의 `on` 색, `tonal` 은 컨테이너 위의 컨테이너 글자색입니다. `destructive` 의 색 이름은 `error` 입니다. `warning` 의 `filled` 만 `warning` 이 아니라 진한 바탕 전용인 `warningSolid` 와 `onWarningSolid` 를 읽습니다.
 - `neutral` 에는 상태 색이 없어 표면 단계를 읽습니다. `filled` 가 가장 높은 단(`surfaceContainerHighest`), `tonal` 이 한 단 아래(`surfaceContainerHigh`)이고 글자는 둘 다 `onSurfaceVariant` 입니다.
 - `outlined` 의 면은 표에 없습니다 — 모든 톤이 `CoreBadgeStyle.defaultOutlinedBackgroundColor`(`surface` 0%, 투명)를 쓰고, 선은 1px(`stroke1`)입니다. 테두리는 선 색이 있을 때만 그려지므로 기본적으로 `outlined` 에만 있습니다.
 - `outlined` 의 선은 모양만 잡습니다. 상태 톤과 `primary` 는 톤 색을 40%(`CoreBadgeStyle.defaultOutlinedLineOpacity`)로 옅게 칠하고, `neutral` 은 `outlineVariant` 입니다. 상태는 글자색이 전하므로 선이 글자보다 무거워 보이지 않게 둡니다 — 그래서 선은 대비 검사(3 : 1)를 받지 않고, 글자가 4.5 : 1 을 집니다.
@@ -594,7 +594,7 @@ class BadgeChainExample extends StatelessComponent {
 알려진 결손이 둘 있습니다.
 
 - **표준 매핑의 라이트 `warning` 선 · 점.** 표준 매핑의 라이트 `warning` 은 밝은 채움이라, `outlined` 의 선과 점이 네 바탕 위에서 3:1 에 못 미칩니다(1.48–1.82:1). CoUI 팔레트의 `warning` 은 통과합니다(가장 낮은 값 4.30:1). 표준 매핑의 `warning` 을 어둡게 할지, 상태 표시용 선 · 점 색을 따로 둘지는 아직 정하지 않았습니다.
-- **hover · pressed 상태층.** 상태층은 이 검사 밖입니다. 글자색을 면 위에 덮으므로 쉬는 상태보다 면과 글자 사이 대비가 낮아지고, 기본 상태층(`CoreStateLayer.standard`)에서는 라이트의 `filled` info · success · warning · destructive 와 다크의 `filled` neutral 이 hover · pressed 동안, 다크의 `tonal` neutral 이 pressed 동안 글자 대비 4.5:1 아래로 내려갑니다(가장 낮은 값은 pressed 에서 3.5:1 근처). 더 옅은 상태층이 필요하면 `stateLayer` 로 바꿉니다.
+- **hover · pressed 상태층.** 상태층은 이 검사 밖입니다. 글자색을 면 위에 덮으므로 쉬는 상태보다 면과 글자 사이 대비가 낮아지고, 기본 상태층(`CoreStateLayer.standard`)에서는 라이트의 `filled` info · success · destructive 와 다크의 `filled` neutral 이 hover · pressed 동안, 다크의 `tonal` neutral 이 pressed 동안 글자 대비 4.5:1 아래로 내려갑니다(가장 낮은 값은 pressed 에서 3.5:1 근처). 더 옅은 상태층이 필요하면 `stateLayer` 로 바꿉니다.
 
 <a id="크로스-플랫폼-차이점-platform-differences"></a>
 
@@ -675,8 +675,8 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 
 | 필드 | `neutral` | `primary` | `info` | `success` | `warning` | `destructive` |
 |------|------|------|------|------|------|------|
-| `filledBackgroundColor` | surfaceContainerHighest | primary | info | success | warning | error |
-| `filledForegroundColor` | onSurfaceVariant | onPrimary | onInfo | onSuccess | onWarning | onError |
+| `filledBackgroundColor` | surfaceContainerHighest | primary | info | success | warningSolid | error |
+| `filledForegroundColor` | onSurfaceVariant | onPrimary | onInfo | onSuccess | onWarningSolid | onError |
 | `tonalBackgroundColor` | surfaceContainerHigh | primaryContainer | infoContainer | successContainer | warningContainer | errorContainer |
 | `tonalForegroundColor` | onSurfaceVariant | onPrimaryContainer | onInfoContainer | onSuccessContainer | onWarningContainer | onErrorContainer |
 | `outlinedBorderColor` | outlineVariant | primary (opacity defaultOutlinedLineOpacity) | info (opacity defaultOutlinedLineOpacity) | success (opacity defaultOutlinedLineOpacity) | warning (opacity defaultOutlinedLineOpacity) | error (opacity defaultOutlinedLineOpacity) |

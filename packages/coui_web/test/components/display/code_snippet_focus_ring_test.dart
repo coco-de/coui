@@ -69,8 +69,8 @@ final _kSolidFaces =
       ),
       'warning': (
         get: (snippet) => snippet.warning,
-        face: CoreColors.warning,
-        ink: CoreColors.onWarning,
+        face: CoreColors.warningSolid,
+        ink: CoreColors.onWarningSolid,
       ),
       'info': (
         get: (snippet) => snippet.info,
@@ -115,7 +115,7 @@ final Map<String, CoreColorToken> _kTokensByName = {
     CoreColors.onTertiary,
     CoreColors.onError,
     CoreColors.onSuccess,
-    CoreColors.onWarning,
+    CoreColors.onWarningSolid,
     CoreColors.onInfo,
     CoreColors.surface,
   ])
@@ -157,9 +157,12 @@ void main() {
             CoreContrast.ratio(_ring(tester).read(scheme)!, face),
             greaterThanOrEqualTo(3),
           );
+          // The light amber `warning` face is the one the system ring would
+          // read on; it takes the ink like the rest.
+          final systemRingReads = name == 'warning' && modeName == 'Light';
           expect(
             CoreContrast.ratio(CoreColors.focusRing.read(scheme)!, face),
-            lessThan(3),
+            systemRingReads ? greaterThanOrEqualTo(3) : lessThan(3),
             reason: 'the system ring is what this replaces',
           );
         });

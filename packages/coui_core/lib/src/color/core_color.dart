@@ -322,6 +322,12 @@ class CoreColor {
     CoreColors.onWarningContainer,
   );
 
+  /// The [CoreColors.warningSolid] theme color.
+  static const warningSolid = CoreColor.token(CoreColors.warningSolid);
+
+  /// The [CoreColors.onWarningSolid] theme color.
+  static const onWarningSolid = CoreColor.token(CoreColors.onWarningSolid);
+
   /// The [CoreColors.info] theme color.
   static const info = CoreColor.token(CoreColors.info);
 

@@ -27,6 +27,8 @@ const editorColors = {
     'on-success': '성공 텍스트',
     'warning': '경고',
     'on-warning': '경고 텍스트',
+    'warning-solid': '진한 경고 바탕',
+    'on-warning-solid': '진한 경고 텍스트',
     'error': '오류',
     'on-error': '오류 텍스트',
   },

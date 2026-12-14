@@ -274,6 +274,13 @@ abstract final class CoreColors {
     _onWarningContainer,
   );
 
+  /// The solid warning face — see [CoreColorScheme.warningSolid].
+  static const warningSolid = CoreColorToken._('warning-solid', _warningSolid);
+  static const onWarningSolid = CoreColorToken._(
+    'on-warning-solid',
+    _onWarningSolid,
+  );
+
   // ── Info ───────────────────────────────────────────────────────────
   static const info = CoreColorToken._('info', _info);
   static const onInfo = CoreColorToken._('on-info', _onInfo);
@@ -601,6 +608,7 @@ final Map<CoreColorToken, CoreColorToken> _onColorPairs = {
   CoreColors.successContainer: CoreColors.onSuccessContainer,
   CoreColors.warning: CoreColors.onWarning,
   CoreColors.warningContainer: CoreColors.onWarningContainer,
+  CoreColors.warningSolid: CoreColors.onWarningSolid,
   CoreColors.info: CoreColors.onInfo,
   CoreColors.infoContainer: CoreColors.onInfoContainer,
   // Inverse
@@ -688,6 +696,11 @@ CoreColor _warning(CoreColorScheme s) => s.warning;
 CoreColor? _onWarning(CoreColorScheme s) => s.onWarning;
 CoreColor? _warningContainer(CoreColorScheme s) => s.warningContainer;
 CoreColor? _onWarningContainer(CoreColorScheme s) => s.onWarningContainer;
+// A scheme that states no solid pair paints its own warning pair, the same
+// answer `CoreColorScheme.resolved` gives.
+CoreColor _warningSolid(CoreColorScheme s) => s.warningSolid ?? s.warning;
+CoreColor? _onWarningSolid(CoreColorScheme s) =>
+    s.onWarningSolid ?? (s.warningSolid == null ? s.onWarning : null);
 
 CoreColor _info(CoreColorScheme s) => s.info;
 CoreColor? _onInfo(CoreColorScheme s) => s.onInfo;

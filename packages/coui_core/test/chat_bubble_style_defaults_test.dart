@@ -156,8 +156,8 @@ void main() {
           CoreColors.onSuccess,
         ),
         CoreChatBubbleVariant.warning: (
-          CoreColors.warning,
-          CoreColors.onWarning,
+          CoreColors.warningSolid,
+          CoreColors.onWarningSolid,
         ),
         CoreChatBubbleVariant.error: (CoreColors.error, CoreColors.onError),
       };

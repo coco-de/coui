@@ -54,7 +54,7 @@ void main() {
           ...CoreSyntaxPalette.primitiveLinks(mode.$1),
         };
 
-        expect(vars, hasLength(131));
+        expect(vars, hasLength(133));
         for (final entry in vars.entries) {
           final link = links[entry.key.substring('--coui-'.length)];
           if (link != null) {

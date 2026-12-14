@@ -134,6 +134,8 @@ void _mirrorSuite(String name, CoreSchemeSource source) {
           'on-success': scheme.onSuccess,
           'warning': scheme.warning,
           'on-warning': scheme.onWarning,
+          'warning-solid': scheme.warningSolid,
+          'on-warning-solid': scheme.onWarningSolid,
           'info': scheme.info,
           'on-info': scheme.onInfo,
           'outline': scheme.outline,

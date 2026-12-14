@@ -308,8 +308,8 @@ class CoreChatBubbleStyle implements CoreStyle<CoreChatBubbleStyle> {
       foregroundColor: CoreColor.token(CoreColors.onSuccess),
     ),
     CoreChatBubbleVariant.warning: CoreChatBubbleVariantStyle(
-      backgroundColor: CoreColor.token(CoreColors.warning),
-      foregroundColor: CoreColor.token(CoreColors.onWarning),
+      backgroundColor: CoreColor.token(CoreColors.warningSolid),
+      foregroundColor: CoreColor.token(CoreColors.onWarningSolid),
     ),
     CoreChatBubbleVariant.error: CoreChatBubbleVariantStyle(
       backgroundColor: CoreColor.token(CoreColors.error),

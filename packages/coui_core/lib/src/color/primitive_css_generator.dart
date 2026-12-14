@@ -262,6 +262,8 @@ class PrimitiveCssGenerator {
     'on-warning': (s) => s.onWarning,
     'warning-container': (s) => s.warningContainer,
     'on-warning-container': (s) => s.onWarningContainer,
+    'warning-solid': (s) => s.warningSolid,
+    'on-warning-solid': (s) => s.onWarningSolid,
     // Info
     'info': (s) => s.info,
     'on-info': (s) => s.onInfo,

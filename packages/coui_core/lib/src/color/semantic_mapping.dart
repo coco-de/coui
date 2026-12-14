@@ -126,6 +126,10 @@ abstract final class CoreSemanticMapping {
       onWarning: n.black,
       warningContainer: c.warning.lightest,
       onWarningContainer: c.warning.darkest,
+      // This mapping's `warning` is already a light fill under black text, so
+      // the solid face restates it.
+      warningSolid: c.warning.base,
+      onWarningSolid: n.black,
       onInfo: n.white,
       infoContainer: c.info.lightest,
       onInfoContainer: c.info.darkest,
@@ -277,6 +281,8 @@ abstract final class CoreSemanticMapping {
       onWarning: c.warning.darkest,
       warningContainer: c.warning.darker,
       onWarningContainer: c.warning.lightest,
+      warningSolid: c.warning.light,
+      onWarningSolid: c.warning.darkest,
       onInfo: c.info.darkest,
       infoContainer: c.info.darker,
       onInfoContainer: c.info.lightest,
@@ -600,6 +606,8 @@ abstract final class CoreSemanticMapping {
       onSuccess: n.pureWhite,
       warning: c.warning.darkest,
       onWarning: n.pureWhite,
+      warningSolid: c.warning.darkest,
+      onWarningSolid: n.pureWhite,
       info: c.info.darkest,
       onInfo: n.pureWhite,
       // Status indicators follow the raised status fill.
@@ -667,6 +675,8 @@ abstract final class CoreSemanticMapping {
       onSuccess: n.pureBlack,
       warning: c.warning.lightest,
       onWarning: n.pureBlack,
+      warningSolid: c.warning.lightest,
+      onWarningSolid: n.pureBlack,
       info: c.info.lightest,
       onInfo: n.pureBlack,
       // Status indicators follow the raised status fill.

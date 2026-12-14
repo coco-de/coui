@@ -65,18 +65,19 @@ final Map<String, Component Function()> demos = {
     const Banner.info(emphasis: CoreBannerEmphasis.solid, message: Text('새 글꼴이 추가됐어요')),
   ),
   'banner/action-plain': () => _frame(
-    Banner.warning(
+    Banner.destructive(
       emphasis: CoreBannerEmphasis.solid,
-      message: const Text('세션이 곧 만료돼요'),
-      action: _action('연장하기'),
+      message: const Text('지금은 결제를 할 수 없어요'),
+      action: _action('다시 시도'),
     ),
   ),
   // 하지 말 예 — solid 위의 outline 버튼은 글자가 버튼 채움에 묻힌다.
+  // warning 은 예로 쓰지 않는다: 라이트에서 글자가 어두워 outline 이 읽힌다.
   'banner/action-outline-on-solid': () => _frame(
-    Banner.warning(
+    Banner.destructive(
       emphasis: CoreBannerEmphasis.solid,
-      message: const Text('세션이 곧 만료돼요'),
-      action: _action('연장하기', variant: CoreButtonVariant.outline),
+      message: const Text('지금은 결제를 할 수 없어요'),
+      action: _action('다시 시도', variant: CoreButtonVariant.outline),
     ),
   ),
   // 휴대폰 폭 — 메시지가 최소 폭을 지키지 못해 버튼이 다음 줄로 내려간다.

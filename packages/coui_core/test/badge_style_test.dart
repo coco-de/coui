@@ -177,8 +177,8 @@ const Map<CoreBadgeTone, CoreBadgeToneStyle> _kToneTable = {
     dotColor: CoreColor.token(CoreColors.success),
   ),
   CoreBadgeTone.warning: CoreBadgeToneStyle(
-    filledBackgroundColor: CoreColor.token(CoreColors.warning),
-    filledForegroundColor: CoreColor.token(CoreColors.onWarning),
+    filledBackgroundColor: CoreColor.token(CoreColors.warningSolid),
+    filledForegroundColor: CoreColor.token(CoreColors.onWarningSolid),
     tonalBackgroundColor: CoreColor.token(CoreColors.warningContainer),
     tonalForegroundColor: CoreColor.token(CoreColors.onWarningContainer),
     outlinedBorderColor: CoreColor.token(
