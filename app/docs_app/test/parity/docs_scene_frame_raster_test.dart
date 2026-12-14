@@ -70,7 +70,6 @@ const _normalDocsFonts = <String, List<({String asset, int weight})>>{
   ],
 };
 
-
 const _tags = [
   'Preview',
   'Anatomy',
@@ -88,25 +87,31 @@ const _units = {
   'Card': 'whole-documentation-card',
 };
 
-
 Future<List<Map<String, Object?>>> _loadNormalDocsFonts() async {
-  final manifest = jsonDecode(
-    await rootBundle.loadString('FontManifest.json'),
-  ) as List;
+  final manifest =
+      jsonDecode(
+            await rootBundle.loadString('FontManifest.json'),
+          )
+          as List;
   final loaders = <FontLoader>[];
   final readiness = <Map<String, Object?>>[];
   for (final entry in _normalDocsFonts.entries) {
     final family = entry.key;
-    final declared = manifest.cast<Map>().where(
-      (row) => row['family'] == family,
-    ).toList(growable: false);
+    final declared = manifest
+        .cast<Map>()
+        .where(
+          (row) => row['family'] == family,
+        )
+        .toList(growable: false);
     expect(declared, hasLength(1), reason: 'Original normal family: $family');
     final faces = (declared.single['fonts']! as List).cast<Map>();
     expect(
-      faces.map((face) => (
-        asset: face['asset']! as String,
-        weight: face['weight']! as int,
-      )),
+      faces.map(
+        (face) => (
+          asset: face['asset']! as String,
+          weight: face['weight']! as int,
+        ),
+      ),
       unorderedEquals(entry.value),
       reason: 'Exact original normal assets and weights: $family',
     );
@@ -124,7 +129,8 @@ Future<List<Map<String, Object?>>> _loadNormalDocsFonts() async {
       expect(
         listEquals(bundledBytes, sourceBytes),
         true,
-        reason: 'Bundled face must equal its normal declared source: '
+        reason:
+            'Bundled face must equal its normal declared source: '
             '${face.asset}',
       );
       loader.addFont(Future.value(bundled));
