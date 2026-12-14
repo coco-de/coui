@@ -780,7 +780,10 @@ owner.childNodes.push(from({nodeType:1,namespaceURI:bounds.namespaceURI,
 const bounds=owner.childNodes[owner.childNodes.length-1];
 bounds.setAttribute('style',bounds.getAttribute('style').replace('width: 288px','width: 289px'));
 ''',
-    'detach': 'owner.childNodes[owner.childNodes.length-1].isConnected=false;',
+    'detach': '''
+const bounds=owner.childNodes.pop();
+bounds.parentNode=null;bounds.parentElement=null;bounds.isConnected=false;
+''',
     'same-shape replacement': '''
 const bounds=owner.childNodes[owner.childNodes.length-1];
 owner.childNodes[owner.childNodes.length-1]=from({nodeType:1,
