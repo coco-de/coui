@@ -452,14 +452,32 @@ void main() {
           requireOriginalRoleCurrent: current,
           normalHostSettlement: checkpoint,
         ),
-        throwsA(isA<StateError>().having(
+        throwsA(isA<UnsupportedError>().having(
           (error) => error.message,
           'reason',
-          'DOCS_CAPTURE_SURFACE_UNPROVED: original Button/plain Text',
+          'DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD',
         )),
       );
     });
   }
+
+  testClient('plain Text with a foreign actual Element is an owner failure', (
+    tester,
+  ) async {
+    final mounted = await _mount(tester, 'SizeSpec');
+    final recipe = mounted.recipe(0);
+    final foreign = mounted.element(1);
+    expect(() => WebDocsOriginalButtonRoleSurface.bind(
+      recipe: recipe,
+      originalButtonElement: foreign,
+      originalButton: mounted.buttons[0],
+      requireOriginalRoleCurrent: mounted.check(1),
+      normalHostSettlement: mounted.checkpoint,
+    ), throwsA(isA<StateError>().having((error) => error.message, 'reason',
+      'DOCS_ORIGINAL_BUTTON_ROLE_ACTUAL_OWNER_CHANGED')));
+    // A failed binding cannot use corrected arguments to remint that owner.
+    expect(() => mounted.bind(1, mounted.recipe(1)), throwsStateError);
+  });
 
   testClient('reentrant initial binding cannot recover after caught error', (
     tester,

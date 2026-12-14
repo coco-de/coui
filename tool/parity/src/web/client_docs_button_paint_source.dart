@@ -80,8 +80,9 @@ const _kUnproved = <String, Object?>{
   'pairEligible': false,
 };
 
-/// A passive, root-only read of one original normal client factory operation.
-/// Supplied children, Text, private State and resolvers are never traversed.
+/// One original normal client factory operation with an unchanged root-only
+/// default. Separate opt-in role reads use the selected Button/plain Text
+/// adapter; supplied leading/trailing slots and private State remain opaque.
 final class ClientDocsButtonPaintSource
     implements CurrentDocumentationClientSource {
   ClientDocsButtonPaintSource._(this.config, this.descriptor, this.scene)
@@ -514,7 +515,10 @@ final class ClientDocsButtonPaintSource
             !identical(reply.validateCurrentBinding, roleValidator)) {
           throw _changed('original consumed-role reply identity');
         }
-        for (final surface in roleSurfaces) { surface.requireCurrent(); }
+        for (final surface in roleSurfaces) {
+          surface.read(actualPhase: kClientBoxSourcePhase)
+              .requireFor(surface, surface.recipe.request);
+        }
         requireRoleRoute();
         return true;
       } on Object {
@@ -581,7 +585,10 @@ final class ClientDocsButtonPaintSource
           } on Object catch (error) {
             // Only an unsupported value path becomes an unproved row. Owner,
             // phase, stale or reentrant failures stop the live operation.
-            if (!'$error'.contains('DOCS_CAPTURE_SURFACE_UNPROVED:')) rethrow;
+            if (error is! UnsupportedError || error.message !=
+                'DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD') {
+              rethrow;
+            }
             roleFailures[role.name] = '$error';
           }
           sealRoleHistory();

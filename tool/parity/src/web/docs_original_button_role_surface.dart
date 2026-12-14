@@ -68,13 +68,11 @@ final class WebDocsOriginalButtonRoleSurface
       final element = originalButtonElement;
       final button = originalButton;
       final label = button.child;
-      if (!element.mounted ||
-          !identical(element.component, button) ||
-          label is! coui.Text ||
-          label.textSpan != null) {
-        throw StateError(
-          'DOCS_CAPTURE_SURFACE_UNPROVED: original Button/plain Text',
-        );
+      if (!element.mounted || !identical(element.component, button)) {
+        throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_ACTUAL_OWNER_CHANGED');
+      }
+      if (label is! coui.Text || label.textSpan != null) {
+        throw UnsupportedError('DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD');
       }
       final labelElement = webButtonIdentityDescendant(element, label);
       final geometry = webButtonDom(element);

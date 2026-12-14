@@ -283,6 +283,21 @@ if(${jsonEncode(mutation)}==='clone'){
         expect(result['sameHistory'], true);
       });
     }
+    testClient('normal $tag CSS-only sample change stays retired after restoration', (tester) async {
+      final config = _roleConfig(tag);
+      tester.pumpComponent(runtimeCaptureApp(config));
+      await _ready();
+      final result = _roleExchange(config, after: '''
+const style=document.createElement('style');
+style.textContent='[data-parity-client-key] button { opacity:0.375!important; }';
+document.head.appendChild(style);
+try{observed=reply.validateCurrentBinding(reply);}finally{style.remove();}
+''');
+      expect(result['initial'], true);
+      expect(result['observed'], false);
+      expect(result['current'], false);
+      expect(result['sameHistory'], true);
+    });
     testClient('normal $tag copied consumed-case request permanently retires', (tester) async {
       final config = _roleConfig(tag);
       tester.pumpComponent(runtimeCaptureApp(config));

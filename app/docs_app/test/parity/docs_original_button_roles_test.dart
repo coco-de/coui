@@ -423,6 +423,10 @@ void main() {
     final input = File(_casesPath).absolute;
     final originalInput = input.readAsBytesSync();
     final cases = _readCases(input);
+    // Closed transport objects do not share the mutable actual mounted scene.
+    // They are only for preserving already-sealed records after a live failure.
+    final transportCases = cases.map((roleCase) =>
+      DocsOriginalButtonRoleCase.fromJson(roleCase.toJson())).toList(growable: false);
     final out = Directory(_outPath).absolute;
     final root = findRepoRoot().resolveSymbolicLinksSync();
     final resolvedOut = _futureDirectoryPath(out);
@@ -440,7 +444,7 @@ void main() {
       Object? primary;
       StackTrace? primaryStack;
       final cleanupErrors = <String>[];
-      for (final roleCase in cases) {
+      for (final (caseIndex, roleCase) in cases.indexed) {
         if (primary != null) break;
         _Mount? mounted;
         DocsOriginalButtonRoleCapture? candidate;
@@ -459,7 +463,7 @@ void main() {
           final history = mounted?.frame.originalButtonRoleRecordsHistory;
           if (candidate == null && history != null && history.isNotEmpty) {
             try {
-              candidate = DocsOriginalButtonRoleCapture.complete(roleCase: roleCase,
+              candidate = DocsOriginalButtonRoleCapture.complete(roleCase: transportCases[caseIndex],
                 platform: 'flutter', records: history, failures: {
                   for (final role in roleCase.roles)
                     if (!history.containsKey(role.role)) role.role: error.toString(),
@@ -482,12 +486,22 @@ void main() {
           'frameClosed': mounted?.frame.history()['retired'] == true,
           'restoration': restoration, 'complete': primary == null});
       }
+      void retainPublicationFailure(Object error, StackTrace stack) {
+        cleanupErrors.add(error.toString());
+        primary ??= error;
+        primaryStack ??= stack;
+      }
+      // A failed post-input check stays a failure, while sealed DTO history
+      // is still attempted at its distinct external artifact path.
       try {
         if (!listEquals(input.readAsBytesSync(), originalInput)) {
           throw StateError('Original role input bytes changed before output.');
         }
-        final complete = <DocsOriginalButtonRoleCapture>[
-          for (final (index, roleCase) in cases.indexed)
+      } on Object catch (error, stack) { retainPublicationFailure(error, stack); }
+      List<DocsOriginalButtonRoleCapture>? complete;
+      try {
+        complete = <DocsOriginalButtonRoleCapture>[
+          for (final (index, roleCase) in transportCases.indexed)
             if (index < captures.length) captures[index]
             else DocsOriginalButtonRoleCapture.complete(roleCase: roleCase,
               platform: 'flutter', records: {}, failures: {
@@ -495,6 +509,8 @@ void main() {
                   primary?.toString() ?? 'Original role case was not attempted.',
               }),
         ];
+      } on Object catch (error, stack) { retainPublicationFailure(error, stack); }
+      try {
         _writeFresh(File.fromUri(out.uri.resolve('readiness-and-closure.json')), {
           'scope': 'actual-original-Native-Button-role-consumed-fields-only',
           'normalFontReadiness': fonts.sourceFaces,
@@ -506,17 +522,18 @@ void main() {
           'inputSHA256': docsSurfaceBytesSha256(originalInput),
           'closedCases': closed, 'failure': primary?.toString(),
           'cleanupErrors': cleanupErrors,
-          'completedOriginalRoles': complete.expand((capture) => capture.records.values)
+          'completedOriginalRoles': (complete ?? captures).expand((capture) => capture.records.values)
               .where((record) => record.readEvent != null).length,
           'sourceImmutableProofClaimed': false,
           'wholeFramePngCaptured': false,
           ...NativeDocsSceneFrameMount.unproved,
         });
+      } on Object catch (error, stack) { retainPublicationFailure(error, stack); }
+      // Diagnostic publication above cannot gate a separate history write.
+      try {
         _writeFresh(File.fromUri(out.uri.resolve('captures.json')),
-          complete.map((capture) => capture.toJson()).toList());
-      } on Object catch (error, stack) {
-        cleanupErrors.add(error.toString()); primary ??= error; primaryStack ??= stack;
-      }
+          (complete ?? captures).map((capture) => capture.toJson()).toList());
+      } on Object catch (error, stack) { retainPublicationFailure(error, stack); }
       if (primary != null) Error.throwWithStackTrace(primary!, primaryStack!);
       expect(captures, hasLength(2));
     });
