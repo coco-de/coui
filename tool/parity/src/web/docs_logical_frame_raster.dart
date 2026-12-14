@@ -326,7 +326,9 @@ return nodes.length === 1 && nodes[0].isConnected;
     final before = raw!['before'];
     final diagnostic = before is Map ? before['clientButtonPaintRoots'] : null;
     if (diagnostic is! Map) {
-      throw StateError('The original client Button root diagnostic is missing.');
+      throw StateError(
+        'The original client Button root diagnostic is missing.',
+      );
     }
     File('${workDir.path}/client-button-paint-roots.json')
       ..createSync(exclusive: true)

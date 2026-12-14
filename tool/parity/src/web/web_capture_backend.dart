@@ -607,7 +607,8 @@ Future<File> prepareWebCaptureHarness({
       (probe) => probe.boxObservationSource,
     ),
   );
-  final expectedClientButtonSource = clientButtonPaintRoots &&
+  final expectedClientButtonSource =
+      clientButtonPaintRoots &&
           entry.component == 'button' &&
           entry.variant.startsWith(docsScenePrefix)
       ? switch (resolveDocsScene(entry.component, entry.variant).tag) {
@@ -620,7 +621,8 @@ Future<File> prepareWebCaptureHarness({
       (expectedClientButtonSource == null ||
           entry.probes.length != 1 ||
           entry.probes.single.role != 'root' ||
-          entry.probes.single.boxObservationSource != expectedClientButtonSource ||
+          entry.probes.single.boxObservationSource !=
+              expectedClientButtonSource ||
           normalVariantRow ||
           onCurrentBoxSource != null ||
           onCurrentDocsButtonPaintSource != null ||
@@ -629,8 +631,7 @@ Future<File> prepareWebCaptureHarness({
       'Client Button roots require a separate original SizeSpec/Card source.',
     );
   }
-  final clientCapture =
-      clientButtonPaintRoots || requiresClientCapture(entry);
+  final clientCapture = clientButtonPaintRoots || requiresClientCapture(entry);
   if (clientCapture && onCurrentDocsButtonPaintSource != null) {
     throw const FormatException('Button root diagnostics require normal SSR.');
   }

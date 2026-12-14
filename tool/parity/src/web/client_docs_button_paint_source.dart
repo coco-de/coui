@@ -151,7 +151,8 @@ final class ClientDocsButtonPaintSource
         !identical(input.host, registryResult) ||
         !identical(input.capture, capture) ||
         capture.attributes?['data-parity-key'] != descriptor['entryKey'] ||
-        capture.attributes?['data-parity-client-key'] != descriptor['entryKey']) {
+        capture.attributes?['data-parity-client-key'] !=
+            descriptor['entryKey']) {
       throw _changed('same original normal host and capture, once');
     }
     input.requireCurrentDeclarations();
@@ -196,10 +197,12 @@ final class ClientDocsButtonPaintSource
             rootRows == null ||
             rowObjects == null ||
             rootRows!.length != initial.roles.length ||
-            initial.roles.indexed.any((p) =>
-                !identical(rootRows![p.$1], rowObjects![p.$1]) ||
-                rowObjects![p.$1].role != p.$2.name ||
-                !identical(rowObjects![p.$1].node, initial.nodes[p.$1].node))) {
+            initial.roles.indexed.any(
+              (p) =>
+                  !identical(rootRows![p.$1], rowObjects![p.$1]) ||
+                  rowObjects![p.$1].role != p.$2.name ||
+                  !identical(rowObjects![p.$1].node, initial.nodes[p.$1].node),
+            )) {
           throw _changed('original reply, root references and generation');
         }
         final now = _input!.read(root);
@@ -357,6 +360,7 @@ final class _Input {
       }
       roles.add(_Role(name, path, parent, button as coui.Button));
     }
+
     if (scene.tag == 'SizeSpec') {
       if (registry.length != 2) throw _changed('preview and excluded table');
       frame = registry.first;
@@ -388,21 +392,29 @@ final class _Input {
     }
     _children(host, held);
     _children(capture, held);
-    return _Declaration(frame, roles, held, jsonEncode({
-      'scene': scene.toJson(),
-      'host': _declarationData(host),
-      'capture': _declarationData(capture),
-      'declarations': [
-        for (final c in held.whereType<Component>())
-          if (c is div || c is figure || c is a || c is section)
-            _declarationData(c),
-      ],
-      'buttons': [for (final r in roles) {
-        ..._buttonData(r.button),
-        'attributes': r.button.userAttributes,
-        'css': r.button.css?.properties,
-      }],
-    }));
+    return _Declaration(
+      frame,
+      roles,
+      held,
+      jsonEncode({
+        'scene': scene.toJson(),
+        'host': _declarationData(host),
+        'capture': _declarationData(capture),
+        'declarations': [
+          for (final c in held.whereType<Component>())
+            if (c is div || c is figure || c is a || c is section)
+              _declarationData(c),
+        ],
+        'buttons': [
+          for (final r in roles)
+            {
+              ..._buttonData(r.button),
+              'attributes': r.button.userAttributes,
+              'css': r.button.css?.properties,
+            },
+        ],
+      }),
+    );
   }
 
   void requireCurrentDeclarations() {
@@ -422,7 +434,9 @@ final class _Input {
     final hostElement = hostElements.single;
     final hostRender = r.dom(hostElement, host);
     final inherited = _orderedElements(
-      hostElement.slot.target!, host.children, r.held,
+      hostElement.slot.target!,
+      host.children,
+      r.held,
     ).single;
     if (inherited is! InheritedElement ||
         !identical(inherited.component, host.children.single) ||
@@ -431,21 +445,27 @@ final class _Input {
     }
     final contentElement = _sole(inherited);
     if (contentElement is! StatelessElement ||
-        !identical(contentElement.component,
-            (inherited.component as InheritedComponent).child)) {
+        !identical(
+          contentElement.component,
+          (inherited.component as InheritedComponent).child,
+        )) {
       throw _changed('actual original Content return');
     }
     r.retain(inherited);
     r.retain(contentElement);
     final fragment = _sole(contentElement);
     final fragmentInput = fragment.component;
-    if (fragmentInput is! Fragment || fragment is! RenderObjectElement ||
+    if (fragmentInput is! Fragment ||
+        fragment is! RenderObjectElement ||
         fragment.renderObject is! DomRenderFragment ||
         fragmentInput.children.length != 1) {
       throw _changed('normal client Content fragment, no SSR head alias');
     }
-    final sectionElement = _orderedElements(fragment, fragmentInput.children,
-        r.held).single;
+    final sectionElement = _orderedElements(
+      fragment,
+      fragmentInput.children,
+      r.held,
+    ).single;
     if (sectionElement.component is! section ||
         (sectionElement.component as section).classes != 'content') {
       throw _changed('normal section.content');
@@ -485,10 +505,17 @@ final class _Input {
       }
       final children = r.ordered(parent, role.parent);
       final buttonElement = children[role.path.last];
-      final own = r.dom(buttonElement, role.button,
-          forbidden: [role.button.child, role.button.leading,
-            role.button.trailing]);
-      if (!used.add(own.node) || own.node.localName != role.button.tag ||
+      final own = r.dom(
+        buttonElement,
+        role.button,
+        forbidden: [
+          role.button.child,
+          role.button.leading,
+          role.button.trailing,
+        ],
+      );
+      if (!used.add(own.node) ||
+          own.node.localName != role.button.tag ||
           !const {'button', 'a'}.contains(own.node.localName)) {
         throw _changed('one distinct production Button own root');
       }
@@ -500,8 +527,16 @@ final class _Input {
         'root': _rootData(own),
       });
     }
-    return _Read(r.held, cap, frame, source.roles, nodes, rows,
-        _rootData(frame), r.values);
+    return _Read(
+      r.held,
+      cap,
+      frame,
+      source.roles,
+      nodes,
+      rows,
+      _rootData(frame),
+      r.values,
+    );
   }
 }
 
@@ -511,13 +546,23 @@ final class _Declaration {
   final List<_Role> roles;
   final List<Object?> held;
   final String literal;
-  bool same(_Declaration other) => identical(frame, other.frame) &&
-      literal == other.literal && _same(held, other.held);
+  bool same(_Declaration other) =>
+      identical(frame, other.frame) &&
+      literal == other.literal &&
+      _same(held, other.held);
 }
+
 final class _Read {
-  _Read(this.held, this.capture, this.frame, this.roles, this.nodes,
-      this.rows, this.frameRaw, List<Object?> values)
-      : literal = jsonEncode([frameRaw, rows, values]);
+  _Read(
+    this.held,
+    this.capture,
+    this.frame,
+    this.roles,
+    this.nodes,
+    this.rows,
+    this.frameRaw,
+    List<Object?> values,
+  ) : literal = jsonEncode([frameRaw, rows, values]);
   final List<Object?> held;
   final DomRenderElement capture;
   final DomRenderElement frame;
@@ -526,8 +571,7 @@ final class _Read {
   final List<Map<String, Object?>> rows;
   final Map<String, Object?> frameRaw;
   final String literal;
-  bool same(_Read other) => literal == other.literal &&
-      _same(held, other.held);
+  bool same(_Read other) => literal == other.literal && _same(held, other.held);
 }
 
 final class _Reader {
@@ -536,27 +580,37 @@ final class _Reader {
   final List<Object?> values = [];
   void retain(Element e) {
     if (!e.mounted) throw _changed('actual mounted public Element');
-    held.addAll([e, e.component, e.parent, e.slot, e.slot.target,
-      e.slot.previousSibling]);
+    held.addAll([
+      e,
+      e.component,
+      e.parent,
+      e.slot,
+      e.slot.target,
+      e.slot.previousSibling,
+    ]);
     values.add(e.slot.index);
   }
 
-  DomRenderElement dom(Element original, Component expected,
-      {List<Component?> forbidden = const []}) {
+  DomRenderElement dom(
+    Element original,
+    Component expected, {
+    List<Component?> forbidden = const [],
+  }) {
     if (!identical(original.component, expected)) {
       throw _changed('same originally returned public component');
     }
     var e = original;
     final visited = Set<Element>.identity();
     while (true) {
-      if (!visited.add(e) || forbidden.any((c) =>
-          c != null && identical(c, e.component))) {
+      if (!visited.add(e) ||
+          forbidden.any((c) => c != null && identical(c, e.component))) {
         throw _changed('sole original return, before supplied slot interiors');
       }
       retain(e);
       if (e is RenderObjectElement) {
         final render = e.renderObject;
-        if (e is! DomElement || e.component is! DomComponent ||
+        if (e is! DomElement ||
+            e.component is! DomComponent ||
             render is! DomRenderElement ||
             !identical(original.slot.target, e)) {
           throw _changed('first actual DOM render target of original return');
@@ -567,10 +621,20 @@ final class _Reader {
             render.node.localName != dom.tag) {
           throw _changed('actual connected production own DOM node');
         }
-        held.addAll([dom, dom.id, dom.classes, dom.styles, dom.attributes,
-          dom.events, ...?dom.events?.keys, ...?dom.events?.values,
-          render, render.parent,
-          render.node, render.node.parentNode]);
+        held.addAll([
+          dom,
+          dom.id,
+          dom.classes,
+          dom.styles,
+          dom.attributes,
+          dom.events,
+          ...?dom.events?.keys,
+          ...?dom.events?.values,
+          render,
+          render.parent,
+          render.node,
+          render.node.parentNode,
+        ]);
         // Root inputs and attributes only. Never read root children or Text.
         values.add(_declarationData(dom));
         values.add(_rootData(render));
@@ -619,8 +683,12 @@ Element _sole(Element parent) {
   }
   return children.single;
 }
-List<Element> _orderedElements(Element parent, List<Component> declared,
-    List<Object?> held) {
+
+List<Element> _orderedElements(
+  Element parent,
+  List<Component> declared,
+  List<Object?> held,
+) {
   final children = <Element>[];
   parent.visitChildren(children.add);
   children.sort((a, b) => a.slot.index.compareTo(b.slot.index));
@@ -628,16 +696,28 @@ List<Element> _orderedElements(Element parent, List<Component> declared,
     throw _changed('complete declared public child roster');
   }
   for (final (i, child) in children.indexed) {
-    if (!child.mounted || !identical(child.parent, parent) ||
-        child.slot.index != i || !identical(child.component, declared[i]) ||
-        !identical(child.slot.previousSibling, i == 0 ? null : children[i - 1])) {
+    if (!child.mounted ||
+        !identical(child.parent, parent) ||
+        child.slot.index != i ||
+        !identical(child.component, declared[i]) ||
+        !identical(
+          child.slot.previousSibling,
+          i == 0 ? null : children[i - 1],
+        )) {
       throw _changed('original public slot ordinal and predecessor');
     }
-    held.addAll([child, child.component, child.parent, child.slot,
-      child.slot.target, child.slot.previousSibling]);
+    held.addAll([
+      child,
+      child.component,
+      child.parent,
+      child.slot,
+      child.slot.target,
+      child.slot.previousSibling,
+    ]);
   }
   return children;
 }
+
 List<Component> _children(Component c, List<Object?> held) {
   final children = switch (c) {
     final div p => p.children,
@@ -649,9 +729,14 @@ List<Component> _children(Component c, List<Object?> held) {
   held.addAll([c, children, ...children]);
   return children;
 }
+
 Map<String, Object?> _declarationData(Component c) {
-  final (String? id, String? classes, Styles? styles,
-      Map<String, String>? attrs) = switch (c) {
+  final (
+    String? id,
+    String? classes,
+    Styles? styles,
+    Map<String, String>? attrs,
+  ) = switch (c) {
     final div p => (p.id, p.classes, p.styles, p.attributes),
     final figure p => (p.id, p.classes, p.styles, p.attributes),
     final a p => (p.id, p.classes, p.styles, p.attributes),
@@ -659,9 +744,14 @@ Map<String, Object?> _declarationData(Component c) {
     final DomComponent p => (p.id, p.classes, p.styles, p.attributes),
     _ => throw _changed('public own DOM declaration'),
   };
-  return {'id': id, 'classes': classes, 'styles': styles?.properties,
-    'attributes': attrs};
+  return {
+    'id': id,
+    'classes': classes,
+    'styles': styles?.properties,
+    'attributes': attrs,
+  };
 }
+
 Map<String, Object?> _rootData(DomRenderElement r) => {
   'nodeType': 1,
   'namespaceURI': r.node.namespaceURI,
@@ -672,27 +762,68 @@ Map<String, Object?> _rootData(DomRenderElement r) => {
   },
 };
 Map<String, Object?> _buttonData(coui.Button b) => {
-  'variant': b.variant.name, 'size': b.size.name, 'shape': b.shape.name,
-  'tag': b.tag, 'expanded': b.expanded, 'enabled': b.enabled,
-  'href': b.href, 'external': b.external,
+  'variant': b.variant.name,
+  'size': b.size.name,
+  'shape': b.shape.name,
+  'tag': b.tag,
+  'expanded': b.expanded,
+  'enabled': b.enabled,
+  'href': b.href,
+  'external': b.external,
 };
 void _retainButton(coui.Button b, List<Object?> held) {
-  held.addAll([b, b.key, b.variant, b.size, b.shape, b.role,
-    b.child, b.leading, b.trailing, b.onPressed, b.enabled, b.href,
-    b.external, b.buttonStyle, b.alignment, b.marginAlignment, b.expanded,
-    b.focusNode, b.statesController, b.disableTransition, b.disableFocusOutline,
-    b.disableHoverEffect, b.enableFeedback, b.onFocus, b.onHover,
-    b.onTapDown, b.onTapUp, b.onTapCancel, b.onSecondaryTapDown,
-    b.onSecondaryTapUp, b.onSecondaryTapCancel, b.onTertiaryTapDown,
-    b.onTertiaryTapUp, b.onTertiaryTapCancel, b.onLongPressStart,
-    b.onLongPressUp, b.onLongPressMoveUpdate, b.onLongPressEnd,
-    b.onSecondaryLongPress, b.onTertiaryLongPress, b.classes, b.css,
-    b.id, b.userAttributes, b.eventHandlers,
+  held.addAll([
+    b,
+    b.key,
+    b.variant,
+    b.size,
+    b.shape,
+    b.role,
+    b.child,
+    b.leading,
+    b.trailing,
+    b.onPressed,
+    b.enabled,
+    b.href,
+    b.external,
+    b.buttonStyle,
+    b.alignment,
+    b.marginAlignment,
+    b.expanded,
+    b.focusNode,
+    b.statesController,
+    b.disableTransition,
+    b.disableFocusOutline,
+    b.disableHoverEffect,
+    b.enableFeedback,
+    b.onFocus,
+    b.onHover,
+    b.onTapDown,
+    b.onTapUp,
+    b.onTapCancel,
+    b.onSecondaryTapDown,
+    b.onSecondaryTapUp,
+    b.onSecondaryTapCancel,
+    b.onTertiaryTapDown,
+    b.onTertiaryTapUp,
+    b.onTertiaryTapCancel,
+    b.onLongPressStart,
+    b.onLongPressUp,
+    b.onLongPressMoveUpdate,
+    b.onLongPressEnd,
+    b.onSecondaryLongPress,
+    b.onTertiaryLongPress,
+    b.classes,
+    b.css,
+    b.id,
+    b.userAttributes,
+    b.eventHandlers,
     ...b.eventHandlers.keys,
     for (final handlers in b.eventHandlers.values) ...[handlers, ...handlers],
   ]);
 }
-bool _same(List<Object?> a, List<Object?> b) => a.length == b.length &&
-    a.indexed.every((p) => identical(p.$2, b[p.$1]));
+
+bool _same(List<Object?> a, List<Object?> b) =>
+    a.length == b.length && a.indexed.every((p) => identical(p.$2, b[p.$1]));
 StateError _changed(String reason) =>
     StateError('CLIENT_DOCS_BUTTON_PAINT: $reason');

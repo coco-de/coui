@@ -51,11 +51,13 @@ Map<String, Object?> _config(String tag, {bool requested = true}) {
     'theme': 'light',
     'surfaceStyle': 'defaultStyle',
     'tier': 't2',
-    'probes': [rootProbeSpec(
-      key: key,
-      flutterClassName: 'source-only-browser-fixture',
-      boxObservationSource: source,
-    ).toJson()],
+    'probes': [
+      rootProbeSpec(
+        key: key,
+        flutterClassName: 'source-only-browser-fixture',
+        boxObservationSource: source,
+      ).toJson(),
+    ],
   });
   return {
     'key': key,
@@ -88,8 +90,10 @@ return document.querySelectorAll('[data-parity-client-key] #docs-shell > section
   fail('Original documentation client body did not mount');
 }
 
-Map<String, Object?> _exchange(Map<String, Object?> config,
-    {String after = ''}) {
+Map<String, Object?> _exchange(
+  Map<String, Object?> config, {
+  String after = '',
+}) {
   final value = _function('_', '''
 const capture=Array.from(document.querySelectorAll('[data-parity-client-key]')).find(n=>n.getAttribute('data-parity-key')===${jsonEncode(config['key'])});
 const request=${jsonEncode(config['currentClientBoxSource'])};
@@ -115,9 +119,12 @@ void main() {
       final config = _config(tag);
       tester.pumpComponent(runtimeCaptureApp(config));
       await _ready();
-      final result = _exchange(config, after: '''
+      final result = _exchange(
+        config,
+        after: '''
 observed=reply.roots.every((row,i)=>row.node.isConnected && row.role===reply.receipt.currentRaw.roots[i].role);
-''');
+''',
+      );
       expect(result['initial'], true);
       expect(result['current'], true);
       expect(result['observed'], true);
@@ -131,8 +138,15 @@ observed=reply.roots.every((row,i)=>row.node.isConnected && row.role===reply.rec
         expect(receipt[flag], false);
       }
       final raw = receipt['currentRaw']! as Map;
-      expect(raw.keys.toSet(), {'kind', 'sceneTag', 'sceneReference',
-        'component', 'logicalUnitId', 'frame', 'roots'});
+      expect(raw.keys.toSet(), {
+        'kind',
+        'sceneTag',
+        'sceneReference',
+        'component',
+        'logicalUnitId',
+        'frame',
+        'roots',
+      });
       expect(raw['sceneTag'], tag);
       expect(raw['sceneReference'], config['variant']);
       final rows = raw['roots']! as List;
@@ -140,12 +154,22 @@ observed=reply.roots.every((row,i)=>row.node.isConnected && row.role===reply.rec
       for (final (i, value) in rows.indexed) {
         final row = value as Map;
         expect(row.keys.toSet(), {'role', 'pathFromFrame', 'button', 'root'});
-        expect(row['role'], tag == 'SizeSpec'
-            ? 'size-row:$i.preview' : 'card-preview');
+        expect(
+          row['role'],
+          tag == 'SizeSpec' ? 'size-row:$i.preview' : 'card-preview',
+        );
         expect(row['pathFromFrame'], [tag == 'SizeSpec' ? i : 0, 0]);
         final button = row['button']! as Map;
-        expect(button.keys.toSet(), {'variant', 'size', 'shape', 'tag',
-          'expanded', 'enabled', 'href', 'external'});
+        expect(button.keys.toSet(), {
+          'variant',
+          'size',
+          'shape',
+          'tag',
+          'expanded',
+          'enabled',
+          'href',
+          'external',
+        });
         expect(button['enabled'], isNull);
         expect(button['href'], isNull);
         expect((row['root']! as Map)['localName'], button['tag']);
@@ -159,32 +183,54 @@ observed=reply.roots.every((row,i)=>row.node.isConnected && row.role===reply.rec
     final config = _config('SizeSpec', requested: false);
     tester.pumpComponent(runtimeCaptureApp(config));
     await _ready();
-    expect(_exchange({...config,
-      'currentClientBoxSource': _config('SizeSpec')['currentClientBoxSource'],
-    }), {'absent': true});
+    expect(
+      _exchange({
+        ...config,
+        'currentClientBoxSource': _config('SizeSpec')['currentClientBoxSource'],
+      }),
+      {'absent': true},
+    );
   });
 
   for (final (name, mutate) in <(String, String)>[
-    ('root equal-shaped replacement', '''
+    (
+      'root equal-shaped replacement',
+      '''
 const node=reply.roots[0].node;
 node.parentNode.replaceChild(node.cloneNode(true),node);
-'''),
-    ('foreign role parent', '''
+''',
+    ),
+    (
+      'foreign role parent',
+      '''
 reply.layoutRoot.appendChild(reply.roots[0].node);
-'''),
-    ('owned parent roster extra', '''
+''',
+    ),
+    (
+      'owned parent roster extra',
+      '''
 reply.roots[0].node.parentNode.appendChild(document.createElement('div'));
-'''),
+''',
+    ),
     ('root detached', 'reply.roots[0].node.remove();'),
-    ('root own attribute', '''
+    (
+      'root own attribute',
+      '''
 reply.roots[0].node.setAttribute('data-currentness-negative','changed');
-'''),
-    ('root own style', '''
+''',
+    ),
+    (
+      'root own style',
+      '''
 reply.roots[0].node.style.setProperty('padding-left','99px');
-'''),
+''',
+    ),
     ('equal reply roots array', 'reply.roots=[...reply.roots];'),
     ('equal role object', 'reply.roots[0]={...reply.roots[0]};'),
-    ('receipt data mutation', 'reply.receipt.currentRaw.roots[0].button.size="xl";'),
+    (
+      'receipt data mutation',
+      'reply.receipt.currentRaw.roots[0].button.size="xl";',
+    ),
   ]) {
     testClient('actual cached roots reject $name', (tester) async {
       final config = _config('SizeSpec');
@@ -202,12 +248,15 @@ reply.roots[0].node.style.setProperty('padding-left','99px');
     final config = _config('Card');
     tester.pumpComponent(runtimeCaptureApp(config));
     await _ready();
-    final result = _exchange(config, after: '''
+    final result = _exchange(
+      config,
+      after: '''
 const node=reply.roots[0].node, original=node.getAttribute('style');
 node.setAttribute('style','padding-left: 99px');
 observed=reply.validateCurrentBinding(reply);
 if(original===null)node.removeAttribute('style');else node.setAttribute('style',original);
-''');
+''',
+    );
     expect(result['initial'], true);
     expect(result['observed'], false);
     expect(result['current'], false);
@@ -217,9 +266,12 @@ if(original===null)node.removeAttribute('style');else node.setAttribute('style',
     final config = _config('SizeSpec');
     tester.pumpComponent(runtimeCaptureApp(config));
     await _ready();
-    final result = _exchange(config, after: '''
+    final result = _exchange(
+      config,
+      after: '''
 for(const {node} of reply.roots)for(const key of ['children','childNodes','textContent','innerHTML'])Object.defineProperty(node,key,{configurable:true,get(){throw Error('opaque interior read');}});
-''');
+''',
+    );
     expect(result['initial'], true);
     expect(result['current'], true);
   });
@@ -230,11 +282,15 @@ for(const {node} of reply.roots)for(const key of ['children','childNodes','textC
     final config = _config('Card');
     tester.pumpComponent(runtimeCaptureApp(config));
     await _ready();
-    final result = _exchange(config, after: '''
+    final result = _exchange(
+      config,
+      after:
+          '''
 const repeated={request:{...request}};
 capture.dispatchEvent(new CustomEvent('$kClientDocsButtonPaintSourceEvent',{detail:repeated,bubbles:false}));
 observed=typeof repeated.error==='string';
-''');
+''',
+    );
     expect(result['initial'], true);
     expect(result['observed'], true);
     expect(result['current'], false);
@@ -246,33 +302,45 @@ observed=typeof repeated.error==='string';
     final config = _config('Card');
     tester.pumpComponent(runtimeCaptureApp(config));
     await _ready();
-    final result = _exchange(config, after: '''
+    final result = _exchange(
+      config,
+      after: '''
 const held=reply.capture;
 Object.defineProperty(reply,'capture',{configurable:true,get(){reply.validateCurrentBinding(reply);return held;}});
 observed=reply.validateCurrentBinding(reply);
 Object.defineProperty(reply,'capture',{configurable:true,value:held,writable:true});
-''');
+''',
+    );
     expect(result['initial'], true);
     expect(result['observed'], false);
     expect(result['current'], false);
   });
 
-  testClient('public detach retires cached reply without requiring DOM removal', (
-    tester,
-  ) async {
-    final config = _config('Card');
-    tester.pumpComponent(runtimeCaptureApp(config));
-    await _ready();
-    expect(_exchange(config, after: '''
+  testClient(
+    'public detach retires cached reply without requiring DOM removal',
+    (
+      tester,
+    ) async {
+      final config = _config('Card');
+      tester.pumpComponent(runtimeCaptureApp(config));
+      await _ready();
+      expect(
+        _exchange(
+          config,
+          after: '''
 globalThis.__clientButtonOldReply=reply;
-''')['current'], true);
-    tester.binding.detachRootComponent();
-    final current = _function('_', '''
+''',
+        )['current'],
+        true,
+      );
+      tester.binding.detachRootComponent();
+      final current = _function('_', '''
 const r=globalThis.__clientButtonOldReply;
 return r.validateCurrentBinding(r);
 ''').callAsFunction();
-    expect(current!.dartify(), false);
-  });
+      expect(current!.dartify(), false);
+    },
+  );
 
   testClient('frozen config mutation revokes even after restoration', (
     tester,
@@ -295,12 +363,18 @@ return r.validateCurrentBinding(r);
       final scene = _scene('SizeSpec');
       final content = renderWebScene(scene) as div;
       final host = docsSceneHost(scene, content) as div;
-      final capture = div([host], attributes: {
-        'data-parity-key': config['key']! as String,
-        'data-parity-client-key': config['key']! as String,
-      });
+      final capture = div(
+        [host],
+        attributes: {
+          'data-parity-key': config['key']! as String,
+          'data-parity-client-key': config['key']! as String,
+        },
+      );
       source.recordDocumentationBuild(
-        scene: scene, content: content, host: host, capture: capture,
+        scene: scene,
+        content: content,
+        host: host,
+        capture: capture,
       );
       final frame = content.children.first as div;
       final row = frame.children.first as figure;
@@ -326,22 +400,40 @@ return r.validateCurrentBinding(r);
     // lifecycle-negative control; the positives above use runtimeCaptureApp.
     final content = renderWebScene(scene);
     final host = docsSceneHost(scene, content) as div;
-    final capture = div([host], attributes: {
-      'data-parity-key': config['key']! as String,
-      'data-parity-client-key': config['key']! as String,
-    });
-    source.recordDocumentationBuild(
-      scene: scene, content: content, host: host, capture: capture,
+    final capture = div(
+      [host],
+      attributes: {
+        'data-parity-key': config['key']! as String,
+        'data-parity-client-key': config['key']! as String,
+      },
     );
-    expect(() => source.recordDocumentationBuild(
-      scene: scene, content: content, host: host, capture: capture,
-    ), throwsStateError);
+    source.recordDocumentationBuild(
+      scene: scene,
+      content: content,
+      host: host,
+      capture: capture,
+    );
+    expect(
+      () => source.recordDocumentationBuild(
+        scene: scene,
+        content: content,
+        host: host,
+        capture: capture,
+      ),
+      throwsStateError,
+    );
     expect(() => source.recordBuild(host, capture), throwsStateError);
     source.dispose();
   });
 }
 
-const _flags = ['sourceAuthenticated', 'sharedCaseAuthenticated',
-  'sharedFrameProved', 'constraintCorrespondenceProved',
-  'textScaleEquivalenceProved', 'cropCorrespondenceProved',
-  'wholePaintExtentProved', 'pairEligible'];
+const _flags = [
+  'sourceAuthenticated',
+  'sharedCaseAuthenticated',
+  'sharedFrameProved',
+  'constraintCorrespondenceProved',
+  'textScaleEquivalenceProved',
+  'cropCorrespondenceProved',
+  'wholePaintExtentProved',
+  'pairEligible',
+];

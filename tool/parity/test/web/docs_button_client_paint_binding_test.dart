@@ -196,39 +196,51 @@ console.log(JSON.stringify({first,current,
 void main() {
   for (final tag in ['SizeSpec', 'Card']) {
     for (final raster in [false, true]) {
-      test('actual generated $tag client roots preserve frame, raster=$raster', () async {
-        final result = await _observe(tag: tag, raster: raster);
-        expect(result['initialError'], isNull);
-        expect(result['error'], isNull);
-        expect(result['sameFrame'], true);
-        expect(result['closedRejected'], true);
-        expect(result['eventCalls'], 1);
-        expect(result['first'], result['current']);
-        final diagnostic = result['diagnostic']! as Map<Object?, Object?>;
-        final roots = diagnostic['roots']! as List<Object?>;
-        expect(roots, hasLength(tag == 'SizeSpec' ? 6 : 1));
-        for (final value in roots) {
-          final row = value as Map<Object?, Object?>;
-          final button = row['button']! as Map<Object?, Object?>;
-          expect(button['enabled'], isNull);
-          expect(button['href'], isNull);
-          expect((row['rawCSS']! as Map<Object?, Object?>)['opacity'], 'raw-unit-value');
-        }
-        expect(diagnostic['actualClientDomReferencesRetained'], true);
-        expect(diagnostic['liveClientStateProved'], false);
-        expect(diagnostic['preAcquisitionNodeHistoryProved'], false);
-        for (final flag in [
-          'sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFrameProved',
-          'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
-          'cropCorrespondenceProved', 'wholePaintExtentProved', 'pairEligible',
-        ]) {
-          expect(diagnostic[flag], false);
-        }
-      });
+      test(
+        'actual generated $tag client roots preserve frame, raster=$raster',
+        () async {
+          final result = await _observe(tag: tag, raster: raster);
+          expect(result['initialError'], isNull);
+          expect(result['error'], isNull);
+          expect(result['sameFrame'], true);
+          expect(result['closedRejected'], true);
+          expect(result['eventCalls'], 1);
+          expect(result['first'], result['current']);
+          final diagnostic = result['diagnostic']! as Map<Object?, Object?>;
+          final roots = diagnostic['roots']! as List<Object?>;
+          expect(roots, hasLength(tag == 'SizeSpec' ? 6 : 1));
+          for (final value in roots) {
+            final row = value as Map<Object?, Object?>;
+            final button = row['button']! as Map<Object?, Object?>;
+            expect(button['enabled'], isNull);
+            expect(button['href'], isNull);
+            expect(
+              (row['rawCSS']! as Map<Object?, Object?>)['opacity'],
+              'raw-unit-value',
+            );
+          }
+          expect(diagnostic['actualClientDomReferencesRetained'], true);
+          expect(diagnostic['liveClientStateProved'], false);
+          expect(diagnostic['preAcquisitionNodeHistoryProved'], false);
+          for (final flag in [
+            'sourceAuthenticated',
+            'sharedCaseAuthenticated',
+            'sharedFrameProved',
+            'constraintCorrespondenceProved',
+            'textScaleEquivalenceProved',
+            'cropCorrespondenceProved',
+            'wholePaintExtentProved',
+            'pairEligible',
+          ]) {
+            expect(diagnostic[flag], false);
+          }
+        },
+      );
     }
   }
   final malformed = <String, String>{
-    'SSR markup plus spoofed client key without listener': 'listenerPresent=false;',
+    'SSR markup plus spoofed client key without listener':
+        'listenerPresent=false;',
     'missing descriptor': 'request.currentClientBoxSource=null;',
     'foreign descriptor kind': "descriptor.kind='foreign';",
     'extra descriptor key': 'descriptor.extra=true;',
@@ -241,9 +253,12 @@ void main() {
     'promoted proof flag': 'receipt.sourceAuthenticated=true;',
     'missing actual root': 'runtimeRoots.pop();',
     'foreign role': "runtimeRoots[0].role='foreign';",
-    'foreign node with same markup': "runtimeRoots[0].node=node('button',data(target).attributes);",
-    'invalid nullable enabled': 'receipt.currentRaw.roots[0].button.enabled=42;',
-    'wrong original root path': 'receipt.currentRaw.roots[0].pathFromFrame=[0,0,0];',
+    'foreign node with same markup':
+        "runtimeRoots[0].node=node('button',data(target).attributes);",
+    'invalid nullable enabled':
+        'receipt.currentRaw.roots[0].button.enabled=42;',
+    'wrong original root path':
+        'receipt.currentRaw.roots[0].pathFromFrame=[0,0,0];',
     'typed currentness false': 'typedCurrent=false;',
     'producer disposed': 'disposed=true;',
   };
@@ -257,11 +272,14 @@ void main() {
   }
   for (final tag in ['SizeSpec', 'Card']) {
     test('$tag supplied root interiors stay opaque', () async {
-      final result = await _observe(tag: tag, before: r'''
+      final result = await _observe(
+        tag: tag,
+        before: r'''
 for(const key of ['children','childNodes','textContent'])
   Object.defineProperty(target,key,{configurable:true,
     get:()=>{throw Error('OPAQUE_INTERIOR_READ');}});
-''');
+''',
+      );
       expect(result['initialError'], isNull);
       expect(result['error'], isNull);
     });
@@ -332,23 +350,33 @@ cssMutation=()=>{try{read();}catch(_){reentryObserved=true;}};
     ),
   };
   for (final entry in changed.entries) {
-    test('observed ${entry.key} permanently retires cached client read', () async {
+    test(
+      'observed ${entry.key} permanently retires cached client read',
+      () async {
+        final result = await _observe(
+          after: entry.value.after,
+          restore: entry.value.restore,
+        );
+        expect(result['initialError'], isNull);
+        expect(result['error'], isNotNull);
+        expect(result['restoredRejected'], true);
+        if (entry.key == 'reentrant CSS read') {
+          expect(result['reentryObserved'], true);
+        }
+      },
+    );
+  }
+  test(
+    'raster keeps original environment guard and permanent revocation',
+    () async {
       final result = await _observe(
-        after: entry.value.after,
-        restore: entry.value.restore,
+        raster: true,
+        after: 'scrollY=1;',
+        restore: 'scrollY=0;',
       );
       expect(result['initialError'], isNull);
       expect(result['error'], isNotNull);
       expect(result['restoredRejected'], true);
-      if (entry.key == 'reentrant CSS read') {
-        expect(result['reentryObserved'], true);
-      }
-    });
-  }
-  test('raster keeps original environment guard and permanent revocation', () async {
-    final result = await _observe(raster: true, after: 'scrollY=1;', restore: 'scrollY=0;');
-    expect(result['initialError'], isNull);
-    expect(result['error'], isNotNull);
-    expect(result['restoredRejected'], true);
-  });
+    },
+  );
 }
