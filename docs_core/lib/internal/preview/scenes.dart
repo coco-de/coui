@@ -168,15 +168,7 @@ List<DocsScene> visibleDocsScenes(String source, {required String sourcePath}) {
     }
   }
 
-  final page = content.Page(
-    path: sourcePath.replaceAll('\\', '/'),
-    url: '/',
-    content: source,
-    config: const content.PageConfig(parsers: [content.MarkdownParser()]),
-    loader: content.MemoryLoader(pages: []),
-  );
-  page.parseFrontmatter();
-  final nodes = page.parseNodes();
+  final (:page, :nodes) = parseOriginalDocsScenePage(source, sourcePath: sourcePath);
   final neededCards = <String>{};
   void collectVisibleCards(List<content.Node> nodes) {
     for (final node in nodes.whereType<content.ElementNode>()) {
@@ -191,6 +183,23 @@ List<DocsScene> visibleDocsScenes(String source, {required String sourcePath}) {
   nativeCards = neededCards.isEmpty ? {} : _nativeCardInputs(page.content, neededCards);
   visit(nodes, sourcePath);
   return scenes.values.toList();
+}
+
+/// The same original Markdown parser used by the scene inventory.
+/// Callers retain these nodes; rebuilding an attrs-only tag is not equivalent.
+({content.Page page, List<content.Node> nodes}) parseOriginalDocsScenePage(
+  String source, {
+  required String sourcePath,
+}) {
+  final page = content.Page(
+    path: sourcePath.replaceAll('\\', '/'),
+    url: '/',
+    content: source,
+    config: const content.PageConfig(parsers: [content.MarkdownParser()]),
+    loader: content.MemoryLoader(pages: []),
+  );
+  page.parseFrontmatter();
+  return (page: page, nodes: page.parseNodes());
 }
 
 Map<String, Object?> _nodeToJson(content.Node node) => switch (node) {

@@ -265,8 +265,7 @@ Future<String?> _saveFrameLog(Stream<List<int>> stream, File file) async {
 /// Keep the selected real node and the original existing validator in-realm.
 /// No wrapper walking, style values, marker interiors or inferred replacement.
 String get docsLogicalFrameRasterBindingScript =>
-    '''
-(request, logicalUnitId, sceneTag, contextProfile) => {
+    docsLogicalFrameRasterLeaseScript('''
   const binders = {
     'documentation-playground-stage': $docsPlaygroundRequestBindingScript,
     'registry-scene-frame': $docsCardRegistryRequestBindingScript,
@@ -287,7 +286,17 @@ String get docsLogicalFrameRasterBindingScript =>
   if (binding.error || binding.applied!==true ||
       typeof binding.validateCurrentBinding!=='function')
     throw Error(binding.error || 'DOCS_LOGICAL_FRAME_UNPROVED');
-  const root=binding.frameSource;
+''');
+
+/// Shared held-root geometry/PNG guard; only the original owner resolver varies.
+String docsLogicalFrameRasterLeaseScript(
+  String ownerBinding, {
+  String readFields = '',
+  String finishBinding = '',
+}) =>
+    '''
+(request, logicalUnitId, sceneTag, contextProfile) => {
+$ownerBinding  const root=binding.frameSource;
   if (!(root instanceof Element) || root!==binding.fieldUnitElement)
     throw Error('DOCS_LOGICAL_FRAME_OWNER_REQUIRED');
   const rect=Element.prototype.getBoundingClientRect;
@@ -324,7 +333,7 @@ String get docsLogicalFrameRasterBindingScript =>
        !binding.validateCurrentBinding() || !root.isConnected)
       throw Error('DOCS_LOGICAL_FRAME_SOURCE_CHANGED');
     const r=rect.call(root);
-    const value={logicalUnitId,sceneTag,
+    const value={logicalUnitId,sceneTag,$readFields
       rect:{x:r.x,y:r.y,width:r.width,height:r.height},
       scroll:{x:scrollX,y:scrollY},
       viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},
@@ -341,6 +350,6 @@ String get docsLogicalFrameRasterBindingScript =>
   };
   held=read();
   return Object.freeze({root,read,
-    finish:()=>{try{return read();}finally{closed=true;}}});
+    finish:()=>{try{return read();}finally{closed=true;$finishBinding}}});
 }
 ''';
