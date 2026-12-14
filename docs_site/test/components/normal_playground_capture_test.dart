@@ -7,8 +7,7 @@ import 'dart:io';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/shared/playground_spec.dart';
 import 'package:docs_site/parity/normal_playground_capture.server.options.dart';
-import 'package:docs_site/parity/normal_playground_capture.server.dart'
-    show normalPlaygroundDocument;
+import 'package:docs_site/parity/normal_playground_capture.server.dart' show normalPlaygroundDocument;
 import 'package:docs_site/parity/normal_playground_source.dart';
 import 'package:jaspr/server.dart';
 import 'package:jaspr_test/server_test.dart';

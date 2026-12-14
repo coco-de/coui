@@ -49,15 +49,15 @@ Future<Component> normalPlaygroundDocument(String payload) async {
     '${root.path}/docs_core/content/_data',
   ).loadData(parsed.page);
   return Document(
-      lang: docsLanguageCode,
-      meta: const {},
-      head: const ManualLayout().buildHead(parsed.page).toList(),
-      styles: docsContentTheme().styles,
-      body: siteAppRoot(
-        child: Component.fragment([
-          const SiteChromeHead(),
-          NormalPlaygroundCapture(payload: payload),
-        ]),
-      ),
+    lang: docsLanguageCode,
+    meta: const {},
+    head: const ManualLayout().buildHead(parsed.page).toList(),
+    styles: docsContentTheme().styles,
+    body: siteAppRoot(
+      child: Component.fragment([
+        const SiteChromeHead(),
+        NormalPlaygroundCapture(payload: payload),
+      ]),
+    ),
   );
 }

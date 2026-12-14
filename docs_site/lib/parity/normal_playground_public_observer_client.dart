@@ -137,6 +137,7 @@ Element _unique(Element root, Component original) {
     }
     element.visitChildren(visit);
   }
+
   visit(root);
   if (matches.length != 1) {
     throw StateError('A unique exact public declaration mount is required.');

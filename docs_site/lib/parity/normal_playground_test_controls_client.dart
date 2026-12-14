@@ -38,8 +38,7 @@ void installNormalPlaygroundTestControls(ClientAppBinding binding) {
   }
   var attempted = false;
   JSObject bindHeldLease(JSObject originalPublication, JSObject lease) {
-    if (attempted ||
-        !identical(_global.getProperty<JSAny?>(_normalPublication.toJS), originalPublication)) {
+    if (attempted || !identical(_global.getProperty<JSAny?>(_normalPublication.toJS), originalPublication)) {
       throw StateError('Bind the actual normal publication exactly once.');
     }
     attempted = true;
@@ -69,6 +68,7 @@ void installNormalPlaygroundTestControls(ClientAppBinding binding) {
       }
       element.visitChildren(visit);
     }
+
     visit(root);
     if (nodes.length != 1) {
       throw StateError('The actual held node has no unique public Element.');
@@ -100,6 +100,7 @@ void installNormalPlaygroundTestControls(ClientAppBinding binding) {
       }
       throw StateError('The original normal owner is no longer in this tree.');
     }
+
     requireSameOwnerPath();
     observeNormalPlaygroundPublicState(
       normalElement: owner,
@@ -140,6 +141,7 @@ void installNormalPlaygroundTestControls(ClientAppBinding binding) {
         ..._unproved,
       });
     }
+
     String detach() {
       if (detached || !identical(binding.rootElement, root)) {
         throw StateError('Detach the same normal test tree once, as a terminal control.');
@@ -165,8 +167,10 @@ void installNormalPlaygroundTestControls(ClientAppBinding binding) {
         ..._unproved,
       });
     }
+
     return _Control(observe: observe.toJS, detach: detach.toJS);
   }
+
   _global.setProperty(_testPublication.toJS, _TestPublication(bindHeldLease: bindHeldLease.toJS));
 }
 

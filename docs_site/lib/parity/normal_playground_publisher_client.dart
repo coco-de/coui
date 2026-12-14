@@ -68,11 +68,9 @@ final class _Publisher implements NormalPlaygroundPublisher {
 
   Map<String, Object?> _appearance() {
     final current = web.document.documentElement;
-    final descriptor = (source.payload['descriptor']! as Map)
-        .cast<String, Object?>();
+    final descriptor = (source.payload['descriptor']! as Map).cast<String, Object?>();
     final theme = current?.getAttribute(kSiteThemeAttribute);
-    final style = current?.getAttribute(coui.kSurfaceStyleAttribute) ??
-        coui.CoreSurfaceStyleId.defaultId.name;
+    final style = current?.getAttribute(coui.kSurfaceStyleAttribute) ?? coui.CoreSurfaceStyleId.defaultId.name;
     final palette = Uri.parse(web.window.location.href).queryParameters['palette'];
     if (current == null ||
         !identical(current, _documentRoot) ||
