@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart'
     show BuildContext, Element, RepaintBoundary, View;
 
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
+import 'docs_root_raster_geometry.dart';
 import 'docs_variant_row_surface.dart';
 
 /// Same proxy layout/paint as RepaintBoundary; the render subclass keeps use
@@ -233,29 +234,12 @@ final class NativeDocsSelectedRootRaster {
         render.size != stage.size) {
       throw StateError('DOCS_SELECTED_ROOT_RASTER_ORIGINAL_BOUNDARY_REQUIRED');
     }
-    final transform = surface.geometry.getTransformTo(render);
-    final matrix = transform.storage.toList();
-    // A rotated/scaled perspective bounding rectangle is a different quantity.
-    for (var index = 0; index < 16; index++) {
-      final value = matrix[index];
-      if (!value.isFinite ||
-          (index != 12 &&
-              index != 13 &&
-              value != (const {0, 5, 10, 15}.contains(index) ? 1 : 0))) {
-        throw StateError('DOCS_SELECTED_ROOT_RASTER_TRANSFORM_UNPROVED');
-      }
-    }
-    final bounds = MatrixUtils.transformRect(
-      transform,
-      Offset.zero & surface.geometry.size,
+    final geometry = docsRootRasterGeometry(
+      root: surface.geometry,
+      boundary: render,
     );
-    if (!bounds.isFinite ||
-        bounds.isEmpty ||
-        !(Offset.zero & render.size).contains(bounds.topLeft) ||
-        bounds.right > render.size.width ||
-        bounds.bottom > render.size.height) {
-      throw StateError('DOCS_SELECTED_ROOT_RASTER_BOUNDS_UNPROVED');
-    }
+    final matrix = geometry.matrix;
+    final bounds = geometry.bounds;
     final view = View.of(surface.body.stageElement);
     final constraints = surface.geometry.constraints;
     Object number(double value) {

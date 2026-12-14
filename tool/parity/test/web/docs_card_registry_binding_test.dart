@@ -7,6 +7,7 @@ import 'package:test/test.dart';
 
 import '../../src/web/docs_card_registry_binding.dart';
 import '../../src/web/docs_card_registry_ssr_source.dart';
+import '../../src/web/docs_logical_frame_raster.dart';
 import 'docs_card_registry_real_entry_test.dart' as fixture;
 
 Map<String, Object?> _tree(html.Node node) => node is html.Element
@@ -88,6 +89,57 @@ console.log(JSON.stringify({applied:result.applied,error:result.error,initially,
   }
 }
 
+// Structural controls over an actual ordinary SSR return. This does not
+// establish a live browser/PNG, docs-shell annotation, or paired frame.
+Future<Map<String, Object?>> _sampleFrameRaster(
+  fixture.DocsFrameFixture actual, {
+  String after = '',
+}) async {
+  final selector = actual.entry.probes.single.webSelector;
+  final source = actual.entry.probes.single.boxObservationSource!.toJson();
+  final receipt = {...actual.receipt!,
+    'harnessURL': 'file:///owned/docs-source.html'};
+  final route = docsCardRegistrySceneRoute(actual.entry, actual.scene);
+  final program = '''
+$_kDom
+global.Element=class Element {};
+Object.defineProperty(Element,Symbol.hasInstance,{value:n=>n?.nodeType===1});
+let actualRect={x:10,y:20,width:100,height:40};
+Element.prototype.getBoundingClientRect=function(){return {...actualRect};};
+Object.assign(global,{scrollX:0,scrollY:0,innerWidth:1476,innerHeight:1031,devicePixelRatio:2});
+const capture=from(${jsonEncode(_tree(actual.capture))});
+const ownerTree=${jsonEncode(_tree(actual.owner))};
+const find=n=>n.nodeType===1&&JSON.stringify(Array.from(n.attributes).map(a=>[a.name,a.value]))===JSON.stringify(Object.entries(ownerTree.attributes))?n:
+ n.nodeType===1?n.childNodes.map(find).find(Boolean):null;
+let owner=find(capture);
+const selector=${jsonEncode(selector)};
+global.document={querySelectorAll:s=>s===selector?[owner]:[]};
+const request={requested:true,selector,layoutSelector:selector,source:${jsonEncode(source)},
+ documentationSceneTag:${jsonEncode(actual.scene.tag)},documentationSceneRoute:${jsonEncode(route)},
+ requiredCurrentSsrKind:${jsonEncode(requiredDocsCardRegistrySsrKind(actual.entry, actual.scene))},currentSsrSource:${jsonEncode(receipt)}};
+const lease=($docsLogicalFrameRasterBindingScript)(request,${jsonEncode(source['logicalUnitId'])},${jsonEncode(actual.scene.tag)});
+const before=lease.read();
+$after
+let current=null,error=null,closedRejected=false;
+try{current=lease.read();lease.finish();try{lease.read();}catch(e){closedRejected=true;}}
+catch(e){error=String(e.message);}
+console.log(JSON.stringify({before:JSON.parse(before),current:current?JSON.parse(current):null,error,
+ sameRoot:lease.root===owner,closedRejected,cssReads}));
+''';
+  final directory = Directory.systemTemp.createTempSync('docs-frame-lease-');
+  try {
+    final file = File('${directory.path}/fixture.cjs')
+      ..writeAsStringSync(program);
+    final result = await Process.run(
+      Platform.environment['PARITY_NODE'] ?? 'node', [file.path],
+    );
+    expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+    return (jsonDecode(result.stdout as String) as Map).cast<String, Object?>();
+  } finally {
+    directory.deleteSync(recursive: true);
+  }
+}
+
 const _kOwnedPair = '''
 const raw=request.currentSsrSource.currentRaw;
 const pairFor=classes=>{
@@ -101,6 +153,45 @@ const pairFor=classes=>{
 ''';
 
 void main() {
+  for (final tag in ['Preview', 'Anatomy']) {
+    test('normal $tag frame lease retains the exact original owner', () async {
+      final scene = readDocsScenes('button').firstWhere((s) => s.tag == tag);
+      final actual = await fixture.renderDocsFrameFixture('button', scene);
+      final value = await _sampleFrameRaster(actual);
+      expect(value['error'], isNull);
+      expect(value['sameRoot'], true);
+      expect(value['current'], value['before']);
+      expect(value['closedRejected'], true);
+      expect(value['cssReads'], 0);
+      expect((value['before']! as Map)['viewport'], {
+        'width': 1476, 'height': 1031, 'dpr': 2,
+      });
+    });
+  }
+  final frameChanges = <String, String>{
+    'same-looking foreign owner': '''
+const old=owner,parent=old.parentNode;
+owner=from(ownerTree,parent);
+parent.childNodes[parent.childNodes.indexOf(old)]=owner;
+''',
+    'same-value source receipt':
+      'request.currentSsrSource=JSON.parse(JSON.stringify(request.currentSsrSource));',
+    'owned frame parent': 'owner.parentNode={};owner.parentElement=owner.parentNode;',
+    'owned attribute': 'owner.setAttribute("data-foreign","yes");',
+    'actual root rect': 'actualRect={...actualRect,width:101};',
+    'actual native DPR': 'global.devicePixelRatio=1;',
+  };
+  for (final control in frameChanges.entries) {
+    test('normal frame lease rejects ${control.key}', () async {
+      final scene = readDocsScenes('button').firstWhere((s) => s.tag == 'Preview');
+      final actual = await fixture.renderDocsFrameFixture('button', scene);
+      final value = await _sampleFrameRaster(actual, after: control.value);
+      expect(value['current'], isNull);
+      expect(value['error'], startsWith('DOCS_LOGICAL_FRAME_'));
+      expect(value['cssReads'], 0);
+    });
+  }
+
   final svgScene = readDocsScenes('avatar').singleWhere(
     (s) => s.reference == 'docs-v2-63b2a10b59591e46f2d0201badbf8d67',
   );
