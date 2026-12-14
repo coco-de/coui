@@ -486,9 +486,9 @@ void _writeFresh(File file, Object? value) {
   file
     ..createSync(exclusive: true)
     ..writeAsStringSync(
-    const JsonEncoder.withIndent('  ').convert(value),
-    flush: true,
-  );
+      const JsonEncoder.withIndent('  ').convert(value),
+      flush: true,
+    );
 }
 
 String _futureDirectoryPath(Directory directory) {
@@ -788,8 +788,7 @@ void main() {
       throwsStateError,
     );
     expect(
-      () =>
-          mounted.frame.bindOriginalButtonRoles(roleCase),
+      () => mounted.frame.bindOriginalButtonRoles(roleCase),
       throwsStateError,
     );
     expect(capture.records.values.single.toJson(), history);
