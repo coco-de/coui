@@ -53,34 +53,38 @@ const _kPublishedAnatomyMarkerAttributes = <Map<String, String>>[
     'class': 'docs-anatomy-marker is-left',
     'data-index': '0',
     'aria-hidden': 'true',
-    'style': '--docs-anatomy-push: 0px; '
+    'style':
+        '--docs-anatomy-push: 0px; '
         'left: 304.656px; top: 120px;',
   },
   {
     'class': 'docs-anatomy-marker is-top',
     'data-index': '1',
     'aria-hidden': 'true',
-    'style': '--docs-anatomy-push: 0px; '
+    'style':
+        '--docs-anatomy-push: 0px; '
         'left: 357.656px; top: 87px;',
   },
   {
     'class': 'docs-anatomy-marker is-top',
     'data-index': '2',
     'aria-hidden': 'true',
-    'style': '--docs-anatomy-push: 0px; '
+    'style':
+        '--docs-anatomy-push: 0px; '
         'left: 399.996px; top: 86.5px;',
   },
   {
     'class': 'docs-anatomy-marker is-top',
     'data-index': '3',
     'aria-hidden': 'true',
-    'style': '--docs-anatomy-push: 0px; '
+    'style':
+        '--docs-anatomy-push: 0px; '
         'left: 442.336px; top: 87px;',
   },
-
 ];
 
-String get _appendPublishedAnatomyMarkers => '''
+String get _appendPublishedAnatomyMarkers =>
+    '''
 const annotationAttributes=${jsonEncode(_kPublishedAnatomyMarkerAttributes)};
 if(request.currentSsrSource.currentRaw.originalSceneInput.anatomyParts.length!==annotationAttributes.length)
  throw Error('ORIGINAL_FOUR_ANATOMY_PARTS_REQUIRED');
@@ -520,7 +524,6 @@ request.requiredCurrentSsrKind=null;request.currentSsrSource=null;
     // It does not run docs-shell.js or prove live annotation/geometry.
   });
 
-
   test('normal Anatomy accepts the published marker push property', () async {
     final scene = readDocsScenes(
       'button',
@@ -553,7 +556,8 @@ request.requiredCurrentSsrKind=null;request.currentSsrSource=null;
       final actual = await fixture.renderDocsFrameFixture('button', scene);
       final sampled = await _sample(
         actual,
-        before: '''
+        before:
+            '''
 $_appendPublishedAnatomyMarkers
 const marker=owner.childNodes[owner.childNodes.length-1];
 marker.setAttribute('style',marker.getAttribute('style')+${jsonEncode(style.value)});
