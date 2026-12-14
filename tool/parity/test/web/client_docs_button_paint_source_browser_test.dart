@@ -158,7 +158,7 @@ observed=reply.roots.every((row,i)=>row.node.isConnected && row.role===reply.rec
           row['role'],
           tag == 'SizeSpec' ? 'size-row:$i.preview' : 'card-preview',
         );
-        expect(row['pathFromFrame'], [tag == 'SizeSpec' ? i : 0, 0]);
+        expect(row['pathFromFrame'], [if (tag == 'SizeSpec') i else 0, 0]);
         final button = row['button']! as Map;
         expect(button.keys.toSet(), {
           'variant',

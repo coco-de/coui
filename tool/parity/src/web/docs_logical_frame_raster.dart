@@ -233,7 +233,8 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
         // requires its typed owner exchange after the normal asset barriers,
         // before any CSS/rectangle read; SSR markup cannot provide that lease.
         'runtimeReady': clientButtonPaintRoots
-            ? '''() => {
+            ? '''
+() => {
 const nodes = [...document.querySelectorAll('[data-parity-client-key]')]
   .filter(node => node.getAttribute('data-parity-client-key') === ${jsonEncode(entry.key)});
 return nodes.length === 1 && nodes[0].isConnected;

@@ -11,7 +11,7 @@ import '../../src/web/docs_button_client_paint_binding.dart';
 // Executes the actual generated getters through Node. The event reply,
 // DOM/CSS and producer lifecycle below are controlled fixtures, not real
 // normal-client rendering, source authorization, pixel or pair evidence.
-const _kFixture = r'''
+const _kFixture = '''
 global.Element=class Element {};
 let cssReads=0,rectReads=0,eventCalls=0,typedCalls=0;
 let cssMutation=null,rectMutation=null;
@@ -274,7 +274,7 @@ void main() {
     test('$tag supplied root interiors stay opaque', () async {
       final result = await _observe(
         tag: tag,
-        before: r'''
+        before: '''
 for(const key of ['children','childNodes','textContent'])
   Object.defineProperty(target,key,{configurable:true,
     get:()=>{throw Error('OPAQUE_INTERIOR_READ');}});
@@ -310,7 +310,7 @@ for(const key of ['children','childNodes','textContent'])
       restore: 'target.parentNode=target.parentElement=firstParent;',
     ),
     'same markup node replacement': (
-      after: r'''
+      after: '''
 const replacement=node('button',data(target).attributes);
 replacement.parentNode=replacement.parentElement=firstParent;
 firstParent.childNodes[0]=replacement;
@@ -343,7 +343,7 @@ firstParent.childNodes[0]=replacement;
       restore: 'typedCurrent=true;',
     ),
     'reentrant CSS read': (
-      after: r'''
+      after: '''
 cssMutation=()=>{try{read();}catch(_){reentryObserved=true;}};
 ''',
       restore: '',

@@ -22,6 +22,7 @@ extension type _Exchange(JSObject _) implements JSObject {
   external JSAny? get request;
   external JSObject? get response;
   external set response(JSObject? value);
+  external String? get error;
   external set error(String value);
 }
 extension type _Reply._(JSObject _) implements JSObject {
@@ -44,7 +45,7 @@ extension type _Root._(JSObject _) implements JSObject {
   external JSObject get node;
 }
 
-const _unproved = <String, Object?>{
+const _kUnproved = <String, Object?>{
   'sourceAuthenticated': false,
   'sharedCaseAuthenticated': false,
   'sharedFrameProved': false,
@@ -270,9 +271,9 @@ final class ClientDocsButtonPaintSource
             'roots': before.rows,
           },
           'suppliedInteriorsRead': false,
-          ..._unproved,
+          ..._kUnproved,
         };
-        request = exchange.request as JSObject;
+        request = exchange.request! as JSObject;
         receipt = data.jsify()! as JSObject;
         receiptBytes = jsonEncode(receipt!.dartify());
         rowObjects = [
@@ -280,7 +281,7 @@ final class ClientDocsButtonPaintSource
             _Root(role: role.name, node: before.nodes[i].node),
         ];
         rootRows = rowObjects!.map<JSObject>((r) => r).toList().toJS;
-        validator = ((_Reply reply) => current(reply)).toJS;
+        validator = current.toJS;
         cached = _Reply(
           receipt: receipt!,
           capture: capture,
@@ -439,20 +440,20 @@ final class _Input {
       r.held,
     ).single;
     if (inherited is! InheritedElement ||
-        !identical(inherited.component, host.children.single) ||
-        inherited.component is! InheritedComponent) {
+        !identical(inherited.component, host.children.single)) {
       throw _changed('actual normal theme forwarding');
     }
     final contentElement = _sole(inherited);
     if (contentElement is! StatelessElement ||
         !identical(
           contentElement.component,
-          (inherited.component as InheritedComponent).child,
+          inherited.component.child,
         )) {
       throw _changed('actual original Content return');
     }
-    r.retain(inherited);
-    r.retain(contentElement);
+    r
+      ..retain(inherited)
+      ..retain(contentElement);
     final fragment = _sole(contentElement);
     final fragmentInput = fragment.component;
     if (fragmentInput is! Fragment ||
@@ -474,11 +475,11 @@ final class _Input {
     r.held.addAll([fragmentInput.children, fragment.renderObject]);
     final sectionRender = r.dom(sectionElement, sectionElement.component);
     final contentFragment = fragment.renderObject as DomRenderFragment;
-    if (contentFragment.children.length != 1 ||
-        !identical(contentFragment.children.single, sectionRender) ||
-        !identical(sectionRender.parent, contentFragment) ||
-        hostRender.children.length != 1 ||
-        !identical(hostRender.children.single, contentFragment) ||
+    if (!identical(sectionRender.parent, contentFragment) ||
+        sectionRender.node.previousSibling != null ||
+        sectionRender.node.nextSibling != null ||
+        !identical(contentFragment.firstChildNode, sectionRender.node) ||
+        !identical(contentFragment.lastChildNode, sectionRender.node) ||
         !identical(contentFragment.parent, hostRender) ||
         hostRender.node.childNodes.length != 1 ||
         !identical(hostRender.node.childNodes.item(0), sectionRender.node) ||
@@ -610,12 +611,11 @@ final class _Reader {
       if (e is RenderObjectElement) {
         final render = e.renderObject;
         if (e is! DomElement ||
-            e.component is! DomComponent ||
             render is! DomRenderElement ||
             !identical(original.slot.target, e)) {
           throw _changed('first actual DOM render target of original return');
         }
-        final dom = e.component as DomComponent;
+        final dom = e.component;
         if (!render.node.isConnected ||
             render.node.namespaceURI != 'http://www.w3.org/1999/xhtml' ||
             render.node.localName != dom.tag) {
@@ -636,8 +636,9 @@ final class _Reader {
           render.node.parentNode,
         ]);
         // Root inputs and attributes only. Never read root children or Text.
-        values.add(_declarationData(dom));
-        values.add(_rootData(render));
+        values
+          ..add(_declarationData(dom))
+          ..add(_rootData(render));
         return render;
       }
       e = _sole(e);
@@ -653,17 +654,20 @@ final class _Reader {
       throw _changed('public original child forwarding');
     }
     held.addAll([domInput.children, ...declared]);
+    // The complete public Element roster and physical DOM are observable.
+    // Jaspr does not expose an internal render-child roster as a public API.
     final elements = _orderedElements(target, declared, held);
-    final renders = render.children.toList();
-    if (renders.length != elements.length ||
-        render.node.childNodes.length != renders.length) {
-      throw _changed('whole immediate non-opaque parent roster');
+    if (render.node.childNodes.length != elements.length) {
+      throw _changed('whole public Element and physical parent roster');
     }
     for (final (i, child) in elements.indexed) {
       final childRender = child.slot.target?.renderObject;
       if (childRender is! DomRenderElement ||
-          !identical(childRender, renders[i]) ||
           !identical(childRender.parent, render) ||
+          !identical(childRender.node.previousSibling,
+              i == 0 ? null : render.node.childNodes.item(i - 1)) ||
+          !identical(childRender.node.nextSibling,
+              i + 1 == elements.length ? null : render.node.childNodes.item(i + 1)) ||
           !identical(childRender.node.parentNode, render.node) ||
           !identical(render.node.childNodes.item(i), childRender.node)) {
         throw _changed('exact immediate Element/render/DOM edge');
@@ -691,7 +695,7 @@ List<Element> _orderedElements(
 ) {
   final children = <Element>[];
   parent.visitChildren(children.add);
-  children.sort((a, b) => a.slot.index.compareTo(b.slot.index));
+  children.sort((left, right) => left.slot.index.compareTo(right.slot.index));
   if (children.length != declared.length) {
     throw _changed('complete declared public child roster');
   }

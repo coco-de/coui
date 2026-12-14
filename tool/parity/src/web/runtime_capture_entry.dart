@@ -12,9 +12,9 @@ import 'package:docs_core/site_head.dart' show docsContentTheme;
 import 'package:jaspr/client.dart' as client show runApp;
 
 import '../model/docs_scene_frame_context.dart';
+import 'client_docs_button_paint_source.dart';
 import 'client_docs_measurement_frame.dart';
 import 'client_docs_measurement_frame_context.dart';
-import 'client_docs_button_paint_source.dart';
 import 'client_docs_playground_source.dart';
 import 'client_docs_variant_row_surface.dart';
 import 'client_stage_callback_source.dart';
