@@ -11,7 +11,6 @@ const trace = (operation, phase) => sync.appendFileSync(
   JSON.stringify({sequence: ++sequence, operation, phase, errorCode: null}) + '\n',
   {mode: 0o600},
 );
-trace('worker', 'entry');
 const write = async (path, value) => {
   await fs.writeFile(path + '.tmp', JSON.stringify(value));
   await fs.rename(path + '.tmp', path);
@@ -93,7 +92,24 @@ const result = {schemaVersion: 1, kind: 'normal-docs-logical-frame-raster',
   metricsOrCSSMutation: false, exteriorPaintCompleteness: 'unproved', ...flags};
 const cleanup = {steps: {}, complete: false, metricsNeverSet: true,
   imageOrCSSSubstitutionNeverApplied: true};
+const retainFailure = error => {
+  failure ||= error;
+  result.failure = String(failure?.stack || failure);
+  result.captureComplete = false;
+  process.exitCode = 1;
+};
+const diagnosticFailure = error => {
+  errors.push(String(error?.stack || error));
+  retainFailure(error);
+};
+const updateOutcome = () => {
+  cleanup.complete = errors.length === 0;
+  cleanup.failure = failure ? String(failure?.stack || failure) : null;
+  cleanup.nativeCalls = calls;
+  result.captureComplete &&= !failure && cleanup.complete;
+};
 try {
+  trace('worker', 'entry');
   calls.push('taskSpace');
   const task = await taskSpace(input.space);
   if (task.ownership !== 'agent') throw Error('Actual owned space required');
@@ -167,26 +183,37 @@ try {
   if (finished.result?.value !== initial) throw Error('Last held-source guard changed');
   result.captureComplete = true;
 } catch (error) {
-  failure = error;
-  result.failure = String(error?.stack || error);
+  retainFailure(error);
 } finally {
-  trace('cleanup', 'begin');
+  // No logging or diagnostic write may gate the actual remote release.
   if (page) {
     try {
       await cdp('Runtime.releaseObjectGroup', {objectGroup: group}, true);
       cleanup.steps.remoteObjectGroup = {status: 'restored'};
     } catch (error) {
-      errors.push(String(error?.stack || error));
       cleanup.steps.remoteObjectGroup = {status: 'failed'};
-      failure ||= error;
+      diagnosticFailure(error);
     }
   }
-  cleanup.complete = errors.length === 0;
-  cleanup.failure = failure ? String(failure?.stack || failure) : null;
-  cleanup.nativeCalls = calls;
-  result.captureComplete &&= !failure && cleanup.complete;
-  await write(input.resultPath, {...result, actualNativeEvents: events});
-  await write(input.cleanupPath, {...cleanup, cleanupErrors: errors});
-  trace('cleanup', 'end');
+  for (const phase of ['begin', 'end']) {
+    try { trace('cleanup', phase); }
+    catch (error) { diagnosticFailure(error); }
+  }
+  updateOutcome();
+  // The completion result is published last. A failed cleanup publication
+  // therefore cannot leave a healthy result at the admitted result path.
+  try { await write(input.cleanupPath, {...cleanup, cleanupErrors: errors}); }
+  catch (error) { diagnosticFailure(error); updateOutcome(); }
+  try {
+    await write(input.resultPath, {...result, cleanupErrors: errors,
+      actualNativeEvents: events});
+  } catch (error) {
+    diagnosticFailure(error); updateOutcome();
+    // Retain the later result-I/O cause when the other diagnostic path works.
+    // This is a new failure snapshot, not another capture or browser attempt.
+    try { await write(input.cleanupPath, {...cleanup, cleanupErrors: errors}); }
+    catch (cleanupError) { diagnosticFailure(cleanupError); updateOutcome(); }
+  }
 }
 if (failure || !cleanup.complete) process.exitCode = 1;
+if (failure) console.error(String(failure?.stack || failure));

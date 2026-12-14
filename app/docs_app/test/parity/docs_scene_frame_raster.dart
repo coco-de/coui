@@ -5,7 +5,15 @@ import 'dart:ui' as ui;
 import 'package:docs_app/src/markdown/docs_tag.dart';
 import 'package:docs_app/src/markdown/docs_tag_registry.dart';
 import 'package:docs_app/src/markdown/tags/docs_tags.dart';
-import 'package:docs_core/internal/preview/flutter_stage.dart' show DocsStage;
+import 'package:coui_flutter/coui_flutter.dart' as coui;
+import 'package:docs_core/internal/preview/flutter_card_view.dart'
+    show FlutterDocsCardsLayout;
+import 'package:docs_core/internal/preview/flutter_stage.dart'
+    show DocsStage, FlutterDocsSizeSpec;
+import 'package:docs_core/previews/props/flutter_prop_previews.dart'
+    show kFlutterPropPreviews;
+import 'package:docs_core/shared/playground_spec.dart'
+    show DocsPlaygroundSpec, DocsPlaygroundChoice, kDocsPlaygrounds;
 import 'package:flutter/rendering.dart' as rendering;
 import 'package:flutter/widgets.dart' as widgets;
 
@@ -13,12 +21,14 @@ import '../../../../packages/coui_flutter/test/parity/docs_root_raster_geometry.
 import '../../../../tool/parity/src/model/box_observation_source_spec.dart';
 
 /// Opt-in local raster fixture, not a source, field, case or pair authenticator.
-/// Preview and Anatomy are the first implemented normal documentation slice.
+/// All six tags use the actual normal app return and its declared public edges.
 /// The normal app registry owns nested Markdown; no supplied builder can enter.
 final class NativeDocsSceneFrameMount {
   NativeDocsSceneFrameMount({required this.originalTag}) {
     if (originalTag.runtimeType != DocsTag ||
-        !const {'Preview', 'Anatomy'}.contains(originalTag.name)) {
+        !const {
+          'Preview', 'Anatomy', 'VariantRow', 'Playground', 'SizeSpec', 'Card',
+        }.contains(originalTag.name)) {
       throw UnsupportedError('No normal scene-frame binding for this tag.');
     }
     _inputLiteral = _tagLiteral();
@@ -26,6 +36,11 @@ final class NativeDocsSceneFrameMount {
     final builder = _registry.builderFor(originalTag.name);
     if (builder == null) throw StateError('DOCS_SCENE_FRAME_NO_NORMAL_BUILDER');
     _builder = builder;
+    if (originalTag.name == 'Playground') {
+      final component = originalTag.attributes['component'];
+      _playgroundSpec = kDocsPlaygrounds[component];
+      _playgroundBuilder = kFlutterPropPreviews[component];
+    }
   }
 
   static const maximumWireBytes = 16777216;
@@ -46,6 +61,8 @@ final class NativeDocsSceneFrameMount {
   late final String _inputLiteral;
   late final DocsTagRegistry _registry;
   late final DocsTagBuilder _builder;
+  DocsPlaygroundSpec? _playgroundSpec;
+  Object? _playgroundBuilder;
   late final widgets.Widget widget = widgets.Builder(builder: _mount);
   widgets.Widget? _normalResult;
   widgets.KeyedSubtree? _keyedResult;
@@ -59,7 +76,12 @@ final class NativeDocsSceneFrameMount {
   Uint8List? _png;
 
   int get normalFactoryCalls => _factoryCalls;
-  String get logicalUnitId => BoxObservationSourceSpec.docsStage.logicalUnitId;
+  String get logicalUnitId => switch (originalTag.name) {
+    'Playground' => BoxObservationSourceSpec.docsPlayground.logicalUnitId,
+    'SizeSpec' => BoxObservationSourceSpec.docsSizePreview.logicalUnitId,
+    'Card' => BoxObservationSourceSpec.wholeDocCard.logicalUnitId,
+    _ => BoxObservationSourceSpec.docsStage.logicalUnitId,
+  };
 
   static void _ignoreInternalLink(String _) {}
 
@@ -247,74 +269,22 @@ final class NativeDocsSceneFrameMount {
       keyedElement,
       result,
     ];
-    final widgets.Element stage;
-    if (originalTag.name == 'Preview') {
-      stage = result;
-    } else {
-      final columnElement = _single(result);
-      final column = columnElement.widget;
-      final items = findDocsTags(originalTag.innerMarkdown ?? '')
-          .where((match) => match.tag.name == 'AnatomyItem')
-          .toList(growable: false);
-      if (column.runtimeType != widgets.Column || items.isEmpty) {
-        throw StateError('DOCS_SCENE_FRAME_NORMAL_ANATOMY_BODY_REQUIRED');
-      }
-      final children = _children(columnElement);
-      final declarations = (column as widgets.Column).children;
-      if (children.length != items.length + 1 ||
-          declarations.length != children.length ||
-          children.indexed.any(
-            (entry) => !identical(entry.$2.widget, declarations[entry.$1]),
-          )) {
-        throw StateError('DOCS_SCENE_FRAME_ANATOMY_ANNOTATIONS_CHANGED');
-      }
-      // The real normal body remains mounted, including every annotation row.
-      for (final child in children.skip(1)) {
-        if (child.widget.runtimeType != widgets.Row) {
-          throw StateError('DOCS_SCENE_FRAME_ANATOMY_ROW_CHANGED');
-        }
-      }
-      identities.addAll([columnElement, column, ...declarations, ...children]);
-      stage = children.first;
-    }
-    final stageInput = stage.widget;
-    if (stageInput.runtimeType != DocsStage) {
-      throw StateError('DOCS_SCENE_FRAME_NORMAL_STAGE_REQUIRED');
-    }
-    final stageWidget = stageInput as DocsStage;
-    if (!identical(stageWidget.attributes, originalTag.attributes) ||
-        stageWidget.compact || stageWidget.flatBottom) {
-      throw StateError('DOCS_SCENE_FRAME_NORMAL_STAGE_REQUIRED');
-    }
-    final constrainedElement = _single(stage);
-    final constrained = constrainedElement.widget;
-    if (constrained.runtimeType != widgets.ConstrainedBox) {
-      throw StateError('DOCS_SCENE_FRAME_DECLARED_CONSTRAINT_ROUTE_CHANGED');
-    }
-    final constrainedInput = constrained as widgets.ConstrainedBox;
-    final containerElement = _single(constrainedElement);
-    if (!identical(
-          containerElement.widget,
-          constrainedInput.child,
-        ) ||
-        containerElement.widget.runtimeType != widgets.Container) {
-      throw StateError('DOCS_SCENE_FRAME_DECLARED_CONTAINER_ROUTE_CHANGED');
-    }
-    final frame = stage.findRenderObject();
+    final route = <String, Object?>{};
+    final unit = _normalUnit(result, identities, route);
+    final frame = unit.findRenderObject();
     final boundary = boundaryElement.findRenderObject();
-    if (frame is! rendering.RenderConstrainedBox ||
+    if (frame is! rendering.RenderBox ||
         boundary is! _FrameRenderBoundary ||
         !frame.attached || !frame.hasSize ||
         !boundary.attached || !boundary.hasSize ||
         frame.debugNeedsLayout || frame.debugNeedsPaint ||
-        boundary.debugNeedsLayout || boundary.debugNeedsPaint ||
-        frame.additionalConstraints != constrainedInput.constraints) {
+        boundary.debugNeedsLayout || boundary.debugNeedsPaint) {
       throw StateError('DOCS_SCENE_FRAME_UNSETTLED_OR_CHANGED_RENDER');
     }
     _retainTree(result, identities);
-    identities.addAll([stage, stageInput, frame, boundary, boundary.captureLayer]);
+    identities.addAll([unit, unit.widget, frame, boundary, boundary.captureLayer]);
     final geometry = docsRootRasterGeometry(root: frame, boundary: boundary);
-    final view = widgets.View.of(stage);
+    final view = widgets.View.of(unit);
     final facts = {
       'sceneTag': originalTag.name,
       'logicalUnitId': logicalUnitId,
@@ -345,6 +315,8 @@ final class NativeDocsSceneFrameMount {
       'pixelWidth': geometry.bounds.width.ceil(),
       'pixelHeight': geometry.bounds.height.ceil(),
       'normalAnatomyAnnotationsRemainMounted': originalTag.name == 'Anatomy',
+      'declaredNormalRoute': route,
+      'wholeNormalBodyRemainsMounted': true,
       'paintAndTextChannelsRead': false,
       ...unproved,
     };
@@ -353,6 +325,297 @@ final class NativeDocsSceneFrameMount {
       geometry.bounds, jsonEncode(facts),
     );
   }
+
+  // These are the original normal builders' direct declaration edges, not a
+  // descendant search by type, text, dimensions or visual similarity.
+  widgets.Element _normalUnit(
+    widgets.Element result,
+    List<Object> identities,
+    Map<String, Object?> route,
+  ) => switch (originalTag.name) {
+    'Preview' => _normalStage(result, identities, compact: false),
+    'Anatomy' => _anatomyUnit(result, identities),
+    'VariantRow' => _variantUnit(result, identities, route),
+    'Playground' => _playgroundUnit(result, identities, route),
+    'SizeSpec' => _sizeUnit(result, identities, route),
+    'Card' => _cardUnit(result, identities, route),
+    _ => throw UnsupportedError('No normal scene-frame binding for this tag.'),
+  };
+
+  widgets.Element _normalStage(
+    widgets.Element stage,
+    List<Object> identities, {
+    required bool compact,
+  }) {
+    final stageInput = stage.widget;
+    if (stageInput.runtimeType != DocsStage) {
+      throw StateError('DOCS_SCENE_FRAME_NORMAL_STAGE_REQUIRED');
+    }
+    final stageWidget = stageInput as DocsStage;
+    if (!identical(stageWidget.attributes, originalTag.attributes) ||
+        stageWidget.compact != compact || stageWidget.flatBottom) {
+      throw StateError('DOCS_SCENE_FRAME_NORMAL_STAGE_REQUIRED');
+    }
+    final constrainedElement = _single(stage);
+    final constrained = _constrained(constrainedElement, identities);
+    final container = _single(constrainedElement);
+    if (!identical(container.widget, constrained.child) ||
+        container.widget.runtimeType != widgets.Container) {
+      throw StateError('DOCS_SCENE_FRAME_DECLARED_CONTAINER_ROUTE_CHANGED');
+    }
+    identities.addAll([stage, stageWidget, container, container.widget]);
+    return constrainedElement;
+  }
+
+  widgets.ConstrainedBox _constrained(
+    widgets.Element element,
+    List<Object> identities,
+  ) {
+    final input = element.widget;
+    if (input.runtimeType != widgets.ConstrainedBox) {
+      throw StateError('DOCS_SCENE_FRAME_DECLARED_CONSTRAINT_ROUTE_CHANGED');
+    }
+    final declaration = input as widgets.ConstrainedBox;
+    final render = element.findRenderObject();
+    if (render is! rendering.RenderConstrainedBox ||
+        render.additionalConstraints != declaration.constraints) {
+      throw StateError('DOCS_SCENE_FRAME_DECLARED_CONSTRAINT_ROUTE_CHANGED');
+    }
+    identities.addAll([element, input, render]);
+    return declaration;
+  }
+
+  List<widgets.Element> _column(
+    widgets.Element element,
+    List<Object> identities,
+  ) {
+    final column = element.widget;
+    if (column.runtimeType != widgets.Column) {
+      throw StateError('DOCS_SCENE_FRAME_DECLARED_COLUMN_REQUIRED');
+    }
+    final declarations = (column as widgets.Column).children;
+    final children = _children(element);
+    if (children.length != declarations.length ||
+        children.indexed.any(
+          (entry) => !identical(entry.$2.widget, declarations[entry.$1]),
+        )) {
+      throw StateError('DOCS_SCENE_FRAME_DECLARED_CHILDREN_CHANGED');
+    }
+    identities.addAll([element, column, ...declarations, ...children]);
+    return children;
+  }
+
+  widgets.Element _anatomyUnit(widgets.Element result, List<Object> identities) {
+    final column = _single(result);
+    final children = _column(column, identities);
+    final items = findDocsTags(originalTag.innerMarkdown ?? '')
+        .where((match) => match.tag.name == 'AnatomyItem').toList(growable: false);
+    if (items.isEmpty || children.length != items.length + 1 ||
+        children.skip(1).any((child) => child.widget.runtimeType != widgets.Row)) {
+      throw StateError('DOCS_SCENE_FRAME_NORMAL_ANATOMY_BODY_REQUIRED');
+    }
+    return _normalStage(children[0], identities, compact: false);
+  }
+
+  widgets.Element _variantUnit(
+    widgets.Element result,
+    List<Object> identities,
+    Map<String, Object?> route,
+  ) {
+    final paddingElement = _single(result);
+    final padding = paddingElement.widget;
+    if (padding.runtimeType != widgets.Padding) {
+      throw StateError('DOCS_SCENE_FRAME_VARIANT_PADDING_REQUIRED');
+    }
+    final layout = _single(paddingElement);
+    if (!identical((padding as widgets.Padding).child, layout.widget) ||
+        layout.widget.runtimeType != widgets.LayoutBuilder) {
+      throw StateError('DOCS_SCENE_FRAME_VARIANT_LAYOUT_REQUIRED');
+    }
+    final branch = _single(layout);
+    final widgets.Element stage;
+    if (branch.widget.runtimeType == widgets.Column) {
+      final children = _column(branch, identities);
+      if (children.length != 2 || children[1].widget.runtimeType != widgets.Column) {
+        throw StateError('DOCS_SCENE_FRAME_VARIANT_NARROW_BODY_REQUIRED');
+      }
+      stage = children[0];
+      route['variantLayout'] = 'normal-narrow-column';
+    } else if (branch.widget.runtimeType == widgets.Row) {
+      final row = branch.widget as widgets.Row;
+      final children = _children(branch);
+      if (row.children.length != 2 || children.length != 2 ||
+          children.indexed.any((entry) => !identical(entry.$2.widget, row.children[entry.$1])) ||
+          children[0].widget.runtimeType != widgets.SizedBox ||
+          children[1].widget.runtimeType != widgets.Expanded) {
+        throw StateError('DOCS_SCENE_FRAME_VARIANT_WIDE_BODY_REQUIRED');
+      }
+      final allocated = children[0].widget as widgets.SizedBox;
+      stage = _single(children[0]);
+      final text = _single(children[1]);
+      if (!identical(allocated.child, stage.widget) ||
+          !identical((children[1].widget as widgets.Expanded).child, text.widget) ||
+          text.widget.runtimeType != widgets.Column) {
+        throw StateError('DOCS_SCENE_FRAME_VARIANT_BODY_EDGE_CHANGED');
+      }
+      identities.addAll([branch, row, ...row.children, ...children, text]);
+      route['variantLayout'] = 'normal-wide-row';
+    } else {
+      throw StateError('DOCS_SCENE_FRAME_VARIANT_NORMAL_BRANCH_REQUIRED');
+    }
+    identities.addAll([paddingElement, padding, layout, layout.widget]);
+    route['captionAndMarkdownRemainMounted'] = true;
+    return _normalStage(stage, identities, compact: true);
+  }
+
+  widgets.Element _playgroundUnit(
+    widgets.Element result,
+    List<Object> identities,
+    Map<String, Object?> route,
+  ) {
+    final component = originalTag.attributes['component'];
+    final spec = _playgroundSpec;
+    if (spec == null || _playgroundBuilder == null ||
+        !identical(kDocsPlaygrounds[component], spec) ||
+        !identical(kFlutterPropPreviews[component], _playgroundBuilder)) {
+      throw StateError('DOCS_SCENE_FRAME_PLAYGROUND_ORIGINAL_SPEC_REQUIRED');
+    }
+    final column = _single(result);
+    final children = _column(column, identities);
+    final hasControls = component == 'mockup';
+    final stageIndex = hasControls ? 1 : 0;
+    if (children.length != stageIndex + 2 ||
+        children.last.widget.runtimeType != coui.CodeSnippet) {
+      throw StateError('DOCS_SCENE_FRAME_PLAYGROUND_BODY_REQUIRED');
+    }
+    if (hasControls) {
+      final controls = children[0].widget;
+      if (controls.runtimeType != widgets.Wrap ||
+          (controls as widgets.Wrap).children.length !=
+              spec.controls.whereType<DocsPlaygroundChoice>().length) {
+        throw StateError('DOCS_SCENE_FRAME_PLAYGROUND_CONTROLS_CHANGED');
+      }
+    }
+    final stage = children[stageIndex];
+    final constrained = _constrained(stage, identities);
+    final decoration = _single(stage);
+    if (!identical(constrained.child, decoration.widget) ||
+        decoration.widget.runtimeType != widgets.DecoratedBox) {
+      throw StateError('DOCS_SCENE_FRAME_PLAYGROUND_STAGE_REQUIRED');
+    }
+    final center = _single(decoration);
+    if (!identical((decoration.widget as widgets.DecoratedBox).child, center.widget) ||
+        center.widget.runtimeType != widgets.Center) {
+      throw StateError('DOCS_SCENE_FRAME_PLAYGROUND_CENTER_REQUIRED');
+    }
+    identities.addAll([spec, spec.initial, spec.controls, spec.code,
+      decoration, decoration.widget, center, center.widget]);
+    route['controlsAndCodeRemainMounted'] = true;
+    route['externalControlGroupPresent'] = hasControls;
+    route['originalInitialProps'] = spec.initial;
+    route['originalControlCount'] = spec.controls.length;
+    return stage;
+  }
+
+  widgets.Element _sizeUnit(
+    widgets.Element result,
+    List<Object> identities,
+    Map<String, Object?> route,
+  ) {
+    final input = result.widget;
+    if (input.runtimeType != FlutterDocsSizeSpec) {
+      throw StateError('DOCS_SCENE_FRAME_SIZE_SPEC_ORIGINAL_RETURN_REQUIRED');
+    }
+    final sizeInput = input as FlutterDocsSizeSpec;
+    if (!identical(sizeInput.attributes, originalTag.attributes) ||
+        sizeInput.component != originalTag.attributes['component']) {
+      throw StateError('DOCS_SCENE_FRAME_SIZE_SPEC_ORIGINAL_RETURN_REQUIRED');
+    }
+    final column = _single(result);
+    final children = _column(column, identities);
+    if (children.length != 2 ||
+        children[0].widget.runtimeType != widgets.DecoratedBox ||
+        children[1].widget.runtimeType != widgets.Column) {
+      throw StateError('DOCS_SCENE_FRAME_SIZE_PREVIEW_AND_TABLE_REQUIRED');
+    }
+    final preview = children[0];
+    final padding = _single(preview);
+    final wrap = _single(padding);
+    if (!identical((preview.widget as widgets.DecoratedBox).child, padding.widget) ||
+        padding.widget.runtimeType != widgets.Padding ||
+        !identical((padding.widget as widgets.Padding).child, wrap.widget) ||
+        wrap.widget.runtimeType != widgets.Wrap) {
+      throw StateError('DOCS_SCENE_FRAME_SIZE_PREVIEW_ROUTE_CHANGED');
+    }
+    final rows = _children(wrap);
+    final declarations = (wrap.widget as widgets.Wrap).children;
+    if (rows.length != sizeInput.spec.rows.length || declarations.length != rows.length ||
+        rows.indexed.any((entry) => !identical(entry.$2.widget, declarations[entry.$1]))) {
+      throw StateError('DOCS_SCENE_FRAME_SIZE_ORIGINAL_ROWS_REQUIRED');
+    }
+    for (final row in rows) {
+      if (_column(row, identities).length != 2) {
+        throw StateError('DOCS_SCENE_FRAME_SIZE_CAPTION_REQUIRED');
+      }
+    }
+    if (_column(children[1], identities).length != sizeInput.spec.rows.length + 1) {
+      throw StateError('DOCS_SCENE_FRAME_SIZE_ORIGINAL_TABLE_REQUIRED');
+    }
+    identities.addAll([sizeInput.spec, sizeInput.spec.rows, sizeInput.spec.columns,
+      padding, padding.widget, wrap, wrap.widget, ...declarations]);
+    route['allSizePreviewsAndCaptions'] = true;
+    route['fullTableRemainsMountedOutsideUnit'] = true;
+    route['originalSizeColumns'] = sizeInput.spec.columns;
+    route['originalSizeRows'] = [for (final row in sizeInput.spec.rows)
+      {'size': row.size.name, 'cells': row.cells}];
+    return preview;
+  }
+
+  widgets.Element _cardUnit(
+    widgets.Element result,
+    List<Object> identities,
+    Map<String, Object?> route,
+  ) {
+    // Normal standalone Card returns _DocsCards, whose direct public layout
+    // retains exactly the original _DocsCard declaration. No private name or
+    // getter is consulted. Its complete mounted return is the declared unit.
+    final layoutElement = _single(result);
+    final layout = layoutElement.widget;
+    if (layout.runtimeType != FlutterDocsCardsLayout) {
+      throw StateError('DOCS_SCENE_FRAME_SINGLE_ORIGINAL_CARD_REQUIRED');
+    }
+    final cardsLayout = layout as FlutterDocsCardsLayout;
+    if (cardsLayout.cards.length != 1) {
+      throw StateError('DOCS_SCENE_FRAME_SINGLE_ORIGINAL_CARD_REQUIRED');
+    }
+    final builder = _single(layoutElement);
+    if (builder.widget.runtimeType != widgets.LayoutBuilder) {
+      throw StateError('DOCS_SCENE_FRAME_CARD_LAYOUT_REQUIRED');
+    }
+    final wrap = _single(builder);
+    final wrapInput = wrap.widget;
+    if (wrapInput.runtimeType != widgets.Wrap ||
+        (wrapInput as widgets.Wrap).children.length != 1) {
+      throw StateError('DOCS_SCENE_FRAME_CARD_WRAP_REQUIRED');
+    }
+    final wrapDeclaration = wrapInput as widgets.Wrap;
+    final allocated = _single(wrap);
+    final allocation = allocated.widget;
+    if (!identical(wrapDeclaration.children.single, allocation) ||
+        allocation.runtimeType != widgets.SizedBox) {
+      throw StateError('DOCS_SCENE_FRAME_CARD_ALLOCATION_CHANGED');
+    }
+    final card = _single(allocated);
+    if (!identical((allocation as widgets.SizedBox).child, cardsLayout.cards.single) ||
+        !identical(card.widget, cardsLayout.cards.single)) {
+      throw StateError('DOCS_SCENE_FRAME_ORIGINAL_CARD_RETURN_CHANGED');
+    }
+    identities.addAll([layoutElement, layout, ...cardsLayout.cards,
+      builder, builder.widget, wrap, wrapInput, allocated, allocation, card]);
+    route['wholeOriginalCardIncludingCaptionAndBody'] = true;
+    return card;
+  }
+
 }
 
 /// Retained local bytes/data only; this object has no enrollment/use method.

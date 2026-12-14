@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_app/src/markdown/docs_tag.dart';
-import 'package:docs_core/internal/preview/flutter_stage.dart' show DocsStage;
+import 'package:docs_core/internal/preview/flutter_stage.dart'
+    show DocsStage, FlutterDocsSizeSpec;
 import 'package:flutter/rendering.dart' as rendering;
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
@@ -14,21 +15,43 @@ import 'docs_scene_frame_raster.dart';
 // The existing producer CLI, capture directory and baselines are untouched.
 const _out = String.fromEnvironment('COUI_DOCS_SCENE_FRAME_OUT');
 
-DocsTag _originalTag(String name) {
-  final source = File('../../docs_core/content/components/button.md')
+const _tags = ['Preview', 'Anatomy', 'VariantRow', 'Playground', 'SizeSpec', 'Card'];
+const _units = {
+  'Preview': 'registry-scene-frame',
+  'Anatomy': 'registry-scene-frame',
+  'VariantRow': 'registry-scene-frame',
+  'Playground': 'documentation-playground-stage',
+  'SizeSpec': 'documentation-size-preview-frame',
+  'Card': 'whole-documentation-card',
+};
+
+DocsTag _originalTag(String name, {String component = 'button'}) {
+  final source = File('../../docs_core/content/components/$component.md')
       .readAsStringSync();
-  return findDocsTags(source).map((match) => match.tag).singleWhere(
-    (tag) => tag.name == name &&
-        (name == 'Preview'
-            ? tag.attributes['component'] == 'button'
-            : tag.attributes['demo'] == 'button/anatomy'),
-  );
+  final tags = <DocsTag>[];
+  void visit(String markdown) {
+    for (final match in findDocsTags(markdown)) {
+      tags.add(match.tag);
+      final body = match.tag.innerMarkdown;
+      if (body != null) visit(body);
+    }
+  }
+  visit(source);
+  return tags.singleWhere((tag) => tag.name == name && switch (name) {
+    'Anatomy' => tag.attributes['demo'] == '$component/anatomy',
+    'VariantRow' => tag.attributes['component'] == component &&
+        tag.attributes['name'] == 'primary',
+    'Card' => tag.attributes['component'] == component &&
+        tag.attributes['title'] == 'rectangle',
+    _ => tag.attributes['component'] == component,
+  });
 }
 
 Future<void> _mount(
   WidgetTester tester,
   NativeDocsSceneFrameMount frame, {
   bool bind = true,
+  double physicalWidth = 800,
 }) async {
   final incomingPhysicalSize = tester.view.physicalSize;
   final incomingDevicePixelRatio = tester.view.devicePixelRatio;
@@ -36,7 +59,7 @@ Future<void> _mount(
     tester.view.physicalSize = incomingPhysicalSize;
     tester.view.devicePixelRatio = incomingDevicePixelRatio;
   });
-  tester.view.physicalSize = const widgets.Size(800, 1200);
+  tester.view.physicalSize = widgets.Size(physicalWidth, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(frame.close);
   await tester.pumpWidget(
@@ -65,7 +88,7 @@ void main() {
     if (_out.isEmpty) return;
     File('$_out/index.json').writeAsStringSync(
       const JsonEncoder.withIndent('  ').convert({
-        'implementedTags': ['Preview', 'Anatomy'],
+        'implementedTags': _tags,
         'completedLocalPngs': recorded.length,
         'captures': recorded,
         'wholeSixTagCaptureClaimed': false,
@@ -74,7 +97,7 @@ void main() {
     );
   });
 
-  for (final tag in ['Preview', 'Anatomy']) {
+  for (final tag in _tags) {
     testWidgets('normal $tag frame owns its actual original PNG', (tester) async {
       final frame = NativeDocsSceneFrameMount(originalTag: _originalTag(tag));
       await _mount(tester, frame);
@@ -95,7 +118,34 @@ void main() {
       expect(header.getUint32(16), facts['pixelWidth']);
       expect(header.getUint32(20), facts['pixelHeight']);
       expect(facts['sceneTag'], tag);
-      expect(facts['logicalUnitId'], 'registry-scene-frame');
+      expect(facts['logicalUnitId'], _units[tag]);
+      expect(facts['wholeNormalBodyRemainsMounted'], true);
+      final route = facts['declaredNormalRoute']! as Map;
+      if (tag == 'VariantRow') {
+        expect(route['captionAndMarkdownRemainMounted'], true);
+        expect(route['variantLayout'], 'normal-wide-row');
+        expect(find.text('primary', findRichText: true), findsOneWidget);
+        expect(find.textContaining('화면에서 가장 중요한 행동 하나', findRichText: true), findsOneWidget);
+      }
+      if (tag == 'SizeSpec') {
+        final normal = tester.widget<FlutterDocsSizeSpec>(find.byType(FlutterDocsSizeSpec));
+        expect(route['allSizePreviewsAndCaptions'], true);
+        expect(route['fullTableRemainsMountedOutsideUnit'], true);
+        expect((route['originalSizeRows']! as List).length, normal.spec.rows.length);
+        for (final row in normal.spec.rows) {
+          expect(find.text(row.size.name, findRichText: true), findsNWidgets(2));
+        }
+        expect(find.text('64 · 28', findRichText: true), findsOneWidget);
+      }
+      if (tag == 'Playground') {
+        expect(route['controlsAndCodeRemainMounted'], true);
+        expect(find.byType(coui.CodeSnippet), findsOneWidget);
+      }
+      if (tag == 'Card') {
+        expect(route['wholeOriginalCardIncludingCaptionAndBody'], true);
+        expect(find.text('rectangle', findRichText: true), findsOneWidget);
+        expect(find.textContaining('기본 모양입니다.', findRichText: true), findsOneWidget);
+      }
       expect(facts['normalFactoryCalls'], 1);
       expect(facts['paintAndTextChannelsRead'], false);
       expect(frame.normalFactoryCalls, 1);
@@ -126,6 +176,66 @@ void main() {
       }
     });
   }
+
+  for (final tagName in ['VariantRow', 'Playground', 'SizeSpec', 'Card']) {
+    testWidgets('changed original $tagName input cannot borrow its cached unit', (tester) async {
+      final tag = _originalTag(tagName);
+      final frame = NativeDocsSceneFrameMount(originalTag: tag);
+      await _mount(tester, frame);
+      final key = switch (tagName) {
+        'VariantRow' => 'name',
+        'Card' => 'title',
+        _ => 'component',
+      };
+      final before = tag.attributes[key];
+      try {
+        tag.attributes[key] = tagName == 'Card' || tagName == 'VariantRow'
+            ? 'changed-original-input' : 'toggle';
+        expect(frame.requireCurrent, throwsStateError);
+      } finally {
+        if (before == null) {
+          tag.attributes.remove(key);
+        } else {
+          tag.attributes[key] = before;
+        }
+      }
+      expect(frame.requireCurrent, throwsStateError);
+      expect(frame.history()['attempted'], false);
+      expect(frame.history()['completed'], false);
+    });
+  }
+
+  testWidgets('normal narrow VariantRow keeps its original caption outside the PNG', (tester) async {
+    final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('VariantRow'));
+    await _mount(tester, frame, physicalWidth: 480);
+    expect(find.text('primary', findRichText: true), findsOneWidget);
+    expect(find.textContaining('화면에서 가장 중요한 행동 하나', findRichText: true), findsOneWidget);
+    final capture = await tester.runAsync(frame.capture);
+    expect(capture, isNotNull);
+    expect((capture!.facts['declaredNormalRoute']! as Map)['variantLayout'], 'normal-narrow-column');
+    expect((capture.facts['declaredNormalRoute']! as Map)['captionAndMarkdownRemainMounted'], true);
+    expect(frame.normalFactoryCalls, 1);
+    frame.requireCurrent();
+  });
+
+  testWidgets('actual normal Playground control invalidates the retained stage and keeps code', (tester) async {
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('Playground', component: 'mockup'),
+    );
+    await _mount(tester, frame);
+    final before = tester.widget<coui.CodeSnippet>(find.byType(coui.CodeSnippet)).code;
+    final select = tester.widgetList<coui.Select<String>>(find.byType(coui.Select<String>))
+        .singleWhere((field) => field.label == '프레임');
+    select.onChanged!('foldable');
+    await tester.pumpAndSettle();
+    final after = tester.widget<coui.CodeSnippet>(find.byType(coui.CodeSnippet)).code;
+    expect(after, isNot(before));
+    expect(find.byType(coui.Select<String>), findsWidgets);
+    expect(frame.requireCurrent, throwsStateError);
+    expect(frame.normalFactoryCalls, 1);
+    expect(frame.history()['attempted'], false);
+    expect(frame.history()['completed'], false);
+  });
 
   testWidgets('changed original tag cannot borrow the cached normal frame', (
     tester,
