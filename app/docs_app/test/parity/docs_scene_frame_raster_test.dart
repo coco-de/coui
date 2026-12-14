@@ -230,6 +230,50 @@ DocsTag _originalTag(String name, {String component = 'button'}) {
   );
 }
 
+List<Map<String, Object?>> _expectMountedNormalIcons(
+  WidgetTester tester, {
+  required bool originalPreview,
+}) {
+  final recorded = <Map<String, Object?>>[];
+  var externalLinks = 0;
+  final mounted = find.byWidgetPredicate(
+    (widget) => widget is coui.Icon,
+    skipOffstage: false,
+  );
+  for (final element in mounted.evaluate()) {
+    final icon = element.widget as coui.Icon;
+    final id = icon.icon.id;
+    if (id == coui.LucideIcons.externalLink.id) {
+      externalLinks++;
+    }
+    final data = coui.IconResolver.instance.get(id) ??
+        (throw StateError('The original mounted icon is unresolved: $id'));
+    // Inspect only the public return of this actual mounted Icon element.
+    // Its normal source paints a child when resolved, or an empty box while
+    // loading. This does not read State or substitute a glyph.
+    final returned = <widgets.Element>[];
+    element.visitChildElements(returned.add);
+    expect(returned, hasLength(1), reason: 'Original Icon return: $id');
+    final box = returned.single.widget;
+    expect(box, isA<widgets.SizedBox>(), reason: 'Original Icon box: $id');
+    expect(
+      (box as widgets.SizedBox).child,
+      isNotNull,
+      reason: 'The original mounted Icon must paint its resolved child: $id',
+    );
+    recorded.add({
+      'id': id,
+      'bodySHA256': docsSurfaceBytesSha256(utf8.encode(data.body)),
+      'width': data.width,
+      'height': data.height,
+    });
+  }
+  if (originalPreview) {
+    expect(externalLinks, 1, reason: 'The original Preview external-link glyph');
+  }
+  return List<Map<String, Object?>>.unmodifiable(recorded);
+}
+
 Future<void> _mount(
   WidgetTester tester,
   NativeDocsSceneFrameMount frame, {
@@ -312,6 +356,9 @@ void main() {
     ) async {
       final frame = NativeDocsSceneFrameMount(originalTag: _originalTag(tag));
       await _mount(tester, frame);
+      if (tag == 'Preview') {
+        _expectMountedNormalIcons(tester, originalPreview: true);
+      }
       if (tag == 'Anatomy') {
         // The normal app body, unlike the old capture fallback, keeps these.
         expect(find.text('Container', findRichText: true), findsOneWidget);
