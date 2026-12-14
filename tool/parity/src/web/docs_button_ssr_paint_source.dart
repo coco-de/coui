@@ -50,8 +50,9 @@ final class DocsSsrButtonPaintSource {
     if (_observed != null) throw _changed('one actual observation');
     final before = _read(root);
     final after = _read(root);
-    if (!before.same(after))
+    if (!before.same(after)) {
       throw _changed('unchanged actual root observation');
+    }
     _root = root;
     _observed = before;
   });
@@ -199,8 +200,9 @@ final class DocsSsrButtonPaintSource {
     }
     final buttons = Set<Component>.identity();
     for (final role in roles) {
-      if (!buttons.add(role.button))
+      if (!buttons.add(role.button)) {
         throw _changed('distinct original returns');
+      }
       final b = role.button;
       held.addAll([
         b,
@@ -436,8 +438,9 @@ _dom(
   };
   for (final attr
       in render.attributes?.entries ?? <MapEntry<String, String>>[]) {
-    if (attributes.containsKey(attr.key))
+    if (attributes.containsKey(attr.key)) {
       throw _changed('unambiguous own attrs');
+    }
     attributes[attr.key] = attr.value;
   }
   return (input: input, render: render, attributes: attributes);
@@ -499,7 +502,7 @@ final class _Read {
 
 bool _identicalList(List<Object?> a, List<Object?> b) =>
     a.length == b.length && a.indexed.every((e) => identical(e.$2, b[e.$1]));
-bool _sameMap(Map a, Map b) =>
+bool _sameMap(Map<Object?, Object?> a, Map<Object?, Object?> b) =>
     a.length == b.length &&
     a.entries.every((e) => b.containsKey(e.key) && b[e.key] == e.value);
 Map<String, String> _attributes(html.Element e) => {

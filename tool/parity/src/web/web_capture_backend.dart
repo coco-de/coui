@@ -261,10 +261,10 @@ Future<String> renderCaptureBodyHtml(
       (onCurrentBoxSource == null ||
           entry.component != 'button' ||
           entry.probes.length != 1 ||
-          !const {
+          !const [
             BoxObservationSourceSpec.docsSizePreview,
             BoxObservationSourceSpec.wholeDocCard,
-          }.contains(entry.probes.single.boxObservationSource))) {
+          ].contains(entry.probes.single.boxObservationSource))) {
     throw const FormatException(
       'Button SSR roots require the original SizeSpec/Card frame source.',
     );

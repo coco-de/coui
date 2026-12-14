@@ -83,7 +83,10 @@ void main() {
       for (final (index, value) in roots.indexed) {
         final row = value as Map;
         expect(row.keys.toSet(), {'role', 'pathFromFrame', 'button', 'root'});
-        expect(row['pathFromFrame'], [scene.tag == 'SizeSpec' ? index : 0, 0]);
+        expect(row['pathFromFrame'], [
+          if (scene.tag == 'SizeSpec') index else 0,
+          0,
+        ]);
         expect(
           row['role'],
           scene.tag == 'SizeSpec' ? 'size-row:$index.preview' : 'card-preview',
@@ -324,7 +327,7 @@ Future<_Fixture> _render(
           observeButtonPaintSource: enabled,
         )
       : null;
-  final CurrentSsrBoxSource recorder = size ?? card!;
+  final recorder = size ?? card!;
   Element? root;
   Component? registry;
   var builds = 0;

@@ -116,7 +116,7 @@ Future<_Original> _original(String tag) => _cache.putIfAbsent(tag, () async {
 // Actual normal SSR inputs, simulated DOM/CSS only. These controls execute
 // both actual generated script getters through Node, not string assertions.
 // No rectangle, CSS, text/glyph or client-identity measurement is credited.
-const _kDom = r'''
+const _kDom = '''
 global.Element=class Element {};
 Element.prototype.getBoundingClientRect=function(){
   return {x:10,y:20,width:this.rectWidth??137,height:59};
@@ -345,13 +345,13 @@ parent.childNodes[index]=target.cloneNode();
     ),
     'equal body data object replacement': (
       change:
-          'const old=companion.currentFrameRaw;'
+          'const old=companion.currentFrameRaw; '
           'companion.currentFrameRaw=JSON.parse(JSON.stringify(old));',
       restore: 'companion.currentFrameRaw=old;',
     ),
     'public source semantic mutation': (
       change:
-          'const old=companion.roots[0].button.enabled;'
+          'const old=companion.roots[0].button.enabled; '
           'companion.roots[0].button.enabled=old===true?false:true;',
       restore: 'companion.roots[0].button.enabled=old;',
     ),
