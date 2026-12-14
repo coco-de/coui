@@ -118,7 +118,11 @@ class DocsCardRegistrySsrSource implements CurrentSsrBoxSource {
       throw _changed('whole single preview Card and current four branches');
     }
     return DocsCardRegistrySsrSource._(
-      entry, scene, source, normalVariantRow, observeButtonPaintSource,
+      entry,
+      scene,
+      source,
+      normalVariantRow,
+      observeButtonPaintSource,
     );
   }
 
@@ -187,7 +191,9 @@ class DocsCardRegistrySsrSource implements CurrentSsrBoxSource {
       final completed = _read(root);
       if (!_identicalList(live.held, completed.held) ||
           jsonEncode(live.raw) != jsonEncode(completed.raw)) {
-        throw _changed('same held original mount at normal response completion');
+        throw _changed(
+          'same held original mount at normal response completion',
+        );
       }
       final parsed = html.parseFragment(actualBody);
       final captures = parsed

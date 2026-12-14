@@ -433,7 +433,8 @@ Future<String> renderCaptureBodyHtml(
       }
       final completed = switch (recorder) {
         DocsSizeSsrSource source => source.completedDocsButtonPaintSource,
-        DocsCardRegistrySsrSource source => source.completedDocsButtonPaintSource,
+        DocsCardRegistrySsrSource source =>
+          source.completedDocsButtonPaintSource,
         _ => null,
       };
       if (completed == null) {

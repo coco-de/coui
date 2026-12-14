@@ -50,7 +50,8 @@ final class DocsSsrButtonPaintSource {
     if (_observed != null) throw _changed('one actual observation');
     final before = _read(root);
     final after = _read(root);
-    if (!before.same(after)) throw _changed('unchanged actual root observation');
+    if (!before.same(after))
+      throw _changed('unchanged actual root observation');
     _root = root;
     _observed = before;
   });
@@ -161,8 +162,13 @@ final class DocsSsrButtonPaintSource {
       throw _changed('original Button SizeSpec or Card root tuple');
     }
     final held = <Object?>[
-      entry, scene, scene.attributes, _registry, _capture,
-      _capture.children, ..._capture.children,
+      entry,
+      scene,
+      scene.attributes,
+      _registry,
+      _capture,
+      _capture.children,
+      ..._capture.children,
     ];
     final registryChildren = _children(_registry, held);
     final roles = <_Role>[];
@@ -193,31 +199,74 @@ final class DocsSsrButtonPaintSource {
     }
     final buttons = Set<Component>.identity();
     for (final role in roles) {
-      if (!buttons.add(role.button)) throw _changed('distinct original returns');
+      if (!buttons.add(role.button))
+        throw _changed('distinct original returns');
       final b = role.button;
       held.addAll([
-        b, b.key, b.variant, b.size, b.shape, b.role, b.child,
-        b.leading, b.trailing, b.onPressed, b.enabled, b.href, b.external,
-        b.buttonStyle, b.alignment, b.marginAlignment, b.expanded,
-        b.focusNode, b.statesController, b.disableTransition,
-        b.disableFocusOutline, b.disableHoverEffect, b.enableFeedback,
-        b.onFocus, b.onHover, b.onTapDown, b.onTapUp, b.onTapCancel,
-        b.onSecondaryTapDown, b.onSecondaryTapUp, b.onSecondaryTapCancel,
-        b.onTertiaryTapDown, b.onTertiaryTapUp, b.onTertiaryTapCancel,
-        b.onLongPressStart, b.onLongPressUp, b.onLongPressMoveUpdate,
-        b.onLongPressEnd, b.onSecondaryLongPress, b.onTertiaryLongPress,
-        b.classes, b.css, b.id, b.userAttributes, b.eventHandlers,
+        b,
+        b.key,
+        b.variant,
+        b.size,
+        b.shape,
+        b.role,
+        b.child,
+        b.leading,
+        b.trailing,
+        b.onPressed,
+        b.enabled,
+        b.href,
+        b.external,
+        b.buttonStyle,
+        b.alignment,
+        b.marginAlignment,
+        b.expanded,
+        b.focusNode,
+        b.statesController,
+        b.disableTransition,
+        b.disableFocusOutline,
+        b.disableHoverEffect,
+        b.enableFeedback,
+        b.onFocus,
+        b.onHover,
+        b.onTapDown,
+        b.onTapUp,
+        b.onTapCancel,
+        b.onSecondaryTapDown,
+        b.onSecondaryTapUp,
+        b.onSecondaryTapCancel,
+        b.onTertiaryTapDown,
+        b.onTertiaryTapUp,
+        b.onTertiaryTapCancel,
+        b.onLongPressStart,
+        b.onLongPressUp,
+        b.onLongPressMoveUpdate,
+        b.onLongPressEnd,
+        b.onSecondaryLongPress,
+        b.onTertiaryLongPress,
+        b.classes,
+        b.css,
+        b.id,
+        b.userAttributes,
+        b.eventHandlers,
       ]);
     }
-    return _Inputs(frame, roles, held, jsonEncode({
-      'entry': entry.toJson(),
-      'scene': scene.toJson(),
-      'buttons': [for (final r in roles) {
-        ..._buttonData(r.button),
-        'userAttributes': r.button.userAttributes,
-        'css': r.button.css?.properties,
-      }],
-    }));
+    return _Inputs(
+      frame,
+      roles,
+      held,
+      jsonEncode({
+        'entry': entry.toJson(),
+        'scene': scene.toJson(),
+        'buttons': [
+          for (final r in roles)
+            {
+              ..._buttonData(r.button),
+              'userAttributes': r.button.userAttributes,
+              'css': r.button.css?.properties,
+            },
+        ],
+      }),
+    );
   }
 
   _Read _read(Element root) {
@@ -242,8 +291,7 @@ final class DocsSsrButtonPaintSource {
         throw _changed('original declared preview parent');
       }
       final children = _ordered(parent, role.parent, held);
-      if (children.isEmpty ||
-          !identical(children[0].component, role.button)) {
+      if (children.isEmpty || !identical(children[0].component, role.button)) {
         throw _changed('exact originally declared preview occurrence');
       }
       final element = children[0];
@@ -280,6 +328,7 @@ Element _identity(Element root, Component original) {
     }
     element.visitChildren(visit);
   }
+
   visit(root);
   if (matches.length != 1) throw _changed('one original source occurrence');
   return matches.single;
@@ -322,21 +371,28 @@ Map<String, Object?> _buttonData(coui.Button b) => {
   'external': b.external,
 };
 
-({DomComponent input, MarkupRenderElement render,
-  Map<String, String> attributes}) _dom(
+({
+  DomComponent input,
+  MarkupRenderElement render,
+  Map<String, String> attributes,
+})
+_dom(
   Element element,
   List<Object?> held, {
   bool opaque = false,
 }) {
   final target = element.slot.target;
-  if (!element.mounted || target == null || !target.mounted ||
+  if (!element.mounted ||
+      target == null ||
+      !target.mounted ||
       target.component is! DomComponent ||
       target.renderObject is! MarkupRenderElement) {
     throw _changed('one actual public DOM render target');
   }
   final input = target.component as DomComponent;
   final render = target.renderObject as MarkupRenderElement;
-  if (input.tag != render.tag || input.id != render.id ||
+  if (input.tag != render.tag ||
+      input.id != render.id ||
       input.classes != render.classes ||
       !_sameMap(input.styles?.properties ?? {}, render.styles ?? {}) ||
       !_sameMap(input.attributes ?? {}, render.attributes ?? {})) {
@@ -354,27 +410,43 @@ Map<String, Object?> _buttonData(coui.Button b) => {
     current = e.parent;
   }
   held.addAll([
-    element.slot, target, input, render, render.parent,
-    input.styles, input.attributes, input.events, render.attributes,
+    element.slot,
+    target,
+    input,
+    render,
+    render.parent,
+    input.styles,
+    input.attributes,
+    input.events,
+    render.attributes,
     if (!opaque) ...[input.children, ...?input.children, ...render.children],
-    for (final event in input.events?.entries ?? <MapEntry<String, EventCallback>>[])
-      ...[event.key, event.value],
+    for (final event
+        in input.events?.entries ?? <MapEntry<String, EventCallback>>[]) ...[
+      event.key,
+      event.value,
+    ],
   ]);
   final attributes = <String, String>{
     if (render.id != null) 'id': render.id!,
     if (render.classes?.isNotEmpty == true) 'class': render.classes!,
     if (render.styles?.isNotEmpty == true)
-      'style': render.styles!.entries.map((e) => '${e.key}: ${e.value}').join('; '),
+      'style': render.styles!.entries
+          .map((e) => '${e.key}: ${e.value}')
+          .join('; '),
   };
-  for (final attr in render.attributes?.entries ?? <MapEntry<String, String>>[]) {
-    if (attributes.containsKey(attr.key)) throw _changed('unambiguous own attrs');
+  for (final attr
+      in render.attributes?.entries ?? <MapEntry<String, String>>[]) {
+    if (attributes.containsKey(attr.key))
+      throw _changed('unambiguous own attrs');
     attributes[attr.key] = attr.value;
   }
   return (input: input, render: render, attributes: attributes);
 }
 
 List<Element> _ordered(
-  Element parent, Component declaration, List<Object?> held,
+  Element parent,
+  Component declaration,
+  List<Object?> held,
 ) {
   final own = _dom(parent, held);
   final declared = _children(declaration, held);
@@ -407,8 +479,10 @@ final class _Inputs {
   final List<_Role> roles;
   final List<Object?> held;
   final String literal;
-  bool same(_Inputs other) => identical(frame, other.frame) &&
-      literal == other.literal && _identicalList(held, other.held);
+  bool same(_Inputs other) =>
+      identical(frame, other.frame) &&
+      literal == other.literal &&
+      _identicalList(held, other.held);
 }
 
 final class _Read {
@@ -419,15 +493,17 @@ final class _Read {
   final String frameTag;
   final Map<String, String> frameAttributes;
   final String literal;
-  bool same(_Read other) => literal == other.literal &&
-      _identicalList(held, other.held);
+  bool same(_Read other) =>
+      literal == other.literal && _identicalList(held, other.held);
 }
 
-bool _identicalList(List<Object?> a, List<Object?> b) => a.length == b.length &&
-    a.indexed.every((e) => identical(e.$2, b[e.$1]));
-bool _sameMap(Map a, Map b) => a.length == b.length &&
+bool _identicalList(List<Object?> a, List<Object?> b) =>
+    a.length == b.length && a.indexed.every((e) => identical(e.$2, b[e.$1]));
+bool _sameMap(Map a, Map b) =>
+    a.length == b.length &&
     a.entries.every((e) => b.containsKey(e.key) && b[e.key] == e.value);
 Map<String, String> _attributes(html.Element e) => {
   for (final a in e.attributes.entries) a.key.toString(): a.value,
 };
-StateError _changed(String detail) => StateError('DOCS_SSR_BUTTON_PAINT: $detail');
+StateError _changed(String detail) =>
+    StateError('DOCS_SSR_BUTTON_PAINT: $detail');

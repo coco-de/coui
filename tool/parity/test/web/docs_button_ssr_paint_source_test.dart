@@ -47,9 +47,17 @@ void main() {
       expect(frame, baseline);
       expect(actual.builds, 1);
       expect(paint.keys.toSet(), {
-        'kind', 'entryKey', 'sceneTag', 'sceneReference', 'logicalUnitId',
-        'frameKind', 'currentFrameRaw', 'roots', 'suppliedInteriorsRead',
-        'liveClientElementIdentityProved', ..._kFlags,
+        'kind',
+        'entryKey',
+        'sceneTag',
+        'sceneReference',
+        'logicalUnitId',
+        'frameKind',
+        'currentFrameRaw',
+        'roots',
+        'suppliedInteriorsRead',
+        'liveClientElementIdentityProved',
+        ..._kFlags,
       });
       expect(paint['kind'], 'canonical-ssr-docs-button-paint-root-v1');
       expect(paint['currentFrameRaw'], frame['currentRaw']);
@@ -64,8 +72,10 @@ void main() {
       }
       final roots = paint['roots']! as List;
       expect(roots, hasLength(scene.tag == 'SizeSpec' ? 6 : 1));
-      final capture = html.parseFragment(actual.body)
-          .querySelectorAll('[data-parity-key]').single;
+      final capture = html
+          .parseFragment(actual.body)
+          .querySelectorAll('[data-parity-key]')
+          .single;
       var ownedFrame = capture;
       for (var depth = 0; depth < 4; depth++) {
         ownedFrame = ownedFrame.children[0];
@@ -74,12 +84,20 @@ void main() {
         final row = value as Map;
         expect(row.keys.toSet(), {'role', 'pathFromFrame', 'button', 'root'});
         expect(row['pathFromFrame'], [scene.tag == 'SizeSpec' ? index : 0, 0]);
-        expect(row['role'], scene.tag == 'SizeSpec'
-            ? 'size-row:$index.preview' : 'card-preview');
+        expect(
+          row['role'],
+          scene.tag == 'SizeSpec' ? 'size-row:$index.preview' : 'card-preview',
+        );
         final button = row['button']! as Map;
         expect(button.keys.toSet(), {
-          'variant', 'size', 'shape', 'tag', 'expanded', 'enabled',
-          'href', 'external',
+          'variant',
+          'size',
+          'shape',
+          'tag',
+          'expanded',
+          'enabled',
+          'href',
+          'external',
         });
         // The declaration's null is not filled from an effective DOM state.
         expect(button['enabled'], isNull);
@@ -89,7 +107,10 @@ void main() {
         }
         final root = row['root']! as Map;
         expect(root.keys.toSet(), {
-          'nodeType', 'namespaceURI', 'localName', 'attributes',
+          'nodeType',
+          'namespaceURI',
+          'localName',
+          'attributes',
         });
         expect(root['nodeType'], 1);
         expect(root['namespaceURI'], 'http://www.w3.org/1999/xhtml');
@@ -101,7 +122,10 @@ void main() {
       }
       // Consumers receive copied data, never the cached mutable map itself.
       (paint['roots']! as List).clear();
-      expect(actual.paint()!['roots'], hasLength(scene.tag == 'SizeSpec' ? 6 : 1));
+      expect(
+        actual.paint()!['roots'],
+        hasLength(scene.tag == 'SizeSpec' ? 6 : 1),
+      );
     });
 
     test('actual ${scene.tag} backend forwards a separate companion', () async {
@@ -134,29 +158,41 @@ void main() {
 
   test('equal replacement after record is not the original Button', () async {
     await expectLater(
-      _render(size, afterRecord: (registry) {
-        final row = _rows(registry)[0];
-        row.children[0] = (row.children[0] as coui.Button).copyWith();
-      }),
+      _render(
+        size,
+        afterRecord: (registry) {
+          final row = _rows(registry)[0];
+          row.children[0] = (row.children[0] as coui.Button).copyWith();
+        },
+      ),
       throwsStateError,
     );
   });
 
-  test('one original Button cannot be duplicated into another size row', () async {
-    await expectLater(
-      _render(size, afterRecord: (registry) {
-        final rows = _rows(registry);
-        rows[1].children[0] = rows[0].children[0];
-      }),
-      throwsStateError,
-    );
-  });
+  test(
+    'one original Button cannot be duplicated into another size row',
+    () async {
+      await expectLater(
+        _render(
+          size,
+          afterRecord: (registry) {
+            final rows = _rows(registry);
+            rows[1].children[0] = rows[0].children[0];
+          },
+        ),
+        throwsStateError,
+      );
+    },
+  );
 
   test('an unknown preview return after record is refused', () async {
     await expectLater(
-      _render(size, afterRecord: (registry) {
-        _rows(registry)[0].children[0] = const Component.empty();
-      }),
+      _render(
+        size,
+        afterRecord: (registry) {
+          _rows(registry)[0].children[0] = const Component.empty();
+        },
+      ),
       throwsStateError,
     );
   });
@@ -185,24 +221,31 @@ void main() {
     });
   }
 
-  test('observed render reparent cannot be restored into a fresh receipt', () async {
-    final actual = await _render(size);
-    final ownRoot = _firstRoot(actual);
-    final parent = ownRoot.parent!;
-    final second = _rows(actual.registry)[1].children[0];
-    final foreign = currentSsrIdentityElement(actual.root, second)
-        .slot.target!.renderObject as MarkupRenderElement;
-    parent.remove(ownRoot);
-    foreign.attach(ownRoot);
-    try {
+  test(
+    'observed render reparent cannot be restored into a fresh receipt',
+    () async {
+      final actual = await _render(size);
+      final ownRoot = _firstRoot(actual);
+      final parent = ownRoot.parent!;
+      final second = _rows(actual.registry)[1].children[0];
+      final foreign =
+          currentSsrIdentityElement(
+                actual.root,
+                second,
+              ).slot.target!.renderObject
+              as MarkupRenderElement;
+      parent.remove(ownRoot);
+      foreign.attach(ownRoot);
+      try {
+        expect(actual.complete, throwsStateError);
+      } finally {
+        foreign.remove(ownRoot);
+        parent.attach(ownRoot);
+      }
       expect(actual.complete, throwsStateError);
-    } finally {
-      foreign.remove(ownRoot);
-      parent.attach(ownRoot);
-    }
-    expect(actual.complete, throwsStateError);
-    expect(actual.paint, throwsStateError);
-  });
+      expect(actual.paint, throwsStateError);
+    },
+  );
 
   test('actual serialized body root tampering is refused', () async {
     final actual = await _render(size);
@@ -213,23 +256,26 @@ void main() {
     expect(actual.complete, throwsStateError);
   });
 
-  test('unknown public slot and observed reentry close the companion', () async {
-    final actual = await _render(size);
-    expect(actual.paint, throwsStateError);
-    final original = _rows(actual.registry)[0].children[0];
-    final element = currentSsrIdentityElement(actual.root, original);
-    final target = element.slot.target;
-    try {
-      element.slot.target = null;
+  test(
+    'unknown public slot and observed reentry close the companion',
+    () async {
+      final actual = await _render(size);
+      expect(actual.paint, throwsStateError);
+      final original = _rows(actual.registry)[0].children[0];
+      final element = currentSsrIdentityElement(actual.root, original);
+      final target = element.slot.target;
+      try {
+        element.slot.target = null;
+        expect(actual.complete, throwsStateError);
+      } finally {
+        element.slot.target = target;
+      }
       expect(actual.complete, throwsStateError);
-    } finally {
-      element.slot.target = target;
-    }
-    expect(actual.complete, throwsStateError);
-    final second = await _render(card);
-    expect(() => second.recorder.observe(second.root), throwsStateError);
-    expect(second.complete, throwsStateError);
-  });
+      final second = await _render(card);
+      expect(() => second.recorder.observe(second.root), throwsStateError);
+      expect(second.complete, throwsStateError);
+    },
+  );
 }
 
 MatrixEntry _entry(DocsScene scene) {
@@ -255,8 +301,11 @@ List<figure> _rows(Component registry) =>
 
 MarkupRenderElement _firstRoot(_Fixture actual) {
   final original = _rows(actual.registry)[0].children[0];
-  return currentSsrIdentityElement(actual.root, original)
-      .slot.target!.renderObject as MarkupRenderElement;
+  return currentSsrIdentityElement(
+        actual.root,
+        original,
+      ).slot.target!.renderObject
+      as MarkupRenderElement;
 }
 
 Future<_Fixture> _render(
@@ -270,7 +319,9 @@ Future<_Fixture> _render(
       : null;
   final card = scene.tag == 'Card'
       ? DocsCardRegistrySsrSource.forEntry(
-          entry, scene, observeButtonPaintSource: enabled,
+          entry,
+          scene,
+          observeButtonPaintSource: enabled,
         )
       : null;
   final CurrentSsrBoxSource recorder = size ?? card!;
@@ -289,7 +340,12 @@ Future<_Fixture> _render(
     },
   );
   return _Fixture(
-    entry, body, root!, registry!, recorder, builds,
+    entry,
+    body,
+    root!,
+    registry!,
+    recorder,
+    builds,
     size?.completeWithSerializedBody ?? card!.completeWithSerializedBody,
     () => size != null
         ? size.completedDocsButtonPaintSource
@@ -299,8 +355,14 @@ Future<_Fixture> _render(
 
 final class _Fixture {
   const _Fixture(
-    this.entry, this.body, this.root, this.registry, this.recorder, this.builds,
-    this._complete, this.paint,
+    this.entry,
+    this.body,
+    this.root,
+    this.registry,
+    this.recorder,
+    this.builds,
+    this._complete,
+    this.paint,
   );
   final MatrixEntry entry;
   final String body;

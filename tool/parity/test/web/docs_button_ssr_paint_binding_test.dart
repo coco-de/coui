@@ -88,12 +88,17 @@ Future<_Original> _original(String tag) => _cache.putIfAbsent(tag, () async {
   expect(frames.single.containsKey('error'), false);
   expect(paints.single.containsKey('error'), false);
   expect(paints.single['currentFrameRaw'], frames.single['currentRaw']);
-  final capture = html.parseFragment(body).querySelectorAll(
-    '[data-parity-key]',
-  ).single;
-  final selected = capture.querySelectorAll(
-    entry.probes.single.webSelector,
-  ).single;
+  final capture = html
+      .parseFragment(body)
+      .querySelectorAll(
+        '[data-parity-key]',
+      )
+      .single;
+  final selected = capture
+      .querySelectorAll(
+        entry.probes.single.webSelector,
+      )
+      .single;
   return (
     entry: entry,
     tag: tag,
@@ -232,29 +237,31 @@ void main() {
   for (final tag in ['SizeSpec', 'Card']) {
     for (final raster in [false, true]) {
       test(
-        'original $tag roots, raster=$raster retain original frame', () async {
-        final original = await _original(tag);
-        final result = await _observe(original, raster: raster);
-        expect(result['initialError'], isNull);
-        expect(result['error'], isNull);
-        expect(result['sameFrame'], true);
-        expect(result['closedRejected'], true);
-        expect(result['first'], result['current']);
-        final diagnostic = result['diagnostic']! as Map;
-        final rows = diagnostic['roots']! as List;
-        expect(rows, hasLength(tag == 'SizeSpec' ? 6 : 1));
-        final supplied = original.paint['roots']! as List;
-        for (var index = 0; index < rows.length; index++) {
-          final row = rows[index] as Map;
-          expect(row['button'], (supplied[index] as Map)['button']);
-        }
-        expect(diagnostic['preAcquisitionNodeHistoryProved'], false);
-        expect(diagnostic['liveClientElementIdentityProved'], false);
-        expect(diagnostic['liveClientStateProved'], false);
-        expect(diagnostic['textOrGlyphProved'], false);
-        expect(diagnostic['wholePaintExtentProved'], false);
-        expect(diagnostic['pairEligible'], false);
-      });
+        'original $tag roots, raster=$raster retain original frame',
+        () async {
+          final original = await _original(tag);
+          final result = await _observe(original, raster: raster);
+          expect(result['initialError'], isNull);
+          expect(result['error'], isNull);
+          expect(result['sameFrame'], true);
+          expect(result['closedRejected'], true);
+          expect(result['first'], result['current']);
+          final diagnostic = result['diagnostic']! as Map;
+          final rows = diagnostic['roots']! as List;
+          expect(rows, hasLength(tag == 'SizeSpec' ? 6 : 1));
+          final supplied = original.paint['roots']! as List;
+          for (var index = 0; index < rows.length; index++) {
+            final row = rows[index] as Map;
+            expect(row['button'], (supplied[index] as Map)['button']);
+          }
+          expect(diagnostic['preAcquisitionNodeHistoryProved'], false);
+          expect(diagnostic['liveClientElementIdentityProved'], false);
+          expect(diagnostic['liveClientStateProved'], false);
+          expect(diagnostic['textOrGlyphProved'], false);
+          expect(diagnostic['wholePaintExtentProved'], false);
+          expect(diagnostic['pairEligible'], false);
+        },
+      );
     }
   }
 
@@ -307,8 +314,10 @@ parent.childNodes[index]=target.cloneNode();
       );
       expect(result['initialError'], isNull);
       expect(result['error'], isNull);
-      expect((result['diagnostic']! as Map)['preAcquisitionNodeHistoryProved'],
-        false);
+      expect(
+        (result['diagnostic']! as Map)['preAcquisitionNodeHistoryProved'],
+        false,
+      );
     });
   }
 
@@ -329,17 +338,20 @@ parent.childNodes[index]=target.cloneNode();
       restore: 'target.parentNode=parent;',
     ),
     'equal companion object replacement': (
-      change: 'request.currentDocsButtonPaintSource='
+      change:
+          'request.currentDocsButtonPaintSource='
           'JSON.parse(JSON.stringify(companion));',
       restore: 'request.currentDocsButtonPaintSource=companion;',
     ),
     'equal body data object replacement': (
-      change: 'const old=companion.currentFrameRaw;'
+      change:
+          'const old=companion.currentFrameRaw;'
           'companion.currentFrameRaw=JSON.parse(JSON.stringify(old));',
       restore: 'companion.currentFrameRaw=old;',
     ),
     'public source semantic mutation': (
-      change: 'const old=companion.roots[0].button.enabled;'
+      change:
+          'const old=companion.roots[0].button.enabled;'
           'companion.roots[0].button.enabled=old===true?false:true;',
       restore: 'companion.roots[0].button.enabled=old;',
     ),
@@ -365,18 +377,20 @@ cssMutation=()=>{try{binding.readButtonPaintRoots();}
   };
   for (final entry in drift.entries) {
     test(
-      'observed ${entry.key} then restoration cannot revive lease', () async {
-      final result = await _observe(
-        await _original('SizeSpec'),
-        after: entry.value.change,
-        restore: entry.value.restore,
-      );
-      expect(result['initialError'], isNull);
-      expect(result['error'], isNotNull);
-      expect(result['restoredRejected'], true);
-      if (entry.key == 'read reentry') {
-        expect(result['reentryObserved'], true);
-      }
-    });
+      'observed ${entry.key} then restoration cannot revive lease',
+      () async {
+        final result = await _observe(
+          await _original('SizeSpec'),
+          after: entry.value.change,
+          restore: entry.value.restore,
+        );
+        expect(result['initialError'], isNull);
+        expect(result['error'], isNotNull);
+        expect(result['restoredRejected'], true);
+        if (entry.key == 'read reentry') {
+          expect(result['reentryObserved'], true);
+        }
+      },
+    );
   }
 }
