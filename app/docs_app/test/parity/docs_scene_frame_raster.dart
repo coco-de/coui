@@ -27,7 +27,12 @@ final class NativeDocsSceneFrameMount {
   NativeDocsSceneFrameMount({required this.originalTag}) {
     if (originalTag.runtimeType != DocsTag ||
         !const {
-          'Preview', 'Anatomy', 'VariantRow', 'Playground', 'SizeSpec', 'Card',
+          'Preview',
+          'Anatomy',
+          'VariantRow',
+          'Playground',
+          'SizeSpec',
+          'Card',
         }.contains(originalTag.name)) {
       throw UnsupportedError('No normal scene-frame binding for this tag.');
     }
@@ -275,14 +280,24 @@ final class NativeDocsSceneFrameMount {
     final boundary = boundaryElement.findRenderObject();
     if (frame is! rendering.RenderBox ||
         boundary is! _FrameRenderBoundary ||
-        !frame.attached || !frame.hasSize ||
-        !boundary.attached || !boundary.hasSize ||
-        frame.debugNeedsLayout || frame.debugNeedsPaint ||
-        boundary.debugNeedsLayout || boundary.debugNeedsPaint) {
+        !frame.attached ||
+        !frame.hasSize ||
+        !boundary.attached ||
+        !boundary.hasSize ||
+        frame.debugNeedsLayout ||
+        frame.debugNeedsPaint ||
+        boundary.debugNeedsLayout ||
+        boundary.debugNeedsPaint) {
       throw StateError('DOCS_SCENE_FRAME_UNSETTLED_OR_CHANGED_RENDER');
     }
     _retainTree(result, identities);
-    identities.addAll([unit, unit.widget, frame, boundary, boundary.captureLayer]);
+    identities.addAll([
+      unit,
+      unit.widget,
+      frame,
+      boundary,
+      boundary.captureLayer,
+    ]);
     final geometry = docsRootRasterGeometry(root: frame, boundary: boundary);
     final view = widgets.View.of(unit);
     final facts = {
@@ -321,8 +336,10 @@ final class NativeDocsSceneFrameMount {
       ...unproved,
     };
     return _FrameSnapshot(
-      List.unmodifiable(identities), boundary.captureLayer,
-      geometry.bounds, jsonEncode(facts),
+      List.unmodifiable(identities),
+      boundary.captureLayer,
+      geometry.bounds,
+      jsonEncode(facts),
     );
   }
 
@@ -353,7 +370,8 @@ final class NativeDocsSceneFrameMount {
     }
     final stageWidget = stageInput as DocsStage;
     if (!identical(stageWidget.attributes, originalTag.attributes) ||
-        stageWidget.compact != compact || stageWidget.flatBottom) {
+        stageWidget.compact != compact ||
+        stageWidget.flatBottom) {
       throw StateError('DOCS_SCENE_FRAME_NORMAL_STAGE_REQUIRED');
     }
     final constrainedElement = _single(stage);
@@ -405,13 +423,20 @@ final class NativeDocsSceneFrameMount {
     return children;
   }
 
-  widgets.Element _anatomyUnit(widgets.Element result, List<Object> identities) {
+  widgets.Element _anatomyUnit(
+    widgets.Element result,
+    List<Object> identities,
+  ) {
     final column = _single(result);
     final children = _column(column, identities);
-    final items = findDocsTags(originalTag.innerMarkdown ?? '')
-        .where((match) => match.tag.name == 'AnatomyItem').toList(growable: false);
-    if (items.isEmpty || children.length != items.length + 1 ||
-        children.skip(1).any((child) => child.widget.runtimeType != widgets.Row)) {
+    final items = findDocsTags(
+      originalTag.innerMarkdown ?? '',
+    ).where((match) => match.tag.name == 'AnatomyItem').toList(growable: false);
+    if (items.isEmpty ||
+        children.length != items.length + 1 ||
+        children
+            .skip(1)
+            .any((child) => child.widget.runtimeType != widgets.Row)) {
       throw StateError('DOCS_SCENE_FRAME_NORMAL_ANATOMY_BODY_REQUIRED');
     }
     return _normalStage(children[0], identities, compact: false);
@@ -436,7 +461,8 @@ final class NativeDocsSceneFrameMount {
     final widgets.Element stage;
     if (branch.widget.runtimeType == widgets.Column) {
       final children = _column(branch, identities);
-      if (children.length != 2 || children[1].widget.runtimeType != widgets.Column) {
+      if (children.length != 2 ||
+          children[1].widget.runtimeType != widgets.Column) {
         throw StateError('DOCS_SCENE_FRAME_VARIANT_NARROW_BODY_REQUIRED');
       }
       stage = children[0];
@@ -444,8 +470,11 @@ final class NativeDocsSceneFrameMount {
     } else if (branch.widget.runtimeType == widgets.Row) {
       final row = branch.widget as widgets.Row;
       final children = _children(branch);
-      if (row.children.length != 2 || children.length != 2 ||
-          children.indexed.any((entry) => !identical(entry.$2.widget, row.children[entry.$1])) ||
+      if (row.children.length != 2 ||
+          children.length != 2 ||
+          children.indexed.any(
+            (entry) => !identical(entry.$2.widget, row.children[entry.$1]),
+          ) ||
           children[0].widget.runtimeType != widgets.SizedBox ||
           children[1].widget.runtimeType != widgets.Expanded) {
         throw StateError('DOCS_SCENE_FRAME_VARIANT_WIDE_BODY_REQUIRED');
@@ -454,7 +483,10 @@ final class NativeDocsSceneFrameMount {
       stage = _single(children[0]);
       final text = _single(children[1]);
       if (!identical(allocated.child, stage.widget) ||
-          !identical((children[1].widget as widgets.Expanded).child, text.widget) ||
+          !identical(
+            (children[1].widget as widgets.Expanded).child,
+            text.widget,
+          ) ||
           text.widget.runtimeType != widgets.Column) {
         throw StateError('DOCS_SCENE_FRAME_VARIANT_BODY_EDGE_CHANGED');
       }
@@ -475,7 +507,8 @@ final class NativeDocsSceneFrameMount {
   ) {
     final component = originalTag.attributes['component'];
     final spec = _playgroundSpec;
-    if (spec == null || _playgroundBuilder == null ||
+    if (spec == null ||
+        _playgroundBuilder == null ||
         !identical(kDocsPlaygrounds[component], spec) ||
         !identical(kFlutterPropPreviews[component], _playgroundBuilder)) {
       throw StateError('DOCS_SCENE_FRAME_PLAYGROUND_ORIGINAL_SPEC_REQUIRED');
@@ -504,12 +537,23 @@ final class NativeDocsSceneFrameMount {
       throw StateError('DOCS_SCENE_FRAME_PLAYGROUND_STAGE_REQUIRED');
     }
     final center = _single(decoration);
-    if (!identical((decoration.widget as widgets.DecoratedBox).child, center.widget) ||
+    if (!identical(
+          (decoration.widget as widgets.DecoratedBox).child,
+          center.widget,
+        ) ||
         center.widget.runtimeType != widgets.Center) {
       throw StateError('DOCS_SCENE_FRAME_PLAYGROUND_CENTER_REQUIRED');
     }
-    identities.addAll([spec, spec.initial, spec.controls, spec.code,
-      decoration, decoration.widget, center, center.widget]);
+    identities.addAll([
+      spec,
+      spec.initial,
+      spec.controls,
+      spec.code,
+      decoration,
+      decoration.widget,
+      center,
+      center.widget,
+    ]);
     route['controlsAndCodeRemainMounted'] = true;
     route['externalControlGroupPresent'] = hasControls;
     route['originalInitialProps'] = spec.initial;
@@ -541,7 +585,10 @@ final class NativeDocsSceneFrameMount {
     final preview = children[0];
     final padding = _single(preview);
     final wrap = _single(padding);
-    if (!identical((preview.widget as widgets.DecoratedBox).child, padding.widget) ||
+    if (!identical(
+          (preview.widget as widgets.DecoratedBox).child,
+          padding.widget,
+        ) ||
         padding.widget.runtimeType != widgets.Padding ||
         !identical((padding.widget as widgets.Padding).child, wrap.widget) ||
         wrap.widget.runtimeType != widgets.Wrap) {
@@ -549,8 +596,11 @@ final class NativeDocsSceneFrameMount {
     }
     final rows = _children(wrap);
     final declarations = (wrap.widget as widgets.Wrap).children;
-    if (rows.length != sizeInput.spec.rows.length || declarations.length != rows.length ||
-        rows.indexed.any((entry) => !identical(entry.$2.widget, declarations[entry.$1]))) {
+    if (rows.length != sizeInput.spec.rows.length ||
+        declarations.length != rows.length ||
+        rows.indexed.any(
+          (entry) => !identical(entry.$2.widget, declarations[entry.$1]),
+        )) {
       throw StateError('DOCS_SCENE_FRAME_SIZE_ORIGINAL_ROWS_REQUIRED');
     }
     for (final row in rows) {
@@ -558,16 +608,27 @@ final class NativeDocsSceneFrameMount {
         throw StateError('DOCS_SCENE_FRAME_SIZE_CAPTION_REQUIRED');
       }
     }
-    if (_column(children[1], identities).length != sizeInput.spec.rows.length + 1) {
+    if (_column(children[1], identities).length !=
+        sizeInput.spec.rows.length + 1) {
       throw StateError('DOCS_SCENE_FRAME_SIZE_ORIGINAL_TABLE_REQUIRED');
     }
-    identities.addAll([sizeInput.spec, sizeInput.spec.rows, sizeInput.spec.columns,
-      padding, padding.widget, wrap, wrap.widget, ...declarations]);
+    identities.addAll([
+      sizeInput.spec,
+      sizeInput.spec.rows,
+      sizeInput.spec.columns,
+      padding,
+      padding.widget,
+      wrap,
+      wrap.widget,
+      ...declarations,
+    ]);
     route['allSizePreviewsAndCaptions'] = true;
     route['fullTableRemainsMountedOutsideUnit'] = true;
     route['originalSizeColumns'] = sizeInput.spec.columns;
-    route['originalSizeRows'] = [for (final row in sizeInput.spec.rows)
-      {'size': row.size.name, 'cells': row.cells}];
+    route['originalSizeRows'] = [
+      for (final row in sizeInput.spec.rows)
+        {'size': row.size.name, 'cells': row.cells},
+    ];
     return preview;
   }
 
@@ -606,16 +667,28 @@ final class NativeDocsSceneFrameMount {
       throw StateError('DOCS_SCENE_FRAME_CARD_ALLOCATION_CHANGED');
     }
     final card = _single(allocated);
-    if (!identical((allocation as widgets.SizedBox).child, cardsLayout.cards.single) ||
+    if (!identical(
+          (allocation as widgets.SizedBox).child,
+          cardsLayout.cards.single,
+        ) ||
         !identical(card.widget, cardsLayout.cards.single)) {
       throw StateError('DOCS_SCENE_FRAME_ORIGINAL_CARD_RETURN_CHANGED');
     }
-    identities.addAll([layoutElement, layout, ...cardsLayout.cards,
-      builder, builder.widget, wrap, wrapInput, allocated, allocation, card]);
+    identities.addAll([
+      layoutElement,
+      layout,
+      ...cardsLayout.cards,
+      builder,
+      builder.widget,
+      wrap,
+      wrapInput,
+      allocated,
+      allocation,
+      card,
+    ]);
     route['wholeOriginalCardIncludingCaptionAndBody'] = true;
     return card;
   }
-
 }
 
 /// Retained local bytes/data only; this object has no enrollment/use method.
@@ -630,7 +703,12 @@ final class NativeDocsSceneFramePng {
 }
 
 final class _FrameSnapshot {
-  const _FrameSnapshot(this.identities, this.layer, this.bounds, this.factsLiteral);
+  const _FrameSnapshot(
+    this.identities,
+    this.layer,
+    this.bounds,
+    this.factsLiteral,
+  );
   final List<Object> identities;
   final rendering.OffsetLayer layer;
   final ui.Rect bounds;
@@ -646,8 +724,9 @@ final class _FrameSnapshot {
 final class _FrameBoundary extends widgets.RepaintBoundary {
   const _FrameBoundary({required super.child, super.key});
   @override
-  rendering.RenderRepaintBoundary createRenderObject(widgets.BuildContext context) =>
-      _FrameRenderBoundary();
+  rendering.RenderRepaintBoundary createRenderObject(
+    widgets.BuildContext context,
+  ) => _FrameRenderBoundary();
 }
 
 final class _FrameRenderBoundary extends rendering.RenderRepaintBoundary {
@@ -668,7 +747,8 @@ List<widgets.Element> _children(widgets.Element element) {
 
 widgets.Element _single(widgets.Element element) {
   final children = _children(element);
-  if (children.length != 1) throw StateError('DOCS_SCENE_FRAME_DIRECT_EDGE_CHANGED');
+  if (children.length != 1)
+    throw StateError('DOCS_SCENE_FRAME_DIRECT_EDGE_CHANGED');
   return children.single;
 }
 

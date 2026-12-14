@@ -97,10 +97,13 @@ Future<Map<String, Object?>> _sampleFrameRaster(
 }) async {
   final selector = actual.entry.probes.single.webSelector;
   final source = actual.entry.probes.single.boxObservationSource!.toJson();
-  final receipt = {...actual.receipt!,
-    'harnessURL': 'file:///owned/docs-source.html'};
+  final receipt = {
+    ...actual.receipt!,
+    'harnessURL': 'file:///owned/docs-source.html',
+  };
   final route = docsCardRegistrySceneRoute(actual.entry, actual.scene);
-  final program = '''
+  final program =
+      '''
 $_kDom
 global.Element=class Element {};
 Object.defineProperty(Element,Symbol.hasInstance,{value:n=>n?.nodeType===1});
@@ -131,7 +134,8 @@ console.log(JSON.stringify({before:JSON.parse(before),current:current?JSON.parse
     final file = File('${directory.path}/fixture.cjs')
       ..writeAsStringSync(program);
     final result = await Process.run(
-      Platform.environment['PARITY_NODE'] ?? 'node', [file.path],
+      Platform.environment['PARITY_NODE'] ?? 'node',
+      [file.path],
     );
     expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
     return (jsonDecode(result.stdout as String) as Map).cast<String, Object?>();
@@ -164,7 +168,9 @@ void main() {
       expect(value['closedRejected'], true);
       expect(value['cssReads'], 0);
       expect((value['before']! as Map)['viewport'], {
-        'width': 1476, 'height': 1031, 'dpr': 2,
+        'width': 1476,
+        'height': 1031,
+        'dpr': 2,
       });
     });
   }
@@ -175,15 +181,18 @@ owner=from(ownerTree,parent);
 parent.childNodes[parent.childNodes.indexOf(old)]=owner;
 ''',
     'same-value source receipt':
-      'request.currentSsrSource=JSON.parse(JSON.stringify(request.currentSsrSource));',
-    'owned frame parent': 'owner.parentNode={};owner.parentElement=owner.parentNode;',
+        'request.currentSsrSource=JSON.parse(JSON.stringify(request.currentSsrSource));',
+    'owned frame parent':
+        'owner.parentNode={};owner.parentElement=owner.parentNode;',
     'owned attribute': 'owner.setAttribute("data-foreign","yes");',
     'actual root rect': 'actualRect={...actualRect,width:101};',
     'actual native DPR': 'global.devicePixelRatio=1;',
   };
   for (final control in frameChanges.entries) {
     test('normal frame lease rejects ${control.key}', () async {
-      final scene = readDocsScenes('button').firstWhere((s) => s.tag == 'Preview');
+      final scene = readDocsScenes(
+        'button',
+      ).firstWhere((s) => s.tag == 'Preview');
       final actual = await fixture.renderDocsFrameFixture('button', scene);
       final value = await _sampleFrameRaster(actual, after: control.value);
       expect(value['current'], isNull);

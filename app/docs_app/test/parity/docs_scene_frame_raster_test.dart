@@ -15,7 +15,14 @@ import 'docs_scene_frame_raster.dart';
 // The existing producer CLI, capture directory and baselines are untouched.
 const _out = String.fromEnvironment('COUI_DOCS_SCENE_FRAME_OUT');
 
-const _tags = ['Preview', 'Anatomy', 'VariantRow', 'Playground', 'SizeSpec', 'Card'];
+const _tags = [
+  'Preview',
+  'Anatomy',
+  'VariantRow',
+  'Playground',
+  'SizeSpec',
+  'Card',
+];
 const _units = {
   'Preview': 'registry-scene-frame',
   'Anatomy': 'registry-scene-frame',
@@ -26,8 +33,9 @@ const _units = {
 };
 
 DocsTag _originalTag(String name, {String component = 'button'}) {
-  final source = File('../../docs_core/content/components/$component.md')
-      .readAsStringSync();
+  final source = File(
+    '../../docs_core/content/components/$component.md',
+  ).readAsStringSync();
   final tags = <DocsTag>[];
   void visit(String markdown) {
     for (final match in findDocsTags(markdown)) {
@@ -36,15 +44,22 @@ DocsTag _originalTag(String name, {String component = 'button'}) {
       if (body != null) visit(body);
     }
   }
+
   visit(source);
-  return tags.singleWhere((tag) => tag.name == name && switch (name) {
-    'Anatomy' => tag.attributes['demo'] == '$component/anatomy',
-    'VariantRow' => tag.attributes['component'] == component &&
-        tag.attributes['name'] == 'primary',
-    'Card' => tag.attributes['component'] == component &&
-        tag.attributes['title'] == 'rectangle',
-    _ => tag.attributes['component'] == component,
-  });
+  return tags.singleWhere(
+    (tag) =>
+        tag.name == name &&
+        switch (name) {
+          'Anatomy' => tag.attributes['demo'] == '$component/anatomy',
+          'VariantRow' =>
+            tag.attributes['component'] == component &&
+                tag.attributes['name'] == 'primary',
+          'Card' =>
+            tag.attributes['component'] == component &&
+                tag.attributes['title'] == 'rectangle',
+          _ => tag.attributes['component'] == component,
+        },
+  );
 }
 
 Future<void> _mount(
@@ -77,10 +92,13 @@ void main() {
   final recorded = <Map<String, Object?>>[];
   setUpAll(() {
     if (_out.isEmpty) return;
-    if (!_out.startsWith('/') || _out.split('/').contains('..') ||
+    if (!_out.startsWith('/') ||
+        _out.split('/').contains('..') ||
         FileSystemEntity.typeSync(_out, followLinks: false) !=
             FileSystemEntityType.notFound) {
-      throw StateError('Opt-in scene-frame output must be a fresh absolute path.');
+      throw StateError(
+        'Opt-in scene-frame output must be a fresh absolute path.',
+      );
     }
     Directory(_out).createSync(recursive: true);
   });
@@ -98,7 +116,9 @@ void main() {
   });
 
   for (final tag in _tags) {
-    testWidgets('normal $tag frame owns its actual original PNG', (tester) async {
+    testWidgets('normal $tag frame owns its actual original PNG', (
+      tester,
+    ) async {
       final frame = NativeDocsSceneFrameMount(originalTag: _originalTag(tag));
       await _mount(tester, frame);
       if (tag == 'Anatomy') {
@@ -125,15 +145,26 @@ void main() {
         expect(route['captionAndMarkdownRemainMounted'], true);
         expect(route['variantLayout'], 'normal-wide-row');
         expect(find.text('primary', findRichText: true), findsOneWidget);
-        expect(find.textContaining('화면에서 가장 중요한 행동 하나', findRichText: true), findsOneWidget);
+        expect(
+          find.textContaining('화면에서 가장 중요한 행동 하나', findRichText: true),
+          findsOneWidget,
+        );
       }
       if (tag == 'SizeSpec') {
-        final normal = tester.widget<FlutterDocsSizeSpec>(find.byType(FlutterDocsSizeSpec));
+        final normal = tester.widget<FlutterDocsSizeSpec>(
+          find.byType(FlutterDocsSizeSpec),
+        );
         expect(route['allSizePreviewsAndCaptions'], true);
         expect(route['fullTableRemainsMountedOutsideUnit'], true);
-        expect((route['originalSizeRows']! as List).length, normal.spec.rows.length);
+        expect(
+          (route['originalSizeRows']! as List).length,
+          normal.spec.rows.length,
+        );
         for (final row in normal.spec.rows) {
-          expect(find.text(row.size.name, findRichText: true), findsNWidgets(2));
+          expect(
+            find.text(row.size.name, findRichText: true),
+            findsNWidgets(2),
+          );
         }
         expect(find.text('64 · 28', findRichText: true), findsOneWidget);
       }
@@ -144,7 +175,10 @@ void main() {
       if (tag == 'Card') {
         expect(route['wholeOriginalCardIncludingCaptionAndBody'], true);
         expect(find.text('rectangle', findRichText: true), findsOneWidget);
-        expect(find.textContaining('기본 모양입니다.', findRichText: true), findsOneWidget);
+        expect(
+          find.textContaining('기본 모양입니다.', findRichText: true),
+          findsOneWidget,
+        );
       }
       expect(facts['normalFactoryCalls'], 1);
       expect(facts['paintAndTextChannelsRead'], false);
@@ -178,64 +212,91 @@ void main() {
   }
 
   for (final tagName in ['VariantRow', 'Playground', 'SizeSpec', 'Card']) {
-    testWidgets('changed original $tagName input cannot borrow its cached unit', (tester) async {
-      final tag = _originalTag(tagName);
-      final frame = NativeDocsSceneFrameMount(originalTag: tag);
-      await _mount(tester, frame);
-      final key = switch (tagName) {
-        'VariantRow' => 'name',
-        'Card' => 'title',
-        _ => 'component',
-      };
-      final before = tag.attributes[key];
-      try {
-        tag.attributes[key] = tagName == 'Card' || tagName == 'VariantRow'
-            ? 'changed-original-input' : 'toggle';
-        expect(frame.requireCurrent, throwsStateError);
-      } finally {
-        if (before == null) {
-          tag.attributes.remove(key);
-        } else {
-          tag.attributes[key] = before;
+    testWidgets(
+      'changed original $tagName input cannot borrow its cached unit',
+      (tester) async {
+        final tag = _originalTag(tagName);
+        final frame = NativeDocsSceneFrameMount(originalTag: tag);
+        await _mount(tester, frame);
+        final key = switch (tagName) {
+          'VariantRow' => 'name',
+          'Card' => 'title',
+          _ => 'component',
+        };
+        final before = tag.attributes[key];
+        try {
+          tag.attributes[key] = tagName == 'Card' || tagName == 'VariantRow'
+              ? 'changed-original-input'
+              : 'toggle';
+          expect(frame.requireCurrent, throwsStateError);
+        } finally {
+          if (before == null) {
+            tag.attributes.remove(key);
+          } else {
+            tag.attributes[key] = before;
+          }
         }
-      }
-      expect(frame.requireCurrent, throwsStateError);
-      expect(frame.history()['attempted'], false);
-      expect(frame.history()['completed'], false);
-    });
+        expect(frame.requireCurrent, throwsStateError);
+        expect(frame.history()['attempted'], false);
+        expect(frame.history()['completed'], false);
+      },
+    );
   }
 
-  testWidgets('normal narrow VariantRow keeps its original caption outside the PNG', (tester) async {
-    final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('VariantRow'));
-    await _mount(tester, frame, physicalWidth: 480);
-    expect(find.text('primary', findRichText: true), findsOneWidget);
-    expect(find.textContaining('화면에서 가장 중요한 행동 하나', findRichText: true), findsOneWidget);
-    final capture = await tester.runAsync(frame.capture);
-    expect(capture, isNotNull);
-    expect((capture!.facts['declaredNormalRoute']! as Map)['variantLayout'], 'normal-narrow-column');
-    expect((capture.facts['declaredNormalRoute']! as Map)['captionAndMarkdownRemainMounted'], true);
-    expect(frame.normalFactoryCalls, 1);
-    frame.requireCurrent();
-  });
+  testWidgets(
+    'normal narrow VariantRow keeps its original caption outside the PNG',
+    (tester) async {
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('VariantRow'),
+      );
+      await _mount(tester, frame, physicalWidth: 480);
+      expect(find.text('primary', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('화면에서 가장 중요한 행동 하나', findRichText: true),
+        findsOneWidget,
+      );
+      final capture = await tester.runAsync(frame.capture);
+      expect(capture, isNotNull);
+      expect(
+        (capture!.facts['declaredNormalRoute']! as Map)['variantLayout'],
+        'normal-narrow-column',
+      );
+      expect(
+        (capture.facts['declaredNormalRoute']!
+            as Map)['captionAndMarkdownRemainMounted'],
+        true,
+      );
+      expect(frame.normalFactoryCalls, 1);
+      frame.requireCurrent();
+    },
+  );
 
-  testWidgets('actual normal Playground control invalidates the retained stage and keeps code', (tester) async {
-    final frame = NativeDocsSceneFrameMount(
-      originalTag: _originalTag('Playground', component: 'mockup'),
-    );
-    await _mount(tester, frame);
-    final before = tester.widget<coui.CodeSnippet>(find.byType(coui.CodeSnippet)).code;
-    final select = tester.widgetList<coui.Select<String>>(find.byType(coui.Select<String>))
-        .singleWhere((field) => field.label == '프레임');
-    select.onChanged!('foldable');
-    await tester.pumpAndSettle();
-    final after = tester.widget<coui.CodeSnippet>(find.byType(coui.CodeSnippet)).code;
-    expect(after, isNot(before));
-    expect(find.byType(coui.Select<String>), findsWidgets);
-    expect(frame.requireCurrent, throwsStateError);
-    expect(frame.normalFactoryCalls, 1);
-    expect(frame.history()['attempted'], false);
-    expect(frame.history()['completed'], false);
-  });
+  testWidgets(
+    'actual normal Playground control invalidates the retained stage and keeps code',
+    (tester) async {
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('Playground', component: 'mockup'),
+      );
+      await _mount(tester, frame);
+      final before = tester
+          .widget<coui.CodeSnippet>(find.byType(coui.CodeSnippet))
+          .code;
+      final select = tester
+          .widgetList<coui.Select<String>>(find.byType(coui.Select<String>))
+          .singleWhere((field) => field.label == '프레임');
+      select.onChanged!('foldable');
+      await tester.pumpAndSettle();
+      final after = tester
+          .widget<coui.CodeSnippet>(find.byType(coui.CodeSnippet))
+          .code;
+      expect(after, isNot(before));
+      expect(find.byType(coui.Select<String>), findsWidgets);
+      expect(frame.requireCurrent, throwsStateError);
+      expect(frame.normalFactoryCalls, 1);
+      expect(frame.history()['attempted'], false);
+      expect(frame.history()['completed'], false);
+    },
+  );
 
   testWidgets('changed original tag cannot borrow the cached normal frame', (
     tester,
@@ -262,7 +323,9 @@ void main() {
   testWidgets('initial dirty frame cannot rebaseline after layout settles', (
     tester,
   ) async {
-    final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('Preview'));
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('Preview'),
+    );
     await _mount(tester, frame, bind: false);
     final stage = tester.element(find.byType(DocsStage));
     final box = stage.findRenderObject()! as rendering.RenderConstrainedBox;
@@ -282,7 +345,9 @@ void main() {
   testWidgets('unmounted normal return cannot become a capture owner', (
     tester,
   ) async {
-    final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('Anatomy'));
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('Anatomy'),
+    );
     await _mount(tester, frame);
     await tester.pumpWidget(const widgets.SizedBox.shrink());
     expect(frame.requireCurrent, throwsStateError);
@@ -292,7 +357,9 @@ void main() {
   testWidgets('close during actual image await prevents late completion', (
     tester,
   ) async {
-    final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('Preview'));
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('Preview'),
+    );
     await _mount(tester, frame);
     await tester.runAsync(() async {
       final pending = frame.capture();
