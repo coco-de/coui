@@ -792,10 +792,15 @@ void main() {
       addTearDown(read.close);
       final first = _sizeButtonRoles(tester).roots[0];
       try {
-        first.element.update(first.button.copyWith());
+        first.element.owner!.buildScope(first.element, () {
+          first.element.update(first.button.copyWith());
+        });
         expect(read.read, throwsStateError);
       } finally {
-        first.element.update(first.button);
+        first.element.owner!.buildScope(first.element, () {
+          first.element.update(first.button);
+        });
+        await tester.pump();
       }
       expect(read.read, throwsStateError);
     },
