@@ -13,25 +13,21 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../assets/local_icons.dart' show loadVendoredLucideCollectionJson;
+
+export '../assets/local_icons.dart'
+    show
+        kVendoredLucideCollectionRelativePath,
+        loadVendoredLucideCollectionJson;
+
 /// Vendored files' repo-root-relative paths — sole provenance record aside
 /// from `vendor/iconify/README.md`'s table. Update both together.
 const String kVendoredIconifyScriptRelativePath =
     'tool/parity/vendor/iconify/iconify-icon-2.1.0.js';
-const String kVendoredLucideCollectionRelativePath =
-    'tool/parity/vendor/iconify/lucide-1.2.121.json';
 
 /// Reads [kVendoredIconifyScriptRelativePath] from disk.
 String loadVendoredIconifyScript({String? repoRoot}) =>
     _readVendorFile(kVendoredIconifyScriptRelativePath, repoRoot: repoRoot);
-
-/// Reads [kVendoredLucideCollectionRelativePath] from disk — already valid
-/// JSON text, passed straight through as the `addCollection(...)` call's
-/// argument (see [buildLocalIconifyHeadHtml]), no parse/re-serialize
-/// round-trip needed.
-String loadVendoredLucideCollectionJson({String? repoRoot}) => _readVendorFile(
-  kVendoredLucideCollectionRelativePath,
-  repoRoot: repoRoot,
-);
 
 /// Neutralizes a literal `</script` inside [json] before it's embedded raw
 /// inside an HTML `<script>` block (see [buildLocalIconifyHeadHtml]).

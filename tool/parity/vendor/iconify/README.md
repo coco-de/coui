@@ -78,7 +78,8 @@ reasonable finding for a future PR, not part of #3605's own completion definitio
 
 1. `curl -sL https://cdn.jsdelivr.net/npm/iconify-icon@<version>/dist/iconify-icon.min.js -o tool/parity/vendor/iconify/iconify-icon-<version>.js`
 2. `curl -sL https://cdn.jsdelivr.net/npm/@iconify-json/lucide@<version>/icons.json -o tool/parity/vendor/iconify/lucide-<version>.json`
-3. Update the filename constants in `tool/parity/src/web/local_icons.dart` and this README's
+3. Update the Lucide constants in `tool/parity/src/assets/local_icons.dart`, the Web script
+   constant in `tool/parity/src/web/local_icons.dart`, and this README's
    provenance table.
 4. Delete the old versioned files — exactly one vendored copy of each, matching the Tailwind
    vendor directory's convention (no history of prior versions sitting alongside the current one).

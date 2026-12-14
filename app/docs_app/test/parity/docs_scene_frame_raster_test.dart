@@ -14,6 +14,7 @@ import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../tool/parity/src/assets/local_icons.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart'
     show docsSurfaceBytesSha256, docsSurfaceJsonSha256;
 import '../../../../tool/parity/src/report/docs_scene_frame_pair.dart';
@@ -230,6 +231,96 @@ DocsTag _originalTag(String name, {String component = 'button'}) {
   );
 }
 
+Map<String, Object?> _loadNormalDocsIcons() {
+  final bytes = loadVendoredLucideCollectionBytes(
+    repoRoot: findRepoRoot().path,
+  );
+  final digest = docsSurfaceBytesSha256(bytes);
+  expect(digest, kVendoredLucideCollectionSha256);
+  final json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+  expect(json['prefix'], 'lucide');
+  final collection = coui.IconifyJson.fromJson(json);
+  final resolved = <String, coui.IconSvgData>{};
+  // Validate every original name/alias before registering any missing icon.
+  for (final name in collection.names) {
+    resolved['lucide:$name'] =
+        collection.resolve(name) ??
+        (throw StateError('The original Lucide name cannot resolve: $name'));
+  }
+  expect(resolved, isNotEmpty);
+  final resolver = coui.IconResolver.instance;
+  var registered = 0;
+  for (final entry in resolved.entries) {
+    final previous = resolver.get(entry.key);
+    if (previous == null) {
+      resolver.register(entry.key, entry.value);
+      expect(resolver.get(entry.key), same(entry.value));
+      registered++;
+    } else {
+      // Bundled and previously resolved data retain their exact identities.
+      expect(resolver.get(entry.key), same(previous));
+    }
+  }
+  return Map<String, Object?>.unmodifiable({
+    'asset': kVendoredLucideCollectionRelativePath,
+    'sha256': digest,
+    'bytes': bytes.length,
+    'prefix': 'lucide',
+    'resolvedNamesAndAliases': resolved.length,
+    'registeredMissing': registered,
+    'preservedExisting': resolved.length - registered,
+  });
+}
+
+List<Map<String, Object?>> _expectMountedNormalIcons(
+  WidgetTester tester, {
+  required bool originalPreview,
+}) {
+  final recorded = <Map<String, Object?>>[];
+  var externalLinks = 0;
+  final mounted = find.byWidgetPredicate(
+    (widget) => widget is coui.Icon,
+    skipOffstage: false,
+  );
+  for (final element in mounted.evaluate()) {
+    final icon = element.widget as coui.Icon;
+    final id = icon.icon.id;
+    if (id == coui.LucideIcons.externalLink.id) {
+      externalLinks++;
+    }
+    final data =
+        coui.IconResolver.instance.get(id) ??
+        (throw StateError('The original mounted icon is unresolved: $id'));
+    // Inspect only the public return of this actual mounted Icon element.
+    // Its normal source paints a child when resolved, or an empty box while
+    // loading. This does not read State or substitute a glyph.
+    final returned = <widgets.Element>[];
+    element.visitChildElements(returned.add);
+    expect(returned, hasLength(1), reason: 'Original Icon return: $id');
+    final box = returned.single.widget;
+    expect(box, isA<widgets.SizedBox>(), reason: 'Original Icon box: $id');
+    expect(
+      (box as widgets.SizedBox).child,
+      isNotNull,
+      reason: 'The original mounted Icon must paint its resolved child: $id',
+    );
+    recorded.add({
+      'id': id,
+      'bodySHA256': docsSurfaceBytesSha256(utf8.encode(data.body)),
+      'width': data.width,
+      'height': data.height,
+    });
+  }
+  if (originalPreview) {
+    expect(
+      externalLinks,
+      1,
+      reason: 'The original Preview external-link glyph',
+    );
+  }
+  return List<Map<String, Object?>>.unmodifiable(recorded);
+}
+
 Future<void> _mount(
   WidgetTester tester,
   NativeDocsSceneFrameMount frame, {
@@ -270,8 +361,10 @@ void main() {
     return;
   }
   _NormalDocsFontReadiness? normalFontReadiness;
+  Map<String, Object?>? normalIconReadiness;
   setUpAll(() async {
     normalFontReadiness = await _loadNormalDocsFonts();
+    normalIconReadiness = _loadNormalDocsIcons();
   });
   final recorded = <Map<String, Object?>>[];
   setUpAll(() {
@@ -288,9 +381,12 @@ void main() {
   });
   tearDownAll(() {
     final fonts = normalFontReadiness;
-    if (_out.isEmpty || fonts == null) return;
+    final icons = normalIconReadiness;
+    if (_out.isEmpty || fonts == null || icons == null) return;
     File('$_out/index.json').writeAsStringSync(
       const JsonEncoder.withIndent('  ').convert({
+        'normalIconsResolvedBeforeFirstMount': true,
+        'normalIconReadiness': icons,
         'normalFontsLoadedBeforeFirstMount': true,
         'normalFontReadiness': fonts.sourceFaces,
         'normalFontAliasReadiness': fonts.aliases,
@@ -312,6 +408,10 @@ void main() {
     ) async {
       final frame = NativeDocsSceneFrameMount(originalTag: _originalTag(tag));
       await _mount(tester, frame);
+      final mountedIcons = _expectMountedNormalIcons(
+        tester,
+        originalPreview: tag == 'Preview',
+      );
       if (tag == 'Anatomy') {
         // The normal app body, unlike the old capture fallback, keeps these.
         expect(find.text('Container', findRichText: true), findsOneWidget);
@@ -394,6 +494,7 @@ void main() {
           ..writeAsBytesSync(capture.pngBytes, flush: true);
         recorded.add({
           'sceneTag': tag,
+          'normalMountedIcons': mountedIcons,
           'png': file.path,
           'pngBytes': file.lengthSync(),
           'facts': capture.facts,
@@ -674,15 +775,18 @@ void _registerOriginalPairCaptures() {
   }
   final records = <Map<String, Object?>>[];
   _NormalDocsFontReadiness? normalFontReadiness;
+  Map<String, Object?>? normalIconReadiness;
   setUpAll(() async {
     requireInputs();
     normalFontReadiness = await _loadNormalDocsFonts();
+    normalIconReadiness = _loadNormalDocsIcons();
     requireInputs();
     out.createSync();
   });
   tearDownAll(() {
     final fonts = normalFontReadiness;
-    if (fonts == null || !out.existsSync()) return;
+    final icons = normalIconReadiness;
+    if (fonts == null || icons == null || !out.existsSync()) return;
     requireInputs();
     final allCompleted =
         records.length == plan.cases.length &&
@@ -703,6 +807,8 @@ void _registerOriginalPairCaptures() {
             },
         ],
         'entryKeysAndProbeRolesAreCorrelationOnly': true,
+        'normalIconsResolvedBeforeFirstMount': true,
+        'normalIconReadiness': icons,
         'normalFontsLoadedBeforeFirstMount': true,
         'normalFontReadiness': fonts.sourceFaces,
         'normalFontAliasReadiness': fonts.aliases,
@@ -743,6 +849,10 @@ void _registerOriginalPairCaptures() {
           requireInputs();
           frame = NativeDocsSceneFrameMount(originalTag: tags[index]);
           await _mount(tester, frame);
+          final mountedIcons = _expectMountedNormalIcons(
+            tester,
+            originalPreview: originalCase.sceneTag == 'Preview',
+          );
           final capture = await tester.runAsync(frame.capture);
           if (capture == null) {
             throw StateError('The actual Native capture did not complete.');
@@ -780,6 +890,7 @@ void _registerOriginalPairCaptures() {
           requireInputs();
           postExportCurrentObserved = true;
           candidate = {
+            'normalMountedIcons': mountedIcons,
             'png': exported.path,
             'pngBytes': exportedBytes.length,
             'pngSHA256': docsSurfaceBytesSha256(exportedBytes),
