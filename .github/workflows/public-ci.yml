@@ -45,7 +45,9 @@ jobs:
   unit-tests:
     name: Tests (${{ matrix.suite }})
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    # Last five successful Flutter jobs: max 23m30s; 2x rounded up is 50m.
+    # Keep the existing cap for the other unit suites.
+    timeout-minutes: ${{ matrix.suite == 'coui_flutter' && 50 || 25 }}
     permissions:
       contents: read
     strategy:
