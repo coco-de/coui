@@ -263,11 +263,13 @@ final class ClientDocsButtonPaintSource
           ).timeout(remaining());
           requireInitializingMount();
           await settleFiniteCaptureAnimations().timeout(remaining());
+          remaining();
           requireInitializingMount();
           if (!SurfaceRefractionHost.isCurrentSettlement(checkpoint)) continue;
           settlement = checkpoint;
           // A normal managed commit may replace only its generated own-root
           // DomComponent during startup. Freeze every full reference only now.
+          remaining();
           capture.setAttribute(_kReadyAttribute, descriptor['entryKey'] as String);
           requireInitializingMount(marked: true);
           final settled = _input!.read(root);
@@ -275,6 +277,7 @@ final class ClientDocsButtonPaintSource
               !SurfaceRefractionHost.isCurrentSettlement(checkpoint)) {
             throw _changed('initialization changed before full snapshot');
           }
+          remaining();
           initial = settled;
           ready = true;
           return;
