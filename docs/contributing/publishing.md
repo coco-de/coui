@@ -22,6 +22,11 @@ dart pub publish --dry-run --directory packages/coui_flutter
 dart pub publish --dry-run --directory packages/coui_web
 ```
 
+`coui_web` depends on a Jaspr 0.24 prerelease, so its dry run reports that one
+warning and exits with code 65. The publishing workflow publishes `coui_web`
+with its own jobs, which accept that warning alone and fail on any other. Remove
+them once Jaspr 0.24 is stable.
+
 The Core archive includes the library and omits the repository's Figma
 exporter. The platform package archives include the library assets and
 examples. The workspace test suites remain in the repository.
