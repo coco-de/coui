@@ -8,9 +8,10 @@ Miracle Alarm lets people wake up to a favorite YouTube video and follow a morni
 
 ## Get started
 
-Use Dart 3.11 or later and Jaspr `>=0.23.5 <0.25.0`.
+Use Dart 3.13 or later and Jaspr `^0.24.0-beta.3`. Jaspr 0.24 is still a prerelease: move the project to it first, along with the matching betas of `jaspr_cli` and other Jaspr packages. Projects that stay on Jaspr 0.23 get `coui_web` 0.202.
 
 ```sh
+dart pub add jaspr:^0.24.0-beta.3
 dart pub add coui_web
 ```
 

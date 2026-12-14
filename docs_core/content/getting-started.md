@@ -89,6 +89,8 @@ Button(
 dart pub add coui_web
 ```
 
+`coui_web` 은 아직 프리릴리스인 Jaspr 0.24 가 필요합니다. Jaspr 0.23 프로젝트라면 먼저 `dart pub add jaspr:^0.24.0-beta.3` 으로 올리고, `jaspr_cli` 와 다른 Jaspr 패키지도 0.24 에 맞는 베타를 씁니다. 0.23 에 머무는 프로젝트에는 `coui_web` 0.202 가 설치됩니다.
+
   </Step>
   <Step title="앱을 CoUIWeb으로 감싸기">
 
@@ -151,7 +153,7 @@ Button(
   </TabItem>
 </Tabs>
 
-Flutter 3.47.0 · Dart 3.11.0 · Jaspr 0.23.5 이상이 필요합니다.
+Flutter 3.47.0 · Dart 3.13.0 · Jaspr 0.24.0-beta.3 이상이 필요합니다.
 
 ### 버전 고정
 
