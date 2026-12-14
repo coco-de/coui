@@ -427,21 +427,27 @@ List<widgets.Element> _directChildren(widgets.Element element) {
   return (padding: padding, caption: _directChildren(row)[1]);
 }
 
-({widgets.Element frame,
-  List<({String role, widgets.Element element, coui.Button button})> roots})
+({
+  widgets.Element frame,
+  List<({String role, widgets.Element element, coui.Button button})> roots,
+})
 _sizeButtonRoles(WidgetTester tester) {
   final normal = tester.element(find.byType(FlutterDocsSizeSpec));
   final column = _directChildren(normal).single;
   final frame = _directChildren(column)[0];
   final wrap = _directChildren(_directChildren(frame).single).single;
   final rows = _directChildren(wrap);
-  return (frame: frame, roots: [
-    for (final (index, row) in rows.indexed) (
-      role: 'size-row:$index.preview',
-      element: _directChildren(row)[0],
-      button: _directChildren(row)[0].widget as coui.Button,
-    ),
-  ]);
+  return (
+    frame: frame,
+    roots: [
+      for (final (index, row) in rows.indexed)
+        (
+          role: 'size-row:$index.preview',
+          element: _directChildren(row)[0],
+          button: _directChildren(row)[0].widget as coui.Button,
+        ),
+    ],
+  );
 }
 
 Future<Map<String, Object?>> _restoreDeclaredSceneView(
@@ -701,13 +707,21 @@ void main() {
       expect(rows, hasLength(tag == 'SizeSpec' ? 6 : 1));
       for (final (index, value) in rows.indexed) {
         final row = value as Map;
-        expect(row['role'], tag == 'SizeSpec'
-            ? 'size-row:$index.preview' : 'card-preview');
+        expect(
+          row['role'],
+          tag == 'SizeSpec' ? 'size-row:$index.preview' : 'card-preview',
+        );
         expect(row['pathFromFrame'], isNotEmpty);
         final button = row['button']! as Map;
         expect(button.keys.toSet(), {
-          'variant', 'size', 'shape', 'role', 'expanded', 'enabled',
-          'href', 'external',
+          'variant',
+          'size',
+          'shape',
+          'role',
+          'expanded',
+          'enabled',
+          'href',
+          'external',
         });
         expect(button['enabled'], isNull);
         expect(button['href'], isNull);
@@ -740,66 +754,88 @@ void main() {
   testWidgets('Button root binder rejects missing and duplicate actual roles', (
     tester,
   ) async {
-    final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('SizeSpec'));
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('SizeSpec'),
+    );
     await _mount(tester, frame);
     final actual = _sizeButtonRoles(tester);
     NativeDocsButtonRootRead bind(
       List<({String role, widgets.Element element, coui.Button button})> roots,
     ) => NativeDocsButtonRootRead.bind(
-      sceneTag: 'SizeSpec', logicalUnitId: frame.logicalUnitId,
-      frame: actual.frame, requireFrameCurrent: frame.requireCurrent, roots: roots,
+      sceneTag: 'SizeSpec',
+      logicalUnitId: frame.logicalUnitId,
+      frame: actual.frame,
+      requireFrameCurrent: frame.requireCurrent,
+      roots: roots,
     );
     expect(() => bind(actual.roots.take(5).toList()), throwsStateError);
     final duplicate = [...actual.roots];
-    duplicate[1] = (role: 'size-row:1.preview',
-      element: duplicate[0].element, button: duplicate[0].button);
+    duplicate[1] = (
+      role: 'size-row:1.preview',
+      element: duplicate[0].element,
+      button: duplicate[0].button,
+    );
     expect(() => bind(duplicate), throwsStateError);
     frame.requireCurrent();
   });
 
-  testWidgets('equal mounted Button replacement permanently retires root read', (
-    tester,
-  ) async {
-    final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('SizeSpec'));
-    await _mount(tester, frame);
-    final read = frame.bindButtonPaintRoots();
-    addTearDown(read.close);
-    final first = _sizeButtonRoles(tester).roots[0];
-    try {
-      first.element.update(first.button.copyWith());
+  testWidgets(
+    'equal mounted Button replacement permanently retires root read',
+    (
+      tester,
+    ) async {
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('SizeSpec'),
+      );
+      await _mount(tester, frame);
+      final read = frame.bindButtonPaintRoots();
+      addTearDown(read.close);
+      final first = _sizeButtonRoles(tester).roots[0];
+      try {
+        first.element.update(first.button.copyWith());
+        expect(read.read, throwsStateError);
+      } finally {
+        first.element.update(first.button);
+      }
       expect(read.read, throwsStateError);
-    } finally {
-      first.element.update(first.button);
-    }
-    expect(read.read, throwsStateError);
-  });
+    },
+  );
 
-  testWidgets('observed actual paint decoration drift cannot revive by restore', (
-    tester,
-  ) async {
-    final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('SizeSpec'));
-    await _mount(tester, frame);
-    final read = frame.bindButtonPaintRoots();
-    addTearDown(read.close);
-    final first = _sizeButtonRoles(tester).roots[0];
-    final owner = nativeButtonRootPaint(first.element, first.button);
-    final paint = owner.findRenderObject()! as rendering.RenderDecoratedBox;
-    final original = paint.decoration as widgets.BoxDecoration;
-    try {
-      paint.decoration = original.copyWith(color: const widgets.Color(0xFF123456));
+  testWidgets(
+    'observed actual paint decoration drift cannot revive by restore',
+    (
+      tester,
+    ) async {
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('SizeSpec'),
+      );
+      await _mount(tester, frame);
+      final read = frame.bindButtonPaintRoots();
+      addTearDown(read.close);
+      final first = _sizeButtonRoles(tester).roots[0];
+      final owner = nativeButtonRootPaint(first.element, first.button);
+      final paint = owner.findRenderObject()! as rendering.RenderDecoratedBox;
+      final original = paint.decoration as widgets.BoxDecoration;
+      try {
+        paint.decoration = original.copyWith(
+          color: const widgets.Color(0xFF123456),
+        );
+        expect(read.read, throwsStateError);
+      } finally {
+        paint.decoration = original;
+      }
+      await tester.pumpAndSettle();
       expect(read.read, throwsStateError);
-    } finally {
-      paint.decoration = original;
-    }
-    await tester.pumpAndSettle();
-    expect(read.read, throwsStateError);
-  });
+    },
+  );
 
   for (final dirty in ['layout', 'paint']) {
     testWidgets('pending Button $dirty rejects the cached root diagnostic', (
       tester,
     ) async {
-      final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('SizeSpec'));
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('SizeSpec'),
+      );
       await _mount(tester, frame);
       final read = frame.bindButtonPaintRoots();
       addTearDown(read.close);
@@ -816,39 +852,57 @@ void main() {
     });
   }
 
-  testWidgets('reparented same normal Button roots stay revoked after restore', (
+  testWidgets(
+    'reparented same normal Button roots stay revoked after restore',
+    (
+      tester,
+    ) async {
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('SizeSpec'),
+      );
+      final left = ValueNotifier(true);
+      addTearDown(left.dispose);
+      final retained = widgets.KeyedSubtree(
+        key: widgets.GlobalKey(),
+        child: frame.widget,
+      );
+      await _mount(
+        tester,
+        frame,
+        testHost: (_) => widgets.ValueListenableBuilder<bool>(
+          valueListenable: left,
+          builder: (context, isLeft, child) => widgets.Column(
+            children: [
+              widgets.Padding(
+                padding: widgets.EdgeInsets.zero,
+                child: isLeft ? retained : const widgets.SizedBox(),
+              ),
+              widgets.Padding(
+                padding: widgets.EdgeInsets.zero,
+                child: isLeft ? const widgets.SizedBox() : retained,
+              ),
+            ],
+          ),
+        ),
+      );
+      final read = frame.bindButtonPaintRoots();
+      addTearDown(read.close);
+      final original = _sizeButtonRoles(tester).roots[0].element;
+      left.value = false;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_sizeButtonRoles(tester).roots[0].element, same(original));
+      expect(read.read, throwsStateError);
+      left.value = true;
+      await tester.pumpAndSettle();
+      expect(read.read, throwsStateError);
+      expect(frame.normalFactoryCalls, 1);
+    },
+  );
+
+  testWidgets('detached normal Card cannot supply cached Button roots', (
     tester,
   ) async {
-    final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('SizeSpec'));
-    final left = ValueNotifier(true);
-    addTearDown(left.dispose);
-    final retained = widgets.KeyedSubtree(
-      key: widgets.GlobalKey(), child: frame.widget,
-    );
-    await _mount(tester, frame, testHost: (_) => widgets.ValueListenableBuilder<bool>(
-      valueListenable: left,
-      builder: (context, isLeft, child) => widgets.Column(children: [
-        widgets.Padding(padding: widgets.EdgeInsets.zero,
-          child: isLeft ? retained : const widgets.SizedBox()),
-        widgets.Padding(padding: widgets.EdgeInsets.zero,
-          child: isLeft ? const widgets.SizedBox() : retained),
-      ]),
-    ));
-    final read = frame.bindButtonPaintRoots();
-    addTearDown(read.close);
-    final original = _sizeButtonRoles(tester).roots[0].element;
-    left.value = false;
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(_sizeButtonRoles(tester).roots[0].element, same(original));
-    expect(read.read, throwsStateError);
-    left.value = true;
-    await tester.pumpAndSettle();
-    expect(read.read, throwsStateError);
-    expect(frame.normalFactoryCalls, 1);
-  });
-
-  testWidgets('detached normal Card cannot supply cached Button roots', (tester) async {
     final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('Card'));
     await _mount(tester, frame);
     final read = frame.bindButtonPaintRoots();
@@ -857,18 +911,31 @@ void main() {
     expect(read.read, throwsStateError);
   });
 
-  testWidgets('root path excludes caller supplied DecoratedBox slots', (tester) async {
+  testWidgets('root path excludes caller supplied DecoratedBox slots', (
+    tester,
+  ) async {
     // Negative-control content only; this is not an original-doc capture proof.
-    final supplied = [for (var i = 0; i < 3; i++) widgets.DecoratedBox(
-      decoration: const widgets.BoxDecoration(color: widgets.Color(0xFF123456)),
-      child: widgets.Text('opaque $i'),
-    )];
+    final supplied = [
+      for (var i = 0; i < 3; i++)
+        widgets.DecoratedBox(
+          decoration: const widgets.BoxDecoration(
+            color: widgets.Color(0xFF123456),
+          ),
+          child: widgets.Text('opaque $i'),
+        ),
+    ];
     final button = coui.Button(
-      onPressed: () {}, child: supplied[0], leading: supplied[1], trailing: supplied[2],
+      onPressed: () {},
+      child: supplied[0],
+      leading: supplied[1],
+      trailing: supplied[2],
     );
-    await tester.pumpWidget(coui.CoUIApp(
-      theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light), home: button,
-    ));
+    await tester.pumpWidget(
+      coui.CoUIApp(
+        theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light),
+        home: button,
+      ),
+    );
     await tester.pumpAndSettle();
     final element = tester.element(find.byWidget(button));
     final paint = nativeButtonRootPaint(element, button);
@@ -1668,7 +1735,9 @@ void _registerOriginalPairCaptures() {
               'declaredContextRestoration': contextRestoration,
             ...NativeDocsSceneFrameMount.unproved,
           });
-          if (records.last['completed'] == true && paintCandidate != null && paintRootsClosed) {
+          if (records.last['completed'] == true &&
+              paintCandidate != null &&
+              paintRootsClosed) {
             buttonPaintRoots.add({
               'entryKey': originalCase.originalEntry.key,
               'probeRole': originalCase.probeRole,

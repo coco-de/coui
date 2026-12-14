@@ -179,7 +179,8 @@ final class NativeDocsSceneFrameMount {
     if (!_held!.same(current)) {
       throw StateError('DOCS_BUTTON_ROOT_ORIGINAL_FRAME_CHANGED');
     }
-    final roots = <({String role, widgets.Element element, coui.Button button})>[];
+    final roots =
+        <({String role, widgets.Element element, coui.Button button})>[];
     void retain(String role, widgets.Element element) {
       final button = element.widget;
       if (button.runtimeType != coui.Button) {
@@ -187,6 +188,7 @@ final class NativeDocsSceneFrameMount {
       }
       roots.add((role: role, element: element, button: button as coui.Button));
     }
+
     if (originalTag.name == 'SizeSpec') {
       for (final (index, row) in roles.rows.indexed) {
         retain('size-row:$index.preview', row.preview);
@@ -194,7 +196,8 @@ final class NativeDocsSceneFrameMount {
     } else {
       final cardElement = _single(roles.card!);
       final card = cardElement.widget;
-      if (originalTag.attributes['href'] != null || card is! coui.Card ||
+      if (originalTag.attributes['href'] != null ||
+          card is! coui.Card ||
           card.media is! DocsStage) {
         throw UnsupportedError('No direct original preview Card media.');
       }

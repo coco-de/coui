@@ -15,6 +15,7 @@ Element nativeButtonRootPaint(Element root, coui.Button button) {
     }
     element.visitChildren(visit);
   }
+
   visit(content);
   if (candidates.length != 1) {
     throw StateError(
@@ -25,8 +26,10 @@ Element nativeButtonRootPaint(Element root, coui.Button button) {
 }
 
 /// Public forwarded return edges, without State or supplied-content reads.
-({Element focus, Element interaction, Element content})
-nativeButtonRootContent(Element root, coui.Button button) {
+({Element focus, Element interaction, Element content}) nativeButtonRootContent(
+  Element root,
+  coui.Button button,
+) {
   if (!root.mounted || root.dirty || !identical(root.widget, button)) {
     throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: original Button required');
   }
@@ -37,6 +40,7 @@ nativeButtonRootContent(Element root, coui.Button button) {
     if (element.widget is coui.FocusOutline) focusOwners.add(element);
     element.visitChildren(visit);
   }
+
   root.visitChildren(visit);
   if (focusOwners.length != 1) {
     throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: exterior focus ambiguity');
@@ -63,6 +67,7 @@ Element _declaredChild(Element root, Widget original, List<Widget?> supplied) {
     if (supplied.any((input) => identical(element.widget, input))) return;
     element.visitChildren(visit);
   }
+
   root.visitChildren(visit);
   if (matches.length != 1) {
     throw StateError('DOCS_CAPTURE_SURFACE_AMBIGUOUS_DECLARED_CHILD');
