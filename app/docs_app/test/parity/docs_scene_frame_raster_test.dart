@@ -109,7 +109,12 @@ const _units = {
   'Card': 'whole-documentation-card',
 };
 
-Future<List<Map<String, Object?>>> _loadNormalDocsFonts() async {
+typedef _NormalDocsFontReadiness = ({
+  List<Map<String, Object?>> sourceFaces,
+  List<Map<String, Object?>> aliases,
+});
+
+Future<_NormalDocsFontReadiness> _loadNormalDocsFonts() async {
   final manifest =
       jsonDecode(
             await rootBundle.loadString('FontManifest.json'),
@@ -117,6 +122,10 @@ Future<List<Map<String, Object?>>> _loadNormalDocsFonts() async {
           as List<Object?>;
   final loaders = <FontLoader>[];
   final readiness = <Map<String, Object?>>[];
+  final aliases = <Map<String, Object?>>[];
+  // Match the normal mono fallback's exact faces under its logical family.
+  // TestFontManager can otherwise resolve that primary to a synthetic font.
+  final monoAlias = FontLoader(coui.CoreFontFamily.mono);
   for (final entry in _normalDocsFonts.entries) {
     final family = entry.key;
     final declared = manifest
@@ -157,6 +166,16 @@ Future<List<Map<String, Object?>>> _loadNormalDocsFonts() async {
             '${face.asset}',
       );
       loader.addFont(Future.value(bundled));
+      if (family == coui.kCoreMonoFontFallback.first) {
+        monoAlias.addFont(Future.value(bundled));
+        aliases.add({
+          'family': coui.CoreFontFamily.mono,
+          'sourceFamily': family,
+          'asset': face.asset,
+          'weight': face.weight,
+          'bytes': bundledBytes.length,
+        });
+      }
       readiness.add({
         'family': family,
         'asset': face.asset,
@@ -166,11 +185,19 @@ Future<List<Map<String, Object?>>> _loadNormalDocsFonts() async {
     }
     loaders.add(loader);
   }
+  // Preserve17 distinct declared faces; the four aliases reuse those bytes.
+  expect(readiness, hasLength(17));
+  expect(readiness.map((face) => face['asset']).toSet(), hasLength(17));
+  expect(aliases, hasLength(4));
+  loaders.add(monoAlias);
   // Validate every asset first, then finish all engine loads before mounting.
   for (final loader in loaders) {
     await loader.load();
   }
-  return List.unmodifiable(readiness);
+  return (
+    sourceFaces: List.unmodifiable(readiness),
+    aliases: List.unmodifiable(aliases),
+  );
 }
 
 DocsTag _originalTag(String name, {String component = 'button'}) {
@@ -242,7 +269,7 @@ void main() {
     _registerOriginalPairCaptures();
     return;
   }
-  List<Map<String, Object?>>? normalFontReadiness;
+  _NormalDocsFontReadiness? normalFontReadiness;
   setUpAll(() async {
     normalFontReadiness = await _loadNormalDocsFonts();
   });
@@ -260,11 +287,16 @@ void main() {
     Directory(_out).createSync(recursive: true);
   });
   tearDownAll(() {
-    if (_out.isEmpty || normalFontReadiness == null) return;
+    final fonts = normalFontReadiness;
+    if (_out.isEmpty || fonts == null) return;
     File('$_out/index.json').writeAsStringSync(
       const JsonEncoder.withIndent('  ').convert({
         'normalFontsLoadedBeforeFirstMount': true,
-        'normalFontReadiness': normalFontReadiness,
+        'normalFontReadiness': fonts.sourceFaces,
+        'normalFontAliasReadiness': fonts.aliases,
+        'normalDistinctSourceFaceCount': fonts.sourceFaces.length,
+        'normalFontRegistrationCount':
+            fonts.sourceFaces.length + fonts.aliases.length,
         'implementedTags': _tags,
         'completedLocalPngs': recorded.length,
         'captures': recorded,
@@ -641,7 +673,7 @@ void _registerOriginalPairCaptures() {
     );
   }
   final records = <Map<String, Object?>>[];
-  List<Map<String, Object?>>? normalFontReadiness;
+  _NormalDocsFontReadiness? normalFontReadiness;
   setUpAll(() async {
     requireInputs();
     normalFontReadiness = await _loadNormalDocsFonts();
@@ -649,7 +681,8 @@ void _registerOriginalPairCaptures() {
     out.createSync();
   });
   tearDownAll(() {
-    if (normalFontReadiness == null || !out.existsSync()) return;
+    final fonts = normalFontReadiness;
+    if (fonts == null || !out.existsSync()) return;
     requireInputs();
     final allCompleted =
         records.length == plan.cases.length &&
@@ -671,7 +704,11 @@ void _registerOriginalPairCaptures() {
         ],
         'entryKeysAndProbeRolesAreCorrelationOnly': true,
         'normalFontsLoadedBeforeFirstMount': true,
-        'normalFontReadiness': normalFontReadiness,
+        'normalFontReadiness': fonts.sourceFaces,
+        'normalFontAliasReadiness': fonts.aliases,
+        'normalDistinctSourceFaceCount': fonts.sourceFaces.length,
+        'normalFontRegistrationCount':
+            fonts.sourceFaces.length + fonts.aliases.length,
         'completedLocalPngs': records
             .where((row) => row['completed'] == true)
             .length,
