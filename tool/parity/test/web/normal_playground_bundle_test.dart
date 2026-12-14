@@ -6,6 +6,7 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 
 import '../../src/web/normal_playground_bundle.dart';
@@ -22,20 +23,26 @@ void main() {
   late Directory control;
   late File input;
   late File index;
+  late Directory sourceRoot;
 
   setUp(() {
     root = Directory.systemTemp.createTempSync('normal-playground-bundle-');
-    assets = Directory('${root.path}/assets')..createSync();
+    sourceRoot = Directory('${root.path}/source')..createSync();
+    assets = Directory('${sourceRoot.path}/docs_site/build/jaspr')
+      ..createSync(recursive: true);
     control = Directory('${root.path}/control')..createSync();
     input = File('${root.path}/input.json');
     index = File('${root.path}/index.json');
     _json(input, {
       'sourceHead': _head,
       'sourceTree': _tree,
-      'sourceRoot': '${root.path}/source',
+      'sourceRoot': sourceRoot.path,
+      'entryKey': 'same-original-key',
+      'captureAvailableWidthPx': 800,
     });
     final stage = {
       'name': 'normal-build',
+      'cwd': '${sourceRoot.path}/docs_site',
       'argv': [
         'jaspr',
         'build',
@@ -47,6 +54,13 @@ void main() {
     _json(File('${control.path}/config.ACTUAL-GO.json'), {
       'sourceHead': _head,
       'sourceTree': _tree,
+      'sourceRoot': sourceRoot.path,
+      'environmentRequiredBeforeInvoke': {
+        'COUI_NORMAL_PLAYGROUND_BUILD_INPUT': input.absolute.path,
+      },
+      'requiredSourceSHA256': {
+        input.absolute.path: sha256.convert(input.readAsBytesSync()).toString(),
+      },
       'stages': [stage],
     });
     _json(File('${control.path}/START.runner.json'), {
@@ -112,6 +126,37 @@ void main() {
     _json(input, {'sourceHead': _head, 'sourceTree': _tree, 'changed': true});
     expect(bundle.requireCurrent, throwsStateError);
     expect(() => bundle.readAsset('/main.dart.js'), throwsStateError);
+  });
+  test('same head and key cannot bind a different build input', () {
+    final other = File('${root.path}/other-input.json');
+    final payload = (jsonDecode(input.readAsStringSync()) as Map)
+        .cast<String, Object?>();
+    payload['captureAvailableWidthPx'] = 640;
+    _json(other, payload);
+    expect(
+      () => indexCompletedNormalPlaygroundBundle(
+        directory: assets,
+        buildControl: control,
+        originalInput: other,
+        output: File('${root.path}/other-index.json'),
+      ),
+      throwsStateError,
+    );
+  });
+  test('same input cannot bind another serving directory', () {
+    final other = Directory('${root.path}/other-assets')..createSync();
+    for (final file in assets.listSync().whereType<File>()) {
+      file.copySync('${other.path}/${file.uri.pathSegments.last}');
+    }
+    expect(
+      () => indexCompletedNormalPlaygroundBundle(
+        directory: other,
+        buildControl: control,
+        originalInput: input,
+        output: File('${root.path}/other-directory-index.json'),
+      ),
+      throwsStateError,
+    );
   });
   test('mutated in-memory input or index is rejected', () {
     final bundle = open();

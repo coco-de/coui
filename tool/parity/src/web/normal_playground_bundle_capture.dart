@@ -216,6 +216,8 @@ Future<Map<String, Object?>> captureEgoNormalPlaygroundBundle({
         route is! Map ||
         route['route'] != kNormalPlaygroundMountedRoute ||
         route['factoryCalls'] != 1 ||
+        route['captureAvailableWidthPx'] !=
+            bundle.input['captureAvailableWidthPx'] ||
         route['fullNormalCodeAndControlsRemainMounted'] != true) {
       throw StateError('The actual complete normal State route is required.');
     }

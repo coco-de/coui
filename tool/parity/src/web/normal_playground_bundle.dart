@@ -96,7 +96,12 @@ File indexCompletedNormalPlaygroundBundle({
   required File output,
 }) {
   final input = _json(originalInput);
-  _requireClosedBuild(buildControl, input);
+  _requireClosedBuild(
+    buildControl,
+    input,
+    originalInput: originalInput,
+    servingDirectory: directory,
+  );
   final files = <Map<String, Object?>>[];
   for (final entity in directory.listSync(
     recursive: true,
@@ -204,7 +209,13 @@ final class CompletedNormalPlaygroundBundle {
   void requireCurrent() {
     _requireInputCurrent();
     final control = Directory(data['buildControl']! as String);
-    _requireClosedBuild(control, input);
+    final inputRef = (data['originalInput']! as Map).cast<String, Object?>();
+    _requireClosedBuild(
+      control,
+      input,
+      originalInput: File(inputRef['path']! as String),
+      servingDirectory: directory,
+    );
     final refs = (data['buildControlRefs']! as Map).cast<String, Object?>();
     for (final entry in refs.entries) {
       _requireFingerprint(
@@ -262,11 +273,38 @@ final class CompletedNormalPlaygroundBundle {
   }
 }
 
-void _requireClosedBuild(Directory directory, Map<String, Object?> input) {
+void _requireClosedBuild(
+  Directory directory,
+  Map<String, Object?> input, {
+  required File originalInput,
+  required Directory servingDirectory,
+}) {
   final config = _json(File(p.join(directory.path, 'config.ACTUAL-GO.json')));
   final start = _json(File(p.join(directory.path, 'START.runner.json')));
   final end = _json(File(p.join(directory.path, 'EOF.runner.json')));
   final official = _json(File(p.join(directory.path, 'EOF.official.json')));
+  final sourceRoot = input['sourceRoot'];
+  final environment = config['environmentRequiredBeforeInvoke'];
+  final pins = config['requiredSourceSHA256'];
+  _regular(originalInput);
+  if (sourceRoot is! String ||
+      !p.isAbsolute(sourceRoot) ||
+      config['sourceRoot'] != sourceRoot ||
+      environment is! Map<String, Object?> ||
+      pins is! Map<String, Object?> ||
+      environment['COUI_NORMAL_PLAYGROUND_BUILD_INPUT'] !=
+          originalInput.absolute.path ||
+      pins[originalInput.absolute.path] !=
+          sha256.convert(originalInput.readAsBytesSync()).toString()) {
+    throw StateError('The exact input consumed by the normal build is required.');
+  }
+  final buildSite = p.join(sourceRoot, 'docs_site');
+  if (p.normalize(servingDirectory.absolute.path) !=
+          p.normalize(p.join(buildSite, 'build', 'jaspr')) ||
+      FileSystemEntity.typeSync(servingDirectory.path, followLinks: false) !=
+          FileSystemEntityType.directory) {
+    throw StateError('The actual normal build output directory is required.');
+  }
   if (config['sourceHead'] != input['sourceHead'] ||
       config['sourceTree'] != input['sourceTree'] ||
       end['exitCode'] != 0 ||
@@ -295,12 +333,14 @@ void _requireClosedBuild(Directory directory, Map<String, Object?> input) {
         (entry) =>
             entry.$2['exitCode'] != 0 ||
             entry.$2['name'] != declared[entry.$1]['name'] ||
+            entry.$2['cwd'] != declared[entry.$1]['cwd'] ||
             docsSurfaceJsonSha256(entry.$2['argv']) !=
                 docsSurfaceJsonSha256(declared[entry.$1]['argv']),
       ) ||
       !stages.any((row) {
         final argv = (row['argv']! as List).cast<String>();
-        return argv.contains('build') &&
+        return row['cwd'] == buildSite &&
+            argv.contains('build') &&
             argv.contains('--optimize=1') &&
             (argv.contains('--input=$kNormalPlaygroundServerEntry') ||
                 (argv.contains('--input') &&

@@ -116,6 +116,7 @@ final class NormalPlaygroundSource {
       'origin': scene.origins.single,
       'originalNode': _nodeValue(node),
       'factoryCalls': factoryCalls,
+      'captureAvailableWidthPx': captureAvailableWidthPx,
     };
   }
 }
