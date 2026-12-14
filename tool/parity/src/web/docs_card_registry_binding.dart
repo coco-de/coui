@@ -59,7 +59,9 @@ String get _kExistingDocsCardRegistryRequestBindingScript =>
  if(!exact(receipt,['kind','entryKey','source','currentRaw','harnessURL'])||receipt.kind!==kind||
  !tupleMatches(receipt.source)||receipt.harnessURL!==location.href||receipt.entryKey!==route.entryKey)return fail('HEADER_CHANGED');
  const raw=receipt.currentRaw;
- if(!exact(raw,['kind','family','sceneTag','sceneReference','originalSceneInput','quantityBoundary','opaqueInteriorsRead','opaqueFrontiers','capture'])||
+ const normalVariant=tag==='VariantRow'&&raw&&Object.hasOwn(raw,'normalVariantRowInput');
+ if(!exact(raw,['kind','family','sceneTag','sceneReference','originalSceneInput','quantityBoundary','opaqueInteriorsRead','opaqueFrontiers','capture',
+ ...(normalVariant?['normalVariantRowInput']:[])])||
  raw.kind!=='current-documentation-frame-raw-v1'||raw.family!==(card?'whole-card':'registry-scene')||raw.sceneTag!==tag||
  raw.sceneReference!==route.sceneReference||
  !receipt.entryKey.includes('-'+raw.sceneReference+'-')||raw.quantityBoundary!=='own-frame-only'||raw.opaqueInteriorsRead!==false||
@@ -69,6 +71,12 @@ String get _kExistingDocsCardRegistryRequestBindingScript =>
  !Array.isArray(input.selections)||input.selections.length!==1||(!Object.hasOwn(a,'component')&&!Object.hasOwn(a,'demo'))||
  (card&&(input.captureUnit!=='whole-card'||input.cardIndex!==0||!Array.isArray(input.cardBody)||input.cardBody.length===0||
  a.value!=null||a.badge!=null)))return fail('ORIGINAL_BRANCH_CHANGED');
+ const normal=normalVariant?raw.normalVariantRowInput:null;
+ if(normalVariant&&(!exact(normal,['origin','node'])||!Array.isArray(input.origins)||input.origins.length!==1||
+ normal.origin!==input.origins[0]||!exact(normal.node,['tag','attributes','children'])||normal.node.tag!=='VariantRow'||
+ JSON.stringify(Object.entries(normal.node.attributes??{}).sort())!==JSON.stringify(Object.entries(a).sort())||
+ normal.node.children!==null&&!Array.isArray(normal.node.children)))return fail('ORIGINAL_VARIANT_ROW_NODE_CHANGED');
+ const variantBody=normalVariant&&Array.isArray(normal.node.children)&&normal.node.children.length>0;
  const semantic=t=>Array.isArray(t?.children)?t.children.filter(c=>!c||typeof c!=='object'||!Object.hasOwn(c,'ownedText')):[];
  const element=(t,name,classes)=>t?.nodeType===1&&t.namespaceURI==='http://www.w3.org/1999/xhtml'&&t.localName===name&&
  (classes===null||t.attributes?.class===classes);
@@ -83,11 +91,12 @@ String get _kExistingDocsCardRegistryRequestBindingScript =>
  s.namespaceURI===(s.localName==='svg'?'http://www.w3.org/2000/svg':'http://www.w3.org/1999/xhtml'));
  for(let i=0;i<raw.opaqueFrontiers.length;i++){
   const f=raw.opaqueFrontiers[i];
-  if(!exact(f,['index','purpose','nodes'])||f.index!==i||!['preview','eyebrow-label','title-label','markdown-body','more-label','arrow-label'].includes(f.purpose)||
+  if(!exact(f,['index','purpose','nodes'])||f.index!==i||!['preview','eyebrow-label','title-label','markdown-body','more-label','arrow-label','variant-name'].includes(f.purpose)||
   !Array.isArray(f.nodes)||!f.nodes.every(shapeValid))return fail('OPAQUE_ROSTER_CHANGED');
  }
  const purposes=card?['preview',...(a.eyebrow!=null?['eyebrow-label']:[]),...(a.title!=null?['title-label']:[]),'markdown-body',
- ...(a.href!=null&&a.more!=null?['more-label','arrow-label']:[])]:['preview'];
+ ...(a.href!=null&&a.more!=null?['more-label','arrow-label']:[])]:normalVariant?
+ ['preview',...(a.name!=null?['variant-name']:[]),...(variantBody?['markdown-body']:[])]:['preview'];
  if(!same(raw.opaqueFrontiers.map(f=>f.purpose),purposes))return fail('COMPLETE_OPAQUE_PURPOSES_CHANGED');
  // Reconstruct only the publisher's direct owned edges. A frontier can have
  // zero or several top nodes; none can be relocated under a new owned node.
@@ -146,6 +155,16 @@ String get _kExistingDocsCardRegistryRequestBindingScript =>
   grammar=i===parts.length&&fixed(ownerTree,a.href==null?'div':'a',
    {class:ownerClass,style:'--i: 0',...(a.href==null?{}:{href:a.href})},parts)&&
    fixed(registryTree,'div',{class:'docs-cards not-content',style:'--docs-cards-columns: 1','data-docs-reveal':''},[ownerTree])&&grammar;
+ }else if(normalVariant){
+  const classes='docs-variant-row'+(Object.hasOwn(a,'wide')?' docs-variant-row--wide':'')+' not-content';
+  registryTree=one(section,'div',classes);
+  const parts=semantic(registryTree),text=parts[1],labels=semantic(text);
+  ownerTree=parts[0];let at=0;
+  grammar=stage(ownerTree);
+  if(a.name!=null)grammar=plain(labels[at++],'code','docs-variant-name','variant-name')&&grammar;
+  if(variantBody)grammar=plain(labels[at++],'div','docs-variant-body content','markdown-body')&&grammar;
+  grammar=at===labels.length&&fixed(text,'div',{class:'docs-variant-text'},labels)&&
+   fixed(registryTree,'div',{class:classes},[ownerTree,text])&&grammar;
  }else{
   ownerTree=one(section,'div',stageClass(tag==='VariantRow'));registryTree=ownerTree;
   grammar=stage(ownerTree);
@@ -165,7 +184,7 @@ String get _kExistingDocsCardRegistryRequestBindingScript =>
  if(!capture||!owner.isConnected)return fail('CURRENT_CAPTURE_MISSING');
  const own=[],foreign=[],literal=[],seen=new Set(),frontierOrder=[],matched=new Map();
  const match=(node,t)=>{
-  if(!exact(t,['nodeType','namespaceURI','localName','attributes','children'])||!['div','section','span','a'].includes(t.localName)||
+  if(!exact(t,['nodeType','namespaceURI','localName','attributes','children'])||!['div','section','span','a','code'].includes(t.localName)||
   !element(t,t.localName,null)||!shape(node,t)||!attrsMatch(node,t.attributes)||!Array.isArray(t.children))return false;
   const children=Array.from(node.childNodes);if(children.length!==t.children.length)return false;
   own.push({node,parent:node.parentNode,children,attrs:attrs(node)});matched.set(t,node);

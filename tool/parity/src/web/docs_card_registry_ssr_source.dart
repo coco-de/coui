@@ -3,11 +3,12 @@ import 'dart:convert';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:html/dom.dart' as html_dom;
 import 'package:html/parser.dart' as html;
-import 'package:jaspr/dom.dart' show Styles, a, div, section, span;
+import 'package:jaspr/dom.dart' show Styles, a, code, div, section, span;
 import 'package:jaspr/server.dart';
 
 import '../model/box_observation_source_spec.dart';
 import '../model/matrix_entry.dart';
+import 'docs_normal_variant_row_source.dart';
 import 'ssr_source_identity.dart';
 
 const kDocsCardRegistrySsrKind = 'canonical-ssr-documentation-frame-v1';
@@ -45,12 +46,23 @@ Map<String, String>? docsCardRegistrySceneRoute(
 /// Passive, tool-only observation of the original documentation factories.
 /// It neither resolves a scene nor invokes a builder/body/selection callback.
 class DocsCardRegistrySsrSource implements CurrentSsrBoxSource {
-  DocsCardRegistrySsrSource._(this.entry, this.scene, this.source);
+  DocsCardRegistrySsrSource._(
+    this.entry,
+    this.scene,
+    this.source, [
+    this.normalVariantRow,
+  ]);
 
   static DocsCardRegistrySsrSource? forEntry(
     MatrixEntry entry,
-    DocsScene? scene,
-  ) {
+    DocsScene? scene, {
+    DocsNormalVariantRowSource? normalVariantRow,
+  }) {
+    if (normalVariantRow != null &&
+        (scene?.tag != 'VariantRow' ||
+            !identical(normalVariantRow.scene, scene))) {
+      throw _changed('same original normal VariantRow source');
+    }
     const sources = [
       BoxObservationSourceSpec.wholeDocCard,
       BoxObservationSourceSpec.docsStage,
@@ -99,12 +111,13 @@ class DocsCardRegistrySsrSource implements CurrentSsrBoxSource {
             scene.attributes['badge'] != null)) {
       throw _changed('whole single preview Card and current four branches');
     }
-    return DocsCardRegistrySsrSource._(entry, scene, source);
+    return DocsCardRegistrySsrSource._(entry, scene, source, normalVariantRow);
   }
 
   final MatrixEntry entry;
   final DocsScene scene;
   final BoxObservationSourceSpec source;
+  final DocsNormalVariantRowSource? normalVariantRow;
   Component? _result;
   div? _capture;
   _Read? _live;
@@ -174,7 +187,8 @@ class DocsCardRegistrySsrSource implements CurrentSsrBoxSource {
     if (capture == null || result == null) {
       throw _changed('actual original build inputs');
     }
-    final held = <Object?>[scene, result, capture];
+    normalVariantRow?.requireCurrent(result: result);
+    final held = <Object?>[scene, result, capture, normalVariantRow];
     final frontiers = <Map<String, Object?>>[];
     final captureElement = _captureElement(root, capture);
     final reader = _Reader(held, frontiers);
@@ -261,6 +275,8 @@ class DocsCardRegistrySsrSource implements CurrentSsrBoxSource {
       registryTree = _anatomy(reader, registryElement);
     } else if (scene.tag == 'Card') {
       registryTree = _card(reader, registryElement);
+    } else if (normalVariantRow != null) {
+      registryTree = _variantRow(reader, registryElement);
     } else {
       registryTree = _stage(
         reader,
@@ -280,6 +296,8 @@ class DocsCardRegistrySsrSource implements CurrentSsrBoxSource {
       // Data-only labels/body/selection inputs bind the original cohort. Their
       // container alias identities are not an inset quantity obligation.
       'originalSceneInput': scene.toJson(),
+      if (normalVariantRow != null)
+        'normalVariantRowInput': normalVariantRow!.toJson(),
       'quantityBoundary': 'own-frame-only',
       'opaqueInteriorsRead': false,
       'opaqueFrontiers': frontiers,
@@ -332,6 +350,36 @@ class DocsCardRegistrySsrSource implements CurrentSsrBoxSource {
       reader.tree(stage, [targetTree]),
       reader.opaque(outer, 1, 'anatomy-legend'),
     ]);
+  }
+
+  Map<String, Object?> _variantRow(_Reader reader, Element element) {
+    final original = normalVariantRow!;
+    final outer = reader.owned(element, 'div');
+    _plain(
+      outer,
+      'docs-variant-row'
+      '${scene.attributes.containsKey('wide') ? ' docs-variant-row--wide' : ''}'
+      ' not-content',
+      2,
+    );
+    final stage = _stage(reader, outer.children.first, compact: true);
+    final text = reader.owned(outer.children.last, 'div');
+    final hasName = scene.attributes['name'] != null;
+    final hasBody = original.node.children?.isNotEmpty == true;
+    _plain(text, 'docs-variant-text', (hasName ? 1 : 0) + (hasBody ? 1 : 0));
+    final children = <Map<String, Object?>>[];
+    var at = 0;
+    if (hasName) {
+      final name = reader.owned(text.children[at++], 'code');
+      _plain(name, 'docs-variant-name', 1);
+      children.add(reader.tree(name, [reader.opaque(name, 0, 'variant-name')]));
+    }
+    if (hasBody) {
+      final body = reader.owned(text.children[at++], 'div');
+      _plain(body, 'docs-variant-body content', 1);
+      children.add(reader.tree(body, [reader.opaque(body, 0, 'markdown-body')]));
+    }
+    return reader.tree(outer, [stage, reader.tree(text, children)]);
   }
 
   Map<String, Object?> _stage(
@@ -483,6 +531,15 @@ _Declaration _declaration(Component component) => switch (component) {
   ),
   final section d => (
     tag: 'section',
+    id: d.id,
+    classes: d.classes,
+    styles: d.styles,
+    attributes: d.attributes,
+    events: d.events,
+    children: d.children,
+  ),
+  final code d => (
+    tag: 'code',
     id: d.id,
     classes: d.classes,
     styles: d.styles,

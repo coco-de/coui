@@ -8,6 +8,7 @@ import 'package:test/test.dart';
 import '../../src/web/docs_card_registry_binding.dart';
 import '../../src/web/docs_card_registry_ssr_source.dart';
 import '../../src/web/docs_logical_frame_raster.dart';
+import '../../src/web/docs_normal_variant_row_source.dart';
 import 'docs_card_registry_real_entry_test.dart' as fixture;
 
 Map<String, Object?> _tree(html.Node node) => node is html.Element
@@ -172,6 +173,10 @@ Future<Map<String, Object?>> _sample(
   String after = '',
 }) async {
   final source = actual.entry.probes.single.boxObservationSource!.toJson();
+  final selector = (actual.receipt?['currentRaw'] as Map?)
+          ?.containsKey('normalVariantRowInput') == true
+      ? docsNormalVariantRowSelector(actual.entry)
+      : actual.entry.probes.single.webSelector;
   final receipt = actual.receipt == null
       ? null
       : {...actual.receipt!, 'harnessURL': 'file:///owned/docs-source.html'};
@@ -183,7 +188,7 @@ const capture=from(${jsonEncode(_tree(actual.capture))});
 const ownerTree=${jsonEncode(_tree(actual.owner))};
 const find=n=>n.nodeType===1&&JSON.stringify(Array.from(n.attributes).map(a=>[a.name,a.value]))===JSON.stringify(Object.entries(ownerTree.attributes))?n:
  n.nodeType===1?n.childNodes.map(find).find(Boolean):null;
-const owner=find(capture),selector=${jsonEncode(actual.entry.probes.single.webSelector)};
+const owner=find(capture),selector=${jsonEncode(selector)};
 let selectorReads=0;
 global.document={querySelectorAll:s=>{selectorReads++;return s===selector?[owner]:[];}};
 const request={requested:true,selector,layoutSelector:selector,source:${jsonEncode(source)},
@@ -217,7 +222,10 @@ Future<Map<String, Object?>> _sampleFrameRaster(
   fixture.DocsFrameFixture actual, {
   String after = '',
 }) async {
-  final selector = actual.entry.probes.single.webSelector;
+  final selector = (actual.receipt?['currentRaw'] as Map?)
+          ?.containsKey('normalVariantRowInput') == true
+      ? docsNormalVariantRowSelector(actual.entry)
+      : actual.entry.probes.single.webSelector;
   final source = actual.entry.probes.single.boxObservationSource!.toJson();
   final receipt = {
     ...actual.receipt!,
@@ -279,6 +287,76 @@ const pairFor=classes=>{
 ''';
 
 void main() {
+  test('normal VariantRow binds its actual stage and keeps the text sibling', () async {
+    final scene = readDocsScenes('button').singleWhere(
+      (value) => value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
+    );
+    final actual = await fixture.renderDocsFrameFixture(
+      'button', scene, normalVariantRow: true,
+    );
+    final value = await _sample(actual);
+    expect(value['error'], isNull);
+    expect(value['fieldIsOwner'], true);
+    expect(value['paddingIsOwner'], true);
+    expect(value['initially'], true);
+    expect(value['after'], true);
+    expect(value['cssReads'], 0);
+    final frame = await _sampleFrameRaster(actual);
+    expect(frame['error'], isNull);
+    expect(frame['sameRoot'], true);
+    expect(frame['closedRejected'], true);
+    expect(frame['cssReads'], 0);
+  });
+
+  test('normal VariantRow rejects a coherently substituted wrapper layout', () async {
+    final scene = readDocsScenes('button').singleWhere(
+      (value) => value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
+    );
+    final actual = await fixture.renderDocsFrameFixture(
+      'button', scene, normalVariantRow: true,
+    );
+    final value = await _sample(actual, before: r'''
+const row=owner.parentElement;
+row.setAttribute('style','width: 220px');
+const cap=request.currentSsrSource.currentRaw.capture;
+const elements=t=>(t.children??[]).filter(c=>c.nodeType===1);
+const tree=elements(elements(elements(cap)[0])[0])[0];
+tree.attributes.style='width: 220px';
+''');
+    expect(value['applied'], isNull);
+    expect(value['error'], 'DOCS_FRAME_EXACT_FACTORY_OWNED_GRAMMAR_CHANGED');
+    expect(value['cssReads'], 0);
+  });
+
+  final normalVariantChanges = <String, String>{
+    'wrapper layout attribute': "owner.parentElement.setAttribute('style','width: 220px');",
+    'text sibling attribute': "owner.parentElement.children[1].setAttribute('class','foreign');",
+    'detached original body': "owner.parentElement.children[1].children[1].isConnected=false;",
+    'same-looking replacement text column': r'''
+const row=owner.parentElement,text=row.children[1];
+const copy=n=>n.nodeType===1?{nodeType:1,namespaceURI:n.namespaceURI,localName:n.localName,
+ attributes:Object.fromEntries(n.attributes.map(a=>[a.name,a.value])),childNodes:n.childNodes.map(copy)}:
+ {nodeType:n.nodeType,data:n.data};
+row.childNodes[row.childNodes.indexOf(text)]=from(copy(text),row);
+''',
+  };
+
+  for (final change in normalVariantChanges.entries) {
+    test('normal VariantRow rejects ${change.key}', () async {
+      final scene = readDocsScenes('button').singleWhere(
+        (value) => value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
+      );
+      final actual = await fixture.renderDocsFrameFixture(
+        'button', scene, normalVariantRow: true,
+      );
+      final value = await _sample(actual, after: change.value);
+      expect(value['error'], isNull);
+      expect(value['initially'], true);
+      expect(value['after'], false);
+      expect(value['cssReads'], 0);
+    });
+  }
+
   for (final tag in ['Preview', 'Anatomy']) {
     test('normal $tag frame lease retains the exact original owner', () async {
       final scene = readDocsScenes('button').firstWhere((s) => s.tag == tag);

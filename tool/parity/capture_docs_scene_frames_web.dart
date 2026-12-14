@@ -327,6 +327,7 @@ Future<void> main(List<String> args) async {
             : third;
         final raw = await captureEgoDocsLogicalFrame(
           entry: originalCase.originalEntry,
+          normalVariantRow: originalCase.sceneTag == 'VariantRow',
           space: space,
           page: page,
           workDir: work,

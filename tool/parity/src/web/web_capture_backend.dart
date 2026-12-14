@@ -38,6 +38,7 @@ import 'client_box_source_protocol.dart';
 import 'computed_style_probe.dart';
 import 'data_overlay_ssr_source.dart';
 import 'docs_card_registry_ssr_source.dart';
+import 'docs_normal_variant_row_source.dart';
 import 'docs_size_ssr_source.dart';
 import 'element_capture.dart';
 import 'framed_collection_ssr_source.dart';
@@ -251,6 +252,7 @@ Future<String> renderCaptureBodyHtml(
   void Function(Map<String, Object?>)? onCurrentBoxSource,
   void Function(Map<String, String> route, String? requiredKind)?
   onDocumentationSceneRoute,
+  bool normalVariantRow = false,
 }) async {
   var sourceRecorder = onCurrentBoxSource == null
       ? null
@@ -289,8 +291,21 @@ Future<String> renderCaptureBodyHtml(
     final scene = entry.variant.startsWith(docsScenePrefix)
         ? resolveDocsScene(entry.component, entry.variant)
         : null;
+    final DocsNormalVariantRowSource? normalRow;
+    if (normalVariantRow) {
+      if (scene == null || scene.tag != 'VariantRow') {
+        throw const FormatException('The normal wrapper is VariantRow-only.');
+      }
+      normalRow = DocsNormalVariantRowSource.read(entry, scene);
+    } else {
+      normalRow = null;
+    }
     if (docsCandidate) {
-      final docs = DocsCardRegistrySsrSource.forEntry(entry, scene);
+      final docs = DocsCardRegistrySsrSource.forEntry(
+        entry,
+        scene,
+        normalVariantRow: normalRow,
+      );
       if (docs != null) {
         if (sourceRecorder != null) {
           throw StateError('Conflicting documentation source recorders.');
@@ -307,7 +322,7 @@ Future<String> renderCaptureBodyHtml(
     }
     final recorder = sourceRecorder;
     if (recorder is DocsSizeSsrSource) recorder.recordScene(scene);
-    final content = builder(context, variant);
+    final content = normalRow?.build() ?? builder(context, variant);
     final capture = div(
       [
         if (scene == null) content else docsSceneHost(scene, content),
@@ -533,6 +548,7 @@ Future<File> prepareWebCaptureHarness({
   void Function(Map<String, Object?>)? onCurrentBoxSource,
   void Function(Map<String, String> route, String? requiredKind)?
   onDocumentationSceneRoute,
+  bool normalVariantRow = false,
 }) async {
   requireCaptureProbes(
     component: entry.component,
@@ -550,12 +566,16 @@ Future<File> prepareWebCaptureHarness({
           availableWidthPx: availableWidthPx,
           onCurrentBoxSource: onCurrentBoxSource,
           onDocumentationSceneRoute: onDocumentationSceneRoute,
+          normalVariantRow: normalVariantRow,
         )
       : '';
   final bodyHtml = clientCapture
       ? '$initialBody<script>${await loadRuntimeCaptureScript()}</script>'
       : initialBody;
-  return writeHarnessFile(
+  final writer = normalVariantRow
+      ? writeNormalDocsSurfaceHarnessFile
+      : writeHarnessFile;
+  return writer(
     entry: entry,
     bodyHtml: bodyHtml,
     themeConfig: themeConfig,
