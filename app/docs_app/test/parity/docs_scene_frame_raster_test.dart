@@ -1,0 +1,501 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:coui_flutter/coui_flutter.dart' as coui;
+import 'package:docs_app/src/markdown/docs_tag.dart';
+import 'package:docs_core/internal/preview/flutter_stage.dart'
+    show DocsStage, FlutterDocsSizeSpec;
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/rendering.dart' as rendering;
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
+import 'package:flutter/widgets.dart' as widgets;
+import 'package:flutter_test/flutter_test.dart';
+
+import 'docs_scene_frame_raster.dart';
+
+// A separate opt-in artifact output.
+// Ordinary tests retain their PNGs in memory.
+// The existing producer CLI, capture directory and baselines are untouched.
+const _out = String.fromEnvironment('COUI_DOCS_SCENE_FRAME_OUT');
+
+// Exact text-face declarations from docs_app and coui_flutter pubspecs.
+// These are normal family names and asset keys, not pixel-selected substitutes.
+const _normalDocsFonts = <String, List<({String asset, int weight})>>{
+  'Pretendard': [
+    (asset: 'fonts/Pretendard-Thin.otf', weight: 100),
+    (asset: 'fonts/Pretendard-ExtraLight.otf', weight: 200),
+    (asset: 'fonts/Pretendard-Light.otf', weight: 300),
+    (asset: 'fonts/Pretendard-Regular.otf', weight: 400),
+    (asset: 'fonts/Pretendard-Medium.otf', weight: 500),
+    (asset: 'fonts/Pretendard-SemiBold.otf', weight: 600),
+    (asset: 'fonts/Pretendard-Bold.otf', weight: 700),
+    (asset: 'fonts/Pretendard-ExtraBold.otf', weight: 800),
+    (asset: 'fonts/Pretendard-Black.otf', weight: 900),
+  ],
+  'packages/coui_flutter/GeistSans': [
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-Regular.otf',
+      weight: 400,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-Medium.otf',
+      weight: 500,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-SemiBold.otf',
+      weight: 600,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-Bold.otf',
+      weight: 700,
+    ),
+  ],
+  'packages/coui_flutter/GeistMono': [
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-Regular.otf',
+      weight: 400,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-Medium.otf',
+      weight: 500,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-SemiBold.otf',
+      weight: 600,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-Bold.otf',
+      weight: 700,
+    ),
+  ],
+};
+
+const _tags = [
+  'Preview',
+  'Anatomy',
+  'VariantRow',
+  'Playground',
+  'SizeSpec',
+  'Card',
+];
+const _units = {
+  'Preview': 'registry-scene-frame',
+  'Anatomy': 'registry-scene-frame',
+  'VariantRow': 'registry-scene-frame',
+  'Playground': 'documentation-playground-stage',
+  'SizeSpec': 'documentation-size-preview-frame',
+  'Card': 'whole-documentation-card',
+};
+
+Future<List<Map<String, Object?>>> _loadNormalDocsFonts() async {
+  final manifest =
+      jsonDecode(
+            await rootBundle.loadString('FontManifest.json'),
+          )
+          as List<Object?>;
+  final loaders = <FontLoader>[];
+  final readiness = <Map<String, Object?>>[];
+  for (final entry in _normalDocsFonts.entries) {
+    final family = entry.key;
+    final declared = manifest
+        .cast<Map<String, Object?>>()
+        .where(
+          (row) => row['family'] == family,
+        )
+        .toList(growable: false);
+    expect(declared, hasLength(1), reason: 'Original normal family: $family');
+    final faces = (declared.single['fonts']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    expect(
+      faces.map(
+        (face) => (
+          asset: face['asset']! as String,
+          weight: face['weight']! as int,
+        ),
+      ),
+      unorderedEquals(entry.value),
+      reason: 'Exact original normal assets and weights: $family',
+    );
+    final loader = FontLoader(family);
+    for (final face in entry.value) {
+      final bundled = await rootBundle.load(face.asset);
+      final bundledBytes = bundled.buffer.asUint8List(
+        bundled.offsetInBytes,
+        bundled.lengthInBytes,
+      );
+      final sourcePath = family == 'Pretendard'
+          ? face.asset
+          : '../../${face.asset}';
+      final sourceBytes = await File(sourcePath).readAsBytes();
+      expect(
+        listEquals(bundledBytes, sourceBytes),
+        true,
+        reason:
+            'Bundled face must equal its normal declared source: '
+            '${face.asset}',
+      );
+      loader.addFont(Future.value(bundled));
+      readiness.add({
+        'family': family,
+        'asset': face.asset,
+        'weight': face.weight,
+        'bytes': bundledBytes.length,
+      });
+    }
+    loaders.add(loader);
+  }
+  // Validate every asset first, then finish all engine loads before mounting.
+  for (final loader in loaders) {
+    await loader.load();
+  }
+  return List.unmodifiable(readiness);
+}
+
+DocsTag _originalTag(String name, {String component = 'button'}) {
+  final source = File(
+    '../../docs_core/content/components/$component.md',
+  ).readAsStringSync();
+  final tags = <DocsTag>[];
+  void visit(String markdown) {
+    for (final match in findDocsTags(markdown)) {
+      tags.add(match.tag);
+      final body = match.tag.innerMarkdown;
+      if (body != null) visit(body);
+    }
+  }
+
+  visit(source);
+  return tags.singleWhere(
+    (tag) =>
+        tag.name == name &&
+        switch (name) {
+          'Anatomy' => tag.attributes['demo'] == '$component/anatomy',
+          'VariantRow' =>
+            tag.attributes['component'] == component &&
+                tag.attributes['name'] == 'primary',
+          'Card' =>
+            tag.attributes['component'] == component &&
+                tag.attributes['title'] == 'rectangle',
+          _ => tag.attributes['component'] == component,
+        },
+  );
+}
+
+Future<void> _mount(
+  WidgetTester tester,
+  NativeDocsSceneFrameMount frame, {
+  bool bind = true,
+  double physicalWidth = 800,
+}) async {
+  final incomingPhysicalSize = tester.view.physicalSize;
+  final incomingDevicePixelRatio = tester.view.devicePixelRatio;
+  addTearDown(() {
+    tester.view.physicalSize = incomingPhysicalSize;
+    tester.view.devicePixelRatio = incomingDevicePixelRatio;
+  });
+  tester.view.physicalSize = widgets.Size(physicalWidth, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(frame.close);
+  await tester.pumpWidget(
+    coui.CoUIApp(
+      theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light),
+      scaling: .desktop,
+      home: widgets.SingleChildScrollView(child: frame.widget),
+    ),
+  );
+  await tester.pumpAndSettle();
+  if (bind) frame.bindCurrent();
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  List<Map<String, Object?>>? normalFontReadiness;
+  setUpAll(() async {
+    normalFontReadiness = await _loadNormalDocsFonts();
+  });
+  final recorded = <Map<String, Object?>>[];
+  setUpAll(() {
+    if (_out.isEmpty) return;
+    if (!_out.startsWith('/') ||
+        _out.split('/').contains('..') ||
+        FileSystemEntity.typeSync(_out, followLinks: false) !=
+            FileSystemEntityType.notFound) {
+      throw StateError(
+        'Opt-in scene-frame output must be a fresh absolute path.',
+      );
+    }
+    Directory(_out).createSync(recursive: true);
+  });
+  tearDownAll(() {
+    if (_out.isEmpty || normalFontReadiness == null) return;
+    File('$_out/index.json').writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert({
+        'normalFontsLoadedBeforeFirstMount': true,
+        'normalFontReadiness': normalFontReadiness,
+        'implementedTags': _tags,
+        'completedLocalPngs': recorded.length,
+        'captures': recorded,
+        'wholeSixTagCaptureClaimed': false,
+        ...NativeDocsSceneFrameMount.unproved,
+      }),
+    );
+  });
+
+  for (final tag in _tags) {
+    testWidgets('normal $tag frame owns its actual original PNG', (
+      tester,
+    ) async {
+      final frame = NativeDocsSceneFrameMount(originalTag: _originalTag(tag));
+      await _mount(tester, frame);
+      if (tag == 'Anatomy') {
+        // The normal app body, unlike the old capture fallback, keeps these.
+        expect(find.text('Container', findRichText: true), findsOneWidget);
+        expect(find.text('leading', findRichText: true), findsOneWidget);
+        expect(find.text('child', findRichText: true), findsOneWidget);
+        expect(find.text('trailing', findRichText: true), findsOneWidget);
+      }
+      final maybeCapture = await tester.runAsync(frame.capture);
+      expect(maybeCapture, isNotNull);
+      final capture = maybeCapture!;
+      final png = capture.pngBytes;
+      expect(png.take(8), [137, 80, 78, 71, 13, 10, 26, 10]);
+      final header = png.buffer.asByteData();
+      final facts = capture.facts;
+      expect(header.getUint32(16), facts['pixelWidth']);
+      expect(header.getUint32(20), facts['pixelHeight']);
+      expect(facts['sceneTag'], tag);
+      expect(facts['logicalUnitId'], _units[tag]);
+      expect(facts['wholeNormalBodyRemainsMounted'], true);
+      final route = facts['declaredNormalRoute']! as Map;
+      if (tag == 'VariantRow') {
+        expect(route['captionAndMarkdownRemainMounted'], true);
+        expect(route['variantLayout'], 'normal-wide-row');
+        expect(find.text('primary', findRichText: true), findsOneWidget);
+        expect(
+          find.textContaining('화면에서 가장 중요한 행동 하나', findRichText: true),
+          findsOneWidget,
+        );
+      }
+      if (tag == 'SizeSpec') {
+        final normal = tester.widget<FlutterDocsSizeSpec>(
+          find.byType(FlutterDocsSizeSpec),
+        );
+        expect(route['allSizePreviewsAndCaptions'], true);
+        expect(route['fullTableRemainsMountedOutsideUnit'], true);
+        expect(
+          (route['originalSizeRows']! as List).length,
+          normal.spec.rows.length,
+        );
+        for (final row in normal.spec.rows) {
+          expect(
+            find.text(row.size.name, findRichText: true),
+            findsNWidgets(2),
+          );
+        }
+        expect(find.text('64 · 28', findRichText: true), findsOneWidget);
+      }
+      if (tag == 'Playground') {
+        expect(route['controlsAndCodeRemainMounted'], true);
+        expect(find.byType(coui.CodeSnippet), findsOneWidget);
+      }
+      if (tag == 'Card') {
+        expect(route['wholeOriginalCardIncludingCaptionAndBody'], true);
+        expect(find.text('rectangle', findRichText: true), findsOneWidget);
+        expect(
+          find.textContaining('기본 모양입니다.', findRichText: true),
+          findsOneWidget,
+        );
+      }
+      expect(facts['normalFactoryCalls'], 1);
+      expect(facts['paintAndTextChannelsRead'], false);
+      expect(frame.normalFactoryCalls, 1);
+      for (final gate in NativeDocsSceneFrameMount.unproved.keys) {
+        expect(facts[gate], false);
+      }
+      // Data getters return copies and cannot mutate the retained cached read.
+      final firstByte = png.first;
+      png[0] = 0;
+      expect(capture.pngBytes.first, firstByte);
+      (facts['unitBoundsInBoundary']! as Map)['width'] = -1;
+      expect(
+        (capture.facts['unitBoundsInBoundary']! as Map)['width'],
+        greaterThan(0),
+      );
+      frame.requireCurrent();
+      expect(frame.history()['completed'], true);
+      await expectLater(frame.capture(), throwsStateError);
+      if (_out.isNotEmpty) {
+        final file = File('$_out/${tag.toLowerCase()}.png')
+          ..writeAsBytesSync(capture.pngBytes, flush: true);
+        recorded.add({
+          'sceneTag': tag,
+          'png': file.path,
+          'pngBytes': file.lengthSync(),
+          'facts': capture.facts,
+        });
+      }
+    });
+  }
+
+  for (final tagName in ['VariantRow', 'Playground', 'SizeSpec', 'Card']) {
+    testWidgets(
+      'changed original $tagName input cannot borrow its cached unit',
+      (tester) async {
+        final tag = _originalTag(tagName);
+        final frame = NativeDocsSceneFrameMount(originalTag: tag);
+        await _mount(tester, frame);
+        final key = switch (tagName) {
+          'VariantRow' => 'name',
+          'Card' => 'title',
+          _ => 'component',
+        };
+        final before = tag.attributes[key];
+        try {
+          tag.attributes[key] = tagName == 'Card' || tagName == 'VariantRow'
+              ? 'changed-original-input'
+              : 'toggle';
+          expect(frame.requireCurrent, throwsStateError);
+        } finally {
+          if (before == null) {
+            tag.attributes.remove(key);
+          } else {
+            tag.attributes[key] = before;
+          }
+        }
+        expect(frame.requireCurrent, throwsStateError);
+        expect(frame.history()['attempted'], false);
+        expect(frame.history()['completed'], false);
+      },
+    );
+  }
+
+  testWidgets(
+    'normal narrow VariantRow keeps its original caption outside the PNG',
+    (tester) async {
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('VariantRow'),
+      );
+      await _mount(tester, frame, physicalWidth: 480);
+      expect(find.text('primary', findRichText: true), findsOneWidget);
+      expect(
+        find.textContaining('화면에서 가장 중요한 행동 하나', findRichText: true),
+        findsOneWidget,
+      );
+      final capture = await tester.runAsync(frame.capture);
+      expect(capture, isNotNull);
+      expect(
+        (capture!.facts['declaredNormalRoute']! as Map)['variantLayout'],
+        'normal-narrow-column',
+      );
+      expect(
+        (capture.facts['declaredNormalRoute']!
+            as Map)['captionAndMarkdownRemainMounted'],
+        true,
+      );
+      expect(frame.normalFactoryCalls, 1);
+      frame.requireCurrent();
+    },
+  );
+
+  testWidgets(
+    'actual normal Playground control invalidates the retained stage '
+    'and keeps code',
+    (tester) async {
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('Playground', component: 'mockup'),
+      );
+      await _mount(tester, frame);
+      final before = tester
+          .widget<coui.CodeSnippet>(find.byType(coui.CodeSnippet))
+          .code;
+      final select = tester
+          .widgetList<coui.Select<String>>(find.byType(coui.Select<String>))
+          .singleWhere((field) => field.label == '프레임');
+      select.onChanged!('foldable');
+      await tester.pumpAndSettle();
+      final after = tester
+          .widget<coui.CodeSnippet>(find.byType(coui.CodeSnippet))
+          .code;
+      expect(after, isNot(before));
+      expect(find.byType(coui.Select<String>), findsWidgets);
+      expect(frame.requireCurrent, throwsStateError);
+      expect(frame.normalFactoryCalls, 1);
+      expect(frame.history()['attempted'], false);
+      expect(frame.history()['completed'], false);
+    },
+  );
+
+  testWidgets('changed original tag cannot borrow the cached normal frame', (
+    tester,
+  ) async {
+    final tag = _originalTag('Preview');
+    final frame = NativeDocsSceneFrameMount(originalTag: tag);
+    await _mount(tester, frame);
+    final before = tag.attributes['height'];
+    try {
+      tag.attributes['height'] = '340';
+      expect(frame.requireCurrent, throwsStateError);
+    } finally {
+      if (before == null) {
+        tag.attributes.remove('height');
+      } else {
+        tag.attributes['height'] = before;
+      }
+    }
+    expect(frame.requireCurrent, throwsStateError);
+    expect(frame.history()['attempted'], false);
+    expect(frame.history()['completed'], false);
+  });
+
+  testWidgets('initial dirty frame cannot rebaseline after layout settles', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('Preview'),
+    );
+    await _mount(tester, frame, bind: false);
+    final stage = tester.element(find.byType(DocsStage));
+    final box = stage.findRenderObject()! as rendering.RenderConstrainedBox;
+    final before = box.additionalConstraints;
+    try {
+      box.additionalConstraints = const widgets.BoxConstraints(minHeight: 340);
+      expect(frame.bindCurrent, throwsStateError);
+    } finally {
+      box.additionalConstraints = before;
+      await tester.pumpAndSettle();
+    }
+    expect(frame.bindCurrent, throwsStateError);
+    expect(frame.requireCurrent, throwsStateError);
+    expect(frame.history()['attempted'], false);
+  });
+
+  testWidgets('unmounted normal return cannot become a capture owner', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('Anatomy'),
+    );
+    await _mount(tester, frame);
+    await tester.pumpWidget(const widgets.SizedBox.shrink());
+    expect(frame.requireCurrent, throwsStateError);
+    expect(frame.history()['completed'], false);
+  });
+
+  testWidgets('close during actual image await prevents late completion', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('Preview'),
+    );
+    await _mount(tester, frame);
+    await tester.runAsync(() async {
+      final pending = frame.capture();
+      frame.close();
+      await expectLater(pending, throwsStateError);
+    });
+    expect(frame.history()['attempted'], true);
+    expect(frame.history()['completed'], false);
+    expect(frame.history()['retired'], true);
+    await expectLater(frame.capture(), throwsStateError);
+  });
+}

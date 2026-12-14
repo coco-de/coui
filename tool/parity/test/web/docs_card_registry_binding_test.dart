@@ -7,6 +7,7 @@ import 'package:test/test.dart';
 
 import '../../src/web/docs_card_registry_binding.dart';
 import '../../src/web/docs_card_registry_ssr_source.dart';
+import '../../src/web/docs_logical_frame_raster.dart';
 import 'docs_card_registry_real_entry_test.dart' as fixture;
 
 Map<String, Object?> _tree(html.Node node) => node is html.Element
@@ -41,6 +42,56 @@ const firstOpaque=(node,t)=>{
   if(s.nodeType===1){const found=firstOpaque(n,s);if(found)return found;}
  }return null;
 };
+''';
+
+// Outer marker attributes retained from the actual normal docs-shell failure.
+// The ordinary SSR body/receipt is still produced by the real renderer below.
+// Coordinates are opaque test data, never expected geometry or crop inputs.
+// This structural mock credits no live annotation, geometry, owner or PNG.
+const _kPublishedAnatomyMarkerAttributes = <Map<String, String>>[
+  {
+    'class': 'docs-anatomy-marker is-left',
+    'data-index': '0',
+    'aria-hidden': 'true',
+    'style':
+        '--docs-anatomy-push: 0px; '
+        'left: 304.656px; top: 120px;',
+  },
+  {
+    'class': 'docs-anatomy-marker is-top',
+    'data-index': '1',
+    'aria-hidden': 'true',
+    'style':
+        '--docs-anatomy-push: 0px; '
+        'left: 357.656px; top: 87px;',
+  },
+  {
+    'class': 'docs-anatomy-marker is-top',
+    'data-index': '2',
+    'aria-hidden': 'true',
+    'style':
+        '--docs-anatomy-push: 0px; '
+        'left: 399.996px; top: 86.5px;',
+  },
+  {
+    'class': 'docs-anatomy-marker is-top',
+    'data-index': '3',
+    'aria-hidden': 'true',
+    'style':
+        '--docs-anatomy-push: 0px; '
+        'left: 442.336px; top: 87px;',
+  },
+];
+
+String get _appendPublishedAnatomyMarkers =>
+    '''
+const annotationAttributes=${jsonEncode(_kPublishedAnatomyMarkerAttributes)};
+if(request.currentSsrSource.currentRaw.originalSceneInput.anatomyParts.length!==annotationAttributes.length)
+ throw Error('ORIGINAL_FOUR_ANATOMY_PARTS_REQUIRED');
+for(const attributes of annotationAttributes)owner.childNodes.push(from({
+ nodeType:1,namespaceURI:'http://www.w3.org/1999/xhtml',localName:'span',
+ attributes,childNodes:[]
+},owner));
 ''';
 
 Future<Map<String, Object?>> _sample(
@@ -88,6 +139,61 @@ console.log(JSON.stringify({applied:result.applied,error:result.error,initially,
   }
 }
 
+// Structural controls over an actual ordinary SSR return. This does not
+// establish a live browser/PNG, docs-shell annotation, or paired frame.
+Future<Map<String, Object?>> _sampleFrameRaster(
+  fixture.DocsFrameFixture actual, {
+  String after = '',
+}) async {
+  final selector = actual.entry.probes.single.webSelector;
+  final source = actual.entry.probes.single.boxObservationSource!.toJson();
+  final receipt = {
+    ...actual.receipt!,
+    'harnessURL': 'file:///owned/docs-source.html',
+  };
+  final route = docsCardRegistrySceneRoute(actual.entry, actual.scene);
+  final program =
+      '''
+$_kDom
+global.Element=class Element {};
+Object.defineProperty(Element,Symbol.hasInstance,{value:n=>n?.nodeType===1});
+let actualRect={x:10,y:20,width:100,height:40};
+Element.prototype.getBoundingClientRect=function(){return {...actualRect};};
+Object.assign(global,{scrollX:0,scrollY:0,innerWidth:1476,innerHeight:1031,devicePixelRatio:2});
+const capture=from(${jsonEncode(_tree(actual.capture))});
+const ownerTree=${jsonEncode(_tree(actual.owner))};
+const find=n=>n.nodeType===1&&JSON.stringify(Array.from(n.attributes).map(a=>[a.name,a.value]))===JSON.stringify(Object.entries(ownerTree.attributes))?n:
+ n.nodeType===1?n.childNodes.map(find).find(Boolean):null;
+let owner=find(capture);
+const selector=${jsonEncode(selector)};
+global.document={querySelectorAll:s=>s===selector?[owner]:[]};
+const request={requested:true,selector,layoutSelector:selector,source:${jsonEncode(source)},
+ documentationSceneTag:${jsonEncode(actual.scene.tag)},documentationSceneRoute:${jsonEncode(route)},
+ requiredCurrentSsrKind:${jsonEncode(requiredDocsCardRegistrySsrKind(actual.entry, actual.scene))},currentSsrSource:${jsonEncode(receipt)}};
+const lease=($docsLogicalFrameRasterBindingScript)(request,${jsonEncode(source['logicalUnitId'])},${jsonEncode(actual.scene.tag)});
+const before=lease.read();
+$after
+let current=null,error=null,closedRejected=false;
+try{current=lease.read();lease.finish();try{lease.read();}catch(e){closedRejected=true;}}
+catch(e){error=String(e.message);}
+console.log(JSON.stringify({before:JSON.parse(before),current:current?JSON.parse(current):null,error,
+ sameRoot:lease.root===owner,closedRejected,cssReads}));
+''';
+  final directory = Directory.systemTemp.createTempSync('docs-frame-lease-');
+  try {
+    final file = File('${directory.path}/fixture.cjs')
+      ..writeAsStringSync(program);
+    final result = await Process.run(
+      Platform.environment['PARITY_NODE'] ?? 'node',
+      [file.path],
+    );
+    expect(result.exitCode, 0, reason: '${result.stdout}\n${result.stderr}');
+    return (jsonDecode(result.stdout as String) as Map).cast<String, Object?>();
+  } finally {
+    directory.deleteSync(recursive: true);
+  }
+}
+
 const _kOwnedPair = '''
 const raw=request.currentSsrSource.currentRaw;
 const pairFor=classes=>{
@@ -101,6 +207,51 @@ const pairFor=classes=>{
 ''';
 
 void main() {
+  for (final tag in ['Preview', 'Anatomy']) {
+    test('normal $tag frame lease retains the exact original owner', () async {
+      final scene = readDocsScenes('button').firstWhere((s) => s.tag == tag);
+      final actual = await fixture.renderDocsFrameFixture('button', scene);
+      final value = await _sampleFrameRaster(actual);
+      expect(value['error'], isNull);
+      expect(value['sameRoot'], true);
+      expect(value['current'], value['before']);
+      expect(value['closedRejected'], true);
+      expect(value['cssReads'], 0);
+      expect((value['before']! as Map)['viewport'], {
+        'width': 1476,
+        'height': 1031,
+        'dpr': 2,
+      });
+    });
+  }
+  final frameChanges = <String, String>{
+    'same-looking foreign owner': '''
+const old=owner,parent=old.parentNode;
+owner=from(ownerTree,parent);
+parent.childNodes[parent.childNodes.indexOf(old)]=owner;
+''',
+    'same-value source receipt':
+        'request.currentSsrSource='
+        'JSON.parse(JSON.stringify(request.currentSsrSource));',
+    'owned frame parent':
+        'owner.parentNode={};owner.parentElement=owner.parentNode;',
+    'owned attribute': 'owner.setAttribute("data-foreign","yes");',
+    'actual root rect': 'actualRect={...actualRect,width:101};',
+    'actual native DPR': 'global.devicePixelRatio=1;',
+  };
+  for (final control in frameChanges.entries) {
+    test('normal frame lease rejects ${control.key}', () async {
+      final scene = readDocsScenes(
+        'button',
+      ).firstWhere((s) => s.tag == 'Preview');
+      final actual = await fixture.renderDocsFrameFixture('button', scene);
+      final value = await _sampleFrameRaster(actual, after: control.value);
+      expect(value['current'], isNull);
+      expect(value['error'], startsWith('DOCS_LOGICAL_FRAME_'));
+      expect(value['cssReads'], 0);
+    });
+  }
+
   final svgScene = readDocsScenes('avatar').singleWhere(
     (s) => s.reference == 'docs-v2-63b2a10b59591e46f2d0201badbf8d67',
   );
@@ -371,6 +522,70 @@ request.requiredCurrentSsrKind=null;request.currentSsrSource=null;
     expect(sampled['cssReads'], 0);
     // This is the existing structural mock over a real normal SSR body.
     // It does not run docs-shell.js or prove live annotation/geometry.
+  });
+
+  test('normal Anatomy accepts the published marker push property', () async {
+    final scene = readDocsScenes(
+      'button',
+    ).singleWhere((s) => s.tag == 'Anatomy');
+    final actual = await fixture.renderDocsFrameFixture('button', scene);
+    expect(actual.builds, 1);
+    expect(actual.observations, 1);
+    final sampled = await _sample(
+      actual,
+      before: _appendPublishedAnatomyMarkers,
+    );
+    expect(sampled['error'], isNull);
+    expect(sampled['applied'], true);
+    expect(sampled['initially'], true);
+    expect(sampled['after'], true);
+    expect(sampled['fieldIsOwner'], true);
+    expect(sampled['paddingIsOwner'], true);
+    expect(sampled['cssReads'], 0);
+  });
+
+  // This raw-style control does not emulate browser CSSOM normalization.
+  for (final style in {
+    'unknown custom property': '--docs-anatomy-unpublished: 0px;',
+    'duplicate published property': '--docs-anatomy-push: 1px;',
+  }.entries) {
+    test('normal Anatomy rejects marker ${style.key}', () async {
+      final scene = readDocsScenes(
+        'button',
+      ).singleWhere((s) => s.tag == 'Anatomy');
+      final actual = await fixture.renderDocsFrameFixture('button', scene);
+      final sampled = await _sample(
+        actual,
+        before:
+            '''
+$_appendPublishedAnatomyMarkers
+const marker=owner.childNodes[owner.childNodes.length-1];
+marker.setAttribute('style',marker.getAttribute('style')+${jsonEncode(style.value)});
+''',
+      );
+      expect(sampled['error'], 'DOCS_ANATOMY_EXACT_NORMAL_OWNED_TREE_CHANGED');
+      expect(sampled['cssReads'], 0);
+    });
+  }
+
+  test('held Anatomy rejects a changed published marker push value', () async {
+    final scene = readDocsScenes(
+      'button',
+    ).singleWhere((s) => s.tag == 'Anatomy');
+    final actual = await fixture.renderDocsFrameFixture('button', scene);
+    final sampled = await _sample(
+      actual,
+      before: _appendPublishedAnatomyMarkers,
+      after: '''
+const marker=owner.childNodes[owner.childNodes.length-1];
+marker.setAttribute('style',marker.getAttribute('style').replace(
+ '--docs-anatomy-push: 0px','--docs-anatomy-push: 1px'));
+''',
+    );
+    expect(sampled['error'], isNull);
+    expect(sampled['initially'], true);
+    expect(sampled['after'], false);
+    expect(sampled['cssReads'], 0);
   });
 
   for (final tag in ['Card', 'Preview', 'VariantRow']) {
