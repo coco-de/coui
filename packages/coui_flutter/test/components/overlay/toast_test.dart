@@ -20,6 +20,9 @@ material.Widget _buildApp(material.Widget child) => material.MaterialApp(
 
 material.Widget _identity(material.Widget child) => child;
 
+/// Where a `Data` value in the host-layer tests was provided.
+enum _Origin { screen, dialog }
+
 void main() {
   group('ToastLocation enum', () {
     test('has six values', () {
@@ -332,6 +335,175 @@ void main() {
       final context = await pumpApp(tester, toastWidth: 420);
 
       expect(await showAndMeasure(tester, context), 360 - 24 * 2);
+    });
+  });
+
+  // `showToast` puts a toast on the nearest layer above the context it is
+  // given, with the themes and data between the two. A dialog carries the
+  // data of the screen it was opened from — the screen's own layer too —
+  // but stands in the navigator's overlay, above that layer (#319).
+  group('showToast host layer', () {
+    const toastKey = material.ValueKey('toast');
+    const dialogKey = material.ValueKey('dialog');
+    const screenLayerKey = material.ValueKey('screen-layer');
+    final appTheme = ThemeData.fromCore(CoreThemePresets.light);
+    final screenTheme = ThemeData.fromCore(CoreThemePresets.dark);
+
+    /// A screen with a layer of its own, and a theme and data between that
+    /// layer and the context [onContext] receives.
+    material.Widget screen(material.ValueSetter<BuildContext> onContext) =>
+        ToastLayer(
+          key: screenLayerKey,
+          child: Theme(
+            data: screenTheme,
+            child: Data<_Origin>.inherit(
+              data: _Origin.screen,
+              child: material.Builder(
+                builder: (context) {
+                  onContext(context);
+
+                  return const material.SizedBox.expand();
+                },
+              ),
+            ),
+          ),
+        );
+
+    /// Opens a dialog from [context] and hands back a context inside it,
+    /// below data of the dialog's own.
+    Future<BuildContext> openDialog(
+      WidgetTester tester,
+      BuildContext context,
+    ) async {
+      late BuildContext dialogContext;
+      unawaited(
+        showDialog<void>(
+          context: context,
+          builder: (_) => Data<_Origin>.inherit(
+            data: _Origin.dialog,
+            child: material.Builder(
+              builder: (builderContext) {
+                dialogContext = builderContext;
+
+                return const material.SizedBox(
+                  key: dialogKey,
+                  width: 200,
+                  height: 100,
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      return dialogContext;
+    }
+
+    /// Lets the shown toasts time out and close before the tree goes away.
+    Future<void> closeToasts(WidgetTester tester) async {
+      await tester.pump(const Duration(seconds: 30));
+      await tester.pumpAndSettle();
+    }
+
+    Finder hostLayers(Finder toast) =>
+        find.ancestor(of: toast, matching: find.byType(ToastLayer));
+
+    testWidgets('under a screen layer, the toast lands on that layer with '
+        'the theme and data between', (tester) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        CoUIApp(theme: appTheme, home: screen((c) => context = c)),
+      );
+      await tester.pumpAndSettle();
+
+      showToast(
+        context: context,
+        builder: (_, _) => const material.SizedBox(key: toastKey, height: 40),
+      );
+      await tester.pumpAndSettle();
+
+      final toast = find.byKey(toastKey);
+      // The screen's layer, nested in the app's: both are above it.
+      expect(hostLayers(toast), findsNWidgets(2));
+      expect(
+        find.ancestor(of: toast, matching: find.byKey(screenLayerKey)),
+        findsOneWidget,
+      );
+      final element = tester.element(toast);
+      expect(Theme.of(element), same(screenTheme));
+      expect(Data.maybeOf<_Origin>(element), _Origin.screen);
+
+      await closeToasts(tester);
+    });
+
+    testWidgets('from a dialog over a screen layer, the toast lands on the '
+        'app layer, above the dialog', (tester) async {
+      late BuildContext context;
+      await tester.pumpWidget(
+        CoUIApp(theme: appTheme, home: screen((c) => context = c)),
+      );
+      await tester.pumpAndSettle();
+      final dialogContext = await openDialog(tester, context);
+
+      var taps = 0;
+      showToast(
+        context: dialogContext,
+        builder: (_, _) => material.GestureDetector(
+          key: toastKey,
+          behavior: .opaque,
+          onTap: () => taps += 1,
+          child: const material.SizedBox(height: 40),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final toast = find.byKey(toastKey);
+      // Only the app's layer is above it — not the screen's, which the
+      // dialog carries but does not stand in.
+      expect(hostLayers(toast), findsOneWidget);
+      expect(
+        find.ancestor(of: toast, matching: find.byKey(screenLayerKey)),
+        findsNothing,
+      );
+      // Drawn above the dialog: a tap reaches the toast, not the barrier.
+      await tester.tap(toast);
+      await tester.pumpAndSettle();
+      expect(taps, 1);
+      expect(find.byKey(dialogKey), findsOneWidget);
+      // What the dialog sees comes along: the screen's theme it carries and
+      // its own data.
+      final element = tester.element(toast);
+      expect(Theme.of(element), same(screenTheme));
+      expect(Data.maybeOf<_Origin>(element), _Origin.dialog);
+
+      await closeToasts(tester);
+    });
+
+    testWidgets('from a dialog with no layer above it, the toast stays on '
+        'the screen layer the dialog carries', (tester) async {
+      // A shell of another kit: its navigator is above every layer.
+      late BuildContext context;
+      await tester.pumpWidget(_buildApp(screen((c) => context = c)));
+      await tester.pumpAndSettle();
+      final dialogContext = await openDialog(tester, context);
+
+      showToast(
+        context: dialogContext,
+        builder: (_, _) => const material.SizedBox(key: toastKey, height: 40),
+      );
+      await tester.pumpAndSettle();
+
+      final toast = find.byKey(toastKey);
+      expect(
+        find.ancestor(of: toast, matching: find.byKey(screenLayerKey)),
+        findsOneWidget,
+      );
+      final element = tester.element(toast);
+      expect(Theme.of(element), same(screenTheme));
+      expect(Data.maybeOf<_Origin>(element), _Origin.dialog);
+
+      await closeToasts(tester);
     });
   });
 
