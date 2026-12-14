@@ -158,15 +158,17 @@ void main() {
     tester.pumpComponent(app);
     await _ready();
     expect(
-      _function('_', 'return document.documentElement.lang;')
-          .callAsFunction()!
-          .dartify(),
+      _function(
+        '_',
+        'return document.documentElement.lang;',
+      ).callAsFunction()!.dartify(),
       'ko',
     );
     expect(
-      _function('_', 'return document.documentElement.dir;')
-          .callAsFunction()!
-          .dartify(),
+      _function(
+        '_',
+        'return document.documentElement.dir;',
+      ).callAsFunction()!.dartify(),
       'ltr',
     );
   });
