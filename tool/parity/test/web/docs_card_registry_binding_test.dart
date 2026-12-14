@@ -94,6 +94,78 @@ for(const attributes of annotationAttributes)owner.childNodes.push(from({
 },owner));
 ''';
 
+// Replay only actual65 Stepper outer decoration attributes. Coordinates are
+// opaque structural input, not expected geometry or crop/quantity values.
+// Normal SSR preview, legend, receipt and body remain the real factory output.
+const _kObservedStepperDecorations = <Map<String, String>>[
+  {
+    'class': 'docs-anatomy-marker is-right',
+    'data-index': '0',
+    'aria-hidden': 'true',
+    'style':
+        '--docs-anatomy-push: 0px; '
+        'left: 568px; '
+        'top: 120px;',
+  },
+  {
+    'class': 'docs-anatomy-marker is-left',
+    'data-index': '1',
+    'aria-hidden': 'true',
+    'style':
+        '--docs-anatomy-push: 0px; '
+        'left: 232px; '
+        'top: 44.5px;',
+  },
+  {
+    'class': 'docs-anatomy-marker is-left',
+    'data-index': '2',
+    'aria-hidden': 'true',
+    'style':
+        '--docs-anatomy-push: 0px; '
+        'left: 243.5px; '
+        'top: 77px;',
+  },
+  {
+    'class': 'docs-anatomy-marker is-right',
+    'data-index': '3',
+    'aria-hidden': 'true',
+    'style':
+        '--docs-anatomy-push: 0px; '
+        'left: 343.344px; '
+        'top: 44.5px;',
+  },
+  {
+    'class': 'docs-anatomy-marker is-right',
+    'data-index': '4',
+    'aria-hidden': 'true',
+    'style':
+        '--docs-anatomy-push: 0px; '
+        'left: 374.664px; '
+        'top: 67.25px;',
+  },
+  {
+    'class': 'docs-anatomy-bounds',
+    'aria-hidden': 'true',
+    'style':
+        'left: 256px; '
+        'top: 32.5px; '
+        'width: 288px; '
+        'height: 175px;',
+  },
+
+];
+
+String get _appendObservedStepperDecorations => '''
+const decorationAttributes=${jsonEncode(_kObservedStepperDecorations)};
+if(request.currentSsrSource.currentRaw.entryComponent!=='stepper'||
+ request.currentSsrSource.currentRaw.originalSceneInput.anatomyParts.length!==5)
+ throw Error('ORIGINAL_STEPPER_ANATOMY_REQUIRED');
+for(const attributes of decorationAttributes)owner.childNodes.push(from({
+ nodeType:1,namespaceURI:'http://www.w3.org/1999/xhtml',localName:'span',
+ attributes,childNodes:[]
+},owner));
+''';
+
 Future<Map<String, Object?>> _sample(
   fixture.DocsFrameFixture actual, {
   String before = '',
@@ -587,6 +659,135 @@ marker.setAttribute('style',marker.getAttribute('style').replace(
     expect(sampled['after'], false);
     expect(sampled['cssReads'], 0);
   });
+
+
+  test('normal Stepper bounds remain in the complete held outer roster', () async {
+    final scene = readDocsScenes(
+      'stepper',
+    ).singleWhere((s) => s.tag == 'Anatomy');
+    final actual = await fixture.renderDocsFrameFixture('stepper', scene);
+    expect(actual.builds, 1);
+    expect(actual.observations, 1);
+    final sampled = await _sample(
+      actual,
+      before: _appendObservedStepperDecorations,
+      after: '''
+const evidence=result.currentAnatomyEvidence;
+const keys=['kind','quantityBoundary','normalBodyChildCount','currentImmediateRoster','annotationRoots'];
+if(!evidence||JSON.stringify(Object.keys(evidence).sort())!==JSON.stringify(keys.sort())||
+ evidence.annotationRoots.length!==6||
+ evidence.annotationRoots[5].attributes.class!=='docs-anatomy-bounds'||
+ evidence.currentImmediateRoster.length!==owner.childNodes.length||
+ evidence.normalBodyChildCount+evidence.annotationRoots.length!==owner.childNodes.length)
+ throw Error('COMPLETE_EXISTING_DECORATION_EVIDENCE_REQUIRED');
+''',
+    );
+    expect(sampled['error'], isNull);
+    expect(sampled['applied'], true);
+    expect(sampled['initially'], true);
+    expect(sampled['after'], true);
+    expect(sampled['fieldIsOwner'], true);
+    expect(sampled['paddingIsOwner'], true);
+    expect(sampled['cssReads'], 0);
+  });
+
+  test('normal Stepper bounds reject an unknown outer attribute', () async {
+    final scene = readDocsScenes(
+      'stepper',
+    ).singleWhere((s) => s.tag == 'Anatomy');
+    final actual = await fixture.renderDocsFrameFixture('stepper', scene);
+    final sampled = await _sample(
+      actual,
+      before: '''
+$_appendObservedStepperDecorations
+owner.childNodes[owner.childNodes.length-1].setAttribute('data-foreign','yes');
+''',
+    );
+    expect(sampled['error'], 'DOCS_ANATOMY_EXACT_NORMAL_OWNED_TREE_CHANGED');
+    expect(sampled['cssReads'], 0);
+  });
+
+  test('normal Stepper bounds require exactly four unique nonempty styles',
+    () async {
+      final styles = {
+        'unknown layout property': 'left: 256px; top: 32.5px; '
+            'width: 288px; height: 175px; padding: 1px;',
+        'missing height': 'left: 256px; top: 32.5px; width: 288px;',
+        'empty width': 'left: 256px; top: 32.5px; width:; height: 175px;',
+        'duplicate width': 'left: 256px; top: 32.5px; '
+            'width: 288px; height: 175px; width: 288px;',
+      };
+      for (final style in styles.entries) {
+        final scene = readDocsScenes(
+          'stepper',
+        ).singleWhere((s) => s.tag == 'Anatomy');
+        final actual = await fixture.renderDocsFrameFixture('stepper', scene);
+        final sampled = await _sample(
+          actual,
+          before: '''
+$_appendObservedStepperDecorations
+owner.childNodes[owner.childNodes.length-1].setAttribute('style',${jsonEncode(style.value)});
+''',
+        );
+        expect(
+          sampled['error'],
+          'DOCS_ANATOMY_EXACT_NORMAL_OWNED_TREE_CHANGED',
+          reason: style.key,
+        );
+        expect(sampled['cssReads'], 0, reason: style.key);
+      }
+    },
+  );
+
+  test('normal Stepper bounds reject a same-looking duplicate', () async {
+    final scene = readDocsScenes(
+      'stepper',
+    ).singleWhere((s) => s.tag == 'Anatomy');
+    final actual = await fixture.renderDocsFrameFixture('stepper', scene);
+    final sampled = await _sample(
+      actual,
+      before: '''
+$_appendObservedStepperDecorations
+const bounds=owner.childNodes[owner.childNodes.length-1];
+owner.childNodes.push(from({nodeType:1,namespaceURI:bounds.namespaceURI,
+ localName:bounds.localName,attributes:Object.fromEntries(Array.from(bounds.attributes).map(a=>[a.name,a.value])),
+ childNodes:[]},owner));
+''',
+    );
+    expect(sampled['error'], 'DOCS_ANATOMY_EXACT_NORMAL_OWNED_TREE_CHANGED');
+    expect(sampled['cssReads'], 0);
+  });
+
+  final boundsChanges = {
+    'attribute': '''
+const bounds=owner.childNodes[owner.childNodes.length-1];
+bounds.setAttribute('style',bounds.getAttribute('style').replace('width: 288px','width: 289px'));
+''',
+    'detach': 'owner.childNodes[owner.childNodes.length-1].isConnected=false;',
+    'same-shape replacement': '''
+const bounds=owner.childNodes[owner.childNodes.length-1];
+owner.childNodes[owner.childNodes.length-1]=from({nodeType:1,
+ namespaceURI:bounds.namespaceURI,localName:bounds.localName,
+ attributes:Object.fromEntries(Array.from(bounds.attributes).map(a=>[a.name,a.value])),childNodes:[]},owner);
+''',
+  };
+  for (final change in boundsChanges.entries) {
+    test('held Stepper bounds reject ${change.key}', () async {
+      final scene = readDocsScenes(
+        'stepper',
+      ).singleWhere((s) => s.tag == 'Anatomy');
+      final actual = await fixture.renderDocsFrameFixture('stepper', scene);
+      final sampled = await _sample(
+        actual,
+        before: _appendObservedStepperDecorations,
+        after: change.value,
+      );
+      expect(sampled['error'], isNull);
+      expect(sampled['initially'], true);
+      expect(sampled['after'], false);
+      expect(sampled['cssReads'], 0);
+    });
+  }
 
   for (final tag in ['Card', 'Preview', 'VariantRow']) {
     test(
