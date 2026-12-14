@@ -155,22 +155,25 @@ final class DocsSceneFramePairPlan {
             FileSystemEntityType.directory) {
       throw ArgumentError('An existing absolute output directory is required.');
     }
-    return File(p.join(
-      capturedDir.path,
-      ArtifactName(
-        key: pixelArtifactKey(
-          originalCase.originalEntry.key,
-          originalCase.probeRole,
-        ),
-        platform: platform,
-        signal: .pixel,
-      ).fileName,
-    ));
+    return File(
+      p.join(
+        capturedDir.path,
+        ArtifactName(
+          key: pixelArtifactKey(
+            originalCase.originalEntry.key,
+            originalCase.probeRole,
+          ),
+          platform: platform,
+          signal: .pixel,
+        ).fileName,
+      ),
+    );
   }
 
   static BoxObservationSourceSpec _unitFor(String tag) => switch (tag) {
-    'Preview' || 'Anatomy' || 'VariantRow' =>
-      BoxObservationSourceSpec.docsStage,
+    'Preview' ||
+    'Anatomy' ||
+    'VariantRow' => BoxObservationSourceSpec.docsStage,
     'Playground' => BoxObservationSourceSpec.docsPlayground,
     'SizeSpec' => BoxObservationSourceSpec.docsSizePreview,
     'Card' => BoxObservationSourceSpec.wholeDocCard,

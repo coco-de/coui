@@ -21,7 +21,12 @@ import '../../src/report/docs_scene_frame_pair.dart';
 import '../../src/report/entry_loader.dart';
 
 const List<String> _tags = [
-  'Preview', 'Anatomy', 'VariantRow', 'Playground', 'SizeSpec', 'Card',
+  'Preview',
+  'Anatomy',
+  'VariantRow',
+  'Playground',
+  'SizeSpec',
+  'Card',
 ];
 const List<BoxObservationSourceSpec> _units = [
   BoxObservationSourceSpec.docsStage,
@@ -39,7 +44,9 @@ final class _Fixture {
         DocsScene(
           tag: tag,
           attributes: {'component': 'button'},
-          selections: [PreviewSelection.attributes({'component': 'button'})],
+          selections: [
+            PreviewSelection.attributes({'component': 'button'}),
+          ],
           origins: ['synthetic/button.md:$tag'],
           nativeCardAttributes: tag == 'Card' ? {'component': 'button'} : null,
           nativeCardBody: tag == 'Card' ? 'Original synthetic card body' : null,
@@ -161,9 +168,13 @@ void main() {
       throwsArgumentError,
     );
     expect(
-      () => fixture.plan(cases: [
-        fixture.entries[1], fixture.entries[0], ...fixture.entries.skip(2),
-      ]),
+      () => fixture.plan(
+        cases: [
+          fixture.entries[1],
+          fixture.entries[0],
+          ...fixture.entries.skip(2),
+        ],
+      ),
       throwsArgumentError,
     );
   });
