@@ -74,14 +74,18 @@ Map<String, Object?> _config(String tag, {bool requested = true}) {
   };
 }
 
-Future<void> _ready() async {
+Future<void> _ready({bool requireProducer = true}) async {
   final deadline = DateTime.now().add(const Duration(seconds: 5));
   while (DateTime.now().isBefore(deadline)) {
     final ready = _function('_', '''
-return document.querySelectorAll('[data-parity-client-key] #docs-shell > section.content').length===1;
+const captures=Array.from(document.querySelectorAll('[data-parity-client-key]'));
+if(captures.length!==1 || captures[0].querySelectorAll('#docs-shell > section.content').length!==1)return false;
+const capture=captures[0],marker=capture.getAttribute('data-parity-client-button-ready');
+if(marker==='failed')throw Error('Normal Button client initialization failed');
+return ${requireProducer ? "marker===capture.getAttribute('data-parity-key')" : 'true'};
 ''').callAsFunction();
     if (ready.dartify() == true) {
-      // Post-frame arming uses the same public lifecycle as the existing suite.
+      // The marker is readiness only; the first source exchange remains below.
       await Future<void>.delayed(Duration.zero);
       return;
     }
@@ -182,7 +186,7 @@ observed=reply.roots.every((row,i)=>row.node.isConnected && row.role===reply.rec
   ) async {
     final config = _config('SizeSpec', requested: false);
     tester.pumpComponent(runtimeCaptureApp(config));
-    await _ready();
+    await _ready(requireProducer: false);
     expect(
       _exchange({
         ...config,
@@ -241,6 +245,33 @@ reply.roots[0].node.style.setProperty('padding-left','99px');
       expect(result['current'], false);
     });
   }
+
+  testClient('settled own root clone before acquisition is permanently refused', (
+    tester,
+  ) async {
+    final config = _config('SizeSpec');
+    tester.pumpComponent(runtimeCaptureApp(config));
+    await _ready();
+    final value = _function('_', '''
+const capture=document.querySelector('[data-parity-client-key]');
+const selected=capture.querySelector('.docs-size-spec');
+const frame=selected.children[0],parent=frame.children[0];
+const node=parent.children[0],next=node.nextSibling,clone=node.cloneNode(true);
+const request=${jsonEncode(config['currentClientBoxSource'])};
+const exchange=()=>{const value={request};capture.dispatchEvent(new CustomEvent('$kClientDocsButtonPaintSourceEvent',{detail:value,bubbles:false}));return value;};
+let first,restored;
+try{parent.replaceChild(clone,node);first=exchange();}
+finally{if(clone.parentNode===parent)parent.replaceChild(node,clone);else parent.insertBefore(node,next?.parentNode===parent?next:null);}
+restored=exchange();
+return JSON.stringify({first:first.error,restored:restored.error,original:parent.children[0]===node && node.nextSibling===next,firstReplyAbsent:first.response==null,restoredReplyAbsent:restored.response==null});
+''').callAsFunction();
+    final result = jsonDecode(value!.dartify()! as String) as Map;
+    expect(result['first'], contains('CLIENT_DOCS_BUTTON_PAINT:'));
+    expect(result['restored'], contains('CLIENT_DOCS_BUTTON_PAINT:'));
+    expect(result['original'], true);
+    expect(result['firstReplyAbsent'], true);
+    expect(result['restoredReplyAbsent'], true);
+  });
 
   testClient('observed own-attribute drift stays retired after restoration', (
     tester,

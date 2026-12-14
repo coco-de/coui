@@ -2,7 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:coui_web/coui_web.dart';
+import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/site_head.dart' show docsContentTheme;
+import 'package:html/parser.dart' as html;
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:puppeteer/puppeteer.dart' show Browser;
@@ -11,15 +13,18 @@ import 'package:test/test.dart';
 import '../../../browser_launch.dart';
 import '../../src/manifest/capture_probes.dart';
 import '../../src/manifest/surface_marker_registry.dart';
+import '../../src/model/box_observation_source_spec.dart';
 import '../../src/model/capture_surface.dart';
 import '../../src/model/matrix_entry.dart';
 import '../../src/model/network_image_fixture.dart';
 import '../../src/model/parity_theme.dart';
 import '../../src/model/parity_tier.dart';
 import '../../src/model/probe_spec.dart';
+import '../../src/web/client_box_source_protocol.dart';
 import '../../src/web/local_fonts.dart';
 import '../../src/web/local_icons.dart';
 import '../../src/web/offline_tailwind_harness.dart';
+import '../../src/web/runtime_capture.dart';
 import '../../src/web/ssr_render.dart';
 import '../../src/web/web_capture_backend.dart';
 
@@ -191,6 +196,221 @@ void main() {
           '$_kDesktopPin>',
         ),
       );
+    });
+  });
+
+  group('prepareWebCaptureHarness client Button roots', () {
+    final scenes = readDocsScenes('button');
+    final entries = [
+      for (final scene in [
+        scenes.singleWhere((scene) => scene.tag == 'SizeSpec'),
+        scenes.singleWhere(
+          (scene) => scene.tag == 'Card' && scene.attributes['title'] == 'rectangle',
+        ),
+      ])
+        MatrixEntry(
+          component: 'button',
+          variant: scene.reference,
+          theme: ParityTheme.light,
+          surfaceStyle: CoreSurfaceStyleId.defaultStyle,
+          tier: ParityTier.t2,
+          probes: captureProbes(
+            key: 'button-${scene.reference}-light-defaultStyle',
+            component: 'button',
+            variant: scene.reference,
+            flutterClassName: scene.flutterOwnerType,
+            docsScene: scene,
+          ),
+        ),
+    ];
+    late Directory harnessDir;
+
+    setUp(() {
+      harnessDir = Directory.systemTemp.createTempSync('parity-client-button-');
+    });
+
+    tearDown(() {
+      harnessDir.deleteSync(recursive: true);
+    });
+
+    MatrixEntry changedProbe(
+      MatrixEntry entry, {
+      String? component,
+      String? role,
+      BoxObservationSourceSpec? source,
+    }) {
+      final probe = entry.probes.single;
+      return MatrixEntry(
+        component: component ?? entry.component,
+        variant: entry.variant,
+        theme: entry.theme,
+        surfaceStyle: entry.surfaceStyle,
+        tier: entry.tier,
+        probes: [
+          ProbeSpec(
+            role: role ?? probe.role,
+            webSelector: probe.webSelector,
+            flutterFinder: probe.flutterFinder,
+            fields: probe.fields,
+            nativeBoxSource: probe.nativeBoxSource,
+            boxObservationSource: source ?? probe.boxObservationSource,
+          ),
+        ],
+      );
+    }
+
+    Future<File> prepare(
+      MatrixEntry entry, {
+      bool clientButtonPaintRoots = true,
+      bool normalVariantRow = false,
+      void Function(Map<String, Object?>)? onCurrentBoxSource,
+      void Function(Map<String, Object?>)? onCurrentDocsButtonPaintSource,
+      void Function(Map<String, String>, String?)? onDocumentationSceneRoute,
+    }) => prepareWebCaptureHarness(
+      entry: entry,
+      themeConfig: ThemeConfig.defaults(),
+      vendoredTailwindScript: '/* assembly-only input; no browser execution */',
+      fontFaceCss: '',
+      iconifyHeadHtml: '',
+      harnessDir: harnessDir,
+      clientButtonPaintRoots: clientButtonPaintRoots,
+      normalVariantRow: normalVariantRow,
+      onCurrentBoxSource: onCurrentBoxSource,
+      onCurrentDocsButtonPaintSource: onCurrentDocsButtonPaintSource,
+      onDocumentationSceneRoute: onDocumentationSceneRoute,
+    );
+
+    for (final entry in entries) {
+      final scene = resolveDocsScene(entry.component, entry.variant);
+      final source = entry.probes.single.boxObservationSource!;
+      final crossed = scene.tag == 'SizeSpec'
+          ? BoxObservationSourceSpec.wholeDocCard
+          : BoxObservationSourceSpec.docsSizePreview;
+
+      test('rejects ${scene.tag} with the other scene source tuple', () async {
+        await expectLater(
+          prepare(changedProbe(entry, source: crossed)),
+          throwsFormatException,
+        );
+        expect(harnessDir.listSync(), isEmpty);
+      });
+
+      test('rejects ${scene.tag} with a nonroot probe role', () async {
+        await expectLater(
+          prepare(changedProbe(entry, role: 'stage')),
+          throwsFormatException,
+        );
+        expect(harnessDir.listSync(), isEmpty);
+      });
+
+      for (final control in [
+        'SSR frame callback',
+        'SSR Button callback',
+        'SSR scene-route callback',
+        'normal VariantRow mode',
+      ]) {
+        test('rejects ${scene.tag} client roots mixed with $control', () async {
+          var callbackCalls = 0;
+          await expectLater(
+            prepare(
+              entry,
+              normalVariantRow: control == 'normal VariantRow mode',
+              onCurrentBoxSource: control == 'SSR frame callback'
+                  ? (_) => callbackCalls++
+                  : null,
+              onCurrentDocsButtonPaintSource: control == 'SSR Button callback'
+                  ? (_) => callbackCalls++
+                  : null,
+              onDocumentationSceneRoute: control == 'SSR scene-route callback'
+                  ? (_, _) => callbackCalls++
+                  : null,
+            ),
+            throwsFormatException,
+          );
+          expect(callbackCalls, 0);
+          expect(harnessDir.listSync(), isEmpty);
+        });
+      }
+
+      test('${scene.tag} client harness starts with only normal runtime', () async {
+        final file = await prepare(entry);
+        final document = html.parse(file.readAsStringSync());
+        final body = document.body!;
+        expect(body.children, hasLength(1));
+        expect(body.children.single.localName, 'script');
+        // The public canonical loader compiles the real entry once per
+        // process. No fake script, SDK, browser or client mount is substituted.
+        expect(body.children.single.text, await loadRuntimeCaptureScript());
+        expect(body.querySelector('[data-parity-key]'), isNull);
+        expect(body.querySelector('.docs-size-spec, .docs-card'), isNull);
+        expect(requiresClientCapture(entry), false);
+        expect(
+          clientBoxSourceDescriptor(
+            entry,
+            additiveBoxObservations: true,
+            clientButtonPaintRoots: true,
+          ),
+          {
+            'kind': 'canonical-client-docs-button-paint-root-v1',
+            'entryKey': entry.key,
+            'source': source.toJson(),
+            'renderPhase': 'client-settled',
+          },
+        );
+        expect(
+          clientBoxSourceDescriptor(entry, additiveBoxObservations: true),
+          isNull,
+        );
+      });
+
+      test('${scene.tag} default harness keeps its original SSR body', () async {
+        final frames = <Map<String, Object?>>[];
+        final file = await prepare(
+          entry,
+          clientButtonPaintRoots: false,
+          onCurrentBoxSource: frames.add,
+        );
+        final body = html.parse(file.readAsStringSync()).body!;
+        expect(body.querySelector('[data-parity-key="${entry.key}"]'), isNotNull);
+        expect(
+          body.querySelector(scene.tag == 'SizeSpec' ? '.docs-size-spec' : '.docs-card'),
+          isNotNull,
+        );
+        expect(body.children.where((element) => element.localName == 'script'), isEmpty);
+        expect(frames, hasLength(1));
+        expect(frames.single.containsKey('error'), false);
+      });
+    }
+
+    test('rejects another component with a Button scene/source tuple', () async {
+      await expectLater(
+        prepare(changedProbe(entries.first, component: 'card')),
+        throwsFormatException,
+      );
+      expect(harnessDir.listSync(), isEmpty);
+    });
+
+    test('rejects another Button scene tag with a SizeSpec tuple', () async {
+      final scene = scenes.firstWhere((scene) => scene.tag == 'Preview');
+      final entry = MatrixEntry(
+        component: 'button',
+        variant: scene.reference,
+        theme: ParityTheme.light,
+        surfaceStyle: CoreSurfaceStyleId.defaultStyle,
+        tier: ParityTier.t2,
+        probes: captureProbes(
+          key: 'button-${scene.reference}-light-defaultStyle',
+          component: 'button',
+          variant: scene.reference,
+          flutterClassName: scene.flutterOwnerType,
+          docsScene: scene,
+        ),
+      );
+      await expectLater(
+        prepare(changedProbe(entry, source: BoxObservationSourceSpec.docsSizePreview)),
+        throwsFormatException,
+      );
+      expect(harnessDir.listSync(), isEmpty);
     });
   });
 

@@ -237,7 +237,10 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
 () => {
 const nodes = [...document.querySelectorAll('[data-parity-client-key]')]
   .filter(node => node.getAttribute('data-parity-client-key') === ${jsonEncode(entry.key)});
-return nodes.length === 1 && nodes[0].isConnected;
+if (nodes.length !== 1 || !nodes[0].isConnected) return false;
+const readiness = nodes[0].getAttribute('data-parity-client-button-ready');
+if (readiness === 'failed') throw Error('DOCS_BUTTON_CLIENT_INITIALIZATION_FAILED');
+return readiness === ${jsonEncode(entry.key)};
 }'''
             : client
             ? runtimeCaptureReadyPredicate(entry, kCaptureAvailableWidthPx)

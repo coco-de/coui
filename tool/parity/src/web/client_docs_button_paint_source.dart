@@ -1,13 +1,17 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:js_interop';
 
 import 'package:coui_web/coui_web.dart' as coui;
+import 'package:coui_web/src/base/surface_refraction_host.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:jaspr/client.dart';
 import 'package:jaspr/dom.dart' show Styles, a, div, figure, section;
+import 'package:universal_web/web.dart' as web;
 
 import '../model/box_observation_source_spec.dart';
 import '../model/docs_scene_frame_context.dart';
+import 'capture_settling.dart';
 import 'client_box_source_protocol.dart';
 import 'current_client_box_source.dart';
 
@@ -44,6 +48,9 @@ extension type _Root._(JSObject _) implements JSObject {
   external String get role;
   external JSObject get node;
 }
+
+const _kReadyAttribute = 'data-parity-client-button-ready';
+const _kInitializationTimeout = Duration(seconds: 5);
 
 const _kUnproved = <String, Object?>{
   'sourceAuthenticated': false,
@@ -109,6 +116,7 @@ final class ClientDocsButtonPaintSource
   bool _armed = false;
   bool _retired = false;
   bool _busy = false;
+  Future<void>? _initialization;
   void Function()? _remove;
 
   void _requireActive() {
@@ -162,13 +170,119 @@ final class ClientDocsButtonPaintSource
 
   @override
   void arm(Element root, {required bool Function() isMounted}) => _guard(() {
-    if (_armed || !_recordedBuild || !isMounted()) {
+    if (_armed ||
+        _initialization != null ||
+        !_recordedBuild ||
+        !isMounted()) {
       throw _changed('one actual mounted generation');
     }
     _armed = true;
-    final initial = _input!.read(root);
-    final capture = initial.capture.node;
+    final baseline = _input!.read(root);
+    final capture = baseline.capture.node;
     final url = _currentURL;
+    _Read? initial;
+    Object? settlement;
+    Object? initializationFailure;
+    StackTrace? initializationStack;
+    var ready = false;
+
+    void requireInitializingMount({bool marked = false}) {
+      _requireActive();
+      if (!isMounted() ||
+          _currentURL != url ||
+          !capture.isConnected ||
+          capture.getAttribute(_kReadyAttribute) !=
+              (marked ? descriptor['entryKey'] : null)) {
+        throw _changed('original initializing mount or readiness marker');
+      }
+      final current = _input!.read(root);
+      if (!baseline.sameInitializingMount(current)) {
+        throw _changed('original factory/Element/render/node initialization');
+      }
+    }
+
+    void failInitialization(Object error, StackTrace stack) {
+      final firstFailure = initializationFailure == null;
+      initializationFailure ??= error;
+      initializationStack ??= stack;
+      _retired = true;
+      if (firstFailure) {
+        try {
+          web.console.error(('CLIENT_DOCS_BUTTON_INITIALIZATION: $error').toJS);
+        } on Object {
+          // Failure-only logging cannot replace the original failure.
+        }
+      }
+      // Only our retained harness node can publish the failure sentinel.
+      // Error details never enter DOM attributes, and disposal writes nothing.
+      try {
+        if (isMounted() && _currentURL == url && capture.isConnected &&
+            capture.getAttribute('data-parity-key') == descriptor['entryKey'] &&
+            capture.getAttribute('data-parity-client-key') ==
+                descriptor['entryKey']) {
+          capture.setAttribute(_kReadyAttribute, 'failed');
+        }
+      } on Object {
+        // Preserve the original initialization failure if publication fails.
+      }
+    }
+
+    void requireReady() {
+      if (initializationFailure != null) {
+        Error.throwWithStackTrace(initializationFailure!, initializationStack!);
+      }
+      _requireActive();
+      if (!ready || initial == null || settlement == null) {
+        throw _changed('normal initialization has not completed');
+      }
+      if (!SurfaceRefractionHost.isCurrentSettlement(settlement!)) {
+        throw _changed('normal initialization settlement changed');
+      }
+    }
+
+    Future<void> initialize() async {
+      try {
+        final clock = Stopwatch()..start();
+        Duration remaining() {
+          final value = _kInitializationTimeout - clock.elapsed;
+          if (value <= Duration.zero) {
+            throw TimeoutException('CLIENT_DOCS_BUTTON_INITIALIZATION_TIMEOUT',
+                _kInitializationTimeout);
+          }
+          return value;
+        }
+
+        requireInitializingMount();
+        await web.document.fonts.ready.toDart.timeout(remaining());
+        requireInitializingMount();
+        await _twoFrames().timeout(remaining());
+        requireInitializingMount();
+        while (true) {
+          final checkpoint = await SurfaceRefractionHost.whenSettled(
+            timeout: remaining(),
+          ).timeout(remaining());
+          requireInitializingMount();
+          await settleFiniteCaptureAnimations().timeout(remaining());
+          requireInitializingMount();
+          if (!SurfaceRefractionHost.isCurrentSettlement(checkpoint)) continue;
+          settlement = checkpoint;
+          // A normal managed commit may replace only its generated own-root
+          // DomComponent during startup. Freeze every full reference only now.
+          capture.setAttribute(_kReadyAttribute, descriptor['entryKey'] as String);
+          requireInitializingMount(marked: true);
+          final settled = _input!.read(root);
+          if (!baseline.sameInitializingMount(settled) ||
+              !SurfaceRefractionHost.isCurrentSettlement(checkpoint)) {
+            throw _changed('initialization changed before full snapshot');
+          }
+          initial = settled;
+          ready = true;
+          return;
+        }
+      } on Object catch (error, stack) {
+        failInitialization(error, stack);
+      }
+    }
     _Reply? cached;
     JSObject? request;
     JSObject? receipt;
@@ -185,32 +299,33 @@ final class ClientDocsButtonPaintSource
       }
       _busy = true;
       try {
-        _requireActive();
+        requireReady();
+        final settled = initial!;
         if (!isMounted() ||
             _currentURL != url ||
             !identical(reply, cached) ||
             !identical(reply.receipt, receipt) ||
             jsonEncode(reply.receipt.dartify()) != receiptBytes ||
             !identical(reply.capture, capture) ||
-            !identical(reply.layoutRoot, initial.frame.node) ||
+            !identical(reply.layoutRoot, settled.frame.node) ||
             !identical(reply.roots, rootRows) ||
             !identical(reply.validateCurrentBinding, validator) ||
             rootRows == null ||
             rowObjects == null ||
-            rootRows!.length != initial.roles.length ||
-            initial.roles.indexed.any(
+            rootRows!.length != settled.roles.length ||
+            settled.roles.indexed.any(
               (p) =>
                   !identical(rootRows![p.$1], rowObjects![p.$1]) ||
                   rowObjects![p.$1].role != p.$2.name ||
-                  !identical(rowObjects![p.$1].node, initial.nodes[p.$1].node),
+                  !identical(rowObjects![p.$1].node, settled.nodes[p.$1].node),
             )) {
           throw _changed('original reply, root references and generation');
         }
         final now = _input!.read(root);
-        if (!initial.same(now) || first == null || !first!.same(now)) {
+        if (!settled.same(now) || first == null || !first!.same(now)) {
           throw _changed('held original route and own-root data');
         }
-        _requireActive();
+        requireReady();
         return true;
       } on Object {
         _retired = true;
@@ -233,7 +348,8 @@ final class ClientDocsButtonPaintSource
       }
       _busy = true;
       try {
-        _requireActive();
+        requireReady();
+        final settled = initial!;
         if (!isMounted() ||
             _currentURL != url ||
             !identical(event.target, capture) ||
@@ -252,10 +368,10 @@ final class ClientDocsButtonPaintSource
         }
         final before = _input!.read(root);
         final after = _input!.read(root);
-        if (!initial.same(before) || !before.same(after)) {
+        if (!settled.same(before) || !before.same(after)) {
           throw _changed(
             'unchanged armed owner and synchronous double read; '
-            'armed=${initial.changeSummary(before)}; '
+            'armed=${settled.changeSummary(before)}; '
             'synchronous=${before.changeSummary(after)}',
           );
         }
@@ -297,7 +413,8 @@ final class ClientDocsButtonPaintSource
         if (!current(cached!)) throw _changed('first reply changed');
         _busy = true;
         exchange.response = cached;
-      } on Object catch (error) {
+      } on Object catch (error, stack) {
+        if (!ready) failInitialization(error, stack);
         _retired = true;
         exchange.error = '$error';
       } finally {
@@ -309,6 +426,9 @@ final class ClientDocsButtonPaintSource
       listener,
     );
     capture.addEventListener(kClientDocsButtonPaintSourceEvent, listener);
+    final initialization = initialize();
+    _initialization = initialization;
+    unawaited(initialization);
   });
 
   @override
@@ -431,7 +551,7 @@ final class _Input {
   _Read read(Element root) {
     final source = declarations();
     if (!_initial.same(source)) throw _changed('original declarations');
-    final r = _Reader([...source.held]);
+    final r = _Reader([...source.held], capture);
     final captureElement = _sole(root);
     final cap = r.dom(captureElement, capture);
     final hostElements = r.ordered(captureElement, capture);
@@ -513,6 +633,7 @@ final class _Input {
       final own = r.dom(
         buttonElement,
         role.button,
+        normalButtonRoot: true,
         forbidden: [
           role.button.child,
           role.button.leading,
@@ -541,6 +662,8 @@ final class _Input {
       rows,
       _rootData(frame),
       r.values,
+      r.initializingValues,
+      r.normalDeclarationIndices,
     );
   }
 }
@@ -567,7 +690,10 @@ final class _Read {
     this.rows,
     this.frameRaw,
     List<Object?> values,
-  ) : literal = jsonEncode([frameRaw, rows, values]);
+    List<Object?> initializingValues,
+    this.normalDeclarationIndices,
+  ) : literal = jsonEncode([frameRaw, rows, values]),
+      initializingLiteral = jsonEncode([frameRaw, rows, initializingValues]);
   final List<Object?> held;
   final DomRenderElement capture;
   final DomRenderElement frame;
@@ -576,6 +702,21 @@ final class _Read {
   final List<Map<String, Object?>> rows;
   final Map<String, Object?> frameRaw;
   final String literal;
+  final String initializingLiteral;
+  final Set<int> normalDeclarationIndices;
+
+  // This is used only before the first cache exists. Original declarations,
+  // every Element/slot/render/node/parent and all observed values stay held.
+  // Only selected Button own-root generated DomComponent objects may change.
+  bool sameInitializingMount(_Read other) =>
+      initializingLiteral == other.initializingLiteral &&
+      held.length == other.held.length &&
+      normalDeclarationIndices.length == other.normalDeclarationIndices.length &&
+      normalDeclarationIndices.every(other.normalDeclarationIndices.contains) &&
+      held.indexed.every((p) => identical(p.$2, other.held[p.$1]) ||
+          (normalDeclarationIndices.contains(p.$1) &&
+              p.$2 is DomComponent && other.held[p.$1] is DomComponent));
+
   bool same(_Read other) => literal == other.literal && _same(held, other.held);
 
   // Failure-only summaries of the two snapshots already compared above.
@@ -596,11 +737,17 @@ final class _Read {
 }
 
 final class _Reader {
-  _Reader(this.held);
+  _Reader(this.held, this.harnessCapture);
   final List<Object?> held;
+  final Component harnessCapture;
   final List<Object?> values = [];
-  void retain(Element e) {
+  final List<Object?> initializingValues = [];
+  final Set<int> normalDeclarationIndices = {};
+  void retain(Element e, {bool normalButtonRoot = false}) {
     if (!e.mounted) throw _changed('actual mounted public Element');
+    if (normalButtonRoot && e is DomElement) {
+      normalDeclarationIndices.add(held.length + 1);
+    }
     held.addAll([
       e,
       e.component,
@@ -610,12 +757,14 @@ final class _Reader {
       e.slot.previousSibling,
     ]);
     values.add(e.slot.index);
+    initializingValues.add(e.slot.index);
   }
 
   DomRenderElement dom(
     Element original,
     Component expected, {
     List<Component?> forbidden = const [],
+    bool normalButtonRoot = false,
   }) {
     if (!identical(original.component, expected)) {
       throw _changed('same originally returned public component');
@@ -627,7 +776,7 @@ final class _Reader {
           forbidden.any((c) => c != null && identical(c, e.component))) {
         throw _changed('sole original return, before supplied slot interiors');
       }
-      retain(e);
+      retain(e, normalButtonRoot: normalButtonRoot);
       if (e is RenderObjectElement) {
         final render = e.renderObject;
         if (e is! DomElement ||
@@ -641,6 +790,7 @@ final class _Reader {
             render.node.localName != dom.tag) {
           throw _changed('actual connected production own DOM node');
         }
+        if (normalButtonRoot) normalDeclarationIndices.add(held.length);
         held.addAll([
           dom,
           dom.id,
@@ -656,9 +806,22 @@ final class _Reader {
           render.node.parentNode,
         ]);
         // Root inputs and attributes only. Never read root children or Text.
+        final declarationData = _declarationData(dom);
+        final rootData = _rootData(render);
         values
-          ..add(_declarationData(dom))
-          ..add(_rootData(render));
+          ..add(declarationData)
+          ..add(rootData);
+        final initializingRoot = <String, Object?>{...rootData};
+        if (identical(expected, harnessCapture)) {
+          final attrs = Map<String, String>.of(
+            (rootData['attributes']! as Map).cast<String, String>(),
+          );
+          attrs.remove(_kReadyAttribute);
+          initializingRoot['attributes'] = attrs;
+        }
+        initializingValues
+          ..add(declarationData)
+          ..add(initializingRoot);
         return render;
       }
       e = _sole(e);
@@ -857,3 +1020,11 @@ bool _same(List<Object?> a, List<Object?> b) =>
     a.length == b.length && a.indexed.every((p) => identical(p.$2, b[p.$1]));
 StateError _changed(String reason) =>
     StateError('CLIENT_DOCS_BUTTON_PAINT: $reason');
+
+Future<void> _twoFrames() async {
+  for (var i = 0; i < 2; i++) {
+    final frame = Completer<void>();
+    web.window.requestAnimationFrame(((JSNumber _) => frame.complete()).toJS);
+    await frame.future;
+  }
+}
