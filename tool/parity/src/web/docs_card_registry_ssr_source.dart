@@ -8,6 +8,7 @@ import 'package:jaspr/server.dart';
 
 import '../model/box_observation_source_spec.dart';
 import '../model/matrix_entry.dart';
+import 'docs_button_ssr_paint_source.dart';
 import 'docs_normal_variant_row_source.dart';
 import 'ssr_source_identity.dart';
 
@@ -51,13 +52,18 @@ class DocsCardRegistrySsrSource implements CurrentSsrBoxSource {
     this.scene,
     this.source, [
     this.normalVariantRow,
+    this._observeButtonPaintSource = false,
   ]);
 
   static DocsCardRegistrySsrSource? forEntry(
     MatrixEntry entry,
     DocsScene? scene, {
     DocsNormalVariantRowSource? normalVariantRow,
+    bool observeButtonPaintSource = false,
   }) {
+    if (observeButtonPaintSource && scene?.tag != 'Card') {
+      throw _changed('Button paint companion is Card-only on this route');
+    }
     if (normalVariantRow != null &&
         (scene?.tag != 'VariantRow' ||
             !identical(normalVariantRow.scene, scene))) {
@@ -111,74 +117,108 @@ class DocsCardRegistrySsrSource implements CurrentSsrBoxSource {
             scene.attributes['badge'] != null)) {
       throw _changed('whole single preview Card and current four branches');
     }
-    return DocsCardRegistrySsrSource._(entry, scene, source, normalVariantRow);
+    return DocsCardRegistrySsrSource._(
+      entry, scene, source, normalVariantRow, observeButtonPaintSource,
+    );
   }
 
   final MatrixEntry entry;
   final DocsScene scene;
   final BoxObservationSourceSpec source;
   final DocsNormalVariantRowSource? normalVariantRow;
+  final bool _observeButtonPaintSource;
+  DocsSsrButtonPaintSource? _buttonPaintSource;
   Component? _result;
   div? _capture;
   _Read? _live;
   Element? _normalRoot;
   bool _completed = false;
 
+  Map<String, Object?>? get completedDocsButtonPaintSource {
+    if (!_observeButtonPaintSource) return null;
+    if (!_completed) throw _changed('completed original paint companion');
+    return _buttonPaintSource!.completed;
+  }
+
   @override
   void recordBuild(Component result, div capture) {
     if (_result != null) throw _changed('one original registry build');
     _result = result;
     _capture = capture;
+    if (_observeButtonPaintSource) {
+      _buttonPaintSource = DocsSsrButtonPaintSource.record(
+        entry: entry,
+        scene: scene,
+        originalRegistryResult: result,
+        originalCapture: capture,
+      );
+    }
   }
 
   @override
   Map<String, Object?> observe(Element root) {
-    if (_live != null) throw _changed('one current mount observation');
-    final before = _read(root);
-    final after = _read(root);
-    if (!_identicalList(before.held, after.held) ||
-        jsonEncode(before.raw) != jsonEncode(after.raw)) {
-      throw _changed('held own declarations and immediate opaque frontier');
+    try {
+      if (_live != null) throw _changed('one current mount observation');
+      final before = _read(root);
+      _buttonPaintSource?.observe(root);
+      final after = _read(root);
+      if (!_identicalList(before.held, after.held) ||
+          jsonEncode(before.raw) != jsonEncode(after.raw)) {
+        throw _changed('held own declarations and immediate opaque frontier');
+      }
+      _live = before;
+      _normalRoot = root;
+      return const {'docsCardRegistryAwaitingActualNormalBody': true};
+    } on Object {
+      _buttonPaintSource?.retire();
+      rethrow;
     }
-    _live = before;
-    _normalRoot = root;
-    return const {'docsCardRegistryAwaitingActualNormalBody': true};
   }
 
   /// Receives the actual completed response from ssr_render.dart. No collector
   /// renderToHtml, second SSR response, build or callback replay occurs here.
   Map<String, Object?> completeWithSerializedBody(String actualBody) {
-    final live = _live;
-    final root = _normalRoot;
-    if (live == null || root == null || _completed) {
-      throw _changed('one normal completion');
+    try {
+      final live = _live;
+      final root = _normalRoot;
+      if (live == null || root == null || _completed) {
+        throw _changed('one normal completion');
+      }
+      final completed = _read(root);
+      if (!_identicalList(live.held, completed.held) ||
+          jsonEncode(live.raw) != jsonEncode(completed.raw)) {
+        throw _changed('same held original mount at normal response completion');
+      }
+      final parsed = html.parseFragment(actualBody);
+      final captures = parsed
+          .querySelectorAll('[data-parity-key]')
+          .where(
+            (n) => n.attributes['data-parity-key'] == entry.key,
+          );
+      if (captures.length != 1) throw _changed('unique normal capture');
+      final raw = Map<String, Object?>.of(live.raw);
+      final frontiers = raw['opaqueFrontiers']! as List<Map<String, Object?>>;
+      raw['capture'] = _complete(
+        captures.single,
+        raw['capture']! as Map<String, Object?>,
+        frontiers,
+      );
+      final result = <String, Object?>{
+        'kind': kDocsCardRegistrySsrKind,
+        'entryKey': entry.key,
+        'source': source.toJson(),
+        'currentRaw': raw,
+      };
+      _buttonPaintSource?.completeWithSerializedCapture(
+        captures.single,
+        frameSource: result,
+      );
+      _completed = true;
+      return result;
+    } on Object {
+      _buttonPaintSource?.retire();
+      rethrow;
     }
-    final completed = _read(root);
-    if (!_identicalList(live.held, completed.held) ||
-        jsonEncode(live.raw) != jsonEncode(completed.raw)) {
-      throw _changed('same held original mount at normal response completion');
-    }
-    final parsed = html.parseFragment(actualBody);
-    final captures = parsed
-        .querySelectorAll('[data-parity-key]')
-        .where(
-          (n) => n.attributes['data-parity-key'] == entry.key,
-        );
-    if (captures.length != 1) throw _changed('unique normal capture');
-    final raw = Map<String, Object?>.of(live.raw);
-    final frontiers = raw['opaqueFrontiers']! as List<Map<String, Object?>>;
-    raw['capture'] = _complete(
-      captures.single,
-      raw['capture']! as Map<String, Object?>,
-      frontiers,
-    );
-    _completed = true;
-    return {
-      'kind': kDocsCardRegistrySsrKind,
-      'entryKey': entry.key,
-      'source': source.toJson(),
-      'currentRaw': raw,
-    };
   }
 
   _Read _read(Element root) {

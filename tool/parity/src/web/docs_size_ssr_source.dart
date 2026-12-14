@@ -8,6 +8,7 @@ import 'package:jaspr/server.dart';
 
 import '../model/box_observation_source_spec.dart';
 import '../model/matrix_entry.dart';
+import 'docs_button_ssr_paint_source.dart';
 import 'ssr_source_identity.dart';
 
 const _kKind = 'canonical-ssr-docs-size-preview-v1';
@@ -18,9 +19,12 @@ final _ascii = RegExp(r'^[\t\n\f\r ]*$');
 /// attributes/spec aliases and generated component interiors are not padding
 /// parameters. No build, resolver, callback or collector serialization runs.
 class DocsSizeSsrSource implements CurrentSsrBoxSource {
-  DocsSizeSsrSource._(this.entry);
+  DocsSizeSsrSource._(this.entry, this._observeButtonPaintSource);
 
-  static DocsSizeSsrSource? forEntry(MatrixEntry entry) {
+  static DocsSizeSsrSource? forEntry(
+    MatrixEntry entry, {
+    bool observeButtonPaintSource = false,
+  }) {
     const expected = BoxObservationSourceSpec.docsSizePreview;
     final claims = entry.probes.any(
       (p) =>
@@ -35,16 +39,24 @@ class DocsSizeSsrSource implements CurrentSsrBoxSource {
         entry.probes.single.boxObservationSource != expected) {
       throw _changed('closed declared SizeSpec tuple');
     }
-    return DocsSizeSsrSource._(entry);
+    return DocsSizeSsrSource._(entry, observeButtonPaintSource);
   }
 
   final MatrixEntry entry;
+  final bool _observeButtonPaintSource;
+  DocsSsrButtonPaintSource? _buttonPaintSource;
   DocsScene? _scene;
   Component? _registry;
   div? _capture;
   Element? _root;
   ({List<Object?> held, Map<String, Object?> graph, int rows})? _live;
   bool _completed = false;
+
+  Map<String, Object?>? get completedDocsButtonPaintSource {
+    if (!_observeButtonPaintSource) return null;
+    if (!_completed) throw _changed('completed original paint companion');
+    return _buttonPaintSource!.completed;
+  }
 
   /// Receives the SAME scene already resolved by the normal capture build.
   /// This validates the route, not identities of unrelated data-only lists.
@@ -66,62 +78,86 @@ class DocsSizeSsrSource implements CurrentSsrBoxSource {
     }
     _registry = result;
     _capture = capture;
+    if (_observeButtonPaintSource) {
+      _buttonPaintSource = DocsSsrButtonPaintSource.record(
+        entry: entry,
+        scene: _scene!,
+        originalRegistryResult: result,
+        originalCapture: capture,
+      );
+    }
   }
 
   @override
   Map<String, Object?> observe(Element root) {
-    if (_live != null || _completed) throw _changed('one observation');
-    final before = _read(root);
-    final after = _read(root);
-    if (!_same(before.held, after.held) ||
-        jsonEncode(before.graph) != jsonEncode(after.graph)) {
-      throw _changed('current normal public source');
+    try {
+      if (_live != null || _completed) throw _changed('one observation');
+      final before = _read(root);
+      _buttonPaintSource?.observe(root);
+      final after = _read(root);
+      if (!_same(before.held, after.held) ||
+          jsonEncode(before.graph) != jsonEncode(after.graph)) {
+        throw _changed('current normal public source');
+      }
+      _root = root;
+      _live = before;
+      return const {'docsSizeAwaitingExactNormalBody': true};
+    } on Object {
+      _buttonPaintSource?.retire();
+      rethrow;
     }
-    _root = root;
-    _live = before;
-    return const {'docsSizeAwaitingExactNormalBody': true};
   }
 
   Map<String, Object?> completeWithSerializedBody(String body) {
-    final root = _root;
-    final live = _live;
-    if (root == null || live == null || _completed) {
-      throw _changed('one actual normal body completion');
-    }
-    final current = _read(root, afterSerialization: true);
-    if (!_same(live.held, current.held) ||
-        jsonEncode(live.graph) != jsonEncode(current.graph)) {
-      throw _changed('source retained through ordinary serialization');
-    }
-    final captures = html
-        .parseFragment(body)
-        .querySelectorAll('[data-parity-key]')
-        .where((e) => e.attributes['data-parity-key'] == entry.key)
-        .toList();
-    if (captures.length != 1) throw _changed('one original normal capture');
-    final graph = _complete(captures.single, live.graph);
-    _completed = true;
-    return {
-      'kind': _kKind,
-      'entryKey': entry.key,
-      'source': BoxObservationSourceSpec.docsSizePreview.toJson(),
-      'currentRaw': {
-        'kind': 'current-docs-size-preview-frame-v1',
-        'sceneReference': entry.variant,
-        'component': entry.component,
-        'dataAliasesArePaddingParameters': false,
-        'buildOrResolverReexecuted': false,
-        'previewInteriorsAreSourceAuthority': false,
-        'tableIsOutsideQuantity': true,
-        'headProjection': {
-          'kind': 'normal-content-head-then-section-v1',
-          'headOutsideBody': true,
-          'orderedChildren': ['document-head', 'content-section'],
+    try {
+      final root = _root;
+      final live = _live;
+      if (root == null || live == null || _completed) {
+        throw _changed('one actual normal body completion');
+      }
+      final current = _read(root, afterSerialization: true);
+      if (!_same(live.held, current.held) ||
+          jsonEncode(live.graph) != jsonEncode(current.graph)) {
+        throw _changed('source retained through ordinary serialization');
+      }
+      final captures = html
+          .parseFragment(body)
+          .querySelectorAll('[data-parity-key]')
+          .where((e) => e.attributes['data-parity-key'] == entry.key)
+          .toList();
+      if (captures.length != 1) throw _changed('one original normal capture');
+      final graph = _complete(captures.single, live.graph);
+      final result = <String, Object?>{
+        'kind': _kKind,
+        'entryKey': entry.key,
+        'source': BoxObservationSourceSpec.docsSizePreview.toJson(),
+        'currentRaw': {
+          'kind': 'current-docs-size-preview-frame-v1',
+          'sceneReference': entry.variant,
+          'component': entry.component,
+          'dataAliasesArePaddingParameters': false,
+          'buildOrResolverReexecuted': false,
+          'previewInteriorsAreSourceAuthority': false,
+          'tableIsOutsideQuantity': true,
+          'headProjection': {
+            'kind': 'normal-content-head-then-section-v1',
+            'headOutsideBody': true,
+            'orderedChildren': ['document-head', 'content-section'],
+          },
+          'rowCount': live.rows,
+          'normalTree': graph,
         },
-        'rowCount': live.rows,
-        'normalTree': graph,
-      },
-    };
+      };
+      _buttonPaintSource?.completeWithSerializedCapture(
+        captures.single,
+        frameSource: result,
+      );
+      _completed = true;
+      return result;
+    } on Object {
+      _buttonPaintSource?.retire();
+      rethrow;
+    }
   }
 
   ({List<Object?> held, Map<String, Object?> graph, int rows}) _read(
