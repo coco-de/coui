@@ -404,14 +404,25 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
                 !identical(cached?.capture, before.capture.node) ||
                 !identical(cached?.registryRoot, before.registry.node) ||
                 !identical(cached?.stageOwner, before.stage.node)) {
+              _validationFailureInfo('original-reply-or-generation-changed');
               return false;
             }
-            final current = _read(root);
-            return _same(before.held, current.held) &&
+            final currentRoute = _read(root);
+            final current =
+                _same(before.held, currentRoute.held) &&
                 jsonEncode(before.parameters) ==
-                    jsonEncode(current.parameters) &&
-                jsonEncode(before.raw) == jsonEncode(current.raw);
-          } on Object {
+                    jsonEncode(currentRoute.parameters) &&
+                jsonEncode(before.raw) == jsonEncode(currentRoute.raw);
+            if (!current) {
+              _validationFailureInfo(
+                'current-route-held-parameters-or-raw-changed',
+                before: before,
+                current: currentRoute,
+              );
+            }
+            return current;
+          } on Object catch (error) {
+            _validationFailureInfo('current-route-read-failed', error: error);
             return false;
           }
         }
@@ -604,6 +615,31 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
 
 bool _same(List<Object?> a, List<Object?> b) =>
     a.length == b.length && a.indexed.every((p) => identical(p.$2, b[p.$1]));
+
+// Failure-only, best-effort information from the original validation attempt.
+// No source getter or additional route read is introduced by this logger.
+void _validationFailureInfo(
+  String reason, {
+  PlaygroundCurrentRoute? before,
+  PlaygroundCurrentRoute? current,
+  Object? error,
+}) {
+  try {
+    final message = jsonEncode({
+      'kind': 'PLAYGROUND_VALIDATION_FAILURE',
+      'reason': reason,
+      if (before != null && current != null)
+        'diagnostic': _armedRouteDiagnostic(before, current),
+      if (error != null) 'error': '$error',
+    });
+    _global
+        .getProperty<JSObject>('console'.toJS)
+        .callMethod<JSAny?>('info'.toJS, message.toJS);
+  } on Object {
+    // Diagnostics can never turn the original false result into an exception.
+    return;
+  }
+}
 
 // Failure-only details from the two already-read snapshots. Do not inspect
 // components, mounted routes or DOM again while reporting the original guard.

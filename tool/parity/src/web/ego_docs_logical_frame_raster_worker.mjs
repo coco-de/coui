@@ -195,6 +195,30 @@ try {
       diagnosticFailure(error);
     }
   }
+  // Preserve failure-only console information after remote release has had
+  // priority. This bounds our await, not the provider's in-flight RPC lifetime.
+  if (failure && page && !terminal) {
+    let timer;
+    try {
+      calls.push('Page.events');
+      const batch = await Promise.race([
+        page.events(),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(
+            Error('Failure diagnostic event drain timed out'),
+          ), input.cleanupCallTimeoutMs);
+        }),
+      ]);
+      const rows = Array.isArray(batch) ? batch : batch?.events;
+      if (!Array.isArray(rows)) throw Error('Actual diagnostic buffer required');
+      events.push(...rows);
+    } catch (error) {
+      // Keep the original failure/stack and the actual release outcome.
+      result.failureDiagnosticCollectionError = String(error?.stack || error);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   for (const phase of ['begin', 'end']) {
     try { trace('cleanup', phase); }
     catch (error) { diagnosticFailure(error); }

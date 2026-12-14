@@ -238,6 +238,7 @@ jobs:
           tool/parity/test/model/docs_measurement_frame_book_bootdata_test.dart
           tool/parity/test/model/docs_measurement_frame_context_transport_test.dart
           tool/parity/test/model/docs_surface_context_audit_test.dart
+          tool/parity/test/report/docs_scene_frame_pair_test.dart
           tool/parity/test/web/docs_surface_capture_artifacts_test.dart
           tool/parity/test/web/runtime_capture_artifacts_test.dart
           tool/parity/test/web/runtime_capture_retention_test.dart
@@ -268,6 +269,7 @@ jobs:
           tool/parity/test/web/card_accordion_frame_dispatch_test.dart
           tool/parity/test/web/docs_card_registry_real_entry_test.dart
           tool/parity/test/web/docs_card_registry_binding_test.dart
+          tool/parity/test/web/docs_scene_frame_pair_driver_test.dart
           tool/parity/test/web/box_padding_current_ssr_source_test.dart
           tool/parity/test/web/box_padding_playground_dispatch_test.dart
           tool/parity/test/web/client_box_source_protocol_test.dart
