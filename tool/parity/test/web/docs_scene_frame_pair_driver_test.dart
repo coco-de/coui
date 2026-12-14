@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:coui_web/coui_web.dart' show CoreSurfaceStyleId;
+import 'package:coui_web/coui_web.dart' show CoreSurfaceStyleId, ThemeConfig;
 import 'package:crypto/crypto.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:docs_core/internal/preview/selection.dart';
@@ -12,11 +12,13 @@ import 'package:test/test.dart';
 
 import '../../capture_docs_scene_frames_web.dart' as driver;
 import '../../src/model/box_observation_source_spec.dart';
+import '../../src/model/docs_scene_frame_context.dart';
 import '../../src/model/matrix_entry.dart';
 import '../../src/model/parity_theme.dart';
 import '../../src/model/parity_tier.dart';
 import '../../src/model/probe_spec.dart';
 import '../../src/report/docs_scene_frame_pair.dart';
+import '../../src/web/offline_tailwind_harness.dart';
 
 const List<String> _tags = [
   'Preview',
@@ -124,6 +126,102 @@ void main() {
       manifest: manifest,
       buttonScenes: scenes,
     );
+  });
+
+  test('six profile is closed and is not a VariantRow receipt alias', () {
+    const profile = DocsSceneFrameContextProfile.originalNormalSixSceneV1;
+    expect(
+      DocsSceneFrameContextProfile.fromName(
+        DocsSceneFrameContextProfile.name,
+      ),
+      same(profile),
+    );
+    for (final name in ['original-normal-variant-row-v1', 'unknown']) {
+      expect(
+        () => DocsSceneFrameContextProfile.fromName(name),
+        throwsFormatException,
+      );
+    }
+    expect(profile.toJson()['rasterPixelsPerLogicalPixel'], 1);
+  });
+
+  test('context HTML only adds the declared language and direction', () {
+    String html(DocsSceneFrameContextProfile? profile) =>
+        buildOfflineTailwindHarnessHtml(
+          bodyHtml: '<main>Original untouched normal body</main>',
+          themeConfig: ThemeConfig.defaults(),
+          vendoredTailwindScript: '',
+          sceneFrameContext: profile,
+        );
+    final original = html(null);
+    final declared = html(
+      DocsSceneFrameContextProfile.originalNormalSixSceneV1,
+    );
+    expect(original, isNot(contains('lang="ko"')));
+    expect(declared.replaceFirst(' lang="ko" dir="ltr"', ''), original);
+  });
+
+  test('context record cannot bypass restoration or the natural gate', () {
+    const profile = DocsSceneFrameContextProfile.originalNormalSixSceneV1;
+    final originalCase = plan.cases.first;
+    final png = Uint8List.fromList(
+      img.encodePng(img.Image(width: 1, height: 1)),
+    );
+    final raw = _raw(originalCase, png);
+    final incoming = <String, Object?>{
+      'width': 1476,
+      'height': 1031,
+      'outerWidth': 1728,
+      'outerHeight': 1084,
+      'dpr': 2,
+      'offline': false,
+      'mobile': false,
+      'touchPoints': 0,
+      'screen': {'height': 1117},
+      'visual': {'scale': 1},
+    };
+    raw['before'] = {
+      'viewport': {'width': 800, 'height': 1200, 'dpr': 1},
+    };
+    final context = <String, Object?>{
+      'profile': profile.toJson(),
+      'profileConsumed': true,
+      'incomingEnvironment': incoming,
+      'afterRestorationEnvironment': Map<String, Object?>.from(incoming),
+      'afterSetupEnvironment': {'width': 800, 'height': 1200, 'dpr': 1},
+      'frameHost': {'documentLanguage': 'ko', 'direction': 'ltr'},
+      'incomingObservableEnvironmentRestored': true,
+      'hiddenOverrideIdentityProved': false,
+      'imageOrCSSSubstitutionNeverApplied': true,
+    };
+    raw['metricsOrCSSMutation'] = true;
+    raw['declaredContext'] = context;
+    void require(DocsSceneFrameContextProfile? selected) =>
+        driver.requireDocsSceneWebExport(
+          originalCase: originalCase,
+          raw: raw,
+          originalPngPath: '/synthetic/frame.png',
+          pngBytes: png,
+          contextProfile: selected,
+        );
+    expect(() => require(profile), returnsNormally);
+    expect(() => require(null), throwsStateError);
+    for (final key in [
+      'profileConsumed',
+      'incomingObservableEnvironmentRestored',
+      'imageOrCSSSubstitutionNeverApplied',
+    ]) {
+      context[key] = false;
+      expect(() => require(profile), throwsStateError);
+      context[key] = true;
+    }
+    context['afterRestorationEnvironment'] = {...incoming, 'dpr': 3};
+    expect(() => require(profile), throwsStateError);
+    context['afterRestorationEnvironment'] = {...incoming, 'outerHeight': 1085};
+    expect(() => require(profile), throwsStateError);
+    context['afterRestorationEnvironment'] = incoming;
+    context['hiddenOverrideIdentityProved'] = true;
+    expect(() => require(profile), throwsStateError);
   });
 
   test('selects exact six original branches without reducing the manifest', () {

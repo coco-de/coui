@@ -11,6 +11,7 @@ import 'package:docs_core/previews/web_registry.dart';
 import 'package:docs_core/site_head.dart' show docsContentTheme;
 import 'package:jaspr/client.dart' as client show runApp;
 
+import '../model/docs_scene_frame_context.dart';
 import 'client_docs_measurement_frame.dart';
 import 'client_docs_measurement_frame_context.dart';
 import 'client_docs_playground_source.dart';
@@ -34,6 +35,10 @@ void main() {
 
 /// The exact client harness, also mountable by browser contract tests.
 Component runtimeCaptureApp(Map<String, Object?> config) {
+  final sceneFrameContext = config['sceneFrameContext'];
+  if (sceneFrameContext != null) {
+    DocsSceneFrameContextProfile.fromName(sceneFrameContext as String);
+  }
   final normalContext = ClientDocsVariantRowSurface.fromContextConfig(config);
   if (normalContext != null) {
     return Component.fragment([
@@ -80,6 +85,9 @@ Component runtimeCaptureApp(Map<String, Object?> config) {
     Style(styles: docsContentTheme().styles),
     CoUIWeb(
       theme: .coui,
+      // The client root owns document language after mounting. Keep its normal
+      // negotiation unless this separate, closed capture profile was requested.
+      locale: sceneFrameContext == null ? null : const Locale('ko'),
       child: observer == null
           ? _CaptureStage(config)
           : _ObservedCaptureStage(config, observer),

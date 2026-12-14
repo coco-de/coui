@@ -12,6 +12,7 @@ import 'package:docs_core/markdown/repo_root.dart';
 import 'package:path/path.dart' as p;
 
 import 'src/cli/flags.dart';
+import 'src/model/docs_scene_frame_context.dart';
 import 'src/model/docs_surface_capture_request.dart' show docsSurfaceJsonSha256;
 import 'src/report/docs_scene_frame_pair.dart';
 import 'src/web/docs_logical_frame_raster.dart';
@@ -42,9 +43,57 @@ void requireDocsSceneWebExport({
   required Map<String, Object?> raw,
   required String originalPngPath,
   required Uint8List pngBytes,
+  DocsSceneFrameContextProfile? contextProfile,
 }) {
   final png = raw['originalPNG'];
   final cleanupErrors = raw['cleanupErrors'];
+  final context = raw['declaredContext'];
+  final incoming = context is Map ? context['incomingEnvironment'] : null;
+  final restored = context is Map
+      ? context['afterRestorationEnvironment']
+      : null;
+  final setup = context is Map ? context['afterSetupEnvironment'] : null;
+  final host = context is Map ? context['frameHost'] : null;
+  final viewport = raw['before'] is Map
+      ? (raw['before']! as Map)['viewport']
+      : null;
+  final contextValid = contextProfile == null
+      ? raw['metricsOrCSSMutation'] == false && context == null
+      : raw['metricsOrCSSMutation'] == true &&
+            context is Map &&
+            docsSurfaceJsonSha256(context['profile']) ==
+                docsSurfaceJsonSha256(contextProfile.toJson()) &&
+            incoming is Map &&
+            incoming.keys.toSet().containsAll(const {
+              'width',
+              'height',
+              'outerWidth',
+              'outerHeight',
+              'dpr',
+              'offline',
+              'mobile',
+              'touchPoints',
+              'screen',
+              'visual',
+            }) &&
+            restored is Map &&
+            docsSurfaceJsonSha256(incoming) ==
+                docsSurfaceJsonSha256(restored) &&
+            setup is Map &&
+            setup['width'] == contextProfile.logicalWidth &&
+            setup['height'] == contextProfile.logicalHeight &&
+            setup['dpr'] == contextProfile.devicePixelRatio &&
+            host is Map &&
+            host['documentLanguage'] == contextProfile.localeTag &&
+            host['direction'] == contextProfile.textDirection &&
+            viewport is Map &&
+            viewport['width'] == contextProfile.logicalWidth &&
+            viewport['height'] == contextProfile.logicalHeight &&
+            viewport['dpr'] == contextProfile.devicePixelRatio &&
+            context['profileConsumed'] == true &&
+            context['incomingObservableEnvironmentRestored'] == true &&
+            context['hiddenOverrideIdentityProved'] == false &&
+            context['imageOrCSSSubstitutionNeverApplied'] == true;
   if (raw['captureComplete'] != true ||
       raw['failure'] != null ||
       raw['entryKey'] != originalCase.originalEntry.key ||
@@ -52,7 +101,7 @@ void requireDocsSceneWebExport({
       raw['logicalUnitId'] != originalCase.logicalUnitId ||
       raw['componentFieldsRead'] != false ||
       raw['paddingQuantityRead'] != false ||
-      raw['metricsOrCSSMutation'] != false ||
+      !contextValid ||
       _kUnproved.keys.any((key) => raw[key] != false) ||
       cleanupErrors is! List ||
       cleanupErrors.isNotEmpty ||
@@ -103,8 +152,10 @@ Future<void> main(List<String> args) async {
     'ego-helper',
     'ego-helper-sha256',
   };
-  if (args.length != requiredFlags.length ||
-      flags.keys.toSet().difference(requiredFlags).isNotEmpty ||
+  final acceptedFlags = {...requiredFlags, 'context-profile'};
+  final contextFlagCount = flags.containsKey('context-profile') ? 1 : 0;
+  if (args.length != requiredFlags.length + contextFlagCount ||
+      flags.keys.toSet().difference(acceptedFlags).isNotEmpty ||
       requiredFlags.difference(flags.keys.toSet()).isNotEmpty ||
       flags.values.any((value) => value.isEmpty) ||
       !RegExp(r'^[0-9a-f]{40}$').hasMatch(flags['source-head']!) ||
@@ -113,6 +164,10 @@ Future<void> main(List<String> args) async {
       !RegExp(r'^[0-9a-f]{64}$').hasMatch(flags['ego-helper-sha256']!)) {
     throw ArgumentError('All eleven explicit opt-in flags are required.');
   }
+  final contextName = flags['context-profile'];
+  final contextProfile = contextName == null
+      ? null
+      : DocsSceneFrameContextProfile.fromName(contextName);
   final root = Directory(flags['source-root']!).resolveSymbolicLinksSync();
   final helper = File(flags['ego-helper']!).absolute;
   final manifest = File(flags['manifest']!).absolute;
@@ -226,6 +281,8 @@ Future<void> main(List<String> args) async {
     'sourceTree': flags['source-tree'],
     'manifestSHA256': flags['manifest-sha256'],
     'manifestEntries': plan.originalEntries.length,
+    if (contextProfile != null)
+      'declaredSceneFrameContext': contextProfile.toJson(),
     'predeclaredCases': [
       for (final c in plan.cases)
         {
@@ -328,6 +385,7 @@ Future<void> main(List<String> args) async {
         final raw = await captureEgoDocsLogicalFrame(
           entry: originalCase.originalEntry,
           normalVariantRow: originalCase.sceneTag == 'VariantRow',
+          contextProfile: contextProfile,
           space: space,
           page: page,
           workDir: work,
@@ -350,6 +408,7 @@ Future<void> main(List<String> args) async {
           raw: raw,
           originalPngPath: originalPng.path,
           pngBytes: bytes,
+          contextProfile: contextProfile,
         );
         if (expired || !DateTime.now().isBefore(deadline)) {
           throw StateError('Late original frame result before export.');
@@ -376,6 +435,7 @@ Future<void> main(List<String> args) async {
           'entryKey': originalCase.originalEntry.key,
           'probeRole': originalCase.probeRole,
           'rawResult': '${work.path}/result.json',
+          if (contextProfile != null) 'declaredContext': raw['declaredContext'],
           'originalPNG': originalPng.path,
           'exportedPNG': exported.path,
           'bytes': bytes.length,

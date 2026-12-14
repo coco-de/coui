@@ -10,6 +10,7 @@ import 'package:docs_core/markdown/repo_root.dart' show findRepoRoot;
 
 import '../model/box_observation_source_spec.dart';
 import '../model/capture_surface.dart' show kCaptureAvailableWidthPx;
+import '../model/docs_scene_frame_context.dart';
 import '../model/matrix_entry.dart';
 import '../source/playground_value_authority.dart'
     show preparePlaygroundNavigationReceipt;
@@ -38,6 +39,7 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
   File? sourceManifest,
   int timeoutMs = 30000,
   bool normalVariantRow = false,
+  DocsSceneFrameContextProfile? contextProfile,
 }) async {
   if (space <= 0 ||
       page.isEmpty ||
@@ -82,6 +84,7 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
   final harness = await prepareWebCaptureHarness(
     entry: entry,
     normalVariantRow: normalVariantRow,
+    sceneFrameContext: contextProfile,
     themeConfig: themeConfig,
     vendoredTailwindScript: vendoredTailwindScript,
     fontFaceCss: fontFaceCss,
@@ -103,6 +106,8 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
           'width': kCaptureAvailableWidthPx,
           'scene': scene.toJson(),
           'currentClientBoxSource': ?clientSource,
+          if (contextProfile != null)
+            'sceneFrameContext': DocsSceneFrameContextProfile.name,
         }
       : null;
   final url = harness.absolute.uri.replace(
@@ -157,6 +162,8 @@ Future<Map<String, Object?>> captureEgoDocsLogicalFrame({
         'entryKey': entry.key,
         'logicalUnitId': source.logicalUnitId,
         'sceneTag': scene.tag,
+        if (contextProfile != null)
+          'sceneFrameContext': contextProfile.toJson(),
         'timeoutMs': timeoutMs,
         'softDeadlineEpochMs': deadline.millisecondsSinceEpoch,
         'cleanupCallTimeoutMs': 2000,
@@ -259,7 +266,7 @@ Future<String?> _saveFrameLog(Stream<List<int>> stream, File file) async {
 /// No wrapper walking, style values, marker interiors or inferred replacement.
 String get docsLogicalFrameRasterBindingScript =>
     '''
-(request, logicalUnitId, sceneTag) => {
+(request, logicalUnitId, sceneTag, contextProfile) => {
   const binders = {
     'documentation-playground-stage': $docsPlaygroundRequestBindingScript,
     'registry-scene-frame': $docsCardRegistryRequestBindingScript,
@@ -284,6 +291,33 @@ String get docsLogicalFrameRasterBindingScript =>
   if (!(root instanceof Element) || root!==binding.fieldUnitElement)
     throw Error('DOCS_LOGICAL_FRAME_OWNER_REQUIRED');
   const rect=Element.prototype.getBoundingClientRect;
+  const documentRoot=document.documentElement;
+  const contextRead=()=>{
+    if(!contextProfile)return null;
+    if(document.documentElement!==documentRoot)
+      throw Error('DOCS_SIX_CONTEXT_DOCUMENT_CHANGED');
+    let language=null;
+    for(let current=root;current;current=current.parentElement){
+      const value=current.getAttribute('lang');
+      if(value!==null){language=value;break;}
+    }
+    const direction=getComputedStyle(root).direction;
+    const visual=visualViewport;
+    if(innerWidth!==contextProfile.view.logicalWidth ||
+       innerHeight!==contextProfile.view.logicalHeight ||
+       devicePixelRatio!==contextProfile.view.devicePixelRatio ||
+       !visual || visual.scale!==1 || visual.offsetLeft!==0 ||
+       visual.offsetTop!==0 || language!==contextProfile.localeTag ||
+       direction!==contextProfile.direction ||
+       documentRoot.getAttribute('lang')!==contextProfile.localeTag ||
+       documentRoot.getAttribute('dir')!==contextProfile.direction)
+      throw Error('DOCS_SIX_CONTEXT_PROFILE_NOT_CONSUMED');
+    return {profile:contextProfile,documentLanguage:language,direction,
+      visual:{width:visual.width,height:visual.height,scale:visual.scale,
+        offsetLeft:visual.offsetLeft,offsetTop:visual.offsetTop},
+      usedParagraphLocaleOrScalerProved:false,
+      existingAnimationAndTextScalingPoliciesUnchanged:true};
+  };
   let closed=false, held;
   const read=()=>{
     if(closed || binding.frameSource!==root || binding.fieldUnitElement!==root ||
@@ -293,7 +327,8 @@ String get docsLogicalFrameRasterBindingScript =>
     const value={logicalUnitId,sceneTag,
       rect:{x:r.x,y:r.y,width:r.width,height:r.height},
       scroll:{x:scrollX,y:scrollY},
-      viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio}};
+      viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},
+      ...(contextProfile?{declaredContext:contextRead()}:{})};
     if(![r.x,r.y,r.width,r.height,scrollX,scrollY,innerWidth,innerHeight,
          devicePixelRatio].every(Number.isFinite) ||
        r.width<=0 || r.height<=0 || devicePixelRatio<=0 ||

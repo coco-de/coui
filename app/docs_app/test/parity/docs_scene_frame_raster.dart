@@ -19,13 +19,17 @@ import 'package:flutter/widgets.dart' as widgets;
 
 import '../../../../packages/coui_flutter/test/parity/docs_root_raster_geometry.dart';
 import '../../../../tool/parity/src/model/box_observation_source_spec.dart';
+import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
 
 /// Opt-in local raster fixture.
 /// It is not a source, field, case or pair authenticator.
 /// All six tags use the actual normal app return and its declared public edges.
 /// The normal app registry owns nested Markdown; no supplied builder can enter.
 final class NativeDocsSceneFrameMount {
-  NativeDocsSceneFrameMount({required this.originalTag}) {
+  NativeDocsSceneFrameMount({
+    required this.originalTag,
+    this.contextProfile,
+  }) {
     if (originalTag.runtimeType != DocsTag ||
         !const {
           'Preview',
@@ -62,6 +66,7 @@ final class NativeDocsSceneFrameMount {
   };
 
   final DocsTag originalTag;
+  final DocsSceneFrameContextProfile? contextProfile;
   final widgets.GlobalKey _resultKey = widgets.GlobalKey();
   final widgets.GlobalKey _boundaryKey = widgets.GlobalKey();
   late final String _inputLiteral;
@@ -160,11 +165,13 @@ final class NativeDocsSceneFrameMount {
     try {
       requireCurrent();
       final held = _held!;
-      if ((held.bounds.width.ceil() * 4 + 1) * held.bounds.height.ceil() >
-          maximumWireBytes) {
+      final ratio = contextProfile?.rasterPixelsPerLogicalPixel ?? 1.0;
+      final width = (held.bounds.width * ratio).ceil();
+      final height = (held.bounds.height * ratio).ceil();
+      if ((width * 4 + 1) * height > maximumWireBytes) {
         throw StateError('DOCS_SCENE_FRAME_DECODED_BYTE_LIMIT');
       }
-      image = await held.layer.toImage(held.bounds, pixelRatio: 1);
+      image = await held.layer.toImage(held.bounds, pixelRatio: ratio);
       requireCurrent();
       final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
       if (bytes == null) throw StateError('DOCS_SCENE_FRAME_PNG_ENCODE_FAILED');
@@ -179,8 +186,8 @@ final class NativeDocsSceneFrameMount {
       requireCurrent();
       decoded = await codec.getNextFrame();
       if (codec.frameCount != 1 ||
-          image.width != held.bounds.width.ceil() ||
-          image.height != held.bounds.height.ceil() ||
+          image.width != width ||
+          image.height != height ||
           decoded.image.width != image.width ||
           decoded.image.height != image.height) {
         throw StateError('DOCS_SCENE_FRAME_PNG_DIMENSIONS_CHANGED');
@@ -302,6 +309,8 @@ final class NativeDocsSceneFrameMount {
     ]);
     final geometry = docsRootRasterGeometry(root: frame, boundary: boundary);
     final view = widgets.View.of(unit);
+    final context = _contextFacts(unit, frame, identities);
+    final ratio = contextProfile?.rasterPixelsPerLogicalPixel ?? 1.0;
     final facts = {
       'sceneTag': originalTag.name,
       'logicalUnitId': logicalUnitId,
@@ -327,10 +336,11 @@ final class NativeDocsSceneFrameMount {
         'physicalSize': _size(view.physicalSize),
         'devicePixelRatio': _number(view.devicePixelRatio),
       },
-      'pixelRatio': 1,
+      if (contextProfile == null) 'pixelRatio': 1 else 'pixelRatio': ratio,
+      'declaredContext': ?context,
       'rounding': 'ceil-width-and-height',
-      'pixelWidth': geometry.bounds.width.ceil(),
-      'pixelHeight': geometry.bounds.height.ceil(),
+      'pixelWidth': (geometry.bounds.width * ratio).ceil(),
+      'pixelHeight': (geometry.bounds.height * ratio).ceil(),
       'normalAnatomyAnnotationsRemainMounted': originalTag.name == 'Anatomy',
       'declaredNormalRoute': route,
       'wholeNormalBodyRemainsMounted': true,
@@ -343,6 +353,74 @@ final class NativeDocsSceneFrameMount {
       geometry.bounds,
       jsonEncode(facts),
     );
+  }
+
+  Map<String, Object?>? _contextFacts(
+    widgets.Element unit,
+    rendering.RenderBox frame,
+    List<Object> identities,
+  ) {
+    final profile = contextProfile;
+    if (profile == null) return null;
+    final view = widgets.View.of(unit);
+    rendering.RenderObject? current = frame;
+    while (current != null && current is! rendering.RenderView) {
+      current = current.parent;
+    }
+    final mediaElement = unit
+        .getElementForInheritedWidgetOfExactType<widgets.MediaQuery>();
+    final directionElement = unit
+        .getElementForInheritedWidgetOfExactType<widgets.Directionality>();
+    final media = mediaElement?.widget as widgets.MediaQuery?;
+    final direction = directionElement?.widget as widgets.Directionality?;
+    final locale = widgets.Localizations.maybeLocaleOf(unit);
+    final logicalSize = view.physicalSize / view.devicePixelRatio;
+    if (current is! rendering.RenderView ||
+        !current.hasConfiguration ||
+        !identical(current.flutterView, view) ||
+        current.size != logicalSize ||
+        logicalSize !=
+            widgets.Size(
+              profile.logicalWidth.toDouble(),
+              profile.logicalHeight.toDouble(),
+            ) ||
+        view.devicePixelRatio != profile.devicePixelRatio ||
+        current.configuration.devicePixelRatio != profile.devicePixelRatio ||
+        !current.configuration.logicalConstraints.isTight ||
+        current.configuration.logicalConstraints.smallest != logicalSize ||
+        !current.configuration.physicalConstraints.isTight ||
+        current.configuration.physicalConstraints.smallest !=
+            view.physicalSize ||
+        media == null ||
+        media.data.size != logicalSize ||
+        media.data.devicePixelRatio != profile.devicePixelRatio ||
+        locale?.toLanguageTag() != profile.localeTag ||
+        direction == null ||
+        direction.textDirection.name != profile.textDirection) {
+      throw StateError('DOCS_SIX_CONTEXT_PROFILE_NOT_CONSUMED');
+    }
+    identities.addAll([
+      profile,
+      view,
+      current,
+      current.configuration,
+      mediaElement!,
+      media,
+      directionElement!,
+      direction,
+    ]);
+    return {
+      'profile': profile.toJson(),
+      'consumptionScope': 'actual-frame-host-view-and-raster-only',
+      'viewLogicalSize': _size(logicalSize),
+      'viewPhysicalSize': _size(view.physicalSize),
+      'viewDevicePixelRatio': view.devicePixelRatio,
+      'mediaQuerySize': _size(media.data.size),
+      'ambientLocaleAtFrame': locale?.toLanguageTag(),
+      'ambientDirectionAtFrame': direction.textDirection.name,
+      'usedParagraphLocaleOrScalerProved': false,
+      'existingAnimationAndTextScalingPoliciesUnchanged': true,
+    };
   }
 
   // These are the original normal builders' direct declaration edges, not a

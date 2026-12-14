@@ -9,6 +9,7 @@ import 'package:jaspr/client.dart';
 import 'package:jaspr/dom.dart' show div;
 
 import '../model/box_observation_source_spec.dart';
+import '../model/docs_scene_frame_context.dart';
 import '../model/docs_surface_capture_request.dart';
 import '../model/docs_surface_context_audit.dart';
 import 'client_box_source_protocol.dart';
@@ -127,6 +128,7 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
     final component = config['component'];
     final reference = config['variant'];
     final key = config['key'];
+    final hasSceneFrameContext = config.containsKey('sceneFrameContext');
     final styles = coui.CoreSurfaceStyleId.values
         .map((s) => RegExp.escape(s.name))
         .join('|');
@@ -142,7 +144,9 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
         config['width'] is! int ||
         config['scene'] is! Map ||
         (config['scene']! as Map)['tag'] != 'Playground' ||
-        config.length != 6 ||
+        config.length != (hasSceneFrameContext ? 7 : 6) ||
+        (hasSceneFrameContext &&
+            config['sceneFrameContext'] != DocsSceneFrameContextProfile.name) ||
         !const [
           'key',
           'component',
