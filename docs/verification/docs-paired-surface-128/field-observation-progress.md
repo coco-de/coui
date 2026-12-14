@@ -142,3 +142,25 @@ normalizers, loader/comparator/CLI outcomes and all eight proof flags are
 unchanged. Source authentication, shared case/frame, constraint correspondence,
 text-scale equivalence, crop correspondence, whole-paint extent and pair
 eligibility remain false. Issues #128 and #8 remain open.
+
+## Retained own-border diagnostic
+
+The existing normal light/dark witness now records the cached own paint border,
+observed border width and exact width/color unproved reasons immediately after
+its original `requireCurrent` barrier. It uses the existing raw/value/reason
+accessors; no extra owner read, factory call, getter or sampler field is added.
+
+At actual `3e229d3c`, after normally merging main `e8635ab0`, all 23 tests in the
+whole sample-witness suite passed, with no skips or errors. Scoped formatting
+and fatal analysis passed. Both themes recorded `paint.border = null`, observed
+width `0.0`, no width rejection, and the color reason
+`The owned decoration has no border color channel.` Native retains 16 observed
+fields and one unproved color field. This evidence describes the own body
+border, separately from the exterior focus ring.
+
+The current capture contract does not accept a verified-absence value here.
+The diagnostic therefore keeps the original unproved result; it does not
+supply a transparent/default color or turn a missing channel into a mismatch.
+Sampling, cache invalidation, owner guards, public APIs, tokens, comparison
+criteria and all eight proof flags remain unchanged. The earlier a510-based
+15-test execution retains its separate source epoch.

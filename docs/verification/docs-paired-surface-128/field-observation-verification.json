@@ -487,5 +487,40 @@
     "immutableMainMergeApplicabilitySha256": "2e604b869bb15e22b00b4a83faf68fba8a527913549ad0fcaaba15adbfcf1e54",
     "environmentModelSourcePeerSha256": "06422c5f8f4329e680fcf8258cfb9423d86e81a46f86eef443b92110a76414b0",
     "laterChangeScope": "Verification documentation only; executed source epoch remains 0b9de82e."
+  },
+  "ownedBorderDiagnostic": {
+    "recordedUTC": "2026-12-14T01:25:49.507267+00:00",
+    "status": "ACTUAL-COMBINED-MAIN-TESTS-AND-INDEPENDENT-READBACK-PASS",
+    "actualExecutionHead": "3e229d3ca0301f6c255def671d5e6155867cd1e5",
+    "actualExecutionTree": "7cb37a30b6ce5b7a7e832b59286dde3b1a09972d",
+    "integratedActualMain": "e8635ab01d04ce4ed1dfcf1194831796302b48c1",
+    "actualInvocationOrdinal": 52,
+    "formatFiles": 1,
+    "fatalAnalysisFiles": 1,
+    "wholeSampleWitnessTestsPassed": 23,
+    "hiddenLoadingRecords": 1,
+    "skips": 0,
+    "errors": 0,
+    "typedSTARTAndEOFInputPins": 37899,
+    "sourceSTARTEqualsEOF": true,
+    "ownWorkspacePackages": 13,
+    "rawLightAndDark": {
+      "border": null,
+      "observedBorderWidthPx": 0.0,
+      "borderWidthUnprovedReason": null,
+      "borderColorUnprovedReason": "The owned decoration has no border color channel."
+    },
+    "normalNativeObservedFields": 16,
+    "normalNativeUnprovedFields": [
+      "borderColor"
+    ],
+    "testRegistrationsAdded": 0,
+    "samplingOrCacheOrCurrentnessGuardChanged": false,
+    "verifiedAbsenceOrColorInvented": false,
+    "publicApiDesignTokenDefaultOrComparatorChanged": false,
+    "allEightProofFlagsRemainFalse": true,
+    "earlier51ActualEpochRemainsSeparate": true,
+    "independentReceiptSha256": "8744177c83538285d5dbf2470f158fc5cdec1f90e211060bfb80ff13fe58fe16",
+    "qualifiedTestSourceSha256": "f0648302dc9205853b35fef38f21b122a606fe556d26e680cafe89755544f9f3"
   }
 }
