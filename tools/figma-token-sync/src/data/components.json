@@ -74122,6 +74122,28 @@
             }
           }
         },
+        "actionPadding": {
+          "l": {
+            "v": 0.0,
+            "ref": null,
+            "via": null
+          },
+          "t": {
+            "v": 8.0,
+            "ref": "Primitives/space/8",
+            "via": "CoreSpace.space8"
+          },
+          "r": {
+            "v": 0.0,
+            "ref": null,
+            "via": null
+          },
+          "b": {
+            "v": 8.0,
+            "ref": "Primitives/space/8",
+            "via": "CoreSpace.space8"
+          }
+        },
         "actionButtonStyle": {
           "dashedBorderColor": {
             "ref": "Semantic/color/on-surface",
@@ -74269,11 +74291,6 @@
                 "via": "CoreRadius.radius9999"
               }
             }
-          },
-          "stateLayer": {
-            "hover": 0.03,
-            "focus": 0.08,
-            "pressed": 0.12
           }
         },
         "plainActionButtonStyle": {
@@ -74424,6 +74441,11 @@
               }
             }
           },
+          "stateLayer": {
+            "hover": 0.03,
+            "focus": 0.08,
+            "pressed": 0.12
+          },
           "padding": {
             "l": {
               "v": 6.0,
@@ -74448,9 +74470,9 @@
           }
         },
         "actionTouchTargetSize": {
-          "v": 0.0,
-          "ref": "Primitives/space/0",
-          "via": "CoreSpace.space0"
+          "v": 44.0,
+          "ref": "Primitives/size/44",
+          "via": "CoreA11ySize.minTouchTarget -> CoreSize.size44"
         },
         "transitionDuration": {
           "v": 200.0,

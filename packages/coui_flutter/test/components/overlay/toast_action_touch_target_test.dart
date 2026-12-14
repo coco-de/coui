@@ -2,8 +2,8 @@ import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // The pointer floor a style states for a toast's action (#273). An `xs`
-// action draws 24 high in a 52-high panel (14 + 24 + 14), so the band above
-// and below it is panel padding the action does not reach on its own.
+// action draws 24 high in a 48-high panel, so the band above and below it is
+// room the action does not reach on its own.
 
 Widget _app(Widget toast, {ThemeData? theme}) => CoUIApp(
   theme: theme ?? const ThemeData(),
@@ -36,10 +36,64 @@ Finder _touchTarget() => find.descendant(
 
 void main() {
   group('Toast action touch target', () {
-    testWidgets('states no floor by default — the padding beside the action '
-        'stays dead', (tester) async {
+    testWidgets('states 44 by default — the band beside the action is live', (
+      tester,
+    ) async {
       var presses = 0;
       await tester.pumpWidget(_app(_toast(onPressed: () => presses++)));
+      await tester.pumpAndSettle();
+
+      final action = tester.getRect(_action());
+      await tester.tapAt(Offset(action.center.dx, action.top - 4));
+      expect(presses, 1);
+      expect(
+        CoreToastStyle.defaultActionTouchTargetSize,
+        CoreA11ySize.minTouchTarget,
+      );
+    });
+
+    testWidgets('it reaches past a narrow action on the inline axis too', (
+      tester,
+    ) async {
+      // A one-letter `xs` action is narrower than the target, and the boxes
+      // around it are only as wide as it is.
+      var presses = 0;
+      await tester.pumpWidget(
+        _app(
+          Toast(
+            message: 'Saved',
+            action: Button(
+              size: CoreComponentSize.xs,
+              variant: CoreButtonVariant.plain,
+              onPressed: () => presses++,
+              child: const Text('U'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final action = tester.getRect(
+        find.ancestor(of: find.text('U'), matching: find.byType(Button)),
+      );
+      final reach = (CoreA11ySize.minTouchTarget - action.width) / 2;
+      expect(reach, greaterThan(2), reason: 'premise: narrower than 44');
+      await tester.tapAt(Offset(action.right + reach - 1, action.center.dy));
+      expect(presses, 1);
+    });
+
+    testWidgets('a stated 0 leaves the padding beside the action dead', (
+      tester,
+    ) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        _app(
+          _toast(
+            onPressed: () => presses++,
+            toastStyle: const CoreToastStyle(actionTouchTargetSize: 0),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final action = tester.getRect(_action());
@@ -47,13 +101,12 @@ void main() {
       expect(
         tester.getRect(find.byType(Toast)).contains(beside),
         isTrue,
-        reason: 'the press lands on the panel padding',
+        reason: 'the press lands on the panel',
       );
 
       await tester.tapAt(beside);
       expect(presses, 0);
       expect(_touchTarget(), findsNothing);
-      expect(CoreToastStyle.defaultActionTouchTargetSize, 0);
     });
 
     testWidgets(
@@ -243,8 +296,11 @@ void main() {
       return resolved;
     }
 
-    testWidgets('is 0 when nothing states one', (tester) async {
-      expect((await resolveUnder(tester)).actionTouchTargetSize, 0);
+    testWidgets('is 44 when nothing states one', (tester) async {
+      expect(
+        (await resolveUnder(tester)).actionTouchTargetSize,
+        CoreA11ySize.minTouchTarget,
+      );
     });
 
     testWidgets('reads the theme style, scaled', (tester) async {

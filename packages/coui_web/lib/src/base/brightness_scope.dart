@@ -92,3 +92,46 @@ class _BrightnessScopePin extends InheritedComponent {
   bool updateShouldNotify(covariant _BrightnessScopePin oldComponent) =>
       brightness != oldComponent.brightness;
 }
+
+/// The `data-theme` value of a scope that renders in the opposite of the
+/// page's brightness — see [InverseBrightnessScope].
+const String kInverseBrightnessTheme = 'inverse';
+
+/// Renders [child] in the opposite of the brightness around it — for what
+/// sits on an inverse-surface slab, such as a toast's action.
+///
+/// On Flutter that is a `BrightnessScope` with the surrounding theme's
+/// brightness flipped. Here the page's brightness is the stylesheet's to
+/// know: the document carries `data-theme`, or the OS preference decides, and
+/// markup rendered on the server cannot tell which it will be. So the wrapper
+/// names the relation instead (`data-theme="inverse"`) and
+/// `ThemeConfig`'s rules answer it from whichever applies.
+///
+/// Inside a [BrightnessScope] the brightness around is known, so the wrapper
+/// names the opposite one outright — the rules for a stated brightness
+/// already reach everything a scope restates, and a selector could not say
+/// which of two nested scopes is the nearer.
+class InverseBrightnessScope extends StatelessComponent {
+  /// Creates a scope rendering [child] in the opposite brightness.
+  const InverseBrightnessScope({required this.child, super.key});
+
+  /// The subtree that renders in the opposite brightness.
+  final Component child;
+
+  @override
+  Component build(BuildContext context) {
+    final around = context
+        .dependOnInheritedComponentOfExactType<_BrightnessScopePin>()
+        ?.brightness;
+
+    return switch (around) {
+      .light => BrightnessScope(brightness: .dark, child: child),
+      .dark => BrightnessScope(brightness: .light, child: child),
+      null => div(
+        [child],
+        styles: const Styles(raw: {'display': 'contents'}),
+        attributes: const {'data-theme': kInverseBrightnessTheme},
+      ),
+    };
+  }
+}

@@ -412,6 +412,14 @@ function kRadiusLadder(): Set<number> {
 // — one of each, as the export does today.
 const kFakeStyleLayers = 1;
 
+const kFakeColorCollection = {
+  id: 'VariableCollectionId:fake-color',
+  name: 'Semantic/ Color · CoUI',
+  modes: [
+    { modeId: 'color-light', name: 'Light' },
+    { modeId: 'color-dark', name: 'Dark' },
+  ],
+};
 const kFakeTypographyCollection = {
   id: 'VariableCollectionId:fake-typography',
   name: 'Semantic/ Typography',
@@ -645,6 +653,13 @@ class FakeVarLookup extends VarLookup {
     record('typographyTierMode');
     const collection = kFakeTypographyCollection as unknown as VariableCollection;
     return { collection, modeId: `typo-${tier.toLowerCase()}` };
+  }
+  // The colour collection's two page modes, for a frame a builder pins to one
+  // (`BrightnessScope`).
+  override brightnessMode(name: 'Light' | 'Dark'): { collection: VariableCollection; modeId: string } | undefined {
+    record('brightnessMode');
+    const collection = kFakeColorCollection as unknown as VariableCollection;
+    return { collection, modeId: `color-${name.toLowerCase()}` };
   }
   override typographyOrNull(name: string): Variable | undefined {
     // The real lookup answers `undefined` for a document without the role;
@@ -13907,6 +13922,51 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
     );
   }
 
+  // 3c — Toast's action (#332): the recommended `Button` behind `Show action`
+  // (off), in a frame pinned to Dark, with the block inset on the two children
+  // rather than on the row — so a `sm` action does not raise a one-line toast.
+  {
+    const set = built('Toast');
+    const shown = keyOf(set, 'Show action', 'BOOLEAN');
+    const swap = keyOf(set, 'Action', 'INSTANCE_SWAP');
+    const f = COMPONENTS.toast.fields;
+    const padOf = (n: FakeNode, side: string): unknown =>
+      ((n.boundVariables ?? {}) as Record<string, { arg?: unknown } | undefined>)[side]?.arg ?? n[side];
+    for (const member of membersOf('Toast')) {
+      const content = member.children.find((n) => n.name === 'content') ?? fail(`Toast ${member.name} has no content row`);
+      const message = content.children.find((n) => n.name === 'message') ?? fail(`Toast ${member.name} has no message column`);
+      const action = content.children.find((n) => n.name === 'action') ?? fail(`Toast ${member.name} has no action frame`);
+      if (refsOf(action).visible !== shown || action.visible !== false) {
+        fail(`Toast ${member.name}: the action is not hidden behind \`Show action\``);
+      }
+      const button = action.children[0];
+      const worn = parseVariantKey(String((button.mainComponent as FakeNode | undefined)?.name));
+      if (worn['Variant'] !== 'tonal' || worn['Size'] !== 'sm') {
+        fail(`Toast ${member.name}: the action is ${JSON.stringify(worn)}, expected tonal · sm`);
+      }
+      if (refsOf(button).mainComponent !== swap) fail(`Toast ${member.name}: the action does not swap through \`Action\``);
+      const colorMode = (n: FakeNode): string | undefined =>
+        ((n.explicitVariableModes ?? {}) as Record<string, string>)[kFakeColorCollection.id];
+      if (colorMode(action) !== 'color-dark') {
+        fail(`Toast ${member.name}: the action frame is pinned to ${String(colorMode(action))}, expected Dark`);
+      }
+      for (const n of [member, content, message]) {
+        if (colorMode(n) !== undefined) fail(`Toast ${member.name}: \`${n.name}\` is pinned too — only the action turns over`);
+      }
+      const want: [FakeNode, number, number][] = [
+        [content, 0, 0],
+        [message, f.panelPadding.t.v, f.panelPadding.b.v],
+        [action, f.actionPadding.t.v, f.actionPadding.b.v],
+      ];
+      for (const [n, top, bottom] of want) {
+        if (Number(padOf(n, 'paddingTop') ?? 0) !== top || Number(padOf(n, 'paddingBottom') ?? 0) !== bottom) {
+          fail(`Toast ${member.name}: \`${n.name}\` insets ${String(padOf(n, 'paddingTop'))}/${String(padOf(n, 'paddingBottom'))}, expected ${top}/${bottom}`);
+        }
+      }
+    }
+    notes.push(`Toast ${membersOf('Toast').length} member(s) hold a hidden tonal · sm Button in a Dark frame, block insets on the text and the action`);
+  }
+
   // 4 — Stat: label, value, unit and description are TEXT properties, the
   // unit, the change row and the description are optional rows that rest on,
   // the icon an optional slot that rests off, and the boundary is read as
@@ -15446,29 +15506,27 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
     if (toastOut.cellCount !== dismissible.length * 4) {
       fail(`Toast state examples: ${toastOut.cellCount} stage(s), expected ${dismissible.length * 4}`);
     }
-    const tRamp = COMPONENTS.toast.fields.actionButtonStyle.stateLayer as { hover: number; pressed: number };
-    let toastLayers = 0;
+    let toastActions = 0;
     let dimmedGlyphs = 0;
     for (const stage of stagesIn(toastOut.block as unknown as FakeNode)) {
       const pose = stage.name.split(' · ')[1];
       const layers = layersIn(stage);
-      const washed = pose === 'action hover' || pose === 'action pressed';
-      if (layers.length !== (washed ? 1 : 0)) {
-        fail(`Toast ${stage.name}: ${layers.length} wash(es), expected ${washed ? 1 : 0}`);
-      }
-      for (const layer of layers) {
-        const weight = pose === 'action pressed' ? tRamp.pressed : tRamp.hover;
-        if (Math.abs((layer.opacity as number) - weight) > 1e-6) {
-          fail(`Toast ${stage.name}: wash at ${String(layer.opacity)}, expected ${weight}`);
-        }
-        const want = pose === 'action pressed' ? 'opacity/pressed' : 'opacity/hover';
-        const role = (layer.boundVariables as Record<string, { name?: string }> | undefined)?.opacity?.name;
-        if (role !== want) fail(`Toast ${stage.name}: wash opacity bound to ${String(role)}, expected ${want}`);
-        toastLayers++;
-      }
+      // The action is not `plain`, so the Toast hands it no colour and no state
+      // layer: its hover and pressed are the Button set's own members.
+      if (layers.length !== 0) fail(`Toast ${stage.name}: ${layers.length} wash(es), expected 0`);
       const inst = stage.children[0];
       const shown = findAllIn(inst, (n) => n.type === 'FRAME' && n.name === 'action')[0];
       if (shown === undefined || shown.visible === false) fail(`Toast ${stage.name}: the action slot is not shown`);
+      const state = pose === 'action hover' ? 'hover' : pose === 'action pressed' ? 'pressed' : 'enabled';
+      const held = (inst.componentProperties as Record<string, { type: string; value: unknown }>)[
+        keyOf(toast, 'Action', 'INSTANCE_SWAP')
+      ]?.value;
+      const swapped = membersOf('Button').find((m) => m.id === held) ?? fail(`Toast ${stage.name}: the action swaps to no Button member`);
+      const worn = parseVariantKey(swapped.name);
+      if (worn['Variant'] !== 'tonal' || worn['Size'] !== 'sm' || worn['State'] !== state) {
+        fail(`Toast ${stage.name}: the action is ${JSON.stringify(worn)}, expected tonal · sm · ${state}`);
+      }
+      toastActions++;
       const close = findAllIn(inst, (n) => n.type === 'FRAME' && n.name === 'close')[0];
       // The dismiss is a square button (#6214): its ✕ sits in the button's own
       // `leading` slot, not laid over it.
@@ -15565,7 +15623,7 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
     notes.push(`square dismiss: ${squareCloses} draw ✕ in their Leading slot with nothing laid over them; ${centredToastCloses} Toast close(s) centred on the block axis`);
     notes.push(
       `state examples: Banner ${bannerOut.cellCount} stage(s) with ${bannerLayers} wash(es) in the label colour at the ramp, ` +
-        `Toast ${toastOut.cellCount} stage(s) with ${toastLayers} action wash(es) and the close glyph at rest strength`,
+        `Toast ${toastOut.cellCount} stage(s) with ${toastActions} Button-state action(s) and the close glyph at rest strength`,
     );
   }
 

@@ -11,6 +11,8 @@
 import 'package:coui_web/coui_web.dart';
 import 'package:test/test.dart';
 
+import '../helpers/inverse_scope_css.dart';
+
 /// One rule: the `@media` it sits in (or null), its selector, its
 /// declarations in order.
 typedef _Rule = ({String? media, String selector, Map<String, String> body});
@@ -216,7 +218,7 @@ void main() {
 
   group('high contrast raises each scope over its own palette', () {
     final rootContrast = _rules(
-      config.cssVariables.replaceAll(block, ''),
+      withoutInverseScopes(config.cssVariables).replaceAll(block, ''),
     ).where((rule) => rule.media == _kContrast).toList();
 
     for (final mode in ['light', 'dark']) {
@@ -258,15 +260,16 @@ void main() {
         _specificity(_kLight),
         _specificity(_kDark),
       ];
-      final bends = _rules(config.surfaceStyleVariableBlocks)
-          .where(
-            (rule) =>
-                rule.selector.contains(':not(:root)') &&
-                !_isPanelFade(rule.selector) &&
-                rule.body.keys.any((key) => key.startsWith('--coui-')),
-          )
-          .map((rule) => _specificity(rule.selector))
-          .toList();
+      final bends =
+          _rules(withoutInverseScopes(config.surfaceStyleVariableBlocks))
+              .where(
+                (rule) =>
+                    rule.selector.contains(':not(:root)') &&
+                    !_isPanelFade(rule.selector) &&
+                    rule.body.keys.any((key) => key.startsWith('--coui-')),
+              )
+              .map((rule) => _specificity(rule.selector))
+              .toList();
       final contrast = _rules(block)
           .where((rule) => rule.media == _kContrast)
           .map((rule) => _specificity(rule.selector))
@@ -343,10 +346,12 @@ void main() {
       final recipe = CoreSurfaceRecipe.of(.liquidGlass);
       final floating = recipe.surfaceFor(.functional)!;
       final rules = _rules(
-        config.surfaceStyleTreatmentBlock(
-          .liquidGlass,
-          floating,
-          role: .functional,
+        withoutInverseScopes(
+          config.surfaceStyleTreatmentBlock(
+            .liquidGlass,
+            floating,
+            role: .functional,
+          ),
         ),
       );
       int specificityOf(bool Function(_Rule rule) where) =>

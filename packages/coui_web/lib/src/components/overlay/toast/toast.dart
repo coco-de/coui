@@ -1,4 +1,5 @@
 import 'package:coui_core/coui_core.dart';
+import 'package:coui_web/src/base/brightness_scope.dart';
 import 'package:coui_web/src/base/ui_component.dart';
 import 'package:coui_web/src/components/control/button/button.dart';
 import 'package:coui_web/src/components/icon/icon.dart';
@@ -191,10 +192,13 @@ class Toast extends UiComponent implements CoreToastContract<Component> {
     final currentAction = action;
     if (currentAction != null) {
       contentChildren.add(Gap(gapStyle: resolved.contentActionGapStyle));
+      final isPlainAction =
+          currentAction is Button &&
+          currentAction.variant == CoreButtonVariant.plain;
       final styledAction = currentAction is Button
           ? currentAction.copyWith(
               buttonStyle:
-                  (currentAction.variant == CoreButtonVariant.plain
+                  (isPlainAction
                           ? resolved.plainActionButtonStyle
                           : resolved.actionButtonStyle)
                       .merge(
@@ -208,19 +212,35 @@ class Toast extends UiComponent implements CoreToastContract<Component> {
       // and styles, so a floor the action states itself still wins. A
       // component that is not a CoUI one passes through untouched.
       final touchTarget = resolved.actionTouchTarget;
+      final targetedAction = touchTarget != null && styledAction is UiComponent
+          ? styledAction.copyWith(
+              classes: [
+                ?styledAction.classes,
+                touchTarget.className,
+              ].join(' '),
+              css: Styles.combine([
+                ?touchTarget.inlineStyles,
+                ?styledAction.css,
+              ]),
+            )
+          : styledAction;
+      // The slab is the opposite brightness of the page, and the action sits
+      // on it — so the action is drawn in that brightness too, its fill and
+      // label together. The panel itself is not: its colours are already the
+      // inverse pair, and flipping them would turn the slab back. `plain`
+      // has no fill to flip and wears the toast's own label colour, so it
+      // stays.
       contentChildren.add(
-        touchTarget != null && styledAction is UiComponent
-            ? styledAction.copyWith(
-                classes: [
-                  ?styledAction.classes,
-                  touchTarget.className,
-                ].join(' '),
-                css: Styles.combine([
-                  ?touchTarget.inlineStyles,
-                  ?styledAction.css,
-                ]),
-              )
-            : styledAction,
+        div(
+          [
+            if (isPlainAction)
+              targetedAction
+            else
+              InverseBrightnessScope(child: targetedAction),
+          ],
+          classes: resolved.action.className,
+          styles: resolved.action.inlineStyles,
+        ),
       );
     }
 

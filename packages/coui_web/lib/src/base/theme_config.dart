@@ -1,4 +1,6 @@
 import 'package:coui_core/coui_core.dart';
+import 'package:coui_web/src/base/brightness_scope.dart'
+    show kInverseBrightnessTheme;
 import 'package:coui_web/src/internal/input_focus_border_paint.dart';
 import 'package:coui_web/src/internal/selection_paint.dart';
 import 'package:coui_web/src/internal/text_area_border_paint.dart';
@@ -159,6 +161,9 @@ const _kPressScaleTouchSelector =
 /// none. Why both, in [ThemeConfig.cssVariables].
 const _kLightHighContrastSelector =
     ':root:root:where(:not([data-theme="dark"]))';
+
+/// The wrapper an `InverseBrightnessScope` writes.
+const _kInverseScopeSelector = '[data-theme="$kInverseBrightnessTheme"]';
 
 /// The stylesheet side of a CoUI web theme — the Tailwind config and the
 /// CSS variable blocks every component's classes and inline styles resolve
@@ -1168,7 +1173,8 @@ class ThemeConfig {
       '}}'
       // Last, so the scope rules sit after everything they restate — they
       // win on specificity regardless, see [brightnessScopeBlock].
-      '$brightnessScopeBlock';
+      '$brightnessScopeBlock'
+      '$inverseScopeBlock';
 
   /// The rules a brightness scope — `data-theme` on an element below the
   /// root, which `BrightnessScope` writes — renders its subtree with.
@@ -1244,6 +1250,33 @@ class ThemeConfig {
       ..write('}}');
 
     return buffer.toString();
+  }
+
+  /// The rules an inverse scope (`InverseBrightnessScope`, `data-theme=
+  /// "inverse"`) renders its subtree with — the opposite of the page's
+  /// brightness: the dark palette on a light page, the light one on a page
+  /// whose document says dark.
+  ///
+  /// A page that is dark by the OS preference alone carries no attribute to
+  /// key off, so its answer travels with the block that makes it dark
+  /// ([darkAutoVariableBlock]): a page that does not inject that block stays
+  /// light whatever the OS says, and an inverse scope in it must too.
+  ///
+  /// What either brightness derives from its palette — the aliases, the
+  /// shadow stacks, the text colour — is restated by the `[data-theme]` rule
+  /// in [brightnessScopeBlock], which matches this value as well.
+  String get inverseScopeBlock {
+    final vars = semanticDarkVars.entries
+        .map((e) => '${e.key}:${e.value}')
+        .join(';');
+    const scope = _kInverseScopeSelector;
+
+    return '$scope:not(:root){$vars;$_darkShadowStrength}'
+        '@media (prefers-contrast:more){'
+        ':root:where(:not([data-theme="dark"])) $scope$scope:not(:root){'
+        '${_highContrastVars(_source, .dark)}'
+        '}}'
+        '${_inverseInDarkPage('[data-theme="dark"]')}';
   }
 
   /// Default per-role typography variables (`--coui-text-{role}-{size,
@@ -2577,7 +2610,31 @@ class ThemeConfig {
     return '@media '
         '(prefers-color-scheme:dark){'
         ':root:not([data-theme="light"]){$vars;$_darkShadowStrength}'
+        // The doubled `:root` is for rank, as it is for high contrast: an
+        // OS-dark page carries no attribute for the light page's inverse
+        // rules to be excluded by, so these have to outrank them.
+        '${_inverseInDarkPage(':root:root:not([data-theme="light"])')}'
         '}';
+  }
+
+  /// What an inverse scope (`InverseBrightnessScope`) renders with on a dark
+  /// page — the light palette, its shadow strength, and its high-contrast
+  /// raise. [page] is the selector that makes the page dark.
+  ///
+  /// One class-level step above the light page's inverse rules at each rung
+  /// of the same ladder — palette, a style's bends, high contrast — so the
+  /// order the sheets are injected in decides nothing.
+  String _inverseInDarkPage(String page) {
+    final vars = semanticLightVars.entries
+        .map((e) => '${e.key}:${e.value}')
+        .join(';');
+    const scope = _kInverseScopeSelector;
+
+    return '$page $scope:not(:root){$vars;$kShadowStrengthVariable:1}'
+        '@media (prefers-contrast:more){'
+        '$page $scope$scope$scope:not(:root){'
+        '${_highContrastVars(_source, .light)}'
+        '}}';
   }
 
   /// One rule per density other than the default, keyed off the
@@ -3185,7 +3242,15 @@ class ThemeConfig {
           : '[data-theme="$mode"]:not(:root) $scope';
       buffer
         ..write('${inScope('dark')}{$darkDeclarations}')
-        ..write('${inScope('light')}{$lightDeclarations}');
+        ..write('${inScope('light')}{$lightDeclarations}')
+        ..write(
+          _inverseMaterial(
+            target: scopeOverride == null ? target : scope,
+            style: scopeOverride == null ? id : null,
+            dark: '$darkDeclarations',
+            light: '$lightDeclarations',
+          ),
+        );
     }
 
     // The same four forms for a term that lives on a pseudo-element — the
@@ -3207,7 +3272,15 @@ class ThemeConfig {
         ..write(':root:not([data-theme="light"]) $scope$pseudo{$dark}')
         ..write('}')
         ..write('${inScope('dark')}$pseudo{$dark}')
-        ..write('${inScope('light')}$pseudo{$light}');
+        ..write('${inScope('light')}$pseudo{$light}')
+        ..write(
+          _inverseMaterial(
+            target: '${scopeOverride == null ? target : scope}$pseudo',
+            style: scopeOverride == null ? id : null,
+            dark: dark,
+            light: light,
+          ),
+        );
     }
 
     // Only when a band is actually drawn, and only on a surface that
@@ -3638,7 +3711,15 @@ class ThemeConfig {
         ..write(':root:not([data-theme="light"]) $scope{$dark}')
         ..write('}')
         ..write('${inScope('dark')}{$dark}')
-        ..write('${inScope('light')}{${declarations(CoreBrightness.light)}}');
+        ..write('${inScope('light')}{${declarations(CoreBrightness.light)}}')
+        ..write(
+          _inverseMaterial(
+            target: target,
+            style: id,
+            dark: dark,
+            light: declarations(CoreBrightness.light),
+          ),
+        );
     }
 
     // Where the pass is dropped the panel fades by its opacity, as a panel
@@ -3664,6 +3745,27 @@ class ThemeConfig {
     buffer.write('@media (forced-colors:active){$scope{$off}}');
 
     return buffer.toString();
+  }
+
+  /// The material terms a palette disagrees about, for a surface inside an
+  /// inverse scope (`InverseBrightnessScope`): the dark ones on a light page,
+  /// and the light ones wherever the page is dark — by its attribute or by
+  /// the OS preference. Written after the scopes that name their brightness,
+  /// with the dark page's a step above.
+  static String _inverseMaterial({
+    required String target,
+    required String dark,
+    required String light,
+    CoreSurfaceStyleId? style,
+  }) {
+    final styled = style == null ? '' : '[data-coui-style="${style.name}"]';
+    final inScope = '$_kInverseScopeSelector:not(:root) $target';
+
+    return '$styled $inScope{$dark}'.trimLeft() +
+        '[data-theme="dark"]$styled $inScope{$light}'
+            '@media (prefers-color-scheme:dark){'
+            ':root:not([data-theme="light"])$styled $inScope{$light}'
+            '}';
   }
 
   /// The pair of rules one surface style contributes.
@@ -3702,7 +3804,18 @@ class ThemeConfig {
         ? ''
         : '[data-coui-style="$name"] '
               '[data-theme="dark"]:not(:root){$darkVars}';
-    return '$lightRule$darkRule$lightScoped$darkScoped';
+    // An inverse scope takes the bends of the brightness it draws in: the
+    // dark ones on a light page, the light ones on a dark page.
+    final inverseOnLight = darkVars.isEmpty
+        ? ''
+        : '[data-coui-style="$name"]:where(:not([data-theme="dark"])) '
+              '$_kInverseScopeSelector:not(:root){$darkVars}';
+    final inverseOnDark = lightVars.isEmpty
+        ? ''
+        : '[data-theme="dark"][data-coui-style="$name"] '
+              '$_kInverseScopeSelector:not(:root){$lightVars}';
+    return '$lightRule$darkRule$lightScoped$darkScoped'
+        '$inverseOnLight$inverseOnDark';
   }
 
   /// The rule one surface style contributes for geometry.

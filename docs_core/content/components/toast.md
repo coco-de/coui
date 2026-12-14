@@ -35,7 +35,7 @@ source: overlay/toast
 <Anatomy demo="toast/anatomy">
 <AnatomyItem part="container" name="Container">
 
-패널. 채움은 `inverseSurface`, 글자색은 `inverseOnSurface`, 모서리는 16, 테두리는 없고, 그림자는 `shadow-sm` 단계입니다. 최소 높이는 44입니다. 안쪽 여백은 위아래 14 · 좌우 18이고, 닫기 버튼이 있으면 끝 쪽이 48입니다.
+패널. 채움은 `inverseSurface`, 글자색은 `inverseOnSurface`, 모서리는 16, 테두리는 없고, 그림자는 `shadow-sm` 단계입니다. 최소 높이는 44입니다. 안쪽 여백은 좌우 18이고, 닫기 버튼이 있으면 끝 쪽이 48입니다. 위아래 여백은 글이 14, 행동이 8입니다.
 
 </AnatomyItem>
 <AnatomyItem part="leading" name="icon">
@@ -53,9 +53,9 @@ variant가 정하는 아이콘(16)입니다. 색은 글자색과 같습니다. n
 message 아래의 보조 설명입니다. 글자는 `bodySmall`, 색은 `inverseOnSurface`의 75%입니다.
 
 </AnatomyItem>
-<AnatomyItem select="[role='status'] > button" name="action">
+<AnatomyItem select="[role='status'] button:not([aria-label])" name="action">
 
-글 뒤에 놓는 행동입니다. 보통 `plain` `Button`을 넣습니다.
+글 뒤에 놓는 행동입니다. 보통 `tonal` `Button`을 `sm`으로 넣습니다. 이 자리는 페이지와 반대 밝기로 그립니다([행동 버튼](#행동-버튼)).
 
 </AnatomyItem>
 <AnatomyItem select="button[aria-label]" side="right" name="onDismiss">
@@ -65,7 +65,7 @@ message 아래의 보조 설명입니다. 글자는 `bodySmall`, 색은 `inverse
 </AnatomyItem>
 </Anatomy>
 
-아이콘과 글 사이는 10(`iconContentGapStyle`), message와 description 사이는 2(`messageDescriptionGapStyle`), 글과 행동 사이는 16(`contentActionGapStyle`)입니다. 기본 밀도에서 행동 없이 message 한 줄이면 토스트의 높이는 48이고, description 한 줄이 붙으면 70입니다. 여백과 간격은 앱의 밀도를 따라 움직입니다.
+아이콘과 글 사이는 10(`iconContentGapStyle`), message와 description 사이는 2(`messageDescriptionGapStyle`), 글과 행동 사이는 16(`contentActionGapStyle`)입니다. 기본 밀도에서 message 한 줄이면 토스트의 높이는 48이고, description 한 줄이 붙으면 70입니다. `sm` 이하의 행동 버튼이 있어도 높이는 같습니다. 여백과 간격은 앱의 밀도를 따라 움직입니다.
 
 <a id="변형-variants"></a>
 <a id="neutral"></a>
@@ -167,8 +167,8 @@ showToast(
     message: '메일을 보관했어요',
     onDismiss: overlay.close,
     action: Button(
-      variant: CoreButtonVariant.plain,
-      size: CoreComponentSize.xs,
+      variant: CoreButtonVariant.tonal,
+      size: CoreComponentSize.sm,
       onPressed: () {
         restoreMail();
         overlay.close();
@@ -183,30 +183,38 @@ showToast(
 
 ### 행동 버튼
 
-행동 버튼의 **종류(variant)와 크기**는 `action`에 넣는 `Button`이 정합니다. 종류는 채움이 없는 `plain`이나 `ghost`를 고릅니다. 크기를 주지 않으면 `md`(높이 40) 버튼이라 한 줄 토스트가 68까지 높아지므로, 보통 `xs`나 `sm`을 줍니다.
+행동 버튼의 **종류(variant)와 크기**는 `action`에 넣는 `Button`이 정합니다. `tonal`에 `sm`을 권합니다. 크기를 주지 않으면 `md`(높이 40) 버튼이라 한 줄 토스트가 56으로 높아집니다.
+
+토스트는 페이지와 밝기가 반대인 말풍선입니다. 그래서 **행동 자리도 페이지와 반대 밝기로 그립니다.** 밝은 모드에서는 어두운 모드의 버튼 색이, 어두운 모드에서는 밝은 모드의 버튼 색이 쓰이고, 고대비에서도 같습니다. 채움과 글자가 함께 바뀌므로 앱이 색을 따로 맞추지 않아도 읽힙니다. 말풍선과 글 · 아이콘 · 닫기 버튼의 색은 바뀌지 않습니다.
+
+| 종류 | 쓰는 곳 |
+| --- | --- |
+| `tonal` | 권장합니다. 옅은 채움이 누를 곳을 알려 줍니다. |
+| `ghost` | 더 가벼운 알림에 씁니다. 채움 없이 글자만 있습니다. |
+| `plain` | 이미 쓰고 있다면 그대로 두어도 됩니다. 반대 밝기로 그리지 않고 토스트의 글자색(`inverseOnSurface`)을 씁니다. |
 
 `action`에 `Button`을 **바로** 넣으면 토스트가 그 버튼에 다음을 더합니다.
 
-- 글자색을 토스트의 글자색(`inverseOnSurface`)으로 바꿉니다. hover에도 같습니다.
-- hover와 누름에는 쉬는 채움 위에 그 글자색을 3% · 12% 덧칠합니다.
 - 키보드 포커스 링과 버튼 사이의 간격을 `surface` 색 띠로 채웁니다.
-- `plain` 버튼에만 좌우 안쪽 여백 6을 줍니다. 다른 종류는 자기 크기의 여백을 그대로 씁니다.
+- `plain` 버튼에만 글자색을 토스트의 글자색으로 바꾸고, hover와 누름에 그 색을 3% · 12% 덧칠하고, 좌우 안쪽 여백 6을 줍니다.
 
-값은 `토스트의 기본값 → toastStyle.actionButtonStyle → (plain이면) toastStyle.plainActionButtonStyle → 버튼 자신의 buttonStyle` 순서로 겹치고, 뒤의 것이 이깁니다. `plain`의 좌우 여백 6보다 `actionButtonStyle`에 준 여백이 우선합니다. `Button`을 다른 위젯으로 감싸 넣거나 다른 위젯을 넣으면 아무것도 더하지 않고 그대로 그립니다. 그때 버튼은 페이지 바탕에 맞춘 색을 그대로 써서 말풍선 위에서 읽히지 않을 수 있습니다.
+값은 `토스트의 기본값 → toastStyle.actionButtonStyle → (plain이면) toastStyle.plainActionButtonStyle → 버튼 자신의 buttonStyle` 순서로 겹치고, 뒤의 것이 이깁니다. `plain`의 좌우 여백 6보다 `actionButtonStyle`에 준 여백이 우선합니다. 다른 위젯을 넣거나 `Button`을 다른 위젯으로 감싸 넣으면 이 값들은 더하지 않지만, 반대 밝기로는 똑같이 그립니다.
 
 <Note>
 
-토스트는 글자색만 바꾸고 버튼의 채움은 그대로 둡니다. 그래서 CoUI 기본 색에서는 자기 채움이 있는 `outline` · `secondary` · `tonal` · `destructive`가 밝은 모드에서는 밝은 채움 위의 흰 글자, 어두운 모드에서는 어두운 채움 위의 검은 글자가 되어 **글자가 읽히지 않을 수 있습니다.** 종류를 주지 않은 `Button`은 `primary`인데, 글자는 읽히지만 채움이 말풍선과 같은 색이라 버튼의 윤곽이 보이지 않습니다.
+행동 자리에서는 색 토큰이 반대 밝기의 값이 됩니다. 말풍선 위에서 읽히게 하려고 버튼에 `inverseOnSurface` 같은 색을 직접 주었다면, `plain`이 아닌 버튼에서는 그 색을 빼세요. 남겨 두면 글자가 말풍선과 같은 밝기가 되어 묻힙니다.
 
 </Note>
 
+행동의 위아래 여백은 `actionPadding`(기본 8)이 정합니다. 글의 위아래 여백(14)과 따로라서, `sm` 버튼이 있는 한 줄 토스트도 버튼이 없을 때와 같은 48입니다.
+
 ### 행동 버튼의 누르는 영역
 
-행동 버튼은 그린 크기만큼만 눌립니다. `xs`는 24, `sm`은 32입니다. 손가락으로 누르는 화면이라 더 넓혀야 하면 `actionTouchTargetSize`에 누르는 영역의 한 변 최소 길이를 줍니다. 버튼이 그리는 모양과 차지하는 자리는 그대로이고, 누르는 영역만 버튼을 가운데에 두고 그 길이까지 넓어집니다.
+행동 버튼은 그린 크기보다 넓게 눌립니다. `xs`는 24, `sm`은 32로 그리지만 누르는 영역은 가로세로 모두 최소 44입니다. 버튼이 그리는 모양과 차지하는 자리는 그대로이고, 누르는 영역만 버튼을 가운데에 두고 넓어집니다. 이 최소 길이는 `actionTouchTargetSize`로 바꿉니다.
 
 - 넓힌 영역은 말풍선의 안쪽 여백까지만 닿고 말풍선 밖으로 나가지 않습니다. 닫기 버튼과 겹치는 곳에서는 닫기 버튼이 눌립니다.
 - 길이에는 테마의 배율(`scaling`)이 곱해집니다. 48을 주면 배율 1.25에서 60입니다.
-- 기본값은 0입니다. 주지 않으면 지금처럼 그린 크기만 눌립니다.
+- 기본값은 44입니다. 0을 주면 그린 크기만 눌립니다.
 - Web에서는 행동 컴포넌트의 바깥 요소에서 영역을 넓힙니다. CoUI 컴포넌트가 아닌 요소를 넣으면 넓히지 않습니다.
 
 ```dart
@@ -388,12 +396,12 @@ if (isSaved)
 </Card>
 <Card demo="toast/do-quiet-action" tone="do" eyebrow="이렇게 하세요">
 
-행동은 하나만, 채움이 없는 `plain`이나 `ghost`로 둡니다.
+행동은 하나만 둡니다. 기본은 `tonal`이고, 더 가벼운 알림에는 `ghost`를 씁니다.
 
 </Card>
-<Card demo="toast/dont-filled-action" tone="dont" eyebrow="이렇게 하지 마세요">
+<Card demo="toast/dont-heavy-action" tone="dont" eyebrow="이렇게 하지 마세요">
 
-`outline`처럼 자기 채움이 있는 버튼은 글자가 채움에 묻혀 읽히지 않을 수 있습니다.
+`outline`은 말풍선 안에 칸이 하나 더 있는 것처럼 무거워 보입니다.
 
 </Card>
 <Card demo="toast/do-recovery" tone="do" eyebrow="이렇게 하세요">
@@ -461,7 +469,7 @@ ThemeData.fromCore(
 
 - 닫기 버튼이 있는 토스트(`onDismiss`)의 안쪽 여백은 `panelPaddingWithDismiss`가, 없는 토스트는 `panelPadding`이 정합니다. 둘을 함께 바꾸려면 둘 다 줍니다.
 - 기본 테두리 굵기는 0입니다. 테두리를 그리려면 `panelBorderColor`와 `panelBorderWidth`를 함께 줍니다.
-- **패널 색을 바꿔도 글자색은 따라오지 않습니다.** `panelBackgroundColor`를 밝게 바꾸면 밝은 모드의 흰 글자가 묻힙니다. `messageStyle`과 `descriptionStyle`의 색을 함께 주고, 닫기 ✕는 `closeButtonStyle`, 행동은 `actionButtonStyle`로 맞춥니다. 앞 아이콘의 색은 바꿀 수 없습니다.
+- **패널 색을 바꿔도 글자색은 따라오지 않습니다.** `panelBackgroundColor`를 밝게 바꾸면 밝은 모드의 흰 글자가 묻힙니다. `messageStyle`과 `descriptionStyle`의 색을 함께 주고, 닫기 ✕는 `closeButtonStyle`, 행동은 `actionButtonStyle`로 맞춥니다. `plain`이 아닌 행동은 패널 색과 상관없이 페이지와 반대 밝기로 그리므로, 여기에 준 색 토큰도 그 밝기의 값이 됩니다. 앞 아이콘의 색은 바꿀 수 없습니다.
 - 뒤를 흐리는 유리 같은 [서페이스 스타일](/guides/surface-styles)에서는 토스트 패널도 그 재질을 받아 반투명해집니다.
 
 <a id="resolve-chain"></a>
@@ -712,6 +720,7 @@ Flutter에서 띄운 토스트까지 `Tab`으로 닿는지는 [알려진 제약]
 | `messageStyle` | `CoreTextStyle?` | Message (primary text) style override. |
 | `descriptionStyle` | `CoreTextStyle?` | Description (secondary text) style override. |
 | `actionButtonStyle` | `CoreButtonStyle?` | Action button style override. |
+| `actionPadding` | `CoreEdgeInsets?` | Padding around the action, inside the panel — the room above and below it, in place of the panel's own block padding, which is the text's. `null` defers to [defaultActionPadding] (8 above and below), which keeps a one-line toast the same height with and without an `sm` action. |
 | `plainActionButtonStyle` | `CoreButtonStyle?` | Extra styling for an action that is a `plain` `Button` — laid over [actionButtonStyle] (and its default) for that variant only, and merged onto [defaultPlainActionButtonStyle]. A caller's [actionButtonStyle] still wins over the default here, so a padding stated there reaches every variant. |
 | `closeButtonStyle` | `CoreButtonStyle?` | Close (dismiss) button style override. |
 | `actionTouchTargetSize` | `double?` | Smallest region, on either axis, around the action that accepts a pointer — before scaling. |

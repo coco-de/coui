@@ -1,6 +1,8 @@
 import 'package:coui_web/coui_web.dart';
 import 'package:test/test.dart';
 
+import '../helpers/inverse_scope_css.dart';
+
 /// The Web transport of the dark shadow strength: the dark scopes set
 /// `--coui-shadow-strength` to `CoreShadow.darkStrength`, and every cast
 /// layer multiplies its alpha by it — the same ×4 the Flutter seat applies
@@ -21,10 +23,9 @@ void main() {
       () {
         // The root's rules: everything but the brightness scopes, which
         // never match the root.
-        final page = config.cssVariables.replaceAll(
-          config.brightnessScopeBlock,
-          '',
-        );
+        final page = withoutInverseScopes(
+          config.cssVariables,
+        ).replaceAll(config.brightnessScopeBlock, '');
 
         expect(page, isNot(contains('$kShadowStrengthVariable:')));
       },

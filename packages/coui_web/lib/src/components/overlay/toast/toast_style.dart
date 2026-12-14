@@ -31,8 +31,9 @@ import 'package:jaspr/jaspr.dart' show BuildContext;
 ///   │    ├─ Gap (messageDescriptionGapStyle)     // co_toast renders only when description != null
 ///   │    └─ description (<div>)                    // co_toast renders only when description != null
 ///   ├─ Gap (contentActionGapStyle)               // co_toast renders only when action != null
-///   ├─ action (caller-supplied Component)          // co_toast renders only when action != null
-///   │    (wears actionTouchTarget when it is non-null)
+///   ├─ action (<div flex>)                         // co_toast renders only when action != null
+///   │    └─ InverseBrightnessScope               // absent around a plain Button
+///   │         └─ caller-supplied Component         // wears actionTouchTarget when it is non-null
 ///   └─ closeWrapper (<div absolute>)               // co_toast renders only when onDismiss != null
 ///        └─ Button.plain (closeButtonStyle)       // dismiss affordance
 ///             └─ Icon(closeButtonStyle.leadingIconStyle)
@@ -78,6 +79,7 @@ class ResolvedToast implements WebResolvedChrome {
     required this.actionButtonStyle,
     required this.plainActionButtonStyle,
     this.actionTouchTarget,
+    this.action = const WebElementChrome(className: ''),
     this.leadingMark = CoreToastStyle.defaultLeadingMark,
     this.dot = const WebElementChrome(className: ''),
     this.dotContentGapStyle = CoreToastStyle.defaultDotContentGapStyle,
@@ -153,18 +155,25 @@ class ResolvedToast implements WebResolvedChrome {
   /// its own internals.
   final CoreButtonStyle closeButtonStyle;
 
+  /// Paint-ready chrome for the box around the action — the room above and
+  /// below it. The panel's own block padding is the text's, so a taller
+  /// action does not grow the toast by it.
+  final WebElementChrome action;
+
   /// Nested [CoreButtonStyle] slot — forwarded to the action when it is
-  /// a `Button`. Never null: it always carries at least the variant
-  /// foreground, so a caller's page-surface button reads on the slab.
+  /// a `Button` of any variant but `plain`. It names no colour: the widget
+  /// draws that action in the opposite brightness, where the button's own
+  /// colours read on the slab.
   final CoreButtonStyle actionButtonStyle;
 
-  /// [actionButtonStyle] plus the inline inset a `plain` action needs —
-  /// the bundle the widget forwards when the action is a `plain` `Button`.
+  /// What a `plain` `Button` action gets instead: the toast's own label
+  /// colour, the wash that is its hover cue, and an inline inset. The widget
+  /// keeps that action in the toast's brightness.
   final CoreButtonStyle plainActionButtonStyle;
 
   /// Chrome laid on the action's own root element — the kit's
   /// pointer-target marker and the floor it reads — or `null` when the
-  /// style states no floor (`actionTouchTargetSize` 0, the default).
+  /// style states no floor (`actionTouchTargetSize` 0).
   ///
   /// The marker grows only the region that accepts a pointer, through the
   /// root's `::after`, so the action draws and takes room exactly as
@@ -248,11 +257,21 @@ ResolvedToast resolveToast(
   // close affordance, which sits at the end — the right in English and
   // the left in Arabic. A physical shorthand reserved it on the wrong
   // side there, with the button overlapping the text.
-  final padding =
-      (dismissible
-              ? (merged.panelPaddingWithDismiss ??
-                    CoreToastStyle.defaultPanelPaddingWithDismiss)
-              : (merged.panelPadding ?? CoreToastStyle.defaultPanelPadding))
+  final panelInsets = dismissible
+      ? (merged.panelPaddingWithDismiss ??
+            CoreToastStyle.defaultPanelPaddingWithDismiss)
+      : (merged.panelPadding ?? CoreToastStyle.defaultPanelPadding);
+  final padding = panelInsets
+      .copyWith(top: 0, bottom: 0)
+      .toLogicalDeclarations('padding');
+  // The block sides belong to the text. The action states its own, so a
+  // one-line toast keeps its height when an action joins it.
+  final textPadding = CoreEdgeInsets.only(
+    top: panelInsets.top,
+    bottom: panelInsets.bottom,
+  ).toLogicalDeclarations('padding');
+  final actionPadding =
+      (merged.actionPadding ?? CoreToastStyle.defaultActionPadding)
           .toLogicalDeclarations('padding');
   final minHeight = merged.minHeight ?? CoreToastStyle.defaultMinHeight;
   final borderWidth =
@@ -320,39 +339,37 @@ ResolvedToast resolveToast(
         ),
       )
       .merge(merged.closeButtonStyle);
-  // Action chrome — the variant foreground injected UNDER the caller's
-  // slot, for the reason the close button above injects its own: a
-  // `Button` action is built against the page surface, and the toast
-  // states what legible means on its own slab. Merge order keeps the
-  // caller's slot — and, in the widget, the action's own `buttonStyle` —
-  // winning. Raw-forwarded.
+  // Action chrome. The action sits on the toast's slab, not on the page
+  // surface a `Button`'s colours were chosen for, and the widget answers
+  // that by drawing it in the opposite brightness — so this bundle names no
+  // colour. One laid here would flip along with the scope and vanish into
+  // the slab. What it does carry is `defaultActionButtonStyle`, whose opaque
+  // focus-ring gap band keeps the ring readable: a transparent gap would put
+  // the slab colour between the action and its ring.
   //
-  // Underneath it all sits `defaultActionButtonStyle`, whose opaque
-  // focus-ring gap band keeps the ring readable on the slab — a
-  // transparent gap would put the slab colour between the action and its
-  // ring, and the ring would read as part of the slab rather than as a
-  // mark on the control.
-  // The banner/toast foreground every action wears — shared by the two
-  // bundles below so the plain one cannot drift from the other.
-  final actionForegroundStyle = CoreButtonStyle(
-    foregroundColor: variantStyle.foregroundColor,
-    hoverForegroundColor: variantStyle.foregroundColor,
+  // Merge order keeps the caller's slot — and, in the widget, the action's
+  // own `buttonStyle` — winning. Raw-forwarded.
+  final actionButtonStyle = CoreToastStyle.defaultActionButtonStyle.merge(
+    merged.actionButtonStyle,
   );
-  final actionButtonStyle = CoreToastStyle.defaultActionButtonStyle
-      .merge(actionForegroundStyle)
-      .merge(merged.actionButtonStyle);
-  // A `plain` action gets the inline inset its variant lacks — and only
-  // it; every other variant keeps its own size row's inset. The caller's
-  // `actionButtonStyle` still wins over that default, the plain slot over
-  // both. The widget picks between the two by the action's variant.
+  // A `plain` action is the exception: it stays in the toast's brightness
+  // and wears the variant foreground, with the wash and the inline inset the
+  // variant lacks. The caller's `actionButtonStyle` still wins over those
+  // defaults, the plain slot over both. The widget picks between the two by
+  // the action's variant.
   final plainActionButtonStyle = CoreToastStyle.defaultActionButtonStyle
       .merge(CoreToastStyle.defaultPlainActionButtonStyle)
-      .merge(actionForegroundStyle)
+      .merge(
+        CoreButtonStyle(
+          foregroundColor: variantStyle.foregroundColor,
+          hoverForegroundColor: variantStyle.foregroundColor,
+        ),
+      )
       .merge(merged.actionButtonStyle)
       .merge(merged.plainActionButtonStyle);
 
-  // The action's pointer floor. `0` — the default — states none, and the
-  // action keeps its own classes; above it, the marker's global rule grows
+  // The action's pointer floor. `0` states none, and the action keeps its
+  // own classes; above it, the marker's global rule grows
   // the action's region to the floor stated here. Rem, as every Web size,
   // so the root size scales it the way `theme.scaling` scales the Flutter
   // twin.
@@ -521,6 +538,11 @@ ResolvedToast resolveToast(
     ),
     content: WebElementChrome(
       className: buildContentClassName(),
+      inlineStyles: Styles(raw: textPadding),
+    ),
+    action: WebElementChrome(
+      className: '${WebLayout.flex} ${WebLayout.itemsCenter}',
+      inlineStyles: Styles(raw: actionPadding),
     ),
     message: WebElementChrome(
       className: buildMessageClassName(),

@@ -68,6 +68,8 @@ class ResolvedToast {
     required this.insetBoxShadow,
     this.castOutsideBox = false,
     this.actionTouchTargetSize = CoreToastStyle.defaultActionTouchTargetSize,
+    this.textPadding = EdgeInsets.zero,
+    this.actionPadding = EdgeInsets.zero,
     this.leadingMark = CoreToastStyle.defaultLeadingMark,
     this.dotSize = CoreToastStyle.defaultDotSize,
     this.dotColor,
@@ -106,7 +108,8 @@ class ResolvedToast {
   /// Effective panel border radius (scaling pre-applied).
   final BorderRadius borderRadius;
 
-  /// Effective panel content padding (scaling pre-applied).
+  /// The panel padding's inline sides (scaling pre-applied). The block sides
+  /// are the text's — see [textPadding].
   final EdgeInsetsGeometry padding;
 
   /// Panel minimum height (scaled) — the floor that keeps a one-line
@@ -214,18 +217,28 @@ class ResolvedToast {
   /// Fully-resolved description (secondary text) style.
   final TextStyle descriptionStyle;
 
+  /// The panel padding's block sides, laid on the text column alone — the
+  /// action states its own room ([actionPadding]), so a taller action does
+  /// not grow a toast by the text's inset (scaling pre-applied).
+  final EdgeInsetsGeometry textPadding;
+
+  /// Padding around the action, inside the panel (scaling pre-applied).
+  final EdgeInsetsGeometry actionPadding;
+
   /// Nested [CoreButtonStyle] slot — forwarded to the action when it is
-  /// a `Button`. Never null: it always carries at least the variant
-  /// foreground, so a caller's page-surface button reads on the slab.
+  /// a `Button` of any variant but `plain`. It names no colour: the widget
+  /// draws that action in the opposite brightness, where the button's own
+  /// colours read on the slab.
   final CoreButtonStyle actionButtonStyle;
 
-  /// [actionButtonStyle] plus the inline inset a `plain` action needs —
-  /// the bundle the widget forwards when the action is a `plain` `Button`.
+  /// What a `plain` `Button` action gets instead: the toast's own label
+  /// colour, the wash that is its hover cue, and an inline inset. The widget
+  /// keeps that action in the toast's brightness.
   final CoreButtonStyle plainActionButtonStyle;
 
   /// Smallest region, on either axis, around the action that accepts a
-  /// pointer (logical px, scaling pre-applied). `0` — the default — wraps
-  /// nothing; above it the widget wraps the action in a `TouchTarget`.
+  /// pointer (logical px, scaling pre-applied). `0` wraps nothing; above it
+  /// the widget wraps the action in a `TouchTarget`.
   ///
   /// [resolveToast] always states it. The default only keeps a value built
   /// by hand compiling.
@@ -333,12 +346,27 @@ ResolvedToast resolveToast(
   // Dismiss-aware padding — the dismissible state selects
   // `panelPaddingWithDismiss` (else `panelPadding`) so both override
   // slots stay reachable (matches the Web resolver, Epic #1603 1:1:1:1).
+  final panelInsets = dismissible
+      ? (merged.panelPaddingWithDismiss ??
+            CoreToastStyle.defaultPanelPaddingWithDismiss)
+      : (merged.panelPadding ?? CoreToastStyle.defaultPanelPadding);
   final padding =
-      ((dismissible
-              ? (merged.panelPaddingWithDismiss ??
-                    CoreToastStyle.defaultPanelPaddingWithDismiss)
-              : (merged.panelPadding ?? CoreToastStyle.defaultPanelPadding))
-          .toGeometry(geometry: theme.geometry)) *
+      panelInsets
+          .copyWith(top: 0, bottom: 0)
+          .toGeometry(geometry: theme.geometry) *
+      scaling;
+  // The block sides belong to the text. The action states its own, so a
+  // one-line toast keeps its height when an action joins it.
+  final textPadding =
+      CoreEdgeInsets.only(
+        top: panelInsets.top,
+        bottom: panelInsets.bottom,
+      ).toGeometry(geometry: theme.geometry) *
+      scaling;
+  final actionPadding =
+      (merged.actionPadding ?? CoreToastStyle.defaultActionPadding).toGeometry(
+        geometry: theme.geometry,
+      ) *
       scaling;
   final minHeight =
       (merged.minHeight ?? CoreToastStyle.defaultMinHeight) * scaling;
@@ -399,35 +427,33 @@ ResolvedToast resolveToast(
         ),
       )
       .merge(merged.closeButtonStyle);
-  // Action chrome — the variant foreground injected UNDER the caller's
-  // slot, for the reason the close button above injects its own: the
-  // action is a `Button` built against the page surface, and the toast
-  // states what legible means on its own slab. Merge order keeps the
-  // caller's `actionButtonStyle` — and, in the widget, the action's own
-  // `buttonStyle` — winning. Raw-forwarded; the button resolves its own
-  // chrome (Anti-Pattern A).
+  // Action chrome. The action sits on the toast's slab, not on the page
+  // surface a `Button`'s colours were chosen for, and the widget answers
+  // that by drawing it in the opposite brightness — so this bundle names no
+  // colour. One laid here would flip along with the scope and vanish into
+  // the slab. What it does carry is `defaultActionButtonStyle`, whose opaque
+  // focus-ring gap band keeps the ring readable: a transparent gap would put
+  // the slab colour between the action and its ring.
   //
-  // Underneath it all sits `defaultActionButtonStyle`, whose opaque
-  // focus-ring gap band keeps the ring readable on the slab — a
-  // transparent gap would put the slab colour between the action and its
-  // ring, and the ring would read as part of the slab rather than as a
-  // mark on the control.
-  // The banner/toast foreground every action wears — shared by the two
-  // bundles below so the plain one cannot drift from the other.
-  final actionForegroundStyle = CoreButtonStyle(
-    foregroundColor: chrome.foregroundColor,
-    hoverForegroundColor: chrome.foregroundColor,
+  // Merge order keeps the caller's `actionButtonStyle` — and, in the widget,
+  // the action's own `buttonStyle` — winning. Raw-forwarded; the button
+  // resolves its own chrome.
+  final actionButtonStyle = CoreToastStyle.defaultActionButtonStyle.merge(
+    merged.actionButtonStyle,
   );
-  final actionButtonStyle = CoreToastStyle.defaultActionButtonStyle
-      .merge(actionForegroundStyle)
-      .merge(merged.actionButtonStyle);
-  // A `plain` action gets the inline inset its variant lacks — and only
-  // it; every other variant keeps its own size row's inset. The caller's
-  // `actionButtonStyle` still wins over that default, the plain slot over
-  // both. The widget picks between the two by the action's variant.
+  // A `plain` action is the exception: it stays in the toast's brightness
+  // and wears the variant foreground, with the wash and the inline inset the
+  // variant lacks. The caller's `actionButtonStyle` still wins over those
+  // defaults, the plain slot over both. The widget picks between the two by
+  // the action's variant.
   final plainActionButtonStyle = CoreToastStyle.defaultActionButtonStyle
       .merge(CoreToastStyle.defaultPlainActionButtonStyle)
-      .merge(actionForegroundStyle)
+      .merge(
+        CoreButtonStyle(
+          foregroundColor: chrome.foregroundColor,
+          hoverForegroundColor: chrome.foregroundColor,
+        ),
+      )
       .merge(merged.actionButtonStyle)
       .merge(merged.plainActionButtonStyle);
   final transitionDuration = resolveMotionDuration(
@@ -496,6 +522,8 @@ ResolvedToast resolveToast(
     borderWidth: borderWidth,
     borderRadius: borderRadius,
     padding: padding,
+    textPadding: textPadding,
+    actionPadding: actionPadding,
     minHeight: minHeight,
     messageDescriptionGapStyle: messageDescriptionGapStyle,
     contentActionGapStyle: contentActionGapStyle,

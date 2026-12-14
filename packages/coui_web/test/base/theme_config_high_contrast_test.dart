@@ -2,6 +2,7 @@ import 'package:coui_web/coui_web.dart';
 import 'package:test/test.dart';
 
 import '../helpers/brand_fixture.dart';
+import '../helpers/inverse_scope_css.dart';
 
 String _rgb(CoreColor c) => '${c.red} ${c.green} ${c.blue}';
 
@@ -81,7 +82,7 @@ Map<String, String> _declarations(String body) => {
 
 void main() {
   const source = CouiColorPresets.source;
-  final css = ThemeConfig.defaults().cssVariables;
+  final css = withoutInverseScopes(ThemeConfig.defaults().cssVariables);
 
   // The two kinds of config the block is generated for — CoUI's own
   // colours and a brand's generated palette — each with the source its
@@ -153,7 +154,10 @@ void main() {
       // them to the base, so the block must never write one.
       for (final (name, config, _) in configs) {
         for (final (selector, _) in _modes) {
-          final body = bodyOf(config.cssVariables, selector);
+          final body = bodyOf(
+            withoutInverseScopes(config.cssVariables),
+            selector,
+          );
           for (final tone in _surfaceTones) {
             expect(
               body,
@@ -194,7 +198,7 @@ void main() {
               '${entry.key}:${entry.value}',
           };
           final declarations = bodyOf(
-            config.cssVariables,
+            withoutInverseScopes(config.cssVariables),
             selector,
           ).split(';').where((d) => d.isNotEmpty);
 
@@ -288,7 +292,7 @@ void main() {
       // matches every page, and the matcher has to say so — reading only
       // the attributes a selector names would wave a light block through
       // as "not dark" and hide the very leak the group exists for.
-      final css = ThemeConfig.defaults().cssVariables;
+      final css = withoutInverseScopes(ThemeConfig.defaults().cssVariables);
       expect(
         blocksFor(css, .light).single,
         _declarations(bodyOf(css, _lightSelector)),
@@ -324,7 +328,7 @@ void main() {
     for (final (name, config, configSource) in cascadeConfigs) {
       for (final brightness in CoreBrightness.values) {
         test('$name, ${brightness.name}, with and without a surface style', () {
-          final css = config.cssVariables;
+          final css = withoutInverseScopes(config.cssVariables);
           for (final id in CoreSurfaceStyleId.values) {
             final constraint = resolveThemeRecipe(
               surfaceStyle: id,
