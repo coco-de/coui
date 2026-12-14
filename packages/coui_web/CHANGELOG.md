@@ -31,6 +31,22 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Preserve TextField placeholder typography independently of its value, including body hints over code values (#6275).
 - Keep Toast content beside its icon, let Accordion follow parent width constraints, and restore the icon-only navigation rail's Core minimum width (#6274, #6276, #6277).
 
+## [0.203.0](https://github.com/coco-de/coui/compare/coui_web-v0.202.0...coui_web-v0.203.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* **web:** coui_web 은 jaspr ^0.24.0-beta.3 (Dart 3.13 이상)이 필요합니다. Jaspr 0.23 을 쓰는 프로젝트는 coui_web 0.202 에 머뭅니다.
+
+### 기능
+
+* **web:** 💥 coui_web 이 jaspr ^0.24.0-beta.3 을 요구한다 ([332d34d](https://github.com/coco-de/coui/commit/332d34d542bcfbf30a7602a2ee4ecddbfa916c48))
+
+
+### 버그 수정
+
+* **deps:** 🐛 Flutter 3.50.3 · Dart 3.14.3 기준으로 의존성을 최신 버전으로 올린다 ([d08c4fc](https://github.com/coco-de/coui/commit/d08c4fce9e4ab4a5b91f1970b17f264618ea6996))
+
 ## [0.202.0](https://github.com/coco-de/coui/compare/coui_web-v0.201.0...coui_web-v0.202.0) (2026-12-12)
 
 
