@@ -246,13 +246,15 @@ reply.roots[0].node.style.setProperty('padding-left','99px');
     });
   }
 
-  testClient('settled own root clone before acquisition is permanently refused', (
-    tester,
-  ) async {
-    final config = _config('SizeSpec');
-    tester.pumpComponent(runtimeCaptureApp(config));
-    await _ready();
-    final value = _function('_', '''
+  testClient(
+    'settled own root clone before acquisition is permanently refused',
+    (
+      tester,
+    ) async {
+      final config = _config('SizeSpec');
+      tester.pumpComponent(runtimeCaptureApp(config));
+      await _ready();
+      final value = _function('_', '''
 const capture=document.querySelector('[data-parity-client-key]');
 const selected=capture.querySelector('.docs-size-spec');
 const frame=selected.children[0],parent=frame.children[0];
@@ -265,13 +267,14 @@ finally{if(clone.parentNode===parent)parent.replaceChild(node,clone);else parent
 restored=exchange();
 return JSON.stringify({first:first.error,restored:restored.error,original:parent.children[0]===node && node.nextSibling===next,firstReplyAbsent:first.response==null,restoredReplyAbsent:restored.response==null});
 ''').callAsFunction();
-    final result = jsonDecode(value!.dartify()! as String) as Map;
-    expect(result['first'], contains('CLIENT_DOCS_BUTTON_PAINT:'));
-    expect(result['restored'], contains('CLIENT_DOCS_BUTTON_PAINT:'));
-    expect(result['original'], true);
-    expect(result['firstReplyAbsent'], true);
-    expect(result['restoredReplyAbsent'], true);
-  });
+      final result = jsonDecode(value!.dartify()! as String) as Map;
+      expect(result['first'], contains('CLIENT_DOCS_BUTTON_PAINT:'));
+      expect(result['restored'], contains('CLIENT_DOCS_BUTTON_PAINT:'));
+      expect(result['original'], true);
+      expect(result['firstReplyAbsent'], true);
+      expect(result['restoredReplyAbsent'], true);
+    },
+  );
 
   testClient('observed own-attribute drift stays retired after restoration', (
     tester,

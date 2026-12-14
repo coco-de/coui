@@ -205,7 +205,8 @@ void main() {
       for (final scene in [
         scenes.singleWhere((scene) => scene.tag == 'SizeSpec'),
         scenes.singleWhere(
-          (scene) => scene.tag == 'Card' && scene.attributes['title'] == 'rectangle',
+          (scene) =>
+              scene.tag == 'Card' && scene.attributes['title'] == 'rectangle',
         ),
       ])
         MatrixEntry(
@@ -332,63 +333,80 @@ void main() {
         });
       }
 
-      test('${scene.tag} client harness starts with only normal runtime', () async {
-        final file = await prepare(entry);
-        final document = html.parse(file.readAsStringSync());
-        final body = document.body!;
-        expect(body.children, hasLength(1));
-        expect(body.children.single.localName, 'script');
-        // The public canonical loader compiles the real entry once per
-        // process. No fake script, SDK, browser or client mount is substituted.
-        expect(body.children.single.text, await loadRuntimeCaptureScript());
-        expect(body.querySelector('[data-parity-key]'), isNull);
-        expect(body.querySelector('.docs-size-spec, .docs-card'), isNull);
-        expect(requiresClientCapture(entry), false);
-        expect(
-          clientBoxSourceDescriptor(
-            entry,
-            additiveBoxObservations: true,
-            clientButtonPaintRoots: true,
-          ),
-          {
-            'kind': 'canonical-client-docs-button-paint-root-v1',
-            'entryKey': entry.key,
-            'source': source.toJson(),
-            'renderPhase': 'client-settled',
-          },
-        );
-        expect(
-          clientBoxSourceDescriptor(entry, additiveBoxObservations: true),
-          isNull,
-        );
-      });
+      test(
+        '${scene.tag} client harness starts with only normal runtime',
+        () async {
+          final file = await prepare(entry);
+          final document = html.parse(file.readAsStringSync());
+          final body = document.body!;
+          expect(body.children, hasLength(1));
+          expect(body.children.single.localName, 'script');
+          // The public canonical loader compiles the real entry once per
+          // process. No fake script, SDK, browser or client mount is substituted.
+          expect(body.children.single.text, await loadRuntimeCaptureScript());
+          expect(body.querySelector('[data-parity-key]'), isNull);
+          expect(body.querySelector('.docs-size-spec, .docs-card'), isNull);
+          expect(requiresClientCapture(entry), false);
+          expect(
+            clientBoxSourceDescriptor(
+              entry,
+              additiveBoxObservations: true,
+              clientButtonPaintRoots: true,
+            ),
+            {
+              'kind': 'canonical-client-docs-button-paint-root-v1',
+              'entryKey': entry.key,
+              'source': source.toJson(),
+              'renderPhase': 'client-settled',
+            },
+          );
+          expect(
+            clientBoxSourceDescriptor(entry, additiveBoxObservations: true),
+            isNull,
+          );
+        },
+      );
 
-      test('${scene.tag} default harness keeps its original SSR body', () async {
-        final frames = <Map<String, Object?>>[];
-        final file = await prepare(
-          entry,
-          clientButtonPaintRoots: false,
-          onCurrentBoxSource: frames.add,
-        );
-        final body = html.parse(file.readAsStringSync()).body!;
-        expect(body.querySelector('[data-parity-key="${entry.key}"]'), isNotNull);
-        expect(
-          body.querySelector(scene.tag == 'SizeSpec' ? '.docs-size-spec' : '.docs-card'),
-          isNotNull,
-        );
-        expect(body.children.where((element) => element.localName == 'script'), isEmpty);
-        expect(frames, hasLength(1));
-        expect(frames.single.containsKey('error'), false);
-      });
+      test(
+        '${scene.tag} default harness keeps its original SSR body',
+        () async {
+          final frames = <Map<String, Object?>>[];
+          final file = await prepare(
+            entry,
+            clientButtonPaintRoots: false,
+            onCurrentBoxSource: frames.add,
+          );
+          final body = html.parse(file.readAsStringSync()).body!;
+          expect(
+            body.querySelector('[data-parity-key="${entry.key}"]'),
+            isNotNull,
+          );
+          expect(
+            body.querySelector(
+              scene.tag == 'SizeSpec' ? '.docs-size-spec' : '.docs-card',
+            ),
+            isNotNull,
+          );
+          expect(
+            body.children.where((element) => element.localName == 'script'),
+            isEmpty,
+          );
+          expect(frames, hasLength(1));
+          expect(frames.single.containsKey('error'), false);
+        },
+      );
     }
 
-    test('rejects another component with a Button scene/source tuple', () async {
-      await expectLater(
-        prepare(changedProbe(entries.first, component: 'card')),
-        throwsFormatException,
-      );
-      expect(harnessDir.listSync(), isEmpty);
-    });
+    test(
+      'rejects another component with a Button scene/source tuple',
+      () async {
+        await expectLater(
+          prepare(changedProbe(entries.first, component: 'card')),
+          throwsFormatException,
+        );
+        expect(harnessDir.listSync(), isEmpty);
+      },
+    );
 
     test('rejects another Button scene tag with a SizeSpec tuple', () async {
       final scene = scenes.firstWhere((scene) => scene.tag == 'Preview');
@@ -407,7 +425,9 @@ void main() {
         ),
       );
       await expectLater(
-        prepare(changedProbe(entry, source: BoxObservationSourceSpec.docsSizePreview)),
+        prepare(
+          changedProbe(entry, source: BoxObservationSourceSpec.docsSizePreview),
+        ),
         throwsFormatException,
       );
       expect(harnessDir.listSync(), isEmpty);

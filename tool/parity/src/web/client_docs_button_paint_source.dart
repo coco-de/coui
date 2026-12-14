@@ -170,10 +170,7 @@ final class ClientDocsButtonPaintSource
 
   @override
   void arm(Element root, {required bool Function() isMounted}) => _guard(() {
-    if (_armed ||
-        _initialization != null ||
-        !_recordedBuild ||
-        !isMounted()) {
+    if (_armed || _initialization != null || !_recordedBuild || !isMounted()) {
       throw _changed('one actual mounted generation');
     }
     _armed = true;
@@ -216,7 +213,9 @@ final class ClientDocsButtonPaintSource
       // Only our retained harness node can publish the failure sentinel.
       // Error details never enter DOM attributes, and disposal writes nothing.
       try {
-        if (isMounted() && _currentURL == url && capture.isConnected &&
+        if (isMounted() &&
+            _currentURL == url &&
+            capture.isConnected &&
             capture.getAttribute('data-parity-key') == descriptor['entryKey'] &&
             capture.getAttribute('data-parity-client-key') ==
                 descriptor['entryKey']) {
@@ -246,8 +245,10 @@ final class ClientDocsButtonPaintSource
         Duration remaining() {
           final value = _kInitializationTimeout - clock.elapsed;
           if (value <= Duration.zero) {
-            throw TimeoutException('CLIENT_DOCS_BUTTON_INITIALIZATION_TIMEOUT',
-                _kInitializationTimeout);
+            throw TimeoutException(
+              'CLIENT_DOCS_BUTTON_INITIALIZATION_TIMEOUT',
+              _kInitializationTimeout,
+            );
           }
           return value;
         }
@@ -270,7 +271,10 @@ final class ClientDocsButtonPaintSource
           // A normal managed commit may replace only its generated own-root
           // DomComponent during startup. Freeze every full reference only now.
           remaining();
-          capture.setAttribute(_kReadyAttribute, descriptor['entryKey'] as String);
+          capture.setAttribute(
+            _kReadyAttribute,
+            descriptor['entryKey'] as String,
+          );
           requireInitializingMount(marked: true);
           final settled = _input!.read(root);
           if (!baseline.sameInitializingMount(settled) ||
@@ -286,6 +290,7 @@ final class ClientDocsButtonPaintSource
         failInitialization(error, stack);
       }
     }
+
     _Reply? cached;
     JSObject? request;
     JSObject? receipt;
@@ -714,11 +719,16 @@ final class _Read {
   bool sameInitializingMount(_Read other) =>
       initializingLiteral == other.initializingLiteral &&
       held.length == other.held.length &&
-      normalDeclarationIndices.length == other.normalDeclarationIndices.length &&
+      normalDeclarationIndices.length ==
+          other.normalDeclarationIndices.length &&
       normalDeclarationIndices.every(other.normalDeclarationIndices.contains) &&
-      held.indexed.every((p) => identical(p.$2, other.held[p.$1]) ||
-          (normalDeclarationIndices.contains(p.$1) &&
-              p.$2 is DomComponent && other.held[p.$1] is DomComponent));
+      held.indexed.every(
+        (p) =>
+            identical(p.$2, other.held[p.$1]) ||
+            (normalDeclarationIndices.contains(p.$1) &&
+                p.$2 is DomComponent &&
+                other.held[p.$1] is DomComponent),
+      );
 
   bool same(_Read other) => literal == other.literal && _same(held, other.held);
 
