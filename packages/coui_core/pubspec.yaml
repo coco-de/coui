@@ -26,10 +26,10 @@ dependencies:
   # harness can fix the date a calendar treats as today with `withClock`.
   # flutter_test's fake clock already depends on this package, so the
   # workspace solve is unchanged.
-  clock: ^1.1.2
+  clock: ^1.1.3
   collection: ^1.19.1
-  expressions: ^0.2.5+2
-  meta: ^1.18.3
+  expressions: ^0.2.5+3
+  meta: ^1.19.0
   # Pure-Dart country dataset (name / ISO code / dial code) — the shared
   # source for `CoreCountry.all` so Web and Flutter list the same 247
   # countries. Flutter already depends on this package.

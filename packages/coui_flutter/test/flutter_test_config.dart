@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:alchemist/alchemist.dart';
-import 'package:flutter/material.dart' as material;
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) {
   final pubspec = File('pubspec.yaml');
@@ -17,7 +16,6 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) {
   }
   return AlchemistConfig.runWithConfig(
     config: AlchemistConfig(
-      theme: material.ThemeData(),
       platformGoldensConfig: PlatformGoldensConfig(
         platforms: {.macOS},
         enabled: !const bool.fromEnvironment('CI'),

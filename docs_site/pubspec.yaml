@@ -11,19 +11,19 @@ environment:
 dependencies:
   # The client starts the drop receiver alongside generated web-plugin
   # registration, before a deferred Flutter DropTarget mounts.
-  file_drop: ^1.0.1
+  file_drop: ^1.0.2
   flutter:
     sdk: flutter
-  jaspr: ^0.24.0-beta.1
-  jaspr_content: ^0.6.0-beta.0
-  jaspr_router: ^0.10.0-beta.1
+  jaspr: ^0.24.0-beta.3
+  jaspr_content: ^0.6.0-beta.2
+  jaspr_router: ^0.10.0-beta.3
   jaspr_flutter_embed: ^0.5.0-beta.0
   # `main.server.dart` builds a `MarkdownParser.documentBuilder` directly
   # (heading-anchor slug fix, see docs_core's `markdown/heading_slug.dart`)
   # — a direct import needs a direct dependency, not the transitive one
   # `jaspr_content` already pulls in.
-  markdown: ^7.3.0
-  slang: ^4.18.0
+  markdown: ^7.4.0
+  slang: ^4.19.4
   syntax_highlight_lite: ^0.0.1
   # SSR-safe conditional-import counterpart (`dart.library.js`) used by the
   # `breakpoint` doc example's window-resize listener — same version
@@ -42,14 +42,14 @@ dependencies:
     path: ../docs_core
 
 dev_dependencies:
-  build_runner: ^2.10.0
-  build_web_compilers: ^4.4.15
+  build_runner: ^2.16.2
+  build_web_compilers: ^4.10.0
   # 서버 렌더 마크업을 요소 타입으로 읽는다(`jaspr_test` 가 돌려주는 문서).
-  html: ^0.15.0
-  crypto: ^3.0.0
-  jaspr_builder: ^0.24.0-beta.1
-  jaspr_test: ^0.24.0-beta.1
-  lints: ^6.0.0
+  html: ^0.15.8
+  crypto: ^3.0.8
+  jaspr_builder: ^0.24.0-beta.3
+  jaspr_test: ^0.24.0-beta.3
+  lints: ^6.1.0
   test: any
 
 flutter:

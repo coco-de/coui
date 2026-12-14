@@ -102,7 +102,7 @@ jobs:
           persist-credentials: false
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
-          flutter-version: '3.50.1'
+          flutter-version: '3.50.3'
       - run: flutter pub get --no-example --enforce-lockfile
 
       - name: Run suite
@@ -159,7 +159,7 @@ jobs:
           persist-credentials: false
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
-          flutter-version: '3.50.1'
+          flutter-version: '3.50.3'
       - run: flutter pub get --no-example --enforce-lockfile
       # Existing Ubuntu discovery keeps its normal coverage/filter behavior.
       # This lane executes the Darwin actor cases which are platform-skipped there.
@@ -180,7 +180,7 @@ jobs:
           persist-credentials: false
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
-          flutter-version: '3.50.1'
+          flutter-version: '3.50.3'
       - run: flutter pub get --no-example --enforce-lockfile
 
       - name: Check compiled docs request interop

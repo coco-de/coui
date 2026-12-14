@@ -145,6 +145,15 @@ linter:
     # 생성기·픽스처의 멤버는 `main` 에서 도달 불가한 것이 정상이다 (1).
     unreachable_from_main: false
 
+    # `Future.syncValue` 는 `Future.value` 와 완료 시점이 달라 (값이 만들 때
+    # 바로 담긴다) 바꾸면 컴포넌트의 비동기 순서가 달라질 수 있다. 의존성
+    # 갱신에 그 동작 변경을 섞지 않는다 (10).
+    future_sync_value: false
+
+    # `package:flutter/material.dart` import 는 `deprecated_member_use` 가
+    # 이미 같은 자리에서 알린다. 둘 다 켜면 두 번 보고한다 (24).
+    migrate_design_widgets: false
+
 ##
 # Analyzer 전역 설정
 # - 자동 생성/외부 제공 파일을 분석에서 제외하여 신호 대 잡음비를 높입니다.
