@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_app/src/markdown/docs_tag.dart';
 import 'package:docs_app/src/markdown/docs_tag_registry.dart';
 import 'package:docs_app/src/markdown/tags/docs_tags.dart';
-import 'package:coui_flutter/coui_flutter.dart' as coui;
 import 'package:docs_core/internal/preview/flutter_card_view.dart'
     show FlutterDocsCardsLayout;
 import 'package:docs_core/internal/preview/flutter_stage.dart'
@@ -13,14 +13,15 @@ import 'package:docs_core/internal/preview/flutter_stage.dart'
 import 'package:docs_core/previews/props/flutter_prop_previews.dart'
     show kFlutterPropPreviews;
 import 'package:docs_core/shared/playground_spec.dart'
-    show DocsPlaygroundSpec, DocsPlaygroundChoice, kDocsPlaygrounds;
+    show DocsPlaygroundChoice, DocsPlaygroundSpec, kDocsPlaygrounds;
 import 'package:flutter/rendering.dart' as rendering;
 import 'package:flutter/widgets.dart' as widgets;
 
 import '../../../../packages/coui_flutter/test/parity/docs_root_raster_geometry.dart';
 import '../../../../tool/parity/src/model/box_observation_source_spec.dart';
 
-/// Opt-in local raster fixture, not a source, field, case or pair authenticator.
+/// Opt-in local raster fixture.
+/// It is not a source, field, case or pair authenticator.
 /// All six tags use the actual normal app return and its declared public edges.
 /// The normal app registry owns nested Markdown; no supplied builder can enter.
 final class NativeDocsSceneFrameMount {
@@ -37,7 +38,7 @@ final class NativeDocsSceneFrameMount {
       throw UnsupportedError('No normal scene-frame binding for this tag.');
     }
     _inputLiteral = _tagLiteral();
-    _registry = buildDocsTagRegistry(onInternalLink: _ignoreInternalLink);
+    _registry = buildDocsTagRegistry(onInternalLink: _handleIgnoreInternalLink);
     final builder = _registry.builderFor(originalTag.name);
     if (builder == null) throw StateError('DOCS_SCENE_FRAME_NO_NORMAL_BUILDER');
     _builder = builder;
@@ -61,8 +62,8 @@ final class NativeDocsSceneFrameMount {
   };
 
   final DocsTag originalTag;
-  final _resultKey = widgets.GlobalKey();
-  final _boundaryKey = widgets.GlobalKey();
+  final widgets.GlobalKey _resultKey = widgets.GlobalKey();
+  final widgets.GlobalKey _boundaryKey = widgets.GlobalKey();
   late final String _inputLiteral;
   late final DocsTagRegistry _registry;
   late final DocsTagBuilder _builder;
@@ -88,7 +89,7 @@ final class NativeDocsSceneFrameMount {
     _ => BoxObservationSourceSpec.docsStage.logicalUnitId,
   };
 
-  static void _ignoreInternalLink(String _) {}
+  static void _handleIgnoreInternalLink(String _) {}
 
   widgets.Widget _mount(widgets.BuildContext context) {
     _requireOpen();
@@ -105,11 +106,12 @@ final class NativeDocsSceneFrameMount {
     _keyedResult = widgets.KeyedSubtree(key: _resultKey, child: result);
     return _boundary = _FrameBoundary(
       key: _boundaryKey,
-      child: _keyedResult!,
+      child: _keyedResult,
     );
   }
 
-  /// Bind only after the ordinary app mount and finite readiness have completed.
+  /// Bind only after the ordinary app mount and finite readiness
+  /// have completed.
   void bindCurrent() {
     _requireOpen();
     if (_held != null) throw StateError('DOCS_SCENE_FRAME_ALREADY_BOUND');
@@ -659,7 +661,7 @@ final class NativeDocsSceneFrameMount {
         (wrapInput as widgets.Wrap).children.length != 1) {
       throw StateError('DOCS_SCENE_FRAME_CARD_WRAP_REQUIRED');
     }
-    final wrapDeclaration = wrapInput as widgets.Wrap;
+    final wrapDeclaration = wrapInput;
     final allocated = _single(wrap);
     final allocation = allocated.widget;
     if (!identical(wrapDeclaration.children.single, allocation) ||
@@ -747,8 +749,9 @@ List<widgets.Element> _children(widgets.Element element) {
 
 widgets.Element _single(widgets.Element element) {
   final children = _children(element);
-  if (children.length != 1)
+  if (children.length != 1) {
     throw StateError('DOCS_SCENE_FRAME_DIRECT_EDGE_CHANGED');
+  }
   return children.single;
 }
 

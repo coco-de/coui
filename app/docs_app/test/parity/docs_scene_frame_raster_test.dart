@@ -11,7 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'docs_scene_frame_raster.dart';
 
-// A separate opt-in artifact output; ordinary tests retain their PNGs in memory.
+// A separate opt-in artifact output.
+// Ordinary tests retain their PNGs in memory.
 // The existing producer CLI, capture directory and baselines are untouched.
 const _out = String.fromEnvironment('COUI_DOCS_SCENE_FRAME_OUT');
 
@@ -199,8 +200,8 @@ void main() {
       expect(frame.history()['completed'], true);
       await expectLater(frame.capture(), throwsStateError);
       if (_out.isNotEmpty) {
-        final file = File('$_out/${tag.toLowerCase()}.png');
-        file.writeAsBytesSync(capture.pngBytes, flush: true);
+        final file = File('$_out/${tag.toLowerCase()}.png')
+          ..writeAsBytesSync(capture.pngBytes, flush: true);
         recorded.add({
           'sceneTag': tag,
           'png': file.path,
@@ -272,7 +273,8 @@ void main() {
   );
 
   testWidgets(
-    'actual normal Playground control invalidates the retained stage and keeps code',
+    'actual normal Playground control invalidates the retained stage '
+    'and keeps code',
     (tester) async {
       final frame = NativeDocsSceneFrameMount(
         originalTag: _originalTag('Playground', component: 'mockup'),

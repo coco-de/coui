@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 
-/// Existing selected-root rectangle math only, without owner or source authority.
+/// Existing selected-root rectangle math only.
+/// This math provides no owner or source authority.
 /// The caller must retain and guard its real normal owner before and after IO.
 ({Rect bounds, List<double> matrix}) docsRootRasterGeometry({
   required RenderBox root,

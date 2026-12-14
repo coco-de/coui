@@ -181,7 +181,8 @@ owner=from(ownerTree,parent);
 parent.childNodes[parent.childNodes.indexOf(old)]=owner;
 ''',
     'same-value source receipt':
-        'request.currentSsrSource=JSON.parse(JSON.stringify(request.currentSsrSource));',
+        'request.currentSsrSource='
+        'JSON.parse(JSON.stringify(request.currentSsrSource));',
     'owned frame parent':
         'owner.parentNode={};owner.parentElement=owner.parentNode;',
     'owned attribute': 'owner.setAttribute("data-foreign","yes");',

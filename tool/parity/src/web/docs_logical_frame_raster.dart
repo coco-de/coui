@@ -9,7 +9,10 @@ import 'package:docs_core/internal/preview/scenes.dart' show docsScenePrefix;
 import 'package:docs_core/markdown/repo_root.dart' show findRepoRoot;
 
 import '../model/box_observation_source_spec.dart';
+import '../model/capture_surface.dart' show kCaptureAvailableWidthPx;
 import '../model/matrix_entry.dart';
+import '../source/playground_value_authority.dart'
+    show preparePlaygroundNavigationReceipt;
 import 'client_box_source_protocol.dart';
 import 'docs_card_registry_binding.dart';
 import 'docs_playground_binding.dart';
