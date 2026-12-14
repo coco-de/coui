@@ -20,6 +20,7 @@ import 'package:flutter/widgets.dart' as widgets;
 import '../../../../packages/coui_flutter/test/parity/docs_root_raster_geometry.dart';
 import '../../../../tool/parity/src/model/box_observation_source_spec.dart';
 import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
+import 'docs_button_root_read.dart';
 
 /// Opt-in local raster fixture.
 /// It is not a source, field, case or pair authenticator.
@@ -164,6 +165,72 @@ final class NativeDocsSceneFrameMount {
       throw StateError('DOCS_OWNED_CHILD_LAYOUT_CHANGED');
     }
     return NativeDocsOwnedChildLayoutRead._(this, before);
+  }
+
+  /// Optional original Button roots; never the documentation frame as paint.
+  NativeDocsButtonRootRead bindButtonPaintRoots() {
+    requireCurrent();
+    if (originalTag.attributes['component'] != 'button' ||
+        !const {'SizeSpec', 'Card'}.contains(originalTag.name)) {
+      throw UnsupportedError('No original Button root roles for this scene.');
+    }
+    final roles = _OwnedChildRoles();
+    final current = _read(ownedChildren: roles);
+    if (!_held!.same(current)) {
+      throw StateError('DOCS_BUTTON_ROOT_ORIGINAL_FRAME_CHANGED');
+    }
+    final roots =
+        <({String role, widgets.Element element, coui.Button button})>[];
+    void retain(String role, widgets.Element element) {
+      final button = element.widget;
+      if (button.runtimeType != coui.Button) {
+        throw StateError('DOCS_BUTTON_ROOT_ORIGINAL_BUTTON_REQUIRED');
+      }
+      roots.add((role: role, element: element, button: button as coui.Button));
+    }
+
+    if (originalTag.name == 'SizeSpec') {
+      for (final (index, row) in roles.rows.indexed) {
+        retain('size-row:$index.preview', row.preview);
+      }
+    } else {
+      final cardElement = _single(roles.card!);
+      final card = cardElement.widget;
+      if (originalTag.attributes['href'] != null ||
+          card is! coui.Card ||
+          card.media is! DocsStage) {
+        throw UnsupportedError('No direct original preview Card media.');
+      }
+      final held = <Object?>[];
+      final media = _ownedSlotElement(cardElement, card.media!, held);
+      final stage = media.widget as DocsStage;
+      if (!stage.flatBottom || stage.compact) {
+        throw StateError('DOCS_BUTTON_ROOT_CARD_STAGE_CHANGED');
+      }
+      final constrainedElement = _single(media);
+      final constrained = _constrained(constrainedElement, <Object>[]);
+      final containerElement = _single(constrainedElement);
+      final container = containerElement.widget;
+      if (container is! widgets.Container ||
+          !identical(constrained.child, container) ||
+          container.child is! widgets.Center) {
+        throw StateError('DOCS_BUTTON_ROOT_CARD_CONTAINER_CHANGED');
+      }
+      final center = container.child! as widgets.Center;
+      final centerElement = _ownedSlotElement(containerElement, center, held);
+      final button = _single(centerElement);
+      if (!identical(center.child, button.widget)) {
+        throw StateError('DOCS_BUTTON_ROOT_CARD_PREVIEW_CHANGED');
+      }
+      retain('card-preview', button);
+    }
+    return NativeDocsButtonRootRead.bind(
+      sceneTag: originalTag.name,
+      logicalUnitId: logicalUnitId,
+      frame: roles.unit!,
+      requireFrameCurrent: requireCurrent,
+      roots: roots,
+    );
   }
 
   _OwnedChildSnapshot _readOwnedChildLayout() {

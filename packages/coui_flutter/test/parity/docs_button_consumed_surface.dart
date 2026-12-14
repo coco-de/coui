@@ -18,6 +18,7 @@ import 'package:flutter/widgets.dart'
 
 import '../../../../tool/parity/src/model/property_snapshot.dart'
     show roundAlpha, roundPx;
+import 'docs_button_root_path.dart';
 
 /// Typed consumed objects only; semantic entry authorization stays outside.
 abstract interface class NativeButtonConsumedSurface {
@@ -43,57 +44,12 @@ abstract interface class NativeButtonConsumedPaddingRoles {
   void requireCurrent();
 }
 
-Element nativeButtonProductionPaint(Element root, coui.Button button) {
-  final content = nativeButtonProductionContent(root, button).content;
-  final supplied = [button.child, button.leading, button.trailing];
-  final candidates = <Element>[];
-  void visit(Element e) {
-    if (supplied.any((input) => identical(e.widget, input))) return;
-    if (e.widget is DecoratedBox && e.renderObject is RenderDecoratedBox) {
-      candidates.add(e);
-    }
-    e.visitChildren(visit);
-  }
-
-  visit(content);
-  if (candidates.length != 1) {
-    throw StateError(
-      'DOCS_CAPTURE_SURFACE_UNPROVED: production paint ambiguity',
-    );
-  }
-  return candidates.single;
-}
+Element nativeButtonProductionPaint(Element root, coui.Button button) =>
+    nativeButtonRootPaint(root, button);
 
 ({Element focus, Element interaction, Element content})
-nativeButtonProductionContent(Element root, coui.Button button) {
-  final supplied = [button.child, button.leading, button.trailing];
-  final focusOwners = <Element>[];
-  void visit(Element e) {
-    if (supplied.any((input) => identical(e.widget, input))) return;
-    if (e.widget is coui.FocusOutline) focusOwners.add(e);
-    e.visitChildren(visit);
-  }
-
-  root.visitChildren(visit);
-  if (focusOwners.length != 1) {
-    throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: exterior focus ambiguity');
-  }
-  final focus = focusOwners.single;
-  final focusInput = focus.widget as coui.FocusOutline;
-  // Button.build declares this public forwarded child. FocusOutline's other
-  // Stack children paint the exterior ring, even while transparent. They are
-  // never candidates for the component's fill/padding owner.
-  final interaction = nativeButtonIdentityDescendant(focus, focusInput.child);
-  final interactionInput = interaction.widget;
-  if (interactionInput is! coui.Clickable || interactionInput.focusOutline) {
-    throw StateError('DOCS_CAPTURE_SURFACE_UNPROVED: production interaction');
-  }
-  final content = nativeButtonIdentityDescendant(
-    interaction,
-    interactionInput.child,
-  );
-  return (focus: focus, interaction: interaction, content: content);
-}
+nativeButtonProductionContent(Element root, coui.Button button) =>
+    nativeButtonRootContent(root, button);
 
 Element nativeButtonIdentityDescendant(Element root, Widget original) {
   final matches = <Element>[];

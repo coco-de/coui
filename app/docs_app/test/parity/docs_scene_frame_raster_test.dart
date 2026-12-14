@@ -14,11 +14,13 @@ import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../packages/coui_flutter/test/parity/docs_button_root_path.dart';
 import '../../../../tool/parity/src/assets/local_icons.dart';
 import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart'
     show docsSurfaceBytesSha256, docsSurfaceJsonSha256;
 import '../../../../tool/parity/src/report/docs_scene_frame_pair.dart';
+import 'docs_button_root_read.dart';
 import 'docs_scene_frame_raster.dart';
 
 // A separate opt-in artifact output.
@@ -26,6 +28,7 @@ import 'docs_scene_frame_raster.dart';
 // The existing producer CLI, capture directory and baselines are untouched.
 const _out = String.fromEnvironment('COUI_DOCS_SCENE_FRAME_OUT');
 const _ownedChildLayout = bool.fromEnvironment('COUI_DOCS_OWNED_CHILD_LAYOUT');
+const _buttonPaintRoots = bool.fromEnvironment('COUI_DOCS_BUTTON_PAINT_ROOTS');
 const _pairManifest = String.fromEnvironment('COUI_DOCS_SCENE_PAIR_MANIFEST');
 const _pairContextName = String.fromEnvironment(
   'COUI_DOCS_SCENE_PAIR_CONTEXT_PROFILE',
@@ -390,6 +393,20 @@ void _writeOwnedChildLayouts(List<Map<String, Object?>> rows) {
   );
 }
 
+void _writeButtonPaintRoots(List<Map<String, Object?>> rows) {
+  if (!_buttonPaintRoots || _out.isEmpty) return;
+  File('$_out/button-paint-roots.json')
+    ..createSync(exclusive: true)
+    ..writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert({
+        'observations': rows,
+        'scope': 'original-Button-own-render-roots-and-decoration-only',
+        ...NativeDocsButtonRootRead.unproved,
+      }),
+      flush: true,
+    );
+}
+
 List<widgets.Element> _directChildren(widgets.Element element) {
   final children = <widgets.Element>[];
   element.visitChildren(children.add);
@@ -408,6 +425,29 @@ List<widgets.Element> _directChildren(widgets.Element element) {
   final wrap = _directChildren(padding).single;
   final row = _directChildren(wrap).first;
   return (padding: padding, caption: _directChildren(row)[1]);
+}
+
+({
+  widgets.Element frame,
+  List<({String role, widgets.Element element, coui.Button button})> roots,
+})
+_sizeButtonRoles(WidgetTester tester) {
+  final normal = tester.element(find.byType(FlutterDocsSizeSpec));
+  final column = _directChildren(normal).single;
+  final frame = _directChildren(column)[0];
+  final wrap = _directChildren(_directChildren(frame).single).single;
+  final rows = _directChildren(wrap);
+  return (
+    frame: frame,
+    roots: [
+      for (final (index, row) in rows.indexed)
+        (
+          role: 'size-row:$index.preview',
+          element: _directChildren(row)[0],
+          button: _directChildren(row)[0].widget as coui.Button,
+        ),
+    ],
+  );
 }
 
 Future<Map<String, Object?>> _restoreDeclaredSceneView(
@@ -501,6 +541,7 @@ void main() {
   });
   final recorded = <Map<String, Object?>>[];
   final ownedChildLayouts = <Map<String, Object?>>[];
+  final buttonPaintRoots = <Map<String, Object?>>[];
   setUpAll(() {
     if (_out.isEmpty) return;
     if (!_out.startsWith('/') ||
@@ -530,11 +571,13 @@ void main() {
         'implementedTags': _tags,
         'completedLocalPngs': recorded.length,
         'captures': recorded,
+        if (_buttonPaintRoots) 'buttonPaintRootsDiagnosticRequested': true,
         'wholeSixTagCaptureClaimed': false,
         ...NativeDocsSceneFrameMount.unproved,
       }),
     );
     _writeOwnedChildLayouts(ownedChildLayouts);
+    _writeButtonPaintRoots(buttonPaintRoots);
   });
 
   for (final tag in _tags) {
@@ -547,6 +590,11 @@ void main() {
           _ownedChildLayout && const {'SizeSpec', 'Card'}.contains(tag)
           ? frame.bindOwnedChildLayout()
           : null;
+      final paintRoots =
+          _buttonPaintRoots && const {'SizeSpec', 'Card'}.contains(tag)
+          ? frame.bindButtonPaintRoots()
+          : null;
+      if (paintRoots != null) addTearDown(paintRoots.close);
       final mountedIcons = _expectMountedNormalIcons(
         tester,
         originalPreview: tag == 'Preview',
@@ -627,6 +675,7 @@ void main() {
       );
       frame.requireCurrent();
       if (childLayout != null) ownedChildLayouts.add(childLayout.read());
+      if (paintRoots != null) buttonPaintRoots.add(paintRoots.read());
       expect(frame.history()['completed'], true);
       await expectLater(frame.capture(), throwsStateError);
       if (_out.isNotEmpty) {
@@ -642,6 +691,262 @@ void main() {
       }
     });
   }
+
+  for (final tag in ['SizeSpec', 'Card']) {
+    testWidgets('original $tag Button own roots stay separate from frame PNG', (
+      tester,
+    ) async {
+      final frame = NativeDocsSceneFrameMount(originalTag: _originalTag(tag));
+      await _mount(tester, frame);
+      final read = frame.bindButtonPaintRoots();
+      addTearDown(read.close);
+      final data = read.read();
+      final rows = data['roots']! as List;
+      expect(data['kind'], 'canonical-native-docs-button-paint-root-v1');
+      expect(data['sceneTag'], tag);
+      expect(rows, hasLength(tag == 'SizeSpec' ? 6 : 1));
+      for (final (index, value) in rows.indexed) {
+        final row = value as Map;
+        expect(
+          row['role'],
+          tag == 'SizeSpec' ? 'size-row:$index.preview' : 'card-preview',
+        );
+        expect(row['pathFromFrame'], isNotEmpty);
+        final button = row['button']! as Map;
+        expect(button.keys.toSet(), {
+          'variant',
+          'size',
+          'shape',
+          'role',
+          'expanded',
+          'enabled',
+          'href',
+          'external',
+        });
+        expect(button['enabled'], isNull);
+        expect(button['href'], isNull);
+        expect(button.containsKey('tag'), false);
+        expect(row['paint'], isA<Map<Object?, Object?>>());
+        for (final name in ['componentRoot', 'paintRoot']) {
+          final rect = (row[name]! as Map)['rectInFrame']! as Map;
+          expect(rect.values.every((v) => v is double && v.isFinite), true);
+          expect(rect['width'], greaterThan(0));
+          expect(rect['height'], greaterThan(0));
+        }
+      }
+      expect(data['suppliedInteriorsRead'], false);
+      expect(data['textOrGlyphProved'], false);
+      for (final flag in NativeDocsButtonRootRead.unproved.keys) {
+        expect(data[flag], false);
+      }
+      rows.clear();
+      expect(read.read()['roots'], hasLength(tag == 'SizeSpec' ? 6 : 1));
+      final capture = await tester.runAsync(frame.capture);
+      expect(capture, isNotNull);
+      expect(capture!.facts['logicalUnitId'], _units[tag]);
+      expect(read.read()['roots'], hasLength(tag == 'SizeSpec' ? 6 : 1));
+      frame.requireCurrent();
+      read.close();
+      expect(read.read, throwsStateError);
+    });
+  }
+
+  testWidgets('Button root binder rejects missing and duplicate actual roles', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(
+      originalTag: _originalTag('SizeSpec'),
+    );
+    await _mount(tester, frame);
+    final actual = _sizeButtonRoles(tester);
+    NativeDocsButtonRootRead bind(
+      List<({String role, widgets.Element element, coui.Button button})> roots,
+    ) => NativeDocsButtonRootRead.bind(
+      sceneTag: 'SizeSpec',
+      logicalUnitId: frame.logicalUnitId,
+      frame: actual.frame,
+      requireFrameCurrent: frame.requireCurrent,
+      roots: roots,
+    );
+    expect(() => bind(actual.roots.take(5).toList()), throwsStateError);
+    final duplicate = [...actual.roots];
+    duplicate[1] = (
+      role: 'size-row:1.preview',
+      element: duplicate[0].element,
+      button: duplicate[0].button,
+    );
+    expect(() => bind(duplicate), throwsStateError);
+    frame.requireCurrent();
+  });
+
+  testWidgets(
+    'equal mounted Button replacement permanently retires root read',
+    (
+      tester,
+    ) async {
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('SizeSpec'),
+      );
+      await _mount(tester, frame);
+      final read = frame.bindButtonPaintRoots();
+      addTearDown(read.close);
+      final first = _sizeButtonRoles(tester).roots[0];
+      try {
+        first.element.owner!.buildScope(first.element, () {
+          first.element.update(first.button.copyWith());
+        });
+        expect(read.read, throwsStateError);
+      } finally {
+        first.element.owner!.buildScope(first.element, () {
+          first.element.update(first.button);
+        });
+        await tester.pump();
+      }
+      expect(read.read, throwsStateError);
+    },
+  );
+
+  testWidgets(
+    'observed actual paint decoration drift cannot revive by restore',
+    (
+      tester,
+    ) async {
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('SizeSpec'),
+      );
+      await _mount(tester, frame);
+      final read = frame.bindButtonPaintRoots();
+      addTearDown(read.close);
+      final first = _sizeButtonRoles(tester).roots[0];
+      final owner = nativeButtonRootPaint(first.element, first.button);
+      final paint = owner.findRenderObject()! as rendering.RenderDecoratedBox;
+      final original = paint.decoration as widgets.BoxDecoration;
+      try {
+        paint.decoration = original.copyWith(
+          color: const widgets.Color(0xFF123456),
+        );
+        expect(read.read, throwsStateError);
+      } finally {
+        paint.decoration = original;
+      }
+      await tester.pumpAndSettle();
+      expect(read.read, throwsStateError);
+    },
+  );
+
+  for (final dirty in ['layout', 'paint']) {
+    testWidgets('pending Button $dirty rejects the cached root diagnostic', (
+      tester,
+    ) async {
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('SizeSpec'),
+      );
+      await _mount(tester, frame);
+      final read = frame.bindButtonPaintRoots();
+      addTearDown(read.close);
+      final first = _sizeButtonRoles(tester).roots[0];
+      final box = first.element.findRenderObject()!;
+      if (dirty == 'layout') {
+        box.markNeedsLayout();
+      } else {
+        box.markNeedsPaint();
+      }
+      expect(read.read, throwsStateError);
+      await tester.pumpAndSettle();
+      expect(read.read, throwsStateError);
+    });
+  }
+
+  testWidgets(
+    'reparented same normal Button roots stay revoked after restore',
+    (
+      tester,
+    ) async {
+      final frame = NativeDocsSceneFrameMount(
+        originalTag: _originalTag('SizeSpec'),
+      );
+      final left = ValueNotifier(true);
+      addTearDown(left.dispose);
+      final retained = widgets.KeyedSubtree(
+        key: widgets.GlobalKey(),
+        child: frame.widget,
+      );
+      await _mount(
+        tester,
+        frame,
+        testHost: (_) => widgets.ValueListenableBuilder<bool>(
+          valueListenable: left,
+          builder: (context, isLeft, child) => widgets.Column(
+            children: [
+              widgets.Padding(
+                padding: widgets.EdgeInsets.zero,
+                child: isLeft ? retained : const widgets.SizedBox(),
+              ),
+              widgets.Padding(
+                padding: widgets.EdgeInsets.zero,
+                child: isLeft ? const widgets.SizedBox() : retained,
+              ),
+            ],
+          ),
+        ),
+      );
+      final read = frame.bindButtonPaintRoots();
+      addTearDown(read.close);
+      final original = _sizeButtonRoles(tester).roots[0].element;
+      left.value = false;
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_sizeButtonRoles(tester).roots[0].element, same(original));
+      expect(read.read, throwsStateError);
+      left.value = true;
+      await tester.pumpAndSettle();
+      expect(read.read, throwsStateError);
+      expect(frame.normalFactoryCalls, 1);
+    },
+  );
+
+  testWidgets('detached normal Card cannot supply cached Button roots', (
+    tester,
+  ) async {
+    final frame = NativeDocsSceneFrameMount(originalTag: _originalTag('Card'));
+    await _mount(tester, frame);
+    final read = frame.bindButtonPaintRoots();
+    addTearDown(read.close);
+    await tester.pumpWidget(const widgets.SizedBox.shrink());
+    expect(read.read, throwsStateError);
+  });
+
+  testWidgets('root path excludes caller supplied DecoratedBox slots', (
+    tester,
+  ) async {
+    // Negative-control content only; this is not an original-doc capture proof.
+    final supplied = [
+      for (var i = 0; i < 3; i++)
+        widgets.DecoratedBox(
+          decoration: const widgets.BoxDecoration(
+            color: widgets.Color(0xFF123456),
+          ),
+          child: widgets.Text('opaque $i'),
+        ),
+    ];
+    final button = coui.Button(
+      onPressed: () {},
+      leading: supplied[1],
+      trailing: supplied[2],
+      child: supplied[0],
+    );
+    await tester.pumpWidget(
+      coui.CoUIApp(
+        theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light),
+        home: button,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final element = tester.element(find.byWidget(button));
+    final paint = nativeButtonRootPaint(element, button);
+    expect(supplied.any((input) => identical(input, paint.widget)), false);
+    expect(paint.findRenderObject(), isA<rendering.RenderDecoratedBox>());
+  });
 
   testWidgets('owned SizeSpec read retains real rows and caption paragraphs', (
     tester,
@@ -1218,6 +1523,7 @@ void _registerOriginalPairCaptures() {
   }
   final records = <Map<String, Object?>>[];
   final ownedChildLayouts = <Map<String, Object?>>[];
+  final buttonPaintRoots = <Map<String, Object?>>[];
   _NormalDocsFontReadiness? normalFontReadiness;
   Map<String, Object?>? normalIconReadiness;
   setUpAll(() async {
@@ -1271,12 +1577,14 @@ void _registerOriginalPairCaptures() {
           for (final row in records) ...(row['cleanupErrors']! as List<String>),
         ],
         'captures': records,
+        if (_buttonPaintRoots) 'buttonPaintRootsDiagnosticRequested': true,
         'wholeSixTagCaptureClaimed': false,
         ...NativeDocsSceneFrameMount.unproved,
       }),
       flush: true,
     );
     _writeOwnedChildLayouts(ownedChildLayouts);
+    _writeButtonPaintRoots(buttonPaintRoots);
   });
   for (final (index, originalCase) in plan.cases.indexed) {
     testWidgets(
@@ -1286,6 +1594,9 @@ void _registerOriginalPairCaptures() {
       ) async {
         NativeDocsSceneFrameMount? frame;
         NativeDocsOwnedChildLayoutRead? childLayout;
+        NativeDocsButtonRootRead? paintRoots;
+        Map<String, Object?>? paintCandidate;
+        var paintRootsClosed = false;
         Map<String, Object?>? childCandidate;
         Map<String, Object?>? candidate;
         Map<String, Object?>? closedHistory;
@@ -1307,6 +1618,10 @@ void _registerOriginalPairCaptures() {
           if (_ownedChildLayout &&
               const {'SizeSpec', 'Card'}.contains(originalCase.sceneTag)) {
             childLayout = frame.bindOwnedChildLayout();
+          }
+          if (_buttonPaintRoots &&
+              const {'SizeSpec', 'Card'}.contains(originalCase.sceneTag)) {
+            paintRoots = frame.bindButtonPaintRoots();
           }
           final mountedIcons = _expectMountedNormalIcons(
             tester,
@@ -1349,6 +1664,7 @@ void _registerOriginalPairCaptures() {
           requireInputs();
           postExportCurrentObserved = true;
           childCandidate = childLayout?.read();
+          paintCandidate = paintRoots?.read();
           candidate = {
             'normalMountedIcons': mountedIcons,
             'png': exported.path,
@@ -1361,6 +1677,10 @@ void _registerOriginalPairCaptures() {
           primaryStack = stack;
         } finally {
           try {
+            if (paintRoots != null) {
+              paintRoots.close();
+              paintRootsClosed = true;
+            }
             final mounted = frame;
             if (mounted != null) {
               mounted.close();
@@ -1413,12 +1733,22 @@ void _registerOriginalPairCaptures() {
             'failure': primary?.toString(),
             'frameClosed': frameClosed,
             'postExportCurrentObserved': postExportCurrentObserved,
+            if (paintRoots != null) 'buttonPaintRootsClosed': paintRootsClosed,
             'cleanupErrors': cleanupErrors,
             'history': closedHistory,
             if (contextProfile != null)
               'declaredContextRestoration': contextRestoration,
             ...NativeDocsSceneFrameMount.unproved,
           });
+          if (records.last['completed'] == true &&
+              paintCandidate != null &&
+              paintRootsClosed) {
+            buttonPaintRoots.add({
+              'entryKey': originalCase.originalEntry.key,
+              'probeRole': originalCase.probeRole,
+              ...paintCandidate,
+            });
+          }
           if (records.last['completed'] == true && childCandidate != null) {
             ownedChildLayouts.add({
               'entryKey': originalCase.originalEntry.key,
