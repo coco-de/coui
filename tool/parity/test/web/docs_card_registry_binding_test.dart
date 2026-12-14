@@ -152,10 +152,10 @@ const _kObservedStepperDecorations = <Map<String, String>>[
         'width: 288px; '
         'height: 175px;',
   },
-
 ];
 
-String get _appendObservedStepperDecorations => '''
+String get _appendObservedStepperDecorations =>
+    '''
 const decorationAttributes=${jsonEncode(_kObservedStepperDecorations)};
 if(request.currentSsrSource.currentRaw.entryComponent!=='stepper'||
  request.currentSsrSource.currentRaw.originalSceneInput.anatomyParts.length!==5)
@@ -660,18 +660,19 @@ marker.setAttribute('style',marker.getAttribute('style').replace(
     expect(sampled['cssReads'], 0);
   });
 
-
-  test('normal Stepper bounds remain in the complete held outer roster', () async {
-    final scene = readDocsScenes(
-      'stepper',
-    ).singleWhere((s) => s.tag == 'Anatomy');
-    final actual = await fixture.renderDocsFrameFixture('stepper', scene);
-    expect(actual.builds, 1);
-    expect(actual.observations, 1);
-    final sampled = await _sample(
-      actual,
-      before: _appendObservedStepperDecorations,
-      after: '''
+  test(
+    'normal Stepper bounds remain in the complete held outer roster',
+    () async {
+      final scene = readDocsScenes(
+        'stepper',
+      ).singleWhere((s) => s.tag == 'Anatomy');
+      final actual = await fixture.renderDocsFrameFixture('stepper', scene);
+      expect(actual.builds, 1);
+      expect(actual.observations, 1);
+      final sampled = await _sample(
+        actual,
+        before: _appendObservedStepperDecorations,
+        after: '''
 const evidence=result.currentAnatomyEvidence;
 const keys=['kind','quantityBoundary','normalBodyChildCount','currentImmediateRoster','annotationRoots'];
 if(!evidence||JSON.stringify(Object.keys(evidence).sort())!==JSON.stringify(keys.sort())||
@@ -681,15 +682,16 @@ if(!evidence||JSON.stringify(Object.keys(evidence).sort())!==JSON.stringify(keys
  evidence.normalBodyChildCount+evidence.annotationRoots.length!==owner.childNodes.length)
  throw Error('COMPLETE_EXISTING_DECORATION_EVIDENCE_REQUIRED');
 ''',
-    );
-    expect(sampled['error'], isNull);
-    expect(sampled['applied'], true);
-    expect(sampled['initially'], true);
-    expect(sampled['after'], true);
-    expect(sampled['fieldIsOwner'], true);
-    expect(sampled['paddingIsOwner'], true);
-    expect(sampled['cssReads'], 0);
-  });
+      );
+      expect(sampled['error'], isNull);
+      expect(sampled['applied'], true);
+      expect(sampled['initially'], true);
+      expect(sampled['after'], true);
+      expect(sampled['fieldIsOwner'], true);
+      expect(sampled['paddingIsOwner'], true);
+      expect(sampled['cssReads'], 0);
+    },
+  );
 
   test('normal Stepper bounds reject an unknown outer attribute', () async {
     final scene = readDocsScenes(
@@ -698,7 +700,8 @@ if(!evidence||JSON.stringify(Object.keys(evidence).sort())!==JSON.stringify(keys
     final actual = await fixture.renderDocsFrameFixture('stepper', scene);
     final sampled = await _sample(
       actual,
-      before: '''
+      before:
+          '''
 $_appendObservedStepperDecorations
 owner.childNodes[owner.childNodes.length-1].setAttribute('data-foreign','yes');
 ''',
@@ -707,14 +710,17 @@ owner.childNodes[owner.childNodes.length-1].setAttribute('data-foreign','yes');
     expect(sampled['cssReads'], 0);
   });
 
-  test('normal Stepper bounds require exactly four unique nonempty styles',
+  test(
+    'normal Stepper bounds require exactly four unique nonempty styles',
     () async {
       final styles = {
-        'unknown layout property': 'left: 256px; top: 32.5px; '
+        'unknown layout property':
+            'left: 256px; top: 32.5px; '
             'width: 288px; height: 175px; padding: 1px;',
         'missing height': 'left: 256px; top: 32.5px; width: 288px;',
         'empty width': 'left: 256px; top: 32.5px; width:; height: 175px;',
-        'duplicate width': 'left: 256px; top: 32.5px; '
+        'duplicate width':
+            'left: 256px; top: 32.5px; '
             'width: 288px; height: 175px; width: 288px;',
       };
       for (final style in styles.entries) {
@@ -724,7 +730,8 @@ owner.childNodes[owner.childNodes.length-1].setAttribute('data-foreign','yes');
         final actual = await fixture.renderDocsFrameFixture('stepper', scene);
         final sampled = await _sample(
           actual,
-          before: '''
+          before:
+              '''
 $_appendObservedStepperDecorations
 owner.childNodes[owner.childNodes.length-1].setAttribute('style',${jsonEncode(style.value)});
 ''',
@@ -746,7 +753,8 @@ owner.childNodes[owner.childNodes.length-1].setAttribute('style',${jsonEncode(st
     final actual = await fixture.renderDocsFrameFixture('stepper', scene);
     final sampled = await _sample(
       actual,
-      before: '''
+      before:
+          '''
 $_appendObservedStepperDecorations
 const bounds=owner.childNodes.pop();
 owner.childNodes.splice(owner.childNodes.length-1,0,bounds);
@@ -763,7 +771,8 @@ owner.childNodes.splice(owner.childNodes.length-1,0,bounds);
     final actual = await fixture.renderDocsFrameFixture('stepper', scene);
     final sampled = await _sample(
       actual,
-      before: '''
+      before:
+          '''
 $_appendObservedStepperDecorations
 const bounds=owner.childNodes[owner.childNodes.length-1];
 owner.childNodes.push(from({nodeType:1,namespaceURI:bounds.namespaceURI,
