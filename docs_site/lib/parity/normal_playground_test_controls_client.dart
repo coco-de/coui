@@ -161,7 +161,9 @@ void installNormalPlaygroundTestControls(ClientAppBinding binding) {
         'owner': !owner.mounted,
         'stage': !nodes.single.mounted,
       };
-      if (binding.rootElement != null || !absent || !oldRejected ||
+      if (binding.rootElement != null ||
+          !absent ||
+          !oldRejected ||
           heldElementsUnmounted.values.any((value) => !value)) {
         throw StateError('The normal framework detach did not finish the expected lifecycle.');
       }
