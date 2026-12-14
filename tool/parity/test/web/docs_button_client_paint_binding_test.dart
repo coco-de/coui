@@ -210,7 +210,7 @@ void main() {
           final roots = diagnostic['roots']! as List<Object?>;
           expect(roots, hasLength(tag == 'SizeSpec' ? 6 : 1));
           for (final value in roots) {
-            final row = value as Map<Object?, Object?>;
+            final row = value! as Map<Object?, Object?>;
             final button = row['button']! as Map<Object?, Object?>;
             expect(button['enabled'], isNull);
             expect(button['href'], isNull);
