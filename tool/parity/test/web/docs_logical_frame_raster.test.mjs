@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, writeFile, rm} from 'node:fs/promises';
+import {mkdtemp, readFile, writeFile, rename, rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawn} from 'node:child_process';
@@ -138,7 +138,8 @@ globalThis.taskSpace=async()=>({ownership:'agent',page:()=>fakePage});
     }
     if (geometry) {
       assert.deepEqual(geometry.boxes.root.borderQuad, expectedQuad);
-      await writeFile(input.clipsPath, JSON.stringify({root: expectedClip}));
+      await writeFile(input.clipsPath + '.tmp', JSON.stringify({root: expectedClip}));
+      await rename(input.clipsPath + '.tmp', input.clipsPath);
     } else {
       assert(contextMode, stderr);
       assert(didExit, 'The context wire must fail within its own bounded wait');
