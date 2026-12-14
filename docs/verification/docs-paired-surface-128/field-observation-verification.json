@@ -100,7 +100,7 @@
     "existing4074ReportsRewritten": false,
     "productComponentOrDesignTokenChanged": false,
     "publicComponentApiChanged": false,
-    "rootDevDependency": "universal_web 1.1.1+1 already resolved; genuine offline get changed only transitive\u2192direct dev classification"
+    "rootDevDependency": "universal_web 1.1.1+1 already resolved; genuine offline get changed only transitive→direct dev classification"
   },
   "remaining": {
     "productionCoordinatorIntegrated": false,
@@ -364,5 +364,128 @@
     "allEarlierVerificationRecordsUnmodified": true,
     "failedCIAndREDResultsRemainFailed": true,
     "allEightProofFlagsRemainFalse": true
+  },
+  "ownedExteriorFocusUpdate": {
+    "recordedUTC": "2026-12-13T23:57:57.975622+00:00",
+    "status": "ACTUAL-LOCAL-OBSERVATIONS-INDEPENDENTLY-VERIFIED",
+    "actualLatestMainIntegrated": "a510dda0fbc9cd900abe910e5079980d31ae07c1",
+    "actualExecutionHead": "0b9de82e79e0fbf7ffac001a9c9da458a360d57b",
+    "actualExecutionTree": "da68cbadd6d1d63f7eb9683f4dd33418690d09eb",
+    "normalNative": {
+      "observedFields": 16,
+      "unprovedFields": [
+        "borderColor"
+      ]
+    },
+    "normalWeb": {
+      "observedFields": 17,
+      "unprovedFields": []
+    },
+    "all17FieldsRetained": true,
+    "nominalOpacity70": {
+      "observed": 50,
+      "unproved": 20,
+      "unsupportedPathsDefaultToOne": false
+    },
+    "ownWorkspacePackages": 13,
+    "wholeNative": {
+      "actualInvocation": 44,
+      "visiblePassed": 1956,
+      "existingOptInSkipped": 2,
+      "errors": 0,
+      "suites": 87,
+      "hiddenLifecycle": {
+        "loading": 87,
+        "setUpAll": 6,
+        "tearDownAll": 7
+      },
+      "uniqueTestIds": 2058,
+      "typedSTARTAndEOFInputPins": 37887,
+      "independentReceiptSha256": "147c28a7e27ae14d01837bcaf830851b26e395ed35bbcfead2a98c3641708687"
+    },
+    "webCompiler": {
+      "actualInvocation": 43,
+      "formatAndFatalAnalysisFiles": 10,
+      "O2Entries": 2,
+      "artifacts": 6,
+      "typedSTARTAndEOFInputPins": 37887,
+      "independentReceiptSha256": "d51a495da76810da6b01f151722959305adde6c0cc1b95525660fe5142f47d9d",
+      "usedDependencyUnion": 3819,
+      "sampleDependencies": 3798,
+      "authoredCaseDependencies": 3809,
+      "allDeclaredInputsRehashedAgainstLaterCheckout": false
+    },
+    "normalDocument": {
+      "actualInvocation": 45,
+      "typedSTARTAndEOFInputPins": 37899,
+      "normalInputFiles": 32,
+      "fontFiles": 13,
+      "selectedDescriptorFields": 17,
+      "originalManifestEpoch": "2bae67e3c3bed135e479c3fa44974a6aad007ab6",
+      "originalManifestEntries": 20370,
+      "wholeManifestReexportedOrRequalified": false,
+      "independentReceiptSha256": "a3b67fcafdc2b4f8ad96f961c13ba7fbeed8b5c9640a4e38d2888b49162ef06e"
+    },
+    "webBrowser": {
+      "actualInvocation": 46,
+      "freshDocumentsPassed": 10,
+      "sharedCallbacksPassed": 19,
+      "finishedHTTPResponses": 32,
+      "typedSTARTAndEOFInputPins": 37911,
+      "errors": 0,
+      "metricsOverrideSet": false,
+      "frameworkReporterCredit": 0,
+      "ordinaryPackageTestBrowserReporterExecuted": false,
+      "environmentModelVersion": 2,
+      "fullInitialEnabledDisabledRawEqualityRequired": true,
+      "fullRoleRawEnvironmentSaved": true,
+      "onlyDiagnosticWorkareaLeaves": [
+        "screen.availWidth",
+        "screen.availHeight"
+      ],
+      "allOtherEnvironmentKeysComparedExactly": true,
+      "fullRawEnvironmentEqualityClaimed": false,
+      "canonicalSixOrProductionSeventyCredit": false,
+      "independentReceiptSha256": "8a126bb732879544cb30e2045310dd0b7a9f8ee5319fc103d3780d8289fecc24",
+      "actualWholeEvents": 898,
+      "allEarlierFailedExecutionsRemainFailed": true
+    },
+    "outlineControls": {
+      "solidWidth": 3,
+      "transparentWidth": 0,
+      "faintComputedRawColor": "rgba(12, 34, 56, 0)",
+      "faintWidth": 0,
+      "noneWidth": 0,
+      "actualControlOffset": 1,
+      "positiveSubMilliAlphaBrowserPaintClaimed": false
+    },
+    "historicalExecutionEpochsPreserved": true,
+    "previousEnvironmentFailuresRetrospectivelyPassed": false,
+    "publicLibraryApiDesignTokenDefaultOrCanonicalComparatorChanged": false,
+    "issues128And8RemainOpen": true,
+    "qualifiedDartSourceSha256": {
+      "packages/coui_flutter/test/parity/docs_button_consumed_sample.dart": "4225405c6e25d2d9483b5bdc2053c3922cb8757e5d9c69503a49fb18620236cc",
+      "packages/coui_flutter/test/parity/docs_button_consumed_surface.dart": "73767be377159ab6cfe20da1dc4c87782fbeebf8d840c70b7e0b0b4e027ca11c",
+      "packages/coui_flutter/test/parity/docs_button_sample_witness_test.dart": "6819abb5889b2f1cbec0a31e38d74938465748452889202d341c4be580c86060",
+      "packages/coui_flutter/test/parity/docs_button_surface_sidecar_test.dart": "5d99fa3df6817a06f59d29e6ee954d80c50d7f1e46a951b0f251d0965466df2b",
+      "packages/coui_flutter/test/parity/docs_capture_surface.dart": "73f7e0cf5b441c20ca49fc21a2f95a05451d3004e3556e8de56e93f88e7434e6",
+      "packages/coui_flutter/test/parity/docs_variant_row_surface.dart": "ce9fe2b18b1b61f767a44556c9bed0f778e606764c7a00e09f45e26ba30e328c",
+      "packages/coui_flutter/test/parity/docs_variant_row_surface_test.dart": "8c1ba13dc5dac0ae34e7a000a9179985e23c78deaa9a30950a20d113ded388bb",
+      "tool/parity/src/web/docs_button_consumed_sample.dart": "43ba5dd0b2e2d62fe6d4db89c965aa2f50548c9fb5344a079c461e15b6bd197f",
+      "tool/parity/test/web/docs_button_sample_test.dart": "c01c10ae0e1762d4820cbda83e875efcb3a732459ea44997dab02600b492b9fc",
+      "tool/parity/test/web/fixtures/docs_button_sample_controls.dart": "2472b65c4f136264e7b9d521fbdbee89b47671b946668d413a938d8b8b929ea2"
+    },
+    "sourceAuthenticated": false,
+    "sharedCaseAuthenticated": false,
+    "sharedFrameProved": false,
+    "constraintCorrespondenceProved": false,
+    "textScaleEquivalenceProved": false,
+    "cropCorrespondenceProved": false,
+    "wholePaintExtentProved": false,
+    "pairEligible": false,
+    "independentSourceReviewSha256": "e19e6c90d038d50a68ea61af31bd35f731667c4ff558dad57f5e403f7e3b5f77",
+    "immutableMainMergeApplicabilitySha256": "2e604b869bb15e22b00b4a83faf68fba8a527913549ad0fcaaba15adbfcf1e54",
+    "environmentModelSourcePeerSha256": "06422c5f8f4329e680fcf8258cfb9423d86e81a46f86eef443b92110a76414b0",
+    "laterChangeScope": "Verification documentation only; executed source epoch remains 0b9de82e."
   }
 }
