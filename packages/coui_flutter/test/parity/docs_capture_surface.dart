@@ -32,6 +32,7 @@ final class NativeDocsCaptureSurface implements NativeButtonConsumedSurface {
     this._contentElement,
     this._contentInput,
     this.opacityPath,
+    this.focusRing,
   );
 
   factory NativeDocsCaptureSurface.bind({
@@ -103,6 +104,11 @@ final class NativeDocsCaptureSurface implements NativeButtonConsumedSurface {
         paintElement: painted,
         paint: painted.renderObject! as RenderDecoratedBox,
       ),
+      NativeButtonConsumedFocusRing.bind(
+        component: element,
+        button: button,
+        geometry: geometry,
+      ),
     )..requireCurrent();
   }
 
@@ -138,6 +144,8 @@ final class NativeDocsCaptureSurface implements NativeButtonConsumedSurface {
   final Widget _contentInput;
   @override
   final NativeButtonConsumedOpacityPath opacityPath;
+  @override
+  final NativeButtonConsumedFocusRing focusRing;
 
   DocsCaptureSurfaceEntryKind get entryKind => _entry.kind;
 
@@ -201,6 +209,7 @@ final class NativeDocsCaptureSurface implements NativeButtonConsumedSurface {
       throw StateError('DOCS_CAPTURE_SURFACE_STALE');
     }
     opacityPath.requireCurrent();
+    focusRing.requireCurrent();
   }
 }
 
