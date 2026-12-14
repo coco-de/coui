@@ -27,7 +27,9 @@ import '../../../../tool/parity/src/source/docs_original_button_role.dart';
 import 'docs_scene_frame_raster.dart';
 
 // Separate opt-in field-status output. No default PNG producer is changed.
-const _casesPath = String.fromEnvironment('COUI_DOCS_ORIGINAL_BUTTON_ROLE_CASES');
+const _casesPath = String.fromEnvironment(
+  'COUI_DOCS_ORIGINAL_BUTTON_ROLE_CASES',
+);
 const _outPath = String.fromEnvironment('COUI_DOCS_ORIGINAL_BUTTON_ROLE_OUT');
 const _phase = 'actual-original-Native-docs-Button-role-read';
 const _profile = DocsSceneFrameContextProfile.originalNormalSixSceneV1;
@@ -217,33 +219,55 @@ Map<String, Object?> _loadNormalDocsIcons() {
 }
 
 DocsOriginalButtonRoleCase _unitCase(String tag, {bool dark = false}) {
-  final scene = readDocsScenes('button').singleWhere((scene) =>
-    scene.tag == tag && (tag != 'Card' || scene.attributes['title'] == 'rectangle'));
+  final scene = readDocsScenes('button').singleWhere(
+    (scene) =>
+        scene.tag == tag &&
+        (tag != 'Card' || scene.attributes['title'] == 'rectangle'),
+  );
   final theme = dark ? ParityTheme.dark : ParityTheme.light;
   final style = coui.CoreSurfaceStyleId.defaultId;
   final key = 'button-${scene.reference}-${theme.name}-${style.name}';
-  final entry = MatrixEntry(component: 'button', variant: scene.reference,
-    theme: theme, surfaceStyle: style, tier: ParityTier.t1,
-    probes: captureProbes(key: key, component: 'button',
-      variant: scene.reference, flutterClassName: scene.flutterOwnerType,
-      docsScene: scene));
+  final entry = MatrixEntry(
+    component: 'button',
+    variant: scene.reference,
+    theme: theme,
+    surfaceStyle: style,
+    tier: ParityTier.t1,
+    probes: captureProbes(
+      key: key,
+      component: 'button',
+      variant: scene.reference,
+      flutterClassName: scene.flutterOwnerType,
+      docsScene: scene,
+    ),
+  );
   return DocsOriginalButtonRoleCase(
     scene: scene,
     originalRequest: DocsSurfaceCaptureRequest(
       captureId: 'SYNTHETIC-original-Native-role-caller',
       descriptor: entry.toJson(),
-      identity: DocsSurfaceIdentity(quantityId: DocsCaptureSurface.quantity,
+      identity: DocsSurfaceIdentity(
+        quantityId: DocsCaptureSurface.quantity,
         recipeVersion: 1,
-        sceneValueSha256: DocsCaptureSurface(scene, sourceComponent: 'button').sceneValueSha256,
+        sceneValueSha256: DocsCaptureSurface(
+          scene,
+          sourceComponent: 'button',
+        ).sceneValueSha256,
         descriptorSha256: docsSurfaceJsonSha256(entry.toJson()),
-        sourceHead: 'a' * 40, sourceTree: 'b' * 40,
-        sharedCaseId: null, sharedCaseSha256: null),
-      context: DocsSurfaceContext(themeMode: theme.name, style: style.name,
+        sourceHead: 'a' * 40,
+        sourceTree: 'b' * 40,
+        sharedCaseId: null,
+        sharedCaseSha256: null,
+      ),
+      context: DocsSurfaceContext(
+        themeMode: theme.name,
+        style: style.name,
         interactionCase: 'original-initial-props',
         semanticCheckpoint: 'synthetic-unit-input-only',
         settlingPolicy: 'normal-renderer-finite-readiness-v1',
         constraintPolicyId: 'declared-original-six-scene-context-unpaired-v1',
-        constraintParameters: _profile.toJson()),
+        constraintParameters: _profile.toJson(),
+      ),
       dependencies: {
         for (final field in PropertyField.values)
           field: switch (field) {
@@ -262,39 +286,68 @@ DocsTag _tag(DocsOriginalButtonRoleCase roleCase) => DocsTag(
   innerMarkdown: roleCase.scene.nativeCardBody,
 );
 
-Future<Map<String, Object?>> _restoreView(WidgetTester tester,
-  widgets.Size physicalSize, double dpr) async {
+Future<Map<String, Object?>> _restoreView(
+  WidgetTester tester,
+  widgets.Size physicalSize,
+  double dpr,
+) async {
   Object? primary;
   StackTrace? primaryStack;
   void retain(Object error, StackTrace stack) {
     primary ??= error;
     primaryStack ??= stack;
   }
+
   try {
     await tester.pumpWidget(const widgets.SizedBox.shrink());
-    await tester.pumpAndSettle(const Duration(milliseconds: 100),
-      EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3));
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 3),
+    );
     final error = tester.takeException();
     if (error != null) throw StateError('Normal role unmount failed: $error');
-  } on Object catch (error, stack) { retain(error, stack); }
-  try { tester.view.physicalSize = physicalSize; }
-  on Object catch (error, stack) { retain(error, stack); }
-  try { tester.view.devicePixelRatio = dpr; }
-  on Object catch (error, stack) { retain(error, stack); }
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
   try {
-    await tester.pumpAndSettle(const Duration(milliseconds: 100),
-      EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3));
+    tester.view.physicalSize = physicalSize;
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
+  try {
+    tester.view.devicePixelRatio = dpr;
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
+  try {
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 3),
+    );
     final error = tester.takeException();
-    if (error != null) throw StateError('Native role view restore failed: $error');
-    if (tester.view.physicalSize != physicalSize || tester.view.devicePixelRatio != dpr) {
-      throw StateError('Incoming observable Native role view was not restored.');
+    if (error != null)
+      throw StateError('Native role view restore failed: $error');
+    if (tester.view.physicalSize != physicalSize ||
+        tester.view.devicePixelRatio != dpr) {
+      throw StateError(
+        'Incoming observable Native role view was not restored.',
+      );
     }
-  } on Object catch (error, stack) { retain(error, stack); }
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
   if (primary != null) Error.throwWithStackTrace(primary!, primaryStack!);
   return {
-    'physicalSize': {'width': physicalSize.width, 'height': physicalSize.height},
-    'devicePixelRatio': dpr, 'incomingObservableViewRestored': true,
-    'hiddenOverrideIdentityProved': false, 'fontRegistryRestorationClaimed': false,
+    'physicalSize': {
+      'width': physicalSize.width,
+      'height': physicalSize.height,
+    },
+    'devicePixelRatio': dpr,
+    'incomingObservableViewRestored': true,
+    'hiddenOverrideIdentityProved': false,
+    'fontRegistryRestorationClaimed': false,
   };
 }
 
@@ -314,37 +367,58 @@ final class _Mount {
   }
 }
 
-Future<_Mount> _mount(WidgetTester tester, DocsOriginalButtonRoleCase roleCase) async {
-  final frame = NativeDocsSceneFrameMount(originalTag: _tag(roleCase),
-    contextProfile: _profile);
-  final mount = _Mount(tester, frame, tester.view.physicalSize,
-    tester.view.devicePixelRatio);
+Future<_Mount> _mount(
+  WidgetTester tester,
+  DocsOriginalButtonRoleCase roleCase,
+) async {
+  final frame = NativeDocsSceneFrameMount(
+    originalTag: _tag(roleCase),
+    contextProfile: _profile,
+  );
+  final mount = _Mount(
+    tester,
+    frame,
+    tester.view.physicalSize,
+    tester.view.devicePixelRatio,
+  );
   addTearDown(mount.close);
   tester.view.physicalSize = widgets.Size(
     _profile.logicalWidth * _profile.devicePixelRatio,
-    _profile.logicalHeight * _profile.devicePixelRatio);
+    _profile.logicalHeight * _profile.devicePixelRatio,
+  );
   tester.view.devicePixelRatio = _profile.devicePixelRatio;
-  await tester.pumpWidget(coui.CoUIApp(
-    theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light), scaling: .desktop,
-    locale: const widgets.Locale('ko'), supportedLocales: const [widgets.Locale('ko')],
-    home: widgets.SingleChildScrollView(child: frame.widget),
-  ));
-  await tester.pumpAndSettle(const Duration(milliseconds: 100),
-    EnginePhase.sendSemanticsUpdate, const Duration(seconds: 3));
+  await tester.pumpWidget(
+    coui.CoUIApp(
+      theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light),
+      scaling: .desktop,
+      locale: const widgets.Locale('ko'),
+      supportedLocales: const [widgets.Locale('ko')],
+      home: widgets.SingleChildScrollView(child: frame.widget),
+    ),
+  );
+  await tester.pumpAndSettle(
+    const Duration(milliseconds: 100),
+    EnginePhase.sendSemanticsUpdate,
+    const Duration(seconds: 3),
+  );
   expect(tester.takeException(), isNull);
   frame.bindCurrent();
   return mount;
 }
 
-void _requireCompleted(DocsOriginalButtonRoleCapture capture,
-  DocsOriginalButtonRoleCase roleCase) {
+void _requireCompleted(
+  DocsOriginalButtonRoleCapture capture,
+  DocsOriginalButtonRoleCase roleCase,
+) {
   expect(capture.platform, 'flutter');
   expect(capture.records.keys, roleCase.roles.map((role) => role.role));
   for (final role in roleCase.roles) {
     final record = capture.records[role.role]!;
     expect(record.readEvent, isNotNull);
-    expect(record.observation.fields.map((field) => field.field),
-      orderedEquals(PropertyField.values));
+    expect(
+      record.observation.fields.map((field) => field.field),
+      orderedEquals(PropertyField.values),
+    );
     expect(record.observation.identity.hasSharedCase, false);
     expect(record.observation.localEvidence.frameId, isNull);
     expect(record.observation.localEvidence.sourceProofId, isNull);
@@ -356,8 +430,14 @@ void _requireCompleted(DocsOriginalButtonRoleCapture capture,
       expect(evidence[flag], false);
     }
   }
-  expect(DocsOriginalButtonRoleCapture.fromJson(capture.toJson(),
-    roleCase: roleCase, platform: 'flutter').toJson(), capture.toJson());
+  expect(
+    DocsOriginalButtonRoleCapture.fromJson(
+      capture.toJson(),
+      roleCase: roleCase,
+      platform: 'flutter',
+    ).toJson(),
+    capture.toJson(),
+  );
 }
 
 List<DocsOriginalButtonRoleCase> _readCases(File file) {
@@ -366,21 +446,49 @@ List<DocsOriginalButtonRoleCase> _readCases(File file) {
     throw const FormatException('Original SizeSpec/Card case array required.');
   }
   final cases = raw.map(DocsOriginalButtonRoleCase.fromJson).toList();
-  if (cases[0].scene.tag != 'SizeSpec' || cases[1].scene.tag != 'Card' ||
+  if (cases[0].scene.tag != 'SizeSpec' ||
+      cases[1].scene.tag != 'Card' ||
       cases.map((roleCase) => roleCase.originalKey).toSet().length != 2 ||
-      cases.map((roleCase) => roleCase.originalRequest.captureId).toSet().length != 1 ||
-      cases.map((roleCase) => roleCase.originalRequest.identity.toJson()['sourceHead']).toSet().length != 1 ||
-      cases.map((roleCase) => roleCase.originalRequest.identity.toJson()['sourceTree']).toSet().length != 1 ||
-      cases.any((roleCase) => roleCase.originalRequest.descriptor['theme'] != 'light' ||
-        roleCase.originalRequest.descriptor['surfaceStyle'] != coui.CoreSurfaceStyleId.defaultId.name)) {
-    throw const FormatException('Exact original light/default role order required.');
+      cases
+              .map((roleCase) => roleCase.originalRequest.captureId)
+              .toSet()
+              .length !=
+          1 ||
+      cases
+              .map(
+                (roleCase) =>
+                    roleCase.originalRequest.identity.toJson()['sourceHead'],
+              )
+              .toSet()
+              .length !=
+          1 ||
+      cases
+              .map(
+                (roleCase) =>
+                    roleCase.originalRequest.identity.toJson()['sourceTree'],
+              )
+              .toSet()
+              .length !=
+          1 ||
+      cases.any(
+        (roleCase) =>
+            roleCase.originalRequest.descriptor['theme'] != 'light' ||
+            roleCase.originalRequest.descriptor['surfaceStyle'] !=
+                coui.CoreSurfaceStyleId.defaultId.name,
+      )) {
+    throw const FormatException(
+      'Exact original light/default role order required.',
+    );
   }
   return List.unmodifiable(cases);
 }
 
 void _writeFresh(File file, Object? value) {
   file.createSync(exclusive: true);
-  file.writeAsStringSync(const JsonEncoder.withIndent('  ').convert(value), flush: true);
+  file.writeAsStringSync(
+    const JsonEncoder.withIndent('  ').convert(value),
+    flush: true,
+  );
 }
 
 String _futureDirectoryPath(Directory directory) {
@@ -388,19 +496,24 @@ String _futureDirectoryPath(Directory directory) {
   var existing = directory;
   while (!existing.existsSync()) {
     if (FileSystemEntity.typeSync(existing.path, followLinks: false) !=
-        FileSystemEntityType.notFound || _sameDirectory(existing.path, existing.parent.path)) {
+            FileSystemEntityType.notFound ||
+        _sameDirectory(existing.path, existing.parent.path)) {
       throw const FormatException('Regular directory ancestry required.');
     }
-    missing.add(existing.uri.pathSegments.where((part) => part.isNotEmpty).last);
+    missing.add(
+      existing.uri.pathSegments.where((part) => part.isNotEmpty).last,
+    );
     existing = existing.parent;
   }
-  return Directory(existing.resolveSymbolicLinksSync()).uri.resolveUri(
-    Uri(pathSegments: [...missing.reversed, ''])).normalizePath().toFilePath();
+  return Directory(existing.resolveSymbolicLinksSync()).uri
+      .resolveUri(Uri(pathSegments: [...missing.reversed, '']))
+      .normalizePath()
+      .toFilePath();
 }
 
 bool _sameDirectory(String first, String second) =>
     Directory(first).absolute.uri.normalizePath() ==
-        Directory(second).absolute.uri.normalizePath();
+    Directory(second).absolute.uri.normalizePath();
 
 bool _withinDirectory(String parent, String child) {
   final root = Directory(parent).absolute.uri.normalizePath().path;
@@ -411,7 +524,9 @@ bool _withinDirectory(String parent, String child) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   if (_casesPath.isEmpty != _outPath.isEmpty) {
-    throw const FormatException('Both original role input/output defines are required.');
+    throw const FormatException(
+      'Both original role input/output defines are required.',
+    );
   }
   late _NormalDocsFontReadiness fonts;
   late Map<String, Object?> icons;
@@ -425,182 +540,313 @@ void main() {
     final cases = _readCases(input);
     // Closed transport objects do not share the mutable actual mounted scene.
     // They are only for preserving already-sealed records after a live failure.
-    final transportCases = cases.map((roleCase) =>
-      DocsOriginalButtonRoleCase.fromJson(roleCase.toJson())).toList(growable: false);
+    final transportCases = cases
+        .map(
+          (roleCase) => DocsOriginalButtonRoleCase.fromJson(roleCase.toJson()),
+        )
+        .toList(growable: false);
     final out = Directory(_outPath).absolute;
     final root = findRepoRoot().resolveSymbolicLinksSync();
     final resolvedOut = _futureDirectoryPath(out);
-    if (_sameDirectory(resolvedOut, root) || _withinDirectory(root, resolvedOut) ||
+    if (_sameDirectory(resolvedOut, root) ||
+        _withinDirectory(root, resolvedOut) ||
         _withinDirectory(resolvedOut, root) ||
         _withinDirectory(resolvedOut, input.resolveSymbolicLinksSync()) ||
-        FileSystemEntity.typeSync(out.path, followLinks: false) == FileSystemEntityType.link ||
+        FileSystemEntity.typeSync(out.path, followLinks: false) ==
+            FileSystemEntityType.link ||
         (out.existsSync() && out.listSync(followLinks: false).isNotEmpty)) {
-      throw const FormatException('Fresh disjoint original-role output directory required.');
+      throw const FormatException(
+        'Fresh disjoint original-role output directory required.',
+      );
     }
     out.createSync(recursive: true);
-    testWidgets('opt-in original Native SizeSpec6 Card1 consumed role capture', (tester) async {
-      final captures = <DocsOriginalButtonRoleCapture>[];
-      final closed = <Map<String, Object?>>[];
-      Object? primary;
-      StackTrace? primaryStack;
-      final cleanupErrors = <String>[];
-      for (final (caseIndex, roleCase) in cases.indexed) {
-        if (primary != null) break;
-        _Mount? mounted;
-        DocsOriginalButtonRoleCapture? candidate;
-        Map<String, Object?>? restoration;
+    testWidgets(
+      'opt-in original Native SizeSpec6 Card1 consumed role capture',
+      (tester) async {
+        final captures = <DocsOriginalButtonRoleCapture>[];
+        final closed = <Map<String, Object?>>[];
+        Object? primary;
+        StackTrace? primaryStack;
+        final cleanupErrors = <String>[];
+        for (final (caseIndex, roleCase) in cases.indexed) {
+          if (primary != null) break;
+          _Mount? mounted;
+          DocsOriginalButtonRoleCapture? candidate;
+          Map<String, Object?>? restoration;
+          try {
+            if (!listEquals(input.readAsBytesSync(), originalInput)) {
+              throw StateError('Original role input bytes changed.');
+            }
+            mounted = await _mount(tester, roleCase);
+            candidate = mounted.frame.bindOriginalButtonRoles(
+              roleCase,
+              actualPhase: _phase,
+            );
+            _requireCompleted(candidate, roleCase);
+            expect(mounted.frame.normalFactoryCalls, 1);
+            mounted.frame.requireCurrent();
+          } on Object catch (error, stack) {
+            primary = error;
+            primaryStack = stack;
+            final history = mounted?.frame.originalButtonRoleRecordsHistory;
+            if (candidate == null && history != null && history.isNotEmpty) {
+              try {
+                candidate = DocsOriginalButtonRoleCapture.complete(
+                  roleCase: transportCases[caseIndex],
+                  platform: 'flutter',
+                  records: history,
+                  failures: {
+                    for (final role in roleCase.roles)
+                      if (!history.containsKey(role.role))
+                        role.role: error.toString(),
+                  },
+                );
+              } on Object catch (historyError) {
+                cleanupErrors.add(
+                  'Retained role envelope failed: $historyError',
+                );
+              }
+            }
+          } finally {
+            if (mounted != null) {
+              try {
+                restoration = await mounted.close();
+              } on Object catch (error, stack) {
+                cleanupErrors.add(error.toString());
+                primary ??= error;
+                primaryStack ??= stack;
+              }
+            }
+          }
+          if (candidate != null) captures.add(candidate);
+          closed.add({
+            'originalEntryKey': roleCase.originalKey,
+            'normalFactoryCalls': mounted?.frame.normalFactoryCalls,
+            'frameClosed': mounted?.frame.history()['retired'] == true,
+            'restoration': restoration,
+            'complete': primary == null,
+          });
+        }
+        void retainPublicationFailure(Object error, StackTrace stack) {
+          cleanupErrors.add(error.toString());
+          primary ??= error;
+          primaryStack ??= stack;
+        }
+
+        // A failed post-input check stays a failure, while sealed DTO history
+        // is still attempted at its distinct external artifact path.
         try {
           if (!listEquals(input.readAsBytesSync(), originalInput)) {
-            throw StateError('Original role input bytes changed.');
+            throw StateError(
+              'Original role input bytes changed before output.',
+            );
           }
-          mounted = await _mount(tester, roleCase);
-          candidate = mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase);
-          _requireCompleted(candidate, roleCase);
-          expect(mounted.frame.normalFactoryCalls, 1);
-          mounted.frame.requireCurrent();
         } on Object catch (error, stack) {
-          primary = error; primaryStack = stack;
-          final history = mounted?.frame.originalButtonRoleRecordsHistory;
-          if (candidate == null && history != null && history.isNotEmpty) {
-            try {
-              candidate = DocsOriginalButtonRoleCapture.complete(roleCase: transportCases[caseIndex],
-                platform: 'flutter', records: history, failures: {
-                  for (final role in roleCase.roles)
-                    if (!history.containsKey(role.role)) role.role: error.toString(),
-                });
-            } on Object catch (historyError) {
-              cleanupErrors.add('Retained role envelope failed: $historyError');
-            }
-          }
-        } finally {
-          if (mounted != null) {
-            try { restoration = await mounted.close(); }
-            on Object catch (error, stack) {
-              cleanupErrors.add(error.toString()); primary ??= error; primaryStack ??= stack;
-            }
-          }
+          retainPublicationFailure(error, stack);
         }
-        if (candidate != null) captures.add(candidate);
-        closed.add({'originalEntryKey': roleCase.originalKey,
-          'normalFactoryCalls': mounted?.frame.normalFactoryCalls,
-          'frameClosed': mounted?.frame.history()['retired'] == true,
-          'restoration': restoration, 'complete': primary == null});
-      }
-      void retainPublicationFailure(Object error, StackTrace stack) {
-        cleanupErrors.add(error.toString());
-        primary ??= error;
-        primaryStack ??= stack;
-      }
-      // A failed post-input check stays a failure, while sealed DTO history
-      // is still attempted at its distinct external artifact path.
-      try {
-        if (!listEquals(input.readAsBytesSync(), originalInput)) {
-          throw StateError('Original role input bytes changed before output.');
+        List<DocsOriginalButtonRoleCapture>? complete;
+        try {
+          complete = <DocsOriginalButtonRoleCapture>[
+            for (final (index, roleCase) in transportCases.indexed)
+              if (index < captures.length)
+                captures[index]
+              else
+                DocsOriginalButtonRoleCapture.complete(
+                  roleCase: roleCase,
+                  platform: 'flutter',
+                  records: {},
+                  failures: {
+                    for (final role in roleCase.roles)
+                      role.role:
+                          primary?.toString() ??
+                          'Original role case was not attempted.',
+                  },
+                ),
+          ];
+        } on Object catch (error, stack) {
+          retainPublicationFailure(error, stack);
         }
-      } on Object catch (error, stack) { retainPublicationFailure(error, stack); }
-      List<DocsOriginalButtonRoleCapture>? complete;
-      try {
-        complete = <DocsOriginalButtonRoleCapture>[
-          for (final (index, roleCase) in transportCases.indexed)
-            if (index < captures.length) captures[index]
-            else DocsOriginalButtonRoleCapture.complete(roleCase: roleCase,
-              platform: 'flutter', records: {}, failures: {
-                for (final role in roleCase.roles) role.role:
-                  primary?.toString() ?? 'Original role case was not attempted.',
-              }),
-        ];
-      } on Object catch (error, stack) { retainPublicationFailure(error, stack); }
-      try {
-        _writeFresh(File.fromUri(out.uri.resolve('readiness-and-closure.json')), {
-          'scope': 'actual-original-Native-Button-role-consumed-fields-only',
-          'normalFontReadiness': fonts.sourceFaces,
-          'normalFontAliasReadiness': fonts.aliases,
-          'normalDistinctSourceFaceCount': fonts.sourceFaces.length,
-          'normalFontRegistrationCount': fonts.sourceFaces.length + fonts.aliases.length,
-          'normalIconReadiness': icons,
-          'declaredSceneFrameContext': _profile.toJson(),
-          'inputSHA256': docsSurfaceBytesSha256(originalInput),
-          'closedCases': closed, 'failure': primary?.toString(),
-          'cleanupErrors': cleanupErrors,
-          'completedOriginalRoles': (complete ?? captures).expand((capture) => capture.records.values)
-              .where((record) => record.readEvent != null).length,
-          'sourceImmutableProofClaimed': false,
-          'wholeFramePngCaptured': false,
-          ...NativeDocsSceneFrameMount.unproved,
-        });
-      } on Object catch (error, stack) { retainPublicationFailure(error, stack); }
-      // Diagnostic publication above cannot gate a separate history write.
-      try {
-        _writeFresh(File.fromUri(out.uri.resolve('captures.json')),
-          (complete ?? captures).map((capture) => capture.toJson()).toList());
-      } on Object catch (error, stack) { retainPublicationFailure(error, stack); }
-      if (primary != null) Error.throwWithStackTrace(primary!, primaryStack!);
-      expect(captures, hasLength(2));
-    });
+        try {
+          _writeFresh(
+            File.fromUri(out.uri.resolve('readiness-and-closure.json')),
+            {
+              'scope':
+                  'actual-original-Native-Button-role-consumed-fields-only',
+              'normalFontReadiness': fonts.sourceFaces,
+              'normalFontAliasReadiness': fonts.aliases,
+              'normalDistinctSourceFaceCount': fonts.sourceFaces.length,
+              'normalFontRegistrationCount':
+                  fonts.sourceFaces.length + fonts.aliases.length,
+              'normalIconReadiness': icons,
+              'declaredSceneFrameContext': _profile.toJson(),
+              'inputSHA256': docsSurfaceBytesSha256(originalInput),
+              'closedCases': closed,
+              'failure': primary?.toString(),
+              'cleanupErrors': cleanupErrors,
+              'completedOriginalRoles': (complete ?? captures)
+                  .expand((capture) => capture.records.values)
+                  .where((record) => record.readEvent != null)
+                  .length,
+              'sourceImmutableProofClaimed': false,
+              'wholeFramePngCaptured': false,
+              ...NativeDocsSceneFrameMount.unproved,
+            },
+          );
+        } on Object catch (error, stack) {
+          retainPublicationFailure(error, stack);
+        }
+        // Diagnostic publication above cannot gate a separate history write.
+        try {
+          _writeFresh(
+            File.fromUri(out.uri.resolve('captures.json')),
+            (complete ?? captures).map((capture) => capture.toJson()).toList(),
+          );
+        } on Object catch (error, stack) {
+          retainPublicationFailure(error, stack);
+        }
+        if (primary != null) Error.throwWithStackTrace(primary!, primaryStack!);
+        expect(captures, hasLength(2));
+      },
+    );
     return;
   }
 
   // Normal inputs with synthetic request IDs exercise the caller contract.
   // No producer/source/viewport/font or cross-platform proof is inferred.
   for (final tag in ['SizeSpec', 'Card']) {
-    testWidgets('original $tag normal caller collects field17 without changing root diagnostic', (tester) async {
-      final roleCase = _unitCase(tag);
-      final mounted = await _mount(tester, roleCase);
-      final roots = mounted.frame.bindButtonPaintRoots();
-      addTearDown(roots.close);
-      final before = jsonEncode(roots.read());
-      final capture = mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase);
-      _requireCompleted(capture, roleCase);
-      expect(jsonEncode(roots.read()), before);
-      expect(mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase), same(capture));
-      expect(mounted.frame.normalFactoryCalls, 1);
-      final history = capture.records.map((role, record) => MapEntry(role, record.toJson()));
-      await mounted.close();
-      expect(() => mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase), throwsStateError);
-      expect(capture.records.map((role, record) => MapEntry(role, record.toJson())), history);
-    });
+    testWidgets(
+      'original $tag normal caller collects field17 without changing root diagnostic',
+      (tester) async {
+        final roleCase = _unitCase(tag);
+        final mounted = await _mount(tester, roleCase);
+        final roots = mounted.frame.bindButtonPaintRoots();
+        addTearDown(roots.close);
+        final before = jsonEncode(roots.read());
+        final capture = mounted.frame.bindOriginalButtonRoles(
+          roleCase,
+          actualPhase: _phase,
+        );
+        _requireCompleted(capture, roleCase);
+        expect(jsonEncode(roots.read()), before);
+        expect(
+          mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase),
+          same(capture),
+        );
+        expect(mounted.frame.normalFactoryCalls, 1);
+        final history = capture.records.map(
+          (role, record) => MapEntry(role, record.toJson()),
+        );
+        await mounted.close();
+        expect(
+          () => mounted.frame.bindOriginalButtonRoles(
+            roleCase,
+            actualPhase: _phase,
+          ),
+          throwsStateError,
+        );
+        expect(
+          capture.records.map(
+            (role, record) => MapEntry(role, record.toJson()),
+          ),
+          history,
+        );
+      },
+    );
   }
-  testWidgets('crossed SizeSpec and Card original cases are rejected', (tester) async {
+  testWidgets('crossed SizeSpec and Card original cases are rejected', (
+    tester,
+  ) async {
     final mounted = await _mount(tester, _unitCase('SizeSpec'));
-    expect(() => mounted.frame.bindOriginalButtonRoles(_unitCase('Card')), throwsStateError);
+    expect(
+      () => mounted.frame.bindOriginalButtonRoles(_unitCase('Card')),
+      throwsStateError,
+    );
     expect(mounted.frame.normalFactoryCalls, 1);
   });
-  testWidgets('normal mounted theme must equal original role descriptor', (tester) async {
+  testWidgets('normal mounted theme must equal original role descriptor', (
+    tester,
+  ) async {
     final mounted = await _mount(tester, _unitCase('SizeSpec'));
-    expect(() => mounted.frame.bindOriginalButtonRoles(_unitCase('SizeSpec', dark: true)), throwsStateError);
+    expect(
+      () => mounted.frame.bindOriginalButtonRoles(
+        _unitCase('SizeSpec', dark: true),
+      ),
+      throwsStateError,
+    );
     expect(mounted.frame.normalFactoryCalls, 1);
   });
-  testWidgets('equal foreign case cannot replace completed caller binding', (tester) async {
+  testWidgets('equal foreign case cannot replace completed caller binding', (
+    tester,
+  ) async {
     final roleCase = _unitCase('Card');
     final mounted = await _mount(tester, roleCase);
-    final capture = mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase);
+    final capture = mounted.frame.bindOriginalButtonRoles(
+      roleCase,
+      actualPhase: _phase,
+    );
     final history = capture.records.values.single.toJson();
     final foreign = DocsOriginalButtonRoleCase.fromJson(roleCase.toJson());
-    expect(() => mounted.frame.bindOriginalButtonRoles(foreign, actualPhase: _phase), throwsStateError);
-    expect(() => mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase), throwsStateError);
+    expect(
+      () => mounted.frame.bindOriginalButtonRoles(foreign, actualPhase: _phase),
+      throwsStateError,
+    );
+    expect(
+      () =>
+          mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase),
+      throwsStateError,
+    );
     expect(capture.records.values.single.toJson(), history);
   });
-  testWidgets('observed normal declaration mutation stays retired after restoration', (tester) async {
-    final roleCase = _unitCase('SizeSpec');
-    final mounted = await _mount(tester, roleCase);
-    final capture = mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase);
-    final history = capture.records.values.map((record) => record.toJson()).toList();
-    final completedRows = mounted.frame.originalButtonRoleRecordsHistory;
-    expect(() => completedRows.clear(), throwsUnsupportedError);
-    final attributes = mounted.frame.originalTag.attributes;
-    final original = attributes['label'];
-    try {
-      attributes['label'] = 'observed changed source';
-      expect(() => mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase), throwsStateError);
-    } finally {
-      if (original == null) { attributes.remove('label'); }
-      else { attributes['label'] = original; }
-    }
-    expect(() => mounted.frame.bindOriginalButtonRoles(roleCase, actualPhase: _phase), throwsStateError);
-    expect(capture.records.values.map((record) => record.toJson()).toList(), history);
-    expect(mounted.frame.originalButtonRoleRecordsHistory.values
-      .map((record) => record.toJson()).toList(), history);
-    expect(mounted.frame.normalFactoryCalls, 1);
-  });
+  testWidgets(
+    'observed normal declaration mutation stays retired after restoration',
+    (tester) async {
+      final roleCase = _unitCase('SizeSpec');
+      final mounted = await _mount(tester, roleCase);
+      final capture = mounted.frame.bindOriginalButtonRoles(
+        roleCase,
+        actualPhase: _phase,
+      );
+      final history = capture.records.values
+          .map((record) => record.toJson())
+          .toList();
+      final completedRows = mounted.frame.originalButtonRoleRecordsHistory;
+      expect(() => completedRows.clear(), throwsUnsupportedError);
+      final attributes = mounted.frame.originalTag.attributes;
+      final original = attributes['label'];
+      try {
+        attributes['label'] = 'observed changed source';
+        expect(
+          () => mounted.frame.bindOriginalButtonRoles(
+            roleCase,
+            actualPhase: _phase,
+          ),
+          throwsStateError,
+        );
+      } finally {
+        if (original == null) {
+          attributes.remove('label');
+        } else {
+          attributes['label'] = original;
+        }
+      }
+      expect(
+        () => mounted.frame.bindOriginalButtonRoles(
+          roleCase,
+          actualPhase: _phase,
+        ),
+        throwsStateError,
+      );
+      expect(
+        capture.records.values.map((record) => record.toJson()).toList(),
+        history,
+      );
+      expect(
+        mounted.frame.originalButtonRoleRecordsHistory.values
+            .map((record) => record.toJson())
+            .toList(),
+        history,
+      );
+      expect(mounted.frame.normalFactoryCalls, 1);
+    },
+  );
 }
-

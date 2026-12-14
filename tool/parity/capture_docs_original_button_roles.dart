@@ -32,15 +32,31 @@ Future<void> main(List<String> args) async {
 }
 
 Future<void> _capture(List<String> args) async {
-  const names = {'cases', 'manifest', 'manifest-sha256', 'source-root',
-    'source-head', 'source-tree', 'out', 'work', 'compiler-out', 'space', 'page',
-    'ego-helper', 'ego-helper-sha256', 'context-profile'};
+  const names = {
+    'cases',
+    'manifest',
+    'manifest-sha256',
+    'source-root',
+    'source-head',
+    'source-tree',
+    'out',
+    'work',
+    'compiler-out',
+    'space',
+    'page',
+    'ego-helper',
+    'ego-helper-sha256',
+    'context-profile',
+  };
   final flags = <String, String>{};
   for (final argument in args) {
     final match = RegExp(r'^--([^=]+)=(.+)$').firstMatch(argument);
-    if (match == null || !names.contains(match[1]) ||
+    if (match == null ||
+        !names.contains(match[1]) ||
         flags.containsKey(match[1])) {
-      throw const FormatException('Unique original role capture flags required.');
+      throw const FormatException(
+        'Unique original role capture flags required.',
+      );
     }
     flags[match[1]!] = match[2]!;
   }
@@ -56,6 +72,7 @@ Future<void> _capture(List<String> args) async {
     if (result.exitCode != 0) throw StateError('Source Git read failed.');
     return (result.stdout as String).trim();
   }
+
   void requireSource() {
     if (git(['rev-parse', 'HEAD']) != flags['source-head'] ||
         git(['rev-parse', 'HEAD^{tree}']) != flags['source-tree'] ||
@@ -63,6 +80,7 @@ Future<void> _capture(List<String> args) async {
       throw StateError('Original role capture source changed.');
     }
   }
+
   requireSource();
   final caseFile = File(flags['cases']!);
   final manifest = File(flags['manifest']!);
@@ -77,16 +95,24 @@ Future<void> _capture(List<String> args) async {
     throw const FormatException('Original case array required.');
   }
   final cases = rawCases.map(DocsOriginalButtonRoleCase.fromJson).toList();
-  final entries = originalButtonRoleEntries(cases: cases, manifest: rawManifest);
+  final entries = originalButtonRoleEntries(
+    cases: cases,
+    manifest: rawManifest,
+  );
   for (final (index, c) in cases.indexed) {
     c.originalRequest.requireEntry(entries[index]);
     final identity = c.originalRequest.identity.toJson();
-    final scene = resolveDocsScene(entries[index].component, entries[index].variant);
+    final scene = resolveDocsScene(
+      entries[index].component,
+      entries[index].variant,
+    );
     if (identity['sourceHead'] != flags['source-head'] ||
         identity['sourceTree'] != flags['source-tree'] ||
         docsSurfaceJsonSha256(scene.toJson()) !=
             docsSurfaceJsonSha256(c.scene.toJson())) {
-      throw const FormatException('Original source/scene case correspondence changed.');
+      throw const FormatException(
+        'Original source/scene case correspondence changed.',
+      );
     }
   }
   final helper = File(flags['ego-helper']!);
@@ -99,21 +125,34 @@ Future<void> _capture(List<String> args) async {
     throw const FormatException('Owned Ego space/page required.');
   }
   final profile = flags.containsKey('context-profile')
-      ? DocsSceneFrameContextProfile.fromName(flags['context-profile']!) : null;
+      ? DocsSceneFrameContextProfile.fromName(flags['context-profile']!)
+      : null;
   final output = Directory(p.absolute(flags['out']!));
   final work = Directory(p.absolute(flags['work']!));
   final compiler = Directory(p.absolute(flags['compiler-out']!));
   for (final directory in [output, work, compiler]) {
-    validateDocsSurfaceOutputDirectory(output: directory,
+    validateDocsSurfaceOutputDirectory(
+      output: directory,
       canonicalOutput: directory.path == output.path ? work : output,
-      sourceRoot: Directory(source), requestBook: caseFile,
-      additionalDisjointDirectories: [manifest.parent,
+      sourceRoot: Directory(source),
+      requestBook: caseFile,
+      additionalDisjointDirectories: [
+        manifest.parent,
         if (directory.path != compiler.path) compiler,
-        if (directory.path == compiler.path) work]);
+        if (directory.path == compiler.path) work,
+      ],
+    );
   }
-  requestRuntimeCaptureArtifactRetention(sourceRoot: Directory(source),
+  requestRuntimeCaptureArtifactRetention(
+    sourceRoot: Directory(source),
     outputDirectory: compiler,
-    additionalDisjointPaths: [output.path, work.path, caseFile.path, manifest.path]);
+    additionalDisjointPaths: [
+      output.path,
+      work.path,
+      caseFile.path,
+      manifest.path,
+    ],
+  );
   output.createSync(recursive: true);
   work.createSync(recursive: true);
   final captures = <String, DocsOriginalButtonRoleCapture>{};
@@ -128,27 +167,52 @@ Future<void> _capture(List<String> args) async {
       throw StateError('Capture input bytes changed.');
     }
   }
+
   void publish(String terminal) {
-    final rows = [for (final c in cases)
-      (captures[c.originalKey] ?? DocsOriginalButtonRoleCapture.complete(
-        roleCase: c, platform: 'web', records: {}, failures: {
-          for (final role in c.roles) role.role: failure ??
-              'Original role not attempted before capture stopped.',
-        })).toJson()];
+    final rows = [
+      for (final c in cases)
+        (captures[c.originalKey] ??
+                DocsOriginalButtonRoleCapture.complete(
+                  roleCase: c,
+                  platform: 'web',
+                  records: {},
+                  failures: {
+                    for (final role in c.roles)
+                      role.role:
+                          failure ??
+                          'Original role not attempted before capture stopped.',
+                  },
+                ))
+            .toJson(),
+    ];
     File(p.join(output.path, 'captures.json')).writeAsStringSync(
-        '${const JsonEncoder.withIndent('  ').convert(rows)}\n', flush: true);
-    File(p.join(output.path, 'run.json')).writeAsStringSync(jsonEncode({
-      'schemaVersion': 1, 'terminal': terminal, 'failure': failure,
-      'sourceHead': flags['source-head'], 'sourceTree': flags['source-tree'],
-      'manifestSha256': flags['manifest-sha256'],
-      'caseBytesSha256': docsSurfaceBytesSha256(caseBytes),
-      'completedEntryCount': captures.length, 'expectedEntryCount': cases.length,
-      'sourceAuthenticated': false, 'sharedCaseAuthenticated': false,
-      'sharedFrameProved': false, 'constraintCorrespondenceProved': false,
-      'textScaleEquivalenceProved': false, 'cropCorrespondenceProved': false,
-      'wholePaintExtentProved': false, 'pairEligible': false,
-    }), flush: true);
+      '${const JsonEncoder.withIndent('  ').convert(rows)}\n',
+      flush: true,
+    );
+    File(p.join(output.path, 'run.json')).writeAsStringSync(
+      jsonEncode({
+        'schemaVersion': 1,
+        'terminal': terminal,
+        'failure': failure,
+        'sourceHead': flags['source-head'],
+        'sourceTree': flags['source-tree'],
+        'manifestSha256': flags['manifest-sha256'],
+        'caseBytesSha256': docsSurfaceBytesSha256(caseBytes),
+        'completedEntryCount': captures.length,
+        'expectedEntryCount': cases.length,
+        'sourceAuthenticated': false,
+        'sharedCaseAuthenticated': false,
+        'sharedFrameProved': false,
+        'constraintCorrespondenceProved': false,
+        'textScaleEquivalenceProved': false,
+        'cropCorrespondenceProved': false,
+        'wholePaintExtentProved': false,
+        'pairEligible': false,
+      }),
+      flush: true,
+    );
   }
+
   publish('running');
   try {
     final theme = ThemeConfig.defaults();
@@ -159,16 +223,29 @@ Future<void> _capture(List<String> args) async {
       requireInputs();
       late final DocsOriginalButtonRoleCapture capture;
       try {
-        capture = await captureDocsOriginalButtonRoles(roleCase: c,
-          entry: entries[index], space: space, page: flags['page']!,
-          workDir: Directory(p.join(work.path, index.toString().padLeft(6, '0'))),
-          themeConfig: theme, vendoredTailwindScript: tailwind,
-          fontFaceCss: fonts, iconifyHeadHtml: icons,
-          egoHelper: helper, egoHelperSha256: helperSha, contextProfile: profile);
+        capture = await captureDocsOriginalButtonRoles(
+          roleCase: c,
+          entry: entries[index],
+          space: space,
+          page: flags['page']!,
+          workDir: Directory(
+            p.join(work.path, index.toString().padLeft(6, '0')),
+          ),
+          themeConfig: theme,
+          vendoredTailwindScript: tailwind,
+          fontFaceCss: fonts,
+          iconifyHeadHtml: icons,
+          egoHelper: helper,
+          egoHelperSha256: helperSha,
+          contextProfile: profile,
+        );
       } on DocsOriginalButtonRoleCaptureFailure catch (error) {
         if (error.capture case final historical?) {
           captures[c.originalKey] = DocsOriginalButtonRoleCapture.fromJson(
-              historical.toJson(), roleCase: c, platform: 'web');
+            historical.toJson(),
+            roleCase: c,
+            platform: 'web',
+          );
         }
         rethrow;
       }

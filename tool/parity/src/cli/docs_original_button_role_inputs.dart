@@ -7,9 +7,13 @@ List<MatrixEntry> originalButtonRoleEntries({
   required List<DocsOriginalButtonRoleCase> cases,
   required Object? manifest,
 }) {
-  if (manifest is! Map || manifest['entries'] is! List || cases.isEmpty ||
+  if (manifest is! Map ||
+      manifest['entries'] is! List ||
+      cases.isEmpty ||
       cases.map((c) => c.originalKey).toSet().length != cases.length) {
-    throw const FormatException('Complete manifest and unique original cases required.');
+    throw const FormatException(
+      'Complete manifest and unique original cases required.',
+    );
   }
   final entries = <String, MatrixEntry>{};
   for (final value in manifest['entries']! as List) {
@@ -22,13 +26,18 @@ List<MatrixEntry> originalButtonRoleEntries({
     }
     entries[entry.key] = entry;
   }
-  return List.unmodifiable([for (final roleCase in cases) (() {
-    roleCase.requireCurrent();
-    final entry = entries[roleCase.originalKey];
-    if (entry == null) {
-      throw const FormatException('Original role case absent from full manifest.');
-    }
-    roleCase.originalRequest.requireEntry(entry);
-    return entry;
-  })()]);
+  return List.unmodifiable([
+    for (final roleCase in cases)
+      (() {
+        roleCase.requireCurrent();
+        final entry = entries[roleCase.originalKey];
+        if (entry == null) {
+          throw const FormatException(
+            'Original role case absent from full manifest.',
+          );
+        }
+        roleCase.originalRequest.requireEntry(entry);
+        return entry;
+      })(),
+  ]);
 }

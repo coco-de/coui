@@ -21,7 +21,8 @@ final class DocsOriginalButtonRoleRecipe {
     };
     if (scene.attributes['component'] != 'button' ||
         scene.selections.length != count ||
-        selectionIndex < 0 || selectionIndex >= count ||
+        selectionIndex < 0 ||
+        selectionIndex >= count ||
         originalRequest.descriptor['component'] != 'button' ||
         originalRequest.descriptor['variant'] != scene.reference) {
       throw const FormatException('Original Button scene and role required.');
@@ -33,22 +34,36 @@ final class DocsOriginalButtonRoleRecipe {
     }
     final fields = PropertyField.values.map((field) => field.name).toList();
     final probes = originalRequest.descriptor['probes'];
-    if (probes is! List || probes.isEmpty || probes.any((probe) =>
-        probe is! Map || docsSurfaceJsonSha256(probe['fields']) !=
-            docsSurfaceJsonSha256(fields))) {
-      throw const FormatException('Original complete ordered field17 required.');
+    if (probes is! List ||
+        probes.isEmpty ||
+        probes.any(
+          (probe) =>
+              probe is! Map ||
+              docsSurfaceJsonSha256(probe['fields']) !=
+                  docsSurfaceJsonSha256(fields),
+        )) {
+      throw const FormatException(
+        'Original complete ordered field17 required.',
+      );
     }
     final id = originalRequest.identity.toJson();
-    final valueSha = DocsCaptureSurface(scene,
-      sourceComponent: 'button').sceneValueSha256;
-    if (id['quantityId'] != quantity || id['recipeVersion'] != 1 ||
+    final valueSha = DocsCaptureSurface(
+      scene,
+      sourceComponent: 'button',
+    ).sceneValueSha256;
+    if (id['quantityId'] != quantity ||
+        id['recipeVersion'] != 1 ||
         id['sceneValueSha256'] != valueSha) {
-      throw const FormatException('Original selected-surface request required.');
+      throw const FormatException(
+        'Original selected-surface request required.',
+      );
     }
     final role = scene.tag == 'SizeSpec'
-        ? 'size-row:$selectionIndex.preview' : 'card-preview';
+        ? 'size-row:$selectionIndex.preview'
+        : 'card-preview';
     final path = List<int>.unmodifiable([
-      scene.tag == 'SizeSpec' ? selectionIndex : 0, 0,
+      scene.tag == 'SizeSpec' ? selectionIndex : 0,
+      0,
     ]);
     final parentContext = originalRequest.context.toJson();
     final request = DocsSurfaceCaptureRequest(
@@ -84,17 +99,29 @@ final class DocsOriginalButtonRoleRecipe {
       ),
       dependencies: originalRequest.dependencies,
     );
-    return DocsOriginalButtonRoleRecipe._(originalRequest, scene,
-      selectionIndex, selection, role, path, request);
+    return DocsOriginalButtonRoleRecipe._(
+      originalRequest,
+      scene,
+      selectionIndex,
+      selection,
+      role,
+      path,
+      request,
+    );
   }
 
-  DocsOriginalButtonRoleRecipe._(this.originalRequest, this.scene,
-    this.selectionIndex, this.selection, this.role, this.pathFromFrame,
-    this.request)
-      : _selections = scene.selections,
-        _sceneSha = docsSurfaceJsonSha256(scene.toJson()),
-        _originalRequestSha = originalRequest.sha256,
-        _requestSha = request.sha256;
+  DocsOriginalButtonRoleRecipe._(
+    this.originalRequest,
+    this.scene,
+    this.selectionIndex,
+    this.selection,
+    this.role,
+    this.pathFromFrame,
+    this.request,
+  ) : _selections = scene.selections,
+      _sceneSha = docsSurfaceJsonSha256(scene.toJson()),
+      _originalRequestSha = originalRequest.sha256,
+      _requestSha = request.sha256;
 
   static const quantity = 'docs-selected-component-surface-v1';
   static const recipe = 'original-docs-Button-plainText-role-v1';
@@ -114,7 +141,8 @@ final class DocsOriginalButtonRoleRecipe {
 
   void requireCurrent() {
     try {
-      if (_retired || !identical(scene.selections, _selections) ||
+      if (_retired ||
+          !identical(scene.selections, _selections) ||
           !identical(scene.selections[selectionIndex], selection) ||
           docsSurfaceJsonSha256(scene.toJson()) != _sceneSha ||
           originalRequest.sha256 != _originalRequestSha ||
@@ -181,26 +209,40 @@ final class DocsOriginalButtonRoleCase {
     required DocsScene scene,
   }) => DocsOriginalButtonRoleCase._(originalRequest, scene, [
     for (var i = 0; i < (scene.tag == 'SizeSpec' ? 6 : 1); i++)
-      DocsOriginalButtonRoleRecipe(originalRequest: originalRequest,
-        scene: scene, selectionIndex: i),
+      DocsOriginalButtonRoleRecipe(
+        originalRequest: originalRequest,
+        scene: scene,
+        selectionIndex: i,
+      ),
   ]);
 
-  DocsOriginalButtonRoleCase._(this.originalRequest, this.scene,
-      List<DocsOriginalButtonRoleRecipe> roles)
-      : roles = List.unmodifiable(roles);
+  DocsOriginalButtonRoleCase._(
+    this.originalRequest,
+    this.scene,
+    List<DocsOriginalButtonRoleRecipe> roles,
+  ) : roles = List.unmodifiable(roles);
 
   factory DocsOriginalButtonRoleCase.fromJson(Object? value) {
-    if (value is! Map || value.length != 4 ||
-        !value.keys.toSet().containsAll(
-          {'schemaVersion', 'originalRequest', 'originalScene', 'roles'}) ||
-        value['schemaVersion'] != 1 || value['originalScene'] is! Map) {
+    if (value is! Map ||
+        value.length != 4 ||
+        !value.keys.toSet().containsAll({
+          'schemaVersion',
+          'originalRequest',
+          'originalScene',
+          'roles',
+        }) ||
+        value['schemaVersion'] != 1 ||
+        value['originalScene'] is! Map) {
       throw const FormatException('Closed original Button role case required.');
     }
     final result = DocsOriginalButtonRoleCase(
-      originalRequest: DocsSurfaceCaptureRequest.fromJson(value['originalRequest']),
+      originalRequest: DocsSurfaceCaptureRequest.fromJson(
+        value['originalRequest'],
+      ),
       scene: DocsScene.fromJson((value['originalScene']! as Map).cast()),
     );
-    if (docsSurfaceJsonSha256(value) != docsSurfaceJsonSha256(result.toJson())) {
+    if (docsSurfaceJsonSha256(value) !=
+        docsSurfaceJsonSha256(result.toJson())) {
       throw const FormatException('Original Button role case changed.');
     }
     return result;
@@ -212,7 +254,9 @@ final class DocsOriginalButtonRoleCase {
   String get originalKey => originalRequest.key;
 
   void requireCurrent() {
-    for (final role in roles) { role.requireFor(scene, role.role); }
+    for (final role in roles) {
+      role.requireFor(scene, role.role);
+    }
   }
 
   /// Bind once during initialization to the actual normal factory scene.
@@ -223,8 +267,10 @@ final class DocsOriginalButtonRoleCase {
         docsSurfaceJsonSha256(scene.toJson())) {
       throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_SCENE_CHANGED');
     }
-    return DocsOriginalButtonRoleCase(originalRequest: originalRequest,
-      scene: actualScene);
+    return DocsOriginalButtonRoleCase(
+      originalRequest: originalRequest,
+      scene: actualScene,
+    );
   }
 
   Map<String, Object?> toJson() {

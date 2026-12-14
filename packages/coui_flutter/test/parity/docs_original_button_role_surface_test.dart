@@ -30,7 +30,8 @@ typedef _Roles = ({RenderBox frame, List<_Role> buttons});
 // Epochs/digests and checkpoints here are synthetic unit inputs, not evidence
 // that the current source, fonts, viewport or two platforms are authenticated.
 DocsSurfaceCaptureRequest _request(DocsScene scene) {
-  final key = 'button-${scene.reference}-${ParityTheme.light.name}-'
+  final key =
+      'button-${scene.reference}-${ParityTheme.light.name}-'
       '${coui.CoreSurfaceStyleId.defaultId.name}';
   final entry = MatrixEntry(
     component: 'button',
@@ -136,7 +137,13 @@ _Roles _roles(WidgetTester tester, String tag) {
 }
 
 final class _Mounted {
-  _Mounted(this.tester, this.scene, this.frame, this.roles, this.originalRequest);
+  _Mounted(
+    this.tester,
+    this.scene,
+    this.frame,
+    this.roles,
+    this.originalRequest,
+  );
   final WidgetTester tester;
   final DocsScene scene;
   final NativeDocsSceneFrameMount frame;
@@ -227,31 +234,57 @@ void main() {
         expect(surface.captureCoordinateRoot, same(input.roles.frame));
         expect(read.sample.surface, same(surface));
         expect(read.padding.surface, same(surface));
-        expect(read.sample.raw['label'], (original.button.child as coui.Text).data);
+        expect(
+          read.sample.raw['label'],
+          (original.button.child as coui.Text).data,
+        );
         expect(read.sample.raw['widthPx'], surface.geometry.size.width);
         expect(read.sample.raw['heightPx'], surface.geometry.size.height);
-        expect(read.record.observation.fields.map((field) => field.field),
-          orderedEquals(PropertyField.values));
+        expect(
+          read.record.observation.fields.map((field) => field.field),
+          orderedEquals(PropertyField.values),
+        );
         expect(read.sample.values.length + read.sample.unproved.length, 17);
-        expect(read.sample.values.keys.any(read.sample.unproved.containsKey), false);
+        expect(
+          read.sample.values.keys.any(read.sample.unproved.containsKey),
+          false,
+        );
         expect(read.record.observation.identity.hasSharedCase, false);
         expect(read.record.observation.localEvidence.frameId, isNull);
         expect(read.record.observation.localEvidence.sourceProofId, isNull);
-        expect(surface.recipe.request.descriptor, input.originalRequest.descriptor);
+        expect(
+          surface.recipe.request.descriptor,
+          input.originalRequest.descriptor,
+        );
         expect(surface.recipe.request.key, input.originalRequest.key);
         final evidence = read.record.readEvent!['ownerEvidence']! as Map;
-        expect(evidence['sourceRole'], tag == 'SizeSpec'
-          ? 'size-row:$index.preview' : 'card-preview');
+        expect(
+          evidence['sourceRole'],
+          tag == 'SizeSpec' ? 'size-row:$index.preview' : 'card-preview',
+        );
         expect(evidence['selectionIndex'], index);
         for (final flag in NativeDocsSceneFrameMount.unproved.keys) {
           expect(evidence[flag], false);
         }
-        expect(DocsSurfaceCaptureRecord.fromJson(read.record.toJson(),
-          request: surface.recipe.request).toJson(), read.record.toJson());
-        expect(surface.read(actualPhase: 'actual-widget-role-read'), same(read));
+        expect(
+          DocsSurfaceCaptureRecord.fromJson(
+            read.record.toJson(),
+            request: surface.recipe.request,
+          ).toJson(),
+          read.record.toJson(),
+        );
+        expect(
+          surface.read(actualPhase: 'actual-widget-role-read'),
+          same(read),
+        );
       }
-      expect(requests.map((request) => request.key).toSet(), {input.originalRequest.key});
-      expect(requests.map((request) => request.sha256).toSet(), hasLength(requests.length));
+      expect(requests.map((request) => request.key).toSet(), {
+        input.originalRequest.key,
+      });
+      expect(
+        requests.map((request) => request.sha256).toSet(),
+        hasLength(requests.length),
+      );
       expect(jsonEncode(input.originalRequest.toJson()), originalRequest);
       input.frame.requireCurrent();
       expect(input.frame.normalFactoryCalls, 1);
@@ -264,21 +297,27 @@ void main() {
     final input = await _mount(tester, 'SizeSpec');
     final original = input.roles.buttons.first;
     final other = input.roles.buttons[1];
-    expect(() => NativeDocsOriginalButtonRoleSurface.bind(
-      recipe: input.recipe(0),
-      originalButtonElement: other.element,
-      originalButton: other.button,
-      frameCoordinateRoot: input.roles.frame,
-      requireOriginalRoleCurrent: () => input.requireRoleCurrent(0, other),
-    ), throwsStateError);
+    expect(
+      () => NativeDocsOriginalButtonRoleSurface.bind(
+        recipe: input.recipe(0),
+        originalButtonElement: other.element,
+        originalButton: other.button,
+        frameCoordinateRoot: input.roles.frame,
+        requireOriginalRoleCurrent: () => input.requireRoleCurrent(0, other),
+      ),
+      throwsStateError,
+    );
     final healthy = input.bind(0);
-    expect(() => NativeDocsOriginalButtonRoleSurface.bind(
-      recipe: input.recipe(0),
-      originalButtonElement: original.element,
-      originalButton: original.button,
-      frameCoordinateRoot: healthy.text,
-      requireOriginalRoleCurrent: () => input.requireRoleCurrent(0, original),
-    ), throwsStateError);
+    expect(
+      () => NativeDocsOriginalButtonRoleSurface.bind(
+        recipe: input.recipe(0),
+        originalButtonElement: original.element,
+        originalButton: original.button,
+        frameCoordinateRoot: healthy.text,
+        requireOriginalRoleCurrent: () => input.requireRoleCurrent(0, original),
+      ),
+      throwsStateError,
+    );
     healthy.requireCurrent();
   });
 
@@ -290,10 +329,17 @@ void main() {
     final second = input.bind(1);
     final read = first.read(actualPhase: 'actual-widget-role-read');
     final foreign = second.read(actualPhase: 'actual-widget-role-read');
-    expect(() => NativeButtonConsumedSample.read(first, padding: foreign.padding),
-      throwsStateError);
-    expect(() => read.requireFor(second, first.recipe.request), throwsStateError);
-    final copied = DocsSurfaceCaptureRequest.fromJson(first.recipe.request.toJson());
+    expect(
+      () => NativeButtonConsumedSample.read(first, padding: foreign.padding),
+      throwsStateError,
+    );
+    expect(
+      () => read.requireFor(second, first.recipe.request),
+      throwsStateError,
+    );
+    final copied = DocsSurfaceCaptureRequest.fromJson(
+      first.recipe.request.toJson(),
+    );
     final retained = jsonEncode(read.record.toJson());
     expect(() => read.requireFor(first, copied), throwsStateError);
     expect(first.requireCurrent, throwsStateError);
@@ -313,13 +359,19 @@ void main() {
       surface.paint.decoration = (before as BoxDecoration).copyWith(
         color: const Color(0xFF123456),
       );
-      expect(() => read.requireFor(surface, surface.recipe.request), throwsStateError);
+      expect(
+        () => read.requireFor(surface, surface.recipe.request),
+        throwsStateError,
+      );
     } finally {
       surface.paint.decoration = before;
       await tester.pumpAndSettle();
     }
     expect(surface.requireCurrent, throwsStateError);
-    expect(() => surface.read(actualPhase: 'actual-widget-role-read'), throwsStateError);
+    expect(
+      () => surface.read(actualPhase: 'actual-widget-role-read'),
+      throwsStateError,
+    );
     expect(jsonEncode(read.record.toJson()), retained);
     expect(input.frame.normalFactoryCalls, 1);
   });
@@ -334,9 +386,17 @@ void main() {
     final before = surface.text.text;
     final span = before as TextSpan;
     try {
-      surface.text.text = TextSpan(text: span.text, children: span.children,
-        style: (span.style ?? const TextStyle()).copyWith(color: const Color(0xFF123456)));
-      expect(() => read.requireFor(surface, surface.recipe.request), throwsStateError);
+      surface.text.text = TextSpan(
+        text: span.text,
+        children: span.children,
+        style: (span.style ?? const TextStyle()).copyWith(
+          color: const Color(0xFF123456),
+        ),
+      );
+      expect(
+        () => read.requireFor(surface, surface.recipe.request),
+        throwsStateError,
+      );
     } finally {
       surface.text.text = before;
       await tester.pumpAndSettle();
@@ -356,10 +416,17 @@ void main() {
     final before = padding.padding;
     final insets = read.padding.renderedPadding;
     try {
-      padding.padding = EdgeInsets.fromLTRB(insets.left + 1, insets.top,
-        insets.right - 1, insets.bottom);
+      padding.padding = EdgeInsets.fromLTRB(
+        insets.left + 1,
+        insets.top,
+        insets.right - 1,
+        insets.bottom,
+      );
       await tester.pump();
-      expect(() => read.requireFor(surface, surface.recipe.request), throwsStateError);
+      expect(
+        () => read.requireFor(surface, surface.recipe.request),
+        throwsStateError,
+      );
     } finally {
       padding.padding = before;
       await tester.pumpAndSettle();
@@ -375,8 +442,10 @@ void main() {
     final original = input.roles.buttons.first;
     var current = true;
     final surface = NativeDocsOriginalButtonRoleSurface.bind(
-      recipe: input.recipe(0), originalButtonElement: original.element,
-      originalButton: original.button, frameCoordinateRoot: input.roles.frame,
+      recipe: input.recipe(0),
+      originalButtonElement: original.element,
+      originalButton: original.button,
+      frameCoordinateRoot: input.roles.frame,
       requireOriginalRoleCurrent: () {
         input.requireRoleCurrent(0, original);
         if (!current) throw StateError('UNIT_CALLER_ROLE_REVOKED');
@@ -386,7 +455,10 @@ void main() {
     current = false;
     expect(surface.requireCurrent, throwsStateError);
     current = true;
-    expect(() => read.requireFor(surface, surface.recipe.request), throwsStateError);
+    expect(
+      () => read.requireFor(surface, surface.recipe.request),
+      throwsStateError,
+    );
   });
 
   testWidgets('caller reentry permanently retires the held surface', (
@@ -397,8 +469,10 @@ void main() {
     var reenter = false;
     late NativeDocsOriginalButtonRoleSurface surface;
     surface = NativeDocsOriginalButtonRoleSurface.bind(
-      recipe: input.recipe(0), originalButtonElement: original.element,
-      originalButton: original.button, frameCoordinateRoot: input.roles.frame,
+      recipe: input.recipe(0),
+      originalButtonElement: original.element,
+      originalButton: original.button,
+      frameCoordinateRoot: input.roles.frame,
       requireOriginalRoleCurrent: () {
         input.requireRoleCurrent(0, original);
         if (reenter) surface.requireCurrent();
@@ -422,7 +496,10 @@ void main() {
       original.element.owner!.buildScope(original.element, () {
         original.element.update(original.button.copyWith());
       });
-      expect(() => read.requireFor(surface, surface.recipe.request), throwsStateError);
+      expect(
+        () => read.requireFor(surface, surface.recipe.request),
+        throwsStateError,
+      );
     } finally {
       original.element.owner!.buildScope(original.element, () {
         original.element.update(original.button);
@@ -437,31 +514,44 @@ void main() {
     const coui.Text.rich(TextSpan(text: 'rich supplied child')),
     const SizedBox(),
   ]) {
-    testWidgets('unsupported supplied child has no substituted read ${child.runtimeType}', (
-      tester,
-    ) async {
-      final input = await _mount(tester, 'SizeSpec');
-      final original = input.roles.buttons.first;
-      final unsupported = original.button.copyWith(child: child);
-      try {
-        // An intentionally non-original negative, updated through the public
-        // Element API. It must fail before a sampler or fallback can run.
-        original.element.owner!.buildScope(original.element, () {
-          original.element.update(unsupported);
-        });
-        expect(() => NativeDocsOriginalButtonRoleSurface.bind(
-          recipe: input.recipe(0), originalButtonElement: original.element,
-          originalButton: unsupported, frameCoordinateRoot: input.roles.frame,
-          requireOriginalRoleCurrent: () {},
-        ), throwsA(isA<UnsupportedError>().having((error) => error.message,
-          'message', 'DOCS_ORIGINAL_BUTTON_ROLE_UNSUPPORTED: non-plain Button child')));
-      } finally {
-        original.element.owner!.buildScope(original.element, () {
-          original.element.update(original.button);
-        });
-        await tester.pumpAndSettle();
-      }
-    });
+    testWidgets(
+      'unsupported supplied child has no substituted read ${child.runtimeType}',
+      (
+        tester,
+      ) async {
+        final input = await _mount(tester, 'SizeSpec');
+        final original = input.roles.buttons.first;
+        final unsupported = original.button.copyWith(child: child);
+        try {
+          // An intentionally non-original negative, updated through the public
+          // Element API. It must fail before a sampler or fallback can run.
+          original.element.owner!.buildScope(original.element, () {
+            original.element.update(unsupported);
+          });
+          expect(
+            () => NativeDocsOriginalButtonRoleSurface.bind(
+              recipe: input.recipe(0),
+              originalButtonElement: original.element,
+              originalButton: unsupported,
+              frameCoordinateRoot: input.roles.frame,
+              requireOriginalRoleCurrent: () {},
+            ),
+            throwsA(
+              isA<UnsupportedError>().having(
+                (error) => error.message,
+                'message',
+                'DOCS_ORIGINAL_BUTTON_ROLE_UNSUPPORTED: non-plain Button child',
+              ),
+            ),
+          );
+        } finally {
+          original.element.owner!.buildScope(original.element, () {
+            original.element.update(original.button);
+          });
+          await tester.pumpAndSettle();
+        }
+      },
+    );
   }
 
   testWidgets('unmount retains history without a new successful read', (
@@ -474,7 +564,10 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpAndSettle();
     expect(surface.componentElement.mounted, false);
-    expect(() => read.requireFor(surface, surface.recipe.request), throwsStateError);
+    expect(
+      () => read.requireFor(surface, surface.recipe.request),
+      throwsStateError,
+    );
     expect(jsonEncode(read.record.toJson()), retained);
   });
 }

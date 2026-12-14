@@ -279,14 +279,17 @@ final class NativeDocsSceneFrameMount {
           throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_FOREIGN_CAPTURE');
         }
         for (final surface in _originalRoleSurfaces!) {
-          surface.read(actualPhase: actualPhase)
+          surface
+              .read(actualPhase: actualPhase)
               .requireFor(surface, surface.recipe.request);
         }
         return completed;
       }
       // Parse the current original source once, without replaying its factory.
-      final scene = resolveDocsScene('button',
-        actualCase.originalRequest.descriptor['variant']! as String);
+      final scene = resolveDocsScene(
+        'button',
+        actualCase.originalRequest.descriptor['variant']! as String,
+      );
       final attributes = scene.nativeCardAttributes ?? scene.attributes;
       if (scene.tag != originalTag.name ||
           docsSurfaceJsonSha256(attributes) !=
@@ -311,10 +314,12 @@ final class NativeDocsSceneFrameMount {
         if (!identical(current.frame, original.frame) ||
             !identical(current.frame.findRenderObject(), frame) ||
             current.roots.length != original.roots.length ||
-            current.roots.indexed.any((row) =>
-              row.$2.role != original.roots[row.$1].role ||
-              !identical(row.$2.element, original.roots[row.$1].element) ||
-              !identical(row.$2.button, original.roots[row.$1].button)) ||
+            current.roots.indexed.any(
+              (row) =>
+                  row.$2.role != original.roots[row.$1].role ||
+                  !identical(row.$2.element, original.roots[row.$1].element) ||
+                  !identical(row.$2.button, original.roots[row.$1].button),
+            ) ||
             theme.coreBrightness.name !=
                 actualCase.originalRequest.descriptor['theme'] ||
             style.name !=
@@ -322,6 +327,7 @@ final class NativeDocsSceneFrameMount {
           throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_NORMAL_OWNERS_CHANGED');
         }
       }
+
       requireRolesCurrent();
       final surfaces = <NativeDocsOriginalButtonRoleSurface>[];
       for (final (index, recipe) in boundCase.roles.indexed) {
@@ -337,16 +343,22 @@ final class NativeDocsSceneFrameMount {
           requireOriginalRoleCurrent: requireRolesCurrent,
         );
         surfaces.add(surface);
-        _originalRoleRecords[recipe.role] = surface.read(actualPhase: actualPhase).record;
+        _originalRoleRecords[recipe.role] = surface
+            .read(actualPhase: actualPhase)
+            .record;
       }
       for (final surface in surfaces) {
-        surface.read(actualPhase: actualPhase)
+        surface
+            .read(actualPhase: actualPhase)
             .requireFor(surface, surface.recipe.request);
       }
       requireRolesCurrent();
       // All live checks precede sealing; the completed DTO stays historical.
       final capture = DocsOriginalButtonRoleCapture.complete(
-        roleCase: boundCase, platform: 'flutter', records: _originalRoleRecords);
+        roleCase: boundCase,
+        platform: 'flutter',
+        records: _originalRoleRecords,
+      );
       _originalRoleInput = actualCase;
       _originalRoleSurfaces = List.unmodifiable(surfaces);
       _originalRolePhase = actualPhase;

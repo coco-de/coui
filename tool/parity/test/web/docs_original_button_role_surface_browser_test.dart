@@ -110,7 +110,8 @@ List<coui.Button> _originalButtons(DocsScene scene, Component content) {
     final frame = content.children.first as div;
     return [
       for (final row in frame.children)
-        if (row is figure && row.children.length == 2 &&
+        if (row is figure &&
+            row.children.length == 2 &&
             row.children.first is coui.Button)
           row.children.first as coui.Button
         else
@@ -150,7 +151,8 @@ final class _Mounted {
   void Function() check(int index) => _checks.putIfAbsent(index, () {
     final held = element(index);
     return () {
-      if (_closed || !held.mounted ||
+      if (_closed ||
+          !held.mounted ||
           find.byComponent(content).evaluate().length != 1 ||
           !identical(held.component, buttons[index]) ||
           !identical(element(index), held)) {
@@ -190,14 +192,16 @@ Future<_Mounted> _mount(ClientTester tester, String tag) async {
   final content = renderWebScene(scene);
   final buttons = _originalButtons(scene, content);
   expect(buttons, hasLength(tag == 'SizeSpec' ? 6 : 1));
-  tester.pumpComponent(Component.fragment([
-    coui.Style(styles: docsContentTheme().styles),
-    coui.CoUIWeb(
-      theme: .coui,
-      locale: const coui.Locale('ko'),
-      child: docsSceneHost(scene, content),
-    ),
-  ]));
+  tester.pumpComponent(
+    Component.fragment([
+      coui.Style(styles: docsContentTheme().styles),
+      coui.CoUIWeb(
+        theme: .coui,
+        locale: const coui.Locale('ko'),
+        child: docsSceneHost(scene, content),
+      ),
+    ]),
+  );
   final clock = Stopwatch()..start();
   Duration remaining() {
     final left = const Duration(seconds: 5) - clock.elapsed;
@@ -206,6 +210,7 @@ Future<_Mounted> _mount(ClientTester tester, String tag) async {
     }
     return left;
   }
+
   await web.document.fonts.ready.toDart.timeout(remaining());
   await _twoFrames().timeout(remaining());
   Object checkpoint;
@@ -213,8 +218,9 @@ Future<_Mounted> _mount(ClientTester tester, String tag) async {
     checkpoint = await SurfaceRefractionHost.whenSettled(
       timeout: remaining(),
     ).timeout(remaining());
-    await settleFiniteCaptureAnimations(timeout: remaining())
-        .timeout(remaining());
+    await settleFiniteCaptureAnimations(
+      timeout: remaining(),
+    ).timeout(remaining());
     remaining();
   } while (!SurfaceRefractionHost.isCurrentSettlement(checkpoint));
   final mounted = _Mounted(
@@ -259,8 +265,10 @@ void main() {
         );
         final read = surface.read(actualPhase: _phase);
         read.requireFor(surface, recipe.request);
-        expect(read.record.observation.fields.map((field) => field.field),
-          PropertyField.values);
+        expect(
+          read.record.observation.fields.map((field) => field.field),
+          PropertyField.values,
+        );
         expect(read.record.observation.localEvidence.frameId, isNull);
         expect(read.record.observation.localEvidence.sourceProofId, isNull);
         expect(recipe.request.identity.hasSharedCase, false);
@@ -291,8 +299,13 @@ void main() {
       expect(() => mounted.bind(0, recipe), throwsStateError);
     });
 
-    for (final control in ['root-clone', 'leaf-clone', 'reparent',
-      'leaf-data', 'root-attribute']) {
+    for (final control in [
+      'root-clone',
+      'leaf-clone',
+      'reparent',
+      'leaf-data',
+      'root-attribute',
+    ]) {
       testClient('normal $tag observed $control stays retired after restore', (
         tester,
       ) async {
@@ -444,6 +457,7 @@ void main() {
           throw StateError('Unsupported control source changed');
         }
       }
+
       expect(
         () => WebDocsOriginalButtonRoleSurface.bind(
           recipe: recipe,
@@ -452,11 +466,13 @@ void main() {
           requireOriginalRoleCurrent: current,
           normalHostSettlement: checkpoint,
         ),
-        throwsA(isA<UnsupportedError>().having(
-          (error) => error.message,
-          'reason',
-          'DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD',
-        )),
+        throwsA(
+          isA<UnsupportedError>().having(
+            (error) => error.message,
+            'reason',
+            'DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD',
+          ),
+        ),
       );
     });
   }
@@ -467,14 +483,22 @@ void main() {
     final mounted = await _mount(tester, 'SizeSpec');
     final recipe = mounted.recipe(0);
     final foreign = mounted.element(1);
-    expect(() => WebDocsOriginalButtonRoleSurface.bind(
-      recipe: recipe,
-      originalButtonElement: foreign,
-      originalButton: mounted.buttons[0],
-      requireOriginalRoleCurrent: mounted.check(1),
-      normalHostSettlement: mounted.checkpoint,
-    ), throwsA(isA<StateError>().having((error) => error.message, 'reason',
-      'DOCS_ORIGINAL_BUTTON_ROLE_ACTUAL_OWNER_CHANGED')));
+    expect(
+      () => WebDocsOriginalButtonRoleSurface.bind(
+        recipe: recipe,
+        originalButtonElement: foreign,
+        originalButton: mounted.buttons[0],
+        requireOriginalRoleCurrent: mounted.check(1),
+        normalHostSettlement: mounted.checkpoint,
+      ),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'reason',
+          'DOCS_ORIGINAL_BUTTON_ROLE_ACTUAL_OWNER_CHANGED',
+        ),
+      ),
+    );
     // A failed binding cannot use corrected arguments to remint that owner.
     expect(() => mounted.bind(1, mounted.recipe(1)), throwsStateError);
   });
@@ -501,6 +525,7 @@ void main() {
         );
       }
     }
+
     expect(
       () => WebDocsOriginalButtonRoleSurface.bind(
         recipe: recipe,
@@ -525,6 +550,7 @@ void main() {
       mounted.check(0)();
       if (reenter) expect(surface!.requireCurrent, throwsStateError);
     }
+
     final bound = surface = WebDocsOriginalButtonRoleSurface.bind(
       recipe: recipe,
       originalButtonElement: mounted.element(0),

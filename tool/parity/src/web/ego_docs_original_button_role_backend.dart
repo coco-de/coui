@@ -4,7 +4,8 @@ import 'dart:io';
 
 import 'package:coui_web/coui_web.dart' show ThemeConfig;
 import 'package:crypto/crypto.dart';
-import 'package:docs_core/internal/preview/scene_file.dart' show resolveDocsScene;
+import 'package:docs_core/internal/preview/scene_file.dart'
+    show resolveDocsScene;
 
 import '../model/capture_surface.dart' show kCaptureAvailableWidthPx;
 import '../model/docs_original_button_role_capture.dart';
@@ -45,35 +46,53 @@ Future<DocsOriginalButtonRoleCapture> captureDocsOriginalButtonRoles({
   roleCase.originalRequest.requireEntry(entry);
   final scene = resolveDocsScene(entry.component, entry.variant);
   final actualCase = roleCase.forActualScene(scene);
-  if (space <= 0 || page.isEmpty || timeoutMs <= 0 ||
-      entry.component != 'button' || entry.probes.length != 1 ||
+  if (space <= 0 ||
+      page.isEmpty ||
+      timeoutMs <= 0 ||
+      entry.component != 'button' ||
+      entry.probes.length != 1 ||
       entry.probes.single.role != 'root') {
-    throw const FormatException('One owned original Button role capture required.');
+    throw const FormatException(
+      'One owned original Button role capture required.',
+    );
   }
-  final source = clientBoxSourceDescriptor(entry,
-    additiveBoxObservations: true, clientButtonPaintRoots: true);
+  final source = clientBoxSourceDescriptor(
+    entry,
+    additiveBoxObservations: true,
+    clientButtonPaintRoots: true,
+  );
   if (source == null) throw StateError('Original client descriptor required.');
   void requireHelper() {
     if (FileSystemEntity.typeSync(egoHelper.path, followLinks: false) !=
-        FileSystemEntityType.file ||
-        sha256.convert(egoHelper.readAsBytesSync()).toString() != egoHelperSha256) {
+            FileSystemEntityType.file ||
+        sha256.convert(egoHelper.readAsBytesSync()).toString() !=
+            egoHelperSha256) {
       throw StateError('Pinned actual Ego helper changed.');
     }
   }
+
   requireHelper();
   if (FileSystemEntity.typeSync(workDir.path, followLinks: false) !=
       FileSystemEntityType.notFound) {
     throw StateError('Original role work directory must be fresh.');
   }
   workDir.createSync(recursive: true);
-  final harness = await prepareWebCaptureHarness(entry: entry,
-    themeConfig: themeConfig, vendoredTailwindScript: vendoredTailwindScript,
-    fontFaceCss: fontFaceCss, iconifyHeadHtml: iconifyHeadHtml,
-    harnessDir: workDir, clientButtonPaintRoots: true,
-    sceneFrameContext: contextProfile);
+  final harness = await prepareWebCaptureHarness(
+    entry: entry,
+    themeConfig: themeConfig,
+    vendoredTailwindScript: vendoredTailwindScript,
+    fontFaceCss: fontFaceCss,
+    iconifyHeadHtml: iconifyHeadHtml,
+    harnessDir: workDir,
+    clientButtonPaintRoots: true,
+    sceneFrameContext: contextProfile,
+  );
   final payload = <String, Object?>{
-    'key': entry.key, 'component': entry.component, 'variant': entry.variant,
-    'width': kCaptureAvailableWidthPx, 'scene': scene.toJson(),
+    'key': entry.key,
+    'component': entry.component,
+    'variant': entry.variant,
+    'width': kCaptureAvailableWidthPx,
+    'scene': scene.toJson(),
     'currentClientBoxSource': source,
     'originalButtonRoleCase': actualCase.toJson(),
     if (contextProfile != null)
@@ -86,15 +105,24 @@ Future<DocsOriginalButtonRoleCapture> captureDocsOriginalButtonRoles({
   final result = File('${workDir.path}/result.json');
   final instructions = File('${workDir.path}/instructions.json')
     ..createSync(exclusive: true)
-    ..writeAsStringSync(jsonEncode({
-      'space': space, 'page': page, 'url': '$url', 'entryKey': entry.key,
-      'timeoutMs': timeoutMs, 'softDeadlineEpochMs': deadline.millisecondsSinceEpoch,
-      'cleanupCallTimeoutMs': 2000, 'cancelPath': cancel.absolute.path,
-      'cleanupPath': cleanup.absolute.path, 'resultPath': result.absolute.path,
-      'request': actualCase.toJson(),
-      'binding': docsOriginalButtonRoleBindingScript,
-      if (contextProfile != null) 'sceneFrameContext': contextProfile.toJson(),
-      'runtimeReady': '''
+    ..writeAsStringSync(
+      jsonEncode({
+        'space': space,
+        'page': page,
+        'url': '$url',
+        'entryKey': entry.key,
+        'timeoutMs': timeoutMs,
+        'softDeadlineEpochMs': deadline.millisecondsSinceEpoch,
+        'cleanupCallTimeoutMs': 2000,
+        'cancelPath': cancel.absolute.path,
+        'cleanupPath': cleanup.absolute.path,
+        'resultPath': result.absolute.path,
+        'request': actualCase.toJson(),
+        'binding': docsOriginalButtonRoleBindingScript,
+        if (contextProfile != null)
+          'sceneFrameContext': contextProfile.toJson(),
+        'runtimeReady':
+            '''
 () => {
 const nodes = [...document.querySelectorAll('[data-parity-client-key]')]
   .filter(n => n.getAttribute('data-parity-client-key') === ${jsonEncode(entry.key)});
@@ -103,9 +131,12 @@ const ready=nodes[0].getAttribute('data-parity-client-button-ready');
 if(ready==='failed')throw Error('DOCS_BUTTON_CLIENT_INITIALIZATION_FAILED');
 return ready===${jsonEncode(entry.key)};
 }''',
-      'fonts': kCaptureFontsReadyScript, 'images': kCaptureImageDecodeScript,
-      'twoFrames': kCaptureTwoFramesScript,
-    }), flush: true);
+        'fonts': kCaptureFontsReadyScript,
+        'images': kCaptureImageDecodeScript,
+        'twoFrames': kCaptureTwoFramesScript,
+      }),
+      flush: true,
+    );
   DocsOriginalButtonRoleCapture? historical;
   Object? historyError;
   void retainHistory() {
@@ -115,46 +146,75 @@ return ready===${jsonEncode(entry.key)};
       final literal = raw['captureLiteral'];
       if (literal is String) {
         historical = DocsOriginalButtonRoleCapture.fromJson(
-          jsonDecode(literal), roleCase: roleCase, platform: 'web');
+          jsonDecode(literal),
+          roleCase: roleCase,
+          platform: 'web',
+        );
       }
-    } on Object catch (error) { historyError = error; }
+    } on Object catch (error) {
+      historyError = error;
+    }
   }
+
   try {
-    final worker = _kWorker.replaceAll('__INSTRUCTIONS__',
-      jsonEncode(instructions.absolute.path));
+    final worker = _kWorker.replaceAll(
+      '__INSTRUCTIONS__',
+      jsonEncode(instructions.absolute.path),
+    );
     final process = await Process.start(egoHelper.absolute.path, ['nodejs']);
     final logs = [
       _saveLog(process.stdout, File('${workDir.path}/worker.stdout.log')),
       _saveLog(process.stderr, File('${workDir.path}/worker.stderr.log')),
     ];
     Object? stdinError;
-    try { process.stdin.write(worker); await process.stdin.close(); }
-    on Object catch (error) { stdinError = error; }
+    try {
+      process.stdin.write(worker);
+      await process.stdin.close();
+    } on Object catch (error) {
+      stdinError = error;
+    }
     late final ({int exitCode, bool cancelled, bool hardKilled}) outcome;
     late final List<String?> logErrors;
     try {
-      outcome = await superviseEgoCaptureWorker(process: process,
-      entry: entry, geometry: File('${workDir.path}/unused-geometry.json'),
-      clips: File('${workDir.path}/unused-clips.json'), cancel: cancel,
-      cleanup: cleanup, receipt: File('${workDir.path}/parent-control.json'),
-      softDeadline: deadline, terminationMode: EgoWorkerTerminationMode.termOnly);
+      outcome = await superviseEgoCaptureWorker(
+        process: process,
+        entry: entry,
+        geometry: File('${workDir.path}/unused-geometry.json'),
+        clips: File('${workDir.path}/unused-clips.json'),
+        cancel: cancel,
+        cleanup: cleanup,
+        receipt: File('${workDir.path}/parent-control.json'),
+        softDeadline: deadline,
+        terminationMode: EgoWorkerTerminationMode.termOnly,
+      );
     } finally {
       logErrors = await Future.wait(logs);
       retainHistory();
     }
     requireHelper();
     final raw = result.existsSync()
-        ? (jsonDecode(result.readAsStringSync()) as Map) : null;
-    if (stdinError != null || outcome.exitCode != 0 || outcome.cancelled ||
-        outcome.hardKilled || logErrors.any((e) => e != null) ||
-        raw == null || raw['captureComplete'] != true ||
-        raw['cleanupErrors'] is! List || (raw['cleanupErrors'] as List).isNotEmpty ||
-        raw.containsKey('failure') || historical == null || historyError != null) {
-      throw StateError('Original role worker did not complete: '
+        ? (jsonDecode(result.readAsStringSync()) as Map)
+        : null;
+    if (stdinError != null ||
+        outcome.exitCode != 0 ||
+        outcome.cancelled ||
+        outcome.hardKilled ||
+        logErrors.any((e) => e != null) ||
+        raw == null ||
+        raw['captureComplete'] != true ||
+        raw['cleanupErrors'] is! List ||
+        (raw['cleanupErrors'] as List).isNotEmpty ||
+        raw.containsKey('failure') ||
+        historical == null ||
+        historyError != null) {
+      throw StateError(
+        'Original role worker did not complete: '
         'stdin=$stdinError, worker=${raw?['failure']}, logs=$logErrors, '
-        'history=$historyError; raw retained at ${workDir.path}');
+        'history=$historyError; raw retained at ${workDir.path}',
+      );
     }
-    File('${workDir.path}/capture.json')..createSync(exclusive: true)
+    File('${workDir.path}/capture.json')
+      ..createSync(exclusive: true)
       ..writeAsStringSync(jsonEncode(historical!.toJson()), flush: true);
     return historical!;
   } on Object catch (error) {
@@ -165,9 +225,15 @@ return ready===${jsonEncode(entry.key)};
 
 Future<String?> _saveLog(Stream<List<int>> stream, File file) async {
   final sink = file.openWrite();
-  try { await sink.addStream(stream); await sink.flush(); return null; }
-  on Object catch (error) { return '$error'; }
-  finally { await sink.close(); }
+  try {
+    await sink.addStream(stream);
+    await sink.flush();
+    return null;
+  } on Object catch (error) {
+    return '$error';
+  } finally {
+    await sink.close();
+  }
 }
 
 // Existing public frame worker's deadline/environment/cleanup envelope, with

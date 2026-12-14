@@ -72,7 +72,9 @@ final class WebDocsOriginalButtonRoleSurface
         throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_ACTUAL_OWNER_CHANGED');
       }
       if (label is! coui.Text || label.textSpan != null) {
-        throw UnsupportedError('DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD');
+        throw UnsupportedError(
+          'DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD',
+        );
       }
       final labelElement = webButtonIdentityDescendant(element, label);
       final geometry = webButtonDom(element);
@@ -194,8 +196,7 @@ final class WebDocsOriginalButtonRoleSurface
 
   @override
   void requireCurrent() {
-    if (_retired || _checking ||
-        _failedBindings[componentElement] == true) {
+    if (_retired || _checking || _failedBindings[componentElement] == true) {
       _fail('DOCS_ORIGINAL_BUTTON_ROLE_SURFACE_RETIRED');
     }
     _checking = true;
@@ -317,9 +318,9 @@ final class WebDocsOriginalButtonRoleSurfaceRead {
       sample.requireCurrent();
     } on Object {
       surface._retired = true;
-      WebDocsOriginalButtonRoleSurface._failedBindings[
-        surface.componentElement
-      ] = true;
+      WebDocsOriginalButtonRoleSurface._failedBindings[surface
+              .componentElement] =
+          true;
       rethrow;
     }
   }

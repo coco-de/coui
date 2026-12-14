@@ -137,12 +137,17 @@ DocsSurfaceCaptureRequest _request(DocsScene scene) {
 
 Map<String, Object?> _roleConfig(String tag) {
   final scene = _scene(tag);
-  return {..._config(tag), 'originalButtonRoleCase':
-    DocsOriginalButtonRoleCase(originalRequest: _request(scene),
-      scene: scene).toJson()};
+  return {
+    ..._config(tag),
+    'originalButtonRoleCase': DocsOriginalButtonRoleCase(
+      originalRequest: _request(scene),
+      scene: scene,
+    ).toJson(),
+  };
 }
 
-Map<String, Object?> _roleExchange(Map<String, Object?> config, {
+Map<String, Object?> _roleExchange(
+  Map<String, Object?> config, {
   String after = '',
 }) {
   final value = _function('_', '''
@@ -215,7 +220,9 @@ void main() {
     expect(_exchange(config)['current'], true);
   });
   for (final tag in ['SizeSpec', 'Card']) {
-    testClient('normal $tag consumed roles use the one actual factory', (tester) async {
+    testClient('normal $tag consumed roles use the one actual factory', (
+      tester,
+    ) async {
       final config = _roleConfig(tag);
       tester.pumpComponent(runtimeCaptureApp(config));
       await _ready();
@@ -223,24 +230,32 @@ void main() {
       expect(result['initial'], true);
       expect(result['current'], true);
       expect(result['replyKeys'], ['capture', 'validateCurrentBinding']);
-      final captured = DocsOriginalButtonRoleCapture.fromJson(result['capture'],
-        roleCase: DocsOriginalButtonRoleCase.fromJson(config['originalButtonRoleCase']),
-        platform: 'web');
+      final captured = DocsOriginalButtonRoleCapture.fromJson(
+        result['capture'],
+        roleCase: DocsOriginalButtonRoleCase.fromJson(
+          config['originalButtonRoleCase'],
+        ),
+        platform: 'web',
+      );
       expect(captured.records, hasLength(tag == 'SizeSpec' ? 6 : 1));
       for (final record in captured.records.values) {
-        expect(record.observation.fields.map((field) => field.field),
-          PropertyField.values);
+        expect(
+          record.observation.fields.map((field) => field.field),
+          PropertyField.values,
+        );
         expect(record.observation.localEvidence.frameId, isNull);
         expect(record.observation.localEvidence.sourceProofId, isNull);
       }
       // The old exact5 root exchange remains available on the same factory.
       expect((_exchange(config)['receipt']! as Map)['normalFactoryCalls'], 1);
     });
-    testClient('normal $tag equal root clone before consumed acquisition rejects', (tester) async {
-      final config = _roleConfig(tag);
-      tester.pumpComponent(runtimeCaptureApp(config));
-      await _ready();
-      final changed = _function('_', '''
+    testClient(
+      'normal $tag equal root clone before consumed acquisition rejects',
+      (tester) async {
+        final config = _roleConfig(tag);
+        tester.pumpComponent(runtimeCaptureApp(config));
+        await _ready();
+        final changed = _function('_', '''
 const capture=[...document.querySelectorAll('[data-parity-client-key]')][0];
 const selected=capture.querySelector(${jsonEncode(tag == 'SizeSpec' ? '.docs-size-spec' : '.docs-card')});
 const frame=${tag == 'SizeSpec' ? 'selected.children[0]' : 'selected'};
@@ -255,14 +270,23 @@ capture.dispatchEvent(new CustomEvent('$kClientDocsButtonConsumedRolesEvent',
   {detail:again,bubbles:false}));
 return JSON.stringify({first:typeof exchange.error==='string',again:typeof again.error==='string'});
 ''').callAsFunction();
-      expect(jsonDecode(changed!.dartify()! as String), {'first': true, 'again': true});
-    });
+        expect(jsonDecode(changed!.dartify()! as String), {
+          'first': true,
+          'again': true,
+        });
+      },
+    );
     for (final mutation in ['clone', 'reparent', 'attribute']) {
-      testClient('normal $tag role $mutation cannot recover after restoration', (tester) async {
-        final config = _roleConfig(tag);
-        tester.pumpComponent(runtimeCaptureApp(config));
-        await _ready();
-        final result = _roleExchange(config, after: '''
+      testClient(
+        'normal $tag role $mutation cannot recover after restoration',
+        (tester) async {
+          final config = _roleConfig(tag);
+          tester.pumpComponent(runtimeCaptureApp(config));
+          await _ready();
+          final result = _roleExchange(
+            config,
+            after:
+                '''
 const registry=capture.querySelector('.docs-size-spec')||capture.querySelector('.docs-card');
 const frame=${tag == 'SizeSpec' ? 'registry.children[0]' : 'registry'};
 const owner=frame.children[0].children[0],parent=owner.parentNode,next=owner.nextSibling;
@@ -276,37 +300,51 @@ if(${jsonEncode(mutation)}==='clone'){
   owner.setAttribute('data-test-role-mutation','changed');
   observed=reply.validateCurrentBinding(reply);owner.removeAttribute('data-test-role-mutation');
 }
-''');
-        expect(result['initial'], true);
-        expect(result['observed'], false);
-        expect(result['current'], false);
-        expect(result['sameHistory'], true);
-      });
+''',
+          );
+          expect(result['initial'], true);
+          expect(result['observed'], false);
+          expect(result['current'], false);
+          expect(result['sameHistory'], true);
+        },
+      );
     }
-    testClient('normal $tag CSS-only sample change stays retired after restoration', (tester) async {
-      final config = _roleConfig(tag);
-      tester.pumpComponent(runtimeCaptureApp(config));
-      await _ready();
-      final result = _roleExchange(config, after: '''
+    testClient(
+      'normal $tag CSS-only sample change stays retired after restoration',
+      (tester) async {
+        final config = _roleConfig(tag);
+        tester.pumpComponent(runtimeCaptureApp(config));
+        await _ready();
+        final result = _roleExchange(
+          config,
+          after: '''
 const style=document.createElement('style');
 style.textContent='[data-parity-client-key] button { opacity:0.375!important; }';
 document.head.appendChild(style);
 try{observed=reply.validateCurrentBinding(reply);}finally{style.remove();}
-''');
-      expect(result['initial'], true);
-      expect(result['observed'], false);
-      expect(result['current'], false);
-      expect(result['sameHistory'], true);
-    });
-    testClient('normal $tag copied consumed-case request permanently retires', (tester) async {
+''',
+        );
+        expect(result['initial'], true);
+        expect(result['observed'], false);
+        expect(result['current'], false);
+        expect(result['sameHistory'], true);
+      },
+    );
+    testClient('normal $tag copied consumed-case request permanently retires', (
+      tester,
+    ) async {
       final config = _roleConfig(tag);
       tester.pumpComponent(runtimeCaptureApp(config));
       await _ready();
-      final result = _roleExchange(config, after: '''
+      final result = _roleExchange(
+        config,
+        after:
+            '''
 const copied={request:JSON.parse(JSON.stringify(request))};
 capture.dispatchEvent(new CustomEvent('$kClientDocsButtonConsumedRolesEvent',
   {detail:copied,bubbles:false}));observed=typeof copied.error==='string';
-''');
+''',
+      );
       expect(result['initial'], true);
       expect(result['observed'], true);
       expect(result['current'], false);

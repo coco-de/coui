@@ -58,9 +58,7 @@ final class NativeDocsOriginalButtonRoleSurface
         !identical(originalButtonElement.widget, originalButton)) {
       throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_ORIGINAL_OWNER_REQUIRED');
     }
-    if (label is! coui.Text ||
-        label.data == null ||
-        label.textSpan != null) {
+    if (label is! coui.Text || label.data == null || label.textSpan != null) {
       throw UnsupportedError(
         'DOCS_ORIGINAL_BUTTON_ROLE_UNSUPPORTED: non-plain Button child',
       );

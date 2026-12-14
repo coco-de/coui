@@ -468,7 +468,8 @@ final class ClientDocsButtonPaintSource
     void requireRoleRoute() {
       try {
         requireReady();
-        if (!isMounted() || _currentURL != url ||
+        if (!isMounted() ||
+            _currentURL != url ||
             !initial!.same(_input!.read(root))) {
           throw _changed('same settled original role route');
         }
@@ -490,22 +491,28 @@ final class ClientDocsButtonPaintSource
     final roleFailures = <String, String>{};
     // A distinct, closed transport snapshot is used only to serialize history.
     // Actual recipes above remain bound to the recorded normal factory scene.
-    final transportCase = _roleCase == null ? null :
-        DocsOriginalButtonRoleCase.fromJson(config['originalButtonRoleCase']);
+    final transportCase = _roleCase == null
+        ? null
+        : DocsOriginalButtonRoleCase.fromJson(config['originalButtonRoleCase']);
 
     // Freeze completed DTO history after each role. No later live read is
     // required to expose this already-sealed literal after a failure.
     void sealRoleHistory() {
       final value = DocsOriginalButtonRoleCapture.complete(
-        roleCase: transportCase!, platform: 'web',
-        records: roleRecords, failures: roleFailures,
+        roleCase: transportCase!,
+        platform: 'web',
+        records: roleRecords,
+        failures: roleFailures,
       ).toJson();
       roleCapture = value.jsify()! as JSObject;
       roleCaptureBytes = jsonEncode(roleCapture!.dartify());
     }
 
     bool roleCurrent(_RoleReply reply) {
-      if (_busy) { _retired = true; return false; }
+      if (_busy) {
+        _retired = true;
+        return false;
+      }
       _busy = true;
       try {
         requireRoleRoute();
@@ -516,7 +523,8 @@ final class ClientDocsButtonPaintSource
           throw _changed('original consumed-role reply identity');
         }
         for (final surface in roleSurfaces) {
-          surface.read(actualPhase: kClientBoxSourcePhase)
+          surface
+              .read(actualPhase: kClientBoxSourcePhase)
               .requireFor(surface, surface.recipe.request);
         }
         requireRoleRoute();
@@ -524,7 +532,9 @@ final class ClientDocsButtonPaintSource
       } on Object {
         _retired = true;
         return false;
-      } finally { _busy = false; }
+      } finally {
+        _busy = false;
+      }
     }
 
     late final JSFunction roleListener;
@@ -541,7 +551,8 @@ final class ClientDocsButtonPaintSource
       _busy = true;
       try {
         final roleCase = _roleCase;
-        if (roleCase == null) throw _changed('consumed roles were not requested');
+        if (roleCase == null)
+          throw _changed('consumed roles were not requested');
         requireRoleRoute();
         if (!identical(event.target, capture) ||
             docsSurfaceJsonSha256(exchange.request.dartify()) !=
@@ -585,8 +596,9 @@ final class ClientDocsButtonPaintSource
           } on Object catch (error) {
             // Only an unsupported value path becomes an unproved row. Owner,
             // phase, stale or reentrant failures stop the live operation.
-            if (error is! UnsupportedError || error.message !=
-                'DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD') {
+            if (error is! UnsupportedError ||
+                error.message !=
+                    'DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD') {
               rethrow;
             }
             roleFailures[role.name] = '$error';
@@ -594,8 +606,10 @@ final class ClientDocsButtonPaintSource
           sealRoleHistory();
           requireRoleRoute();
         }
-        roleReply = _RoleReply(capture: roleCapture!,
-          validateCurrentBinding: roleValidator!);
+        roleReply = _RoleReply(
+          capture: roleCapture!,
+          validateCurrentBinding: roleValidator!,
+        );
         _busy = false;
         if (!roleCurrent(roleReply!)) throw _changed('first roles changed');
         _busy = true;
@@ -606,23 +620,32 @@ final class ClientDocsButtonPaintSource
         // Preserve previously sealed roles, but the error and false validator
         // prevent this historical DTO from qualifying as a completed capture.
         if (roleCapture != null && roleValidator != null) {
-          roleReply ??= _RoleReply(capture: roleCapture!,
-            validateCurrentBinding: roleValidator!);
+          roleReply ??= _RoleReply(
+            capture: roleCapture!,
+            validateCurrentBinding: roleValidator!,
+          );
           exchange.response = roleReply;
         }
         exchange.error = '$error';
-      } finally { _busy = false; }
+      } finally {
+        _busy = false;
+      }
     }).toJS;
     _remove = () {
       capture.removeEventListener(kClientDocsButtonPaintSourceEvent, listener);
       if (_roleCase != null) {
-        capture.removeEventListener(kClientDocsButtonConsumedRolesEvent,
-          roleListener);
+        capture.removeEventListener(
+          kClientDocsButtonConsumedRolesEvent,
+          roleListener,
+        );
       }
     };
     capture.addEventListener(kClientDocsButtonPaintSourceEvent, listener);
     if (_roleCase != null) {
-      capture.addEventListener(kClientDocsButtonConsumedRolesEvent, roleListener);
+      capture.addEventListener(
+        kClientDocsButtonConsumedRolesEvent,
+        roleListener,
+      );
     }
     final initialization = initialize();
     _initialization = initialization;
