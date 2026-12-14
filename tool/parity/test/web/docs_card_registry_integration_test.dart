@@ -2,6 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:coui_web/coui_web.dart' show ThemeConfig;
+import 'package:docs_core/internal/preview/native_docs_tag.dart'
+    show findDocsTags;
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/previews/web_registry.dart';
 import 'package:html/dom.dart' as dom;
@@ -12,6 +15,10 @@ import '../../src/model/matrix_entry.dart';
 import '../../src/web/box_padding_observation_probe.dart';
 import '../../src/web/computed_style_probe.dart';
 import '../../src/web/docs_card_registry_ssr_source.dart';
+import '../../src/web/docs_normal_variant_row_source.dart'
+    show docsNormalVariantRowSelector;
+import '../../src/web/offline_tailwind_harness.dart'
+    show kCaptureAnimationFreezeCss, kCaptureInitialAnimationCss;
 import '../../src/web/web_capture_backend.dart';
 import 'docs_card_registry_real_entry_test.dart' as fixture;
 import 'docs_size_binding_test.dart' as size_fixture;
@@ -175,6 +182,110 @@ Future<void> main(List<String> args) async {
 ''';
 
 void main() {
+  test('opt-in harness keeps the original normal VariantRow and writer', () async {
+    final scene = readDocsScenes('button').singleWhere(
+      (value) =>
+          value.tag == 'VariantRow' && value.attributes['name'] == 'primary',
+    );
+    final entry = fixture.docsFrameEntry('button', scene, 'light');
+    final originalEntry = jsonEncode(entry.toJson());
+    final original = findDocsTags(
+      File('docs_core/content/components/button.md').readAsStringSync(),
+    ).singleWhere(
+      (value) =>
+          value.tag.name == 'VariantRow' &&
+          value.tag.attributes['name'] == 'primary',
+    ).tag;
+    final receipts = <Map<String, Object?>>[];
+    final defaults = <Map<String, Object?>>[];
+    final directory = Directory.systemTemp.createTempSync(
+      'normal-variant-row-harness-',
+    );
+    try {
+      final normal = await prepareWebCaptureHarness(
+        entry: entry,
+        themeConfig: ThemeConfig.defaults(),
+        vendoredTailwindScript: '',
+        fontFaceCss: '',
+        iconifyHeadHtml: '',
+        harnessDir: Directory('${directory.path}/normal'),
+        normalVariantRow: true,
+        onCurrentBoxSource: receipts.add,
+      );
+      final normalHtml = normal.readAsStringSync();
+      final document = html.parse(normalHtml);
+      final row = document.querySelectorAll('.docs-variant-row').single;
+      final stage = document
+          .querySelectorAll(docsNormalVariantRowSelector(entry))
+          .single;
+      expect(row.children.first, same(stage));
+      expect(row.children.last.classes, contains('docs-variant-text'));
+      expect(stage.attributes.containsKey('style'), false);
+      expect(row.attributes.containsKey('style'), false);
+      expect(
+        row.querySelector('.docs-variant-name')!.text,
+        original.attributes['name'],
+      );
+      expect(
+        row.querySelector('.docs-variant-body')!.text.trim(),
+        original.innerMarkdown!.trim(),
+      );
+      expect(stage.querySelector('.docs-variant-text'), isNull);
+      expect(stage.text, contains(original.attributes['label']!));
+      expect(receipts, hasLength(1));
+      expect(receipts.single.containsKey('error'), false);
+      final raw = receipts.single['currentRaw']! as Map;
+      final retained = raw['normalVariantRowInput']! as Map;
+      expect(retained['origin'], scene.origins.single);
+      final node = retained['node']! as Map;
+      expect(node['tag'], original.name);
+      expect(node['attributes'], original.attributes);
+      final css = File('docs_site/web/docs-shell.css').readAsStringSync();
+      expect(normalHtml, contains('<style>$css</style>'));
+      final script = base64Encode(
+        utf8.encode(File('docs_site/web/docs-shell.js').readAsStringSync()),
+      );
+      expect(normalHtml, contains('data:text/javascript;base64,$script'));
+      expect(normalHtml, isNot(contains(kCaptureAnimationFreezeCss)));
+      expect(normalHtml, isNot(contains(kCaptureInitialAnimationCss)));
+      const hiddenCaret =
+          '<style>:focus { caret-color: transparent !important; }</style>';
+      expect(normalHtml, isNot(contains(hiddenCaret)));
+
+      final legacy = await prepareWebCaptureHarness(
+        entry: entry,
+        themeConfig: ThemeConfig.defaults(),
+        vendoredTailwindScript: '',
+        fontFaceCss: '',
+        iconifyHeadHtml: '',
+        harnessDir: Directory('${directory.path}/default'),
+        onCurrentBoxSource: defaults.add,
+      );
+      final legacyHtml = legacy.readAsStringSync();
+      final legacyDocument = html.parse(legacyHtml);
+      expect(legacyDocument.querySelector('.docs-variant-row'), isNull);
+      expect(
+        legacyDocument.querySelectorAll(entry.probes.single.webSelector),
+        hasLength(1),
+      );
+      expect(defaults, hasLength(1));
+      expect(
+        (defaults.single['currentRaw']! as Map)
+            .containsKey('normalVariantRowInput'),
+        false,
+      );
+      expect(
+        legacyHtml.contains(kCaptureAnimationFreezeCss) ||
+            legacyHtml.contains(kCaptureInitialAnimationCss),
+        true,
+      );
+      expect(legacyHtml, contains(hiddenCaret));
+      expect(jsonEncode(entry.toJson()), originalEntry);
+    } finally {
+      directory.deleteSync(recursive: true);
+    }
+  });
+
   final candidates = [
     ...fixture.documentationBranchFixtures(),
     (
