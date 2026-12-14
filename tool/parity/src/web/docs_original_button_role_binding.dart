@@ -1,0 +1,115 @@
+/// A distinct normal-client role exchange. JSON is completed local history;
+/// only the actual producer's typed validator supplies live owner checks.
+String get docsOriginalButtonRoleBindingScript => _kBinding;
+
+const _kBinding = r'''
+(roleCase,contextProfile=null) => {
+  const event='coui-parity-current-docs-button-consumed-roles';
+  const exact=(v,keys)=>v!==null && typeof v==='object' && !Array.isArray(v) &&
+    Object.keys(v).length===keys.length && keys.every(k=>Object.hasOwn(v,k));
+  const list=v=>Array.isArray(v) && Object.keys(v).length===v.length &&
+    Object.keys(v).every((k,i)=>k===String(i));
+  const canonical=v=>Array.isArray(v)?v.map(canonical):
+    v && typeof v==='object'?Object.fromEntries(Object.keys(v).sort()
+      .map(k=>[k,canonical(v[k])])):v;
+  const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+  if(!exact(roleCase,['schemaVersion','originalRequest','originalScene','roles']) ||
+     roleCase.schemaVersion!==1 || !list(roleCase.roles))
+    throw Error('DOCS_ORIGINAL_ROLE_CLOSED_CASE_REQUIRED');
+  const declaration=roleCase.originalRequest?.descriptor;
+  const key=declaration?.key,scene=roleCase.originalScene;
+  const count=scene?.tag==='SizeSpec'?6:scene?.tag==='Card'?1:0;
+  if(!count || typeof key!=='string' || !key ||
+     declaration.component!=='button' || roleCase.roles.length!==count)
+    throw Error('DOCS_ORIGINAL_ROLE_ORIGINAL_ROSTER_REQUIRED');
+  const roles=Array.from({length:count},(_,i)=>count===6?
+    `size-row:${i}.preview`:'card-preview');
+  for(let i=0;i<count;i++) {
+    if(roleCase.roles[i]?.sourceRole!==roles[i] ||
+       !equal(roleCase.roles[i]?.pathFromFrame,[count===6?i:0,0]))
+      throw Error('DOCS_ORIGINAL_ROLE_ORIGINAL_PATH_REQUIRED');
+  }
+  const url=location.href;
+  let config;
+  try{config=JSON.parse(decodeURIComponent(location.hash.slice(1)));}
+  catch(_){throw Error('DOCS_ORIGINAL_ROLE_ACTUAL_CONFIG_REQUIRED');}
+  if(config?.key!==key || config.component!=='button' ||
+     config.variant!==declaration.variant || !equal(config.scene,scene) ||
+     !equal(config.originalButtonRoleCase,roleCase) ||
+     config.currentClientBoxSource?.kind!==
+       'canonical-client-docs-button-paint-root-v1' ||
+     config.currentClientBoxSource.entryKey!==key ||
+     config.currentClientBoxSource.renderPhase!=='client-settled')
+    throw Error('DOCS_ORIGINAL_ROLE_ACTUAL_CONFIG_CHANGED');
+  const nodes=Array.from(document.querySelectorAll('[data-parity-client-key]'))
+    .filter(n=>n.getAttribute('data-parity-key')===key &&
+      n.getAttribute('data-parity-client-key')===key);
+  if(nodes.length!==1 || !(nodes[0] instanceof Element) || !nodes[0].isConnected)
+    throw Error('DOCS_ORIGINAL_ROLE_ACTUAL_CAPTURE_REQUIRED');
+  const node=nodes[0],request=roleCase,exchange={request};
+  node.dispatchEvent(new CustomEvent(event,{detail:exchange,bubbles:false}));
+  const reply=exchange.response;
+  if(!exact(reply,['capture','validateCurrentBinding']) ||
+     typeof reply.validateCurrentBinding!=='function')
+    throw Error(exchange.error || 'DOCS_ORIGINAL_ROLE_TYPED_REPLY_REQUIRED');
+  const capture=reply.capture,validate=reply.validateCurrentBinding;
+  if(!exact(capture,['schemaVersion','case','platform','records']) ||
+     capture.schemaVersion!==1 || capture.platform!=='web' ||
+     !equal(capture.case,roleCase) || !list(capture.records) ||
+     capture.records.length!==count || capture.records.some((row,i)=>
+       !exact(row,['sourceRole','record']) || row.sourceRole!==roles[i] ||
+       row.record===null || typeof row.record!=='object' || Array.isArray(row.record)))
+    throw Error('DOCS_ORIGINAL_ROLE_CLOSED_CAPTURE_REQUIRED');
+  const literal=JSON.stringify(capture),configLiteral=JSON.stringify(config);
+  const requestLiteral=JSON.stringify(request);
+  // Retain every serialized object identity as well as its bytes. A cloned
+  // receipt is not the original typed reply, even when values are equal.
+  const held=[];
+  const retain=v=>{
+    if(v && typeof v==='object'){
+      held.push([v,Object.keys(v),Object.values(v)]);
+      Object.values(v).forEach(retain);
+    }
+  };
+  retain(capture);retain(request);
+  const documentRoot=document.documentElement;
+  const checkContext=()=>{
+    if(contextProfile===null)return;
+    let language=null;
+    for(let current=node;current;current=current.parentElement){
+      const value=current.getAttribute('lang');
+      if(value!==null){language=value;break;}
+    }
+    if(document.documentElement!==documentRoot ||
+       documentRoot.getAttribute('lang')!==contextProfile.localeTag ||
+       documentRoot.getAttribute('dir')!==contextProfile.direction ||
+       language!==contextProfile.localeTag ||
+       getComputedStyle(node).direction!==contextProfile.direction)
+      throw Error('DOCS_ORIGINAL_ROLE_HOST_CONTEXT_CHANGED');
+  };
+  let closed=false,retired=false;
+  const primary=exchange.error;
+  const read=()=>{
+    try {
+      if(closed || retired || primary || location.href!==url ||
+         !node.isConnected || node.getAttribute('data-parity-key')!==key ||
+         node.getAttribute('data-parity-client-key')!==key ||
+         exchange.request!==request || exchange.response!==reply ||
+         reply.capture!==capture || reply.validateCurrentBinding!==validate ||
+         JSON.stringify(capture)!==literal || JSON.stringify(request)!==requestLiteral ||
+         JSON.stringify(JSON.parse(decodeURIComponent(location.hash.slice(1))))!==configLiteral ||
+         held.some(([object,keys,values])=>Object.keys(object).length!==keys.length ||
+           keys.some((k,i)=>Object.keys(object)[i]!==k || object[k]!==values[i])) ||
+         validate(reply)!==true)
+        throw Error(primary || 'DOCS_ORIGINAL_ROLE_BINDING_CHANGED');
+      // Typed ownership is validated before and after the context guard.
+      checkContext();
+      if(validate(reply)!==true)throw Error('DOCS_ORIGINAL_ROLE_BINDING_CHANGED');
+      return literal;
+    } catch(error) {retired=true;throw error;}
+  };
+  // history never reads the producer again and cannot qualify a live read.
+  return Object.freeze({read,history:()=>literal,abort:()=>{closed=true;},
+    finish:()=>{try{return read();}finally{closed=true;}}});
+}
+''';

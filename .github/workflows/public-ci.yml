@@ -315,6 +315,15 @@ jobs:
           --name '^prepareWebCaptureHarness client Button roots '
           tool/parity/test/web/web_capture_backend_test.dart
 
+      - name: Test original Button role collection and comparisons
+        run: >-
+          dart test --concurrency=1
+          tool/parity/test/cli/docs_original_button_role_inputs_test.dart
+          tool/parity/test/source/docs_original_button_role_test.dart
+          tool/parity/test/model/docs_original_button_role_capture_test.dart
+          tool/parity/test/report/docs_original_button_roles_test.dart
+          tool/parity/test/web/docs_original_button_role_binding_test.dart
+
   packages:
     name: Publish package coverage
     if: github.repository == 'coco-de/coui'

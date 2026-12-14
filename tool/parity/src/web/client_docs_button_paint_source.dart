@@ -11,9 +11,13 @@ import 'package:universal_web/web.dart' as web;
 
 import '../model/box_observation_source_spec.dart';
 import '../model/docs_scene_frame_context.dart';
+import '../model/docs_original_button_role_capture.dart';
+import '../model/docs_surface_capture_request.dart';
+import '../source/docs_original_button_role.dart';
 import 'capture_settling.dart';
 import 'client_box_source_protocol.dart';
 import 'current_client_box_source.dart';
+import 'docs_original_button_role_surface.dart';
 
 @JS('location.href')
 external String get _currentURL;
@@ -48,6 +52,19 @@ extension type _Root._(JSObject _) implements JSObject {
   external String get role;
   external JSObject get node;
 }
+
+extension type _RoleReply._(JSObject _) implements JSObject {
+  external factory _RoleReply({
+    required JSObject capture,
+    required JSFunction validateCurrentBinding,
+  });
+  external JSObject get capture;
+  external JSFunction get validateCurrentBinding;
+}
+
+/// Separate opt-in exchange; the existing root-only reply is unchanged.
+const kClientDocsButtonConsumedRolesEvent =
+    'coui-parity-current-docs-button-consumed-roles';
 
 const _kReadyAttribute = 'data-parity-client-button-ready';
 const _kInitializationTimeout = Duration(seconds: 5);
@@ -99,6 +116,16 @@ final class ClientDocsButtonPaintSource
       if (profile is! String) throw _changed('closed scene profile');
       DocsSceneFrameContextProfile.fromName(profile);
     }
+    if (config.containsKey('originalButtonRoleCase')) {
+      final roleCase = DocsOriginalButtonRoleCase.fromJson(
+        config['originalButtonRoleCase'],
+      );
+      if (roleCase.originalKey != config['key'] ||
+          docsSurfaceJsonSha256(roleCase.scene.toJson()) !=
+              docsSurfaceJsonSha256(scene.toJson())) {
+        throw _changed('original role case and normal scene correspondence');
+      }
+    }
     return ClientDocsButtonPaintSource._(
       config,
       raw.cast<String, Object?>(),
@@ -112,6 +139,7 @@ final class ClientDocsButtonPaintSource
   final String _configBytes;
   final String _descriptorBytes;
   _Input? _input;
+  DocsOriginalButtonRoleCase? _roleCase;
   bool _recordedBuild = false;
   bool _armed = false;
   bool _retired = false;
@@ -148,6 +176,11 @@ final class ClientDocsButtonPaintSource
         _recordedBuild ||
         jsonEncode(scene.toJson()) != jsonEncode(this.scene.toJson())) {
       throw _changed('one actual original documentation factory operation');
+    }
+    if (config.containsKey('originalButtonRoleCase')) {
+      _roleCase = DocsOriginalButtonRoleCase.fromJson(
+        config['originalButtonRoleCase'],
+      ).forActualScene(scene);
     }
     _input = _Input(scene, content, host, capture);
   });
@@ -429,11 +462,161 @@ final class ClientDocsButtonPaintSource
         _busy = false;
       }
     }).toJS;
-    _remove = () => capture.removeEventListener(
-      kClientDocsButtonPaintSourceEvent,
-      listener,
-    );
+    // This guard is internal: adapter calls must not re-enter the public
+    // root validator while the shared exchange is already busy.
+    void requireRoleRoute() {
+      try {
+        requireReady();
+        if (!isMounted() || _currentURL != url ||
+            !initial!.same(_input!.read(root))) {
+          throw _changed('same settled original role route');
+        }
+        _roleCase!.requireCurrent();
+        requireReady();
+      } on Object {
+        _retired = true;
+        rethrow;
+      }
+    }
+
+    _RoleReply? roleReply;
+    JSObject? roleRequest;
+    JSObject? roleCapture;
+    String? roleCaptureBytes;
+    JSFunction? roleValidator;
+    final roleSurfaces = <WebDocsOriginalButtonRoleSurface>[];
+    final roleRecords = <String, DocsSurfaceCaptureRecord>{};
+    final roleFailures = <String, String>{};
+    // A distinct, closed transport snapshot is used only to serialize history.
+    // Actual recipes above remain bound to the recorded normal factory scene.
+    final transportCase = _roleCase == null ? null :
+        DocsOriginalButtonRoleCase.fromJson(config['originalButtonRoleCase']);
+
+    // Freeze completed DTO history after each role. No later live read is
+    // required to expose this already-sealed literal after a failure.
+    void sealRoleHistory() {
+      final value = DocsOriginalButtonRoleCapture.complete(
+        roleCase: transportCase!, platform: 'web',
+        records: roleRecords, failures: roleFailures,
+      ).toJson();
+      roleCapture = value.jsify()! as JSObject;
+      roleCaptureBytes = jsonEncode(roleCapture!.dartify());
+    }
+
+    bool roleCurrent(_RoleReply reply) {
+      if (_busy) { _retired = true; return false; }
+      _busy = true;
+      try {
+        requireRoleRoute();
+        if (!identical(reply, roleReply) ||
+            !identical(reply.capture, roleCapture) ||
+            jsonEncode(reply.capture.dartify()) != roleCaptureBytes ||
+            !identical(reply.validateCurrentBinding, roleValidator)) {
+          throw _changed('original consumed-role reply identity');
+        }
+        for (final surface in roleSurfaces) { surface.requireCurrent(); }
+        requireRoleRoute();
+        return true;
+      } on Object {
+        _retired = true;
+        return false;
+      } finally { _busy = false; }
+    }
+
+    late final JSFunction roleListener;
+    roleListener = ((JSObject raw) {
+      final event = _Event(raw);
+      final detail = event.detail;
+      if (detail == null) return;
+      final exchange = _Exchange(detail);
+      if (_busy) {
+        _retired = true;
+        exchange.error = '${_changed('reentrant consumed-role request')}';
+        return;
+      }
+      _busy = true;
+      try {
+        final roleCase = _roleCase;
+        if (roleCase == null) throw _changed('consumed roles were not requested');
+        requireRoleRoute();
+        if (!identical(event.target, capture) ||
+            docsSurfaceJsonSha256(exchange.request.dartify()) !=
+                docsSurfaceJsonSha256(roleCase.toJson())) {
+          throw _changed('closed original consumed-role case');
+        }
+        // Validate the complete request grammar as well as its correspondence.
+        DocsOriginalButtonRoleCase.fromJson(exchange.request.dartify());
+        if (roleReply != null) {
+          if (!identical(roleRequest, exchange.request)) {
+            throw _changed('original consumed-role request identity');
+          }
+          _busy = false;
+          if (!roleCurrent(roleReply!)) throw _changed('cached roles changed');
+          _busy = true;
+          exchange.response = roleReply;
+          return;
+        }
+        roleRequest = exchange.request! as JSObject;
+        roleValidator = roleCurrent.toJS;
+        final actual = _input!.read(root);
+        if (!initial!.same(actual)) throw _changed('original role owners');
+        for (final (index, recipe) in roleCase.roles.indexed) {
+          requireRoleRoute();
+          final role = actual.roles[index];
+          recipe.requireFor(_input!.scene, role.name);
+          if (jsonEncode(recipe.pathFromFrame) != jsonEncode(role.path)) {
+            throw _changed('original role path');
+          }
+          try {
+            final surface = WebDocsOriginalButtonRoleSurface.bind(
+              recipe: recipe,
+              originalButtonElement: actual.buttonElements[index],
+              originalButton: role.button,
+              requireOriginalRoleCurrent: requireRoleRoute,
+              normalHostSettlement: settlement!,
+            );
+            roleSurfaces.add(surface);
+            final read = surface.read(actualPhase: kClientBoxSourcePhase);
+            roleRecords[role.name] = read.record;
+          } on Object catch (error) {
+            // Only an unsupported value path becomes an unproved row. Owner,
+            // phase, stale or reentrant failures stop the live operation.
+            if (!'$error'.contains('DOCS_CAPTURE_SURFACE_UNPROVED:')) rethrow;
+            roleFailures[role.name] = '$error';
+          }
+          sealRoleHistory();
+          requireRoleRoute();
+        }
+        roleReply = _RoleReply(capture: roleCapture!,
+          validateCurrentBinding: roleValidator!);
+        _busy = false;
+        if (!roleCurrent(roleReply!)) throw _changed('first roles changed');
+        _busy = true;
+        exchange.response = roleReply;
+      } on Object catch (error, stack) {
+        if (!ready) failInitialization(error, stack);
+        _retired = true;
+        // Preserve previously sealed roles, but the error and false validator
+        // prevent this historical DTO from qualifying as a completed capture.
+        if (roleCapture != null && roleValidator != null) {
+          roleReply ??= _RoleReply(capture: roleCapture!,
+            validateCurrentBinding: roleValidator!);
+          exchange.response = roleReply;
+        }
+        exchange.error = '$error';
+      } finally { _busy = false; }
+    }).toJS;
+    _remove = () {
+      capture.removeEventListener(kClientDocsButtonPaintSourceEvent, listener);
+      if (_roleCase != null) {
+        capture.removeEventListener(kClientDocsButtonConsumedRolesEvent,
+          roleListener);
+      }
+    };
     capture.addEventListener(kClientDocsButtonPaintSourceEvent, listener);
+    if (_roleCase != null) {
+      capture.addEventListener(kClientDocsButtonConsumedRolesEvent, roleListener);
+    }
     final initialization = initialize();
     _initialization = initialization;
     unawaited(initialization);
@@ -629,6 +812,7 @@ final class _Input {
     final frame = r.dom(frameElement, source.frame);
     final parents = r.ordered(frameElement, source.frame);
     final nodes = <DomRenderElement>[];
+    final buttonElements = <Element>[];
     final rows = <Map<String, Object?>>[];
     final used = Set<Object>.identity();
     for (final role in source.roles) {
@@ -654,6 +838,7 @@ final class _Input {
         throw _changed('one distinct production Button own root');
       }
       nodes.add(own);
+      buttonElements.add(buttonElement);
       rows.add({
         'role': role.name,
         'pathFromFrame': role.path,
@@ -666,6 +851,7 @@ final class _Input {
       cap,
       frame,
       source.roles,
+      buttonElements,
       nodes,
       rows,
       _rootData(frame),
@@ -694,6 +880,7 @@ final class _Read {
     this.capture,
     this.frame,
     this.roles,
+    this.buttonElements,
     this.nodes,
     this.rows,
     this.frameRaw,
@@ -706,6 +893,7 @@ final class _Read {
   final DomRenderElement capture;
   final DomRenderElement frame;
   final List<_Role> roles;
+  final List<Element> buttonElements;
   final List<DomRenderElement> nodes;
   final List<Map<String, Object?>> rows;
   final Map<String, Object?> frameRaw;
