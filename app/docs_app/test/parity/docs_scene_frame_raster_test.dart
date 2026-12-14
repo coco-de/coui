@@ -14,12 +14,12 @@ import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../packages/coui_flutter/test/parity/docs_button_root_path.dart';
 import '../../../../tool/parity/src/assets/local_icons.dart';
 import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart'
     show docsSurfaceBytesSha256, docsSurfaceJsonSha256;
 import '../../../../tool/parity/src/report/docs_scene_frame_pair.dart';
-import '../../../../packages/coui_flutter/test/parity/docs_button_root_path.dart';
 import 'docs_button_root_read.dart';
 import 'docs_scene_frame_raster.dart';
 
@@ -728,7 +728,7 @@ void main() {
         expect(button.containsKey('tag'), false);
         expect(row['paint'], isA<Map<Object?, Object?>>());
         for (final name in ['componentRoot', 'paintRoot']) {
-          final rect = ((row[name]! as Map)['rectInFrame']! as Map);
+          final rect = (row[name]! as Map)['rectInFrame']! as Map;
           expect(rect.values.every((v) => v is double && v.isFinite), true);
           expect(rect['width'], greaterThan(0));
           expect(rect['height'], greaterThan(0));
@@ -926,9 +926,9 @@ void main() {
     ];
     final button = coui.Button(
       onPressed: () {},
-      child: supplied[0],
       leading: supplied[1],
       trailing: supplied[2],
+      child: supplied[0],
     );
     await tester.pumpWidget(
       coui.CoUIApp(

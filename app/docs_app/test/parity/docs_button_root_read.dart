@@ -274,12 +274,13 @@ List<int> _elementPath(
 ) {
   final path = <widgets.Element>[child];
   var reached = identical(child, owner);
-  if (!reached)
+  if (!reached) {
     child.visitAncestorElements((element) {
       path.add(element);
       reached = identical(element, owner);
       return !reached;
     });
+  }
   if (!reached) throw StateError('DOCS_BUTTON_ROOT_REPARENTED');
   final ordered = path.reversed.toList();
   final result = <int>[];
@@ -294,8 +295,9 @@ List<int> _elementPath(
     final matches = children.indexed.where(
       (e) => identical(e.$2, ordered[index + 1]),
     );
-    if (matches.length != 1)
+    if (matches.length != 1) {
       throw StateError('DOCS_BUTTON_ROOT_PARENT_CHANGED');
+    }
     held.addAll(children);
     result.add(matches.single.$1);
   }
