@@ -309,6 +309,12 @@ jobs:
           tool/parity/test/normalize/css_value_parsers_test.dart
           tool/parity/test/normalize/web_property_normalizer_test.dart
 
+      - name: Test client Button backend contracts
+        run: >-
+          dart test --concurrency=1
+          --name '^prepareWebCaptureHarness client Button roots '
+          tool/parity/test/web/web_capture_backend_test.dart
+
   packages:
     name: Publish package coverage
     if: github.repository == 'coco-de/coui'
