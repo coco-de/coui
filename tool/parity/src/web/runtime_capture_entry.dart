@@ -12,6 +12,7 @@ import 'package:docs_core/site_head.dart' show docsContentTheme;
 import 'package:jaspr/client.dart' as client show runApp;
 
 import '../model/docs_scene_frame_context.dart';
+import 'client_docs_button_paint_source.dart';
 import 'client_docs_measurement_frame.dart';
 import 'client_docs_measurement_frame_context.dart';
 import 'client_docs_playground_source.dart';
@@ -78,6 +79,7 @@ Component runtimeCaptureApp(Map<String, Object?> config) {
     ]);
   }
   final observer =
+      ClientDocsButtonPaintSource.fromConfig(config) ??
       ClientDocsPlaygroundSource.fromConfig(config) ??
       ClientStageCallbackSource.fromConfig(config) ??
       ClientVisualValueSource.fromConfig(config);
@@ -124,7 +126,7 @@ class _ObservedCaptureStageState extends State<_ObservedCaptureStage> {
     final built = _buildCaptureStage(component.config, context);
     final capture = built.capture;
     final observer = component.observer;
-    if (observer is ClientDocsPlaygroundSource) {
+    if (observer is CurrentDocumentationClientSource) {
       final scene = built.scene;
       final content = built.content;
       final host = built.host;

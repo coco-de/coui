@@ -157,11 +157,13 @@ Future<void> main(List<String> args) async {
     'context-profile',
     'owned-child-layout',
     'ssr-button-paint-roots',
+    'client-button-paint-roots',
   };
   final optionalFlagCount =
       (flags.containsKey('context-profile') ? 1 : 0) +
       (flags.containsKey('owned-child-layout') ? 1 : 0) +
-      (flags.containsKey('ssr-button-paint-roots') ? 1 : 0);
+      (flags.containsKey('ssr-button-paint-roots') ? 1 : 0) +
+      (flags.containsKey('client-button-paint-roots') ? 1 : 0);
   if (args.length != requiredFlags.length + optionalFlagCount ||
       flags.keys.toSet().difference(acceptedFlags).isNotEmpty ||
       requiredFlags.difference(flags.keys.toSet()).isNotEmpty ||
@@ -174,6 +176,11 @@ Future<void> main(List<String> args) async {
           flags['owned-child-layout'] != 'true') ||
       (flags.containsKey('ssr-button-paint-roots') &&
           flags['ssr-button-paint-roots'] != 'true') ||
+      (flags.containsKey('client-button-paint-roots') &&
+          flags['client-button-paint-roots'] != 'true') ||
+      (flags.containsKey('client-button-paint-roots') &&
+          (flags.containsKey('owned-child-layout') ||
+              flags.containsKey('ssr-button-paint-roots'))) ||
       (flags.containsKey('owned-child-layout') &&
           flags.containsKey('ssr-button-paint-roots'))) {
     throw ArgumentError('All eleven explicit opt-in flags are required.');
@@ -299,6 +306,8 @@ Future<void> main(List<String> args) async {
       'ownedChildLayoutDiagnosticRequested': true,
     if (flags['ssr-button-paint-roots'] == 'true')
       'ssrButtonPaintRootsDiagnosticRequested': true,
+    if (flags['client-button-paint-roots'] == 'true')
+      'clientButtonPaintRootsDiagnosticRequested': true,
     if (contextProfile != null)
       'declaredSceneFrameContext': contextProfile.toJson(),
     'predeclaredCases': [
@@ -410,6 +419,9 @@ Future<void> main(List<String> args) async {
           ssrButtonPaintRoots:
               flags['ssr-button-paint-roots'] == 'true' &&
               const {'SizeSpec', 'Card'}.contains(originalCase.sceneTag),
+          clientButtonPaintRoots:
+              flags['client-button-paint-roots'] == 'true' &&
+              const {'SizeSpec', 'Card'}.contains(originalCase.sceneTag),
           space: space,
           page: page,
           workDir: work,
@@ -467,14 +479,19 @@ Future<void> main(List<String> args) async {
               const {'SizeSpec', 'Card'}.contains(originalCase.sceneTag))
             'ssrButtonPaintRootsDiagnostic':
                 '${work.path}/button-paint-roots.json',
+          if (flags['client-button-paint-roots'] == 'true' &&
+              const {'SizeSpec', 'Card'}.contains(originalCase.sceneTag))
+            'clientButtonPaintRootsDiagnostic':
+                '${work.path}/client-button-paint-roots.json',
           if (contextProfile != null) 'declaredContext': raw['declaredContext'],
           'originalPNG': originalPng.path,
           'exportedPNG': exported.path,
           'bytes': bytes.length,
           'sha256': sha256.convert(bytes).toString(),
-          'runtimeEmbeddingRequired': requiresClientCapture(
-            originalCase.originalEntry,
-          ),
+          'runtimeEmbeddingRequired':
+              (flags['client-button-paint-roots'] == 'true' &&
+                  const {'SizeSpec', 'Card'}.contains(originalCase.sceneTag)) ||
+              requiresClientCapture(originalCase.originalEntry),
           ..._kUnproved,
         });
       } on Object catch (error) {

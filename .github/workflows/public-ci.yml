@@ -272,6 +272,7 @@ jobs:
           tool/parity/test/web/docs_owned_child_layout_probe_test.dart
           tool/parity/test/web/docs_button_ssr_paint_source_test.dart
           tool/parity/test/web/docs_button_ssr_paint_binding_test.dart
+          tool/parity/test/web/docs_button_client_paint_binding_test.dart
           tool/parity/test/web/docs_scene_frame_pair_driver_test.dart
           tool/parity/test/web/normal_playground_bundle_test.dart
           tool/parity/test/web/box_padding_current_ssr_source_test.dart
@@ -307,6 +308,12 @@ jobs:
           tool/parity/test/docs_scene_body_contract_test.dart
           tool/parity/test/normalize/css_value_parsers_test.dart
           tool/parity/test/normalize/web_property_normalizer_test.dart
+
+      - name: Test client Button backend contracts
+        run: >-
+          dart test --concurrency=1
+          --name '^prepareWebCaptureHarness client Button roots '
+          tool/parity/test/web/web_capture_backend_test.dart
 
   packages:
     name: Publish package coverage

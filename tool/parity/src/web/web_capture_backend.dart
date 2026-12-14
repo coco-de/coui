@@ -596,6 +596,7 @@ Future<File> prepareWebCaptureHarness({
   void Function(Map<String, String> route, String? requiredKind)?
   onDocumentationSceneRoute,
   bool normalVariantRow = false,
+  bool clientButtonPaintRoots = false,
   DocsSceneFrameContextProfile? sceneFrameContext,
 }) async {
   requireCaptureProbes(
@@ -606,12 +607,37 @@ Future<File> prepareWebCaptureHarness({
       (probe) => probe.boxObservationSource,
     ),
   );
-  final clientCapture = requiresClientCapture(entry);
+  final expectedClientButtonSource =
+      clientButtonPaintRoots &&
+          entry.component == 'button' &&
+          entry.variant.startsWith(docsScenePrefix)
+      ? switch (resolveDocsScene(entry.component, entry.variant).tag) {
+          'SizeSpec' => BoxObservationSourceSpec.docsSizePreview,
+          'Card' => BoxObservationSourceSpec.wholeDocCard,
+          _ => null,
+        }
+      : null;
+  if (clientButtonPaintRoots &&
+      (expectedClientButtonSource == null ||
+          entry.probes.length != 1 ||
+          entry.probes.single.role != 'root' ||
+          entry.probes.single.boxObservationSource !=
+              expectedClientButtonSource ||
+          normalVariantRow ||
+          onCurrentBoxSource != null ||
+          onCurrentDocsButtonPaintSource != null ||
+          onDocumentationSceneRoute != null)) {
+    throw const FormatException(
+      'Client Button roots require a separate original SizeSpec/Card source.',
+    );
+  }
+  final clientCapture = clientButtonPaintRoots || requiresClientCapture(entry);
   if (clientCapture && onCurrentDocsButtonPaintSource != null) {
     throw const FormatException('Button root diagnostics require normal SSR.');
   }
-  final initialBody =
-      !clientCapture || entry.variant.startsWith(docsScenePrefix)
+  final initialBody = clientButtonPaintRoots
+      ? ''
+      : !clientCapture || entry.variant.startsWith(docsScenePrefix)
       ? await renderCaptureBodyHtml(
           entry,
           availableWidthPx: availableWidthPx,

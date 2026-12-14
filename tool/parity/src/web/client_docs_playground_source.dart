@@ -82,7 +82,7 @@ extension type _Reply._(JSObject _) implements JSObject {
 
 /// Current public normal factory operation. A source descriptor is a request,
 /// not ownership evidence; only the mounted route can produce a live reply.
-class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
+class ClientDocsPlaygroundSource implements CurrentDocumentationClientSource {
   ClientDocsPlaygroundSource._(
     this.config,
     this.descriptor,
@@ -244,6 +244,7 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
 
   /// Only the trusted tool builder passes these already-created returns.
   /// No public docs/component API, resolver or factory is called here.
+  @override
   void recordDocumentationBuild({
     required DocsScene scene,
     required Component content,
