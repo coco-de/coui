@@ -408,7 +408,8 @@ class ClientDocsPlaygroundSource implements CurrentClientBoxSource {
               return false;
             }
             final currentRoute = _read(root);
-            final current = _same(before.held, currentRoute.held) &&
+            final current =
+                _same(before.held, currentRoute.held) &&
                 jsonEncode(before.parameters) ==
                     jsonEncode(currentRoute.parameters) &&
                 jsonEncode(before.raw) == jsonEncode(currentRoute.raw);
