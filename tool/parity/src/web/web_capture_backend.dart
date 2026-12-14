@@ -498,9 +498,9 @@ File _writeHarnessFile({
   required String fontFaceCss,
   required String iconifyHeadHtml,
   required Directory harnessDir,
-  DocsSceneFrameContextProfile? sceneFrameContext,
   required String animationFreezeCss,
   required String caretStyle,
+  DocsSceneFrameContextProfile? sceneFrameContext,
 }) {
   final surfaceStyleId = entry.surfaceStyle.name == 'defaultStyle'
       ? null

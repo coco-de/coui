@@ -848,7 +848,8 @@ void main() {
 }
 
 // Explicit opt-in only. The original sixteen test bodies and tag-named output
-// retain their fixture, fonts and capture behavior. Context controls are separate.
+// retain their fixture, fonts and capture behavior.
+// Context controls are separate.
 void _registerOriginalPairCaptures() {
   final contextProfile = _pairContextName.isEmpty
       ? null

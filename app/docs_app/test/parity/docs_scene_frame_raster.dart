@@ -337,7 +337,7 @@ final class NativeDocsSceneFrameMount {
         'devicePixelRatio': _number(view.devicePixelRatio),
       },
       if (contextProfile == null) 'pixelRatio': 1 else 'pixelRatio': ratio,
-      if (context != null) 'declaredContext': context,
+      'declaredContext': ?context,
       'rounding': 'ceil-width-and-height',
       'pixelWidth': (geometry.bounds.width * ratio).ceil(),
       'pixelHeight': (geometry.bounds.height * ratio).ceil(),
