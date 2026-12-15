@@ -81,15 +81,22 @@ void main() {
     final scene = _scene('Card');
     final original = _request(scene);
     final before = original.toJson();
-    final c = DocsOriginalButtonRoleCase(originalRequest: original, scene: scene);
+    final c = DocsOriginalButtonRoleCase(
+      originalRequest: original,
+      scene: scene,
+    );
     final probes = original.descriptor['probes']! as List;
     final fieldNames = PropertyField.values.map((field) => field.name).toList()
       ..sort();
     expect((probes.single as Map)['fields'], fieldNames);
-    final record = c.roles.single.request.unproved(platform: 'web',
-      reason: 'Model contract fixture only.');
-    expect(record.observation.fields.map((field) => field.field),
-      PropertyField.values);
+    final record = c.roles.single.request.unproved(
+      platform: 'web',
+      reason: 'Model contract fixture only.',
+    );
+    expect(
+      record.observation.fields.map((field) => field.field),
+      PropertyField.values,
+    );
     expect(original.toJson(), before);
   });
 
