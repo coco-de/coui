@@ -124,7 +124,11 @@ class _ObservedCaptureStageState extends State<_ObservedCaptureStage> {
 
   @override
   Component build(BuildContext context) {
-    final built = _buildCaptureStage(component.config, context);
+    final built = _buildCaptureStage(
+      component.config,
+      context,
+      observer: component.observer,
+    );
     final capture = built.capture;
     final observer = component.observer;
     if (observer is CurrentDocumentationClientSource) {
@@ -202,8 +206,9 @@ typedef _NormalCaptureBuild = ({
 
 _NormalCaptureBuild _buildCaptureStage(
   Map<String, Object?> config,
-  BuildContext context,
-) {
+  BuildContext context, {
+  CurrentClientBoxSource? observer,
+}) {
   final component = config['component']! as String;
   final variant = config['variant']! as String;
   final scene = config['scene'] == null
@@ -214,7 +219,11 @@ _NormalCaptureBuild _buildCaptureStage(
   }
   // Each normal factory runs exactly once. Only this private tool record
   // retains its actual return; the published docs/kit API is unchanged.
-  final content = scene == null ? null : renderWebScene(scene);
+  final content = scene == null
+      ? null
+      : observer is ClientDocsButtonPaintSource && scene.tag == 'VariantRow'
+      ? observer.buildOriginalVariantRow(scene)
+      : renderWebScene(scene);
   final host = scene == null ? null : docsSceneHost(scene, content!);
   final registry =
       host ??

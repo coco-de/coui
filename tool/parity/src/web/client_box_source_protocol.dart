@@ -190,20 +190,30 @@ String get clientBoxSourceRequestScript =>
 ''';
 
 /// Separate opt-in live-client roots. The ordinary descriptors stay unchanged.
-Map<String, Object?> clientDocsButtonPaintSourceDescriptor(MatrixEntry entry) {
+Map<String, Object?> clientDocsButtonPaintSourceDescriptor(
+  MatrixEntry entry, {
+  bool originalVariantRowRoles = false,
+}) {
   final roots = entry.probes.where((probe) => probe.role == 'root').toList();
   final source = roots.length == 1 ? roots.single.boxObservationSource : null;
   if (entry.component != 'button' ||
       !RegExp(r'^docs-v2-[0-9a-f]{32}$').hasMatch(entry.variant) ||
       entry.probes.length != 1 ||
-      (source != BoxObservationSourceSpec.docsSizePreview &&
-          source != BoxObservationSourceSpec.wholeDocCard)) {
+      (originalVariantRowRoles
+          ? entry.variant != 'docs-v2-daf0078dab52b7a9b88d2e26e188ae75' ||
+                source != BoxObservationSourceSpec.docsStage
+          : source != BoxObservationSourceSpec.docsSizePreview &&
+                source != BoxObservationSourceSpec.wholeDocCard)) {
     throw StateError('CLIENT_DOCS_BUTTON_PAINT_DESCRIPTOR_CHANGED');
   }
   return {
     'kind': kClientDocsButtonPaintSourceKind,
     'entryKey': entry.key,
-    'source': source!.toJson(),
+    'source':
+        (originalVariantRowRoles
+                ? BoxObservationSourceSpec.docsOriginalVariantRow
+                : source!)
+            .toJson(),
     'renderPhase': kClientBoxSourcePhase,
   };
 }

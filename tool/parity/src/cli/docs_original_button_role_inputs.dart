@@ -15,6 +15,7 @@ List<MatrixEntry> originalButtonRoleEntries({
       'Complete manifest and unique original cases required.',
     );
   }
+  requireOriginalVariantRowRoleCohort(cases);
   final entries = <String, MatrixEntry>{};
   for (final value in manifest['entries']! as List) {
     if (value is! Map) {

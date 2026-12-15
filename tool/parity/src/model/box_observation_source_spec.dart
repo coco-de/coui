@@ -103,6 +103,16 @@ class BoxObservationSourceSpec {
     nativeAdapterId: 'docs-stage-current-container-v1',
     webAdapterId: 'matched-docs-stage-v1',
   );
+
+  /// Internal original-role client frame.
+  /// Original catalog docsStage probes stay unchanged.
+  static const docsOriginalVariantRow = BoxObservationSourceSpec(
+    schemaVersion: 1,
+    logicalUnitId: 'original-documentation-variant-row-whole-body',
+    quantityId: quantity,
+    nativeAdapterId: 'original-docs-variant-row-whole-body-v1',
+    webAdapterId: 'original-docs-variant-row-whole-body-v1',
+  );
   static const declaredLayout = BoxObservationSourceSpec(
     schemaVersion: 1,
     logicalUnitId: 'declared-layout-box',

@@ -6,6 +6,75 @@ import '../../src/cli/docs_original_button_role_inputs.dart';
 import '../fixtures/docs_original_button_role_fixture.dart';
 
 void main() {
+  test(
+    'predeclared primary10 and expanded30 use only their '
+    'original manifest tuples',
+    () {
+      final primary = [
+        for (final theme in ['light', 'dark'])
+          for (final style in [
+            'defaultStyle',
+            'liquidGlass',
+            'neoBrutalism',
+            'claymorphism',
+            'neumorphism',
+          ])
+            originalRoleFixture('VariantRow', theme: theme, style: style),
+      ];
+      final full = [
+        for (final tag in ['SizeSpec', 'Card'])
+          for (final theme in ['light', 'dark'])
+            for (final style in [
+              'defaultStyle',
+              'liquidGlass',
+              'neoBrutalism',
+              'claymorphism',
+              'neumorphism',
+            ])
+              originalRoleFixture(tag, theme: theme, style: style),
+        ...primary,
+      ];
+      final manifest = {
+        'entries': [for (final c in full) c.originalRequest.descriptor],
+      };
+      final before = jsonEncode(manifest);
+      expect(
+        originalButtonRoleEntries(
+          cases: primary,
+          manifest: manifest,
+        ).map((e) => e.key),
+        primary.map((c) => c.originalKey),
+      );
+      expect(
+        originalButtonRoleEntries(cases: full, manifest: manifest),
+        hasLength(30),
+      );
+      expect(full.fold<int>(0, (sum, c) => sum + c.roles.length), 80);
+      expect(
+        () => originalButtonRoleEntries(
+          cases: primary.reversed.toList(),
+          manifest: manifest,
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => originalButtonRoleEntries(
+          cases: primary.take(9).toList(),
+          manifest: manifest,
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => originalButtonRoleEntries(
+          cases: [primary.first],
+          manifest: manifest,
+        ),
+        throwsFormatException,
+      );
+      expect(jsonEncode(manifest), before);
+    },
+  );
+
   test('selects unchanged original descriptors from the complete manifest', () {
     final size = originalRoleFixture('SizeSpec');
     final card = originalRoleFixture('Card');

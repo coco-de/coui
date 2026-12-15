@@ -13,30 +13,41 @@ import '../../src/model/probe_spec.dart';
 import '../../src/model/property_field.dart';
 import '../../src/source/docs_capture_surface.dart';
 import '../../src/source/docs_original_button_role.dart';
+import '../../src/web/docs_normal_variant_row_source.dart';
+import '../../src/web/docs_original_variant_row_factory.dart';
 
 // Model declarations only. These tests make no renderer/source-proof claim.
 DocsScene _scene(String tag) => readDocsScenes('button').firstWhere(
   (scene) =>
       scene.tag == tag &&
-      (tag != 'Card' || scene.attributes['title'] == 'rectangle'),
+      (tag != 'Card' || scene.attributes['title'] == 'rectangle') &&
+      (tag != 'VariantRow' ||
+          scene.reference == kOriginalPrimaryVariantRowReference),
 );
 
-DocsSurfaceCaptureRequest _request(DocsScene scene, {bool shared = false}) {
-  final key = 'button-${scene.reference}-light-defaultStyle';
+DocsSurfaceCaptureRequest _request(
+  DocsScene scene, {
+  bool shared = false,
+  String theme = 'light',
+  String style = 'defaultStyle',
+}) {
+  final key = 'button-${scene.reference}-$theme-$style';
   final entry = MatrixEntry.fromJson({
     'key': key,
     'component': 'button',
     'variant': scene.reference,
-    'theme': 'light',
-    'surfaceStyle': 'defaultStyle',
+    'theme': theme,
+    'surfaceStyle': style,
     'tier': 't2',
     'probes': [
       rootProbeSpec(
         key: key,
         flutterClassName: 'model-declaration',
-        boxObservationSource: scene.tag == 'SizeSpec'
-            ? BoxObservationSourceSpec.docsSizePreview
-            : BoxObservationSourceSpec.wholeDocCard,
+        boxObservationSource: switch (scene.tag) {
+          'SizeSpec' => BoxObservationSourceSpec.docsSizePreview,
+          'VariantRow' => BoxObservationSourceSpec.docsStage,
+          _ => BoxObservationSourceSpec.wholeDocCard,
+        },
       ).toJson(),
     ],
   });
@@ -57,8 +68,8 @@ DocsSurfaceCaptureRequest _request(DocsScene scene, {bool shared = false}) {
       sharedCaseSha256: shared ? List.filled(64, 'a').join() : null,
     ),
     context: DocsSurfaceContext(
-      themeMode: 'light',
-      style: 'defaultStyle',
+      themeMode: theme,
+      style: style,
       interactionCase: 'default',
       semanticCheckpoint: 'normal-settled',
       settlingPolicy: 'existing-normal-host',
@@ -77,6 +88,209 @@ DocsSurfaceCaptureRequest _request(DocsScene scene, {bool shared = false}) {
 }
 
 void main() {
+  test(
+    'closed normal node codec preserves ordered attributes/null/empty/text/raw',
+    () {
+      final nullChildren = <String, Object?>{
+        'tag': 'p',
+        'attributes': <String, String>{'z': 'last', 'a': 'first'},
+        'children': null,
+      };
+      final emptyChildren = <String, Object?>{
+        'tag': 'p',
+        'attributes': <String, String>{'z': 'last', 'a': 'first'},
+        'children': <Object?>[],
+      };
+      for (final literal in [
+        nullChildren,
+        emptyChildren,
+        <String, Object?>{'text': ' 원문\n', 'raw': true},
+      ]) {
+        expect(
+          jsonEncode(
+            originalVariantRowNodeJson(originalVariantRowNodeFromJson(literal)),
+          ),
+          jsonEncode(literal),
+        );
+      }
+      expect(
+        jsonEncode(
+          originalVariantRowNodeJson(
+            originalVariantRowNodeFromJson(nullChildren),
+          ),
+        ),
+        isNot(jsonEncode(emptyChildren)),
+      );
+      expect(
+        () => originalVariantRowNodeFromJson({
+          'text': 'x',
+          'raw': false,
+          'extra': 1,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => originalVariantRowNodeFromJson({
+          'tag': 'p',
+          'attributes': {'id': 42},
+          'children': null,
+        }),
+        throwsFormatException,
+      );
+      expect(
+        () => originalVariantRowNodeFromJson({'component': 'already built'}),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'original primary VariantRow has one separate source role and field17',
+    () {
+      final scene = _scene('VariantRow');
+      final request = _request(scene, shared: true);
+      final c = DocsOriginalButtonRoleCase(
+        originalRequest: request,
+        scene: scene,
+      );
+      expect(c.roles, hasLength(1));
+      final role = c.roles.single;
+      expect(role.role, 'variant-primary.preview');
+      expect(role.pathFromFrame, [0, 0]);
+      expect(identical(role.selection, scene.selections.single), true);
+      expect(role.request.descriptor, request.descriptor);
+      expect(role.request.key, request.key);
+      expect(role.request.identity.hasSharedCase, false);
+      expect(role.declaration()['sourceAuthenticated'], false);
+      expect(role.declaration()['pairEligible'], false);
+      expect(
+        role.request
+            .unproved(platform: 'web', reason: 'Unexecuted model fixture.')
+            .observation
+            .fields,
+        hasLength(17),
+      );
+      expect(
+        DocsOriginalButtonRoleCase.fromJson(c.toJson()).toJson(),
+        c.toJson(),
+      );
+      expect(
+        DocsCaptureSurface(scene, sourceComponent: 'button').supportsPlayground,
+        false,
+      );
+    },
+  );
+  test('other normal VariantRows are not broadened into the primary role', () {
+    final other = readDocsScenes('button').firstWhere(
+      (scene) =>
+          scene.tag == 'VariantRow' && scene.attributes['name'] == 'secondary',
+    );
+    expect(
+      () => DocsOriginalButtonRoleCase(
+        originalRequest: _request(other),
+        scene: other,
+      ),
+      throwsFormatException,
+    );
+  });
+  test('original primary10 and expanded30 require exact catalog order', () {
+    List<DocsOriginalButtonRoleCase> axes(String tag) => [
+      for (final theme in ['light', 'dark'])
+        for (final style in [
+          'defaultStyle',
+          'liquidGlass',
+          'neoBrutalism',
+          'claymorphism',
+          'neumorphism',
+        ])
+          (() {
+            final scene = _scene(tag);
+            return DocsOriginalButtonRoleCase(
+              originalRequest: _request(scene, theme: theme, style: style),
+              scene: scene,
+            );
+          })(),
+    ];
+    final primary = axes('VariantRow');
+    final all = [...axes('SizeSpec'), ...axes('Card'), ...primary];
+    expect(() => requireOriginalVariantRowRoleCohort(primary), returnsNormally);
+    expect(() => requireOriginalVariantRowRoleCohort(all), returnsNormally);
+    expect(all.fold<int>(0, (sum, c) => sum + c.roles.length), 80);
+    expect(
+      () => requireOriginalVariantRowRoleCohort(primary.reversed.toList()),
+      throwsFormatException,
+    );
+    expect(
+      () => requireOriginalVariantRowRoleCohort(primary.take(9).toList()),
+      throwsFormatException,
+    );
+    expect(
+      () => requireOriginalVariantRowRoleCohort([
+        ...primary,
+        ...axes('SizeSpec'),
+        ...axes('Card'),
+      ]),
+      throwsFormatException,
+    );
+  });
+  test(
+    'ordered original AST roundtrip calls only the real normal factory once',
+    () {
+      final scene = _scene('VariantRow');
+      final entry = MatrixEntry.fromJson(_request(scene).descriptor);
+      final original = DocsNormalVariantRowSource.read(entry, scene);
+      final payload = original.toOriginalClientJson();
+      final config = <String, Object?>{
+        'normalOriginalVariantRowInput': payload,
+      };
+      final factory = DocsOriginalVariantRowFactory.fromConfig(config, scene);
+      expect(
+        jsonEncode(originalVariantRowNodeJson(factory.node)),
+        jsonEncode(payload['node']),
+      );
+      final result = factory.build(scene);
+      factory.requireCurrent(result: result, actualScene: scene);
+      expect(original.node.children?.isNotEmpty, true);
+      expect(factory.node.children?.isNotEmpty, true);
+      expect(() => factory.build(scene), throwsStateError);
+      expect(
+        () => factory.requireCurrent(result: result, actualScene: scene),
+        throwsStateError,
+      );
+    },
+  );
+  test(
+    'original AST equal children replacement remains retired after restore',
+    () {
+      final scene = _scene('VariantRow');
+      final original = DocsNormalVariantRowSource.read(
+        MatrixEntry.fromJson(_request(scene).descriptor),
+        scene,
+      );
+      final payload = original.toOriginalClientJson();
+      final factory = DocsOriginalVariantRowFactory.fromConfig({
+        'normalOriginalVariantRowInput': payload,
+      }, scene);
+      final result = factory.build(scene);
+      final children = factory.node.children!;
+      final child = children.first;
+      // Replacement comes through the exact existing closed codec, not a text/style fixture.
+      final copy = DocsOriginalVariantRowFactory.fromConfig({
+        'normalOriginalVariantRowInput': original.toOriginalClientJson(),
+      }, scene);
+      children[0] = copy.node.children!.first;
+      expect(
+        () => factory.requireCurrent(result: result, actualScene: scene),
+        throwsStateError,
+      );
+      children[0] = child;
+      expect(
+        () => factory.requireCurrent(result: result, actualScene: scene),
+        throwsStateError,
+      );
+    },
+  );
+
   test('keeps original ProbeSpec name order and observation enum order', () {
     final scene = _scene('Card');
     final original = _request(scene);
