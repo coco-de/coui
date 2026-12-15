@@ -11,15 +11,12 @@ Component buildWebDocsVariantRow(ElementNode node, NodesBuilder builder) {
   // 무대 칸을 넓힌다.
   final wide = node.attributes.containsKey('wide');
   return div(
-    classes:
-        'docs-variant-row${wide ? ' docs-variant-row--wide' : ''} not-content',
+    classes: 'docs-variant-row${wide ? ' docs-variant-row--wide' : ''} not-content',
     [
       buildWebDocsStage(node.attributes, compact: true),
       div(classes: 'docs-variant-text', [
-        if (name != null)
-          code(classes: 'docs-variant-name', [Component.text(name)]),
-        if (body != null && body.isNotEmpty)
-          div(classes: 'docs-variant-body content', [builder.build(body)]),
+        if (name != null) code(classes: 'docs-variant-name', [Component.text(name)]),
+        if (body != null && body.isNotEmpty) div(classes: 'docs-variant-body content', [builder.build(body)]),
       ]),
     ],
   );
