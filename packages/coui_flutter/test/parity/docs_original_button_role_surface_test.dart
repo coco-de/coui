@@ -259,7 +259,7 @@ void main() {
         geometry: component.findRenderObject()! as RenderBox,
         paintElement: painted,
         paint: painted.renderObject! as RenderDecoratedBox,
-      )..requireCurrent();
+      ).requireCurrent();
       expect(leadingProbe.visits, 0);
       expect(trailingProbe.visits, 0);
     } finally {

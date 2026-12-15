@@ -138,7 +138,7 @@ void main() {
           variantName: name,
           before:
               "roleCase.originalScene.selections[0].props.variant='foreign';"
-              "makeLocation();",
+              'makeLocation();',
         );
         expect(result['initial'], isNull);
         expect(result['eventCalls'], 0);
@@ -154,10 +154,10 @@ void main() {
         variantName: 'destructive',
         after:
             "config.scene.selections[0].props.leading='foreign';"
-            "makeLocation();",
+            'makeLocation();',
         restore:
             "config.scene.selections[0].props.leading='trash-2';"
-            "makeLocation();",
+            'makeLocation();',
       );
       expect(result['initial'], isNotNull);
       expect(result['history'], result['initial']);
