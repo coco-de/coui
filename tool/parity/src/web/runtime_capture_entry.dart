@@ -156,10 +156,12 @@ class _ObservedCaptureStageState extends State<_ObservedCaptureStage> {
         if (!currentGeneration()) return;
         // Errors retain the normal unhandled asynchronous zone behavior.
         // No catch turns an arm failure into readiness or a new observer.
-        unawaited(Future<void>.microtask(() {
-          if (!currentGeneration()) return;
-          observer.arm(rootElement, isMounted: currentGeneration);
-        }));
+        unawaited(
+          Future<void>.microtask(() {
+            if (!currentGeneration()) return;
+            observer.arm(rootElement, isMounted: currentGeneration);
+          }),
+        );
       });
     } else {
       context.binding.addPostFrameCallback(() {

@@ -950,7 +950,9 @@ final class _Read {
     if (held.length != other.held.length ||
         normalDeclarationIndices.length !=
             other.normalDeclarationIndices.length ||
-        !normalDeclarationIndices.every(other.normalDeclarationIndices.contains)) {
+        !normalDeclarationIndices.every(
+          other.normalDeclarationIndices.contains,
+        )) {
       return false;
     }
     bool originalReference(int i) =>
@@ -962,7 +964,8 @@ final class _Read {
         held.indexed.every((p) => originalReference(p.$1))) {
       return true;
     }
-    if (initializingNormalRoots.length != other.initializingNormalRoots.length ||
+    if (initializingNormalRoots.length !=
+            other.initializingNormalRoots.length ||
         initializingNormalRoots.length != roles.length) {
       return false;
     }
@@ -971,11 +974,17 @@ final class _Read {
     for (final (i, before) in initializingNormalRoots.indexed) {
       final after = other.initializingNormalRoots[i];
       if (before.heldIndex != after.heldIndex ||
-          before.valueIndex != after.valueIndex) return false;
-      final ownedChannelsChanged = [1, 3, 4].any((offset) =>
-          !identical(held[before.heldIndex + offset],
-              other.held[after.heldIndex + offset])) ||
-          jsonEncode(before.actualAttributes) != jsonEncode(after.actualAttributes);
+          before.valueIndex != after.valueIndex)
+        return false;
+      final ownedChannelsChanged =
+          [1, 3, 4].any(
+            (offset) => !identical(
+              held[before.heldIndex + offset],
+              other.held[after.heldIndex + offset],
+            ),
+          ) ||
+          jsonEncode(before.actualAttributes) !=
+              jsonEncode(after.actualAttributes);
       if (!ownedChannelsChanged) continue;
       if (!before.permitsCurrentCommit(after)) return false;
       normalReferences.addAll([
@@ -1180,22 +1189,27 @@ final class _InitializingNormalRoot {
         !identical(ack.declaration, other.declaration) ||
         !identical(ack.element, other.element) ||
         !identical(ack.render, other.render) ||
-        jsonEncode(ack.actualAttributes) != jsonEncode(other.actualAttributes)) {
+        jsonEncode(ack.actualAttributes) !=
+            jsonEncode(other.actualAttributes)) {
       return false;
     }
     final beforeKeys = actualAttributes.keys
-        .where((key) => key != 'id' && key != 'style').toList();
+        .where((key) => key != 'id' && key != 'style')
+        .toList();
     final afterKeys = other.actualAttributes.keys
-        .where((key) => key != 'id' && key != 'style').toList();
+        .where((key) => key != 'id' && key != 'style')
+        .toList();
     if (jsonEncode(beforeKeys) != jsonEncode(afterKeys) ||
-        beforeKeys.any((key) => actualAttributes[key] != other.actualAttributes[key])) {
+        beforeKeys.any(
+          (key) => actualAttributes[key] != other.actualAttributes[key],
+        )) {
       return false;
     }
     if (attributes.id == null
         ? declaration.id != other.declaration.id ||
-            actualAttributes['id'] != other.actualAttributes['id']
+              actualAttributes['id'] != other.actualAttributes['id']
         : other.declaration.id != attributes.id ||
-            other.actualAttributes['id'] != attributes.id) {
+              other.actualAttributes['id'] != attributes.id) {
       return false;
     }
     if (attributes.style == null
@@ -1213,19 +1227,27 @@ bool _sameInitializingData(
   List<Object> path,
   List<List<Object>> normalPaths,
 ) {
-  if (normalPaths.any((candidate) =>
-      jsonEncode(candidate) == jsonEncode(path))) return true;
+  if (normalPaths.any((candidate) => jsonEncode(candidate) == jsonEncode(path)))
+    return true;
   if (jsonEncode(before) == jsonEncode(after)) return true;
   if (before is Map && after is Map) {
     if (jsonEncode(before.keys.toList()) != jsonEncode(after.keys.toList())) {
       return false;
     }
-    return before.keys.cast<String>().every((key) =>
-        _sameInitializingData(before[key], after[key], [...path, key], normalPaths));
+    return before.keys.cast<String>().every(
+      (key) => _sameInitializingData(before[key], after[key], [
+        ...path,
+        key,
+      ], normalPaths),
+    );
   }
   if (before is List && after is List && before.length == after.length) {
-    return before.indexed.every((p) =>
-        _sameInitializingData(p.$2, after[p.$1], [...path, p.$1], normalPaths));
+    return before.indexed.every(
+      (p) => _sameInitializingData(p.$2, after[p.$1], [
+        ...path,
+        p.$1,
+      ], normalPaths),
+    );
   }
   return false;
 }
@@ -1287,13 +1309,15 @@ final class _Reader {
         }
         if (normalButtonRoot) {
           normalDeclarationIndices.add(held.length);
-          initializingNormalRoots.add(_InitializingNormalRoot(
-            e,
-            render,
-            dom,
-            held.length,
-            initializingValues.length,
-          ));
+          initializingNormalRoots.add(
+            _InitializingNormalRoot(
+              e,
+              render,
+              dom,
+              held.length,
+              initializingValues.length,
+            ),
+          );
         }
         held.addAll([
           dom,
