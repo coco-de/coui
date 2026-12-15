@@ -21,7 +21,8 @@ DocsOriginalButtonRoleCase originalRoleFixture(
         scene.tag == tag &&
         (tag != 'Card' || scene.attributes['title'] == 'rectangle') &&
         (tag != 'VariantRow' ||
-            scene.reference == kOriginalButtonVariantRowReferences[variantName]),
+            scene.reference ==
+                kOriginalButtonVariantRowReferences[variantName]),
   );
   final key = 'button-${scene.reference}-$theme-$style';
   final entry = MatrixEntry.fromJson({

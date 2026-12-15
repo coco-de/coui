@@ -90,44 +90,79 @@ console.log(JSON.stringify({initial,error,changed,restored,history,finished,call
 }
 
 void main() {
-  for (final name in ['primary', 'secondary', 'tonal', 'outline',
-    'ghost', 'plain', 'destructive']) {
+  for (final name in [
+    'primary',
+    'secondary',
+    'tonal',
+    'outline',
+    'ghost',
+    'plain',
+    'destructive',
+  ]) {
     for (final theme in ['light', 'dark']) {
-      for (final style in ['defaultStyle', 'liquidGlass', 'neoBrutalism',
-        'claymorphism', 'neumorphism']) {
-        test('actual generated original $name $theme/$style role stays distinct',
+      for (final style in [
+        'defaultStyle',
+        'liquidGlass',
+        'neoBrutalism',
+        'claymorphism',
+        'neumorphism',
+      ]) {
+        test(
+          'actual generated original $name $theme/$style role stays distinct',
           () async {
-            final result = await _observe(tag: 'VariantRow', variantName: name,
-              theme: theme, surfaceStyle: style);
+            final result = await _observe(
+              tag: 'VariantRow',
+              variantName: name,
+              theme: theme,
+              surfaceStyle: style,
+            );
             expect(result['initial'], isNotNull);
             final capture = result['initial']! as Map;
             final records = capture['records']! as List;
-            expect((records.single as Map)['sourceRole'], 'variant-$name.preview');
+            expect(
+              (records.single as Map)['sourceRole'],
+              'variant-$name.preview',
+            );
             expect(result['history'], result['initial']);
             expect(result['finished'], result['initial']);
             expect(result['eventCalls'], 1);
-          });
+          },
+        );
       }
     }
-    test('actual generated original $name refuses crossed source props', () async {
-      final result = await _observe(tag: 'VariantRow', variantName: name,
-        before: "roleCase.originalScene.selections[0].props.variant='foreign';makeLocation();");
-      expect(result['initial'], isNull);
-      expect(result['eventCalls'], 0);
-    });
+    test(
+      'actual generated original $name refuses crossed source props',
+      () async {
+        final result = await _observe(
+          tag: 'VariantRow',
+          variantName: name,
+          before:
+              "roleCase.originalScene.selections[0].props.variant='foreign';makeLocation();",
+        );
+        expect(result['initial'], isNull);
+        expect(result['eventCalls'], 0);
+      },
+    );
   }
 
-  test('actual generated destructive leading drift stays retired after restore',
+  test(
+    'actual generated destructive leading drift stays retired after restore',
     () async {
-      final result = await _observe(tag: 'VariantRow', variantName: 'destructive',
-        after: "config.scene.selections[0].props.leading='foreign';makeLocation();",
-        restore: "config.scene.selections[0].props.leading='trash-2';makeLocation();");
+      final result = await _observe(
+        tag: 'VariantRow',
+        variantName: 'destructive',
+        after:
+            "config.scene.selections[0].props.leading='foreign';makeLocation();",
+        restore:
+            "config.scene.selections[0].props.leading='trash-2';makeLocation();",
+      );
       expect(result['initial'], isNotNull);
       expect(result['history'], result['initial']);
       expect(result['error'], contains('BINDING_CHANGED'));
       expect(result['restored'], isA<String>());
       expect(result['eventCalls'], 1);
-    });
+    },
+  );
 
   for (final control in <String, ({String after, String restore})>{
     'actual typed currentness failure': (

@@ -57,7 +57,10 @@ final class NativeDocsOriginalButtonRoleSurface
         'DOCS_ORIGINAL_BUTTON_ROLE_UNSUPPORTED: non-plain Button child',
       );
     }
-    final textElement = _originalLabelElement(originalButtonElement, originalButton);
+    final textElement = _originalLabelElement(
+      originalButtonElement,
+      originalButton,
+    );
     final geometry = originalButtonElement.findRenderObject();
     final text = textElement.findRenderObject();
     final content = nativeButtonProductionContent(

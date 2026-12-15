@@ -709,8 +709,7 @@ final class ClientDocsButtonPaintSource
 BoxObservationSourceSpec _sourceFor(DocsScene scene) => switch (scene.tag) {
   'SizeSpec' => BoxObservationSourceSpec.docsSizePreview,
   'Card' => BoxObservationSourceSpec.wholeDocCard,
-  'VariantRow'
-      when originalButtonVariantRowName(scene) != null =>
+  'VariantRow' when originalButtonVariantRowName(scene) != null =>
     BoxObservationSourceSpec.docsOriginalVariantRow,
   _ => throw _changed(
     'Button SizeSpec, Card or original declared VariantRow only',
@@ -804,7 +803,9 @@ final class _Input {
       }
       role(
         'variant-${originalButtonVariantRowName(scene)!}.preview',
-        [0, 0], stage, preview.single,
+        [0, 0],
+        stage,
+        preview.single,
       );
       final caption = _children(text, held);
       final hasName = scene.attributes['name'] != null;

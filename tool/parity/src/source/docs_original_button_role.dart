@@ -40,7 +40,8 @@ final class DocsOriginalButtonRoleRecipe {
     if (selection.kind != PreviewSelectionKind.props ||
         selection.component != 'button' ||
         (scene.tag == 'VariantRow' &&
-            selection.props['variant'] != originalButtonVariantRowName(scene))) {
+            selection.props['variant'] !=
+                originalButtonVariantRowName(scene))) {
       throw const FormatException('Original Button props selection required.');
     }
     // Original ProbeSpec.toJson serializes its field set in name order.
@@ -332,8 +333,11 @@ const kOriginalButtonVariantRowReferences = <String, String>{
 String? originalButtonVariantRowName(DocsScene scene) {
   final name = scene.attributes['name'];
   final reference = kOriginalButtonVariantRowReferences[name];
-  if (name == null || reference == null || scene.tag != 'VariantRow' ||
-      scene.reference != reference || scene.attributes['component'] != 'button' ||
+  if (name == null ||
+      reference == null ||
+      scene.tag != 'VariantRow' ||
+      scene.reference != reference ||
+      scene.attributes['component'] != 'button' ||
       scene.selections.length != 1) {
     return null;
   }
@@ -343,7 +347,8 @@ String? originalButtonVariantRowName(DocsScene scene) {
       : {'variant': name};
   if (selection.kind != PreviewSelectionKind.props ||
       selection.component != 'button' ||
-      docsSurfaceJsonSha256(selection.props) != docsSurfaceJsonSha256(expected)) {
+      docsSurfaceJsonSha256(selection.props) !=
+          docsSurfaceJsonSha256(expected)) {
     return null;
   }
   return name;

@@ -227,7 +227,8 @@ DocsOriginalButtonRoleCase _unitCase(
         scene.tag == tag &&
         (tag != 'Card' || scene.attributes['title'] == 'rectangle') &&
         (tag != 'VariantRow' ||
-            scene.reference == kOriginalButtonVariantRowReferences[variantName]),
+            scene.reference ==
+                kOriginalButtonVariantRowReferences[variantName]),
   );
   final theme = dark ? ParityTheme.dark : ParityTheme.light;
   const style = coui.CoreSurfaceStyleId.defaultId;
@@ -852,7 +853,9 @@ void main() {
           _requireCompleted(capture, roleCase);
           expect(capture.records.keys, ['variant-$variantName.preview']);
           // Assertions on the one normal factory return, never owner selection.
-          final actualButton = tester.widget<coui.Button>(find.byType(coui.Button));
+          final actualButton = tester.widget<coui.Button>(
+            find.byType(coui.Button),
+          );
           expect(actualButton.child, isA<coui.Text>());
           expect(actualButton.trailing, isNull);
           if (variantName == 'destructive') {
@@ -860,9 +863,14 @@ void main() {
           } else {
             expect(actualButton.leading, isNull);
           }
-          expect(roleCase.roles.single.selection.props['leading'],
-            variantName == 'destructive' ? 'trash-2' : isNull);
-          expect(mounted.frame.bindOriginalButtonRoles(roleCase), same(capture));
+          expect(
+            roleCase.roles.single.selection.props['leading'],
+            variantName == 'destructive' ? 'trash-2' : isNull,
+          );
+          expect(
+            mounted.frame.bindOriginalButtonRoles(roleCase),
+            same(capture),
+          );
           expect(mounted.frame.normalFactoryCalls, 1);
           final history = capture.toJson();
           await mounted.close();

@@ -619,7 +619,9 @@ Future<File> prepareWebCaptureHarness({
           'Card' => BoxObservationSourceSpec.wholeDocCard,
           'VariantRow'
               when originalVariantRowRoles &&
-                  kOriginalButtonVariantRowReferences.values.contains(entry.variant) =>
+                  kOriginalButtonVariantRowReferences.values.contains(
+                    entry.variant,
+                  ) =>
             BoxObservationSourceSpec.docsStage,
           _ => null,
         }

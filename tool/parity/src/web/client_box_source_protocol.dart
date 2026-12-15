@@ -202,7 +202,9 @@ Map<String, Object?> clientDocsButtonPaintSourceDescriptor(
       !RegExp(r'^docs-v2-[0-9a-f]{32}$').hasMatch(entry.variant) ||
       entry.probes.length != 1 ||
       (originalVariantRowRoles
-          ? !kOriginalButtonVariantRowReferences.values.contains(entry.variant) ||
+          ? !kOriginalButtonVariantRowReferences.values.contains(
+                  entry.variant,
+                ) ||
                 source != BoxObservationSourceSpec.docsStage
           : source != BoxObservationSourceSpec.docsSizePreview &&
                 source != BoxObservationSourceSpec.wholeDocCard)) {

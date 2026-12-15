@@ -228,13 +228,18 @@ void main() {
     final leading = _OpaqueSlot(leadingProbe);
     final trailing = _OpaqueSlot(trailingProbe);
     final button = coui.Button(
-      leading: leading, trailing: trailing, child: const coui.Text('label'),
+      leading: leading,
+      trailing: trailing,
+      child: const coui.Text('label'),
       onPressed: () {},
     );
-    await tester.pumpWidget(coui.CoUIApp(
-      theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light),
-      scaling: .desktop, home: Center(child: button),
-    ));
+    await tester.pumpWidget(
+      coui.CoUIApp(
+        theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light),
+        scaling: .desktop,
+        home: Center(child: button),
+      ),
+    );
     await tester.pumpAndSettle();
     final component = tester.element(find.byWidget(button));
     final leadingElement = tester.element(find.byWidget(leading));
@@ -249,9 +254,11 @@ void main() {
       leadingProbe.visits = 0;
       trailingProbe.visits = 0;
       final path = NativeButtonConsumedOpacityPath.bind(
-        component: component, button: button,
+        component: component,
+        button: button,
         geometry: component.findRenderObject()! as RenderBox,
-        paintElement: painted, paint: painted.renderObject as RenderDecoratedBox,
+        paintElement: painted,
+        paint: painted.renderObject as RenderDecoratedBox,
       );
       path.requireCurrent();
       expect(leadingProbe.visits, 0);

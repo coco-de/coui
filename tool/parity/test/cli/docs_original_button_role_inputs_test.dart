@@ -76,44 +76,91 @@ void main() {
     },
   );
 
-  test('allVariant90 retains the first30 and exact seven original row axes', () {
-    final all = [
-      for (final tag in ['SizeSpec', 'Card', 'VariantRow'])
-        for (final name in tag == 'VariantRow'
-            ? kOriginalButtonVariantRowReferences.keys : ['primary'])
-          for (final theme in ['light', 'dark'])
-            for (final style in ['defaultStyle', 'liquidGlass',
-              'neoBrutalism', 'claymorphism', 'neumorphism'])
-              originalRoleFixture(tag, theme: theme, style: style,
-                variantName: name),
-    ];
-    final manifest = {'entries': [
-      for (final c in all) c.originalRequest.descriptor,
-    ]};
-    final before = jsonEncode(manifest);
-    expect(originalButtonRoleEntries(cases: all, manifest: manifest),
-      hasLength(90));
-    expect(all.fold<int>(0, (n, c) => n + c.roles.length), 140);
-    expect(originalButtonRoleEntries(cases: all.take(30).toList(),
-      manifest: manifest), hasLength(30));
-    expect(originalButtonRoleEntries(cases: all.sublist(20, 30),
-      manifest: manifest), hasLength(10));
-    expect(originalButtonRoleEntries(cases: all.take(20).toList(),
-      manifest: manifest), hasLength(20));
-    expect(() => originalButtonRoleEntries(cases: all.reversed.toList(),
-      manifest: manifest), throwsFormatException);
-    expect(() => originalButtonRoleEntries(cases: all.take(89).toList(),
-      manifest: manifest), throwsFormatException);
-    expect(jsonEncode(manifest), before);
-    final destructive = all.last;
-    expect(destructive.roles.single.selection.props,
-      {'variant': 'destructive', 'leading': 'trash-2'});
-    final changed = jsonDecode(before) as Map;
-    final entries = changed['entries']! as List;
-    (entries.last as Map)['variant'] = kOriginalPrimaryVariantRowReference;
-    expect(() => originalButtonRoleEntries(cases: all, manifest: changed),
-      throwsFormatException);
-  });
+  test(
+    'allVariant90 retains the first30 and exact seven original row axes',
+    () {
+      final all = [
+        for (final tag in ['SizeSpec', 'Card', 'VariantRow'])
+          for (final name
+              in tag == 'VariantRow'
+                  ? kOriginalButtonVariantRowReferences.keys
+                  : ['primary'])
+            for (final theme in ['light', 'dark'])
+              for (final style in [
+                'defaultStyle',
+                'liquidGlass',
+                'neoBrutalism',
+                'claymorphism',
+                'neumorphism',
+              ])
+                originalRoleFixture(
+                  tag,
+                  theme: theme,
+                  style: style,
+                  variantName: name,
+                ),
+      ];
+      final manifest = {
+        'entries': [
+          for (final c in all) c.originalRequest.descriptor,
+        ],
+      };
+      final before = jsonEncode(manifest);
+      expect(
+        originalButtonRoleEntries(cases: all, manifest: manifest),
+        hasLength(90),
+      );
+      expect(all.fold<int>(0, (n, c) => n + c.roles.length), 140);
+      expect(
+        originalButtonRoleEntries(
+          cases: all.take(30).toList(),
+          manifest: manifest,
+        ),
+        hasLength(30),
+      );
+      expect(
+        originalButtonRoleEntries(
+          cases: all.sublist(20, 30),
+          manifest: manifest,
+        ),
+        hasLength(10),
+      );
+      expect(
+        originalButtonRoleEntries(
+          cases: all.take(20).toList(),
+          manifest: manifest,
+        ),
+        hasLength(20),
+      );
+      expect(
+        () => originalButtonRoleEntries(
+          cases: all.reversed.toList(),
+          manifest: manifest,
+        ),
+        throwsFormatException,
+      );
+      expect(
+        () => originalButtonRoleEntries(
+          cases: all.take(89).toList(),
+          manifest: manifest,
+        ),
+        throwsFormatException,
+      );
+      expect(jsonEncode(manifest), before);
+      final destructive = all.last;
+      expect(destructive.roles.single.selection.props, {
+        'variant': 'destructive',
+        'leading': 'trash-2',
+      });
+      final changed = jsonDecode(before) as Map;
+      final entries = changed['entries']! as List;
+      (entries.last as Map)['variant'] = kOriginalPrimaryVariantRowReference;
+      expect(
+        () => originalButtonRoleEntries(cases: all, manifest: changed),
+        throwsFormatException,
+      );
+    },
+  );
 
   test('selects unchanged original descriptors from the complete manifest', () {
     final size = originalRoleFixture('SizeSpec');
