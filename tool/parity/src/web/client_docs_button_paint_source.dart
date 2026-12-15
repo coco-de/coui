@@ -228,7 +228,10 @@ final class ClientDocsButtonPaintSource
       }
       final current = _input!.read(root);
       if (!baseline.sameInitializingMount(current)) {
-        throw _changed('original factory/Element/render/node initialization');
+        throw _changed(
+          'original factory/Element/render/node initialization: '
+          '${baseline.initializingChangeSummary(current)}',
+        );
       }
     }
 
@@ -950,6 +953,68 @@ final class _Read {
       );
 
   bool same(_Read other) => literal == other.literal && _same(held, other.held);
+
+  // Failure-only differences from the two already compared snapshots.
+  // Paths contain field names/indices only, never live reads or raw values.
+  String initializingChangeSummary(_Read other) {
+    try {
+      final paths = <List<Object>>[];
+      void collect(Object? before, Object? after, List<Object> path) {
+        if (before is Map && after is Map) {
+          final keys = <String>{
+            ...before.keys.cast<String>(),
+            ...after.keys.cast<String>(),
+          }.toList()..sort();
+          for (final key in keys) {
+            final next = <Object>[...path, key];
+            if (!before.containsKey(key) || !after.containsKey(key)) {
+              paths.add(next);
+            } else {
+              collect(before[key], after[key], next);
+            }
+          }
+        } else if (before is List && after is List) {
+          final count = before.length > after.length
+              ? before.length
+              : after.length;
+          for (var i = 0; i < count; i++) {
+            final next = <Object>[...path, i];
+            if (i >= before.length || i >= after.length) {
+              paths.add(next);
+            } else {
+              collect(before[i], after[i], next);
+            }
+          }
+        } else if (jsonEncode(before) != jsonEncode(after)) {
+          paths.add(path);
+        }
+      }
+
+      collect(
+        jsonDecode(initializingLiteral),
+        jsonDecode(other.initializingLiteral),
+        const [],
+      );
+      return jsonEncode({
+        ...((jsonDecode(changeSummary(other)) as Map).cast<String, Object?>()),
+        'initializingLiteralEqual':
+            initializingLiteral == other.initializingLiteral,
+        'initializingLiteralLayout': const [
+          'frameRaw',
+          'rootRows',
+          'domInitializingValues',
+        ],
+        'initializingChangedPaths': paths,
+        'normalDeclarationIndicesBefore': normalDeclarationIndices.toList()
+          ..sort(),
+        'normalDeclarationIndicesAfter': other.normalDeclarationIndices.toList()
+          ..sort(),
+      });
+    } on Object {
+      // Diagnostic serialization cannot replace the original rejection.
+      return '{"initializingDiagnosticsFailed":true}';
+    }
+  }
 
   // Failure-only summaries of the two snapshots already compared above.
   // Never re-read, rebaseline or accept a changed owner to obtain diagnostics.
