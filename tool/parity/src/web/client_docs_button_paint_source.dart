@@ -1228,7 +1228,9 @@ bool _sameInitializingData(
   List<Object> path,
   List<List<Object>> normalPaths,
 ) {
-  if (normalPaths.any((candidate) => jsonEncode(candidate) == jsonEncode(path))) {
+  if (normalPaths.any(
+    (candidate) => jsonEncode(candidate) == jsonEncode(path),
+  )) {
     return true;
   }
   if (jsonEncode(before) == jsonEncode(after)) return true;
