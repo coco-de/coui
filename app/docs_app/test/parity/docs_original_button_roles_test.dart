@@ -478,10 +478,13 @@ const _originalThemeStyle20Keys = <String>[
 List<DocsOriginalButtonRoleCase> _readCases(File file) {
   final raw = jsonDecode(file.readAsStringSync());
   if (raw is! List || (raw.length != 2 && raw.length != 20)) {
-    throw const FormatException('Original two-case or full20 case array required.');
+    throw const FormatException(
+      'Original two-case or full20 case array required.',
+    );
   }
   final cases = raw.map(DocsOriginalButtonRoleCase.fromJson).toList();
-  final originalPair = cases.length == 2 &&
+  final originalPair =
+      cases.length == 2 &&
       cases[0].scene.tag == 'SizeSpec' &&
       cases[1].scene.tag == 'Card' &&
       cases.every(
@@ -490,14 +493,16 @@ List<DocsOriginalButtonRoleCase> _readCases(File file) {
             roleCase.originalRequest.descriptor['surfaceStyle'] ==
                 coui.CoreSurfaceStyleId.defaultId.name,
       );
-  final originalFullAxes = cases.length == _originalThemeStyle20Keys.length &&
+  final originalFullAxes =
+      cases.length == _originalThemeStyle20Keys.length &&
       cases.indexed.every(
         (row) =>
             row.$2.originalKey == _originalThemeStyle20Keys[row.$1] &&
             row.$2.scene.tag == (row.$1 < 10 ? 'SizeSpec' : 'Card'),
       );
   if ((!originalPair && !originalFullAxes) ||
-      cases.map((roleCase) => roleCase.originalKey).toSet().length != cases.length ||
+      cases.map((roleCase) => roleCase.originalKey).toSet().length !=
+          cases.length ||
       cases
               .map((roleCase) => roleCase.originalRequest.captureId)
               .toSet()
@@ -519,7 +524,9 @@ List<DocsOriginalButtonRoleCase> _readCases(File file) {
               .toSet()
               .length !=
           1) {
-    throw const FormatException('Exact original case roster and one epoch required.');
+    throw const FormatException(
+      'Exact original case roster and one epoch required.',
+    );
   }
   return List.unmodifiable(cases);
 }

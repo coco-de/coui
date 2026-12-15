@@ -106,17 +106,20 @@ void main() {
         'claymorphism',
         'neumorphism',
       ]) {
-        test('actual generated $tag binder checks $theme/$surfaceStyle host axes', () async {
-          final result = await _observe(
-            tag: tag,
-            theme: theme,
-            surfaceStyle: surfaceStyle,
-          );
-          expect(result['initial'], isNotNull);
-          expect(result['finished'], result['initial']);
-          expect(result['history'], result['initial']);
-          expect(result['eventCalls'], 1);
-        });
+        test(
+          'actual generated $tag binder checks $theme/$surfaceStyle host axes',
+          () async {
+            final result = await _observe(
+              tag: tag,
+              theme: theme,
+              surfaceStyle: surfaceStyle,
+            );
+            expect(result['initial'], isNotNull);
+            expect(result['finished'], result['initial']);
+            expect(result['history'], result['initial']);
+            expect(result['eventCalls'], 1);
+          },
+        );
       }
     }
   }
@@ -127,48 +130,61 @@ void main() {
         "htmlAttributes.set('data-coui-style','defaultStyle');",
   };
   for (final control in initialAxisControls.entries) {
-    test('requested axes reject ${control.key} before producer sampling', () async {
-      final result = await _observe(before: control.value);
-      expect(result['initial'], isNull);
-      expect(result['eventCalls'], 0);
-      expect(result['error'], contains('HOST_AXES_CHANGED'));
-    });
+    test(
+      'requested axes reject ${control.key} before producer sampling',
+      () async {
+        final result = await _observe(before: control.value);
+        expect(result['initial'], isNull);
+        expect(result['eventCalls'], 0);
+        expect(result['error'], contains('HOST_AXES_CHANGED'));
+      },
+    );
   }
-  test('HTML axis mutation during final typed validation fails before return', () async {
-    final result = await _observe(before: """
+  test(
+    'HTML axis mutation during final typed validation fails before return',
+    () async {
+      final result = await _observe(
+        before: """
 const originalValidator=reply.validateCurrentBinding;
 reply.validateCurrentBinding=value=>{
   const current=originalValidator(value);
   if(calls===2)htmlAttributes.set('data-theme','dark');
   return current;
 };
-""");
-    expect(result['initial'], isNull);
-    expect(result['error'], contains('HOST_AXES_CHANGED'));
-    expect((result['history']! as Map)['records'], hasLength(6));
-  });
+""",
+      );
+      expect(result['initial'], isNull);
+      expect(result['error'], contains('HOST_AXES_CHANGED'));
+      expect((result['history']! as Map)['records'], hasLength(6));
+    },
+  );
   for (final tag in ['SizeSpec', 'Card']) {
-    test('post-dispatch $tag axis drift retains sealed history after restore', () async {
-      final result = await _observe(
-        tag: tag,
-        before: """
+    test(
+      'post-dispatch $tag axis drift retains sealed history after restore',
+      () async {
+        final result = await _observe(
+          tag: tag,
+          before: """
 node.dispatchEvent=event=>{
   eventCalls++;event.detail.response=reply;
   htmlAttributes.set('data-theme','dark');
 };
 """,
-        afterBind: "htmlAttributes.set('data-theme','light');",
-        verifyRetiredAfterInitialFailure: true,
-      );
-      expect(result['initial'], isNull);
-      expect(result['error'], contains('HOST_AXES_CHANGED'));
-      expect(result['history'], result['expectedSealedCapture']);
-      expect((result['history']! as Map)['records'],
-        hasLength(tag == 'SizeSpec' ? 6 : 1));
-      expect(result['restored'], contains('HOST_AXES_CHANGED'));
-      expect(result['initialAndRetiredErrorIdentical'], true);
-      expect(result['eventCalls'], 1);
-    });
+          afterBind: "htmlAttributes.set('data-theme','light');",
+          verifyRetiredAfterInitialFailure: true,
+        );
+        expect(result['initial'], isNull);
+        expect(result['error'], contains('HOST_AXES_CHANGED'));
+        expect(result['history'], result['expectedSealedCapture']);
+        expect(
+          (result['history']! as Map)['records'],
+          hasLength(tag == 'SizeSpec' ? 6 : 1),
+        );
+        expect(result['restored'], contains('HOST_AXES_CHANGED'));
+        expect(result['initialAndRetiredErrorIdentical'], true);
+        expect(result['eventCalls'], 1);
+      },
+    );
   }
   final controls = <String, String>{
     'absent typed listener': 'node.dispatchEvent=()=>{};',
