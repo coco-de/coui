@@ -4,6 +4,11 @@ import 'dart:js_interop';
 
 import 'package:coui_web/coui_web.dart' as coui;
 import 'package:coui_web/src/base/surface_refraction_host.dart';
+import 'package:coui_web/src/internal/surface_dom_owner_contract.dart'
+    show SurfaceDomCommitAck;
+import 'package:coui_web/src/internal/surface_dom_owner_inputs.dart';
+import 'package:coui_web/src/internal/surface_dom_owner_web.dart'
+    show SurfaceDomOwnerHandle, surfaceDomOwnerFor;
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:jaspr/client.dart';
 import 'package:jaspr/dom.dart' show Styles, a, div, figure, section;
@@ -892,6 +897,7 @@ final class _Input {
       r.values,
       r.initializingValues,
       r.normalDeclarationIndices,
+      r.initializingNormalRoots,
     );
   }
 }
@@ -921,6 +927,7 @@ final class _Read {
     List<Object?> values,
     List<Object?> initializingValues,
     this.normalDeclarationIndices,
+    this.initializingNormalRoots,
   ) : literal = jsonEncode([frameRaw, rows, values]),
       initializingLiteral = jsonEncode([frameRaw, rows, initializingValues]);
   final List<Object?> held;
@@ -934,23 +941,66 @@ final class _Read {
   final String literal;
   final String initializingLiteral;
   final Set<int> normalDeclarationIndices;
+  final List<_InitializingNormalRoot> initializingNormalRoots;
 
   // This is used only before the first cache exists. Original declarations,
   // every Element/slot/render/node/parent and all observed values stay held.
   // Only selected Button own-root generated DomComponent objects may change.
-  bool sameInitializingMount(_Read other) =>
-      initializingLiteral == other.initializingLiteral &&
-      held.length == other.held.length &&
-      normalDeclarationIndices.length ==
-          other.normalDeclarationIndices.length &&
-      normalDeclarationIndices.every(other.normalDeclarationIndices.contains) &&
-      held.indexed.every(
-        (p) =>
-            identical(p.$2, other.held[p.$1]) ||
-            (normalDeclarationIndices.contains(p.$1) &&
-                p.$2 is DomComponent &&
-                other.held[p.$1] is DomComponent),
-      );
+  bool sameInitializingMount(_Read other) {
+    if (held.length != other.held.length ||
+        normalDeclarationIndices.length !=
+            other.normalDeclarationIndices.length ||
+        !normalDeclarationIndices.every(other.normalDeclarationIndices.contains)) {
+      return false;
+    }
+    bool originalReference(int i) =>
+        identical(held[i], other.held[i]) ||
+        (normalDeclarationIndices.contains(i) &&
+            held[i] is DomComponent &&
+            other.held[i] is DomComponent);
+    if (initializingLiteral == other.initializingLiteral &&
+        held.indexed.every((p) => originalReference(p.$1))) {
+      return true;
+    }
+    if (initializingNormalRoots.length != other.initializingNormalRoots.length ||
+        initializingNormalRoots.length != roles.length) {
+      return false;
+    }
+    final normalReferences = <int>{};
+    final normalPaths = <List<Object>>[];
+    for (final (i, before) in initializingNormalRoots.indexed) {
+      final after = other.initializingNormalRoots[i];
+      if (before.heldIndex != after.heldIndex ||
+          before.valueIndex != after.valueIndex) return false;
+      final ownedChannelsChanged = [1, 3, 4].any((offset) =>
+          !identical(held[before.heldIndex + offset],
+              other.held[after.heldIndex + offset])) ||
+          jsonEncode(before.actualAttributes) != jsonEncode(after.actualAttributes);
+      if (!ownedChannelsChanged) continue;
+      if (!before.permitsCurrentCommit(after)) return false;
+      normalReferences.addAll([
+        before.heldIndex + 1, // Normal generated ID.
+        before.heldIndex + 3, // Same authored Styles.properties.
+        before.heldIndex + 4, // Actual SurfacePatchedAttributes.
+      ]);
+      normalPaths.addAll([
+        [1, i, 'root', 'attributes'],
+        [2, before.valueIndex, 'id'],
+        [2, before.valueIndex, 'attributes'],
+        [2, before.valueIndex + 1, 'attributes'],
+      ]);
+    }
+    // Compare without changing any observed data or the strict ready snapshot.
+    return held.indexed.every(
+          (p) => originalReference(p.$1) || normalReferences.contains(p.$1),
+        ) &&
+        _sameInitializingData(
+          jsonDecode(initializingLiteral),
+          jsonDecode(other.initializingLiteral),
+          const [],
+          normalPaths,
+        );
+  }
 
   bool same(_Read other) => literal == other.literal && _same(held, other.held);
 
@@ -1033,6 +1083,153 @@ final class _Read {
   });
 }
 
+// A comparison witness only; never emitted as sampled data or a receipt.
+// Every public widget/Element/slot/render/node path remains in the held roster.
+final class _InitializingNormalRoot {
+  _InitializingNormalRoot(
+    this.element,
+    this.render,
+    this.declaration,
+    this.heldIndex,
+    this.valueIndex,
+  ) : owner = surfaceDomOwnerFor(render.node),
+      authored = SurfaceAuthoredInputs(declaration),
+      source = declaration.attributes is SurfacePatchedAttributes
+          ? (declaration.attributes! as SurfacePatchedAttributes).source
+          : declaration.attributes,
+      sourceLiteral = jsonEncode(
+        declaration.attributes is SurfacePatchedAttributes
+            ? (declaration.attributes! as SurfacePatchedAttributes).source
+            : declaration.attributes,
+      ),
+      stylesLiteral = jsonEncode(declaration.styles?.properties),
+      actualAttributes = Map<String, String>.unmodifiable(
+        (_rootData(render)['attributes']! as Map).cast<String, String>(),
+      ) {
+    // No pending acknowledgment is accepted. A baseline without a completed
+    // normal registration cannot authorize a later generated channel change.
+    acknowledged = _completedCommit();
+  }
+
+  final DomElement element;
+  final DomRenderElement render;
+  final DomComponent declaration;
+  final int heldIndex;
+  final int valueIndex;
+  final SurfaceDomOwnerHandle? owner;
+  final SurfaceAuthoredInputs authored;
+  final Map<String, String>? source;
+  final String sourceLiteral;
+  final String stylesLiteral;
+  final Map<String, String> actualAttributes;
+  late final SurfaceDomCommitAck? acknowledged;
+
+  SurfaceDomCommitAck? _completedCommit() {
+    final currentOwner = owner;
+    if (currentOwner == null) return null;
+    try {
+      final ack = currentOwner.readCurrent();
+      ack.requireCurrent();
+      if (!identical(ack.declaration, declaration) ||
+          !identical(ack.element, element) ||
+          !identical(ack.render, render) ||
+          jsonEncode(ack.actualAttributes) != jsonEncode(actualAttributes)) {
+        return null;
+      }
+      return ack;
+    } on Object {
+      // Retain no authority from an absent/pending/stale registration.
+      return null;
+    }
+  }
+
+  bool permitsCurrentCommit(_InitializingNormalRoot other) {
+    if (heldIndex != other.heldIndex ||
+        valueIndex != other.valueIndex ||
+        !identical(element, other.element) ||
+        !identical(render, other.render) ||
+        !identical(render.node, other.render.node) ||
+        !authored.matches(declaration) ||
+        !identical(source, other.source) ||
+        sourceLiteral != other.sourceLiteral ||
+        stylesLiteral != other.stylesLiteral) {
+      return false;
+    }
+    final beforeAck = acknowledged;
+    final afterAck = other.acknowledged;
+    final attributes = other.declaration.attributes;
+    if (beforeAck == null ||
+        afterAck == null ||
+        attributes is! SurfacePatchedAttributes ||
+        !identical(attributes.source, source) ||
+        !identical(beforeAck.sourceEpoch, afterAck.sourceEpoch)) {
+      return false;
+    }
+    attributes.requireCurrentAuthoredInputs();
+    final currentOwner = surfaceDomOwnerFor(other.render.node);
+    if (currentOwner == null ||
+        !identical(currentOwner, other.owner) ||
+        !identical(owner, currentOwner)) {
+      return false;
+    }
+    // The callback alone also permits retired diff views. Only this exact
+    // current normal declaration/renderer acknowledgment supplies authority.
+    final ack = currentOwner.readCurrent();
+    ack.requireCurrent();
+    if (!identical(ack.sourceEpoch, beforeAck.sourceEpoch) ||
+        !identical(ack.declaration, other.declaration) ||
+        !identical(ack.element, other.element) ||
+        !identical(ack.render, other.render) ||
+        jsonEncode(ack.actualAttributes) != jsonEncode(other.actualAttributes)) {
+      return false;
+    }
+    final beforeKeys = actualAttributes.keys
+        .where((key) => key != 'id' && key != 'style').toList();
+    final afterKeys = other.actualAttributes.keys
+        .where((key) => key != 'id' && key != 'style').toList();
+    if (jsonEncode(beforeKeys) != jsonEncode(afterKeys) ||
+        beforeKeys.any((key) => actualAttributes[key] != other.actualAttributes[key])) {
+      return false;
+    }
+    if (attributes.id == null
+        ? declaration.id != other.declaration.id ||
+            actualAttributes['id'] != other.actualAttributes['id']
+        : other.declaration.id != attributes.id ||
+            other.actualAttributes['id'] != attributes.id) {
+      return false;
+    }
+    if (attributes.style == null
+        ? actualAttributes['style'] != other.actualAttributes['style']
+        : other.actualAttributes['style'] != attributes.style) {
+      return false;
+    }
+    return true;
+  }
+}
+
+bool _sameInitializingData(
+  Object? before,
+  Object? after,
+  List<Object> path,
+  List<List<Object>> normalPaths,
+) {
+  if (normalPaths.any((candidate) =>
+      jsonEncode(candidate) == jsonEncode(path))) return true;
+  if (jsonEncode(before) == jsonEncode(after)) return true;
+  if (before is Map && after is Map) {
+    if (jsonEncode(before.keys.toList()) != jsonEncode(after.keys.toList())) {
+      return false;
+    }
+    return before.keys.cast<String>().every((key) =>
+        _sameInitializingData(before[key], after[key], [...path, key], normalPaths));
+  }
+  if (before is List && after is List && before.length == after.length) {
+    return before.indexed.every((p) =>
+        _sameInitializingData(p.$2, after[p.$1], [...path, p.$1], normalPaths));
+  }
+  return false;
+}
+
 final class _Reader {
   _Reader(this.held, this.harnessCapture);
   final List<Object?> held;
@@ -1040,6 +1237,7 @@ final class _Reader {
   final List<Object?> values = [];
   final List<Object?> initializingValues = [];
   final Set<int> normalDeclarationIndices = {};
+  final List<_InitializingNormalRoot> initializingNormalRoots = [];
   void retain(Element e, {bool normalButtonRoot = false}) {
     if (!e.mounted) throw _changed('actual mounted public Element');
     if (normalButtonRoot && e is DomElement) {
@@ -1087,7 +1285,16 @@ final class _Reader {
             render.node.localName != dom.tag) {
           throw _changed('actual connected production own DOM node');
         }
-        if (normalButtonRoot) normalDeclarationIndices.add(held.length);
+        if (normalButtonRoot) {
+          normalDeclarationIndices.add(held.length);
+          initializingNormalRoots.add(_InitializingNormalRoot(
+            e,
+            render,
+            dom,
+            held.length,
+            initializingValues.length,
+          ));
+        }
         held.addAll([
           dom,
           dom.id,
