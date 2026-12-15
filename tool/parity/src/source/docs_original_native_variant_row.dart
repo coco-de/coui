@@ -11,8 +11,12 @@ import 'docs_original_button_role.dart';
 /// Markdown body. Legacy DocsScene VariantRow references have no body channel.
 /// This source witness does not create a widget, style or source authority.
 final class DocsOriginalNativeVariantRowSource {
-  DocsOriginalNativeVariantRowSource._(this.scene, this.tag, this._file, this._bytes)
-    : _sceneLiteral = jsonEncode(scene.toJson()),
+  DocsOriginalNativeVariantRowSource._(
+    this.scene,
+    this.tag,
+    this._file,
+    this._bytes,
+  ) : _sceneLiteral = jsonEncode(scene.toJson()),
       _tagLiteral = _literal(tag);
 
   factory DocsOriginalNativeVariantRowSource.read(DocsScene scene) {
@@ -20,10 +24,15 @@ final class DocsOriginalNativeVariantRowSource {
         scene.reference != kOriginalPrimaryVariantRowReference ||
         scene.attributes['component'] != 'button' ||
         scene.attributes['name'] != 'primary') {
-      throw const FormatException('Original primary VariantRow source required.');
+      throw const FormatException(
+        'Original primary VariantRow source required.',
+      );
     }
-    final file = File('${findRepoRoot().path}/docs_core/content/components/button.md');
-    if (FileSystemEntity.typeSync(file.path, followLinks: false) != FileSystemEntityType.file) {
+    final file = File(
+      '${findRepoRoot().path}/docs_core/content/components/button.md',
+    );
+    if (FileSystemEntity.typeSync(file.path, followLinks: false) !=
+        FileSystemEntityType.file) {
       throw StateError('Original normal Markdown must remain a regular file.');
     }
     final bytes = file.readAsBytesSync();
@@ -36,19 +45,33 @@ final class DocsOriginalNativeVariantRowSource {
             source.substring(match.start, match.end),
             sourcePath: 'original-button-fragment.md',
           );
-          if (parsed.any((candidate) => candidate.reference == scene.reference && candidate.identity == scene.identity)) {
+          if (parsed.any(
+            (candidate) =>
+                candidate.reference == scene.reference &&
+                candidate.identity == scene.identity,
+          )) {
             matching.add(tag);
           }
         }
         final body = tag.innerMarkdown;
-        if (body != null) { visit(body); }
+        if (body != null) {
+          visit(body);
+        }
       }
     }
+
     visit(utf8.decode(bytes));
     if (matching.length != 1) {
-      throw StateError('fixtureMismatch: missing or ambiguous original primary VariantRow full body.');
+      throw StateError(
+        'fixtureMismatch: missing or ambiguous original primary VariantRow full body.',
+      );
     }
-    return DocsOriginalNativeVariantRowSource._(scene, matching.single, file, List.unmodifiable(bytes));
+    return DocsOriginalNativeVariantRowSource._(
+      scene,
+      matching.single,
+      file,
+      List.unmodifiable(bytes),
+    );
   }
 
   final DocsScene scene;
@@ -62,7 +85,8 @@ final class DocsOriginalNativeVariantRowSource {
   void requireCurrent() {
     try {
       if (_retired ||
-          FileSystemEntity.typeSync(_file.path, followLinks: false) != FileSystemEntityType.file) {
+          FileSystemEntity.typeSync(_file.path, followLinks: false) !=
+              FileSystemEntityType.file) {
         throw StateError('DOCS_ORIGINAL_VARIANT_SOURCE_CHANGED');
       }
       final now = _file.readAsBytesSync();
@@ -80,7 +104,8 @@ final class DocsOriginalNativeVariantRowSource {
 
   void requireFor(DocsScene actualScene, DocsTag actualTag) {
     requireCurrent();
-    if (!identical(actualTag, tag) || actualScene.reference != scene.reference ||
+    if (!identical(actualTag, tag) ||
+        actualScene.reference != scene.reference ||
         actualScene.identity != scene.identity) {
       _retired = true;
       throw StateError('DOCS_ORIGINAL_VARIANT_SOURCE_FOREIGN_INPUT');
@@ -91,5 +116,7 @@ final class DocsOriginalNativeVariantRowSource {
 }
 
 String _literal(DocsTag tag) => jsonEncode({
-  'name': tag.name, 'attributes': tag.attributes, 'innerMarkdown': tag.innerMarkdown,
+  'name': tag.name,
+  'attributes': tag.attributes,
+  'innerMarkdown': tag.innerMarkdown,
 });

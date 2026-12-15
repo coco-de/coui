@@ -124,7 +124,11 @@ class _ObservedCaptureStageState extends State<_ObservedCaptureStage> {
 
   @override
   Component build(BuildContext context) {
-    final built = _buildCaptureStage(component.config, context, observer: component.observer);
+    final built = _buildCaptureStage(
+      component.config,
+      context,
+      observer: component.observer,
+    );
     final capture = built.capture;
     final observer = component.observer;
     if (observer is CurrentDocumentationClientSource) {

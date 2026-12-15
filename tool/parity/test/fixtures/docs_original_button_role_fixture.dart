@@ -10,12 +10,17 @@ import '../../src/source/docs_capture_surface.dart';
 import '../../src/source/docs_original_button_role.dart';
 
 /// Synthetic request metadata for model tests, never actual source evidence.
-DocsOriginalButtonRoleCase originalRoleFixture(String tag, {String theme = 'light', String style = 'defaultStyle'}) {
+DocsOriginalButtonRoleCase originalRoleFixture(
+  String tag, {
+  String theme = 'light',
+  String style = 'defaultStyle',
+}) {
   final scene = readDocsScenes('button').firstWhere(
     (scene) =>
         scene.tag == tag &&
         (tag != 'Card' || scene.attributes['title'] == 'rectangle') &&
-        (tag != 'VariantRow' || scene.reference == kOriginalPrimaryVariantRowReference),
+        (tag != 'VariantRow' ||
+            scene.reference == kOriginalPrimaryVariantRowReference),
   );
   final key = 'button-${scene.reference}-$theme-$style';
   final entry = MatrixEntry.fromJson({

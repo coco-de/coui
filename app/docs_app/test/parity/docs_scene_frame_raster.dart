@@ -123,7 +123,9 @@ final class NativeDocsSceneFrameMount {
   widgets.Widget _mount(widgets.BuildContext context) {
     _requireOpen();
     final originalSource = originalVariantRowSource;
-    if (originalSource != null) { originalSource.requireFor(originalSource.scene, originalTag); }
+    if (originalSource != null) {
+      originalSource.requireFor(originalSource.scene, originalTag);
+    }
     if (_boundary != null) return _boundary!;
     if (_factoryCalls != 0 ||
         !identical(_registry.builderFor(originalTag.name), _builder) ||
@@ -132,7 +134,9 @@ final class NativeDocsSceneFrameMount {
     }
     _factoryCalls++;
     final result = _builder(context, originalTag);
-    if (originalSource != null) { originalSource.requireFor(originalSource.scene, originalTag); }
+    if (originalSource != null) {
+      originalSource.requireFor(originalSource.scene, originalTag);
+    }
     if (result == null) throw StateError('DOCS_SCENE_FRAME_NO_NORMAL_RETURN');
     _normalResult = result;
     _keyedResult = widgets.KeyedSubtree(key: _resultKey, child: result);
@@ -241,7 +245,8 @@ final class NativeDocsSceneFrameMount {
       }
     } else if (originalTag.name == 'VariantRow') {
       final stage = roles.variantStage;
-      if (stage == null || roles.variantFrame == null ||
+      if (stage == null ||
+          roles.variantFrame == null ||
           originalTag.attributes['name'] != 'primary') {
         throw StateError('DOCS_ORIGINAL_VARIANT_WHOLE_ROW_REQUIRED');
       }
@@ -249,12 +254,17 @@ final class NativeDocsSceneFrameMount {
       final constrained = _constrained(constrainedElement, <Object>[]);
       final containerElement = _single(constrainedElement);
       final container = containerElement.widget;
-      if (container is! widgets.Container || !identical(constrained.child, container) ||
+      if (container is! widgets.Container ||
+          !identical(constrained.child, container) ||
           container.child is! widgets.Center) {
         throw StateError('DOCS_ORIGINAL_VARIANT_DECLARED_CONTAINER_REQUIRED');
       }
       final center = container.child! as widgets.Center;
-      final centerElement = _ownedSlotElement(containerElement, center, <Object?>[]);
+      final centerElement = _ownedSlotElement(
+        containerElement,
+        center,
+        <Object?>[],
+      );
       final button = _single(centerElement);
       if (!identical(center.child, button.widget)) {
         throw StateError('DOCS_ORIGINAL_VARIANT_DECLARED_BUTTON_REQUIRED');
@@ -291,7 +301,12 @@ final class NativeDocsSceneFrameMount {
       }
       retain('card-preview', button);
     }
-    return (frame: originalTag.name == 'VariantRow' ? roles.variantFrame! : roles.unit!, roots: List.unmodifiable(roots));
+    return (
+      frame: originalTag.name == 'VariantRow'
+          ? roles.variantFrame!
+          : roles.unit!,
+      roots: List.unmodifiable(roots),
+    );
   }
 
   /// Completed local rows survive a later role/currentness failure.
@@ -327,13 +342,16 @@ final class NativeDocsSceneFrameMount {
       final attributes = scene.nativeCardAttributes ?? scene.attributes;
       if (scene.tag == 'VariantRow') {
         final source = originalVariantRowSource;
-        if (source == null) { throw StateError('DOCS_ORIGINAL_VARIANT_FULL_SOURCE_REQUIRED'); }
+        if (source == null) {
+          throw StateError('DOCS_ORIGINAL_VARIANT_FULL_SOURCE_REQUIRED');
+        }
         source.requireFor(scene, originalTag);
       }
       if (scene.tag != originalTag.name ||
           docsSurfaceJsonSha256(attributes) !=
               docsSurfaceJsonSha256(originalTag.attributes) ||
-          (scene.tag != 'VariantRow' && scene.nativeCardBody != originalTag.innerMarkdown)) {
+          (scene.tag != 'VariantRow' &&
+              scene.nativeCardBody != originalTag.innerMarkdown)) {
         throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_NORMAL_INPUT_CHANGED');
       }
       final boundCase = actualCase.forActualScene(scene);
@@ -608,7 +626,9 @@ final class NativeDocsSceneFrameMount {
   _FrameSnapshot _read({_OwnedChildRoles? ownedChildren}) {
     _requireOpen();
     final originalSource = originalVariantRowSource;
-    if (originalSource != null) { originalSource.requireFor(originalSource.scene, originalTag); }
+    if (originalSource != null) {
+      originalSource.requireFor(originalSource.scene, originalTag);
+    }
     final keyedElement = _resultKey.currentContext;
     final boundaryElement = _boundaryKey.currentContext;
     if (_factoryCalls != 1 ||
@@ -795,7 +815,12 @@ final class NativeDocsSceneFrameMount {
   }) => switch (originalTag.name) {
     'Preview' => _normalStage(result, identities, compact: false),
     'Anatomy' => _anatomyUnit(result, identities),
-    'VariantRow' => _variantUnit(result, identities, route, ownedChildren: ownedChildren),
+    'VariantRow' => _variantUnit(
+      result,
+      identities,
+      route,
+      ownedChildren: ownedChildren,
+    ),
     'Playground' => _playgroundUnit(result, identities, route),
     'SizeSpec' => _sizeUnit(
       result,

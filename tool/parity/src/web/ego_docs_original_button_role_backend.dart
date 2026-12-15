@@ -62,8 +62,15 @@ Future<DocsOriginalButtonRoleCapture> captureDocsOriginalButtonRoles({
       ? DocsNormalVariantRowSource.read(entry, scene)
       : null;
   final source = normalRow == null
-      ? clientBoxSourceDescriptor(entry, additiveBoxObservations: true, clientButtonPaintRoots: true)
-      : clientDocsButtonPaintSourceDescriptor(entry, originalVariantRowRoles: true);
+      ? clientBoxSourceDescriptor(
+          entry,
+          additiveBoxObservations: true,
+          clientButtonPaintRoots: true,
+        )
+      : clientDocsButtonPaintSourceDescriptor(
+          entry,
+          originalVariantRowRoles: true,
+        );
   if (source == null) throw StateError('Original client descriptor required.');
   void requireHelper() {
     normalRow?.requireCurrent();
@@ -100,7 +107,8 @@ Future<DocsOriginalButtonRoleCapture> captureDocsOriginalButtonRoles({
     'scene': scene.toJson(),
     'currentClientBoxSource': source,
     'originalButtonRoleCase': actualCase.toJson(),
-    if (normalRow != null) 'normalOriginalVariantRowInput': normalRow.toOriginalClientJson(),
+    if (normalRow != null)
+      'normalOriginalVariantRowInput': normalRow.toOriginalClientJson(),
     if (contextProfile != null)
       'sceneFrameContext': DocsSceneFrameContextProfile.name,
   };

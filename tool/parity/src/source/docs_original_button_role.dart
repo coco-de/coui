@@ -18,7 +18,9 @@ final class DocsOriginalButtonRoleRecipe {
       'SizeSpec' => 6,
       'Card' => 1,
       'VariantRow' => 1,
-      _ => throw const FormatException('Original SizeSpec, Card or primary VariantRow required.'),
+      _ => throw const FormatException(
+        'Original SizeSpec, Card or primary VariantRow required.',
+      ),
     };
     if (scene.attributes['component'] != 'button' ||
         scene.selections.length != count ||
@@ -30,13 +32,16 @@ final class DocsOriginalButtonRoleRecipe {
     }
     if (scene.tag == 'VariantRow' &&
         (scene.reference != kOriginalPrimaryVariantRowReference ||
-         scene.attributes['name'] != 'primary')) {
-      throw const FormatException('Only the original primary VariantRow is declared.');
+            scene.attributes['name'] != 'primary')) {
+      throw const FormatException(
+        'Only the original primary VariantRow is declared.',
+      );
     }
     final selection = scene.selections[selectionIndex];
     if (selection.kind != PreviewSelectionKind.props ||
         selection.component != 'button' ||
-        (scene.tag == 'VariantRow' && selection.props['variant'] != 'primary')) {
+        (scene.tag == 'VariantRow' &&
+            selection.props['variant'] != 'primary')) {
       throw const FormatException('Original Button props selection required.');
     }
     // Original ProbeSpec.toJson serializes its field set in name order.
@@ -106,7 +111,8 @@ final class DocsOriginalButtonRoleRecipe {
           'sourceRole': role,
           'pathFromFrame': path,
           if (scene.tag == 'VariantRow')
-            'pathScope': 'source-role-path-not-Native-responsive-render-child-indices',
+            'pathScope':
+                'source-role-path-not-Native-responsive-render-child-indices',
           'selection': selection.toJson(),
         },
       ),
@@ -195,7 +201,8 @@ final class DocsOriginalButtonRoleRecipe {
       'selectionIndex': selectionIndex,
       'pathFromFrame': pathFromFrame,
       if (scene.tag == 'VariantRow')
-        'pathScope': 'source-role-path-not-Native-responsive-render-child-indices',
+        'pathScope':
+            'source-role-path-not-Native-responsive-render-child-indices',
       'selection': selection.toJson(),
       'sceneReference': scene.reference,
       'sceneMetadataSha256': _sceneSha,
@@ -306,15 +313,18 @@ String _text(Object? value) {
   return value;
 }
 
-
 /// A source catalog identity, not a replacement MatrixEntry or measured value.
 const kOriginalPrimaryVariantRowReference =
     'docs-v2-daf0078dab52b7a9b88d2e26e188ae75';
 
 /// New execution cohorts are declared before observing either platform.
 /// Existing SizeSpec/Card callers keep their existing input validation.
-void requireOriginalVariantRowRoleCohort(List<DocsOriginalButtonRoleCase> cases) {
-  if (!cases.any((c) => c.scene.tag == 'VariantRow')) { return; }
+void requireOriginalVariantRowRoleCohort(
+  List<DocsOriginalButtonRoleCase> cases,
+) {
+  if (!cases.any((c) => c.scene.tag == 'VariantRow')) {
+    return;
+  }
   const refs = [
     'docs-v2-46269d9ade25d02d3b65b1a8f35b3b70',
     'docs-v2-a37bdf19d0d983e7c0027788f76202f1',
@@ -323,25 +333,58 @@ void requireOriginalVariantRowRoleCohort(List<DocsOriginalButtonRoleCase> cases)
   final full = [
     for (final reference in refs)
       for (final theme in ['light', 'dark'])
-        for (final style in ['defaultStyle', 'liquidGlass', 'neoBrutalism', 'claymorphism', 'neumorphism'])
+        for (final style in [
+          'defaultStyle',
+          'liquidGlass',
+          'neoBrutalism',
+          'claymorphism',
+          'neumorphism',
+        ])
           'button-$reference-$theme-$style',
   ];
   final expected = switch (cases.length) {
     10 => full.sublist(20),
     30 => full,
-    _ => throw const FormatException('Original primary10 or original20-plus-primary10 cohort required.'),
+    _ => throw const FormatException(
+      'Original primary10 or original20-plus-primary10 cohort required.',
+    ),
   };
   if (cases.indexed.any((row) => row.$2.originalKey != expected[row.$1]) ||
-      cases.indexed.any((row) => row.$2.scene.tag !=
-        (cases.length == 10 || row.$1 >= 20 ? 'VariantRow' : row.$1 < 10 ? 'SizeSpec' : 'Card'))) {
-    throw const FormatException('Original ordered theme/style role cohort changed.');
+      cases.indexed.any(
+        (row) =>
+            row.$2.scene.tag !=
+            (cases.length == 10 || row.$1 >= 20
+                ? 'VariantRow'
+                : row.$1 < 10
+                ? 'SizeSpec'
+                : 'Card'),
+      )) {
+    throw const FormatException(
+      'Original ordered theme/style role cohort changed.',
+    );
   }
   if (cases.map((c) => c.originalRequest.captureId).toSet().length != 1 ||
-      cases.map((c) => c.originalRequest.identity.toJson()['sourceHead']).toSet().length != 1 ||
-      cases.map((c) => c.originalRequest.identity.toJson()['sourceTree']).toSet().length != 1) {
-    throw const FormatException('One original role capture/source epoch required.');
+      cases
+              .map((c) => c.originalRequest.identity.toJson()['sourceHead'])
+              .toSet()
+              .length !=
+          1 ||
+      cases
+              .map((c) => c.originalRequest.identity.toJson()['sourceTree'])
+              .toSet()
+              .length !=
+          1) {
+    throw const FormatException(
+      'One original role capture/source epoch required.',
+    );
   }
-  const styles = ['defaultStyle', 'liquidGlass', 'neoBrutalism', 'claymorphism', 'neumorphism'];
+  const styles = [
+    'defaultStyle',
+    'liquidGlass',
+    'neoBrutalism',
+    'claymorphism',
+    'neumorphism',
+  ];
   for (final (i, roleCase) in cases.indexed) {
     roleCase.requireCurrent();
     final axis = i % 10;
@@ -350,7 +393,9 @@ void requireOriginalVariantRowRoleCohort(List<DocsOriginalButtonRoleCase> cases)
     if (descriptor['variant'] != refs[referenceIndex] ||
         descriptor['theme'] != (axis < 5 ? 'light' : 'dark') ||
         descriptor['surfaceStyle'] != styles[axis % 5]) {
-      throw const FormatException('Declared original theme/style order changed.');
+      throw const FormatException(
+        'Declared original theme/style order changed.',
+      );
     }
   }
 }

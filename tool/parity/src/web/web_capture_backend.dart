@@ -615,12 +615,19 @@ Future<File> prepareWebCaptureHarness({
       ? switch (resolveDocsScene(entry.component, entry.variant).tag) {
           'SizeSpec' => BoxObservationSourceSpec.docsSizePreview,
           'Card' => BoxObservationSourceSpec.wholeDocCard,
-          'VariantRow' when originalVariantRowRoles && entry.variant == 'docs-v2-daf0078dab52b7a9b88d2e26e188ae75' => BoxObservationSourceSpec.docsStage,
+          'VariantRow'
+              when originalVariantRowRoles &&
+                  entry.variant == 'docs-v2-daf0078dab52b7a9b88d2e26e188ae75' =>
+            BoxObservationSourceSpec.docsStage,
           _ => null,
         }
       : null;
-  if (originalVariantRowRoles && (!clientButtonPaintRoots || expectedClientButtonSource != BoxObservationSourceSpec.docsStage)) {
-    throw const FormatException('Original row roles require their separate normal-client entry.');
+  if (originalVariantRowRoles &&
+      (!clientButtonPaintRoots ||
+          expectedClientButtonSource != BoxObservationSourceSpec.docsStage)) {
+    throw const FormatException(
+      'Original row roles require their separate normal-client entry.',
+    );
   }
   if (clientButtonPaintRoots &&
       (expectedClientButtonSource == null ||

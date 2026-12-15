@@ -89,34 +89,60 @@ console.log(JSON.stringify({initial,error,changed,restored,history,finished,call
 
 void main() {
   for (final control in <String, ({String after, String restore})>{
-    'actual typed currentness failure': (after: 'typed=false;', restore: 'typed=true;'),
-    'equal completed record replacement': (after: 'globalThis.originalRecord=capture.records[0];capture.records[0]=JSON.parse(JSON.stringify(capture.records[0]));', restore: 'capture.records[0]=globalThis.originalRecord;'),
-    'original whole-row configuration drift': (after: "config.scene.attributes.name='secondary';makeLocation();", restore: "config.scene.attributes.name='primary';makeLocation();"),
+    'actual typed currentness failure': (
+      after: 'typed=false;',
+      restore: 'typed=true;',
+    ),
+    'equal completed record replacement': (
+      after:
+          'globalThis.originalRecord=capture.records[0];capture.records[0]=JSON.parse(JSON.stringify(capture.records[0]));',
+      restore: 'capture.records[0]=globalThis.originalRecord;',
+    ),
+    'original whole-row configuration drift': (
+      after: "config.scene.attributes.name='secondary';makeLocation();",
+      restore: "config.scene.attributes.name='primary';makeLocation();",
+    ),
   }.entries) {
-    test('actual generated primary binding permanently retires after ${control.key}', () async {
-      final result = await _observe(tag: 'VariantRow', after: control.value.after, restore: control.value.restore);
-      expect(result['initial'], isNotNull);
-      expect(result['history'], result['initial']);
-      expect(result['error'], contains('BINDING_CHANGED'));
-      expect(result['restored'], isA<String>());
-      expect(result['eventCalls'], 1);
-    });
+    test(
+      'actual generated primary binding permanently retires after ${control.key}',
+      () async {
+        final result = await _observe(
+          tag: 'VariantRow',
+          after: control.value.after,
+          restore: control.value.restore,
+        );
+        expect(result['initial'], isNotNull);
+        expect(result['history'], result['initial']);
+        expect(result['error'], contains('BINDING_CHANGED'));
+        expect(result['restored'], isA<String>());
+        expect(result['eventCalls'], 1);
+      },
+    );
   }
 
   for (final control in <String, String>{
-    'crossed Card role': "roleCase.roles[0].sourceRole='card-preview';capture.case=JSON.parse(JSON.stringify(roleCase));",
-    'secondary declaration': "roleCase.originalScene.attributes.name='secondary';makeLocation();",
-    'wrong original descriptor reference': "roleCase.originalRequest.descriptor.variant='docs-v2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';makeLocation();",
-    'synthetic unserialized scene reference': "roleCase.originalScene.reference=roleCase.originalRequest.descriptor.variant;makeLocation();",
-    'missing real original origin': "roleCase.originalScene.origins=[];makeLocation();",
-    'foreign props selection': "roleCase.originalScene.selections[0].props.variant='secondary';makeLocation();",
+    'crossed Card role':
+        "roleCase.roles[0].sourceRole='card-preview';capture.case=JSON.parse(JSON.stringify(roleCase));",
+    'secondary declaration':
+        "roleCase.originalScene.attributes.name='secondary';makeLocation();",
+    'wrong original descriptor reference':
+        "roleCase.originalRequest.descriptor.variant='docs-v2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';makeLocation();",
+    'synthetic unserialized scene reference':
+        "roleCase.originalScene.reference=roleCase.originalRequest.descriptor.variant;makeLocation();",
+    'missing real original origin':
+        "roleCase.originalScene.origins=[];makeLocation();",
+    'foreign props selection':
+        "roleCase.originalScene.selections[0].props.variant='secondary';makeLocation();",
   }.entries) {
-    test('actual generated primary VariantRow binder rejects ${control.key}', () async {
-      final result = await _observe(tag: 'VariantRow', before: control.value);
-      expect(result['initial'], isNull);
-      expect(result['eventCalls'], 0);
-      expect(result['error'], isNotNull);
-    });
+    test(
+      'actual generated primary VariantRow binder rejects ${control.key}',
+      () async {
+        final result = await _observe(tag: 'VariantRow', before: control.value);
+        expect(result['initial'], isNull);
+        expect(result['eventCalls'], 0);
+        expect(result['error'], isNotNull);
+      },
+    );
   }
 
   for (final tag in ['SizeSpec', 'Card', 'VariantRow']) {

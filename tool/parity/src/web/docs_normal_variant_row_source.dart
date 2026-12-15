@@ -35,7 +35,8 @@ final class DocsNormalVariantRowSource {
     final file = File(
       '${findRepoRoot().path}/docs_core/content/components/${entry.component}.md',
     );
-    if (FileSystemEntity.typeSync(file.path, followLinks: false) != FileSystemEntityType.file) {
+    if (FileSystemEntity.typeSync(file.path, followLinks: false) !=
+        FileSystemEntityType.file) {
       throw StateError('Original normal VariantRow source must be regular.');
     }
     final source = file.readAsStringSync();
@@ -116,7 +117,8 @@ final class DocsNormalVariantRowSource {
 
   void requireCurrent({Component? result}) {
     final now = _nodeObjects(node);
-    if (FileSystemEntity.typeSync(_file.path, followLinks: false) != FileSystemEntityType.file ||
+    if (FileSystemEntity.typeSync(_file.path, followLinks: false) !=
+            FileSystemEntityType.file ||
         jsonEncode(scene.toJson()) != _sceneInput ||
         _file.readAsStringSync() != _markdown ||
         jsonEncode(_nodeValue(node)) != _input ||
@@ -131,7 +133,10 @@ final class DocsNormalVariantRowSource {
   /// Separate literal transport; the existing sorted SSR witness stays unchanged.
   Map<String, Object?> toOriginalClientJson() {
     requireCurrent();
-    return {'origin': scene.origins.single, 'node': originalVariantRowNodeJson(node)};
+    return {
+      'origin': scene.origins.single,
+      'node': originalVariantRowNodeJson(node),
+    };
   }
 
   Map<String, Object?> toJson() {
