@@ -103,7 +103,7 @@ final class NativeDocsSceneFrameMount {
   Uint8List? _png;
   DocsOriginalButtonRoleCase? _originalRoleInput;
   DocsOriginalButtonRoleCapture? _originalRoleCapture;
-  List<NativeDocsOriginalButtonRoleSurface>? _originalRoleSurfaces;
+  late final List<NativeDocsOriginalButtonRoleSurface> _originalRoleSurfaces;
   String? _originalRolePhase;
   late final Map<String, DocsSurfaceCaptureRecord> _originalRoleRecords = {};
 
@@ -278,7 +278,7 @@ final class NativeDocsSceneFrameMount {
             actualPhase != _originalRolePhase) {
           throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_FOREIGN_CAPTURE');
         }
-        for (final surface in _originalRoleSurfaces!) {
+        for (final surface in _originalRoleSurfaces) {
           surface
               .read(actualPhase: actualPhase)
               .requireFor(surface, surface.recipe.request);
