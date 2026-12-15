@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 
 import 'src/cli/docs_original_button_role_inputs.dart';
 import 'src/cli/docs_surface_output.dart';
+import 'src/model/docs_original_button_role_batch.dart';
 import 'src/model/docs_original_button_role_capture.dart';
 import 'src/model/docs_scene_frame_context.dart';
 import 'src/model/docs_surface_capture_request.dart';
@@ -47,6 +48,8 @@ Future<void> _capture(List<String> args) async {
     'ego-helper',
     'ego-helper-sha256',
     'context-profile',
+    'batch-start',
+    'batch-end',
   };
   final flags = <String, String>{};
   for (final argument in args) {
@@ -60,7 +63,9 @@ Future<void> _capture(List<String> args) async {
     }
     flags[match[1]!] = match[2]!;
   }
-  if (!flags.keys.toSet().containsAll(names.difference({'context-profile'}))) {
+  if (!flags.keys.toSet().containsAll(
+    names.difference({'context-profile', 'batch-start', 'batch-end'}),
+  )) {
     throw const FormatException('Missing original role capture input.');
   }
   final source = Directory(flags['source-root']!).resolveSymbolicLinksSync();
@@ -115,6 +120,28 @@ Future<void> _capture(List<String> args) async {
       );
     }
   }
+  // Every original90 entry has already passed the existing source/scene and
+  // complete-manifest checks above. Batch flags never hide unselected inputs.
+  final batchRange = DocsOriginalButtonRoleBatchRange.optional(
+    start: flags['batch-start'],
+    end: flags['batch-end'],
+    fullCases: cases,
+    fullCaseBookByteSha256: docsSurfaceBytesSha256(caseBytes),
+    originalManifestByteSha256: flags['manifest-sha256']!,
+    sourceHead: flags['source-head']!,
+    sourceTree: flags['source-tree']!,
+  );
+  if (batchRange != null &&
+      (rawManifest is! Map ||
+          rawManifest['entries'] is! List ||
+          (rawManifest['entries']! as List).length != 20370)) {
+    throw const FormatException(
+      'Original full20370 manifest required in batch mode.',
+    );
+  }
+  final selectedIndices = batchRange?.globalIndices ?? [
+    for (var index = 0; index < cases.length; index++) index,
+  ];
   final helper = File(flags['ego-helper']!);
   final helperSha = docsSurfaceBytesSha256(helper.readAsBytesSync());
   if (helperSha != flags['ego-helper-sha256']) {
@@ -169,26 +196,51 @@ Future<void> _capture(List<String> args) async {
   }
 
   void publish(String terminal) {
-    final rows = [
-      for (final c in cases)
-        (captures[c.originalKey] ??
-                DocsOriginalButtonRoleCapture.complete(
-                  roleCase: c,
-                  platform: 'web',
-                  records: {},
-                  failures: {
-                    for (final role in c.roles)
-                      role.role:
-                          failure ??
-                          'Original role not attempted before capture stopped.',
-                  },
-                ))
-            .toJson(),
+    final rows = batchRange != null
+        ? [
+            for (final index in selectedIndices)
+              if (captures[cases[index].originalKey] case final captured?)
+                captured.toJson(),
+          ]
+        : [
+            for (final c in cases)
+              (captures[c.originalKey] ??
+                      DocsOriginalButtonRoleCapture.complete(
+                        roleCase: c,
+                        platform: 'web',
+                        records: {},
+                        failures: {
+                          for (final role in c.roles)
+                            role.role:
+                                failure ??
+                                'Original role not attempted before '
+                                'capture stopped.',
+                        },
+                      ))
+                  .toJson(),
     ];
-    File(p.join(output.path, 'captures.json')).writeAsStringSync(
+    final captureFile = File(p.join(output.path, 'captures.json'));
+    final captureBytes = utf8.encode(
       '${const JsonEncoder.withIndent('  ').convert(rows)}\n',
-      flush: true,
     );
+    captureFile.writeAsBytesSync(captureBytes, flush: true);
+    if (batchRange != null) {
+      final mode = (captureFile.statSync().mode & 0xFFF)
+          .toRadixString(8)
+          .padLeft(3, '0');
+      final batch = DocsOriginalButtonRoleCaptureBatch(
+        range: batchRange,
+        platform: 'web',
+        terminal: terminal,
+        failure: failure,
+        captureBytes: captureBytes,
+        captureFileMode: '0o$mode',
+      );
+      File(p.join(output.path, 'batch.json')).writeAsStringSync(
+        '${const JsonEncoder.withIndent('  ').convert(batch.toJson())}\n',
+        flush: true,
+      );
+    }
     File(p.join(output.path, 'run.json')).writeAsStringSync(
       jsonEncode({
         'schemaVersion': 1,
@@ -199,7 +251,8 @@ Future<void> _capture(List<String> args) async {
         'manifestSha256': flags['manifest-sha256'],
         'caseBytesSha256': docsSurfaceBytesSha256(caseBytes),
         'completedEntryCount': captures.length,
-        'expectedEntryCount': cases.length,
+        'expectedEntryCount': selectedIndices.length,
+        if (batchRange != null) 'batch': batchRange.toJson(),
         'sourceAuthenticated': false,
         'sharedCaseAuthenticated': false,
         'sharedFrameProved': false,
@@ -219,7 +272,8 @@ Future<void> _capture(List<String> args) async {
     final tailwind = loadVendoredTailwindScript();
     final fonts = buildLocalFontFaceCss();
     final icons = buildLocalIconifyHeadHtml();
-    for (final (index, c) in cases.indexed) {
+    for (final index in selectedIndices) {
+      final c = cases[index];
       requireInputs();
       late final DocsOriginalButtonRoleCapture capture;
       try {

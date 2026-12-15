@@ -321,6 +321,7 @@ jobs:
           tool/parity/test/cli/docs_original_button_role_inputs_test.dart
           tool/parity/test/source/docs_original_button_role_test.dart
           tool/parity/test/model/docs_original_button_role_capture_test.dart
+          tool/parity/test/model/docs_original_button_role_batch_test.dart
           tool/parity/test/report/docs_original_button_roles_test.dart
           tool/parity/test/web/docs_original_button_role_binding_test.dart
 
