@@ -104,7 +104,8 @@ class BoxObservationSourceSpec {
     webAdapterId: 'matched-docs-stage-v1',
   );
 
-  /// Internal original-role client frame; original catalog docsStage probes stay unchanged.
+  /// Internal original-role client frame.
+  /// Original catalog docsStage probes stay unchanged.
   static const docsOriginalVariantRow = BoxObservationSourceSpec(
     schemaVersion: 1,
     logicalUnitId: 'original-documentation-variant-row-whole-body',

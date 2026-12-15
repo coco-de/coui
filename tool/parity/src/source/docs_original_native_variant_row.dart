@@ -63,7 +63,8 @@ final class DocsOriginalNativeVariantRowSource {
     visit(utf8.decode(bytes));
     if (matching.length != 1) {
       throw StateError(
-        'fixtureMismatch: missing or ambiguous original primary VariantRow full body.',
+        'fixtureMismatch: missing or ambiguous original primary VariantRow '
+        'full body.',
       );
     }
     return DocsOriginalNativeVariantRowSource._(

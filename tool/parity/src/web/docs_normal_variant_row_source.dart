@@ -130,7 +130,8 @@ final class DocsNormalVariantRowSource {
     }
   }
 
-  /// Separate literal transport; the existing sorted SSR witness stays unchanged.
+  /// Separate literal transport.
+  /// The existing sorted SSR witness stays unchanged.
   Map<String, Object?> toOriginalClientJson() {
     requireCurrent();
     return {

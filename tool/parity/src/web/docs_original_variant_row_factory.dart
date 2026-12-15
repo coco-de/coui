@@ -9,7 +9,8 @@ import '../model/docs_surface_capture_request.dart' show docsSurfaceJsonSha256;
 
 /// The existing original-node payload shape, retaining attribute insertion
 /// order, null versus empty children and text/raw literals. Server object
-/// identity is not transported; decoded live node identities are held separately
+/// identity is not transported. Decoded live node identities are held
+/// separately
 /// before the normal factory call and throughout its currentness checks.
 /// This is metadata, never source or shared-case authentication.
 Map<String, Object?> originalVariantRowNodeJson(markdown.Node node) =>

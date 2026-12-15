@@ -497,7 +497,8 @@ List<DocsOriginalButtonRoleCase> _readCases(File file) {
   final raw = jsonDecode(file.readAsStringSync());
   if (raw is! List || !const {2, 10, 20, 30}.contains(raw.length)) {
     throw const FormatException(
-      'Original legacy2, full20, primary10 or original20-plus-primary10 case array required.',
+      'Original legacy2, full20, primary10 or original20-plus-primary10 '
+      'case array required.',
     );
   }
   final cases = raw.map(DocsOriginalButtonRoleCase.fromJson).toList();
@@ -824,7 +825,8 @@ void main() {
   }
   for (final width in [480.0, 800.0]) {
     testWidgets(
-      'original primary VariantRow normal responsive $width caller keeps whole body and field17',
+      'original primary VariantRow normal responsive $width '
+      'caller keeps whole body and field17',
       (tester) async {
         final roleCase = _unitCase('VariantRow');
         final mounted = await _mount(tester, roleCase, availableWidth: width);

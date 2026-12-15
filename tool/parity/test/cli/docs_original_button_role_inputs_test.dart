@@ -7,7 +7,8 @@ import '../fixtures/docs_original_button_role_fixture.dart';
 
 void main() {
   test(
-    'predeclared primary10 and expanded30 use only their original manifest tuples',
+    'predeclared primary10 and expanded30 use only their '
+    'original manifest tuples',
     () {
       final primary = [
         for (final theme in ['light', 'dark'])

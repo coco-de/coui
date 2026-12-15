@@ -774,11 +774,14 @@ final class _Input {
       if (normalVariantRowFactory == null ||
           registry.length != 2 ||
           (content as div).classes !=
-              'docs-variant-row${scene.attributes.containsKey('wide') ? ' docs-variant-row--wide' : ''} not-content') {
+              (scene.attributes.containsKey('wide')
+                  ? 'docs-variant-row docs-variant-row--wide not-content'
+                  : 'docs-variant-row not-content')) {
         throw _changed('whole original normal VariantRow declaration');
       }
       frame = content;
-      final stage = registry[0], text = registry[1];
+      final stage = registry[0];
+      final text = registry[1];
       if (stage is! div ||
           text is! div ||
           text.classes != 'docs-variant-text') {
@@ -972,7 +975,8 @@ final class _Input {
         throw _changed('original caption/body mounted roster');
       }
       for (final (i, part) in parts.indexed) {
-        // Keep each original wrapper root; text and Markdown interiors stay opaque.
+        // Keep each original wrapper root.
+        // Text and Markdown interiors stay opaque.
         r.dom(part, declarations[i]);
       }
     }
