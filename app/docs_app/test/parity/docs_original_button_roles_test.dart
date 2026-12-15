@@ -370,6 +370,15 @@ Future<_Mount> _mount(
   WidgetTester tester,
   DocsOriginalButtonRoleCase roleCase,
 ) async {
+  final descriptor = roleCase.originalRequest.descriptor;
+  final themeMode = switch (descriptor['theme']) {
+    'light' => coui.CoreThemeMode.light,
+    'dark' => coui.CoreThemeMode.dark,
+    _ => throw const FormatException('Original light/dark theme required.'),
+  };
+  final surfaceStyle = coui.CoreSurfaceStyleId.values.singleWhere(
+    (style) => style.name == descriptor['surfaceStyle'],
+  );
   final frame = NativeDocsSceneFrameMount(
     originalTag: _tag(roleCase),
     contextProfile: _profile,
@@ -389,6 +398,9 @@ Future<_Mount> _mount(
   await tester.pumpWidget(
     coui.CoUIApp(
       theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light),
+      darkTheme: coui.ThemeData.fromCore(coui.CoreThemePresets.dark),
+      themeMode: themeMode,
+      surfaceStyle: surfaceStyle,
       scaling: .desktop,
       locale: const widgets.Locale('ko'),
       supportedLocales: const [widgets.Locale('ko')],
@@ -439,15 +451,53 @@ void _requireCompleted(
   );
 }
 
+// Exact original catalog roster (full manifest fa61ce0c, not new entries).
+const _originalThemeStyle20Keys = <String>[
+  'button-docs-v2-46269d9ade25d02d3b65b1a8f35b3b70-light-defaultStyle',
+  'button-docs-v2-46269d9ade25d02d3b65b1a8f35b3b70-light-liquidGlass',
+  'button-docs-v2-46269d9ade25d02d3b65b1a8f35b3b70-light-neoBrutalism',
+  'button-docs-v2-46269d9ade25d02d3b65b1a8f35b3b70-light-claymorphism',
+  'button-docs-v2-46269d9ade25d02d3b65b1a8f35b3b70-light-neumorphism',
+  'button-docs-v2-46269d9ade25d02d3b65b1a8f35b3b70-dark-defaultStyle',
+  'button-docs-v2-46269d9ade25d02d3b65b1a8f35b3b70-dark-liquidGlass',
+  'button-docs-v2-46269d9ade25d02d3b65b1a8f35b3b70-dark-neoBrutalism',
+  'button-docs-v2-46269d9ade25d02d3b65b1a8f35b3b70-dark-claymorphism',
+  'button-docs-v2-46269d9ade25d02d3b65b1a8f35b3b70-dark-neumorphism',
+  'button-docs-v2-a37bdf19d0d983e7c0027788f76202f1-light-defaultStyle',
+  'button-docs-v2-a37bdf19d0d983e7c0027788f76202f1-light-liquidGlass',
+  'button-docs-v2-a37bdf19d0d983e7c0027788f76202f1-light-neoBrutalism',
+  'button-docs-v2-a37bdf19d0d983e7c0027788f76202f1-light-claymorphism',
+  'button-docs-v2-a37bdf19d0d983e7c0027788f76202f1-light-neumorphism',
+  'button-docs-v2-a37bdf19d0d983e7c0027788f76202f1-dark-defaultStyle',
+  'button-docs-v2-a37bdf19d0d983e7c0027788f76202f1-dark-liquidGlass',
+  'button-docs-v2-a37bdf19d0d983e7c0027788f76202f1-dark-neoBrutalism',
+  'button-docs-v2-a37bdf19d0d983e7c0027788f76202f1-dark-claymorphism',
+  'button-docs-v2-a37bdf19d0d983e7c0027788f76202f1-dark-neumorphism',
+];
+
 List<DocsOriginalButtonRoleCase> _readCases(File file) {
   final raw = jsonDecode(file.readAsStringSync());
-  if (raw is! List || raw.length != 2) {
-    throw const FormatException('Original SizeSpec/Card case array required.');
+  if (raw is! List || (raw.length != 2 && raw.length != 20)) {
+    throw const FormatException('Original two-case or full20 case array required.');
   }
   final cases = raw.map(DocsOriginalButtonRoleCase.fromJson).toList();
-  if (cases[0].scene.tag != 'SizeSpec' ||
-      cases[1].scene.tag != 'Card' ||
-      cases.map((roleCase) => roleCase.originalKey).toSet().length != 2 ||
+  final originalPair = cases.length == 2 &&
+      cases[0].scene.tag == 'SizeSpec' &&
+      cases[1].scene.tag == 'Card' &&
+      cases.every(
+        (roleCase) =>
+            roleCase.originalRequest.descriptor['theme'] == 'light' &&
+            roleCase.originalRequest.descriptor['surfaceStyle'] ==
+                coui.CoreSurfaceStyleId.defaultId.name,
+      );
+  final originalFullAxes = cases.length == _originalThemeStyle20Keys.length &&
+      cases.indexed.every(
+        (row) =>
+            row.$2.originalKey == _originalThemeStyle20Keys[row.$1] &&
+            row.$2.scene.tag == (row.$1 < 10 ? 'SizeSpec' : 'Card'),
+      );
+  if ((!originalPair && !originalFullAxes) ||
+      cases.map((roleCase) => roleCase.originalKey).toSet().length != cases.length ||
       cases
               .map((roleCase) => roleCase.originalRequest.captureId)
               .toSet()
@@ -468,16 +518,8 @@ List<DocsOriginalButtonRoleCase> _readCases(File file) {
               )
               .toSet()
               .length !=
-          1 ||
-      cases.any(
-        (roleCase) =>
-            roleCase.originalRequest.descriptor['theme'] != 'light' ||
-            roleCase.originalRequest.descriptor['surfaceStyle'] !=
-                coui.CoreSurfaceStyleId.defaultId.name,
-      )) {
-    throw const FormatException(
-      'Exact original light/default role order required.',
-    );
+          1) {
+    throw const FormatException('Exact original case roster and one epoch required.');
   }
   return List.unmodifiable(cases);
 }
@@ -704,7 +746,7 @@ void main() {
           retainPublicationFailure(error, stack);
         }
         if (primary != null) Error.throwWithStackTrace(primary!, primaryStack!);
-        expect(captures, hasLength(2));
+        expect(captures, hasLength(cases.length));
       },
     );
     return;
