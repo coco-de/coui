@@ -1,6 +1,7 @@
 /// Real client execution for previews whose final state cannot exist in SSR.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:coui_web/coui_web.dart';
@@ -145,14 +146,33 @@ class _ObservedCaptureStageState extends State<_ObservedCaptureStage> {
     }
     component.observer.recordBuild(capture.children.single, capture);
     final generation = ++_buildGeneration;
-    context.binding.addPostFrameCallback(() {
-      if (mounted && generation == _buildGeneration) {
-        component.observer.arm(
-          context as Element,
-          isMounted: () => mounted && generation == _buildGeneration,
+    if (observer is ClientDocsButtonPaintSource) {
+      // Retain the original Element/generation and declarations recorded above.
+      // The microtask follows the synchronous FIFO child-owner registration.
+      final rootElement = context as Element;
+      bool currentGeneration() =>
+          mounted && rootElement.mounted && generation == _buildGeneration;
+      context.binding.addPostFrameCallback(() {
+        if (!currentGeneration()) return;
+        // Errors retain the normal unhandled asynchronous zone behavior.
+        // No catch turns an arm failure into readiness or a new observer.
+        unawaited(
+          Future<void>.microtask(() {
+            if (!currentGeneration()) return;
+            observer.arm(rootElement, isMounted: currentGeneration);
+          }),
         );
-      }
-    });
+      });
+    } else {
+      context.binding.addPostFrameCallback(() {
+        if (mounted && generation == _buildGeneration) {
+          component.observer.arm(
+            context as Element,
+            isMounted: () => mounted && generation == _buildGeneration,
+          );
+        }
+      });
+    }
     return capture;
   }
 

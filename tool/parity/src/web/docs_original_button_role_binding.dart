@@ -47,7 +47,24 @@ const _kBinding = r'''
   if(nodes.length!==1 || !(nodes[0] instanceof Element) || !nodes[0].isConnected)
     throw Error('DOCS_ORIGINAL_ROLE_ACTUAL_CAPTURE_REQUIRED');
   const node=nodes[0],request=roleCase,exchange={request};
+  const documentRoot=document.documentElement;
+  const requestedTheme=declaration.theme,requestedStyle=declaration.surfaceStyle;
+  if(!['light','dark'].includes(requestedTheme) ||
+     !['defaultStyle','liquidGlass','neoBrutalism','claymorphism','neumorphism']
+       .includes(requestedStyle))
+    throw Error('DOCS_ORIGINAL_ROLE_REGISTERED_AXES_REQUIRED');
+  // The canonical harness omits the style attribute for defaultStyle.
+  const requestedStyleAttribute=requestedStyle==='defaultStyle'?null:requestedStyle;
+  const checkRequestedAxes=()=>{
+    if(document.documentElement!==documentRoot ||
+       documentRoot.getAttribute('data-theme')!==requestedTheme ||
+       documentRoot.getAttribute('data-coui-style')!==requestedStyleAttribute)
+      throw Error('DOCS_ORIGINAL_ROLE_HOST_AXES_CHANGED');
+  };
+  checkRequestedAxes();
   node.dispatchEvent(new CustomEvent(event,{detail:exchange,bubbles:false}));
+  let postDispatchAxesError=null;
+  try{checkRequestedAxes();}catch(error){postDispatchAxesError=error;}
   const reply=exchange.response;
   if(!exact(reply,['capture','validateCurrentBinding']) ||
      typeof reply.validateCurrentBinding!=='function')
@@ -72,8 +89,8 @@ const _kBinding = r'''
     }
   };
   retain(capture);retain(request);
-  const documentRoot=document.documentElement;
   const checkContext=()=>{
+    checkRequestedAxes();
     if(contextProfile===null)return;
     let language=null;
     for(let current=node;current;current=current.parentElement){
@@ -91,6 +108,9 @@ const _kBinding = r'''
   const primary=exchange.error;
   const read=()=>{
     try {
+      // A valid sealed reply remains history even if its host drifted at dispatch.
+      if(primary)throw Error(primary);
+      if(postDispatchAxesError!==null)throw postDispatchAxesError;
       if(closed || retired || primary || location.href!==url ||
          !node.isConnected || node.getAttribute('data-parity-key')!==key ||
          node.getAttribute('data-parity-client-key')!==key ||
@@ -105,6 +125,7 @@ const _kBinding = r'''
       // Typed ownership is validated before and after the context guard.
       checkContext();
       if(validate(reply)!==true)throw Error('DOCS_ORIGINAL_ROLE_BINDING_CHANGED');
+      checkRequestedAxes();
       return literal;
     } catch(error) {retired=true;throw error;}
   };
