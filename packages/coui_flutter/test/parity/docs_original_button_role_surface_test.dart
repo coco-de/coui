@@ -115,7 +115,8 @@ _Roles _roles(WidgetTester tester, String tag) {
   final layout = _children(normal).single;
   final wrap = _children(layout).single;
   final wrapper = _children(wrap).single;
-  final cardElement = _children(wrapper).single;
+  final declaration = _children(wrapper).single;
+  final cardElement = _children(declaration).single;
   final card = cardElement.widget as coui.Card;
   final media = card.media! as DocsStage;
   final mediaElement = tester.element(find.byWidget(media));
