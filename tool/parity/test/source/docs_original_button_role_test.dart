@@ -77,6 +77,22 @@ DocsSurfaceCaptureRequest _request(DocsScene scene, {bool shared = false}) {
 }
 
 void main() {
+  test('keeps original ProbeSpec name order and observation enum order', () {
+    final scene = _scene('Card');
+    final original = _request(scene);
+    final before = original.toJson();
+    final c = DocsOriginalButtonRoleCase(originalRequest: original, scene: scene);
+    final probes = original.descriptor['probes']! as List;
+    final fieldNames = PropertyField.values.map((field) => field.name).toList()
+      ..sort();
+    expect((probes.single as Map)['fields'], fieldNames);
+    final record = c.roles.single.request.unproved(platform: 'web',
+      reason: 'Model contract fixture only.');
+    expect(record.observation.fields.map((field) => field.field),
+      PropertyField.values);
+    expect(original.toJson(), before);
+  });
+
   for (final tag in ['SizeSpec', 'Card']) {
     test('$tag preserves original descriptors and separate role requests', () {
       final scene = _scene(tag);

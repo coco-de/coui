@@ -32,7 +32,9 @@ final class DocsOriginalButtonRoleRecipe {
         selection.component != 'button') {
       throw const FormatException('Original Button props selection required.');
     }
-    final fields = PropertyField.values.map((field) => field.name).toList();
+    // Original ProbeSpec.toJson serializes its field set in name order.
+    final fields = PropertyField.values.map((field) => field.name).toList()
+      ..sort();
     final probes = originalRequest.descriptor['probes'];
     if (probes is! List ||
         probes.isEmpty ||
