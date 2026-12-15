@@ -139,9 +139,11 @@ Future<void> _capture(List<String> args) async {
       'Original full20370 manifest required in batch mode.',
     );
   }
-  final selectedIndices = batchRange?.globalIndices ?? [
-    for (var index = 0; index < cases.length; index++) index,
-  ];
+  final selectedIndices =
+      batchRange?.globalIndices ??
+      [
+        for (var index = 0; index < cases.length; index++) index,
+      ];
   final helper = File(flags['ego-helper']!);
   final helperSha = docsSurfaceBytesSha256(helper.readAsBytesSync());
   if (helperSha != flags['ego-helper-sha256']) {
@@ -214,11 +216,11 @@ Future<void> _capture(List<String> args) async {
                             role.role:
                                 failure ??
                                 'Original role not attempted before '
-                                'capture stopped.',
+                                    'capture stopped.',
                         },
                       ))
                   .toJson(),
-    ];
+          ];
     final captureFile = File(p.join(output.path, 'captures.json'));
     final captureBytes = utf8.encode(
       '${const JsonEncoder.withIndent('  ').convert(rows)}\n',

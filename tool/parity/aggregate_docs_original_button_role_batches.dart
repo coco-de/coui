@@ -15,8 +15,13 @@ import 'src/source/docs_original_button_role.dart';
 void main(List<String> args) {
   try {
     const uniqueNames = {
-      'cases', 'manifest', 'manifest-sha256', 'source-head', 'source-tree',
-      'platform', 'out',
+      'cases',
+      'manifest',
+      'manifest-sha256',
+      'source-head',
+      'source-tree',
+      'platform',
+      'out',
     };
     final flags = <String, String>{};
     final batchFiles = <String>[];
@@ -39,7 +44,8 @@ void main(List<String> args) {
     }
     if (flags.keys.toSet().difference(uniqueNames).isNotEmpty ||
         !flags.keys.toSet().containsAll(uniqueNames) ||
-        batchFiles.length != 3 || batchFiles.toSet().length != 3) {
+        batchFiles.length != 3 ||
+        batchFiles.toSet().length != 3) {
       throw const FormatException(
         'All input flags and three unique batches required.',
       );
@@ -57,10 +63,12 @@ void main(List<String> args) {
     final manifestSha = docsSurfaceBytesSha256(manifestInput.bytes);
     final rawCases = jsonDecode(utf8.decode(caseInput.bytes));
     final manifest = jsonDecode(utf8.decode(manifestInput.bytes));
-    if (rawCases is! List || rawCases.length != 90 ||
+    if (rawCases is! List ||
+        rawCases.length != 90 ||
         manifestSha != flags['manifest-sha256'] ||
         manifestSha != kOriginalButtonRoleManifestByteSha256 ||
-        manifest is! Map || manifest['entries'] is! List ||
+        manifest is! Map ||
+        manifest['entries'] is! List ||
         (manifest['entries']! as List).length != 20370) {
       throw const FormatException(
         'Original90 and unchanged full20370 inputs required.',
@@ -73,17 +81,19 @@ void main(List<String> args) {
       final metadataInput = read(path);
       // The fixed sibling name has no caller-controlled path authority.
       final captureInput = read(p.join(p.dirname(path), 'captures.json'));
-      batches.add(DocsOriginalButtonRoleCaptureBatch.fromJson(
-        jsonDecode(utf8.decode(metadataInput.bytes)),
-        fullCases: cases,
-        fullCaseBookByteSha256: caseSha,
-        originalManifestByteSha256: manifestSha,
-        sourceHead: flags['source-head']!,
-        sourceTree: flags['source-tree']!,
-        platform: flags['platform']!,
-        captureBytes: captureInput.bytes,
-        captureFileMode: captureInput.mode,
-      ));
+      batches.add(
+        DocsOriginalButtonRoleCaptureBatch.fromJson(
+          jsonDecode(utf8.decode(metadataInput.bytes)),
+          fullCases: cases,
+          fullCaseBookByteSha256: caseSha,
+          originalManifestByteSha256: manifestSha,
+          sourceHead: flags['source-head']!,
+          sourceTree: flags['source-tree']!,
+          platform: flags['platform']!,
+          captureBytes: captureInput.bytes,
+          captureFileMode: captureInput.mode,
+        ),
+      );
     }
     final result = aggregateDocsOriginalButtonRoleBatches(
       fullCases: cases,
@@ -136,7 +146,8 @@ final class _InputFile {
     final after = file.statSync();
     if (FileSystemEntity.typeSync(file.path, followLinks: false) !=
             FileSystemEntityType.file ||
-        after.mode != stat.mode || after.size != stat.size ||
+        after.mode != stat.mode ||
+        after.size != stat.size ||
         after.modified != stat.modified ||
         docsSurfaceBytesSha256(file.readAsBytesSync()) !=
             docsSurfaceBytesSha256(bytes)) {

@@ -80,8 +80,10 @@ final class DocsOriginalButtonRoleBatchRange {
       return null;
     }
     final decimal = RegExp(r'^(0|[1-9][0-9]*)$');
-    if (start == null || end == null ||
-        !decimal.hasMatch(start) || !decimal.hasMatch(end)) {
+    if (start == null ||
+        end == null ||
+        !decimal.hasMatch(start) ||
+        !decimal.hasMatch(end)) {
       throw const FormatException(
         'Both explicit decimal batch endpoints required.',
       );
@@ -152,7 +154,8 @@ final class DocsOriginalButtonRoleCaptureBatch {
       );
     }
     final rows = jsonDecode(utf8.decode(captureBytes));
-    if (rows is! List || rows.length > 30 ||
+    if (rows is! List ||
+        rows.length > 30 ||
         (terminal == 'completed' && rows.length != 30)) {
       throw const FormatException('Actual batch capture prefix required.');
     }
@@ -220,7 +223,8 @@ final class DocsOriginalButtonRoleCaptureBatch {
     required List<int> captureBytes,
     required String captureFileMode,
   }) {
-    if (metadata is! Map || metadata['range'] is! Map ||
+    if (metadata is! Map ||
+        metadata['range'] is! Map ||
         metadata['terminal'] is! String ||
         metadata['failure'] != null && metadata['failure'] is! String) {
       throw const FormatException('Closed original batch metadata required.');
@@ -317,7 +321,8 @@ List<Object?> aggregateDocsOriginalButtonRoleBatches({
       startInclusive: next,
       endExclusive: next + 30,
     );
-    if (batch.terminal != 'completed' || batch.capturedEntryCount != 30 ||
+    if (batch.terminal != 'completed' ||
+        batch.capturedEntryCount != 30 ||
         batch.platform != platform ||
         docsSurfaceJsonSha256(batch.range.toJson()) !=
             docsSurfaceJsonSha256(expected.toJson())) {
