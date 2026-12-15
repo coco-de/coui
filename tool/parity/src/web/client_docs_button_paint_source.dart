@@ -974,8 +974,9 @@ final class _Read {
     for (final (i, before) in initializingNormalRoots.indexed) {
       final after = other.initializingNormalRoots[i];
       if (before.heldIndex != after.heldIndex ||
-          before.valueIndex != after.valueIndex)
+          before.valueIndex != after.valueIndex) {
         return false;
+      }
       final ownedChannelsChanged =
           [1, 3, 4].any(
             (offset) => !identical(
@@ -1227,8 +1228,9 @@ bool _sameInitializingData(
   List<Object> path,
   List<List<Object>> normalPaths,
 ) {
-  if (normalPaths.any((candidate) => jsonEncode(candidate) == jsonEncode(path)))
+  if (normalPaths.any((candidate) => jsonEncode(candidate) == jsonEncode(path))) {
     return true;
+  }
   if (jsonEncode(before) == jsonEncode(after)) return true;
   if (before is Map && after is Map) {
     if (jsonEncode(before.keys.toList()) != jsonEncode(after.keys.toList())) {
