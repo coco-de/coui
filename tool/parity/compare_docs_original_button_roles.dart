@@ -35,6 +35,7 @@ void main(List<String> args) {
     final cases = read(
       'cases',
     ).map(DocsOriginalButtonRoleCase.fromJson).toList();
+    requireOriginalVariantRowRoleCohort(cases);
     List<DocsOriginalButtonRoleCapture> captures(String platform) => [
       for (final value in read(platform))
         (() {

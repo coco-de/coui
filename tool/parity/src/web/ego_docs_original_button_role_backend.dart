@@ -13,6 +13,7 @@ import '../model/docs_scene_frame_context.dart';
 import '../model/matrix_entry.dart';
 import '../source/docs_original_button_role.dart';
 import 'client_box_source_protocol.dart';
+import 'docs_normal_variant_row_source.dart';
 import 'docs_original_button_role_binding.dart';
 import 'ego_capture_backend.dart';
 import 'web_capture_backend.dart';
@@ -57,13 +58,15 @@ Future<DocsOriginalButtonRoleCapture> captureDocsOriginalButtonRoles({
       'One owned original Button role capture required.',
     );
   }
-  final source = clientBoxSourceDescriptor(
-    entry,
-    additiveBoxObservations: true,
-    clientButtonPaintRoots: true,
-  );
+  final normalRow = scene.tag == 'VariantRow'
+      ? DocsNormalVariantRowSource.read(entry, scene)
+      : null;
+  final source = normalRow == null
+      ? clientBoxSourceDescriptor(entry, additiveBoxObservations: true, clientButtonPaintRoots: true)
+      : clientDocsButtonPaintSourceDescriptor(entry, originalVariantRowRoles: true);
   if (source == null) throw StateError('Original client descriptor required.');
   void requireHelper() {
+    normalRow?.requireCurrent();
     if (FileSystemEntity.typeSync(egoHelper.path, followLinks: false) !=
             FileSystemEntityType.file ||
         sha256.convert(egoHelper.readAsBytesSync()).toString() !=
@@ -86,6 +89,7 @@ Future<DocsOriginalButtonRoleCapture> captureDocsOriginalButtonRoles({
     iconifyHeadHtml: iconifyHeadHtml,
     harnessDir: workDir,
     clientButtonPaintRoots: true,
+    originalVariantRowRoles: normalRow != null,
     sceneFrameContext: contextProfile,
   );
   final payload = <String, Object?>{
@@ -96,6 +100,7 @@ Future<DocsOriginalButtonRoleCapture> captureDocsOriginalButtonRoles({
     'scene': scene.toJson(),
     'currentClientBoxSource': source,
     'originalButtonRoleCase': actualCase.toJson(),
+    if (normalRow != null) 'normalOriginalVariantRowInput': normalRow.toOriginalClientJson(),
     if (contextProfile != null)
       'sceneFrameContext': DocsSceneFrameContextProfile.name,
   };

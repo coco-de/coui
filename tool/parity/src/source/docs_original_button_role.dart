@@ -17,7 +17,8 @@ final class DocsOriginalButtonRoleRecipe {
     final count = switch (scene.tag) {
       'SizeSpec' => 6,
       'Card' => 1,
-      _ => throw const FormatException('Original SizeSpec or Card required.'),
+      'VariantRow' => 1,
+      _ => throw const FormatException('Original SizeSpec, Card or primary VariantRow required.'),
     };
     if (scene.attributes['component'] != 'button' ||
         scene.selections.length != count ||
@@ -27,9 +28,15 @@ final class DocsOriginalButtonRoleRecipe {
         originalRequest.descriptor['variant'] != scene.reference) {
       throw const FormatException('Original Button scene and role required.');
     }
+    if (scene.tag == 'VariantRow' &&
+        (scene.reference != kOriginalPrimaryVariantRowReference ||
+         scene.attributes['name'] != 'primary')) {
+      throw const FormatException('Only the original primary VariantRow is declared.');
+    }
     final selection = scene.selections[selectionIndex];
     if (selection.kind != PreviewSelectionKind.props ||
-        selection.component != 'button') {
+        selection.component != 'button' ||
+        (scene.tag == 'VariantRow' && selection.props['variant'] != 'primary')) {
       throw const FormatException('Original Button props selection required.');
     }
     // Original ProbeSpec.toJson serializes its field set in name order.
@@ -60,9 +67,11 @@ final class DocsOriginalButtonRoleRecipe {
         'Original selected-surface request required.',
       );
     }
-    final role = scene.tag == 'SizeSpec'
-        ? 'size-row:$selectionIndex.preview'
-        : 'card-preview';
+    final role = switch (scene.tag) {
+      'SizeSpec' => 'size-row:$selectionIndex.preview',
+      'VariantRow' => 'variant-primary.preview',
+      _ => 'card-preview',
+    };
     final path = List<int>.unmodifiable([
       if (scene.tag == 'SizeSpec') selectionIndex else 0,
       0,
@@ -96,6 +105,8 @@ final class DocsOriginalButtonRoleRecipe {
           'selectionIndex': selectionIndex,
           'sourceRole': role,
           'pathFromFrame': path,
+          if (scene.tag == 'VariantRow')
+            'pathScope': 'source-role-path-not-Native-responsive-render-child-indices',
           'selection': selection.toJson(),
         },
       ),
@@ -183,6 +194,8 @@ final class DocsOriginalButtonRoleRecipe {
       'sourceRole': role,
       'selectionIndex': selectionIndex,
       'pathFromFrame': pathFromFrame,
+      if (scene.tag == 'VariantRow')
+        'pathScope': 'source-role-path-not-Native-responsive-render-child-indices',
       'selection': selection.toJson(),
       'sceneReference': scene.reference,
       'sceneMetadataSha256': _sceneSha,
@@ -204,7 +217,7 @@ final class DocsOriginalButtonRoleRecipe {
 }
 
 /// Per-parent role requests; original MatrixEntry keys are never replaced.
-/// A seven-role collector keys records by (originalKey, role), not fake cases.
+/// Collector rows keep (originalKey, role) tuples, never replacement cases.
 final class DocsOriginalButtonRoleCase {
   factory DocsOriginalButtonRoleCase({
     required DocsSurfaceCaptureRequest originalRequest,
@@ -291,4 +304,53 @@ String _text(Object? value) {
     throw const FormatException('Closed original role input required.');
   }
   return value;
+}
+
+
+/// A source catalog identity, not a replacement MatrixEntry or measured value.
+const kOriginalPrimaryVariantRowReference =
+    'docs-v2-daf0078dab52b7a9b88d2e26e188ae75';
+
+/// New execution cohorts are declared before observing either platform.
+/// Existing SizeSpec/Card callers keep their existing input validation.
+void requireOriginalVariantRowRoleCohort(List<DocsOriginalButtonRoleCase> cases) {
+  if (!cases.any((c) => c.scene.tag == 'VariantRow')) { return; }
+  const refs = [
+    'docs-v2-46269d9ade25d02d3b65b1a8f35b3b70',
+    'docs-v2-a37bdf19d0d983e7c0027788f76202f1',
+    kOriginalPrimaryVariantRowReference,
+  ];
+  final full = [
+    for (final reference in refs)
+      for (final theme in ['light', 'dark'])
+        for (final style in ['defaultStyle', 'liquidGlass', 'neoBrutalism', 'claymorphism', 'neumorphism'])
+          'button-$reference-$theme-$style',
+  ];
+  final expected = switch (cases.length) {
+    10 => full.sublist(20),
+    30 => full,
+    _ => throw const FormatException('Original primary10 or original20-plus-primary10 cohort required.'),
+  };
+  if (cases.indexed.any((row) => row.$2.originalKey != expected[row.$1]) ||
+      cases.indexed.any((row) => row.$2.scene.tag !=
+        (cases.length == 10 || row.$1 >= 20 ? 'VariantRow' : row.$1 < 10 ? 'SizeSpec' : 'Card'))) {
+    throw const FormatException('Original ordered theme/style role cohort changed.');
+  }
+  if (cases.map((c) => c.originalRequest.captureId).toSet().length != 1 ||
+      cases.map((c) => c.originalRequest.identity.toJson()['sourceHead']).toSet().length != 1 ||
+      cases.map((c) => c.originalRequest.identity.toJson()['sourceTree']).toSet().length != 1) {
+    throw const FormatException('One original role capture/source epoch required.');
+  }
+  const styles = ['defaultStyle', 'liquidGlass', 'neoBrutalism', 'claymorphism', 'neumorphism'];
+  for (final (i, roleCase) in cases.indexed) {
+    roleCase.requireCurrent();
+    final axis = i % 10;
+    final descriptor = roleCase.originalRequest.descriptor;
+    final referenceIndex = cases.length == 10 ? 2 : i ~/ 10;
+    if (descriptor['variant'] != refs[referenceIndex] ||
+        descriptor['theme'] != (axis < 5 ? 'light' : 'dark') ||
+        descriptor['surfaceStyle'] != styles[axis % 5]) {
+      throw const FormatException('Declared original theme/style order changed.');
+    }
+  }
 }

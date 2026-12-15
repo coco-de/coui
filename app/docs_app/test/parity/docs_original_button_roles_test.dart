@@ -22,6 +22,7 @@ import '../../../../tool/parity/src/model/parity_tier.dart';
 import '../../../../tool/parity/src/model/property_field.dart';
 import '../../../../tool/parity/src/source/docs_capture_surface.dart';
 import '../../../../tool/parity/src/source/docs_original_button_role.dart';
+import '../../../../tool/parity/src/source/docs_original_native_variant_row.dart';
 import 'docs_scene_frame_raster.dart';
 
 // Separate opt-in field-status output. No default PNG producer is changed.
@@ -220,7 +221,8 @@ DocsOriginalButtonRoleCase _unitCase(String tag, {bool dark = false}) {
   final scene = readDocsScenes('button').singleWhere(
     (scene) =>
         scene.tag == tag &&
-        (tag != 'Card' || scene.attributes['title'] == 'rectangle'),
+        (tag != 'Card' || scene.attributes['title'] == 'rectangle') &&
+        (tag != 'VariantRow' || scene.reference == kOriginalPrimaryVariantRowReference),
   );
   final theme = dark ? ParityTheme.dark : ParityTheme.light;
   const style = coui.CoreSurfaceStyleId.defaultId;
@@ -368,8 +370,9 @@ final class _Mount {
 
 Future<_Mount> _mount(
   WidgetTester tester,
-  DocsOriginalButtonRoleCase roleCase,
-) async {
+  DocsOriginalButtonRoleCase roleCase, {
+  double? availableWidth,
+}) async {
   final descriptor = roleCase.originalRequest.descriptor;
   final themeMode = switch (descriptor['theme']) {
     'light' => coui.CoreThemeMode.light,
@@ -379,8 +382,12 @@ Future<_Mount> _mount(
   final surfaceStyle = coui.CoreSurfaceStyleId.values.singleWhere(
     (style) => style.name == descriptor['surfaceStyle'],
   );
+  final originalRow = roleCase.scene.tag == 'VariantRow'
+      ? DocsOriginalNativeVariantRowSource.read(roleCase.scene)
+      : null;
   final frame = NativeDocsSceneFrameMount(
-    originalTag: _tag(roleCase),
+    originalTag: originalRow?.tag ?? _tag(roleCase),
+    originalVariantRowSource: originalRow,
     contextProfile: _profile,
   );
   final mount = _Mount(
@@ -404,7 +411,9 @@ Future<_Mount> _mount(
       scaling: .desktop,
       locale: const widgets.Locale('ko'),
       supportedLocales: const [widgets.Locale('ko')],
-      home: widgets.SingleChildScrollView(child: frame.widget),
+      home: widgets.SingleChildScrollView(child: availableWidth == null
+          ? frame.widget
+          : widgets.Align(alignment: widgets.Alignment.topLeft, child: widgets.SizedBox(width: availableWidth, child: frame.widget))),
     ),
   );
   await tester.pumpAndSettle(
@@ -477,12 +486,15 @@ const _originalThemeStyle20Keys = <String>[
 
 List<DocsOriginalButtonRoleCase> _readCases(File file) {
   final raw = jsonDecode(file.readAsStringSync());
-  if (raw is! List || (raw.length != 2 && raw.length != 20)) {
+  if (raw is! List || !const {2, 10, 20, 30}.contains(raw.length)) {
     throw const FormatException(
-      'Original two-case or full20 case array required.',
+      'Original legacy2, full20, primary10 or original20-plus-primary10 case array required.',
     );
   }
   final cases = raw.map(DocsOriginalButtonRoleCase.fromJson).toList();
+  requireOriginalVariantRowRoleCohort(cases);
+  final originalExpanded = (cases.length == 10 || cases.length == 30) &&
+      cases.any((roleCase) => roleCase.scene.tag == 'VariantRow');
   final originalPair =
       cases.length == 2 &&
       cases[0].scene.tag == 'SizeSpec' &&
@@ -500,7 +512,7 @@ List<DocsOriginalButtonRoleCase> _readCases(File file) {
             row.$2.originalKey == _originalThemeStyle20Keys[row.$1] &&
             row.$2.scene.tag == (row.$1 < 10 ? 'SizeSpec' : 'Card'),
       );
-  if ((!originalPair && !originalFullAxes) ||
+  if ((!originalPair && !originalFullAxes && !originalExpanded) ||
       cases.map((roleCase) => roleCase.originalKey).toSet().length !=
           cases.length ||
       cases
@@ -610,7 +622,7 @@ void main() {
     }
     out.createSync(recursive: true);
     testWidgets(
-      'opt-in original Native SizeSpec6 Card1 consumed role capture',
+      'opt-in original Native declared Button consumed role capture',
       (tester) async {
         final captures = <DocsOriginalButtonRoleCapture>[];
         final closed = <Map<String, Object?>>[];
@@ -800,6 +812,63 @@ void main() {
       },
     );
   }
+  for (final width in [480.0, 800.0]) {
+    testWidgets('original primary VariantRow normal responsive $width caller keeps whole body and field17', (tester) async {
+      final roleCase = _unitCase('VariantRow');
+      final mounted = await _mount(tester, roleCase, availableWidth: width);
+      expect(mounted.frame.originalTag, same(mounted.frame.originalVariantRowSource!.tag));
+      final body = mounted.frame.originalTag.innerMarkdown!;
+      expect(body.trim(), isNotEmpty);
+      // These are assertions on the source-owned caption/body, never owner selection.
+      expect(find.text('primary', findRichText: true), findsOneWidget);
+      expect(find.textContaining(body.trim(), findRichText: true), findsOneWidget);
+      expect(mounted.frame.bindButtonPaintRoots, throwsUnsupportedError);
+      final capture = mounted.frame.bindOriginalButtonRoles(roleCase);
+      _requireCompleted(capture, roleCase);
+      expect(capture.records.keys, ['variant-primary.preview']);
+      expect(mounted.frame.bindOriginalButtonRoles(roleCase), same(capture));
+      expect(mounted.frame.normalFactoryCalls, 1);
+      final history = capture.toJson();
+      await mounted.close();
+      expect(() => mounted.frame.bindOriginalButtonRoles(roleCase), throwsStateError);
+      expect(capture.toJson(), history);
+    });
+  }
+  testWidgets('primary normal role rejects an equal foreign case and stays retired', (tester) async {
+    final roleCase = _unitCase('VariantRow');
+    final mounted = await _mount(tester, roleCase);
+    final capture = mounted.frame.bindOriginalButtonRoles(roleCase);
+    final history = capture.toJson();
+    final copy = DocsOriginalButtonRoleCase.fromJson(roleCase.toJson());
+    expect(() => mounted.frame.bindOriginalButtonRoles(copy), throwsStateError);
+    expect(() => mounted.frame.bindOriginalButtonRoles(roleCase), throwsStateError);
+    expect(capture.toJson(), history);
+  });
+  testWidgets('primary original caption declaration drift and restoration stay retired', (tester) async {
+    final roleCase = _unitCase('VariantRow');
+    final mounted = await _mount(tester, roleCase);
+    final capture = mounted.frame.bindOriginalButtonRoles(roleCase);
+    final history = capture.toJson();
+    final attrs = mounted.frame.originalTag.attributes;
+    final name = attrs['name'];
+    try {
+      attrs['name'] = 'observed source declaration change';
+      expect(() => mounted.frame.bindOriginalButtonRoles(roleCase), throwsStateError);
+    } finally {
+      if (name == null) { attrs.remove('name'); } else { attrs['name'] = name; }
+    }
+    expect(() => mounted.frame.bindOriginalButtonRoles(roleCase), throwsStateError);
+    expect(capture.toJson(), history);
+  });
+  testWidgets('primary original source witness closes live reads but preserves history', (tester) async {
+    final roleCase = _unitCase('VariantRow');
+    final mounted = await _mount(tester, roleCase);
+    final capture = mounted.frame.bindOriginalButtonRoles(roleCase);
+    final history = capture.toJson();
+    mounted.frame.originalVariantRowSource!.close();
+    expect(() => mounted.frame.bindOriginalButtonRoles(roleCase), throwsStateError);
+    expect(capture.toJson(), history);
+  });
   testWidgets('crossed SizeSpec and Card original cases are rejected', (
     tester,
   ) async {

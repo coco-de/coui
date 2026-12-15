@@ -8,6 +8,7 @@ import 'package:jaspr/server.dart';
 import 'package:jaspr_content/jaspr_content.dart' as markdown;
 
 import '../model/matrix_entry.dart';
+import 'docs_original_variant_row_factory.dart';
 
 /// An opt-in call to the normal site's factory with its original AST node.
 /// The legacy scene reference deliberately does not acquire a body field.
@@ -19,6 +20,7 @@ final class DocsNormalVariantRowSource {
     this.node,
   ) : _sceneInput = jsonEncode(scene.toJson()),
       _input = jsonEncode(_nodeValue(node)),
+      _orderedInput = jsonEncode(originalVariantRowNodeJson(node)),
       _held = _nodeObjects(node);
 
   factory DocsNormalVariantRowSource.read(MatrixEntry entry, DocsScene scene) {
@@ -33,6 +35,9 @@ final class DocsNormalVariantRowSource {
     final file = File(
       '${findRepoRoot().path}/docs_core/content/components/${entry.component}.md',
     );
+    if (FileSystemEntity.typeSync(file.path, followLinks: false) != FileSystemEntityType.file) {
+      throw StateError('Original normal VariantRow source must be regular.');
+    }
     final source = file.readAsStringSync();
     final declared = visibleDocsScenes(source, sourcePath: file.path).where(
       (candidate) => candidate.reference == scene.reference,
@@ -89,6 +94,7 @@ final class DocsNormalVariantRowSource {
   final markdown.ElementNode node;
   final String _sceneInput;
   final String _input;
+  final String _orderedInput;
   final List<Object> _held;
   Component? _result;
   bool _attempted = false;
@@ -110,14 +116,22 @@ final class DocsNormalVariantRowSource {
 
   void requireCurrent({Component? result}) {
     final now = _nodeObjects(node);
-    if (jsonEncode(scene.toJson()) != _sceneInput ||
+    if (FileSystemEntity.typeSync(_file.path, followLinks: false) != FileSystemEntityType.file ||
+        jsonEncode(scene.toJson()) != _sceneInput ||
         _file.readAsStringSync() != _markdown ||
         jsonEncode(_nodeValue(node)) != _input ||
+        jsonEncode(originalVariantRowNodeJson(node)) != _orderedInput ||
         now.length != _held.length ||
         now.indexed.any((item) => !identical(item.$2, _held[item.$1])) ||
         (result != null && !identical(result, _result))) {
       throw StateError('The retained normal VariantRow input/return changed.');
     }
+  }
+
+  /// Separate literal transport; the existing sorted SSR witness stays unchanged.
+  Map<String, Object?> toOriginalClientJson() {
+    requireCurrent();
+    return {'origin': scene.origins.single, 'node': originalVariantRowNodeJson(node)};
   }
 
   Map<String, Object?> toJson() {

@@ -18,12 +18,30 @@ const _kBinding = r'''
     throw Error('DOCS_ORIGINAL_ROLE_CLOSED_CASE_REQUIRED');
   const declaration=roleCase.originalRequest?.descriptor;
   const key=declaration?.key,scene=roleCase.originalScene;
-  const count=scene?.tag==='SizeSpec'?6:scene?.tag==='Card'?1:0;
+  // DocsScene.reference is a Dart getter, not a serialized scene field.
+  // The original descriptor supplies the reference; the actual scene/config,
+  // full case and typed producer validator retain declaration correspondence.
+  const originalPrimary=scene?.tag==='VariantRow' &&
+    declaration?.variant==='docs-v2-daf0078dab52b7a9b88d2e26e188ae75' &&
+    exact(scene,['tag','attributes','selections','origins','anatomyParts']) &&
+    scene.attributes?.component==='button' && scene.attributes?.name==='primary' &&
+    scene.attributes?.props==='variant=primary' &&
+    list(scene.origins) && scene.origins.length===1 &&
+    typeof scene.origins[0]==='string' && scene.origins[0].length>0 &&
+    list(scene.anatomyParts) && scene.anatomyParts.length===0 &&
+    list(scene.selections) && scene.selections.length===1 &&
+    exact(scene.selections[0],['kind','component','name','props','label']) &&
+    scene.selections[0].kind==='props' && scene.selections[0].component==='button' &&
+    scene.selections[0].name===null &&
+    typeof scene.selections[0].label==='string' &&
+    scene.selections[0].label===scene.attributes.label &&
+    equal(scene.selections[0].props,{variant:'primary'});
+  const count=scene?.tag==='SizeSpec'?6:scene?.tag==='Card'||originalPrimary?1:0;
   if(!count || typeof key!=='string' || !key ||
      declaration.component!=='button' || roleCase.roles.length!==count)
     throw Error('DOCS_ORIGINAL_ROLE_ORIGINAL_ROSTER_REQUIRED');
   const roles=Array.from({length:count},(_,i)=>count===6?
-    `size-row:${i}.preview`:'card-preview');
+    `size-row:${i}.preview`:originalPrimary?'variant-primary.preview':'card-preview');
   for(let i=0;i<count;i++) {
     if(roleCase.roles[i]?.sourceRole!==roles[i] ||
        !equal(roleCase.roles[i]?.pathFromFrame,[count===6?i:0,0]))

@@ -11,7 +11,7 @@ import 'package:coui_web/src/internal/surface_dom_owner_web.dart'
     show SurfaceDomOwnerHandle, surfaceDomOwnerFor;
 import 'package:docs_core/internal/preview/scenes.dart';
 import 'package:jaspr/client.dart';
-import 'package:jaspr/dom.dart' show Styles, a, div, figure, section;
+import 'package:jaspr/dom.dart' show Styles, a, code, div, figure, section;
 import 'package:universal_web/web.dart' as web;
 
 import '../model/box_observation_source_spec.dart';
@@ -23,6 +23,7 @@ import 'capture_settling.dart';
 import 'client_box_source_protocol.dart';
 import 'current_client_box_source.dart';
 import 'docs_original_button_role_surface.dart';
+import 'docs_original_variant_row_factory.dart';
 
 @JS('location.href')
 external String get _currentURL;
@@ -90,8 +91,9 @@ const _kUnproved = <String, Object?>{
 /// adapter; supplied leading/trailing slots and private State remain opaque.
 final class ClientDocsButtonPaintSource
     implements CurrentDocumentationClientSource {
-  ClientDocsButtonPaintSource._(this.config, this.descriptor, this.scene)
-    : _configBytes = jsonEncode(config),
+  ClientDocsButtonPaintSource._(this.config, this.descriptor, this.scene, {DocsOriginalVariantRowFactory? normalVariantRowFactory})
+    : _normalVariantRowFactory = normalVariantRowFactory,
+      _configBytes = jsonEncode(config),
       _descriptorBytes = jsonEncode(descriptor);
 
   static ClientDocsButtonPaintSource? fromConfig(Map<String, Object?> config) {
@@ -132,12 +134,32 @@ final class ClientDocsButtonPaintSource
         throw _changed('original role case and normal scene correspondence');
       }
     }
+    if (scene.tag == 'VariantRow' && !config.containsKey('originalButtonRoleCase')) {
+      throw _changed('original primary row roles require their separate internal entry');
+    }
+    if (scene.tag != 'VariantRow' && config.containsKey('normalOriginalVariantRowInput')) {
+      throw _changed('foreign original row AST');
+    }
     return ClientDocsButtonPaintSource._(
       config,
       raw.cast<String, Object?>(),
       scene,
+      normalVariantRowFactory: scene.tag == 'VariantRow'
+          ? DocsOriginalVariantRowFactory.fromConfig(config, scene)
+          : null,
     );
   }
+
+  final DocsOriginalVariantRowFactory? _normalVariantRowFactory;
+
+  /// Internal normal-AST factory, not a replacement renderer or style bridge.
+  Component buildOriginalVariantRow(DocsScene actualScene) => _guard(() {
+    final factory = _normalVariantRowFactory;
+    if (factory == null || actualScene.tag != 'VariantRow') {
+      throw _changed('one original normal VariantRow factory required');
+    }
+    return factory.build(actualScene);
+  });
 
   final Map<String, Object?> config;
   final Map<String, Object?> descriptor;
@@ -188,7 +210,7 @@ final class ClientDocsButtonPaintSource
         config['originalButtonRoleCase'],
       ).forActualScene(scene);
     }
-    _input = _Input(scene, content, host, capture);
+    _input = _Input(scene, content, host, capture, normalVariantRowFactory: _normalVariantRowFactory);
   });
 
   @override
@@ -664,6 +686,7 @@ final class ClientDocsButtonPaintSource
   @override
   void dispose() {
     _retired = true;
+    _normalVariantRowFactory?.close();
     _remove?.call();
     _remove = null;
   }
@@ -672,7 +695,8 @@ final class ClientDocsButtonPaintSource
 BoxObservationSourceSpec _sourceFor(DocsScene scene) => switch (scene.tag) {
   'SizeSpec' => BoxObservationSourceSpec.docsSizePreview,
   'Card' => BoxObservationSourceSpec.wholeDocCard,
-  _ => throw _changed('Button SizeSpec or Card only'),
+  'VariantRow' when scene.reference == kOriginalPrimaryVariantRowReference && scene.attributes['name'] == 'primary' => BoxObservationSourceSpec.docsOriginalVariantRow,
+  _ => throw _changed('Button SizeSpec, Card or original primary VariantRow only'),
 };
 
 final class _Role {
@@ -684,9 +708,10 @@ final class _Role {
 }
 
 final class _Input {
-  _Input(this.scene, this.content, this.host, this.capture) {
+  _Input(this.scene, this.content, this.host, this.capture, {this.normalVariantRowFactory}) {
     _initial = declarations();
   }
+  final DocsOriginalVariantRowFactory? normalVariantRowFactory;
   final DocsScene scene;
   final Component content;
   final div host;
@@ -694,6 +719,7 @@ final class _Input {
   late final _Declaration _initial;
 
   _Declaration declarations() {
+    normalVariantRowFactory?.requireCurrent(result: content, actualScene: scene);
     final held = <Object?>[scene, content, host, capture];
     if (scene.attributes['component'] != 'button' ||
         capture.children.length != 1 ||
@@ -716,7 +742,35 @@ final class _Input {
       roles.add(_Role(name, path, parent, button as coui.Button));
     }
 
-    if (scene.tag == 'SizeSpec') {
+    if (scene.tag == 'VariantRow') {
+      if (normalVariantRowFactory == null || registry.length != 2 ||
+          (content as div).classes != 'docs-variant-row${scene.attributes.containsKey('wide') ? ' docs-variant-row--wide' : ''} not-content') {
+        throw _changed('whole original normal VariantRow declaration');
+      }
+      frame = content;
+      final stage = registry[0], text = registry[1];
+      if (stage is! div || text is! div ||
+          text.classes != 'docs-variant-text') {
+        throw _changed('original stage and caption/body remain siblings');
+      }
+      final height = scene.attributes['height'];
+      final heightClass = const {'140', '240', '340', 'hug'}.contains(height) ? ' docs-stage--$height' : '';
+      if (stage.classes != 'docs-stage docs-stage--compact$heightClass not-content' ||
+          stage.id != null || stage.styles != null || stage.attributes != null || stage.events != null) {
+        throw _changed('unchanged original normal compact stage declaration');
+      }
+      final preview = _children(stage, held);
+      if (preview.length != 1) { throw _changed('one original primary Button preview'); }
+      role('variant-primary.preview', [0, 0], stage, preview.single);
+      final caption = _children(text, held);
+      final hasName = scene.attributes['name'] != null;
+      final hasBody = normalVariantRowFactory!.node.children?.isNotEmpty == true;
+      if (caption.length != (hasName ? 1 : 0) + (hasBody ? 1 : 0) ||
+          (hasName && (caption.first is! code || (caption.first as code).classes != 'docs-variant-name')) ||
+          (hasBody && (caption.last is! div || (caption.last as div).classes != 'docs-variant-body content'))) {
+        throw _changed('whole original caption and Markdown declaration roster');
+      }
+    } else if (scene.tag == 'SizeSpec') {
       if (registry.length != 2) throw _changed('preview and excluded table');
       frame = registry.first;
       final figures = _children(frame, held);
@@ -738,7 +792,7 @@ final class _Input {
       if (preview.length != 1) throw _changed('one original Card preview');
       role('card-preview', [0, 0], card.first, preview.single);
     } else {
-      throw _changed('original SizeSpec or Card');
+      throw _changed('original SizeSpec, Card or primary VariantRow');
     }
     final distinct = Set<Component>.identity();
     for (final r in roles) {
@@ -757,7 +811,7 @@ final class _Input {
         'capture': _declarationData(capture),
         'declarations': [
           for (final c in held.whereType<Component>())
-            if (c is div || c is figure || c is a || c is section)
+            if (c is div || c is figure || c is a || c is section || (scene.tag == 'VariantRow' && c is code))
               _declarationData(c),
         ],
         'buttons': [
@@ -847,9 +901,22 @@ final class _Input {
     }
     final registry = sectionChildren.single;
     final registryChildren = r.ordered(registry, content);
-    final frameElement = registryChildren.first;
+    final frameElement = scene.tag == 'VariantRow' ? registry : registryChildren.first;
     final frame = r.dom(frameElement, source.frame);
     final parents = r.ordered(frameElement, source.frame);
+    if (scene.tag == 'VariantRow') {
+      if (parents.length != 2) { throw _changed('whole mounted normal row roster'); }
+      final caption = (source.frame as div).children[1];
+      final captionElement = parents[1];
+      if (!identical(captionElement.component, caption)) { throw _changed('same original caption/body owner'); }
+      final parts = r.ordered(captionElement, caption);
+      final declarations = _children(caption, r.held);
+      if (parts.length != declarations.length) { throw _changed('original caption/body mounted roster'); }
+      for (final (i, part) in parts.indexed) {
+        // Keep each original wrapper root; text and Markdown interiors stay opaque.
+        r.dom(part, declarations[i]);
+      }
+    }
     final nodes = <DomRenderElement>[];
     final buttonElements = <Element>[];
     final rows = <Map<String, Object?>>[];
@@ -1465,6 +1532,7 @@ Map<String, Object?> _declarationData(Component c) {
     final figure p => (p.id, p.classes, p.styles, p.attributes),
     final a p => (p.id, p.classes, p.styles, p.attributes),
     final section p => (p.id, p.classes, p.styles, p.attributes),
+    final code p => (p.id, p.classes, p.styles, p.attributes),
     final DomComponent p => (p.id, p.classes, p.styles, p.attributes),
     _ => throw _changed('public own DOM declaration'),
   };

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:test/test.dart';
 
 import '../../src/web/docs_original_button_role_binding.dart';
+import '../fixtures/docs_original_button_role_fixture.dart';
 
 // Executes the actual getter using controlled DOM/event/typed-validator data.
 // This is not a real normal client, browser lifetime or source/pair proof.
@@ -17,16 +18,19 @@ Future<Map<String, Object?>> _observe({
   String after = '',
   String restore = '',
 }) async {
+  // Execute against the actual closed DTO serializer, including its real scene
+  // shape. Synthetic request provenance remains model-fixture-only.
+  final roleCase = originalRoleFixture(
+    tag,
+    theme: theme,
+    style: surfaceStyle,
+  ).toJson();
   final program =
       '''
-const tag=${jsonEncode(tag)},count=tag==='SizeSpec'?6:1;
-const theme=${jsonEncode(theme)},surfaceStyle=${jsonEncode(surfaceStyle)};
-const key='button-docs-v2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-'+theme+'-'+surfaceStyle;
-const roleCase={schemaVersion:1,
-  originalRequest:{descriptor:{key,component:'button',variant:'docs-v2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',theme,surfaceStyle}},
-  originalScene:{tag},roles:Array.from({length:count},(_,i)=>({
-    sourceRole:count===6?`size-row:\${i}.preview`:'card-preview',
-    pathFromFrame:[count===6?i:0,0]}))};
+const roleCase=${jsonEncode(roleCase)};
+const tag=roleCase.originalScene.tag,count=roleCase.roles.length;
+const declaration=roleCase.originalRequest.descriptor;
+const key=declaration.key,theme=declaration.theme,surfaceStyle=declaration.surfaceStyle;
 const config={key,component:'button',variant:roleCase.originalRequest.descriptor.variant,
   scene:roleCase.originalScene,originalButtonRoleCase:roleCase,
   currentClientBoxSource:{kind:'canonical-client-docs-button-paint-root-v1',
@@ -84,7 +88,38 @@ console.log(JSON.stringify({initial,error,changed,restored,history,finished,call
 }
 
 void main() {
-  for (final tag in ['SizeSpec', 'Card']) {
+  for (final control in <String, ({String after, String restore})>{
+    'actual typed currentness failure': (after: 'typed=false;', restore: 'typed=true;'),
+    'equal completed record replacement': (after: 'globalThis.originalRecord=capture.records[0];capture.records[0]=JSON.parse(JSON.stringify(capture.records[0]));', restore: 'capture.records[0]=globalThis.originalRecord;'),
+    'original whole-row configuration drift': (after: "config.scene.attributes.name='secondary';makeLocation();", restore: "config.scene.attributes.name='primary';makeLocation();"),
+  }.entries) {
+    test('actual generated primary binding permanently retires after ${control.key}', () async {
+      final result = await _observe(tag: 'VariantRow', after: control.value.after, restore: control.value.restore);
+      expect(result['initial'], isNotNull);
+      expect(result['history'], result['initial']);
+      expect(result['error'], contains('BINDING_CHANGED'));
+      expect(result['restored'], isA<String>());
+      expect(result['eventCalls'], 1);
+    });
+  }
+
+  for (final control in <String, String>{
+    'crossed Card role': "roleCase.roles[0].sourceRole='card-preview';capture.case=JSON.parse(JSON.stringify(roleCase));",
+    'secondary declaration': "roleCase.originalScene.attributes.name='secondary';makeLocation();",
+    'wrong original descriptor reference': "roleCase.originalRequest.descriptor.variant='docs-v2-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';makeLocation();",
+    'synthetic unserialized scene reference': "roleCase.originalScene.reference=roleCase.originalRequest.descriptor.variant;makeLocation();",
+    'missing real original origin': "roleCase.originalScene.origins=[];makeLocation();",
+    'foreign props selection': "roleCase.originalScene.selections[0].props.variant='secondary';makeLocation();",
+  }.entries) {
+    test('actual generated primary VariantRow binder rejects ${control.key}', () async {
+      final result = await _observe(tag: 'VariantRow', before: control.value);
+      expect(result['initial'], isNull);
+      expect(result['eventCalls'], 0);
+      expect(result['error'], isNotNull);
+    });
+  }
+
+  for (final tag in ['SizeSpec', 'Card', 'VariantRow']) {
     test('actual generated $tag binder keeps the closed role roster', () async {
       final result = await _observe(tag: tag);
       expect(
@@ -97,7 +132,7 @@ void main() {
       expect(result['error'], contains('BINDING_CHANGED'));
     });
   }
-  for (final tag in ['SizeSpec', 'Card']) {
+  for (final tag in ['SizeSpec', 'Card', 'VariantRow']) {
     for (final theme in ['light', 'dark']) {
       for (final surfaceStyle in [
         'defaultStyle',
@@ -158,7 +193,7 @@ reply.validateCurrentBinding=value=>{
       expect((result['history']! as Map)['records'], hasLength(6));
     },
   );
-  for (final tag in ['SizeSpec', 'Card']) {
+  for (final tag in ['SizeSpec', 'Card', 'VariantRow']) {
     test(
       'post-dispatch $tag axis drift retains sealed history after restore',
       () async {
