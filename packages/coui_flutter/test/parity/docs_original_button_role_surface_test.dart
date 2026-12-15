@@ -253,14 +253,13 @@ void main() {
       expect(() => trailingElement.visitChildren((_) {}), throwsStateError);
       leadingProbe.visits = 0;
       trailingProbe.visits = 0;
-      final path = NativeButtonConsumedOpacityPath.bind(
+      NativeButtonConsumedOpacityPath.bind(
         component: component,
         button: button,
         geometry: component.findRenderObject()! as RenderBox,
         paintElement: painted,
-        paint: painted.renderObject as RenderDecoratedBox,
-      );
-      path.requireCurrent();
+        paint: painted.renderObject! as RenderDecoratedBox,
+      )..requireCurrent();
       expect(leadingProbe.visits, 0);
       expect(trailingProbe.visits, 0);
     } finally {

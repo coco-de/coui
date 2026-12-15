@@ -137,7 +137,8 @@ void main() {
           tag: 'VariantRow',
           variantName: name,
           before:
-              "roleCase.originalScene.selections[0].props.variant='foreign';makeLocation();",
+              "roleCase.originalScene.selections[0].props.variant='foreign';"
+              "makeLocation();",
         );
         expect(result['initial'], isNull);
         expect(result['eventCalls'], 0);
@@ -152,9 +153,11 @@ void main() {
         tag: 'VariantRow',
         variantName: 'destructive',
         after:
-            "config.scene.selections[0].props.leading='foreign';makeLocation();",
+            "config.scene.selections[0].props.leading='foreign';"
+            "makeLocation();",
         restore:
-            "config.scene.selections[0].props.leading='trash-2';makeLocation();",
+            "config.scene.selections[0].props.leading='trash-2';"
+            "makeLocation();",
       );
       expect(result['initial'], isNotNull);
       expect(result['history'], result['initial']);
