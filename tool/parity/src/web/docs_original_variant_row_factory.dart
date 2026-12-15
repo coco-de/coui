@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:coui_web/coui_web.dart' show Component;
 import 'package:docs_core/internal/preview/scenes.dart';
-import 'package:docs_site/components/docs_preview_blocks.dart';
+import 'package:docs_core/internal/preview/web_variant_row.dart';
 import 'package:jaspr_content/jaspr_content.dart' as markdown;
 
 import '../model/docs_surface_capture_request.dart' show docsSurfaceJsonSha256;
@@ -28,7 +28,8 @@ Map<String, Object?> originalVariantRowNodeJson(markdown.Node node) =>
       ),
     };
 
-/// Client-side use of exactly one normal DocsPreviewBlocks.create return.
+/// Client-side use of exactly one normal shared VariantRow factory return.
+/// DocsPreviewBlocks.create delegates to this same production factory.
 /// The server read of the original AST supplies this closed payload; no body,
 /// expected style or compact-stage fixture is synthesized from a selection.
 final class DocsOriginalVariantRowFactory {
@@ -113,13 +114,10 @@ final class DocsOriginalVariantRowFactory {
       }
       _attempted = true;
       _actualScene = actualScene;
-      final result = DocsPreviewBlocks().create(
+      final result = buildWebDocsVariantRow(
         node,
         const markdown.NodesBuilder([]),
       );
-      if (result == null) {
-        throw StateError('DOCS_ORIGINAL_VARIANT_FACTORY_NULL');
-      }
       _result = result;
       requireCurrent(result: result, actualScene: actualScene);
       return result;

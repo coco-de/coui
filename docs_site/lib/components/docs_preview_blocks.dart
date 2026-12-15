@@ -39,6 +39,7 @@ library;
 import 'package:coui_web/coui_web.dart';
 import 'package:docs_core/internal/preview/web_stage.dart';
 import 'package:docs_core/internal/preview/web_anatomy_view.dart';
+import 'package:docs_core/internal/preview/web_variant_row.dart';
 import 'package:jaspr_content/jaspr_content.dart';
 
 export 'package:docs_core/internal/preview/web_stage.dart' show kDocsStageHeights;
@@ -61,7 +62,7 @@ class DocsPreviewBlocks extends CustomComponent {
     if (node is! ElementNode) return null;
     return switch (node.tag) {
       'Preview' => docsStage(node.attributes),
-      'VariantRow' => _variantRow(node, builder),
+      'VariantRow' => buildWebDocsVariantRow(node, builder),
       'SizeSpec' => _sizeSpec(node.attributes),
       'Playground' => _playground(node.attributes),
       'Anatomy' => _anatomy(node, builder),
@@ -72,21 +73,6 @@ class DocsPreviewBlocks extends CustomComponent {
       'Split' => div(classes: 'docs-split', [builder.build(node.children ?? const [])]),
       _ => null,
     };
-  }
-
-  Component _variantRow(ElementNode node, NodesBuilder builder) {
-    final name = node.attributes['name'];
-    final body = node.children;
-    // `wide` — 화면 폭 막대처럼 좁은 칸에서 버튼이 한 글자씩 꺾이는 컴포넌트는
-    // 무대 칸을 넓힌다.
-    final wide = node.attributes.containsKey('wide');
-    return div(classes: 'docs-variant-row${wide ? ' docs-variant-row--wide' : ''} not-content', [
-      docsStage(node.attributes, compact: true),
-      div(classes: 'docs-variant-text', [
-        if (name != null) code(classes: 'docs-variant-name', [Component.text(name)]),
-        if (body != null && body.isNotEmpty) div(classes: 'docs-variant-body content', [builder.build(body)]),
-      ]),
-    ]);
   }
 
   Component _playground(Map<String, String> attributes) {
