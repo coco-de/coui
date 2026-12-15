@@ -57,10 +57,7 @@ final class NativeDocsOriginalButtonRoleSurface
         'DOCS_ORIGINAL_BUTTON_ROLE_UNSUPPORTED: non-plain Button child',
       );
     }
-    final textElement = nativeButtonIdentityDescendant(
-      originalButtonElement,
-      label,
-    );
+    final textElement = _originalLabelElement(originalButtonElement, originalButton);
     final geometry = originalButtonElement.findRenderObject();
     final text = textElement.findRenderObject();
     final content = nativeButtonProductionContent(
@@ -207,7 +204,7 @@ final class NativeDocsOriginalButtonRoleSurface
           !identical(content.interaction.widget, _contentInputs[1]) ||
           !identical(content.content.widget, _contentInputs[2]) ||
           !identical(
-            nativeButtonIdentityDescendant(componentElement, button.child),
+            _originalLabelElement(componentElement, button),
             textElement,
           ) ||
           !identical(componentElement.findRenderObject(), geometry) ||
@@ -332,4 +329,32 @@ final class NativeDocsOriginalButtonRoleSurfaceRead {
       rethrow;
     }
   }
+}
+
+// Traverse only the actual Button-owned path. Supplied leading/trailing
+// declarations are opaque stops, including the original destructive icon.
+Element _originalLabelElement(Element root, coui.Button button) {
+  final label = button.child;
+  if (identical(label, button.leading) || identical(label, button.trailing)) {
+    throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_AMBIGUOUS_LABEL_SLOT');
+  }
+  final matches = <Element>[];
+  void visit(Element element) {
+    final declaration = element.widget;
+    if (identical(declaration, button.leading) ||
+        identical(declaration, button.trailing)) {
+      return;
+    }
+    if (identical(declaration, label)) {
+      matches.add(element);
+      return;
+    }
+    element.visitChildren(visit);
+  }
+
+  root.visitChildren(visit);
+  if (matches.length != 1) {
+    throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_AMBIGUOUS_LABEL_OWNER');
+  }
+  return matches.single;
 }

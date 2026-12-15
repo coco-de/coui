@@ -21,11 +21,21 @@ const _kBinding = r'''
   // DocsScene.reference is a Dart getter, not a serialized scene field.
   // The original descriptor supplies the reference; the actual scene/config,
   // full case and typed producer validator retain declaration correspondence.
-  const originalPrimary=scene?.tag==='VariantRow' &&
-    declaration?.variant==='docs-v2-daf0078dab52b7a9b88d2e26e188ae75' &&
+  const variantRows={
+    'docs-v2-daf0078dab52b7a9b88d2e26e188ae75':{name:'primary',rawProps:'variant=primary',props:{variant:'primary'}},
+    'docs-v2-b5495d591ac22f93ed0eabfacdb69c47':{name:'secondary',rawProps:'variant=secondary',props:{variant:'secondary'}},
+    'docs-v2-376457f4ad0ed032af6c02b5e1fbd5af':{name:'tonal',rawProps:'variant=tonal',props:{variant:'tonal'}},
+    'docs-v2-a0616c418022e4819ec914ef6bce898d':{name:'outline',rawProps:'variant=outline',props:{variant:'outline'}},
+    'docs-v2-a488004db2bc500ca7c56478ada0d01c':{name:'ghost',rawProps:'variant=ghost',props:{variant:'ghost'}},
+    'docs-v2-2d10a7a08f04f42006c440db2e99cd1f':{name:'plain',rawProps:'variant=plain',props:{variant:'plain'}},
+    'docs-v2-a4d3c6aba02ee641150f017faa679605':{name:'destructive',rawProps:'variant=destructive;leading=trash-2',props:{variant:'destructive',leading:'trash-2'}},
+  };
+  const originalVariant=Object.hasOwn(variantRows,declaration?.variant)?
+    variantRows[declaration.variant]:undefined;
+  const originalVariantRow=scene?.tag==='VariantRow' && originalVariant!==undefined &&
     exact(scene,['tag','attributes','selections','origins','anatomyParts']) &&
-    scene.attributes?.component==='button' && scene.attributes?.name==='primary' &&
-    scene.attributes?.props==='variant=primary' &&
+    scene.attributes?.component==='button' && scene.attributes?.name===originalVariant.name &&
+    scene.attributes?.props===originalVariant.rawProps &&
     list(scene.origins) && scene.origins.length===1 &&
     typeof scene.origins[0]==='string' && scene.origins[0].length>0 &&
     list(scene.anatomyParts) && scene.anatomyParts.length===0 &&
@@ -35,13 +45,13 @@ const _kBinding = r'''
     scene.selections[0].name===null &&
     typeof scene.selections[0].label==='string' &&
     scene.selections[0].label===scene.attributes.label &&
-    equal(scene.selections[0].props,{variant:'primary'});
-  const count=scene?.tag==='SizeSpec'?6:scene?.tag==='Card'||originalPrimary?1:0;
+    equal(scene.selections[0].props,originalVariant.props);
+  const count=scene?.tag==='SizeSpec'?6:scene?.tag==='Card'||originalVariantRow?1:0;
   if(!count || typeof key!=='string' || !key ||
      declaration.component!=='button' || roleCase.roles.length!==count)
     throw Error('DOCS_ORIGINAL_ROLE_ORIGINAL_ROSTER_REQUIRED');
   const roles=Array.from({length:count},(_,i)=>count===6?
-    `size-row:${i}.preview`:originalPrimary?'variant-primary.preview':'card-preview');
+    `size-row:${i}.preview`:originalVariantRow?`variant-${originalVariant.name}.preview`:'card-preview');
   for(let i=0;i<count;i++) {
     if(roleCase.roles[i]?.sourceRole!==roles[i] ||
        !equal(roleCase.roles[i]?.pathFromFrame,[count===6?i:0,0]))

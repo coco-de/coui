@@ -6,6 +6,7 @@ import 'package:docs_core/internal/preview/flutter_stage.dart';
 import 'package:docs_core/internal/preview/native_docs_tag.dart';
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/internal/preview/scenes.dart';
+import 'package:flutter/rendering.dart' show RenderDecoratedBox;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -20,6 +21,7 @@ import '../../../../tool/parity/src/model/property_field.dart';
 import '../../../../tool/parity/src/source/docs_capture_surface.dart';
 import '../../../../tool/parity/src/source/docs_original_button_role.dart';
 import 'docs_button_consumed_sample.dart';
+import 'docs_button_consumed_surface.dart';
 import 'docs_original_button_role_surface.dart';
 
 typedef _Role = ({Element element, coui.Button button});
@@ -217,6 +219,49 @@ Future<_Mounted> _mount(WidgetTester tester, String tag) async {
 }
 
 void main() {
+  testWidgets('opacity owner path never visits supplied slot interiors', (
+    tester,
+  ) async {
+    // Boundary fixture only, never an original documentation-source witness.
+    final leadingProbe = _OpaqueSlotProbe();
+    final trailingProbe = _OpaqueSlotProbe();
+    final leading = _OpaqueSlot(leadingProbe);
+    final trailing = _OpaqueSlot(trailingProbe);
+    final button = coui.Button(
+      leading: leading, trailing: trailing, child: const coui.Text('label'),
+      onPressed: () {},
+    );
+    await tester.pumpWidget(coui.CoUIApp(
+      theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light),
+      scaling: .desktop, home: Center(child: button),
+    ));
+    await tester.pumpAndSettle();
+    final component = tester.element(find.byWidget(button));
+    final leadingElement = tester.element(find.byWidget(leading));
+    final trailingElement = tester.element(find.byWidget(trailing));
+    final painted = nativeButtonProductionPaint(component, button);
+    leadingProbe.closed = true;
+    trailingProbe.closed = true;
+    try {
+      // Prove that either accidental descent is observable and fails.
+      expect(() => leadingElement.visitChildren((_) {}), throwsStateError);
+      expect(() => trailingElement.visitChildren((_) {}), throwsStateError);
+      leadingProbe.visits = 0;
+      trailingProbe.visits = 0;
+      final path = NativeButtonConsumedOpacityPath.bind(
+        component: component, button: button,
+        geometry: component.findRenderObject()! as RenderBox,
+        paintElement: painted, paint: painted.renderObject as RenderDecoratedBox,
+      );
+      path.requireCurrent();
+      expect(leadingProbe.visits, 0);
+      expect(trailingProbe.visits, 0);
+    } finally {
+      leadingProbe.closed = false;
+      trailingProbe.closed = false;
+    }
+  });
+
   for (final tag in ['SizeSpec', 'Card']) {
     testWidgets('original $tag roles consume all17 existing channels', (
       tester,
@@ -570,4 +615,35 @@ void main() {
     );
     expect(jsonEncode(read.record.toJson()), retained);
   });
+}
+
+// Public Element lifecycle instrumentation; no private State or render getter.
+final class _OpaqueSlotProbe {
+  bool closed = false;
+  int visits = 0;
+}
+
+final class _OpaqueSlot extends StatelessWidget {
+  const _OpaqueSlot(this.probe);
+  final _OpaqueSlotProbe probe;
+
+  @override
+  StatelessElement createElement() => _OpaqueSlotElement(this);
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(dimension: 16);
+}
+
+final class _OpaqueSlotElement extends StatelessElement {
+  _OpaqueSlotElement(_OpaqueSlot super.widget);
+
+  @override
+  void visitChildren(ElementVisitor visitor) {
+    final probe = (widget as _OpaqueSlot).probe;
+    if (probe.closed) {
+      probe.visits++;
+      throw StateError('UNIT_OPAQUE_SLOT_INTERIOR_VISITED');
+    }
+    super.visitChildren(visitor);
+  }
 }

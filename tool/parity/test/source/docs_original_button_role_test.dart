@@ -17,12 +17,12 @@ import '../../src/web/docs_normal_variant_row_source.dart';
 import '../../src/web/docs_original_variant_row_factory.dart';
 
 // Model declarations only. These tests make no renderer/source-proof claim.
-DocsScene _scene(String tag) => readDocsScenes('button').firstWhere(
+DocsScene _scene(String tag, {String variantName = 'primary'}) => readDocsScenes('button').firstWhere(
   (scene) =>
       scene.tag == tag &&
       (tag != 'Card' || scene.attributes['title'] == 'rectangle') &&
       (tag != 'VariantRow' ||
-          scene.reference == kOriginalPrimaryVariantRowReference),
+          scene.reference == kOriginalButtonVariantRowReferences[variantName]),
 );
 
 DocsSurfaceCaptureRequest _request(
@@ -180,21 +180,45 @@ void main() {
       );
     },
   );
-  test('other normal VariantRows are not broadened into the primary role', () {
-    final other = readDocsScenes('button').firstWhere(
-      (scene) =>
-          scene.tag == 'VariantRow' && scene.attributes['name'] == 'secondary',
-    );
-    expect(
-      () => DocsOriginalButtonRoleCase(
-        originalRequest: _request(other),
-        scene: other,
-      ),
-      throwsFormatException,
-    );
+  for (final entry in kOriginalButtonVariantRowReferences.entries) {
+    test('original ${entry.key} retains its own role/props and full AST', () {
+      final scene = _scene('VariantRow', variantName: entry.key);
+      expect(originalButtonVariantRowName(scene), entry.key);
+      final roleCase = DocsOriginalButtonRoleCase(
+        originalRequest: _request(scene), scene: scene,
+      );
+      expect(roleCase.roles.single.role, 'variant-${entry.key}.preview');
+      expect(roleCase.roles.single.selection, same(scene.selections.single));
+      expect(scene.selections.single.props, entry.key == 'destructive'
+          ? {'variant': 'destructive', 'leading': 'trash-2'}
+          : {'variant': entry.key});
+      expect(DocsOriginalButtonRoleCase.fromJson(roleCase.toJson()).toJson(),
+          roleCase.toJson());
+      final original = DocsNormalVariantRowSource.read(
+        MatrixEntry.fromJson(_request(scene).descriptor), scene,
+      );
+      final payload = original.toOriginalClientJson();
+      final factory = DocsOriginalVariantRowFactory.fromConfig({
+        'normalOriginalVariantRowInput': payload,
+      }, scene);
+      expect(originalVariantRowNodeJson(factory.node), payload['node']);
+      final result = factory.build(scene);
+      factory.requireCurrent(result: result, actualScene: scene);
+      expect(() => factory.build(scene), throwsStateError);
+    });
+  }
+  test('a foreign original descriptor cannot remap another variant role', () {
+    final primary = _scene('VariantRow');
+    final other = _scene('VariantRow', variantName: 'secondary');
+    expect(() => DocsOriginalButtonRoleCase(
+      originalRequest: _request(primary), scene: other,
+    ), throwsFormatException);
   });
   test('original primary10 and expanded30 require exact catalog order', () {
-    List<DocsOriginalButtonRoleCase> axes(String tag) => [
+    List<DocsOriginalButtonRoleCase> axes(
+      String tag, {
+      String variantName = 'primary',
+    }) => [
       for (final theme in ['light', 'dark'])
         for (final style in [
           'defaultStyle',
@@ -204,7 +228,7 @@ void main() {
           'neumorphism',
         ])
           (() {
-            final scene = _scene(tag);
+            final scene = _scene(tag, variantName: variantName);
             return DocsOriginalButtonRoleCase(
               originalRequest: _request(scene, theme: theme, style: style),
               scene: scene,
@@ -216,6 +240,22 @@ void main() {
     expect(() => requireOriginalVariantRowRoleCohort(primary), returnsNormally);
     expect(() => requireOriginalVariantRowRoleCohort(all), returnsNormally);
     expect(all.fold<int>(0, (sum, c) => sum + c.roles.length), 80);
+    final allVariants = [
+      ...axes('SizeSpec'), ...axes('Card'),
+      for (final name in kOriginalButtonVariantRowReferences.keys)
+        ...axes('VariantRow', variantName: name),
+    ];
+    expect(allVariants, hasLength(90));
+    expect(allVariants.fold<int>(0, (n, c) => n + c.roles.length), 140);
+    expect(() => requireOriginalVariantRowRoleCohort(allVariants), returnsNormally);
+    expect(() => requireOriginalVariantRowRoleCohort(
+      allVariants.take(89).toList()), throwsFormatException);
+    final reordered = [...allVariants];
+    final firstSecondary = reordered[30];
+    reordered[30] = reordered[40];
+    reordered[40] = firstSecondary;
+    expect(() => requireOriginalVariantRowRoleCohort(reordered),
+      throwsFormatException);
     expect(
       () => requireOriginalVariantRowRoleCohort(primary.reversed.toList()),
       throwsFormatException,

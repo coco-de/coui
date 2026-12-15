@@ -19,7 +19,7 @@ final class DocsOriginalButtonRoleRecipe {
       'Card' => 1,
       'VariantRow' => 1,
       _ => throw const FormatException(
-        'Original SizeSpec, Card or primary VariantRow required.',
+        'Original SizeSpec, Card or declared VariantRow required.',
       ),
     };
     if (scene.attributes['component'] != 'button' ||
@@ -31,17 +31,16 @@ final class DocsOriginalButtonRoleRecipe {
       throw const FormatException('Original Button scene and role required.');
     }
     if (scene.tag == 'VariantRow' &&
-        (scene.reference != kOriginalPrimaryVariantRowReference ||
-            scene.attributes['name'] != 'primary')) {
+        originalButtonVariantRowName(scene) == null) {
       throw const FormatException(
-        'Only the original primary VariantRow is declared.',
+        'Only original declared Button VariantRows are supported.',
       );
     }
     final selection = scene.selections[selectionIndex];
     if (selection.kind != PreviewSelectionKind.props ||
         selection.component != 'button' ||
         (scene.tag == 'VariantRow' &&
-            selection.props['variant'] != 'primary')) {
+            selection.props['variant'] != originalButtonVariantRowName(scene))) {
       throw const FormatException('Original Button props selection required.');
     }
     // Original ProbeSpec.toJson serializes its field set in name order.
@@ -74,7 +73,7 @@ final class DocsOriginalButtonRoleRecipe {
     }
     final role = switch (scene.tag) {
       'SizeSpec' => 'size-row:$selectionIndex.preview',
-      'VariantRow' => 'variant-primary.preview',
+      'VariantRow' => 'variant-${originalButtonVariantRowName(scene)!}.preview',
       _ => 'card-preview',
     };
     final path = List<int>.unmodifiable([
@@ -317,6 +316,39 @@ String _text(Object? value) {
 const kOriginalPrimaryVariantRowReference =
     'docs-v2-daf0078dab52b7a9b88d2e26e188ae75';
 
+/// Exact source catalog declarations, not replacement entries or body data.
+const kOriginalButtonVariantRowReferences = <String, String>{
+  'primary': 'docs-v2-daf0078dab52b7a9b88d2e26e188ae75',
+  'secondary': 'docs-v2-b5495d591ac22f93ed0eabfacdb69c47',
+  'tonal': 'docs-v2-376457f4ad0ed032af6c02b5e1fbd5af',
+  'outline': 'docs-v2-a0616c418022e4819ec914ef6bce898d',
+  'ghost': 'docs-v2-a488004db2bc500ca7c56478ada0d01c',
+  'plain': 'docs-v2-2d10a7a08f04f42006c440db2e99cd1f',
+  'destructive': 'docs-v2-a4d3c6aba02ee641150f017faa679605',
+};
+
+/// Check the complete original scene reference and its declared props role.
+/// Supplied icon slots remain the original normal factory's declarations.
+String? originalButtonVariantRowName(DocsScene scene) {
+  final name = scene.attributes['name'];
+  final reference = kOriginalButtonVariantRowReferences[name];
+  if (name == null || reference == null || scene.tag != 'VariantRow' ||
+      scene.reference != reference || scene.attributes['component'] != 'button' ||
+      scene.selections.length != 1) {
+    return null;
+  }
+  final selection = scene.selections.single;
+  final expected = name == 'destructive'
+      ? const {'variant': 'destructive', 'leading': 'trash-2'}
+      : {'variant': name};
+  if (selection.kind != PreviewSelectionKind.props ||
+      selection.component != 'button' ||
+      docsSurfaceJsonSha256(selection.props) != docsSurfaceJsonSha256(expected)) {
+    return null;
+  }
+  return name;
+}
+
 /// New execution cohorts are declared before observing either platform.
 /// Existing SizeSpec/Card callers keep their existing input validation.
 void requireOriginalVariantRowRoleCohort(
@@ -325,10 +357,10 @@ void requireOriginalVariantRowRoleCohort(
   if (!cases.any((c) => c.scene.tag == 'VariantRow')) {
     return;
   }
-  const refs = [
+  final refs = [
     'docs-v2-46269d9ade25d02d3b65b1a8f35b3b70',
     'docs-v2-a37bdf19d0d983e7c0027788f76202f1',
-    kOriginalPrimaryVariantRowReference,
+    ...kOriginalButtonVariantRowReferences.values,
   ];
   final full = [
     for (final reference in refs)
@@ -343,10 +375,11 @@ void requireOriginalVariantRowRoleCohort(
           'button-$reference-$theme-$style',
   ];
   final expected = switch (cases.length) {
-    10 => full.sublist(20),
-    30 => full,
+    10 => full.sublist(20, 30),
+    30 => full.sublist(0, 30),
+    90 => full,
     _ => throw const FormatException(
-      'Original primary10 or original20-plus-primary10 cohort required.',
+      'Original primary10, expanded30 or allVariant90 cohort required.',
     ),
   };
   if (cases.indexed.any((row) => row.$2.originalKey != expected[row.$1]) ||

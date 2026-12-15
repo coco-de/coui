@@ -21,11 +21,9 @@ final class DocsOriginalNativeVariantRowSource {
 
   factory DocsOriginalNativeVariantRowSource.read(DocsScene scene) {
     if (scene.tag != 'VariantRow' ||
-        scene.reference != kOriginalPrimaryVariantRowReference ||
-        scene.attributes['component'] != 'button' ||
-        scene.attributes['name'] != 'primary') {
+        originalButtonVariantRowName(scene) == null) {
       throw const FormatException(
-        'Original primary VariantRow source required.',
+        'Original declared Button VariantRow source required.',
       );
     }
     final file = File(
@@ -63,7 +61,7 @@ final class DocsOriginalNativeVariantRowSource {
     visit(utf8.decode(bytes));
     if (matching.length != 1) {
       throw StateError(
-        'fixtureMismatch: missing or ambiguous original primary VariantRow '
+        'fixtureMismatch: missing or ambiguous original Button VariantRow '
         'full body.',
       );
     }
