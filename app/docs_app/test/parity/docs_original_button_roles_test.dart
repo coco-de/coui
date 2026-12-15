@@ -1,0 +1,845 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:coui_flutter/coui_flutter.dart' as coui;
+import 'package:docs_core/internal/preview/native_docs_tag.dart';
+import 'package:docs_core/internal/preview/scene_file.dart';
+import 'package:docs_core/markdown/repo_root.dart';
+import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/services.dart' show FontLoader, rootBundle;
+import 'package:flutter/widgets.dart' as widgets;
+import 'package:flutter_test/flutter_test.dart';
+
+import '../../../../tool/parity/src/assets/local_icons.dart';
+import '../../../../tool/parity/src/manifest/capture_probes.dart';
+import '../../../../tool/parity/src/model/docs_original_button_role_capture.dart';
+import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
+import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
+import '../../../../tool/parity/src/model/docs_surface_observation.dart';
+import '../../../../tool/parity/src/model/matrix_entry.dart';
+import '../../../../tool/parity/src/model/parity_theme.dart';
+import '../../../../tool/parity/src/model/parity_tier.dart';
+import '../../../../tool/parity/src/model/property_field.dart';
+import '../../../../tool/parity/src/source/docs_capture_surface.dart';
+import '../../../../tool/parity/src/source/docs_original_button_role.dart';
+import 'docs_scene_frame_raster.dart';
+
+// Separate opt-in field-status output. No default PNG producer is changed.
+const _casesPath = String.fromEnvironment(
+  'COUI_DOCS_ORIGINAL_BUTTON_ROLE_CASES',
+);
+const _outPath = String.fromEnvironment('COUI_DOCS_ORIGINAL_BUTTON_ROLE_OUT');
+const DocsSceneFrameContextProfile _profile =
+    DocsSceneFrameContextProfile.originalNormalSixSceneV1;
+
+// Exact normal asset validation/loading reused from the existing frame fixture.
+// No fallback face, synthetic test font, style or family is selected by pixels.
+const _normalDocsFonts = <String, List<({String asset, int weight})>>{
+  'Pretendard': [
+    (asset: 'fonts/Pretendard-Thin.otf', weight: 100),
+    (asset: 'fonts/Pretendard-ExtraLight.otf', weight: 200),
+    (asset: 'fonts/Pretendard-Light.otf', weight: 300),
+    (asset: 'fonts/Pretendard-Regular.otf', weight: 400),
+    (asset: 'fonts/Pretendard-Medium.otf', weight: 500),
+    (asset: 'fonts/Pretendard-SemiBold.otf', weight: 600),
+    (asset: 'fonts/Pretendard-Bold.otf', weight: 700),
+    (asset: 'fonts/Pretendard-ExtraBold.otf', weight: 800),
+    (asset: 'fonts/Pretendard-Black.otf', weight: 900),
+  ],
+  'packages/coui_flutter/GeistSans': [
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-Regular.otf',
+      weight: 400,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-Medium.otf',
+      weight: 500,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-SemiBold.otf',
+      weight: 600,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/Geist-Bold.otf',
+      weight: 700,
+    ),
+  ],
+  'packages/coui_flutter/GeistMono': [
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-Regular.otf',
+      weight: 400,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-Medium.otf',
+      weight: 500,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-SemiBold.otf',
+      weight: 600,
+    ),
+    (
+      asset: 'packages/coui_flutter/lib/fonts/GeistMono-Bold.otf',
+      weight: 700,
+    ),
+  ],
+};
+
+typedef _NormalDocsFontReadiness = ({
+  List<Map<String, Object?>> sourceFaces,
+  List<Map<String, Object?>> aliases,
+});
+
+Future<_NormalDocsFontReadiness> _loadNormalDocsFonts() async {
+  final manifest =
+      jsonDecode(
+            await rootBundle.loadString('FontManifest.json'),
+          )
+          as List<Object?>;
+  final loaders = <FontLoader>[];
+  final readiness = <Map<String, Object?>>[];
+  final aliases = <Map<String, Object?>>[];
+  // Match the normal mono fallback's exact faces under its logical family.
+  // TestFontManager can otherwise resolve that primary to a synthetic font.
+  final monoAlias = FontLoader(coui.CoreFontFamily.mono);
+  for (final entry in _normalDocsFonts.entries) {
+    final family = entry.key;
+    final declared = manifest
+        .cast<Map<String, Object?>>()
+        .where(
+          (row) => row['family'] == family,
+        )
+        .toList(growable: false);
+    expect(declared, hasLength(1), reason: 'Original normal family: $family');
+    final faces = (declared.single['fonts']! as List<Object?>)
+        .cast<Map<String, Object?>>();
+    expect(
+      faces.map(
+        (face) => (
+          asset: face['asset']! as String,
+          weight: face['weight']! as int,
+        ),
+      ),
+      unorderedEquals(entry.value),
+      reason: 'Exact original normal assets and weights: $family',
+    );
+    final loader = FontLoader(family);
+    for (final face in entry.value) {
+      final bundled = await rootBundle.load(face.asset);
+      final bundledBytes = bundled.buffer.asUint8List(
+        bundled.offsetInBytes,
+        bundled.lengthInBytes,
+      );
+      final sourcePath = family == 'Pretendard'
+          ? face.asset
+          : '../../${face.asset}';
+      final sourceBytes = await File(sourcePath).readAsBytes();
+      expect(
+        listEquals(bundledBytes, sourceBytes),
+        true,
+        reason:
+            'Bundled face must equal its normal declared source: '
+            '${face.asset}',
+      );
+      loader.addFont(Future.value(bundled));
+      if (family == coui.kCoreMonoFontFallback.first) {
+        monoAlias.addFont(Future.value(bundled));
+        aliases.add({
+          'family': coui.CoreFontFamily.mono,
+          'sourceFamily': family,
+          'asset': face.asset,
+          'weight': face.weight,
+          'bytes': bundledBytes.length,
+        });
+      }
+      readiness.add({
+        'family': family,
+        'asset': face.asset,
+        'weight': face.weight,
+        'bytes': bundledBytes.length,
+      });
+    }
+    loaders.add(loader);
+  }
+  // Preserve17 distinct declared faces; the four aliases reuse those bytes.
+  expect(readiness, hasLength(17));
+  expect(readiness.map((face) => face['asset']).toSet(), hasLength(17));
+  expect(aliases, hasLength(4));
+  loaders.add(monoAlias);
+  // Validate every asset first, then finish all engine loads before mounting.
+  for (final loader in loaders) {
+    await loader.load();
+  }
+  return (
+    sourceFaces: List<Map<String, Object?>>.unmodifiable(readiness),
+    aliases: List<Map<String, Object?>>.unmodifiable(aliases),
+  );
+}
+
+Map<String, Object?> _loadNormalDocsIcons() {
+  final bytes = loadVendoredLucideCollectionBytes(
+    repoRoot: findRepoRoot().path,
+  );
+  final digest = docsSurfaceBytesSha256(bytes);
+  expect(digest, kVendoredLucideCollectionSha256);
+  final json = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
+  expect(json['prefix'], 'lucide');
+  final collection = coui.IconifyJson.fromJson(json);
+  final resolved = <String, coui.IconSvgData>{};
+  // Validate every original name/alias before registering any missing icon.
+  for (final name in collection.names) {
+    resolved['lucide:$name'] =
+        collection.resolve(name) ??
+        (throw StateError('The original Lucide name cannot resolve: $name'));
+  }
+  expect(resolved, isNotEmpty);
+  final resolver = coui.IconResolver.instance;
+  var registered = 0;
+  for (final entry in resolved.entries) {
+    final previous = resolver.get(entry.key);
+    if (previous == null) {
+      resolver.register(entry.key, entry.value);
+      expect(resolver.get(entry.key), same(entry.value));
+      registered++;
+    } else {
+      // Bundled and previously resolved data retain their exact identities.
+      expect(resolver.get(entry.key), same(previous));
+    }
+  }
+  return Map<String, Object?>.unmodifiable({
+    'asset': kVendoredLucideCollectionRelativePath,
+    'sha256': digest,
+    'bytes': bytes.length,
+    'prefix': 'lucide',
+    'resolvedNamesAndAliases': resolved.length,
+    'registeredMissing': registered,
+    'preservedExisting': resolved.length - registered,
+  });
+}
+
+DocsOriginalButtonRoleCase _unitCase(String tag, {bool dark = false}) {
+  final scene = readDocsScenes('button').singleWhere(
+    (scene) =>
+        scene.tag == tag &&
+        (tag != 'Card' || scene.attributes['title'] == 'rectangle'),
+  );
+  final theme = dark ? ParityTheme.dark : ParityTheme.light;
+  const style = coui.CoreSurfaceStyleId.defaultId;
+  final key = 'button-${scene.reference}-${theme.name}-${style.name}';
+  final entry = MatrixEntry(
+    component: 'button',
+    variant: scene.reference,
+    theme: theme,
+    surfaceStyle: style,
+    tier: ParityTier.t1,
+    probes: captureProbes(
+      key: key,
+      component: 'button',
+      variant: scene.reference,
+      flutterClassName: scene.flutterOwnerType,
+      docsScene: scene,
+    ),
+  );
+  return DocsOriginalButtonRoleCase(
+    scene: scene,
+    originalRequest: DocsSurfaceCaptureRequest(
+      captureId: 'SYNTHETIC-original-Native-role-caller',
+      descriptor: entry.toJson(),
+      identity: DocsSurfaceIdentity(
+        quantityId: DocsCaptureSurface.quantity,
+        recipeVersion: 1,
+        sceneValueSha256: DocsCaptureSurface(
+          scene,
+          sourceComponent: 'button',
+        ).sceneValueSha256,
+        descriptorSha256: docsSurfaceJsonSha256(entry.toJson()),
+        sourceHead: 'a' * 40,
+        sourceTree: 'b' * 40,
+        sharedCaseId: null,
+        sharedCaseSha256: null,
+      ),
+      context: DocsSurfaceContext(
+        themeMode: theme.name,
+        style: style.name,
+        interactionCase: 'original-initial-props',
+        semanticCheckpoint: 'synthetic-unit-input-only',
+        settlingPolicy: 'normal-renderer-finite-readiness-v1',
+        constraintPolicyId: 'declared-original-six-scene-context-unpaired-v1',
+        constraintParameters: _profile.toJson(),
+      ),
+      dependencies: {
+        for (final field in PropertyField.values)
+          field: switch (field) {
+            PropertyField.borderColor => {PropertyField.borderWidthPx},
+            PropertyField.outlineOffsetPx => {PropertyField.outlineWidthPx},
+            _ => <PropertyField>{},
+          },
+      },
+    ),
+  );
+}
+
+DocsTag _tag(DocsOriginalButtonRoleCase roleCase) => DocsTag(
+  name: roleCase.scene.tag,
+  attributes: roleCase.scene.nativeCardAttributes ?? roleCase.scene.attributes,
+  innerMarkdown: roleCase.scene.nativeCardBody,
+);
+
+Future<Map<String, Object?>> _restoreView(
+  WidgetTester tester,
+  widgets.Size physicalSize,
+  double dpr,
+) async {
+  Object? primary;
+  StackTrace? primaryStack;
+  void retain(Object error, StackTrace stack) {
+    primary ??= error;
+    primaryStack ??= stack;
+  }
+
+  try {
+    await tester.pumpWidget(const widgets.SizedBox.shrink());
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 3),
+    );
+    final error = tester.takeException();
+    if (error != null) throw StateError('Normal role unmount failed: $error');
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
+  try {
+    tester.view.physicalSize = physicalSize;
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
+  try {
+    tester.view.devicePixelRatio = dpr;
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
+  try {
+    await tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 3),
+    );
+    final error = tester.takeException();
+    if (error != null) {
+      throw StateError('Native role view restore failed: $error');
+    }
+    if (tester.view.physicalSize != physicalSize ||
+        tester.view.devicePixelRatio != dpr) {
+      throw StateError(
+        'Incoming observable Native role view was not restored.',
+      );
+    }
+  } on Object catch (error, stack) {
+    retain(error, stack);
+  }
+  if (primary != null) Error.throwWithStackTrace(primary!, primaryStack!);
+  return {
+    'physicalSize': {
+      'width': physicalSize.width,
+      'height': physicalSize.height,
+    },
+    'devicePixelRatio': dpr,
+    'incomingObservableViewRestored': true,
+    'hiddenOverrideIdentityProved': false,
+    'fontRegistryRestorationClaimed': false,
+  };
+}
+
+final class _Mount {
+  _Mount(this.tester, this.frame, this.incomingSize, this.incomingDpr);
+  final WidgetTester tester;
+  final NativeDocsSceneFrameMount frame;
+  final widgets.Size incomingSize;
+  final double incomingDpr;
+  Map<String, Object?>? _restoration;
+
+  Future<Map<String, Object?>> close() async {
+    final held = _restoration;
+    if (held != null) return held;
+    frame.close();
+    return _restoration = await _restoreView(tester, incomingSize, incomingDpr);
+  }
+}
+
+Future<_Mount> _mount(
+  WidgetTester tester,
+  DocsOriginalButtonRoleCase roleCase,
+) async {
+  final frame = NativeDocsSceneFrameMount(
+    originalTag: _tag(roleCase),
+    contextProfile: _profile,
+  );
+  final mount = _Mount(
+    tester,
+    frame,
+    tester.view.physicalSize,
+    tester.view.devicePixelRatio,
+  );
+  addTearDown(mount.close);
+  tester.view.physicalSize = widgets.Size(
+    _profile.logicalWidth * _profile.devicePixelRatio,
+    _profile.logicalHeight * _profile.devicePixelRatio,
+  );
+  tester.view.devicePixelRatio = _profile.devicePixelRatio;
+  await tester.pumpWidget(
+    coui.CoUIApp(
+      theme: coui.ThemeData.fromCore(coui.CoreThemePresets.light),
+      scaling: .desktop,
+      locale: const widgets.Locale('ko'),
+      supportedLocales: const [widgets.Locale('ko')],
+      home: widgets.SingleChildScrollView(child: frame.widget),
+    ),
+  );
+  await tester.pumpAndSettle(
+    const Duration(milliseconds: 100),
+    EnginePhase.sendSemanticsUpdate,
+    const Duration(seconds: 3),
+  );
+  expect(tester.takeException(), isNull);
+  frame.bindCurrent();
+  return mount;
+}
+
+void _requireCompleted(
+  DocsOriginalButtonRoleCapture capture,
+  DocsOriginalButtonRoleCase roleCase,
+) {
+  expect(capture.platform, 'flutter');
+  expect(capture.records.keys, roleCase.roles.map((role) => role.role));
+  for (final role in roleCase.roles) {
+    final record = capture.records[role.role]!;
+    expect(record.readEvent, isNotNull);
+    expect(
+      record.observation.fields.map((field) => field.field),
+      orderedEquals(PropertyField.values),
+    );
+    expect(record.observation.identity.hasSharedCase, false);
+    expect(record.observation.localEvidence.frameId, isNull);
+    expect(record.observation.localEvidence.sourceProofId, isNull);
+    expect(record.observation.key, roleCase.originalKey);
+    final evidence = record.readEvent!['ownerEvidence']! as Map;
+    expect(evidence['sourceRole'], role.role);
+    expect(evidence['selectionIndex'], role.selectionIndex);
+    for (final flag in NativeDocsSceneFrameMount.unproved.keys) {
+      expect(evidence[flag], false);
+    }
+  }
+  expect(
+    DocsOriginalButtonRoleCapture.fromJson(
+      capture.toJson(),
+      roleCase: roleCase,
+      platform: 'flutter',
+    ).toJson(),
+    capture.toJson(),
+  );
+}
+
+List<DocsOriginalButtonRoleCase> _readCases(File file) {
+  final raw = jsonDecode(file.readAsStringSync());
+  if (raw is! List || raw.length != 2) {
+    throw const FormatException('Original SizeSpec/Card case array required.');
+  }
+  final cases = raw.map(DocsOriginalButtonRoleCase.fromJson).toList();
+  if (cases[0].scene.tag != 'SizeSpec' ||
+      cases[1].scene.tag != 'Card' ||
+      cases.map((roleCase) => roleCase.originalKey).toSet().length != 2 ||
+      cases
+              .map((roleCase) => roleCase.originalRequest.captureId)
+              .toSet()
+              .length !=
+          1 ||
+      cases
+              .map(
+                (roleCase) =>
+                    roleCase.originalRequest.identity.toJson()['sourceHead'],
+              )
+              .toSet()
+              .length !=
+          1 ||
+      cases
+              .map(
+                (roleCase) =>
+                    roleCase.originalRequest.identity.toJson()['sourceTree'],
+              )
+              .toSet()
+              .length !=
+          1 ||
+      cases.any(
+        (roleCase) =>
+            roleCase.originalRequest.descriptor['theme'] != 'light' ||
+            roleCase.originalRequest.descriptor['surfaceStyle'] !=
+                coui.CoreSurfaceStyleId.defaultId.name,
+      )) {
+    throw const FormatException(
+      'Exact original light/default role order required.',
+    );
+  }
+  return List.unmodifiable(cases);
+}
+
+void _writeFresh(File file, Object? value) {
+  file
+    ..createSync(exclusive: true)
+    ..writeAsStringSync(
+      const JsonEncoder.withIndent('  ').convert(value),
+      flush: true,
+    );
+}
+
+String _futureDirectoryPath(Directory directory) {
+  final missing = <String>[];
+  var existing = directory;
+  while (!existing.existsSync()) {
+    if (FileSystemEntity.typeSync(existing.path, followLinks: false) !=
+            FileSystemEntityType.notFound ||
+        _sameDirectory(existing.path, existing.parent.path)) {
+      throw const FormatException('Regular directory ancestry required.');
+    }
+    missing.add(
+      existing.uri.pathSegments.where((part) => part.isNotEmpty).last,
+    );
+    existing = existing.parent;
+  }
+  return Directory(existing.resolveSymbolicLinksSync()).uri
+      .resolveUri(Uri(pathSegments: [...missing.reversed, '']))
+      .normalizePath()
+      .toFilePath();
+}
+
+bool _sameDirectory(String first, String second) =>
+    Directory(first).absolute.uri.normalizePath() ==
+    Directory(second).absolute.uri.normalizePath();
+
+bool _withinDirectory(String parent, String child) {
+  final root = Directory(parent).absolute.uri.normalizePath().path;
+  final nested = Directory(child).absolute.uri.normalizePath().path;
+  return nested != root && nested.startsWith(root);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  if (_casesPath.isEmpty != _outPath.isEmpty) {
+    throw const FormatException(
+      'Both original role input/output defines are required.',
+    );
+  }
+  late _NormalDocsFontReadiness fonts;
+  late Map<String, Object?> icons;
+  setUpAll(() async {
+    fonts = await _loadNormalDocsFonts();
+    icons = _loadNormalDocsIcons();
+  });
+  if (_casesPath.isNotEmpty) {
+    final input = File(_casesPath).absolute;
+    final originalInput = input.readAsBytesSync();
+    final cases = _readCases(input);
+    // Closed transport objects do not share the mutable actual mounted scene.
+    // They are only for preserving already-sealed records after a live failure.
+    final transportCases = cases
+        .map(
+          (roleCase) => DocsOriginalButtonRoleCase.fromJson(roleCase.toJson()),
+        )
+        .toList(growable: false);
+    final out = Directory(_outPath).absolute;
+    final root = findRepoRoot().resolveSymbolicLinksSync();
+    final resolvedOut = _futureDirectoryPath(out);
+    if (_sameDirectory(resolvedOut, root) ||
+        _withinDirectory(root, resolvedOut) ||
+        _withinDirectory(resolvedOut, root) ||
+        _withinDirectory(resolvedOut, input.resolveSymbolicLinksSync()) ||
+        FileSystemEntity.typeSync(out.path, followLinks: false) ==
+            FileSystemEntityType.link ||
+        (out.existsSync() && out.listSync(followLinks: false).isNotEmpty)) {
+      throw const FormatException(
+        'Fresh disjoint original-role output directory required.',
+      );
+    }
+    out.createSync(recursive: true);
+    testWidgets(
+      'opt-in original Native SizeSpec6 Card1 consumed role capture',
+      (tester) async {
+        final captures = <DocsOriginalButtonRoleCapture>[];
+        final closed = <Map<String, Object?>>[];
+        Object? primary;
+        StackTrace? primaryStack;
+        final cleanupErrors = <String>[];
+        for (final (caseIndex, roleCase) in cases.indexed) {
+          if (primary != null) break;
+          _Mount? mounted;
+          DocsOriginalButtonRoleCapture? candidate;
+          Map<String, Object?>? restoration;
+          try {
+            if (!listEquals(input.readAsBytesSync(), originalInput)) {
+              throw StateError('Original role input bytes changed.');
+            }
+            mounted = await _mount(tester, roleCase);
+            candidate = mounted.frame.bindOriginalButtonRoles(
+              roleCase,
+            );
+            _requireCompleted(candidate, roleCase);
+            expect(mounted.frame.normalFactoryCalls, 1);
+            mounted.frame.requireCurrent();
+          } on Object catch (error, stack) {
+            primary = error;
+            primaryStack = stack;
+            final history = mounted?.frame.originalButtonRoleRecordsHistory;
+            if (candidate == null && history != null && history.isNotEmpty) {
+              try {
+                candidate = DocsOriginalButtonRoleCapture.complete(
+                  roleCase: transportCases[caseIndex],
+                  platform: 'flutter',
+                  records: history,
+                  failures: {
+                    for (final role in roleCase.roles)
+                      if (!history.containsKey(role.role))
+                        role.role: error.toString(),
+                  },
+                );
+              } on Object catch (historyError) {
+                cleanupErrors.add(
+                  'Retained role envelope failed: $historyError',
+                );
+              }
+            }
+          } finally {
+            if (mounted != null) {
+              try {
+                restoration = await mounted.close();
+              } on Object catch (error, stack) {
+                cleanupErrors.add(error.toString());
+                primary ??= error;
+                primaryStack ??= stack;
+              }
+            }
+          }
+          if (candidate != null) captures.add(candidate);
+          closed.add({
+            'originalEntryKey': roleCase.originalKey,
+            'normalFactoryCalls': mounted?.frame.normalFactoryCalls,
+            'frameClosed': mounted?.frame.history()['retired'] == true,
+            'restoration': restoration,
+            'complete': primary == null,
+          });
+        }
+        void retainPublicationFailure(Object error, StackTrace stack) {
+          cleanupErrors.add(error.toString());
+          primary ??= error;
+          primaryStack ??= stack;
+        }
+
+        // A failed post-input check stays a failure, while sealed DTO history
+        // is still attempted at its distinct external artifact path.
+        try {
+          if (!listEquals(input.readAsBytesSync(), originalInput)) {
+            throw StateError(
+              'Original role input bytes changed before output.',
+            );
+          }
+        } on Object catch (error, stack) {
+          retainPublicationFailure(error, stack);
+        }
+        List<DocsOriginalButtonRoleCapture>? complete;
+        try {
+          complete = <DocsOriginalButtonRoleCapture>[
+            for (final (index, roleCase) in transportCases.indexed)
+              if (index < captures.length)
+                captures[index]
+              else
+                DocsOriginalButtonRoleCapture.complete(
+                  roleCase: roleCase,
+                  platform: 'flutter',
+                  records: {},
+                  failures: {
+                    for (final role in roleCase.roles)
+                      role.role:
+                          primary?.toString() ??
+                          'Original role case was not attempted.',
+                  },
+                ),
+          ];
+        } on Object catch (error, stack) {
+          retainPublicationFailure(error, stack);
+        }
+        try {
+          _writeFresh(
+            File.fromUri(out.uri.resolve('readiness-and-closure.json')),
+            {
+              'scope':
+                  'actual-original-Native-Button-role-consumed-fields-only',
+              'normalFontReadiness': fonts.sourceFaces,
+              'normalFontAliasReadiness': fonts.aliases,
+              'normalDistinctSourceFaceCount': fonts.sourceFaces.length,
+              'normalFontRegistrationCount':
+                  fonts.sourceFaces.length + fonts.aliases.length,
+              'normalIconReadiness': icons,
+              'declaredSceneFrameContext': _profile.toJson(),
+              'inputSHA256': docsSurfaceBytesSha256(originalInput),
+              'closedCases': closed,
+              'failure': primary?.toString(),
+              'cleanupErrors': cleanupErrors,
+              'completedOriginalRoles': (complete ?? captures)
+                  .expand((capture) => capture.records.values)
+                  .where((record) => record.readEvent != null)
+                  .length,
+              'sourceImmutableProofClaimed': false,
+              'wholeFramePngCaptured': false,
+              ...NativeDocsSceneFrameMount.unproved,
+            },
+          );
+        } on Object catch (error, stack) {
+          retainPublicationFailure(error, stack);
+        }
+        // Diagnostic publication above cannot gate a separate history write.
+        try {
+          _writeFresh(
+            File.fromUri(out.uri.resolve('captures.json')),
+            (complete ?? captures).map((capture) => capture.toJson()).toList(),
+          );
+        } on Object catch (error, stack) {
+          retainPublicationFailure(error, stack);
+        }
+        if (primary != null) Error.throwWithStackTrace(primary!, primaryStack!);
+        expect(captures, hasLength(2));
+      },
+    );
+    return;
+  }
+
+  // Normal inputs with synthetic request IDs exercise the caller contract.
+  // No producer/source/viewport/font or cross-platform proof is inferred.
+  for (final tag in ['SizeSpec', 'Card']) {
+    testWidgets(
+      'original $tag normal caller collects field17 '
+      'without changing root diagnostic',
+      (tester) async {
+        final roleCase = _unitCase(tag);
+        final mounted = await _mount(tester, roleCase);
+        final roots = mounted.frame.bindButtonPaintRoots();
+        addTearDown(roots.close);
+        final before = jsonEncode(roots.read());
+        final capture = mounted.frame.bindOriginalButtonRoles(
+          roleCase,
+        );
+        _requireCompleted(capture, roleCase);
+        expect(jsonEncode(roots.read()), before);
+        expect(
+          mounted.frame.bindOriginalButtonRoles(roleCase),
+          same(capture),
+        );
+        expect(mounted.frame.normalFactoryCalls, 1);
+        final history = capture.records.map(
+          (role, record) => MapEntry(role, record.toJson()),
+        );
+        await mounted.close();
+        expect(
+          () => mounted.frame.bindOriginalButtonRoles(
+            roleCase,
+          ),
+          throwsStateError,
+        );
+        expect(
+          capture.records.map(
+            (role, record) => MapEntry(role, record.toJson()),
+          ),
+          history,
+        );
+      },
+    );
+  }
+  testWidgets('crossed SizeSpec and Card original cases are rejected', (
+    tester,
+  ) async {
+    final mounted = await _mount(tester, _unitCase('SizeSpec'));
+    expect(
+      () => mounted.frame.bindOriginalButtonRoles(_unitCase('Card')),
+      throwsStateError,
+    );
+    expect(mounted.frame.normalFactoryCalls, 1);
+  });
+  testWidgets('normal mounted theme must equal original role descriptor', (
+    tester,
+  ) async {
+    final mounted = await _mount(tester, _unitCase('SizeSpec'));
+    expect(
+      () => mounted.frame.bindOriginalButtonRoles(
+        _unitCase('SizeSpec', dark: true),
+      ),
+      throwsStateError,
+    );
+    expect(mounted.frame.normalFactoryCalls, 1);
+  });
+  testWidgets('equal foreign case cannot replace completed caller binding', (
+    tester,
+  ) async {
+    final roleCase = _unitCase('Card');
+    final mounted = await _mount(tester, roleCase);
+    final capture = mounted.frame.bindOriginalButtonRoles(
+      roleCase,
+    );
+    final history = capture.records.values.single.toJson();
+    final foreign = DocsOriginalButtonRoleCase.fromJson(roleCase.toJson());
+    expect(
+      () => mounted.frame.bindOriginalButtonRoles(foreign),
+      throwsStateError,
+    );
+    expect(
+      () => mounted.frame.bindOriginalButtonRoles(roleCase),
+      throwsStateError,
+    );
+    expect(capture.records.values.single.toJson(), history);
+  });
+  testWidgets(
+    'observed normal declaration mutation stays retired after restoration',
+    (tester) async {
+      final roleCase = _unitCase('SizeSpec');
+      final mounted = await _mount(tester, roleCase);
+      final capture = mounted.frame.bindOriginalButtonRoles(
+        roleCase,
+      );
+      final history = capture.records.values
+          .map((record) => record.toJson())
+          .toList();
+      final completedRows = mounted.frame.originalButtonRoleRecordsHistory;
+      expect(completedRows.clear, throwsUnsupportedError);
+      final attributes = mounted.frame.originalTag.attributes;
+      final original = attributes['label'];
+      try {
+        attributes['label'] = 'observed changed source';
+        expect(
+          () => mounted.frame.bindOriginalButtonRoles(
+            roleCase,
+          ),
+          throwsStateError,
+        );
+      } finally {
+        if (original == null) {
+          attributes.remove('label');
+        } else {
+          attributes['label'] = original;
+        }
+      }
+      expect(
+        () => mounted.frame.bindOriginalButtonRoles(
+          roleCase,
+        ),
+        throwsStateError,
+      );
+      expect(
+        capture.records.values.map((record) => record.toJson()).toList(),
+        history,
+      );
+      expect(
+        mounted.frame.originalButtonRoleRecordsHistory.values
+            .map((record) => record.toJson())
+            .toList(),
+        history,
+      );
+      expect(mounted.frame.normalFactoryCalls, 1);
+    },
+  );
+}

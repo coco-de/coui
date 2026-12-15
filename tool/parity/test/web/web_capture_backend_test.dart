@@ -365,6 +365,10 @@ void main() {
             isNull,
           );
         },
+        // The first harness compiles the normal client. A cold Ubuntu run in
+        // #352 exceeded 30s; match the existing runtime probes' 2 min budget.
+        // Recalibrate from completed cold-run maxima x 2 when available.
+        timeout: const Timeout(Duration(minutes: 2)),
       );
 
       test(

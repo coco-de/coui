@@ -10,6 +10,7 @@ import 'package:docs_core/internal/preview/flutter_card_view.dart'
     show FlutterDocsCardsLayout;
 import 'package:docs_core/internal/preview/flutter_stage.dart'
     show DocsStage, FlutterDocsSizeSpec;
+import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/previews/props/flutter_prop_previews.dart'
     show kFlutterPropPreviews;
 import 'package:docs_core/shared/playground_spec.dart'
@@ -17,10 +18,24 @@ import 'package:docs_core/shared/playground_spec.dart'
 import 'package:flutter/rendering.dart' as rendering;
 import 'package:flutter/widgets.dart' as widgets;
 
+import '../../../../packages/coui_flutter/test/parity/docs_original_button_role_surface.dart';
 import '../../../../packages/coui_flutter/test/parity/docs_root_raster_geometry.dart';
 import '../../../../tool/parity/src/model/box_observation_source_spec.dart';
+import '../../../../tool/parity/src/model/docs_original_button_role_capture.dart';
 import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
+import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
+import '../../../../tool/parity/src/source/docs_original_button_role.dart';
 import 'docs_button_root_read.dart';
+
+typedef _OriginalButtonRole = ({
+  String role,
+  widgets.Element element,
+  coui.Button button,
+});
+typedef _OriginalButtonRoles = ({
+  widgets.Element frame,
+  List<_OriginalButtonRole> roots,
+});
 
 /// Opt-in local raster fixture.
 /// It is not a source, field, case or pair authenticator.
@@ -86,6 +101,11 @@ final class NativeDocsSceneFrameMount {
   var _retired = false;
   Object? _failure;
   Uint8List? _png;
+  DocsOriginalButtonRoleCase? _originalRoleInput;
+  DocsOriginalButtonRoleCapture? _originalRoleCapture;
+  late final List<NativeDocsOriginalButtonRoleSurface> _originalRoleSurfaces;
+  String? _originalRolePhase;
+  late final Map<String, DocsSurfaceCaptureRecord> _originalRoleRecords = {};
 
   int get normalFactoryCalls => _factoryCalls;
   String get logicalUnitId => switch (originalTag.name) {
@@ -169,6 +189,19 @@ final class NativeDocsSceneFrameMount {
 
   /// Optional original Button roots; never the documentation frame as paint.
   NativeDocsButtonRootRead bindButtonPaintRoots() {
+    final original = _originalButtonRoles();
+    return NativeDocsButtonRootRead.bind(
+      sceneTag: originalTag.name,
+      logicalUnitId: logicalUnitId,
+      frame: original.frame,
+      requireFrameCurrent: requireCurrent,
+      roots: original.roots,
+    );
+  }
+
+  // Shared original normal factory tuple extraction. The old root diagnostic
+  // and new consumed-role entry use the same public edges and Button objects.
+  _OriginalButtonRoles _originalButtonRoles() {
     requireCurrent();
     if (originalTag.attributes['component'] != 'button' ||
         !const {'SizeSpec', 'Card'}.contains(originalTag.name)) {
@@ -224,13 +257,117 @@ final class NativeDocsSceneFrameMount {
       }
       retain('card-preview', button);
     }
-    return NativeDocsButtonRootRead.bind(
-      sceneTag: originalTag.name,
-      logicalUnitId: logicalUnitId,
-      frame: roles.unit!,
-      requireFrameCurrent: requireCurrent,
-      roots: roots,
-    );
+    return (frame: roles.unit!, roots: List.unmodifiable(roots));
+  }
+
+  /// Completed local rows survive a later role/currentness failure.
+  Map<String, DocsSurfaceCaptureRecord> get originalButtonRoleRecordsHistory =>
+      Map.unmodifiable(_originalRoleRecords);
+
+  /// Separate selected-component field17 reads; the frame PNG is unchanged.
+  DocsOriginalButtonRoleCapture bindOriginalButtonRoles(
+    DocsOriginalButtonRoleCase actualCase, {
+    String actualPhase = 'actual-original-Native-docs-Button-role-read',
+  }) {
+    try {
+      requireCurrent();
+      actualCase.requireCurrent();
+      final completed = _originalRoleCapture;
+      if (completed != null) {
+        if (!identical(_originalRoleInput, actualCase) ||
+            actualPhase != _originalRolePhase) {
+          throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_FOREIGN_CAPTURE');
+        }
+        for (final surface in _originalRoleSurfaces) {
+          surface
+              .read(actualPhase: actualPhase)
+              .requireFor(surface, surface.recipe.request);
+        }
+        return completed;
+      }
+      // Parse the current original source once, without replaying its factory.
+      final scene = resolveDocsScene(
+        'button',
+        actualCase.originalRequest.descriptor['variant']! as String,
+      );
+      final attributes = scene.nativeCardAttributes ?? scene.attributes;
+      if (scene.tag != originalTag.name ||
+          docsSurfaceJsonSha256(attributes) !=
+              docsSurfaceJsonSha256(originalTag.attributes) ||
+          scene.nativeCardBody != originalTag.innerMarkdown) {
+        throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_NORMAL_INPUT_CHANGED');
+      }
+      final boundCase = actualCase.forActualScene(scene);
+      final original = _originalButtonRoles();
+      final frame = original.frame.findRenderObject();
+      if (frame is! rendering.RenderBox ||
+          original.roots.length != boundCase.roles.length) {
+        throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_COMPLETE_OWNERS_REQUIRED');
+      }
+      void requireRolesCurrent() {
+        requireCurrent();
+        actualCase.requireCurrent();
+        boundCase.requireCurrent();
+        final current = _originalButtonRoles();
+        final theme = coui.Theme.of(current.frame);
+        final style = coui.SurfaceStyleScope.of(current.frame);
+        if (!identical(current.frame, original.frame) ||
+            !identical(current.frame.findRenderObject(), frame) ||
+            current.roots.length != original.roots.length ||
+            current.roots.indexed.any(
+              (row) =>
+                  row.$2.role != original.roots[row.$1].role ||
+                  !identical(row.$2.element, original.roots[row.$1].element) ||
+                  !identical(row.$2.button, original.roots[row.$1].button),
+            ) ||
+            theme.coreBrightness.name !=
+                actualCase.originalRequest.descriptor['theme'] ||
+            style.name !=
+                actualCase.originalRequest.descriptor['surfaceStyle']) {
+          throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_NORMAL_OWNERS_CHANGED');
+        }
+      }
+
+      requireRolesCurrent();
+      final surfaces = <NativeDocsOriginalButtonRoleSurface>[];
+      for (final (index, recipe) in boundCase.roles.indexed) {
+        final root = original.roots[index];
+        if (root.role != recipe.role) {
+          throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_NORMAL_ORDER_CHANGED');
+        }
+        final surface = NativeDocsOriginalButtonRoleSurface.bind(
+          recipe: recipe,
+          originalButtonElement: root.element,
+          originalButton: root.button,
+          frameCoordinateRoot: frame,
+          requireOriginalRoleCurrent: requireRolesCurrent,
+        );
+        surfaces.add(surface);
+        _originalRoleRecords[recipe.role] = surface
+            .read(actualPhase: actualPhase)
+            .record;
+      }
+      for (final surface in surfaces) {
+        surface
+            .read(actualPhase: actualPhase)
+            .requireFor(surface, surface.recipe.request);
+      }
+      requireRolesCurrent();
+      // All live checks precede sealing; the completed DTO stays historical.
+      final capture = DocsOriginalButtonRoleCapture.complete(
+        roleCase: boundCase,
+        platform: 'flutter',
+        records: _originalRoleRecords,
+      );
+      _originalRoleInput = actualCase;
+      _originalRoleSurfaces = List.unmodifiable(surfaces);
+      _originalRolePhase = actualPhase;
+      return _originalRoleCapture = capture;
+    } on Object catch (error) {
+      _failure ??= error;
+      _retired = true;
+      rethrow;
+    }
   }
 
   _OwnedChildSnapshot _readOwnedChildLayout() {

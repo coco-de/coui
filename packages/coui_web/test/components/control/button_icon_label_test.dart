@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:coui_web/coui_web.dart';
 import 'package:jaspr_test/jaspr_test.dart';
 
@@ -173,12 +174,12 @@ void main() {
         shape: CoreButtonShape.square,
         style: const CoreButtonStyle(
           iconShapeIconStyle: CoreIconStyle(
-            color: CoreColor.token(CoreColors.error),
+            color: CoreColor.error,
           ),
         ),
       );
 
-      const error = CoreColor.token(CoreColors.error);
+      const error = CoreColor.error;
       expect(resolved.leadingIconStyle.color, error);
       expect(resolved.trailingIconStyle.color, error);
       // Colour only — the size stays the shape row's.
@@ -313,7 +314,7 @@ void main() {
         _themedContext(tester),
         CoreButtonVariant.primary,
         style: const CoreButtonStyle(
-          labelStyle: CoreTextStyle(color: CoreColor.token(CoreColors.error)),
+          labelStyle: CoreTextStyle(color: CoreColor.error),
         ),
       );
 
@@ -356,10 +357,12 @@ void main() {
     testComponents('a Calendar day cell does not wear the variant weight', (
       tester,
     ) async {
-      pumpWithTheme(tester, const Calendar());
+      withClock(
+        Clock.fixed(DateTime(2024, 3, 14)),
+        () => pumpWithTheme(tester, const Calendar()),
+      );
 
-      // Every month has a 15th, and the only element holding that text is
-      // the day cell's label.
+      // The fixed clock makes the 15th an unselected ordinary day.
       final cell = find
           .ancestor(of: find.text('15'), matching: find.tag('button'))
           .evaluate()
