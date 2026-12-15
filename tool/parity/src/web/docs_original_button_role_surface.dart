@@ -76,7 +76,7 @@ final class WebDocsOriginalButtonRoleSurface
           'DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD',
         );
       }
-      final labelElement = webButtonIdentityDescendant(element, label);
+      final labelElement = _originalLabelElement(element, button);
       final geometry = webButtonDom(element);
       final text = webButtonDom(labelElement);
       final rootInput = webButtonDomInput(element);
@@ -215,7 +215,7 @@ final class WebDocsOriginalButtonRoleSurface
           current.length != _held.length ||
           current.indexed.any((p) => !identical(p.$2, _held[p.$1])) ||
           !identical(
-            webButtonIdentityDescendant(componentElement, label),
+            _originalLabelElement(componentElement, button),
             textElement,
           ) ||
           !identical(webButtonDom(componentElement), geometry) ||
@@ -324,4 +324,32 @@ final class WebDocsOriginalButtonRoleSurfaceRead {
       rethrow;
     }
   }
+}
+
+// Traverse only the actual Button-owned path. Supplied leading/trailing
+// declarations are opaque stops, including the original destructive icon.
+Element _originalLabelElement(Element root, coui.Button button) {
+  final label = button.child;
+  if (identical(label, button.leading) || identical(label, button.trailing)) {
+    throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_AMBIGUOUS_LABEL_SLOT');
+  }
+  final matches = <Element>[];
+  void visit(Element element) {
+    final declaration = element.component;
+    if (identical(declaration, button.leading) ||
+        identical(declaration, button.trailing)) {
+      return;
+    }
+    if (identical(declaration, label)) {
+      matches.add(element);
+      return;
+    }
+    element.visitChildren(visit);
+  }
+
+  root.visitChildren(visit);
+  if (matches.length != 1) {
+    throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_AMBIGUOUS_LABEL_OWNER');
+  }
+  return matches.single;
 }

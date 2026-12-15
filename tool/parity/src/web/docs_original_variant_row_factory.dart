@@ -6,6 +6,8 @@ import 'package:docs_core/internal/preview/web_variant_row.dart';
 import 'package:jaspr_content/jaspr_content.dart' as markdown;
 
 import '../model/docs_surface_capture_request.dart' show docsSurfaceJsonSha256;
+import '../source/docs_original_button_role.dart'
+    show originalButtonVariantRowName;
 
 /// The existing original-node payload shape, retaining attribute insertion
 /// order, null versus empty children and text/raw literals. Server object
@@ -53,13 +55,11 @@ final class DocsOriginalVariantRowFactory {
         !value.containsKey('origin') ||
         !value.containsKey('node') ||
         scene.tag != 'VariantRow' ||
-        scene.reference != 'docs-v2-daf0078dab52b7a9b88d2e26e188ae75' ||
-        scene.attributes['component'] != 'button' ||
-        scene.attributes['name'] != 'primary' ||
+        originalButtonVariantRowName(scene) == null ||
         scene.origins.length != 1 ||
         value['origin'] != scene.origins.single) {
       throw const FormatException(
-        'Closed original primary VariantRow AST required.',
+        'Closed original declared VariantRow AST required.',
       );
     }
     final node = _decodeNode(value['node']);

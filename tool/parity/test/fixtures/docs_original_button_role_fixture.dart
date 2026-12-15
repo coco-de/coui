@@ -14,13 +14,15 @@ DocsOriginalButtonRoleCase originalRoleFixture(
   String tag, {
   String theme = 'light',
   String style = 'defaultStyle',
+  String variantName = 'primary',
 }) {
   final scene = readDocsScenes('button').firstWhere(
     (scene) =>
         scene.tag == tag &&
         (tag != 'Card' || scene.attributes['title'] == 'rectangle') &&
         (tag != 'VariantRow' ||
-            scene.reference == kOriginalPrimaryVariantRowReference),
+            scene.reference ==
+                kOriginalButtonVariantRowReferences[variantName]),
   );
   final key = 'button-${scene.reference}-$theme-$style';
   final entry = MatrixEntry.fromJson({

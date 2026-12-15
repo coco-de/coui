@@ -141,7 +141,7 @@ final class ClientDocsButtonPaintSource
     if (scene.tag == 'VariantRow' &&
         !config.containsKey('originalButtonRoleCase')) {
       throw _changed(
-        'original primary row roles require their separate internal entry',
+        'original row roles require their separate internal entry',
       );
     }
     if (scene.tag != 'VariantRow' &&
@@ -709,12 +709,10 @@ final class ClientDocsButtonPaintSource
 BoxObservationSourceSpec _sourceFor(DocsScene scene) => switch (scene.tag) {
   'SizeSpec' => BoxObservationSourceSpec.docsSizePreview,
   'Card' => BoxObservationSourceSpec.wholeDocCard,
-  'VariantRow'
-      when scene.reference == kOriginalPrimaryVariantRowReference &&
-          scene.attributes['name'] == 'primary' =>
+  'VariantRow' when originalButtonVariantRowName(scene) != null =>
     BoxObservationSourceSpec.docsOriginalVariantRow,
   _ => throw _changed(
-    'Button SizeSpec, Card or original primary VariantRow only',
+    'Button SizeSpec, Card or original declared VariantRow only',
   ),
 };
 
@@ -801,9 +799,14 @@ final class _Input {
       }
       final preview = _children(stage, held);
       if (preview.length != 1) {
-        throw _changed('one original primary Button preview');
+        throw _changed('one original declared Button preview');
       }
-      role('variant-primary.preview', [0, 0], stage, preview.single);
+      role(
+        'variant-${originalButtonVariantRowName(scene)!}.preview',
+        [0, 0],
+        stage,
+        preview.single,
+      );
       final caption = _children(text, held);
       final hasName = scene.attributes['name'] != null;
       final hasBody =
@@ -842,7 +845,7 @@ final class _Input {
       if (preview.length != 1) throw _changed('one original Card preview');
       role('card-preview', [0, 0], card.first, preview.single);
     } else {
-      throw _changed('original SizeSpec, Card or primary VariantRow');
+      throw _changed('original SizeSpec, Card or declared VariantRow');
     }
     final distinct = Set<Component>.identity();
     for (final r in roles) {

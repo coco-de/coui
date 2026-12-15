@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import '../model/box_observation_source_spec.dart';
 import '../model/matrix_entry.dart';
+import '../source/docs_original_button_role.dart'
+    show kOriginalButtonVariantRowReferences;
 
 const kClientDocsButtonPaintSourceKind =
     'canonical-client-docs-button-paint-root-v1';
@@ -200,7 +202,9 @@ Map<String, Object?> clientDocsButtonPaintSourceDescriptor(
       !RegExp(r'^docs-v2-[0-9a-f]{32}$').hasMatch(entry.variant) ||
       entry.probes.length != 1 ||
       (originalVariantRowRoles
-          ? entry.variant != 'docs-v2-daf0078dab52b7a9b88d2e26e188ae75' ||
+          ? !kOriginalButtonVariantRowReferences.values.contains(
+                  entry.variant,
+                ) ||
                 source != BoxObservationSourceSpec.docsStage
           : source != BoxObservationSourceSpec.docsSizePreview &&
                 source != BoxObservationSourceSpec.wholeDocCard)) {

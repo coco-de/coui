@@ -245,9 +245,10 @@ final class NativeDocsSceneFrameMount {
       }
     } else if (originalTag.name == 'VariantRow') {
       final stage = roles.variantStage;
+      final variantName = originalTag.attributes['name'];
       if (stage == null ||
           roles.variantFrame == null ||
-          originalTag.attributes['name'] != 'primary') {
+          !kOriginalButtonVariantRowReferences.containsKey(variantName)) {
         throw StateError('DOCS_ORIGINAL_VARIANT_WHOLE_ROW_REQUIRED');
       }
       final constrainedElement = _normalStage(stage, <Object>[], compact: true);
@@ -269,7 +270,7 @@ final class NativeDocsSceneFrameMount {
       if (!identical(center.child, button.widget)) {
         throw StateError('DOCS_ORIGINAL_VARIANT_DECLARED_BUTTON_REQUIRED');
       }
-      retain('variant-primary.preview', button);
+      retain('variant-$variantName.preview', button);
     } else {
       final cardElement = _single(roles.card!);
       final card = cardElement.widget;

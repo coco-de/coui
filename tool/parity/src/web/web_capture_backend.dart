@@ -30,6 +30,8 @@ import '../model/docs_surface_capture_request.dart';
 import '../model/matrix_entry.dart';
 import '../model/network_image_fixture.dart';
 import '../model/property_field.dart';
+import '../source/docs_original_button_role.dart'
+    show kOriginalButtonVariantRowReferences;
 import '../source/playground_value_authority.dart';
 import 'bottom_action_bar_ssr_source.dart';
 import 'box_padding_observation_probe.dart';
@@ -617,7 +619,9 @@ Future<File> prepareWebCaptureHarness({
           'Card' => BoxObservationSourceSpec.wholeDocCard,
           'VariantRow'
               when originalVariantRowRoles &&
-                  entry.variant == 'docs-v2-daf0078dab52b7a9b88d2e26e188ae75' =>
+                  kOriginalButtonVariantRowReferences.values.contains(
+                    entry.variant,
+                  ) =>
             BoxObservationSourceSpec.docsStage,
           _ => null,
         }

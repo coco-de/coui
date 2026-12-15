@@ -217,13 +217,18 @@ Map<String, Object?> _loadNormalDocsIcons() {
   });
 }
 
-DocsOriginalButtonRoleCase _unitCase(String tag, {bool dark = false}) {
+DocsOriginalButtonRoleCase _unitCase(
+  String tag, {
+  bool dark = false,
+  String variantName = 'primary',
+}) {
   final scene = readDocsScenes('button').singleWhere(
     (scene) =>
         scene.tag == tag &&
         (tag != 'Card' || scene.attributes['title'] == 'rectangle') &&
         (tag != 'VariantRow' ||
-            scene.reference == kOriginalPrimaryVariantRowReference),
+            scene.reference ==
+                kOriginalButtonVariantRowReferences[variantName]),
   );
   final theme = dark ? ParityTheme.dark : ParityTheme.light;
   const style = coui.CoreSurfaceStyleId.defaultId;
@@ -495,16 +500,16 @@ const _originalThemeStyle20Keys = <String>[
 
 List<DocsOriginalButtonRoleCase> _readCases(File file) {
   final raw = jsonDecode(file.readAsStringSync());
-  if (raw is! List || !const {2, 10, 20, 30}.contains(raw.length)) {
+  if (raw is! List || !const {2, 10, 20, 30, 90}.contains(raw.length)) {
     throw const FormatException(
-      'Original legacy2, full20, primary10 or original20-plus-primary10 '
+      'Original legacy2, full20, primary10, expanded30 or allVariant90 '
       'case array required.',
     );
   }
   final cases = raw.map(DocsOriginalButtonRoleCase.fromJson).toList();
   requireOriginalVariantRowRoleCohort(cases);
   final originalExpanded =
-      (cases.length == 10 || cases.length == 30) &&
+      (cases.length == 10 || cases.length == 30 || cases.length == 90) &&
       cases.any((roleCase) => roleCase.scene.tag == 'VariantRow');
   final originalPair =
       cases.length == 2 &&
@@ -823,40 +828,60 @@ void main() {
       },
     );
   }
-  for (final width in [480.0, 800.0]) {
-    testWidgets(
-      'original primary VariantRow normal responsive $width '
-      'caller keeps whole body and field17',
-      (tester) async {
-        final roleCase = _unitCase('VariantRow');
-        final mounted = await _mount(tester, roleCase, availableWidth: width);
-        expect(
-          mounted.frame.originalTag,
-          same(mounted.frame.originalVariantRowSource!.tag),
-        );
-        final body = mounted.frame.originalTag.innerMarkdown!;
-        expect(body.trim(), isNotEmpty);
-        // These are assertions on the source-owned caption/body, never owner selection.
-        expect(find.text('primary', findRichText: true), findsOneWidget);
-        expect(
-          find.textContaining(body.trim(), findRichText: true),
-          findsOneWidget,
-        );
-        expect(mounted.frame.bindButtonPaintRoots, throwsUnsupportedError);
-        final capture = mounted.frame.bindOriginalButtonRoles(roleCase);
-        _requireCompleted(capture, roleCase);
-        expect(capture.records.keys, ['variant-primary.preview']);
-        expect(mounted.frame.bindOriginalButtonRoles(roleCase), same(capture));
-        expect(mounted.frame.normalFactoryCalls, 1);
-        final history = capture.toJson();
-        await mounted.close();
-        expect(
-          () => mounted.frame.bindOriginalButtonRoles(roleCase),
-          throwsStateError,
-        );
-        expect(capture.toJson(), history);
-      },
-    );
+  for (final variantName in kOriginalButtonVariantRowReferences.keys) {
+    for (final width in [480.0, 800.0]) {
+      testWidgets(
+        'original $variantName VariantRow normal responsive $width '
+        'caller keeps whole body and field17',
+        (tester) async {
+          final roleCase = _unitCase('VariantRow', variantName: variantName);
+          final mounted = await _mount(tester, roleCase, availableWidth: width);
+          expect(
+            mounted.frame.originalTag,
+            same(mounted.frame.originalVariantRowSource!.tag),
+          );
+          final body = mounted.frame.originalTag.innerMarkdown!;
+          expect(body.trim(), isNotEmpty);
+          // Source-owned caption/body assertions, never owner selection.
+          expect(find.text(variantName, findRichText: true), findsOneWidget);
+          expect(
+            find.textContaining(body.trim(), findRichText: true),
+            findsOneWidget,
+          );
+          expect(mounted.frame.bindButtonPaintRoots, throwsUnsupportedError);
+          final capture = mounted.frame.bindOriginalButtonRoles(roleCase);
+          _requireCompleted(capture, roleCase);
+          expect(capture.records.keys, ['variant-$variantName.preview']);
+          // Assertions on the one normal factory return, never owner selection.
+          final actualButton = tester.widget<coui.Button>(
+            find.byType(coui.Button),
+          );
+          expect(actualButton.child, isA<coui.Text>());
+          expect(actualButton.trailing, isNull);
+          if (variantName == 'destructive') {
+            expect(actualButton.leading, isNotNull);
+          } else {
+            expect(actualButton.leading, isNull);
+          }
+          expect(
+            roleCase.roles.single.selection.props['leading'],
+            variantName == 'destructive' ? 'trash-2' : isNull,
+          );
+          expect(
+            mounted.frame.bindOriginalButtonRoles(roleCase),
+            same(capture),
+          );
+          expect(mounted.frame.normalFactoryCalls, 1);
+          final history = capture.toJson();
+          await mounted.close();
+          expect(
+            () => mounted.frame.bindOriginalButtonRoles(roleCase),
+            throwsStateError,
+          );
+          expect(capture.toJson(), history);
+        },
+      );
+    }
   }
   testWidgets(
     'primary normal role rejects an equal foreign case and stays retired',

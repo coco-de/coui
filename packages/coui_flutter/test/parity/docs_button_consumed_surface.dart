@@ -176,6 +176,11 @@ final class NativeButtonConsumedOpacityPath {
     _requireOwners();
     final owners = Map<RenderObject, Element>.identity();
     void visit(Element element) {
+      // Caller-supplied icon interiors cannot own the Button opacity path.
+      if (identical(element.widget, _button.leading) ||
+          identical(element.widget, _button.trailing)) {
+        return;
+      }
       if (element is RenderObjectElement) {
         final object = element.renderObject;
         if (owners.containsKey(object)) {
