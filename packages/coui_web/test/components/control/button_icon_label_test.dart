@@ -174,12 +174,12 @@ void main() {
         shape: CoreButtonShape.square,
         style: const CoreButtonStyle(
           iconShapeIconStyle: CoreIconStyle(
-            color: CoreColor.token(CoreColors.error),
+            color: CoreColor.error,
           ),
         ),
       );
 
-      const error = CoreColor.token(CoreColors.error);
+      const error = CoreColor.error;
       expect(resolved.leadingIconStyle.color, error);
       expect(resolved.trailingIconStyle.color, error);
       // Colour only — the size stays the shape row's.
@@ -314,7 +314,7 @@ void main() {
         _themedContext(tester),
         CoreButtonVariant.primary,
         style: const CoreButtonStyle(
-          labelStyle: CoreTextStyle(color: CoreColor.token(CoreColors.error)),
+          labelStyle: CoreTextStyle(color: CoreColor.error),
         ),
       );
 
