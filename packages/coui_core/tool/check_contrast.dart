@@ -400,6 +400,22 @@ List<_Pair> _pairs({
     ]);
   }
 
+  // The quiet notice (Alert): its title in the container's foreground, its
+  // description in `onSurfaceVariant`, and its icon — the status mark —
+  // on the subtle surface. The icon is a boundary-strength mark (3:1).
+  for (final role in ['error', 'success', 'warning', 'info']) {
+    final capitalised = role[0].toUpperCase() + role.substring(1);
+    pairs.addAll([
+      _Pair(
+        'on${capitalised}Container',
+        '${role}ContainerSubtle',
+        _kTextMinimum,
+      ),
+      _Pair('onSurfaceVariant', '${role}ContainerSubtle', _kTextMinimum),
+      _Pair('${role}Icon', '${role}ContainerSubtle', _kComponentMinimum),
+    ]);
+  }
+
   // Fixed tones carry two foregrounds and come in two shades.
   for (final role in ['primary', 'secondary', 'tertiary']) {
     final capitalised = role[0].toUpperCase() + role.substring(1);
@@ -644,6 +660,14 @@ Map<String, CoreColor> _slots(ResolvedColorScheme s) => {
   'onInfo': s.onInfo,
   'infoContainer': s.infoContainer,
   'onInfoContainer': s.onInfoContainer,
+  'infoContainerSubtle': s.infoContainerSubtle,
+  'infoContainerOutline': s.infoContainerOutline,
+  'successContainerSubtle': s.successContainerSubtle,
+  'successContainerOutline': s.successContainerOutline,
+  'warningContainerSubtle': s.warningContainerSubtle,
+  'warningContainerOutline': s.warningContainerOutline,
+  'errorContainerSubtle': s.errorContainerSubtle,
+  'errorContainerOutline': s.errorContainerOutline,
   'errorIcon': s.errorIcon,
   'successIcon': s.successIcon,
   'warningIcon': s.warningIcon,

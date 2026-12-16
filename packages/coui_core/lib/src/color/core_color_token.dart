@@ -281,6 +281,55 @@ abstract final class CoreColors {
     _onWarningSolid,
   );
 
+  // ── Quiet notice (alert surface and edge) ──────────────────────────
+  /// See [CoreColorScheme.infoContainerSubtle].
+  static const infoContainerSubtle = CoreColorToken._(
+    'info-container-subtle',
+    _infoContainerSubtle,
+  );
+
+  /// See [CoreColorScheme.infoContainerOutline].
+  static const infoContainerOutline = CoreColorToken._(
+    'info-container-outline',
+    _infoContainerOutline,
+  );
+
+  /// See [CoreColorScheme.successContainerSubtle].
+  static const successContainerSubtle = CoreColorToken._(
+    'success-container-subtle',
+    _successContainerSubtle,
+  );
+
+  /// See [CoreColorScheme.successContainerOutline].
+  static const successContainerOutline = CoreColorToken._(
+    'success-container-outline',
+    _successContainerOutline,
+  );
+
+  /// See [CoreColorScheme.warningContainerSubtle].
+  static const warningContainerSubtle = CoreColorToken._(
+    'warning-container-subtle',
+    _warningContainerSubtle,
+  );
+
+  /// See [CoreColorScheme.warningContainerOutline].
+  static const warningContainerOutline = CoreColorToken._(
+    'warning-container-outline',
+    _warningContainerOutline,
+  );
+
+  /// See [CoreColorScheme.errorContainerSubtle].
+  static const errorContainerSubtle = CoreColorToken._(
+    'error-container-subtle',
+    _errorContainerSubtle,
+  );
+
+  /// See [CoreColorScheme.errorContainerOutline].
+  static const errorContainerOutline = CoreColorToken._(
+    'error-container-outline',
+    _errorContainerOutline,
+  );
+
   // ── Info ───────────────────────────────────────────────────────────
   static const info = CoreColorToken._('info', _info);
   static const onInfo = CoreColorToken._('on-info', _onInfo);
@@ -609,6 +658,10 @@ final Map<CoreColorToken, CoreColorToken> _onColorPairs = {
   CoreColors.warning: CoreColors.onWarning,
   CoreColors.warningContainer: CoreColors.onWarningContainer,
   CoreColors.warningSolid: CoreColors.onWarningSolid,
+  CoreColors.infoContainerSubtle: CoreColors.onInfoContainer,
+  CoreColors.successContainerSubtle: CoreColors.onSuccessContainer,
+  CoreColors.warningContainerSubtle: CoreColors.onWarningContainer,
+  CoreColors.errorContainerSubtle: CoreColors.onErrorContainer,
   CoreColors.info: CoreColors.onInfo,
   CoreColors.infoContainer: CoreColors.onInfoContainer,
   // Inverse
@@ -701,6 +754,29 @@ CoreColor? _onWarningContainer(CoreColorScheme s) => s.onWarningContainer;
 CoreColor _warningSolid(CoreColorScheme s) => s.warningSolid ?? s.warning;
 CoreColor? _onWarningSolid(CoreColorScheme s) =>
     s.onWarningSolid ?? (s.warningSolid == null ? s.onWarning : null);
+
+// A quiet notice falls back the way `CoreColorScheme.resolved` does: a
+// scheme that states no surface uses its container, no edge its hairline.
+CoreColor? _infoContainerSubtle(CoreColorScheme s) =>
+    s.infoContainerSubtle ?? s.infoContainer;
+CoreColor? _infoContainerOutline(CoreColorScheme s) =>
+    s.infoContainerOutline ??
+    (s.infoContainer == null ? null : s.outlineVariant);
+CoreColor? _successContainerSubtle(CoreColorScheme s) =>
+    s.successContainerSubtle ?? s.successContainer;
+CoreColor? _successContainerOutline(CoreColorScheme s) =>
+    s.successContainerOutline ??
+    (s.successContainer == null ? null : s.outlineVariant);
+CoreColor? _warningContainerSubtle(CoreColorScheme s) =>
+    s.warningContainerSubtle ?? s.warningContainer;
+CoreColor? _warningContainerOutline(CoreColorScheme s) =>
+    s.warningContainerOutline ??
+    (s.warningContainer == null ? null : s.outlineVariant);
+CoreColor? _errorContainerSubtle(CoreColorScheme s) =>
+    s.errorContainerSubtle ?? s.errorContainer;
+CoreColor? _errorContainerOutline(CoreColorScheme s) =>
+    s.errorContainerOutline ??
+    (s.errorContainer == null ? null : s.outlineVariant);
 
 CoreColor _info(CoreColorScheme s) => s.info;
 CoreColor? _onInfo(CoreColorScheme s) => s.onInfo;

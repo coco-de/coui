@@ -37,7 +37,11 @@
       "error",
       "on-error",
       "on-error-container",
-      "on-warning-solid"
+      "on-warning-solid",
+      "success-icon",
+      "info-icon",
+      "warning-icon",
+      "error-icon"
     ]
   }
 }

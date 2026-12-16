@@ -95,8 +95,10 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
   ///
   /// A variant suppresses the rule by leaving
   /// [CoreBannerVariantStyle.borderColor] null, not by zeroing this
-  /// width — both `weak` and `solid` do exactly that by default; the rule
-  /// appears only when a caller states a `borderColor`.
+  /// width. The tone `weak` pairs state one — their quiet notice edge,
+  /// `{tone}-container-outline`, the same edge an alert's quiet fill takes;
+  /// `neutral` and every `solid` pair state none, and the rule appears there
+  /// only when a caller states a `borderColor`.
   ///
   /// The rule must not add to the band's height: both platforms draw it
   /// inside the box (CSS `box-sizing: border-box`, Flutter an inner
@@ -354,8 +356,9 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
     },
     CoreBannerVariant.info: {
       CoreBannerEmphasis.weak: CoreBannerVariantStyle(
-        backgroundColor: CoreColor.token(CoreColors.infoContainer),
-        iconColor: CoreColor.token(CoreColors.onInfoContainer),
+        backgroundColor: CoreColor.token(CoreColors.infoContainerSubtle),
+        borderColor: CoreColor.token(CoreColors.infoContainerOutline),
+        iconColor: CoreColor.token(CoreColors.infoIcon),
         textColor: CoreColor.token(CoreColors.onInfoContainer),
         descriptionColor: CoreColor.token(
           CoreColors.onSurfaceVariant,
@@ -374,8 +377,9 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
     },
     CoreBannerVariant.success: {
       CoreBannerEmphasis.weak: CoreBannerVariantStyle(
-        backgroundColor: CoreColor.token(CoreColors.successContainer),
-        iconColor: CoreColor.token(CoreColors.onSuccessContainer),
+        backgroundColor: CoreColor.token(CoreColors.successContainerSubtle),
+        borderColor: CoreColor.token(CoreColors.successContainerOutline),
+        iconColor: CoreColor.token(CoreColors.successIcon),
         textColor: CoreColor.token(CoreColors.onSuccessContainer),
         descriptionColor: CoreColor.token(
           CoreColors.onSurfaceVariant,
@@ -394,8 +398,9 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
     },
     CoreBannerVariant.warning: {
       CoreBannerEmphasis.weak: CoreBannerVariantStyle(
-        backgroundColor: CoreColor.token(CoreColors.warningContainer),
-        iconColor: CoreColor.token(CoreColors.onWarningContainer),
+        backgroundColor: CoreColor.token(CoreColors.warningContainerSubtle),
+        borderColor: CoreColor.token(CoreColors.warningContainerOutline),
+        iconColor: CoreColor.token(CoreColors.warningIcon),
         textColor: CoreColor.token(CoreColors.onWarningContainer),
         descriptionColor: CoreColor.token(
           CoreColors.onSurfaceVariant,
@@ -414,8 +419,9 @@ class CoreBannerStyle implements CoreStyle<CoreBannerStyle> {
     },
     CoreBannerVariant.destructive: {
       CoreBannerEmphasis.weak: CoreBannerVariantStyle(
-        backgroundColor: CoreColor.token(CoreColors.errorContainer),
-        iconColor: CoreColor.token(CoreColors.onErrorContainer),
+        backgroundColor: CoreColor.token(CoreColors.errorContainerSubtle),
+        borderColor: CoreColor.token(CoreColors.errorContainerOutline),
+        iconColor: CoreColor.token(CoreColors.errorIcon),
         textColor: CoreColor.token(CoreColors.onErrorContainer),
         descriptionColor: CoreColor.token(
           CoreColors.onSurfaceVariant,
@@ -729,11 +735,10 @@ class CoreBannerVariantStyle {
 
   /// Icon colour.
   ///
-  /// Separate from [textColor] even though every entry currently gives
-  /// them the same token — they are different surfaces (a glyph and a
-  /// run of text), and `core/layer-mapping.md` keeps fields distinct
-  /// when they are consumed in different places, so that one can be
-  /// re-tuned without dragging the other with it.
+  /// Separate from [textColor] — they are different surfaces (a glyph and
+  /// a run of text). The tone `weak` pairs part them: the glyph takes the
+  /// status mark `{tone}-icon` and the title keeps `on-{tone}-container`,
+  /// so the mark carries the tone and the text stays text.
   final CoreColor iconColor;
 
   /// Title colour. The action label and the dismiss glyph follow this

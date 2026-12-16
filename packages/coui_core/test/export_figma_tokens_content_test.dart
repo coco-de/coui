@@ -86,7 +86,7 @@ void main() {
     expect(only(_kContent)['name'], 'content/current');
     expect(only(_kStatus)['name'], 'content/status');
     expect(modes(_kContent), hasLength(13));
-    expect(modes(_kStatus), hasLength(13));
+    expect(modes(_kStatus), hasLength(17));
     for (final name in [_kContent, _kStatus]) {
       expect(modes(name).length, lessThanOrEqualTo(_kFigmaModeLimit));
       expect(modes(name).toSet(), hasLength(modes(name).length), reason: name);
@@ -130,7 +130,16 @@ void main() {
       (values(_kStatus)['on-warning-solid'] as Map<String, dynamic>)['alias'],
       '$colour/color/on-warning-solid',
     );
-    expect(modes(_kStatus), hasLength(13));
+    // Each status mark (an alert's glyph) is a tone apart from the text.
+    for (final family in ['success', 'info', 'warning', 'error']) {
+      final tone = '$family-icon';
+      expect(
+        (values(_kStatus)[tone] as Map<String, dynamic>)['alias'],
+        '$colour/color/$tone',
+        reason: tone,
+      );
+    }
+    expect(modes(_kStatus), hasLength(17));
   });
 
   test('a neutral tone is never also a status tone — a token is one mode of '

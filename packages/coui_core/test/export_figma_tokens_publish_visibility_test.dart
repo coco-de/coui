@@ -84,7 +84,7 @@ void main() {
     // Semantic/Color collection.
     expect(
       colourRows.where((v) => rampOf(v['name'] as String) == 'coui/success'),
-      hasLength(11),
+      hasLength(14),
     );
     expect(
       colourRows.where((v) => rampOf(v['name'] as String) == 'coui/primary'),

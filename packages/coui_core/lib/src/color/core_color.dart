@@ -328,6 +328,46 @@ class CoreColor {
   /// The [CoreColors.onWarningSolid] theme color.
   static const onWarningSolid = CoreColor.token(CoreColors.onWarningSolid);
 
+  /// The [CoreColors.infoContainerSubtle] theme color.
+  static const infoContainerSubtle = CoreColor.token(
+    CoreColors.infoContainerSubtle,
+  );
+
+  /// The [CoreColors.infoContainerOutline] theme color.
+  static const infoContainerOutline = CoreColor.token(
+    CoreColors.infoContainerOutline,
+  );
+
+  /// The [CoreColors.successContainerSubtle] theme color.
+  static const successContainerSubtle = CoreColor.token(
+    CoreColors.successContainerSubtle,
+  );
+
+  /// The [CoreColors.successContainerOutline] theme color.
+  static const successContainerOutline = CoreColor.token(
+    CoreColors.successContainerOutline,
+  );
+
+  /// The [CoreColors.warningContainerSubtle] theme color.
+  static const warningContainerSubtle = CoreColor.token(
+    CoreColors.warningContainerSubtle,
+  );
+
+  /// The [CoreColors.warningContainerOutline] theme color.
+  static const warningContainerOutline = CoreColor.token(
+    CoreColors.warningContainerOutline,
+  );
+
+  /// The [CoreColors.errorContainerSubtle] theme color.
+  static const errorContainerSubtle = CoreColor.token(
+    CoreColors.errorContainerSubtle,
+  );
+
+  /// The [CoreColors.errorContainerOutline] theme color.
+  static const errorContainerOutline = CoreColor.token(
+    CoreColors.errorContainerOutline,
+  );
+
   /// The [CoreColors.info] theme color.
   static const info = CoreColor.token(CoreColors.info);
 

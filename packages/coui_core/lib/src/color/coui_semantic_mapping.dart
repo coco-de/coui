@@ -138,6 +138,17 @@ abstract final class CouiSemanticMapping {
       // would measure 2.07:1. Same pair as the dark table's.
       warningSolid: c.warning.s400,
       onWarningSolid: c.warning.s1000,
+      // Quiet notice — an alert's surface and edge. Light: the quiet notice is
+      // lighter than the container and takes a hairline edge one step deeper
+      // (`150`); the `500` icon still clears 3:1 on `50`.
+      infoContainerSubtle: c.info.s50,
+      infoContainerOutline: c.info.s150,
+      successContainerSubtle: c.success.s50,
+      successContainerOutline: c.success.s150,
+      warningContainerSubtle: c.warning.s50,
+      warningContainerOutline: c.warning.s150,
+      errorContainerSubtle: c.error.s50,
+      errorContainerOutline: c.error.s150,
       info: c.info.s600,
       onInfo: c.white,
       infoContainer: c.info.s100,
@@ -286,6 +297,17 @@ abstract final class CouiSemanticMapping {
       onWarningContainer: c.warning.s400,
       warningSolid: c.warning.s400,
       onWarningSolid: c.warning.s1000,
+      // Quiet notice — an alert's surface and edge. Dark: the quiet notice
+      // keeps the dark container step and adds an edge a little lighter than
+      // it (`850`).
+      infoContainerSubtle: c.info.s950,
+      infoContainerOutline: c.info.s850,
+      successContainerSubtle: c.success.s950,
+      successContainerOutline: c.success.s850,
+      warningContainerSubtle: c.warning.s950,
+      warningContainerOutline: c.warning.s850,
+      errorContainerSubtle: c.error.s950,
+      errorContainerOutline: c.error.s850,
       info: c.info.s400,
       onInfo: c.info.s1000,
       infoContainer: c.info.s950,
@@ -454,6 +476,17 @@ abstract final class CouiSemanticMapping {
       onWarningContainer: c.warning.s1000,
       warningSolid: c.warning.s800,
       onWarningSolid: c.white,
+      // Quiet notice — an alert's surface and edge. High contrast: the surface
+      // is the container itself and the edge is a strong step, so the notice
+      // keeps a visible boundary.
+      infoContainerSubtle: c.info.s100,
+      infoContainerOutline: c.info.s700,
+      successContainerSubtle: c.success.s100,
+      successContainerOutline: c.success.s700,
+      warningContainerSubtle: c.warning.s100,
+      warningContainerOutline: c.warning.s700,
+      errorContainerSubtle: c.error.s100,
+      errorContainerOutline: c.error.s700,
       info: c.info.s800,
       onInfo: c.white,
       infoContainer: c.info.s100,
@@ -568,6 +601,17 @@ abstract final class CouiSemanticMapping {
       onWarningContainer: c.white,
       warningSolid: c.warning.s200,
       onWarningSolid: c.black,
+      // Quiet notice — an alert's surface and edge. High contrast: the surface
+      // is the container itself and the edge is a strong step, so the notice
+      // keeps a visible boundary.
+      infoContainerSubtle: c.info.s900,
+      infoContainerOutline: c.info.s300,
+      successContainerSubtle: c.success.s900,
+      successContainerOutline: c.success.s300,
+      warningContainerSubtle: c.warning.s900,
+      warningContainerOutline: c.warning.s300,
+      errorContainerSubtle: c.error.s900,
+      errorContainerOutline: c.error.s300,
       info: c.info.s200,
       onInfo: c.black,
       infoContainer: c.info.s900,

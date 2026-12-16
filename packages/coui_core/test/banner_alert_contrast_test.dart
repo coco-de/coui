@@ -136,9 +136,16 @@ List<_Pair> _bannerPairs() {
         ..add(
           _Pair('$id action', vs.backgroundColor, vs.textColor, _kTextMinimum),
         );
-      // The bottom rule only exists when a pair states one.
+      // The bottom rule only exists when a pair states one. The tone `weak`
+      // pairs state the quiet-notice edge (`{tone}-container-outline`), a
+      // hairline as faint as `outline-variant` on purpose — the band is
+      // told apart by its title and its glyph, measured above, not by the
+      // edge — so it is not held to the non-text floor; the design states it
+      // as decorative. A rule stated in any other colour still is.
       final border = vs.borderColor;
-      if (border != null) {
+      final quietEdge =
+          border?.token?.name.endsWith('-container-outline') ?? false;
+      if (border != null && !quietEdge) {
         out.add(
           _Pair('$id rule', vs.backgroundColor, border, _kNonTextMinimum),
         );

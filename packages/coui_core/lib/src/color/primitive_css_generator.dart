@@ -264,6 +264,15 @@ class PrimitiveCssGenerator {
     'on-warning-container': (s) => s.onWarningContainer,
     'warning-solid': (s) => s.warningSolid,
     'on-warning-solid': (s) => s.onWarningSolid,
+    // Quiet notice
+    'info-container-subtle': (s) => s.infoContainerSubtle,
+    'info-container-outline': (s) => s.infoContainerOutline,
+    'success-container-subtle': (s) => s.successContainerSubtle,
+    'success-container-outline': (s) => s.successContainerOutline,
+    'warning-container-subtle': (s) => s.warningContainerSubtle,
+    'warning-container-outline': (s) => s.warningContainerOutline,
+    'error-container-subtle': (s) => s.errorContainerSubtle,
+    'error-container-outline': (s) => s.errorContainerOutline,
     // Info
     'info': (s) => s.info,
     'on-info': (s) => s.onInfo,

@@ -26,6 +26,8 @@ design: true
 
 아이콘, 상태 점, 진행 막대는 `errorIcon` · `successIcon` · `warningIcon` · `infoIcon` 을 씁니다. 이 색은 라이트 모드의 회색 컨테이너 위에서 3:1 에 못 미쳐, 그 위에서는 상태 채움을 씁니다.
 
+알림처럼 조용히 상태를 알리는 상자는 `{상태}ContainerSubtle` 을 바탕으로, `{상태}ContainerOutline` 을 얇은 테두리로 씁니다(예: `warningContainerSubtle` · `warningContainerOutline`). 바탕은 컨테이너보다 연해서 그 위의 상태 아이콘이 3:1 을 넘고, 제목은 `on{상태}Container` 를 그대로 씁니다. 테두리는 상자의 윤곽을 잡는 장식이라 대비 기준이 없습니다. Alert와 `weak` Banner가 이 조합을 씁니다.
+
 ## 분류 색
 
 순서나 좋고 나쁨이 없는 항목을 구분할 때 씁니다. 태그, 라벨, 차트 계열처럼 여러 항목을 나눌 때 쓰고, 상태 표시에는 쓰지 않습니다.

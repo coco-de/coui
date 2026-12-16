@@ -15,10 +15,22 @@ const _kColorSurface = CoreColor.token(CoreColors.surface);
 
 void main() {
   group('CoreBannerStyle', () {
-    test('no emphasis states a bottom rule by default', () {
-      for (final byEmphasis in CoreBannerStyle.defaultsByVariant.values) {
-        for (final vs in byEmphasis.values) {
-          expect(vs.borderColor, isNull);
+    test('only the tone weak pairs state a bottom rule — the quiet edge', () {
+      for (final MapEntry(key: variant, value: byEmphasis)
+          in CoreBannerStyle.defaultsByVariant.entries) {
+        for (final MapEntry(key: emphasis, value: vs) in byEmphasis.entries) {
+          final quiet =
+              emphasis == CoreBannerEmphasis.weak &&
+              variant != CoreBannerVariant.neutral;
+          if (quiet) {
+            expect(
+              vs.borderColor?.token?.name,
+              endsWith('-container-outline'),
+              reason: '$variant/$emphasis',
+            );
+          } else {
+            expect(vs.borderColor, isNull, reason: '$variant/$emphasis');
+          }
         }
       }
     });

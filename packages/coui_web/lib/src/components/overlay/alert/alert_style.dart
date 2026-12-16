@@ -211,12 +211,11 @@ ResolvedAlert resolveAlert(
     variantStyle.backgroundColor,
     .background,
   );
-  // No border by design (`defaultBorderWidth` is stroke0). The slot stays
-  // so a caller can opt one back in; unstated it resolves transparent and
-  // the zero width means nothing paints regardless.
+  // The tone variants state a quiet edge; `neutral` states none and
+  // resolves transparent, where the zero width paints nothing anyway.
   final borderEmit = emitColor(
     merged.borderColor,
-    CoreAlertStyle.defaultBorderColor,
+    variantStyle.borderColor ?? CoreAlertStyle.defaultBorderColor,
     .border,
   );
   // A tone's title takes the glyph's colour; `neutral` states none and keeps
@@ -248,7 +247,16 @@ ResolvedAlert resolveAlert(
   final titleOverridesColor = merged.titleStyle?.color != null;
   final descriptionOverridesColor = merged.descriptionStyle?.color != null;
 
-  final borderWidth = merged.borderWidth ?? CoreAlertStyle.defaultBorderWidth;
+  final borderWidth =
+      merged.borderWidth ??
+      variantStyle.borderWidth ??
+      CoreAlertStyle.defaultBorderWidth;
+  // A tone's own edge is drawn inside the box: its width comes back out of
+  // the padding, so the edge makes the alert no larger — as the Flutter twin
+  // paints it over the composed box. A width the caller states keeps the
+  // border around the padding, as before.
+  final edgeInsideBox =
+      merged.borderWidth == null && (variantStyle.borderWidth ?? 0) > 0;
   // This surface qualifies for a style's contributed boundary — it paints
   // its own fill and reads as one discrete object, and at either layout's
   // height a contributed stroke has room to sit — and it draws none of its
@@ -269,8 +277,13 @@ ResolvedAlert resolveAlert(
   // throws for a directional value — deliberately, because flattening it
   // would be right in English and wrong in Arabic with nothing to see in
   // between.
-  final paddingDeclarations = (merged.padding ?? chrome.padding!)
-      .toLogicalDeclarations('padding');
+  final padding = merged.padding ?? chrome.padding!;
+  final paddingDeclarations = edgeInsideBox
+      ? padding.toDeclarationsWithinBorder(
+          'padding',
+          strokeWidthCss(borderWidth),
+        )
+      : padding.toLogicalDeclarations('padding');
   // Nested `CoreGapStyle` slot — merge the layout's gap with the
   // per-instance override and forward straight to `Gap(gapStyle: …)`
   // siblings (icon ↔ content, content ↔ action, content ↔ dismiss).

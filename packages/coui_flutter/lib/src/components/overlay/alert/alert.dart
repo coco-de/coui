@@ -216,141 +216,165 @@ class Alert extends StatelessWidget implements CoreAlertContract<Widget> {
       // states the same minimum on the root frame.
       child: ConstrainedBox(
         constraints: BoxConstraints(minHeight: resolved.minHeight),
-        child: OutlinedContainer(
-          containerStyle: resolved.containerStyle,
-          // Two jobs, two boxes — the same split the Web twin has. The
-          // floor makes this column tall and the column centres the row
-          // inside it; the row centres its own children on its middle. A
-          // title-only alert therefore sits in the middle of the box the
-          // floor holds open rather than at its top.
-          //
-          // `stretch` so the row still gets a tight width for `Expanded`;
-          // the default (`center`) would let it shrink to its content.
-          child: Column(
-            // `min`, not the default `max`: this sits under a floor, and a
-            // floor is a minimum, not a height. With `max` the column takes
-            // whatever the parent offers and the alert grows to fill the
-            // page. `min` still ends up floor-tall — an incoming minimum
-            // outranks hugging — which is exactly the box to centre in.
-            mainAxisSize: .min,
-            mainAxisAlignment: .center,
-            crossAxisAlignment: .stretch,
-            children: [
-              Row(
-                // Centred (`Row`'s default cross-axis alignment, left
-                // unstated on purpose): the glyph, the text block, the
-                // action and the dismiss mark share the row's middle, so a
-                // two-line alert reads as one object. The card's minimum
-                // height still holds the box open, and `ConstrainedBox`
-                // above centres this row inside it, so a title-only alert
-                // stays centred rather than pinned to the top.
-                children: [
-                  // The glyph slot and the gap after it, together: with
-                  // `showIcon` off the text starts at the panel's inset.
-                  if (showIcon) ...[
-                    // A caller's `leading` takes the glyph's place outright,
-                    // under the glyph's colour and size as the ambient icon
-                    // theme, so a bare icon there matches the glyph it
-                    // replaces.
-                    if (leading != null)
-                      IconTheme(
-                        data: IconThemeData(
-                          size: resolved.iconStyle.size,
-                          color: resolved.iconColor,
-                        ),
-                        child: leading!,
-                      )
-                    else
-                      // Variant icon, drawn straight onto the panel. It used
-                      // to sit in an opaque chip; the chip's only boundary
-                      // was a shadow (chip-to-panel contrast measured
-                      // 1.07~1.23 across all four modes), which is a boundary
-                      // that does not survive a mode that forces colours and
-                      // does not enforce shadows.
-                      //
-                      // Glyph is selected from the widget's semantic
-                      // `variant` prop — the theme cannot override semantic
-                      // identifiers.
-                      Icon(
-                        _variantIconName(variant),
-                        iconStyle: resolved.iconStyle,
-                      ),
-                    Gap(gapStyle: resolved.iconContentGapStyle),
-                  ],
-                  // Content.
-                  Expanded(
-                    child: Column(
-                      mainAxisSize: .min,
-                      crossAxisAlignment: .start,
-                      children: [
-                        DefaultTextStyle(
-                          style: resolved.titleTextStyle,
-                          child: Text(
-                            title,
-                            maxLines: resolved.titleMaxLines,
-                            overflow: resolved.titleOverflow,
+        child: _edgeOver(
+          resolved,
+          OutlinedContainer(
+            containerStyle: resolved.containerStyle,
+            // Two jobs, two boxes — the same split the Web twin has. The
+            // floor makes this column tall and the column centres the row
+            // inside it; the row centres its own children on its middle. A
+            // title-only alert therefore sits in the middle of the box the
+            // floor holds open rather than at its top.
+            //
+            // `stretch` so the row still gets a tight width for `Expanded`;
+            // the default (`center`) would let it shrink to its content.
+            child: Column(
+              // `min`, not the default `max`: this sits under a floor, and a
+              // floor is a minimum, not a height. With `max` the column takes
+              // whatever the parent offers and the alert grows to fill the
+              // page. `min` still ends up floor-tall — an incoming minimum
+              // outranks hugging — which is exactly the box to centre in.
+              mainAxisSize: .min,
+              mainAxisAlignment: .center,
+              crossAxisAlignment: .stretch,
+              children: [
+                Row(
+                  // Centred (`Row`'s default cross-axis alignment, left
+                  // unstated on purpose): the glyph, the text block, the
+                  // action and the dismiss mark share the row's middle, so a
+                  // two-line alert reads as one object. The card's minimum
+                  // height still holds the box open, and `ConstrainedBox`
+                  // above centres this row inside it, so a title-only alert
+                  // stays centred rather than pinned to the top.
+                  children: [
+                    // The glyph slot and the gap after it, together: with
+                    // `showIcon` off the text starts at the panel's inset.
+                    if (showIcon) ...[
+                      // A caller's `leading` takes the glyph's place outright,
+                      // under the glyph's colour and size as the ambient icon
+                      // theme, so a bare icon there matches the glyph it
+                      // replaces.
+                      if (leading != null)
+                        IconTheme(
+                          data: IconThemeData(
+                            size: resolved.iconStyle.size,
+                            color: resolved.iconColor,
                           ),
+                          child: leading!,
+                        )
+                      else
+                        // Variant icon, drawn straight onto the panel. It used
+                        // to sit in an opaque chip; the chip's only boundary
+                        // was a shadow (chip-to-panel contrast measured
+                        // 1.07~1.23 across all four modes), which is a boundary
+                        // that does not survive a mode that forces colours and
+                        // does not enforce shadows.
+                        //
+                        // Glyph is selected from the widget's semantic
+                        // `variant` prop — the theme cannot override semantic
+                        // identifiers.
+                        Icon(
+                          _variantIconName(variant),
+                          iconStyle: resolved.iconStyle,
                         ),
-                        // The inline strip has room for one voice — the
-                        // title. Its description is not drawn.
-                        if (layout == .stacked && description != null) ...[
-                          Padding(
-                            padding: .only(top: resolved.titleBottomPadding),
-                            child: DefaultTextStyle(
-                              style: resolved.descriptionTextStyle,
-                              child: Text(description!),
+                      Gap(gapStyle: resolved.iconContentGapStyle),
+                    ],
+                    // Content.
+                    Expanded(
+                      child: Column(
+                        mainAxisSize: .min,
+                        crossAxisAlignment: .start,
+                        children: [
+                          DefaultTextStyle(
+                            style: resolved.titleTextStyle,
+                            child: Text(
+                              title,
+                              maxLines: resolved.titleMaxLines,
+                              overflow: resolved.titleOverflow,
                             ),
                           ),
+                          // The inline strip has room for one voice — the
+                          // title. Its description is not drawn.
+                          if (layout == .stacked && description != null) ...[
+                            Padding(
+                              padding: .only(top: resolved.titleBottomPadding),
+                              child: DefaultTextStyle(
+                                style: resolved.descriptionTextStyle,
+                                child: Text(description!),
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
-                    ),
-                  ),
-                  if (action != null) ...[
-                    Gap(gapStyle: resolved.iconContentGapStyle),
-                    // A `Button` action takes the `actionButtonStyle` slot
-                    // under its own `buttonStyle` (which still wins); any
-                    // other widget renders as given — the same as Web.
-                    if (action case final Button button
-                        when resolved.actionButtonStyle != null)
-                      button.copyWith(
-                        buttonStyle: resolved.actionButtonStyle!.merge(
-                          button.buttonStyle,
-                        ),
-                      )
-                    else
-                      action!,
-                  ],
-                  // Dismiss affordance — a unified plain-variant button. The
-                  // `plain` variant owns the transparent-fill / hover-fade /
-                  // focus-ring semantics, and the raw-forwarded
-                  // `closeButtonStyle` slot supplies the tap-target padding /
-                  // corner radius / hover transition. The close glyph is a
-                  // `Icon` child (size from the slot's `leadingIconStyle`;
-                  // colour null so it inherits the button's foreground via the
-                  // ambient `IconTheme`).
-                  if (onDismiss != null) ...[
-                    Gap(gapStyle: resolved.iconContentGapStyle),
-                    Semantics(
-                      label: CoUILocalizations.of(context).dismissLabel,
-                      child: Button(
-                        onPressed: onDismiss,
-                        variant: .plain,
-                        buttonStyle: resolved.closeButtonStyle,
-                        child: Icon(
-                          LucideIcons.x,
-                          iconStyle: resolved.closeButtonStyle.leadingIconStyle,
-                        ),
                       ),
                     ),
+                    if (action != null) ...[
+                      Gap(gapStyle: resolved.iconContentGapStyle),
+                      // A `Button` action takes the `actionButtonStyle` slot
+                      // under its own `buttonStyle` (which still wins); any
+                      // other widget renders as given — the same as Web.
+                      if (action case final Button button
+                          when resolved.actionButtonStyle != null)
+                        button.copyWith(
+                          buttonStyle: resolved.actionButtonStyle!.merge(
+                            button.buttonStyle,
+                          ),
+                        )
+                      else
+                        action!,
+                    ],
+                    // Dismiss affordance — a unified plain-variant button. The
+                    // `plain` variant owns the transparent-fill / hover-fade /
+                    // focus-ring semantics, and the raw-forwarded
+                    // `closeButtonStyle` slot supplies the tap-target padding /
+                    // corner radius / hover transition. The close glyph is a
+                    // `Icon` child (size from the slot's `leadingIconStyle`;
+                    // colour null so it inherits the button's foreground via the
+                    // ambient `IconTheme`).
+                    if (onDismiss != null) ...[
+                      Gap(gapStyle: resolved.iconContentGapStyle),
+                      Semantics(
+                        label: CoUILocalizations.of(context).dismissLabel,
+                        child: Button(
+                          onPressed: onDismiss,
+                          variant: .plain,
+                          buttonStyle: resolved.closeButtonStyle,
+                          child: Icon(
+                            LucideIcons.x,
+                            iconStyle:
+                                resolved.closeButtonStyle.leadingIconStyle,
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Paints a tone's quiet edge over [box], inside its outline, so the edge
+/// adds nothing to the alert's size — the Web twin takes the same width back
+/// out of the padding. Returns [box] untouched when the edge is the box's
+/// own (`edgeOverBox` false: `neutral`, or a caller's stated `borderWidth`).
+Widget _edgeOver(ResolvedAlert resolved, Widget box) {
+  if (!resolved.edgeOverBox) return box;
+
+  return DecoratedBox(
+    position: .foreground,
+    decoration: BoxDecoration(
+      border: Border.all(
+        color: resolved.borderColor,
+        width: resolved.borderWidth,
+      ),
+      borderRadius: resolved.borderRadius,
+    ),
+    child: box,
+  );
 }
 
 /// Chain sugar for merging a [CoreAlertStyle] patch into

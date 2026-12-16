@@ -123,7 +123,7 @@ neutral을 뺀 네 톤에는 이름 있는 생성자가 있습니다: `Alert.inf
 
 </Note>
 
-채움은 톤의 불투명한 컨테이너 색(`infoContainer` 등)이고, 아이콘과 제목은 그 위의 `on{Tone}Container`입니다. 그래서 아이콘을 끈 알림도 제목만으로 톤이 읽힙니다. neutral은 제목 색이 따로 없어 레이아웃의 색(stacked는 `onSurface`, inline은 `onSurfaceVariant`)을 쓰고, 설명은 모든 톤에서 `onSurfaceVariant`입니다. 글자 대비는 페이지가 아니라 패널 자기 색에 대해 정해지며, 톤 제목은 약 8:1로 본문 기준(4.5:1)을 넉넉히 넘습니다.
+톤이 있는 알림은 연한 바탕(`infoContainerSubtle` 등)에 같은 톤의 얇은 테두리(`infoContainerOutline` 등, 1px)를 두르고, 아이콘은 톤의 표시 색(`infoIcon` 등), 제목은 `on{Tone}Container`입니다. 테두리는 상자 안쪽에 그려져 알림의 크기를 키우지 않습니다. 아이콘을 끈 알림도 제목만으로 톤이 읽힙니다. neutral은 제목 색이 따로 없어 레이아웃의 색(stacked는 `onSurface`, inline은 `onSurfaceVariant`)을 쓰고, 설명은 모든 톤에서 `onSurfaceVariant`입니다. 글자 대비는 페이지가 아니라 패널 자기 색에 대해 정해지며, 톤 제목은 본문 기준(4.5:1)을, 아이콘은 그래픽 기준(3:1)을 넘습니다. 테두리는 장식이라 대비 기준을 두지 않습니다 — 톤은 제목과 아이콘이 말합니다.
 
 ### 의미 체인
 
@@ -136,7 +136,7 @@ neutral을 뺀 네 톤에는 이름 있는 생성자가 있습니다: `Alert.inf
 
 ## 레이아웃
 
-`layout`은 내용을 얼마나 보여 주고 자리를 얼마나 차지할지 정합니다. 채움 · 모서리 · 아이콘 색은 두 레이아웃 모두 variant를 따릅니다.
+`layout`은 내용을 얼마나 보여 주고 자리를 얼마나 차지할지 정합니다. 채움 · 테두리 · 모서리 · 아이콘 색은 두 레이아웃 모두 variant를 따릅니다.
 
 <Cards columns="2">
 <Card component="alert" props="variant=info;description=새 버전에서 고친 내용을 확인해 보세요." label="업데이트를 마쳤어요" title="stacked">
@@ -367,7 +367,7 @@ ThemeData.fromCore(
 
 </Split>
 
-기본 테두리 굵기는 0입니다. 테두리가 필요하면 `borderColor`와 `borderWidth`를 함께 지정합니다. 기본 스타일에서는 색만 주면 아무것도 그려지지 않습니다. 모든 컨트롤을 테두리로 감싸는 [서페이스 스타일](/guides/surface-styles)(`CoreSurfaceStyleId.neoBrutalism`) 아래에서는 굵기를 적지 않은 알림이 그 스타일의 테두리(`outline` 색)를 받고, 적은 `borderColor`가 그 색을 대신합니다. 굵기를 적으면 스타일이 주는 테두리 대신 적은 테두리를 그립니다. 두 플랫폼 같습니다. 이미 만든 테마에 더할 때 쓰는 `ThemeData.copyWith`의 `coreComponentTheme`은 Flutter에서는 값을 돌려주는 함수, 웹에서는 값 자체를 받습니다.
+톤이 있는 variant는 1px 테두리를 상자 안쪽에 그려 크기를 키우지 않습니다. `borderColor`만 주면 그 테두리의 색이 바뀝니다. neutral은 테두리가 없습니다(굵기 0) — 테두리가 필요하면 `borderColor`와 `borderWidth`를 함께 지정합니다. `borderWidth`를 직접 적으면 그 테두리는 여백 바깥에 그려져 그만큼 알림이 커집니다. 모든 컨트롤을 테두리로 감싸는 [서페이스 스타일](/guides/surface-styles)(`CoreSurfaceStyleId.neoBrutalism`) 아래에서는 굵기가 0인 neutral 알림이 그 스타일의 테두리(`outline` 색)를 받고, 적은 `borderColor`가 그 색을 대신합니다. 굵기를 적으면 스타일이 주는 테두리 대신 적은 테두리를 그립니다. 두 플랫폼 같습니다. 이미 만든 테마에 더할 때 쓰는 `ThemeData.copyWith`의 `coreComponentTheme`은 Flutter에서는 값을 돌려주는 함수, 웹에서는 값 자체를 받습니다.
 
 <a id="resolve-chain"></a>
 
@@ -375,7 +375,7 @@ ThemeData.fromCore(
 
 <Preview demo="alert/theme-order" />
 
-뒤로 갈수록 우선합니다. 레이아웃별 기본값은 여백 · 최소 높이 · 간격 · 아이콘 크기 · 제목 글자와 neutral의 제목 색을, 종류별 기본값은 채움 · 아이콘 색 · 톤 제목 색 · 설명 색을 정합니다. 모서리(12) · 테두리(0) · 제목과 설명 사이(2) · 설명 글자(`bodySmall`) · 닫기 버튼의 기본값은 레이아웃과 종류에 상관없이 하나입니다. Alert를 품은 컴포넌트(RichEditor의 `uploadAlertStyle` 같은)는 자기 값을 `alertStyle`로 넘깁니다.
+뒤로 갈수록 우선합니다. 레이아웃별 기본값은 여백 · 최소 높이 · 간격 · 아이콘 크기 · 제목 글자와 neutral의 제목 색을, 종류별 기본값은 채움 · 테두리 · 아이콘 색 · 톤 제목 색 · 설명 색을 정합니다. 모서리(12) · 제목과 설명 사이(2) · 설명 글자(`bodySmall`) · 닫기 버튼의 기본값은 레이아웃과 종류에 상관없이 하나입니다. Alert를 품은 컴포넌트(RichEditor의 `uploadAlertStyle` 같은)는 자기 값을 `alertStyle`로 넘깁니다.
 
 `layout`은 테마에 따로 자리가 없습니다. `CoreAlertTheme.style`과 `alertStyle`로 덮은 여백 · 간격 · 아이콘 크기 · 제목 스타일 · `minHeight`는 두 레이아웃에 똑같이 적용됩니다. 한 레이아웃만 바꾸려면 그 레이아웃의 Alert에만 `alertStyle`을 넘깁니다.
 
@@ -544,7 +544,7 @@ class _AlertChainExampleState extends State<AlertChainExample> {
 | `borderColor` | `CoreColor?` | Border stroke colour. |
 | `titleColor` | `CoreColor?` | Title colour. `null` → the variant's `titleColor` in [defaultsByVariant] (a tone's `on-{tone}-container`), then the layout's row in [defaultsByLayout] ([defaultTitleColor] when stacked) for the variant that states none. Wins over [foregroundColor] for the title on both platforms. |
 | `dismissColor` | `CoreColor?` | Dismiss-glyph colour. `null` → [defaultDismissColor]. |
-| `borderWidth` | `double?` | Border stroke width (logical px). `null` → [defaultBorderWidth], which is now zero. |
+| `borderWidth` | `double?` | Border stroke width (logical px). `null` → the variant's edge ([CoreAlertVariantStyle.borderWidth]) — drawn inside the box — then [defaultBorderWidth] (zero). A width stated here is drawn as the box's own border, around the padding. |
 | `borderRadius` | `CoreBorderRadius?` | Border radius. |
 | `padding` | `CoreEdgeInsets?` | Padding. `null` → the layout's row in [defaultsByLayout] ([defaultPadding] when stacked). |
 | `minHeight` | `double?` | Minimum box height (logical px). `null` → the layout's row in [defaultsByLayout] ([defaultMinHeight] when stacked, none inline). |
@@ -560,10 +560,12 @@ class _AlertChainExampleState extends State<AlertChainExample> {
 
 | 필드 | `neutral` | `info` | `success` | `warning` | `destructive` |
 |------|------|------|------|------|------|
-| `backgroundColor` | surfaceContainer | infoContainer | successContainer | warningContainer | errorContainer |
+| `backgroundColor` | surfaceContainer | infoContainerSubtle | successContainerSubtle | warningContainerSubtle | errorContainerSubtle |
 | `descriptionColor` | onSurfaceVariant | onSurfaceVariant | onSurfaceVariant | onSurfaceVariant | onSurfaceVariant |
-| `iconColor` | onSurfaceVariant | onInfoContainer | onSuccessContainer | onWarningContainer | onErrorContainer |
+| `iconColor` | onSurfaceVariant | infoIcon | successIcon | warningIcon | errorIcon |
 | `titleColor` | — | onInfoContainer | onSuccessContainer | onWarningContainer | onErrorContainer |
+| `borderColor` | — | infoContainerOutline | successContainerOutline | warningContainerOutline | errorContainerOutline |
+| `borderWidth` | — | stroke1 | stroke1 | stroke1 | stroke1 |
 
 <!-- STYLE_TABLE:END -->
 
@@ -622,7 +624,7 @@ class _AlertChainExampleState extends State<AlertChainExample> {
 | Flutter | 알리는 급함을 구분하지 못합니다. `alert`와 `status`가 같은 live region 하나로 접혀, destructive도 다른 톤과 같은 방식으로 알립니다. 플랫폼에 알림 축이 하나뿐이라 생기는 차이입니다. |
 | Jaspr Web | neutral의 이름이 보조 기술에 닿지 않습니다. `role`이 없어 루트가 일반 요소로 남고, 일반 요소의 `aria-label`은 읽히지 않습니다. 같은 조건에서 Flutter는 이름이 그대로 붙습니다. |
 | Jaspr Web | 루트의 `aria-label`은 `attributes`로 덮을 수 없습니다. 이름을 바꾸려면 `title`을 바꿉니다. `role`은 `attributes`로 덮을 수 있습니다. |
-| 공통 | neutral의 채움(`surfaceContainer`)과 같은 색 면 위에서는 경계가 사라집니다. filled 카드 안, 그리고 다크 모드의 Popup · Dialog(`surfaceBright`, 같은 neutral 900) 위가 그렇습니다. 두 면의 대비가 1.00:1이라 stacked · inline 모두 패널과 맞붙어 보입니다. 톤이 있는 variant는 자기 컨테이너 색을 가져 영향이 없습니다. 면 색을 바꾸는 것은 색 매핑의 결정이라 그대로 두었습니다. |
+| 공통 | neutral의 채움(`surfaceContainer`)과 같은 색 면 위에서는 경계가 사라집니다. filled 카드 안, 그리고 다크 모드의 Popup · Dialog(`surfaceBright`, 같은 neutral 900) 위가 그렇습니다. 두 면의 대비가 1.00:1이라 stacked · inline 모두 패널과 맞붙어 보입니다. 톤이 있는 variant는 자기 바탕과 테두리를 가져 영향이 없습니다. 면 색을 바꾸는 것은 색 매핑의 결정이라 그대로 두었습니다. |
 
 <a id="크로스-플랫폼-차이점-platform-differences"></a>
 
