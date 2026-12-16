@@ -839,7 +839,7 @@ void main() {
             containsAll([
               'group-hover/button:text-inherit',
               'group-active/button:text-inherit',
-              'group-disabled/button:text-inherit',
+              'group-disabled/button:!text-disabled-content',
             ]),
             reason: '$variant',
           );
@@ -888,6 +888,32 @@ void main() {
         );
       });
 
+      // Flutter's order is disabled > selected > pressed > hover > rest.
+      // Tailwind sorts `aria-selected` after `disabled`, so the disabled
+      // class must carry `!` and name its colour, or a disabled, selected
+      // button's glyph takes the selected colour on Web alone.
+      testComponents('disabled outranks selected on the glyph', (
+        tester,
+      ) async {
+        final context = _themedContext(tester);
+        final vs = CoreButtonStyle.defaultsByVariant[CoreButtonVariant.menu]!;
+        expect(vs.useSelectedState, isTrue);
+        final tint = _resolve(
+          context,
+          variant: CoreButtonVariant.menu,
+        ).iconTint!.className.split(' ');
+        expect(tint, contains('group-aria-selected/button:text-inherit'));
+        final disabled = vs.disabledIconColor ?? vs.disabledForegroundColor;
+        expect(
+          tint,
+          contains('group-disabled/button:!text-${disabled.tailwindColor}'),
+        );
+        expect(
+          tint.where((c) => c.startsWith('group-disabled/button:')),
+          everyElement(startsWith('group-disabled/button:!')),
+        );
+      });
+
       testComponents('an instance foregroundColor recolours glyph and label', (
         tester,
       ) async {
@@ -896,7 +922,7 @@ void main() {
           context,
           variant: CoreButtonVariant.outline,
           style: const CoreButtonStyle(
-            foregroundColor: CoreColor.token(CoreColors.primary),
+            foregroundColor: CoreColor.primary,
           ),
         );
         // Nothing parts from the label any more, so no wrapper: every glyph

@@ -161,12 +161,20 @@ const String kButtonIconGroup = 'button';
 /// * pressed — the instance's `hoverForegroundColor`, else
 ///   `pressedIconColor`, else the pressed label colour when the variant
 ///   states one, else `hoverIconColor`, else the label colour;
-/// * disabled — `disabledIconColor`, else the label colour;
+/// * disabled — `disabledIconColor`, else `disabledForegroundColor`;
 /// * selected — the label colour (selected foreground).
 ///
 /// "The label colour" is `text-inherit`: the root already paints that
 /// state's label colour. A raw (token-less) icon colour has no class and
 /// is left to inherit. Returns `null` when nothing diverges from the label.
+///
+/// Disabled outranks every other state, as in the Flutter resolver
+/// (disabled > selected > pressed > hover > rest). Tailwind sorts the
+/// `aria-selected` variant after `disabled`, so at equal specificity a
+/// disabled, selected button would take the selected colour; the disabled
+/// class carries the important modifier and names its colour outright
+/// rather than inheriting the root — whose own label classes have the same
+/// ordering.
 String? buttonIconTintClasses(
   CoreButtonVariantStyle entry, {
   required bool disableHoverEffect,
@@ -181,10 +189,13 @@ String? buttonIconTintClasses(
             (entry.pressedForegroundColor == null
                 ? entry.hoverIconColor
                 : null);
-  final disabled = entry.disabledIconColor;
-  if (rest == null && hover == null && pressed == null && disabled == null) {
+  if (rest == null &&
+      hover == null &&
+      pressed == null &&
+      entry.disabledIconColor == null) {
     return null;
   }
+  final disabled = entry.disabledIconColor ?? entry.disabledForegroundColor;
   String tint(String prefix, CoreColor? color) {
     final ink = color != null && color.token != null
         ? color.tailwindColor
@@ -200,7 +211,7 @@ String? buttonIconTintClasses(
       tint('group-hover/$g:', hover),
       tint('group-active/$g:', pressed),
     ],
-    tint('group-disabled/$g:', disabled),
+    tint('group-disabled/$g:!', disabled),
     if (entry.useSelectedState && entry.selectedForegroundColor != null)
       'group-aria-selected/$g:text-inherit',
   ].join(' ');
