@@ -3384,13 +3384,14 @@ function bindSegmentMinWidth(seg: FrameNode, lk: VarLookup, itemHeight: number |
 //            disabledLabelTextStyle (chosen and unchosen alike)
 //
 // ```text
-// ToggleGroup  Size=md|sm , Enabled=true|false , Width=Hug|Fill , Selected=1|2|3 ,
+// ToggleGroup  Size=md|sm , Enabled=true|false , Width=Hug|Fill , Selected=1|2|3|4|5 ,
 //              Hover=false|true , Orientation=Horizontal|Vertical
 //   track (HORIZONTAL | VERTICAL · hug · padding · corner · fill)
 //     └─ seg N (HORIZONTAL · centred · itemHeight · itemPadding · itemRadius)
 //          ├─ state layer (itemRadius · onSurface @ hover)   ← `Hover=true`, one seg
 //          └─ label box (labelPadding)
 //               └─ text                              ← `Option N label`
+//        (seg 3 · 4 · 5 hidden by `Show option N`)
 //     └─ trailing (hidden icon region)             ← `Show trailing` / `Trailing`
 // ```
 //
@@ -3458,10 +3459,22 @@ function bindSegmentMinWidth(seg: FrameNode, lk: VarLookup, itemHeight: number |
 // code. The invisible twin IS drawn (hidden, pinned under the live label), as
 // in Filter. The ring is a pose, not an axis, as everywhere else in this file.
 //
-// Properties: `Option N label` (TEXT) per segment and `Show option 3` — the
-// third segment ships shown, since a two-segment group (AM / PM) is the
-// smallest the widget accepts.
-const kToggleGroupOrdinals = ['1', '2', '3'] as const;
+// Properties: `Option N label` (TEXT) per segment and `Show option 3` · `4` ·
+// `5` — the third segment ships shown, since a two-segment group (AM / PM) is
+// the smallest the widget accepts, and the fourth and fifth ship hidden, so an
+// instance drawn before they existed keeps its three. The widget takes any
+// number of `items`; the canvas stops at five, where a segmented control stops
+// being the right component (the docs' usage guide sends six and more to Tabs or
+// Select). `Show option 5` means something only with `Show option 4` on — two
+// booleans cannot say so, so the docs' Figma section does.
+const kToggleGroupOrdinals = ['1', '2', '3', '4', '5'] as const;
+// The segments a `Show option N` property hides, and its default — the shape
+// an instance gets until the designer turns one on.
+const kToggleGroupOptionalOrdinals: ReadonlyMap<string, boolean> = new Map([
+  ['3', true],
+  ['4', false],
+  ['5', false],
+]);
 const kToggleGroupWidths = ['Hug', 'Fill'] as const;
 const kToggleGroupOrientations = ['Horizontal', 'Vertical'] as const;
 // A boolean pose, spelled the way every other pose in this file is.
@@ -3473,7 +3486,7 @@ const kToggleGroupHovers = ['false', 'true'] as const;
 function drawsToggleGroupMember(combo: Record<string, string>): boolean {
   return combo['Orientation'] !== 'Vertical' || (combo['Size'] === 'sm' && combo['Width'] === 'Hug');
 }
-const kToggleGroupLabels: readonly string[] = ['옵션 1', '옵션 2', '옵션 3'];
+const kToggleGroupLabels: readonly string[] = ['옵션 1', '옵션 2', '옵션 3', '옵션 4', '옵션 5'];
 
 // `Width=Fill` — the segments split the track equally (`fillWidth`). A FILL
 // child cannot sit in a hugging track: Figma turns the track FIXED at the width
@@ -3483,14 +3496,17 @@ const kToggleGroupLabels: readonly string[] = ['옵션 1', '옵션 2', '옵션 3
 // out at their own width first and fill afterwards, and the track is stated
 // FIXED at the larger of that hugged width and the smallest track whose equal
 // shares still meet every segment's floor — inset + floors + gaps, from the
-// values the segments were drawn with. The height still hugs (`resize` sets
+// values the segments were drawn with. Only the segments the member shows are
+// counted: a hidden one takes no room in the hugged width, and counting it in
+// the floor made the default three-segment track as wide as five floors. The height still hugs (`resize` sets
 // both axes FIXED, so the counter axis is written back after it).
 function fillToggleGroupTrack(
   track: FrameNode | ComponentNode,
   segs: readonly FrameNode[],
   m: { readonly padding: number; readonly spacing: number; readonly segmentMinWidth: number },
 ): void {
-  const minimum = m.padding + segs.length * m.segmentMinWidth + (segs.length - 1) * m.spacing;
+  const shown = segs.filter((seg) => seg.visible !== false).length;
+  const minimum = m.padding + shown * m.segmentMinWidth + Math.max(0, shown - 1) * m.spacing;
   const width = Math.max(track.width, minimum);
   track.primaryAxisSizingMode = 'FIXED';
   track.resize(width, track.height);
@@ -3530,7 +3546,8 @@ async function buildToggleGroup(page: PageNode, lk: VarLookup): Promise<Componen
   ]).filter((name) => drawsToggleGroupMember(parseVariantKey(name)));
   const mount = mountSet(page, 'ToggleGroup', combos);
   const labels: TextNode[][] = kToggleGroupOrdinals.map(() => []);
-  const thirds: FrameNode[] = [];
+  // The segments each `Show option N` toggles, by ordinal.
+  const optionals = new Map<string, FrameNode[]>([...kToggleGroupOptionalOrdinals.keys()].map((o) => [o, []]));
   // The `trailing` slot (`W?`, painted inside the track after the last segment):
   // a hidden icon region, `Show trailing` reveals it and `Trailing` swaps what
   // it holds — the same holder + glyph shape a segment's icon slot has. Read the
@@ -3658,7 +3675,13 @@ async function buildToggleGroup(page: PageNode, lk: VarLookup): Promise<Componen
         wash.y = 0;
       }
       labels[i].push(label, twin);
-      if (ordinal === '3') thirds.push(seg);
+      const optional = optionals.get(ordinal);
+      if (optional) {
+        optional.push(seg);
+        // Drawn in the property's default, so the member and the property
+        // agree before the binding is made.
+        seg.visible = kToggleGroupOptionalOrdinals.get(ordinal)!;
+      }
     }
     const trailingStyle = enabled ? f.iconStyle : f.disabledIconStyle;
     const trailingIcon = makeIcon(kFilterSegmentGlyph, lk, {
@@ -3691,8 +3714,10 @@ async function buildToggleGroup(page: PageNode, lk: VarLookup): Promise<Componen
     const id = defineProp(set, `Option ${kToggleGroupOrdinals[i]} label`, 'TEXT', kToggleGroupLabels[i]);
     for (const t of labels[i]) bindTextProp(t, id);
   }
-  const showThird = defineProp(set, 'Show option 3', 'BOOLEAN', true);
-  for (const seg of thirds) bindVisibleProp(seg, showThird);
+  for (const [ordinal, shown] of kToggleGroupOptionalOrdinals) {
+    const id = defineProp(set, `Show option ${ordinal}`, 'BOOLEAN', shown);
+    for (const seg of optionals.get(ordinal)!) bindVisibleProp(seg, id);
+  }
   const showTrailing = defineProp(set, 'Show trailing', 'BOOLEAN', false);
   const trailingSwapId = defineProp(set, 'Trailing', 'INSTANCE_SWAP', trailingSwap?.id ?? iconDefaultId);
   for (const t of trailings) {

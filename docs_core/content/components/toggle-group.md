@@ -179,7 +179,7 @@ ToggleGroup<String>(
 
 ## 사용 가이드
 
-두세 개(많아도 네 개)의 옵션 중 하나를 그 자리에서 바로 바꿀 때 씁니다. 오전 / 오후, 보기 방식, 모드 탭처럼 옵션이 늘 화면에 모두 보여야 하는 자리에 맞습니다.
+옵션 2~5개 중 하나를 그 자리에서 바로 바꿀 때 씁니다. 오전 / 오후, 보기 방식, 기간(7일 · 30일 · 90일 · 올해)처럼 같은 내용을 다른 기준으로 바꿔 보고, 옵션이 늘 화면에 모두 보여야 하는 자리에 맞습니다.
 
 ### 다른 컴포넌트가 더 맞는 경우
 
@@ -189,7 +189,7 @@ ToggleGroup<String>(
 | 선택에 따라 콘텐츠 패널이 바뀔 때 | [Tabs](/components/tabs) |
 | 폼에 값을 싣는 라디오 입력이 필요할 때 (`ToggleGroup` 은 폼 값을 싣지 않습니다) | [RadioGroup](/components/radio-group) |
 | 여러 개를 함께 고를 때 | [ChipGroup](/components/chip-group) · [Checkbox](/components/checkbox) |
-| 옵션이 다섯 개 이상이거나 라벨이 길 때 | [Select](/components/select) |
+| 옵션이 여섯 개 이상이거나 라벨이 길 때 | [Select](/components/select) · [Tabs](/components/tabs) |
 
 ### 선택지
 
@@ -199,12 +199,12 @@ ToggleGroup<String>(
 <Cards columns="2">
 <Card component="toggle-group" props="options=2" tone="do" eyebrow="이렇게 하세요">
 
-이름이 짧은 옵션 2~4개에 씁니다.
+이름이 짧은 옵션 2~5개에 씁니다.
 
 </Card>
 <Card demo="toggle-group/dont-many" tone="dont" eyebrow="이렇게 하지 마세요">
 
-옵션이 다섯 개 이상이거나 라벨이 길면 쓰지 않습니다. 칸은 한 줄(세로면 한 열)로만 놓이고, 넘쳐도 다음 줄로 넘기거나 스크롤하지 않습니다.
+옵션이 여섯 개 이상이거나 라벨이 길면 쓰지 않습니다. 칸은 한 줄(세로면 한 열)로만 놓이고, 넘쳐도 다음 줄로 넘기거나 스크롤하지 않습니다.
 
 </Card>
 <Card component="toggle-group" props="options=3;value=grid" tone="do" eyebrow="이렇게 하세요">
@@ -305,6 +305,8 @@ Jaspr Web 에서 이 이름은 바깥 묶음의 이름이고, 트랙의 `radiogr
 
 `fillWidth: true` 면 트랙이 부모가 주는 폭을 채우고, 가로 묶음의 칸은 그 폭을 똑같이 나눕니다(세 칸이면 3등분). 칸 안의 내용은 가운데이고 칸 사이 간격과 트랙 안쪽 여백은 그대로입니다. ColorPicker 의 모드 탭은 아래의 폭을 채운 영역과 가장자리를 맞추려고 이 설정을 씁니다. 부모의 폭이 정해져 있어야 합니다 — Flutter 에서 `Row` 의 바로 아래 자식처럼 가로가 무한한 자리에 두면 레이아웃 오류가 납니다.
 
+옵션 4개 이상을 모바일(390 폭)에서 가로 채우기로 쓸 때는 칸마다 라벨을 4글자 이내로 둡니다. 칸 하나가 약 70px 이라 라벨이 길면 잘립니다.
+
 ### 끝에 덧붙이기
 
 `trailing` 은 트랙 안, 마지막 칸 뒤에 놓는 호출자의 위젯입니다. 칸이 아니라서 선택에 참여하지 않고, 칸 사이 간격 2 는 마지막 칸과 이 위젯 사이에도 들어갑니다. [Filter](/components/filter) 는 여기에 구분선과 초기화 버튼을 둡니다. 안에 아이콘만 있는 버튼을 두면 접근성 이름을 함께 줍니다. Jaspr Web 에서 이 버튼에 포커스가 있을 때의 화살표 · `Home` · `End` 동작은 알려진 제약을 확인하세요.
@@ -330,6 +332,8 @@ ToggleGroup<String>(
 ### Figma 세트
 
 Figma 라이브러리의 `ToggleGroup` 세트는 `size` 를 `Size=md | sm`, `fillWidth` 를 `Width=Hug | Fill`, `direction` 을 `Orientation=Horizontal | Vertical` 축으로 나타냅니다. `Vertical` 은 `Size=sm` · `Width=Hug` 조합만 있습니다. TimePicker 의 오전 / 오후와 ColorPicker 의 모드 탭처럼 판 안에 놓는 인스턴스는 `Size=sm` 입니다. `Width=Fill` 인스턴스가 부모 폭을 채우게 하려면 인스턴스의 가로 크기를 FILL 로 둡니다.
+
+칸은 다섯 개까지 그려져 있습니다. 3 · 4 · 5번 칸은 `Show option 3` · `Show option 4` · `Show option 5` 로 켜고 끄며(기본은 3번만 켜짐), 라벨은 `Option N label` 로 바꿉니다. 고른 칸은 `Selected=1` ~ `5` 입니다. `Show option 5` 를 켤 때는 `Show option 4` 도 켭니다.
 
 <a id="스타일-시스템-style-system"></a>
 
