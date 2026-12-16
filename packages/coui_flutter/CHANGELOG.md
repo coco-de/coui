@@ -1,5 +1,18 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.208.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.207.0...coui_flutter-v0.208.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core:** `ResolvedColorScheme` 생성자에 `infoContainerSubtle` · `infoContainerOutline` 등 8개 슬롯이 필수로 들어가고, `CouiStatusRamp` 생성자에 `s50` · `s150` · `s850` 이 필수로 들어간다(직접 만드는 코드는 `CouiStatusRamp.derive` 로 바꾸면 세 단계를 규칙대로 채운다). 두 슬롯을 적지 않은 `CoreColorScheme` 은 바탕이 자기 `{tone}Container`, 테두리가 `outlineVariant` 로 떨어진다. Alert 톤 variant 와 `weak` Banner 의 바탕 · 아이콘 색이 바뀌고 테두리가 생기므로, 같은 모습을 유지하려면 `alertStyle` · `bannerStyle` 로 예전 값을 적는다.
+
+### 기능
+
+* **button:** outline · ghost 의 아이콘이 쉴 때 글자보다 한 톤 연하다 ([#373](https://github.com/coco-de/coui/issues/373)) ([053a2cd](https://github.com/coco-de/coui/commit/053a2cd7c929a49f74a0b61128c1692658639f39))
+* **core:** 상태 알림을 연한 바탕 · 테두리 · 아이콘 색으로 나눈다 ([#372](https://github.com/coco-de/coui/issues/372)) ([c0f3149](https://github.com/coco-de/coui/commit/c0f3149285ec034528247944fa868919048d0423))
+* **stat:** 값과 변동을 고정폭 숫자로 그린다 ([#371](https://github.com/coco-de/coui/issues/371)) ([9a060ac](https://github.com/coco-de/coui/commit/9a060acec6a8d452bed1062e9055872ed4aa4bea))
+
 ## [0.207.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.206.1...coui_flutter-v0.207.0) (2026-12-16)
 
 
