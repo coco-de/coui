@@ -251,6 +251,31 @@ void main() {
     }
   });
 
+  test('factory labels follow each platform actual normal entry', () {
+    final input = _inputs();
+    expect(
+      input.book.groups.map(
+        (group) => _projection(group.roles.first).toJson()['normalEntry'],
+      ),
+      ['renderWebScene', 'renderWebScene', 'buildWebDocsVariantRow'],
+    );
+    for (final group in input.book.groups) {
+      final role = group.roles.first;
+      final native = DocsOriginalRoleAuthoredCaseProjection(
+        authoredCase: role,
+        runId: 'model-only-not-a-live-run',
+        platform: 'flutter',
+        sourceSha256: 'a' * 64,
+        actualSemanticDeclaration: role.semanticDeclaration,
+        normalSceneFactoryCalls: 1,
+      );
+      expect(
+        native.toJson()['normalEntry'],
+        'NativeDocsSceneFrameMount._mount',
+      );
+    }
+  });
+
   test('projection freezes input and keeps every authority gate false', () {
     final role = _inputs().book.groups.first.roles.first;
     final facts = role.semanticDeclaration;

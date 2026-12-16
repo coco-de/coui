@@ -203,11 +203,12 @@ final class DocsOriginalRoleAuthoredCase {
     this.originalGroup,
     this.originalRole,
     this._semanticLiteral,
-  );
+  ) : sceneTag = originalGroup.originalCase.scene.tag;
 
   final DocsOriginalRoleSourceOriginGroup originalGroup;
   final DocsOriginalRoleSourceOriginRoleSlot originalRole;
   final String _semanticLiteral;
+  final String sceneTag;
   String get originalKey => originalGroup.originalKey;
   int get groupSlot => originalGroup.slot;
   int get roleSlot => originalRole.roleSlot;
@@ -233,6 +234,7 @@ final class DocsOriginalRoleAuthoredCase {
     'groupSlot': groupSlot,
     'roleSlot': roleSlot,
     'sourceRole': sourceRole,
+    'sceneTag': sceneTag,
     'requestSha256': requestSha256,
     'declarationSha256': declarationSha256,
     'semanticDeclaration': semanticDeclaration,
@@ -321,7 +323,9 @@ final class DocsOriginalRoleAuthoredCaseProjection {
     'declarationSha256': authoredCase.declarationSha256,
     'sourceSha256': sourceSha256,
     'normalEntry': platform == 'flutter'
-        ? 'renderFlutterScene'
+        ? 'NativeDocsSceneFrameMount._mount'
+        : authoredCase.sceneTag == 'VariantRow'
+        ? 'buildWebDocsVariantRow'
         : 'renderWebScene',
     'normalSceneFactoryCalls': normalSceneFactoryCalls,
     'internalPropsFactoryCalls': 'unobserved',
