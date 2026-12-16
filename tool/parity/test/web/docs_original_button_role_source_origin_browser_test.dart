@@ -186,6 +186,8 @@ return marker===capture.getAttribute('data-parity-key');
 
 Map<String, Object?> _exchange(
   Map<String, Object?> config, {
+  String beforeRoles = '',
+  String afterRoles = '',
   String beforeOrigin = '',
   String after = '',
 }) => _javascript('''
@@ -196,10 +198,20 @@ capture.dispatchEvent(new CustomEvent('$kClientDocsButtonPaintSourceEvent',
   {detail:roots,bubbles:false}));
 if(roots.error)return JSON.stringify({error:roots.error});
 const rootReply=roots.response;
+const historyExchange={request:{schemaVersion:1,
+  kind:'original-Button-role-source-origin-history-query',
+  originalKey:${jsonEncode(config['key'])}}};
+capture.dispatchEvent(new CustomEvent('$kClientDocsButtonRoleSourceOriginHistoryEvent',
+  {detail:historyExchange,bubbles:false}));
+const historyReader=historyExchange.response;
+const initialHistory=historyReader?.readHistory();
 const roles={request:${jsonEncode(config['originalButtonRoleCase'])}};
+$beforeRoles
 capture.dispatchEvent(new CustomEvent('$kClientDocsButtonConsumedRolesEvent',
   {detail:roles,bubbles:false}));
-if(roles.error)return JSON.stringify({error:roles.error,capture:roles.response?.capture});
+$afterRoles
+if(roles.error)return JSON.stringify({error:roles.error,capture:roles.response?.capture,
+  initialHistory,history:historyReader?JSON.parse(historyReader.readHistory()):null});
 const roleReply=roles.response,roleLiteral=JSON.stringify(roleReply.capture);
 const request={schemaVersion:1,kind:'original-Button-role-source-origin-query',
   originalKey:${jsonEncode(config['key'])}};
@@ -210,7 +222,8 @@ capture.dispatchEvent(new CustomEvent('$kClientDocsButtonRoleSourceOriginEvent',
 const legacy={rootKeys:Object.keys(rootReply),roleKeys:Object.keys(roleReply),
   factoryCalls:rootReply.receipt.normalFactoryCalls,capture:roleReply.capture};
 if(origin.error)return JSON.stringify({...legacy,error:origin.error});
-if(!origin.response)return JSON.stringify({...legacy,absent:true});
+if(!origin.response)return JSON.stringify({...legacy,absent:true,
+  historyAbsent:!historyReader});
 const reply=origin.response,validate=reply.validateCurrentBinding;
 const initial=validate(reply),history=JSON.stringify(reply.diagnostics);
 let observed=null,sameReply=null;
@@ -219,6 +232,7 @@ return JSON.stringify({...legacy,initial,observed,sameReply,current:validate(rep
   sameHistory:JSON.stringify(reply.diagnostics)===history,
   sameCapture:JSON.stringify(roleReply.capture)===roleLiteral,
   roleCurrent:roleReply.validateCurrentBinding(roleReply),
+  initialHistory,history:historyReader?JSON.parse(historyReader.readHistory()):null,
   replyKeys:Object.keys(reply),diagnostics:reply.diagnostics});
 ''');
 
@@ -277,11 +291,14 @@ sameReply=again.response===reply && !again.error;
       expect(result['sameHistory'], true);
       expect(result['replyKeys'], ['diagnostics', 'validateCurrentBinding']);
       final diagnostics = result['diagnostics']! as Map;
-      expect(diagnostics['status'], 'accepted');
-      expect(diagnostics['sourceRole'], 'variant-$name.preview');
+      expect(diagnostics['schemaVersion'], 2);
+      expect(diagnostics['groupComplete'], true);
+      final origin = (diagnostics['roles']! as List).single as Map;
+      expect(origin['status'], 'accepted');
+      expect(origin['sourceRole'], 'variant-$name.preview');
       expect(diagnostics['scope'], 'compiled-producer-Root-controller-only');
       expect(diagnostics['externalParentAuthorityProved'], false);
-      expect(diagnostics['samePrefactoryRequestAndProtectedRead'], true);
+      expect(origin['samePrefactoryRequestAndProtectedRead'], true);
       for (final flag in _flags) {
         expect(diagnostics[flag], false);
       }
@@ -290,12 +307,12 @@ sameReply=again.response===reply && !again.error;
           ((capture['records']! as List).single as Map)['record']! as Map;
       expect(
         docsSurfaceJsonSha256(
-          jsonDecode(diagnostics['retainedSourceLiteral']! as String),
+          jsonDecode(origin['retainedSourceLiteral']! as String),
         ),
         docsSurfaceJsonSha256(record),
       );
       final fields = (record['observation']! as Map)['fields']! as List;
-      final dispositions = diagnostics['fieldOrigins']! as List;
+      final dispositions = origin['fieldOrigins']! as List;
       expect(
         dispositions.map((value) => (value as Map)['field']),
         PropertyField.values.map((field) => field.name),
@@ -351,10 +368,44 @@ sameReply=again.response===reply && !again.error;
     final result = _exchange(config);
     _legacy(result, config);
     expect(result['absent'], true);
+    expect(result['historyAbsent'], true);
   });
 
+  testClient(
+    'history exchange is closed and reads cached data without source guards',
+    (tester) async {
+      final config = _config('Card');
+      tester.pumpComponent(runtimeCaptureApp(config));
+      await _ready();
+      final result = _javascript('''
+const capture=document.querySelector('[data-parity-client-key]');
+const request={schemaVersion:1,kind:'original-Button-role-source-origin-history-query',
+  originalKey:${jsonEncode(config['key'])}};
+const bad={request:{...request,extra:true}};
+capture.dispatchEvent(new CustomEvent('$kClientDocsButtonRoleSourceOriginHistoryEvent',
+  {detail:bad,bubbles:false}));
+const good={request};
+capture.dispatchEvent(new CustomEvent('$kClientDocsButtonRoleSourceOriginHistoryEvent',
+  {detail:good,bubbles:false}));
+const originalStyle=window.getComputedStyle;window.getComputedStyle=()=>{throw Error('HISTORY_READ_SOURCE');};
+let history;try{history=JSON.parse(good.response.readHistory());}
+finally{window.getComputedStyle=originalStyle;}
+return JSON.stringify({badError:typeof bad.error==='string',badAbsent:!bad.response,
+  replyKeys:Object.keys(good.response),history});
+''');
+      expect(result['badError'], true);
+      expect(result['badAbsent'], true);
+      expect(result['replyKeys'], ['readHistory']);
+      final history = result['history']! as Map;
+      expect(history['historicalOnly'], true);
+      expect(history['groupComplete'], false);
+      expect(((history['roles']! as List).single as Map)['status'], 'pending');
+      _legacy(_exchange(config), config);
+    },
+  );
+
   for (final tag in ['SizeSpec', 'Card']) {
-    testClient('actual $tag captures roles with explicit unsupported origin', (
+    testClient('actual $tag accepts every exact prefactory original role', (
       tester,
     ) async {
       final config = _config(tag);
@@ -365,9 +416,55 @@ sameReply=again.response===reply && !again.error;
       expect(result['initial'], true);
       expect(result['current'], true);
       final diagnostics = result['diagnostics']! as Map;
-      expect(diagnostics['status'], 'unsupported');
-      expect(diagnostics['reason'], contains('VariantRows only'));
-      expect(diagnostics.containsKey('retainedSourceLiteral'), false);
+      expect(diagnostics['schemaVersion'], 2);
+      expect(diagnostics['groupComplete'], true);
+      final origins = diagnostics['roles']! as List;
+      final records = (result['capture']! as Map)['records']! as List;
+      expect(origins, hasLength(tag == 'SizeSpec' ? 6 : 1));
+      expect(
+        origins.map((row) => (row as Map)['sourceRole']),
+        records.map((row) => (row as Map)['sourceRole']),
+      );
+      for (final (index, value) in origins.indexed) {
+        final origin = value as Map;
+        expect(origin['status'], 'accepted');
+        expect(origin['samePrefactoryRequestAndProtectedRead'], true);
+        expect(
+          docsSurfaceJsonSha256(
+            jsonDecode(origin['retainedSourceLiteral']! as String),
+          ),
+          docsSurfaceJsonSha256((records[index] as Map)['record']),
+        );
+        expect(
+          (origin['fieldOrigins']! as List).map((row) => (row as Map)['field']),
+          PropertyField.values.map((field) => field.name),
+        );
+        final record = (records[index] as Map)['record']! as Map;
+        final fields = (record['observation']! as Map)['fields']! as List;
+        final dispositions = origin['fieldOrigins']! as List;
+        for (final (fieldIndex, value) in fields.indexed) {
+          final field = value as Map;
+          final disposition = dispositions[fieldIndex] as Map;
+          if (field['status'] == 'unproved') {
+            expect(
+              disposition['rejectionReason'],
+              contains('SOURCE_FIELD_UNPROVED'),
+            );
+          } else if (field['status'] == 'observed') {
+            expect(disposition['rejectionReason'], isNull);
+          }
+        }
+        for (final flag in _flags) {
+          expect(origin[flag], false);
+        }
+      }
+      final history = result['history']! as Map;
+      expect(history['historicalOnly'], true);
+      expect(history['groupComplete'], false);
+      expect(
+        (history['roles']! as List).map((row) => (row as Map)['status']),
+        everyElement('accepted'),
+      );
       for (final flag in _flags) {
         expect(diagnostics[flag], false);
       }
@@ -391,8 +488,8 @@ const held=reply.diagnostics;reply.diagnostics=JSON.parse(JSON.stringify(held));
 observed=validate(reply);reply.diagnostics=held;
 ''',
     'diagnostic data mutation': '''
-const held=reply.diagnostics.status;reply.diagnostics.status='unsupported';
-observed=validate(reply);reply.diagnostics.status=held;
+const held=reply.diagnostics.groupComplete;reply.diagnostics.groupComplete=false;
+observed=validate(reply);reply.diagnostics.groupComplete=held;
 ''',
     'validator replacement': '''
 const held=reply.validateCurrentBinding;reply.validateCurrentBinding=()=>true;
@@ -452,6 +549,114 @@ Object.defineProperty(reply,'diagnostics',{configurable:true,writable:true,value
     });
   }
 
+  testClient(
+    'SizeSpec sibling owners cannot replace accepted role identities',
+    (tester) async {
+      final config = _config('SizeSpec');
+      tester.pumpComponent(runtimeCaptureApp(config));
+      await _ready();
+      final result = _exchange(
+        config,
+        after: '''
+const first=rootReply.roots[0].node,second=rootReply.roots[1].node;
+const firstParent=first.parentNode,secondParent=second.parentNode;
+const marker=document.createComment('held-size-role');
+firstParent.replaceChild(marker,first);secondParent.replaceChild(first,second);
+firstParent.replaceChild(second,marker);
+try{observed=validate(reply);}finally{
+  firstParent.replaceChild(marker,second);secondParent.replaceChild(second,first);
+  firstParent.replaceChild(first,marker);
+}
+''',
+      );
+      _legacy(result, config);
+      expect(result['initial'], true);
+      expect(result['observed'], false);
+      expect(result['current'], false);
+      expect(result['sameHistory'], true);
+      expect(result['sameCapture'], true);
+    },
+  );
+
+  for (final late in [false, true]) {
+    testClient(
+      'SizeSpec ${late ? 'completed-read' : 'early'} failure retains '
+      'ordered partial data only',
+      (tester) async {
+        final config = _config('SizeSpec');
+        tester.pumpComponent(runtimeCaptureApp(config));
+        await _ready();
+        final result = _exchange(
+          config,
+          beforeRoles:
+              '''
+const originalStyle=window.getComputedStyle,target=rootReply.roots[2].node;
+window.getComputedStyle=function(node,...rest){
+  if(node===target && (${!late} ||
+      JSON.parse(historyReader.readHistory()).roles[2].status==='completed'))
+    throw Error('ACTUAL_SIZE_ROLE_LATE_FAILURE');
+  return originalStyle.call(this,node,...rest);
+};
+''',
+          afterRoles: 'window.getComputedStyle=originalStyle;',
+        );
+        expect(result['error'], contains('ACTUAL_SIZE_ROLE_LATE_FAILURE'));
+        final initial = jsonDecode(result['initialHistory']! as String) as Map;
+        expect(
+          (initial['roles']! as List).map((row) => (row as Map)['status']),
+          everyElement('pending'),
+        );
+        final history = result['history']! as Map;
+        expect(history['historicalOnly'], true);
+        expect(history['groupComplete'], false);
+        final roles = history['roles']! as List;
+        expect(roles.map((row) => (row as Map)['sourceRole']), [
+          for (var index = 0; index < 6; index++) 'size-row:$index.preview',
+        ]);
+        expect(
+          roles.take(2).map((row) => (row as Map)['status']),
+          everyElement('accepted'),
+        );
+        expect((roles[2] as Map)['status'], 'failed');
+        expect(
+          (roles[2] as Map)['retainedSourceLiteral'],
+          late ? isA<String>() : isNull,
+        );
+        expect(
+          roles.skip(3).map((row) => (row as Map)['status']),
+          everyElement('pending'),
+        );
+        for (final flag in _flags) {
+          expect(history[flag], false);
+        }
+      },
+    );
+  }
+
+  testClient(
+    'copied SizeSpec case retires live group while cached history survives',
+    (tester) async {
+      final config = _config('SizeSpec');
+      tester.pumpComponent(runtimeCaptureApp(config));
+      await _ready();
+      final result = _exchange(
+        config,
+        after:
+            '''
+const copied={request:JSON.parse(JSON.stringify(roles.request))};
+capture.dispatchEvent(new CustomEvent('$kClientDocsButtonConsumedRolesEvent',
+  {detail:copied,bubbles:false}));observed=typeof copied.error==='string';
+''',
+      );
+      _legacy(result, config);
+      expect(result['observed'], true);
+      expect(result['current'], false);
+      expect(result['sameHistory'], true);
+      expect(result['sameCapture'], true);
+      expect((result['history']! as Map)['groupComplete'], false);
+    },
+  );
+
   testClient('dispose revokes origin while both literals remain history', (
     tester,
   ) async {
@@ -461,7 +666,8 @@ Object.defineProperty(reply,'diagnostics',{configurable:true,writable:true,value
     final initial = _exchange(
       config,
       after: '''
-globalThis.__originalRoleOriginHeld={reply,validate,roleReply,history,roleLiteral};
+globalThis.__originalRoleOriginHeld={reply,validate,roleReply,history,roleLiteral,
+  historyReader,cachedHistory:historyReader.readHistory()};
 ''',
     );
     _legacy(initial, config);
@@ -472,13 +678,44 @@ const held=globalThis.__originalRoleOriginHeld;delete globalThis.__originalRoleO
 return JSON.stringify({current:held.validate(held.reply),
   roleCurrent:held.roleReply.validateCurrentBinding(held.roleReply),
   sameHistory:JSON.stringify(held.reply.diagnostics)===held.history,
-  sameCapture:JSON.stringify(held.roleReply.capture)===held.roleLiteral});
+  sameCapture:JSON.stringify(held.roleReply.capture)===held.roleLiteral,
+  sameCachedHistory:held.historyReader.readHistory()===held.cachedHistory});
 ''');
     expect(result, {
       'current': false,
       'roleCurrent': false,
       'sameHistory': true,
       'sameCapture': true,
+      'sameCachedHistory': true,
     });
   });
+
+  testClient(
+    'held pending history remains data after disposal '
+    'before source acquisition',
+    (tester) async {
+      final config = _config('SizeSpec');
+      tester.pumpComponent(runtimeCaptureApp(config));
+      await _ready();
+      final initial = _javascript('''
+const capture=document.querySelector('[data-parity-client-key]');
+const exchange={request:{schemaVersion:1,
+  kind:'original-Button-role-source-origin-history-query',
+  originalKey:${jsonEncode(config['key'])}}};
+capture.dispatchEvent(new CustomEvent('$kClientDocsButtonRoleSourceOriginHistoryEvent',
+  {detail:exchange,bubbles:false}));
+const read=exchange.response.readHistory,literal=read();
+globalThis.__pendingOriginalRoleHistory={read,literal};
+return literal;
+''');
+      tester.binding.detachRootComponent();
+      final retained = _javascript('''
+const held=globalThis.__pendingOriginalRoleHistory;delete globalThis.__pendingOriginalRoleHistory;
+const literal=held.read();return JSON.stringify({same:literal===held.literal,history:JSON.parse(literal)});
+''');
+      expect(retained['same'], true);
+      expect((retained['history']! as Map)['roles'], initial['roles']);
+      expect((retained['history']! as Map)['groupComplete'], false);
+    },
+  );
 }

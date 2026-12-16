@@ -203,6 +203,8 @@ Future<void> _capture(List<String> args) async {
   work.createSync(recursive: true);
   final captures = <String, DocsOriginalButtonRoleCapture>{};
   final sourceOrigins = <String, Map<String, Object?>>{};
+  final sourceOriginHistories = <String, Map<String, Object?>>{};
+  final completedSourceOriginGroups = <String>{};
   String? failure;
   void requireInputs() {
     requireSource();
@@ -285,23 +287,97 @@ Future<void> _capture(List<String> args) async {
       flush: true,
     );
     if (sourceOrigin) {
+      final expectedRoles = selectedIndices.fold<int>(
+        0,
+        (count, index) => count + cases[index].roles.length,
+      );
+      final completed = sourceOrigins.entries
+          .where(
+            (entry) =>
+                completedSourceOriginGroups.contains(entry.key) &&
+                entry.value['groupComplete'] == true,
+          )
+          .length;
+      final acceptedRoles = sourceOrigins.entries
+          .where(
+            (entry) => completedSourceOriginGroups.contains(entry.key),
+          )
+          .fold<int>(
+            0,
+            (count, entry) =>
+                count +
+                (entry.value['roles']! as List)
+                    .where(
+                      (row) => (row as Map)['status'] == 'accepted',
+                    )
+                    .length,
+          );
+      final cohortComplete =
+          terminal == 'completed' &&
+          completed == selectedIndices.length &&
+          acceptedRoles == expectedRoles;
+      final completedKeys = completedSourceOriginGroups;
+      final historyByKey = sourceOriginHistories;
+      const historyKind =
+          'normal-docs-original-button-role-source-origin-'
+          'history-summary';
       File(p.join(output.path, 'source-origin.json')).writeAsStringSync(
         '${const JsonEncoder.withIndent('  ').convert({
-          'schemaVersion': 1,
+          'schemaVersion': 2,
           'kind': 'normal-docs-original-button-role-source-origin-summary',
           'platform': 'web',
           'terminal': terminal,
           'failure': failure,
           'expectedEntryCount': selectedIndices.length,
-          'completedEntryCount': sourceOrigins.length,
+          'completedEntryCount': completed,
+          'expectedRoleCount': expectedRoles,
+          'acceptedRoleCount': acceptedRoles,
+          'groupComplete': cohortComplete,
           'entries': [
             for (final index in selectedIndices)
-              if (sourceOrigins[cases[index].originalKey] case final value?) {
+              if (completedKeys.contains(cases[index].originalKey))
+                if (sourceOrigins[cases[index].originalKey] case final value?) {
+                    'originalKey': cases[index].originalKey,
+                    'diagnostics': value,
+                  },
+          ],
+          'historicalOnly': true,
+          'sourceAuthenticated': false,
+          'sharedCaseAuthenticated': false,
+          'sharedFrameProved': false,
+          'constraintCorrespondenceProved': false,
+          'textScaleEquivalenceProved': false,
+          'cropCorrespondenceProved': false,
+          'wholePaintExtentProved': false,
+          'pairEligible': false,
+        })}\n',
+        flush: true,
+      );
+      File(p.join(output.path, 'source-origin-history.json')).writeAsStringSync(
+        '${const JsonEncoder.withIndent('  ').convert({
+          'schemaVersion': 2,
+          'kind': historyKind,
+          'platform': 'web',
+          'terminal': terminal,
+          'failure': failure,
+          'expectedEntryCount': selectedIndices.length,
+          'expectedRoleCount': expectedRoles,
+          'retainedEntryCount': sourceOriginHistories.length,
+          'retainedRoleCount': sourceOriginHistories.values.fold<int>(
+            0,
+            (count, value) => count + (value['roles']! as List).where(
+                  (row) => (row as Map)['retainedSourceLiteral'] is String,
+                ).length,
+          ),
+          'entries': [
+            for (final index in selectedIndices)
+              if (historyByKey[cases[index].originalKey] case final value?) {
                   'originalKey': cases[index].originalKey,
-                  'diagnostics': value,
+                  'history': value,
                 },
           ],
           'historicalOnly': true,
+          'groupComplete': false,
           'sourceAuthenticated': false,
           'sharedCaseAuthenticated': false,
           'sharedFrameProved': false,
@@ -330,13 +406,18 @@ Future<void> _capture(List<String> args) async {
       );
       void retainSourceOrigin() {
         if (!sourceOrigin) return;
-        final diagnostic = File(p.join(caseWork.path, 'source-origin.json'));
-        if (!diagnostic.existsSync()) return;
-        final raw = jsonDecode(diagnostic.readAsStringSync());
-        if (raw is! Map<String, Object?>) {
-          throw const FormatException('Source-origin object required.');
+        for (final (name, target) in [
+          ('source-origin-history.json', sourceOriginHistories),
+          ('source-origin.json', sourceOrigins),
+        ]) {
+          final diagnostic = File(p.join(caseWork.path, name));
+          if (!diagnostic.existsSync()) continue;
+          final raw = jsonDecode(diagnostic.readAsStringSync());
+          if (raw is! Map<String, Object?>) {
+            throw const FormatException('Source-origin object required.');
+          }
+          target[c.originalKey] = raw;
         }
-        sourceOrigins[c.originalKey] = raw;
       }
 
       late final DocsOriginalButtonRoleCapture capture;
@@ -378,6 +459,7 @@ Future<void> _capture(List<String> args) async {
       // Completed historical data is retained before any later source check.
       captures[c.originalKey] = capture;
       retainSourceOrigin();
+      if (sourceOrigin) completedSourceOriginGroups.add(c.originalKey);
       publish('running');
       requireInputs();
     }

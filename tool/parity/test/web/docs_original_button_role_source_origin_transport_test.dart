@@ -72,6 +72,10 @@ Future<Map<String, Object?>> _worker({
   bool finishFailure = false,
   bool releaseFailure = false,
   bool context = false,
+  bool sourceHistory = false,
+  bool acquireFailure = false,
+  bool readFailure = false,
+  String historyFault = '',
 }) async {
   final directory = Directory.systemTemp.createTempSync(
     'original-role-origin-',
@@ -93,7 +97,13 @@ Future<Map<String, Object?>> _worker({
         'page': 'owned',
         'entryKey': 'original-key',
         'url': url,
-        'request': <String, Object?>{},
+        'request': {
+          if (sourceHistory)
+            'roles': [
+              for (var index = 0; index < 6; index++)
+                {'sourceRole': 'size-row:$index.preview'},
+            ],
+        },
         'timeoutMs': 1000,
         'cleanupCallTimeoutMs': 1000,
         'softDeadlineEpochMs': DateTime.now()
@@ -106,12 +116,23 @@ Future<Map<String, Object?>> _worker({
         'images': '()=>true',
         'twoFrames': '()=>true',
         'binding': '''
-        ()=>({read:()=>normalLiteral,history:()=>normalLiteral,
+        ()=>{if(acquireFailure)throw Error('NORMAL_ACQUIRE_FAILED');
+        return {read:()=>{
+          if(readFailure){historyRows[0].status='accepted';
+            historyRows[0].retainedSourceLiteral=normalLiteral;
+            historyRows[1].status='failed';historyRows[1].retainedSourceLiteral=normalLiteral;
+            throw Error('NORMAL_READ_FAILED');}
+          if(sourceHistory)for(const row of historyRows){row.status='accepted';
+            row.retainedSourceLiteral=normalLiteral;}
+          return normalLiteral;},history:()=>normalLiteral,
         finish:()=>{order.push('normal-finish');
-          if(finishFailure)throw Error('NORMAL_FINISH_FAILED');return normalLiteral;}})''',
+          if(finishFailure)throw Error('NORMAL_FINISH_FAILED');return normalLiteral;}};}''',
         if (sourceOrigin)
           'sourceOriginBinding':
               docsOriginalButtonRoleSourceOriginBindingScript,
+        if (sourceHistory)
+          'sourceOriginHistoryBinding':
+              docsOriginalButtonRoleSourceOriginHistoryBindingScript,
         if (context)
           'sceneFrameContext': DocsSceneFrameContextProfile
               .originalNormalSixSceneV1
@@ -127,6 +148,22 @@ Future<Map<String, Object?>> _worker({
 const order=[],normalLiteral='{"unchangedConsumedCapture":true}';
 const sourceFailure=$sourceFailure,finishFailure=$finishFailure;
 const releaseFailure=$releaseFailure;
+const sourceHistory=$sourceHistory,acquireFailure=$acquireFailure,readFailure=$readFailure;
+const historyFault=${jsonEncode(historyFault)};
+const historyRows=Array.from({length:6},(_,index)=>({
+  sourceRole:'size-row:'+index+'.preview',status:'pending',
+  retainedSourceLiteral:null,fieldOrigins:[],...${jsonEncode(_unproved)}}));
+const cachedHistory=()=>{
+  const value={schemaVersion:2,kind:'original-Button-role-source-origin-history',
+    originalKey:'original-key',historicalOnly:true,groupComplete:false,
+    scope:'cached-completed-read-data-only',externalParentAuthorityProved:false,
+    roles:historyRows,...${jsonEncode(_unproved)}};
+  if(historyFault==='group')value.groupComplete=true;
+  if(historyFault==='proof')value.sourceAuthenticated=true;
+  if(historyFault==='parent')value.externalParentAuthorityProved=true;
+  if(historyFault==='roster')value.roles=[...historyRows].reverse();
+  return JSON.stringify(value);
+};
 globalThis.Element=class Element {};
 globalThis.CustomEvent=class CustomEvent {
   constructor(type,options){this.type=type;Object.assign(this,options);}
@@ -136,6 +173,10 @@ globalThis.location={href:ownedURL,hash};
 const node=new Element();node.isConnected=true;node.getAttribute=()=> 'original-key';
 const diagnostics={schemaVersion:1,body:{numeric10:10},...${jsonEncode(_unproved)}};
 node.dispatchEvent=event=>{
+  if(event.type==='coui-parity-current-docs-button-role-source-origin-history'){
+    order.push('history-acquire');event.detail.response={readHistory:()=>{
+      order.push('history-read');return cachedHistory();}};return;
+  }
   order.push('origin-event');
   if(sourceFailure)throw Error('SOURCE_ORIGIN_FAILED');
   const response={diagnostics,validateCurrentBinding:value=>value===response};
@@ -149,18 +190,21 @@ Object.assign(globalThis,{innerWidth:1000,innerHeight:700,outerWidth:1000,
   visualViewport:{width:1000,height:700,scale:1,offsetLeft:0,offsetTop:0}});
 Object.defineProperty(globalThis,'navigator',{value:{onLine:true,
   userAgentData:{mobile:false},maxTouchPoints:0},configurable:true});
-let normalLease;
+let normalLease,historyLease;
 globalThis.taskSpace=async ()=>({ownership:'agent',page:()=>({
   events:async()=>[],
   cdp:async(method,parameters)=>{
     if(method==='Page.navigate')return {};
     if(method==='Runtime.evaluate'){
       const value=await (0,eval)(parameters.expression);
-      if(parameters.returnByValue===false){normalLease=value;return {result:{objectId:'normal'}};}
+      if(parameters.returnByValue===false){
+        if(typeof value.readHistory==='function'){historyLease=value;return {result:{objectId:'history'}};}
+        normalLease=value;return {result:{objectId:'normal'}};}
       return {result:{value}};
     }
     if(method==='Runtime.callFunctionOn')return {result:{value:
-      (0,eval)('('+parameters.functionDeclaration+')').call(normalLease)}};
+      (0,eval)('('+parameters.functionDeclaration+')').call(
+        parameters.objectId==='history'?historyLease:normalLease)}};
     if(method==='Runtime.releaseObjectGroup'){
       order.push('release');if(releaseFailure)throw Error('RELEASE_FAILED');return {};
     }
@@ -177,7 +221,8 @@ globalThis.taskSpace=async ()=>({ownership:'agent',page:()=>({
   },
 })});
 // Runtime.evaluate executes in its own global realm in the actual provider.
-Object.assign(globalThis,{order,normalLiteral,finishFailure});
+Object.assign(globalThis,{order,normalLiteral,finishFailure,acquireFailure,
+  sourceHistory,historyRows,readFailure});
 $worker
 await fs.writeFile(${jsonEncode(callsFile.path)},JSON.stringify(order));
 ''');
@@ -204,6 +249,80 @@ await fs.writeFile(${jsonEncode(callsFile.path)},JSON.stringify(order));
 }
 
 void main() {
+  for (final failure in ['acquire', 'read', 'finish']) {
+    test(
+      'data-only partial history survives normal $failure failure',
+      () async {
+        final actual = await _worker(
+          sourceOrigin: true,
+          sourceHistory: true,
+          acquireFailure: failure == 'acquire',
+          readFailure: failure == 'read',
+          finishFailure: failure == 'finish',
+          context: true,
+        );
+        expect(actual['exit'], 1, reason: '${actual['stderr']}');
+        final result = actual['result']! as Map;
+        expect(result['captureComplete'], false);
+        expect(result.containsKey('sourceOriginLiteral'), false);
+        final history =
+            jsonDecode(result['sourceOriginHistoryLiteral']! as String) as Map;
+        expect(history['historicalOnly'], true);
+        expect(history['groupComplete'], false);
+        final rows = history['roles']! as List;
+        expect(rows, hasLength(6));
+        if (failure == 'acquire') {
+          expect(
+            rows.map((row) => (row as Map)['status']),
+            everyElement('pending'),
+          );
+        } else if (failure == 'read') {
+          expect((rows[0] as Map)['status'], 'accepted');
+          expect((rows[1] as Map)['status'], 'failed');
+          expect((rows[1] as Map)['retainedSourceLiteral'], isA<String>());
+          expect(
+            rows.skip(2).map((row) => (row as Map)['status']),
+            everyElement('pending'),
+          );
+        } else {
+          expect(
+            rows.map((row) => (row as Map)['status']),
+            everyElement('accepted'),
+          );
+        }
+        for (final flag in _unproved.keys) {
+          expect(history[flag], false);
+        }
+        final order = actual['order']! as List;
+        expect(order.first, 'set-metrics');
+        expect(order[1], 'history-acquire');
+        expect(order.sublist(order.length - 3), [
+          'history-read',
+          'release',
+          'clear-metrics',
+        ]);
+      },
+    );
+  }
+
+  for (final fault in ['group', 'proof', 'parent', 'roster']) {
+    test(
+      'historical $fault cannot qualify as source or group success',
+      () async {
+        final actual = await _worker(
+          sourceOrigin: true,
+          sourceHistory: true,
+          historyFault: fault,
+        );
+        expect(actual['exit'], 1);
+        final result = actual['result']! as Map;
+        expect(result['captureComplete'], false);
+        expect(result.containsKey('sourceOriginHistoryLiteral'), false);
+        expect((actual['order']! as List).last, 'release');
+      },
+    );
+  }
+
   test(
     'exact typed query preserves numeric data and false proof flags',
     () async {
