@@ -104,6 +104,52 @@ export function layoutSet(set: ComponentSetNode, width: number | Dim): void {
   set.resize(dimVal(width), set.height);
 }
 
+/**
+ * A one-axis set laid out in rows of `columns`, member (layer) order kept, with
+ * the member named `lead` lifted alone onto the first row.
+ *
+ * Why: Figma hands a freshly placed instance the TOP-LEFT member, and lists a
+ * variant property's values in layer order. A one-axis set that wraps in layer
+ * order can satisfy only one of the two — the ladder reads in order, or the
+ * default sits first. Positions decide the default and layers decide the list,
+ * so placing by hand keeps both: `Progress/Indicator` lists 0 … 100 and rests
+ * on 60.
+ */
+export function leadFirstSetLayout(set: ComponentSetNode, lead: string, columns: number): void {
+  if (deferred(set, 'leadFirstSetLayout', () => leadFirstSetLayout(set, lead, columns))) return;
+  const kids = set.children;
+  if (kids.length === 0) return;
+  const pad = 24;
+  const gap = 16;
+  let maxW = 0;
+  let maxH = 0;
+  for (const k of kids) {
+    if (k.width > maxW) maxW = k.width;
+    if (k.height > maxH) maxH = k.height;
+  }
+  set.layoutMode = 'NONE';
+  // Stated, not inherited: on an eager finish the wrap `defaultSetLayout` ran
+  // first and left its sizing modes behind, on a deferred one it never ran —
+  // the same set must come out the same either way.
+  set.primaryAxisSizingMode = 'FIXED';
+  set.counterAxisSizingMode = 'FIXED';
+  const head = kids.find((k) => k.name === lead);
+  let row = 0;
+  if (head) {
+    head.x = pad;
+    head.y = pad;
+    row = 1;
+  }
+  const rest = kids.filter((k) => k !== head);
+  rest.forEach((k, i) => {
+    k.x = pad + (i % columns) * (maxW + gap);
+    k.y = pad + (row + Math.floor(i / columns)) * (maxH + gap);
+  });
+  const rows = row + Math.ceil(rest.length / columns);
+  const cols = Math.min(columns, Math.max(rest.length, 1));
+  set.resizeWithoutConstraints(pad * 2 + cols * maxW + (cols - 1) * gap, pad * 2 + rows * maxH + (rows - 1) * gap);
+}
+
 export function vStackSet(set: ComponentSetNode): void {
   if (deferred(set, 'vStackSet', () => vStackSet(set))) return;
   set.layoutMode = 'VERTICAL';

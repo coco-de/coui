@@ -7313,16 +7313,21 @@ function stretchOverHugSweep(): string[] {
     if ((track as FakeNode).layoutSizingHorizontal !== 'FILL') {
       fail(`Progress "${v.name}" track sizes ${String((track as FakeNode).layoutSizingHorizontal)} across — only FILL follows the instance`);
     }
-    const rects = kids(track as FakeNode, 'RECTANGLE');
-    const bar = rects[rects.length - 1];
-    if (!bar) fail(`Progress "${v.name}" has no indicator rectangle`);
-    if (constraintsOf(bar).horizontal !== 'SCALE') {
-      fail(`Progress "${v.name}" indicator is pinned ${String(constraintsOf(bar).horizontal)} — SCALE is what keeps the percentage true when the track is widened`);
+    // #365 — the fill is a `Progress/Indicator` instance that FILLs the track;
+    // inside it the fill rectangle sits on SCALE, so a widened bar keeps its
+    // percentage. Its width is never bound (#5606): the value is a variant.
+    const ind = kids(track as FakeNode, 'INSTANCE').find((n) => n.name === 'indicator');
+    if (!ind) fail(`Progress "${v.name}" has no indicator instance`);
+    if ((ind as FakeNode).layoutSizingHorizontal !== 'FILL' || (ind as FakeNode).layoutSizingVertical !== 'FILL') {
+      fail(`Progress "${v.name}" indicator sizes ${String((ind as FakeNode).layoutSizingHorizontal)} × ${String((ind as FakeNode).layoutSizingVertical)} — only FILL follows the track`);
     }
-    // #5606 — a bound width cannot be overridden on an instance, so the value
-    // the bar shows could never be changed.
+    const bar = kids(ind as FakeNode, 'RECTANGLE')[0];
+    if (!bar) fail(`Progress "${v.name}" indicator has no fill rectangle`);
+    if (constraintsOf(bar).horizontal !== 'SCALE') {
+      fail(`Progress "${v.name}" indicator fill is pinned ${String(constraintsOf(bar).horizontal)} — SCALE is what keeps the percentage true when the track is widened`);
+    }
     if ((((bar as FakeNode).boundVariables ?? {}) as Record<string, unknown>)['width']) {
-      fail(`Progress "${v.name}" indicator width is bound to a variable — an instance could not show its own value`);
+      fail(`Progress "${v.name}" indicator fill width is bound to a variable — no variant could show its own value`);
     }
   }
 
@@ -7369,7 +7374,7 @@ function stretchOverHugSweep(): string[] {
       fail(`ScrollArea scrollbar is pinned ${JSON.stringify(bc)} — MAX×STRETCH is what keeps it on the right edge at full height`);
     }
   }
-  console.log('#4701 chrome: Divider rules FILL, Progress indicator SCALEs, Hero content and ScrollArea viewport STRETCH.');
+  console.log('#4701 chrome: Divider rules FILL, Progress indicator FILLs its track and its fill SCALEs, Hero content and ScrollArea viewport STRETCH.');
 }
 
 // ─── Divider thickness — the rule's extent across the line is a stroke step ──
@@ -14907,7 +14912,8 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
       const pose = parseVariantKey(member.name);
       const t = pose['Tone'];
       const row = progressJson.variants.defaultsByTone[t] ?? fail(`Progress ${member.name}: no tone row for Tone=${String(t)}`);
-      const indicator = findAllIn(member, (n) => n.type === 'RECTANGLE' && n.name === 'indicator');
+      const indicator = findAllIn(member, (n) => n.type === 'INSTANCE' && n.name === 'indicator')
+        .map((n) => n.children.find((c) => c.name === 'fill') ?? fail(`Progress ${member.name}: the indicator has no fill`));
       if (pose['Segmented'] === 'true') {
         segmentedMembers++;
         if (indicator.length !== 0) fail(`Progress ${member.name} is segmented and still draws an indicator`);
@@ -14966,6 +14972,78 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
       if (got !== lead) fail(`Scaffold's loading bar is "${got}"; \`Progress(value: …)\` rests on "${lead}"`);
     }
     notes.push(`Progress ${members.length} members on their tone rows (${segmentedMembers} segmented, STEP 1 / 2 at rest), cells off at rest, ${bars.length} Scaffold bar(s) on ${lead}`);
+  }
+
+  // 12b — #365 Progress/Indicator: the continuous bar's fill as a set of its
+  // own, so a placed bar picks its value. `Value` is 0, 1, 2 and every 5 up to
+  // 100, at rest 60 (what every placed bar drew before). Each member is a
+  // 100-wide box whose `fill` is `Value` wide on SCALE × STRETCH, so the box is
+  // a percentage scale; at 0 the fill is hidden. Every continuous Progress
+  // member holds one exposed Indicator at Value=60 that FILLs the track, with
+  // the tone row's colour and the track's corner written onto that `fill` —
+  // the layer every member names alike, so the override rides a swap.
+  {
+    const wantValues = ['0', '1', '2', ...Array.from({ length: 20 }, (_, i) => String((i + 1) * 5))];
+    const indicatorSet = built('Progress/Indicator');
+    const values = membersOf('Progress/Indicator').map((m) => parseVariantKey(m.name)['Value']);
+    if (values.length !== 23 || values.join(',') !== wantValues.join(',')) {
+      fail(`Progress/Indicator Value is [${values.join(', ')}]; expected [${wantValues.join(', ')}]`);
+    }
+    // The member Figma hands a freshly placed instance is the top-left one.
+    const topLeft = [...indicatorSet.children].sort(
+      (a, b) => (a.y as number) - (b.y as number) || (a.x as number) - (b.x as number),
+    )[0];
+    if (topLeft?.name !== 'Value=60') {
+      fail(`Progress/Indicator's resting (top-left) member is "${String(topLeft?.name)}", not Value=60`);
+    }
+    for (const m of membersOf('Progress/Indicator')) {
+      const value = Number(parseVariantKey(m.name)['Value']);
+      const fills = m.children.filter((n) => n.name === 'fill');
+      if (fills.length !== 1 || fills[0].type !== 'RECTANGLE') fail(`Progress/Indicator ${m.name} has ${fills.length} \`fill\` layer(s)`);
+      const fill = fills[0];
+      const pin = (fill.constraintStore ?? {}) as { horizontal?: string; vertical?: string };
+      if (pin.horizontal !== 'SCALE' || pin.vertical !== 'STRETCH') {
+        fail(`Progress/Indicator ${m.name}: the fill is pinned ${String(pin.horizontal)} × ${String(pin.vertical)}, not SCALE × STRETCH`);
+      }
+      if (value === 0) {
+        if (fill.visible !== false) fail('Progress/Indicator Value=0 draws a visible fill');
+      } else {
+        const ratio = (fill.width as number) / (m.width as number);
+        if (fill.visible === false || Math.abs(ratio - value / 100) > 1e-9) {
+          fail(`Progress/Indicator ${m.name}: the fill covers ${ratio} of the box, not ${value / 100}`);
+        }
+      }
+    }
+    let placed = 0;
+    for (const member of membersOf('Progress')) {
+      const pose = parseVariantKey(member.name);
+      if (pose['Segmented'] === 'true') continue;
+      const track = member.children.find((n) => n.name === 'track') ?? fail(`Progress ${member.name} has no track`);
+      const inds = track.children.filter((n) => n.type === 'INSTANCE');
+      if (inds.length !== 1 || inds[0].name !== 'indicator') fail(`Progress ${member.name}'s track holds ${inds.length} instance(s), not one \`indicator\``);
+      const ind = inds[0];
+      const main = ind.mainComponent as FakeNode | undefined;
+      if (main?.parent?.name !== 'Progress/Indicator' || main.name !== 'Value=60') {
+        fail(`Progress ${member.name}: the indicator is "${String(main?.parent?.name)} / ${String(main?.name)}", not Progress/Indicator Value=60`);
+      }
+      if (!exposedInstances.has(ind)) fail(`Progress ${member.name}: the indicator is not exposed — \`Value\` would not reach the bar's panel`);
+      if (ind.layoutSizingHorizontal !== 'FILL' || ind.layoutSizingVertical !== 'FILL') {
+        fail(`Progress ${member.name}: the indicator does not FILL the track`);
+      }
+      const fill = ind.children.find((n) => n.name === 'fill') ?? fail(`Progress ${member.name}: the indicator has no fill`);
+      const row = (componentsJson.components.progress as unknown as {
+        variants: { defaultsByTone: Record<string, { color: { ref: string | null } }> };
+      }).variants.defaultsByTone[pose['Tone']];
+      if (semOf(fill) !== semNameOf(row.color)) {
+        fail(`Progress ${member.name}: the indicator's fill is ${String(semOf(fill))}, not the tone row's ${semNameOf(row.color)}`);
+      }
+      const radius = (n: FakeNode): string => JSON.stringify(((n.boundVariables ?? {}) as Record<string, unknown>)['topLeftRadius'] ?? null);
+      if (radius(fill) === 'null' || radius(fill) !== radius(track)) {
+        fail(`Progress ${member.name}: the indicator's fill corner is ${radius(fill)}, not the track's ${radius(track)}`);
+      }
+      placed++;
+    }
+    notes.push(`Progress/Indicator ${values.length} Value steps (rest 60, 0 hidden) on SCALE; ${placed} continuous bar(s) hold an exposed Value=60 indicator in the tone's fill`);
   }
 
   // 10 — Steps' list variant and the StepItem set it stacks (P5-c).

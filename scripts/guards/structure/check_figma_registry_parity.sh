@@ -172,7 +172,15 @@ readonly D1_ALLOWLIST="Badge Chip ChipGroup ChipInput Indicator AvatarBadge Stat
 #   `blockType*` slots the toolbar in the editor's box reads, resolved by
 #   `resolveRichEditor` (the builder declares `dataSlug: 'rich_editor'`). A
 #   Style class here would restate the editor's toolbar slots a second time.
-readonly D2_ALLOWLIST="ResizableTable NavigationBarItem DisclosureGroup TabItem CommandItem ThemeSwatch TableHeaderCell TableCell TreeItem TabPaneTab RichEditorSelectionToolbar"
+#
+#   Progress/Indicator — the continuous bar's fill, drawn as its own set so a
+#   placed `Progress` picks its value (`Value` 0 … 100) through an exposed
+#   nested instance. It has no Dart widget and no Style of its own: the fill is
+#   `Progress`'s `constraints.maxWidth * value`, and the colour and corner it
+#   paints are `CoreProgressStyle`'s (`buildProgressIndicator` declares
+#   `dataSlug: 'progress'`). A Style class here would exist only to be found,
+#   same as TableCell above.
+readonly D2_ALLOWLIST="ResizableTable NavigationBarItem DisclosureGroup TabItem CommandItem ThemeSwatch TableHeaderCell TableCell TreeItem TabPaneTab RichEditorSelectionToolbar Progress/Indicator"
 
 is_d2_exempt() {
   case " $D2_ALLOWLIST " in

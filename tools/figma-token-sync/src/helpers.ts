@@ -327,7 +327,7 @@ export {
   setInstanceTextNamed,
   setSlotIcon,
 } from './component-props';
-export { defaultSetLayout, layoutSet, rowSet, vStackSet, wrapSet } from './set-layout';
+export { defaultSetLayout, layoutSet, leadFirstSetLayout, rowSet, vStackSet, wrapSet } from './set-layout';
 export {
   assignPaints,
   bindLayerOpacity,
