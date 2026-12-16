@@ -40,6 +40,7 @@ class ResolvedAlert {
     required this.borderColor,
     required this.borderRadius,
     required this.borderWidth,
+    required this.edgeOverBox,
     required this.padding,
     required this.iconContentGapStyle,
     required this.titleTextStyle,
@@ -80,6 +81,13 @@ class ResolvedAlert {
 
   /// Effective border stroke width (logical px).
   final double borderWidth;
+
+  /// Whether the edge ([borderColor] at [borderWidth]) is the tone's own,
+  /// painted over the composed box rather than by it — inside the box, so
+  /// the edge adds nothing to the alert's size. `false` when the variant
+  /// states no edge or the caller states a `borderWidth` (then the box
+  /// draws its own border).
+  final bool edgeOverBox;
 
   /// Effective padding (scaling pre-applied).
   final EdgeInsetsGeometry padding;
@@ -204,11 +212,14 @@ ResolvedAlert resolveAlert(
   final bgColor = scheme
       .resolve(merged.backgroundColor ?? variantStyle.backgroundColor)
       .toValue();
-  // No border by design (`defaultBorderWidth` is stroke0). The slot stays
-  // so a caller can still opt one back in; when nothing states a colour it
-  // resolves transparent, and the zero width means nothing paints anyway.
+  // The tone variants state a quiet edge; `neutral` states none and
+  // resolves transparent, where the zero width paints nothing anyway.
   final bdColor = scheme
-      .resolve(merged.borderColor ?? CoreAlertStyle.defaultBorderColor)
+      .resolve(
+        merged.borderColor ??
+            variantStyle.borderColor ??
+            CoreAlertStyle.defaultBorderColor,
+      )
       .toValue();
   // A tone's title takes the glyph's colour; `neutral` states none and keeps
   // the layout's. `titleColor` outranks `foregroundColor` here and on Web.
@@ -234,7 +245,14 @@ ResolvedAlert resolveAlert(
   // itself. Composing is also what gets this surface the style's injected
   // cast, which it drew nothing of while it owned its own `BoxDecoration`.
   final authoredBorderWidth =
-      merged.borderWidth ?? CoreAlertStyle.defaultBorderWidth;
+      merged.borderWidth ??
+      variantStyle.borderWidth ??
+      CoreAlertStyle.defaultBorderWidth;
+  // A tone's own edge is drawn over the box, inside it, so the edge does
+  // not make the alert larger — Web takes the same width back out of the
+  // padding. A width the caller states is the box's own border, as before.
+  final edgeOverBox =
+      merged.borderWidth == null && (variantStyle.borderWidth ?? 0) > 0;
   // This surface qualifies for a style's contributed boundary: it draws
   // its own opaque fill and reads as one discrete object, and at either
   // layout's height (the 64 floor, the 44 strip) a contributed stroke has
@@ -256,9 +274,13 @@ ResolvedAlert resolveAlert(
     backgroundColor: merged.backgroundColor ?? variantStyle.backgroundColor,
     // No border by design; the slot stays so a caller can opt one back in,
     // and a caller who does outranks the contribution.
-    borderColor: merged.borderColor ?? injectedBorder?.color,
+    borderColor: edgeOverBox
+        ? null
+        : merged.borderColor ?? injectedBorder?.color,
     borderRadius: merged.borderRadius ?? CoreAlertStyle.defaultBorderRadius,
-    borderWidth: injectedBorder?.width ?? authoredBorderWidth,
+    borderWidth: edgeOverBox
+        ? CoreStrokeWidth.stroke0
+        : injectedBorder?.width ?? authoredBorderWidth,
     padding: merged.padding ?? chrome.padding,
   );
 
@@ -271,9 +293,7 @@ ResolvedAlert resolveAlert(
   // width is a physical hairline, not a layout dimension, so it must not
   // grow with `theme.scaling` (Epic #1603 C12 — stroke width is
   // deliberately unscaled, mirroring the Web border-width-in-px rule).
-  final borderWidth = theme.geometry.stroke(
-    merged.borderWidth ?? CoreAlertStyle.defaultBorderWidth,
-  );
+  final borderWidth = theme.geometry.stroke(authoredBorderWidth);
   // The stacked panel's horizontal padding is asymmetric (16 leading /
   // 12 trailing), so it is declared directionally and must stay that way
   // through to paint — flattening it would be right in English and wrong
@@ -377,6 +397,7 @@ ResolvedAlert resolveAlert(
     borderColor: bdColor,
     borderRadius: borderRadius,
     borderWidth: borderWidth,
+    edgeOverBox: edgeOverBox,
     padding: padding,
     iconContentGapStyle: iconContentGapStyle,
     titleTextStyle: titleTextStyle,

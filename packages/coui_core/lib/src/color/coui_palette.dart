@@ -1,3 +1,7 @@
+import 'dart:math' as math;
+
+import 'package:coui_core/src/color/color_contrast.dart';
+import 'package:coui_core/src/color/color_conversion.dart';
 import 'package:coui_core/src/color/core_color.dart';
 import 'package:meta/meta.dart';
 
@@ -186,9 +190,9 @@ final class CouiToneRamp {
   int get hashCode => Object.hashAll(steps.values);
 }
 
-/// One CoUI status ramp — the [CouiToneRamp] hundreds plus [s950], the
-/// dark container step. All four status families (`success`, `info`,
-/// `warning`, `error`) have these same eleven steps.
+/// One CoUI status ramp — the [CouiToneRamp] hundreds plus four in-between
+/// steps. All four status families (`success`, `info`, `warning`, `error`)
+/// have these same fourteen steps.
 ///
 /// [s950] sits between `900` and `1000` by lightness and is lower in chroma
 /// than either; the dark `*Container` slots read it. A `900` container was
@@ -198,12 +202,22 @@ final class CouiToneRamp {
 /// Colors and Primer keep theirs. The in-between steps follow the neutral
 /// ramp's naming: the number states where the lightness sits.
 ///
+/// [s50], [s150] and [s850] are the quiet notice surface — the
+/// `*ContainerSubtle` background and the `*ContainerOutline` edge an alert
+/// draws instead of a filled container. They are not authored on their own:
+/// each is a mix of steps the ramp already has ([derive] states the rule),
+/// so a ramp the brand generator turns by hue gets them the same way.
+/// CoUI's are written out as fixed hex like every other step, and a test
+/// holds them to the rule.
+///
 /// Equality and hash read [steps], so every added step is compared.
 @immutable
 final class CouiStatusRamp extends CouiToneRamp {
   /// Creates a [CouiStatusRamp].
   const CouiStatusRamp({
+    required this.s50,
     required super.s100,
+    required this.s150,
     required super.s200,
     required super.s300,
     required super.s400,
@@ -211,17 +225,96 @@ final class CouiStatusRamp extends CouiToneRamp {
     required super.s600,
     required super.s700,
     required super.s800,
+    required this.s850,
     required super.s900,
     required this.s950,
     required super.s1000,
   });
+
+  /// A ramp whose [s50], [s150] and [s850] are mixed from its other steps
+  /// by the rule CoUI's own were made with:
+  ///
+  /// - [s150] — `100` toward `300`, 40% of the way (OKLab): an edge one
+  ///   step deeper than the light container, as faint on white as a
+  ///   hairline.
+  /// - [s850] — `950` toward `700`, 35% of the way: the same edge on the
+  ///   dark container.
+  /// - [s50] — white toward `100`, starting halfway and stepping back 2%
+  ///   at a time until the `500` mark still clears 3:1 on it. The quiet
+  ///   surface is as light as it can be while the status icon drawn on it
+  ///   stays a boundary-strength mark.
+  factory CouiStatusRamp.derive({
+    required CoreColor s100,
+    required CoreColor s200,
+    required CoreColor s300,
+    required CoreColor s400,
+    required CoreColor s500,
+    required CoreColor s600,
+    required CoreColor s700,
+    required CoreColor s800,
+    required CoreColor s900,
+    required CoreColor s950,
+    required CoreColor s1000,
+  }) {
+    var t = _kSubtleStart;
+    var s50 = _mixOklab(_kWhite, s100, t);
+    while (CoreContrast.ratio(s500, s50) < _kSubtleMarkFloor && t > 0) {
+      t -= _kSubtleStep;
+      s50 = _mixOklab(_kWhite, s100, t);
+    }
+
+    return CouiStatusRamp(
+      s50: s50,
+      s100: s100,
+      s150: _mixOklab(s100, s300, _kLightEdgeMix),
+      s200: s200,
+      s300: s300,
+      s400: s400,
+      s500: s500,
+      s600: s600,
+      s700: s700,
+      s800: s800,
+      s850: _mixOklab(s950, s700, _kDarkEdgeMix),
+      s900: s900,
+      s950: s950,
+      s1000: s1000,
+    );
+  }
+
+  /// How far toward `100` the [s50] search starts.
+  static const double _kSubtleStart = 0.5;
+
+  /// How far each [s50] search step moves back toward white.
+  static const double _kSubtleStep = 0.02;
+
+  /// The contrast the `500` mark keeps on [s50] — the 3:1 non-text bar.
+  static const double _kSubtleMarkFloor = 3;
+
+  /// [s150]'s position from `100` toward `300`.
+  static const double _kLightEdgeMix = 0.4;
+
+  /// [s850]'s position from `950` toward `700`.
+  static const double _kDarkEdgeMix = 0.35;
+
+  static const CoreColor _kWhite = CoreColor(0xFFFFFFFF);
+
+  /// Step `50` — the quiet notice surface (`*ContainerSubtle`, light).
+  final CoreColor s50;
+
+  /// Step `150` — the quiet notice edge (`*ContainerOutline`, light).
+  final CoreColor s150;
+
+  /// Step `850` — the quiet notice edge on the dark page.
+  final CoreColor s850;
 
   /// Step `950` — the dark container step.
   final CoreColor s950;
 
   @override
   Map<int, CoreColor> get steps => {
+    50: s50,
     100: s100,
+    150: s150,
     200: s200,
     300: s300,
     400: s400,
@@ -229,10 +322,30 @@ final class CouiStatusRamp extends CouiToneRamp {
     600: s600,
     700: s700,
     800: s800,
+    850: s850,
     900: s900,
     950: s950,
     1000: s1000,
   };
+}
+
+/// [from] moved [t] of the way toward [to] in OKLab, opaque.
+CoreColor _mixOklab(CoreColor from, CoreColor to, double t) {
+  ({double l, double a, double b}) lab(CoreColor c) {
+    final o = CoreColorConversion.colorToOKLch(c);
+    final rad = o.h * math.pi / 180;
+
+    return (l: o.l, a: o.c * math.cos(rad), b: o.c * math.sin(rad));
+  }
+
+  final p = lab(from);
+  final q = lab(to);
+  final l = p.l + (q.l - p.l) * t;
+  final a = p.a + (q.a - p.a) * t;
+  final b = p.b + (q.b - p.b) * t;
+  final h = (math.atan2(b, a) * 180 / math.pi + 360) % 360;
+
+  return CoreColorConversion.oklchToColor(l, math.sqrt(a * a + b * b), h);
 }
 
 /// CoUI's fixed-hex primitive palette.

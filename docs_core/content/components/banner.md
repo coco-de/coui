@@ -131,18 +131,18 @@ neutral을 뺀 네 종류에는 이름 있는 생성자 `Banner.info` · `Banner
 
 | emphasis | 채움 | 아래 선 | 설명 글자색 | 언제 |
 | --- | --- | --- | --- | --- |
-| `weak` (기본) | 종류의 옅은 컨테이너 색(불투명) | 있음. 모든 종류가 `outline` 색 | `onSurfaceVariant` | 대부분의 경우 |
+| `weak` (기본) | 종류의 연한 바탕 색(불투명, neutral은 `surfaceContainerLow`) | 톤은 같은 톤의 얇은 선, neutral은 없음 | `onSurfaceVariant` | 대부분의 경우 |
 | `solid` | 종류의 색 그대로(neutral은 `primary`) | 없음 | 메시지와 같은 색 | 사용자가 **놓치면 안 되는** 것: 장애, 강제 점검 |
 
-| variant | `weak` 채움 | `weak` 메시지 · 아이콘 | `solid` 채움 | `solid` 글자 · 아이콘 |
+| variant | `weak` 채움 · 아래 선 | `weak` 메시지 · 아이콘 | `solid` 채움 | `solid` 글자 · 아이콘 |
 | --- | --- | --- | --- | --- |
-| `neutral` | `surfaceContainerLow` | `onSurface` | `primary` | `onPrimary` |
-| `info` | `infoContainer` | `onInfoContainer` | `info` | `onInfo` |
-| `success` | `successContainer` | `onSuccessContainer` | `success` | `onSuccess` |
-| `warning` | `warningContainer` | `onWarningContainer` | `warningSolid` | `onWarningSolid` |
-| `destructive` | `errorContainer` | `onErrorContainer` | `error` | `onError` |
+| `neutral` | `surfaceContainerLow` · 없음 | `onSurface` · `onSurface` | `primary` | `onPrimary` |
+| `info` | `infoContainerSubtle` · `infoContainerOutline` | `onInfoContainer` · `infoIcon` | `info` | `onInfo` |
+| `success` | `successContainerSubtle` · `successContainerOutline` | `onSuccessContainer` · `successIcon` | `success` | `onSuccess` |
+| `warning` | `warningContainerSubtle` · `warningContainerOutline` | `onWarningContainer` · `warningIcon` | `warningSolid` | `onWarningSolid` |
+| `destructive` | `errorContainerSubtle` · `errorContainerOutline` | `onErrorContainer` · `errorIcon` | `error` | `onError` |
 
-`weak`에서는 설명 색이 종류와 관계없이 `onSurfaceVariant`로 한 단 내려가 메시지와 설명이 구분됩니다.
+`weak`에서는 설명 색이 종류와 관계없이 `onSurfaceVariant`로 한 단 내려가 메시지와 설명이 구분됩니다. 톤이 있는 `weak` 배너의 아이콘은 메시지보다 밝은 톤의 표시 색이라 글자와 아이콘이 따로 읽힙니다. 톤의 아래 선은 장식이라 대비 기준을 두지 않습니다.
 
 `solid`는 아껴 쓰세요. 일상적인 안내에 쓰면 신호가 닳아서, 정작 급한 일이 생겼을 때 쓸 강도가 남지 않습니다.
 

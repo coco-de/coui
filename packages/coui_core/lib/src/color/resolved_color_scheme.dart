@@ -76,6 +76,14 @@ class ResolvedColorScheme extends CoreColorScheme {
     required CoreColor onWarningContainer,
     required CoreColor warningSolid,
     required CoreColor onWarningSolid,
+    required CoreColor infoContainerSubtle,
+    required CoreColor infoContainerOutline,
+    required CoreColor successContainerSubtle,
+    required CoreColor successContainerOutline,
+    required CoreColor warningContainerSubtle,
+    required CoreColor warningContainerOutline,
+    required CoreColor errorContainerSubtle,
+    required CoreColor errorContainerOutline,
     required CoreColor onInfo,
     required CoreColor infoContainer,
     required CoreColor onInfoContainer,
@@ -202,6 +210,14 @@ class ResolvedColorScheme extends CoreColorScheme {
          onWarningContainer: onWarningContainer,
          warningSolid: warningSolid,
          onWarningSolid: onWarningSolid,
+         infoContainerSubtle: infoContainerSubtle,
+         infoContainerOutline: infoContainerOutline,
+         successContainerSubtle: successContainerSubtle,
+         successContainerOutline: successContainerOutline,
+         warningContainerSubtle: warningContainerSubtle,
+         warningContainerOutline: warningContainerOutline,
+         errorContainerSubtle: errorContainerSubtle,
+         errorContainerOutline: errorContainerOutline,
          onInfo: onInfo,
          infoContainer: infoContainer,
          onInfoContainer: onInfoContainer,
@@ -401,6 +417,30 @@ class ResolvedColorScheme extends CoreColorScheme {
 
   @override
   CoreColor get onWarningSolid => super.onWarningSolid!;
+
+  @override
+  CoreColor get infoContainerSubtle => super.infoContainerSubtle!;
+
+  @override
+  CoreColor get infoContainerOutline => super.infoContainerOutline!;
+
+  @override
+  CoreColor get successContainerSubtle => super.successContainerSubtle!;
+
+  @override
+  CoreColor get successContainerOutline => super.successContainerOutline!;
+
+  @override
+  CoreColor get warningContainerSubtle => super.warningContainerSubtle!;
+
+  @override
+  CoreColor get warningContainerOutline => super.warningContainerOutline!;
+
+  @override
+  CoreColor get errorContainerSubtle => super.errorContainerSubtle!;
+
+  @override
+  CoreColor get errorContainerOutline => super.errorContainerOutline!;
 
   @override
   CoreColor get onInfo => super.onInfo!;

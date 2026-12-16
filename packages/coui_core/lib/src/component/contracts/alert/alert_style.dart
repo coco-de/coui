@@ -77,11 +77,11 @@ class CoreAlertStyle implements CoreStyle<CoreAlertStyle> {
     CoreRadius.radius12,
   );
 
-  /// Default border stroke width — **zero**.
+  /// Default border stroke width — **zero**, for a variant that states no
+  /// edge of its own (`neutral`).
   ///
-  /// The tinted [CoreAlertVariantStyle.backgroundColor] is the whole
-  /// boundary now. A border on top of an opaque tint reads as a second,
-  /// fainter edge beside the real one.
+  /// The tone variants state theirs in [defaultsByVariant]: a hairline
+  /// one step deeper than their quiet fill, drawn inside the box.
   static const double defaultBorderWidth = CoreStrokeWidth.stroke0;
 
   /// Default border stroke colour — **transparent**, the pair to
@@ -291,28 +291,36 @@ class CoreAlertStyle implements CoreStyle<CoreAlertStyle> {
           iconColor: CoreColor.token(CoreColors.onSurfaceVariant),
         ),
         CoreAlertVariant.info: CoreAlertVariantStyle(
-          backgroundColor: CoreColor.token(CoreColors.infoContainer),
+          backgroundColor: CoreColor.token(CoreColors.infoContainerSubtle),
           descriptionColor: CoreColor.token(CoreColors.onSurfaceVariant),
-          iconColor: CoreColor.token(CoreColors.onInfoContainer),
+          iconColor: CoreColor.token(CoreColors.infoIcon),
           titleColor: CoreColor.token(CoreColors.onInfoContainer),
+          borderColor: CoreColor.token(CoreColors.infoContainerOutline),
+          borderWidth: CoreStrokeWidth.stroke1,
         ),
         CoreAlertVariant.success: CoreAlertVariantStyle(
-          backgroundColor: CoreColor.token(CoreColors.successContainer),
+          backgroundColor: CoreColor.token(CoreColors.successContainerSubtle),
           descriptionColor: CoreColor.token(CoreColors.onSurfaceVariant),
-          iconColor: CoreColor.token(CoreColors.onSuccessContainer),
+          iconColor: CoreColor.token(CoreColors.successIcon),
           titleColor: CoreColor.token(CoreColors.onSuccessContainer),
+          borderColor: CoreColor.token(CoreColors.successContainerOutline),
+          borderWidth: CoreStrokeWidth.stroke1,
         ),
         CoreAlertVariant.warning: CoreAlertVariantStyle(
-          backgroundColor: CoreColor.token(CoreColors.warningContainer),
+          backgroundColor: CoreColor.token(CoreColors.warningContainerSubtle),
           descriptionColor: CoreColor.token(CoreColors.onSurfaceVariant),
-          iconColor: CoreColor.token(CoreColors.onWarningContainer),
+          iconColor: CoreColor.token(CoreColors.warningIcon),
           titleColor: CoreColor.token(CoreColors.onWarningContainer),
+          borderColor: CoreColor.token(CoreColors.warningContainerOutline),
+          borderWidth: CoreStrokeWidth.stroke1,
         ),
         CoreAlertVariant.destructive: CoreAlertVariantStyle(
-          backgroundColor: CoreColor.token(CoreColors.errorContainer),
+          backgroundColor: CoreColor.token(CoreColors.errorContainerSubtle),
           descriptionColor: CoreColor.token(CoreColors.onSurfaceVariant),
-          iconColor: CoreColor.token(CoreColors.onErrorContainer),
+          iconColor: CoreColor.token(CoreColors.errorIcon),
           titleColor: CoreColor.token(CoreColors.onErrorContainer),
+          borderColor: CoreColor.token(CoreColors.errorContainerOutline),
+          borderWidth: CoreStrokeWidth.stroke1,
         ),
       };
 
@@ -325,10 +333,10 @@ class CoreAlertStyle implements CoreStyle<CoreAlertStyle> {
 
   /// Border stroke colour.
   ///
-  /// Alert draws no border of its own since 0.131 — it fills opaquely, and
-  /// [defaultBorderWidth] is zero. The slot stays so a caller can opt one
-  /// back in by stating a colour AND a width; a colour alone strokes
-  /// nothing.
+  /// `null` → the variant's edge ([CoreAlertVariantStyle.borderColor]),
+  /// then [defaultBorderColor]. The tone variants draw a hairline in their
+  /// `{tone}-container-outline`, so a colour stated here recolours that
+  /// edge; `neutral` draws none unless [borderWidth] is stated too.
   final CoreColor? borderColor;
 
   /// Title colour. `null` → the variant's `titleColor` in
@@ -345,8 +353,10 @@ class CoreAlertStyle implements CoreStyle<CoreAlertStyle> {
   /// guard can check. A token can be.
   final CoreColor? dismissColor;
 
-  /// Border stroke width (logical px). `null` → [defaultBorderWidth],
-  /// which is now zero.
+  /// Border stroke width (logical px). `null` → the variant's edge
+  /// ([CoreAlertVariantStyle.borderWidth]) — drawn inside the box — then
+  /// [defaultBorderWidth] (zero). A width stated here is drawn as the box's
+  /// own border, around the padding.
   final double? borderWidth;
 
   /// Border radius.
@@ -581,9 +591,13 @@ class CoreAlertVariantStyle {
     required this.descriptionColor,
     required this.iconColor,
     this.titleColor,
+    this.borderColor,
+    this.borderWidth,
   });
 
-  /// Panel background fill — the tone's opaque `{tone}-container`.
+  /// Panel background fill — the tone's quiet `{tone}-container-subtle`,
+  /// lighter than the filled container so the notice reads as a note on
+  /// the page; `neutral` keeps `surface-container`.
   final CoreColor backgroundColor;
 
   /// Description text colour — `on-surface-variant` on every tone, so the
@@ -592,8 +606,9 @@ class CoreAlertVariantStyle {
   /// The title does *not* use this — it takes [titleColor].
   final CoreColor descriptionColor;
 
-  /// Glyph colour — the tone's `on-{tone}-container`, drawn straight onto
-  /// the panel fill.
+  /// Glyph colour — the tone's status mark `{tone}-icon`, apart from the
+  /// title's `on-{tone}-container`, so the mark carries the tone and the
+  /// text stays text. It clears 3:1 on the quiet fill.
   final CoreColor iconColor;
 
   /// Title colour — the tone's `on-{tone}-container`, the glyph's colour, in
@@ -602,4 +617,13 @@ class CoreAlertVariantStyle {
   /// `on-surface-variant` inline. A style's `titleColor` or
   /// `foregroundColor` still outranks it.
   final CoreColor? titleColor;
+
+  /// The edge of the quiet fill — the tone's `{tone}-container-outline`.
+  /// `null` (`neutral`) draws none.
+  final CoreColor? borderColor;
+
+  /// Width of [borderColor]'s edge (logical px). Drawn inside the panel's
+  /// box, so the edge does not make the alert any larger. `null`
+  /// (`neutral`) draws none; a caller's `borderWidth` outranks it.
+  final double? borderWidth;
 }

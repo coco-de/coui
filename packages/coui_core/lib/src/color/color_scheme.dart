@@ -131,6 +131,14 @@ class CoreColorScheme {
     CoreColor? onWarningContainer,
     CoreColor? warningSolid,
     CoreColor? onWarningSolid,
+    CoreColor? infoContainerSubtle,
+    CoreColor? infoContainerOutline,
+    CoreColor? successContainerSubtle,
+    CoreColor? successContainerOutline,
+    CoreColor? warningContainerSubtle,
+    CoreColor? warningContainerOutline,
+    CoreColor? errorContainerSubtle,
+    CoreColor? errorContainerOutline,
     CoreColor? onInfo,
     CoreColor? infoContainer,
     CoreColor? onInfoContainer,
@@ -313,6 +321,38 @@ class CoreColorScheme {
        ),
        warningSolid = _tagN(warningSolid, CoreColors.warningSolid),
        onWarningSolid = _tagN(onWarningSolid, CoreColors.onWarningSolid),
+       infoContainerSubtle = _tagN(
+         infoContainerSubtle,
+         CoreColors.infoContainerSubtle,
+       ),
+       infoContainerOutline = _tagN(
+         infoContainerOutline,
+         CoreColors.infoContainerOutline,
+       ),
+       successContainerSubtle = _tagN(
+         successContainerSubtle,
+         CoreColors.successContainerSubtle,
+       ),
+       successContainerOutline = _tagN(
+         successContainerOutline,
+         CoreColors.successContainerOutline,
+       ),
+       warningContainerSubtle = _tagN(
+         warningContainerSubtle,
+         CoreColors.warningContainerSubtle,
+       ),
+       warningContainerOutline = _tagN(
+         warningContainerOutline,
+         CoreColors.warningContainerOutline,
+       ),
+       errorContainerSubtle = _tagN(
+         errorContainerSubtle,
+         CoreColors.errorContainerSubtle,
+       ),
+       errorContainerOutline = _tagN(
+         errorContainerOutline,
+         CoreColors.errorContainerOutline,
+       ),
        onInfo = _tagN(onInfo, CoreColors.onInfo),
        infoContainer = _tagN(infoContainer, CoreColors.infoContainer),
        onInfoContainer = _tagN(onInfoContainer, CoreColors.onInfoContainer),
@@ -578,6 +618,14 @@ class CoreColorScheme {
       ),
       warningSolid: _nullable(map, 'warning-solid'),
       onWarningSolid: _nullable(map, 'on-warning-solid'),
+      infoContainerSubtle: _nullable(map, 'info-container-subtle'),
+      infoContainerOutline: _nullable(map, 'info-container-outline'),
+      successContainerSubtle: _nullable(map, 'success-container-subtle'),
+      successContainerOutline: _nullable(map, 'success-container-outline'),
+      warningContainerSubtle: _nullable(map, 'warning-container-subtle'),
+      warningContainerOutline: _nullable(map, 'warning-container-outline'),
+      errorContainerSubtle: _nullable(map, 'error-container-subtle'),
+      errorContainerOutline: _nullable(map, 'error-container-outline'),
       onInfo: _nullable(map, 'on-info'),
       infoContainer: _nullable(map, 'info-container'),
       onInfoContainer: _nullable(map, 'on-info-container'),
@@ -754,6 +802,38 @@ class CoreColorScheme {
         onWarningContainer: combine(a.onWarningContainer, b.onWarningContainer),
         warningSolid: combine(a.warningSolid, b.warningSolid),
         onWarningSolid: combine(a.onWarningSolid, b.onWarningSolid),
+        infoContainerSubtle: combine(
+          a.infoContainerSubtle,
+          b.infoContainerSubtle,
+        ),
+        infoContainerOutline: combine(
+          a.infoContainerOutline,
+          b.infoContainerOutline,
+        ),
+        successContainerSubtle: combine(
+          a.successContainerSubtle,
+          b.successContainerSubtle,
+        ),
+        successContainerOutline: combine(
+          a.successContainerOutline,
+          b.successContainerOutline,
+        ),
+        warningContainerSubtle: combine(
+          a.warningContainerSubtle,
+          b.warningContainerSubtle,
+        ),
+        warningContainerOutline: combine(
+          a.warningContainerOutline,
+          b.warningContainerOutline,
+        ),
+        errorContainerSubtle: combine(
+          a.errorContainerSubtle,
+          b.errorContainerSubtle,
+        ),
+        errorContainerOutline: combine(
+          a.errorContainerOutline,
+          b.errorContainerOutline,
+        ),
         info: combine(a.info, b.info)!,
         onInfo: combine(a.onInfo, b.onInfo),
         infoContainer: combine(a.infoContainer, b.infoContainer),
@@ -1040,6 +1120,30 @@ class CoreColorScheme {
       onWarningContainer = const CoreColor.token(CoreColors.onWarningContainer),
       warningSolid = const CoreColor.token(CoreColors.warningSolid),
       onWarningSolid = const CoreColor.token(CoreColors.onWarningSolid),
+      infoContainerSubtle = const CoreColor.token(
+        CoreColors.infoContainerSubtle,
+      ),
+      infoContainerOutline = const CoreColor.token(
+        CoreColors.infoContainerOutline,
+      ),
+      successContainerSubtle = const CoreColor.token(
+        CoreColors.successContainerSubtle,
+      ),
+      successContainerOutline = const CoreColor.token(
+        CoreColors.successContainerOutline,
+      ),
+      warningContainerSubtle = const CoreColor.token(
+        CoreColors.warningContainerSubtle,
+      ),
+      warningContainerOutline = const CoreColor.token(
+        CoreColors.warningContainerOutline,
+      ),
+      errorContainerSubtle = const CoreColor.token(
+        CoreColors.errorContainerSubtle,
+      ),
+      errorContainerOutline = const CoreColor.token(
+        CoreColors.errorContainerOutline,
+      ),
       onInfo = const CoreColor.token(CoreColors.onInfo),
       infoContainer = const CoreColor.token(CoreColors.infoContainer),
       onInfoContainer = const CoreColor.token(CoreColors.onInfoContainer),
@@ -1434,6 +1538,62 @@ class CoreColorScheme {
   /// Foreground on [warningSolid].
   final CoreColor? onWarningSolid;
 
+  /// The quiet info notice surface — an alert's background, lighter than
+  /// [infoContainer] so the notice reads as a note on the page rather than a filled
+  /// block. Paired with [infoContainerOutline] for its edge.
+  ///
+  /// A scheme that leaves it out uses its own [infoContainer].
+  final CoreColor? infoContainerSubtle;
+
+  /// The edge of [infoContainerSubtle] — a hairline one step deeper than the
+  /// surface, so a quiet notice still reads as one shape on the page.
+  ///
+  /// A scheme that states its own [infoContainer] but no edge uses its
+  /// [outlineVariant].
+  final CoreColor? infoContainerOutline;
+
+  /// The quiet success notice surface — an alert's background, lighter than
+  /// [successContainer] so the notice reads as a note on the page rather than a filled
+  /// block. Paired with [successContainerOutline] for its edge.
+  ///
+  /// A scheme that leaves it out uses its own [successContainer].
+  final CoreColor? successContainerSubtle;
+
+  /// The edge of [successContainerSubtle] — a hairline one step deeper than the
+  /// surface, so a quiet notice still reads as one shape on the page.
+  ///
+  /// A scheme that states its own [successContainer] but no edge uses its
+  /// [outlineVariant].
+  final CoreColor? successContainerOutline;
+
+  /// The quiet warning notice surface — an alert's background, lighter than
+  /// [warningContainer] so the notice reads as a note on the page rather than a filled
+  /// block. Paired with [warningContainerOutline] for its edge.
+  ///
+  /// A scheme that leaves it out uses its own [warningContainer].
+  final CoreColor? warningContainerSubtle;
+
+  /// The edge of [warningContainerSubtle] — a hairline one step deeper than the
+  /// surface, so a quiet notice still reads as one shape on the page.
+  ///
+  /// A scheme that states its own [warningContainer] but no edge uses its
+  /// [outlineVariant].
+  final CoreColor? warningContainerOutline;
+
+  /// The quiet error notice surface — an alert's background, lighter than
+  /// [errorContainer] so the notice reads as a note on the page rather than a filled
+  /// block. Paired with [errorContainerOutline] for its edge.
+  ///
+  /// A scheme that leaves it out uses its own [errorContainer].
+  final CoreColor? errorContainerSubtle;
+
+  /// The edge of [errorContainerSubtle] — a hairline one step deeper than the
+  /// surface, so a quiet notice still reads as one shape on the page.
+  ///
+  /// A scheme that states its own [errorContainer] but no edge uses its
+  /// [outlineVariant].
+  final CoreColor? errorContainerOutline;
+
   /// Info color.
   final CoreColor info;
 
@@ -1785,6 +1945,14 @@ class CoreColorScheme {
     add('on-warning-container', onWarningContainer);
     add('warning-solid', warningSolid);
     add('on-warning-solid', onWarningSolid);
+    add('info-container-subtle', infoContainerSubtle);
+    add('info-container-outline', infoContainerOutline);
+    add('success-container-subtle', successContainerSubtle);
+    add('success-container-outline', successContainerOutline);
+    add('warning-container-subtle', warningContainerSubtle);
+    add('warning-container-outline', warningContainerOutline);
+    add('error-container-subtle', errorContainerSubtle);
+    add('error-container-outline', errorContainerOutline);
     add('info', info);
     add('on-info', onInfo);
     add('info-container', infoContainer);
@@ -1901,6 +2069,14 @@ class CoreColorScheme {
     CoreColor? onWarningContainer,
     CoreColor? warningSolid,
     CoreColor? onWarningSolid,
+    CoreColor? infoContainerSubtle,
+    CoreColor? infoContainerOutline,
+    CoreColor? successContainerSubtle,
+    CoreColor? successContainerOutline,
+    CoreColor? warningContainerSubtle,
+    CoreColor? warningContainerOutline,
+    CoreColor? errorContainerSubtle,
+    CoreColor? errorContainerOutline,
     CoreColor? info,
     CoreColor? onInfo,
     CoreColor? infoContainer,
@@ -2040,6 +2216,19 @@ class CoreColorScheme {
       onWarningContainer: onWarningContainer ?? this.onWarningContainer,
       warningSolid: warningSolid ?? this.warningSolid,
       onWarningSolid: onWarningSolid ?? this.onWarningSolid,
+      infoContainerSubtle: infoContainerSubtle ?? this.infoContainerSubtle,
+      infoContainerOutline: infoContainerOutline ?? this.infoContainerOutline,
+      successContainerSubtle:
+          successContainerSubtle ?? this.successContainerSubtle,
+      successContainerOutline:
+          successContainerOutline ?? this.successContainerOutline,
+      warningContainerSubtle:
+          warningContainerSubtle ?? this.warningContainerSubtle,
+      warningContainerOutline:
+          warningContainerOutline ?? this.warningContainerOutline,
+      errorContainerSubtle: errorContainerSubtle ?? this.errorContainerSubtle,
+      errorContainerOutline:
+          errorContainerOutline ?? this.errorContainerOutline,
       onInfo: onInfo ?? this.onInfo,
       infoContainer: infoContainer ?? this.infoContainer,
       onInfoContainer: onInfoContainer ?? this.onInfoContainer,
@@ -2248,6 +2437,14 @@ class CoreColorScheme {
     onWarningContainer,
     warningSolid,
     onWarningSolid,
+    infoContainerSubtle,
+    infoContainerOutline,
+    successContainerSubtle,
+    successContainerOutline,
+    warningContainerSubtle,
+    warningContainerOutline,
+    errorContainerSubtle,
+    errorContainerOutline,
     info,
     onInfo,
     infoContainer,
@@ -2422,6 +2619,41 @@ class CoreColorScheme {
           (warningSolid == null
               ? onWarning ?? base.onWarning!
               : base.onWarningSolid!),
+      // A scheme that states its own container but no quiet notice keeps
+      // its container for the surface and its hairline for the edge: the
+      // default tint would belong to another palette.
+      infoContainerSubtle:
+          infoContainerSubtle ?? infoContainer ?? base.infoContainerSubtle!,
+      infoContainerOutline:
+          infoContainerOutline ??
+          (infoContainer == null
+              ? base.infoContainerOutline!
+              : outlineVariant ?? base.outlineVariant!),
+      successContainerSubtle:
+          successContainerSubtle ??
+          successContainer ??
+          base.successContainerSubtle!,
+      successContainerOutline:
+          successContainerOutline ??
+          (successContainer == null
+              ? base.successContainerOutline!
+              : outlineVariant ?? base.outlineVariant!),
+      warningContainerSubtle:
+          warningContainerSubtle ??
+          warningContainer ??
+          base.warningContainerSubtle!,
+      warningContainerOutline:
+          warningContainerOutline ??
+          (warningContainer == null
+              ? base.warningContainerOutline!
+              : outlineVariant ?? base.outlineVariant!),
+      errorContainerSubtle:
+          errorContainerSubtle ?? errorContainer ?? base.errorContainerSubtle!,
+      errorContainerOutline:
+          errorContainerOutline ??
+          (errorContainer == null
+              ? base.errorContainerOutline!
+              : outlineVariant ?? base.outlineVariant!),
       onInfo: onInfo ?? base.onInfo!,
       infoContainer: infoContainer ?? base.infoContainer!,
       onInfoContainer: onInfoContainer ?? base.onInfoContainer!,

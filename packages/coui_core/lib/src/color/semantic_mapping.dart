@@ -130,6 +130,16 @@ abstract final class CoreSemanticMapping {
       // the solid face restates it.
       warningSolid: c.warning.base,
       onWarningSolid: n.black,
+      // Quiet notice: this ramp has no step lighter than the container, so the
+      // surface is the container and the edge is the next step in.
+      infoContainerSubtle: c.info.lightest,
+      infoContainerOutline: c.info.lighter,
+      successContainerSubtle: c.success.lightest,
+      successContainerOutline: c.success.lighter,
+      warningContainerSubtle: c.warning.lightest,
+      warningContainerOutline: c.warning.lighter,
+      errorContainerSubtle: c.error.lightest,
+      errorContainerOutline: c.error.lighter,
       onInfo: n.white,
       infoContainer: c.info.lightest,
       onInfoContainer: c.info.darkest,
@@ -283,6 +293,15 @@ abstract final class CoreSemanticMapping {
       onWarningContainer: c.warning.lightest,
       warningSolid: c.warning.light,
       onWarningSolid: c.warning.darkest,
+      // Quiet notice: the dark container, with an edge one step lighter.
+      infoContainerSubtle: c.info.darker,
+      infoContainerOutline: c.info.dark,
+      successContainerSubtle: c.success.darker,
+      successContainerOutline: c.success.dark,
+      warningContainerSubtle: c.warning.darker,
+      warningContainerOutline: c.warning.dark,
+      errorContainerSubtle: c.error.darker,
+      errorContainerOutline: c.error.dark,
       onInfo: c.info.darkest,
       infoContainer: c.info.darker,
       onInfoContainer: c.info.lightest,
@@ -608,6 +627,11 @@ abstract final class CoreSemanticMapping {
       onWarning: n.pureWhite,
       warningSolid: c.warning.darkest,
       onWarningSolid: n.pureWhite,
+      // Quiet notice edge: a strong step, so the notice keeps a visible boundary.
+      infoContainerOutline: c.info.dark,
+      successContainerOutline: c.success.dark,
+      warningContainerOutline: c.warning.dark,
+      errorContainerOutline: c.error.dark,
       info: c.info.darkest,
       onInfo: n.pureWhite,
       // Status indicators follow the raised status fill.
@@ -677,6 +701,11 @@ abstract final class CoreSemanticMapping {
       onWarning: n.pureBlack,
       warningSolid: c.warning.lightest,
       onWarningSolid: n.pureBlack,
+      // Quiet notice edge: a strong step, so the notice keeps a visible boundary.
+      infoContainerOutline: c.info.light,
+      successContainerOutline: c.success.light,
+      warningContainerOutline: c.warning.light,
+      errorContainerOutline: c.error.light,
       info: c.info.lightest,
       onInfo: n.pureBlack,
       // Status indicators follow the raised status fill.

@@ -1974,12 +1974,21 @@ function buildAlert(page: PageNode, lk: VarLookup): ComponentSetNode {
       radius: ALERT.fields.borderRadius.topLeft,
     });
     addControlShadow(comp, lk);
-    // No border of its own: the redesign fills opaquely and states none
-    // (`borderWidth` is stroke0). The Style slot survives so a caller can opt
-    // one back in. A box that draws no boundary takes the one a style
-    // contributes, on both platforms — the composed container's
-    // `controlBorder`, and the Web twin's `kControlBorderMarker`.
-    addControlBorder(comp, lk);
+    // A tone states its quiet edge (`{tone}-container-outline` at stroke1),
+    // drawn inside the box on both platforms — Flutter paints it over the
+    // composed container, Web takes its width back out of the padding — so
+    // the edge adds nothing to the alert's size. `neutral` states none, and a
+    // box that draws no boundary takes the one a style contributes, on both
+    // platforms — the composed container's `controlBorder`, and the Web
+    // twin's `kControlBorderMarker`.
+    const edgeColor = optField<Color>(v, 'borderColor');
+    const edgeWidth = optField<Dim>(v, 'borderWidth');
+    if (edgeColor && edgeWidth && dimVal(edgeWidth) > 0) {
+      borderData(comp, lk, colorData(edgeColor), edgeWidth);
+      comp.strokeAlign = 'INSIDE';
+    } else {
+      addControlBorder(comp, lk);
+    }
     // The `leading` slot's default: the tone glyph at the layout's size, in the
     // variant's icon colour. iconStyle.size traces to CoreIconSize (via
     // CoreSize), not CoreFontSize — glyphOpts(..., 'size') binds the correct

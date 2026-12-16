@@ -136,11 +136,12 @@ void main() {
     });
 
     test('the glyph keeps the tone', () {
+      // The status mark, apart from the title's `on-{tone}-container`.
       const glyphs = {
-        CoreAlertVariant.info: CoreColors.onInfoContainer,
-        CoreAlertVariant.success: CoreColors.onSuccessContainer,
-        CoreAlertVariant.warning: CoreColors.onWarningContainer,
-        CoreAlertVariant.destructive: CoreColors.onErrorContainer,
+        CoreAlertVariant.info: CoreColors.infoIcon,
+        CoreAlertVariant.success: CoreColors.successIcon,
+        CoreAlertVariant.warning: CoreColors.warningIcon,
+        CoreAlertVariant.destructive: CoreColors.errorIcon,
       };
       for (final MapEntry(key: variant, value: token) in glyphs.entries) {
         expect(

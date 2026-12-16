@@ -868,8 +868,8 @@
           },
           "info": {
             "backgroundColor": {
-              "ref": "Semantic/color/info-container",
-              "argb": 4293523199,
+              "ref": "Semantic/color/info-container-subtle",
+              "argb": 4294442239,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -880,8 +880,8 @@
               "fallbacks": []
             },
             "iconColor": {
-              "ref": "Semantic/color/on-info-container",
-              "argb": 4278214322,
+              "ref": "Semantic/color/info-icon",
+              "argb": 4282356981,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -890,12 +890,23 @@
               "argb": 4278214322,
               "opacity": 1.0,
               "fallbacks": []
+            },
+            "borderColor": {
+              "ref": "Semantic/color/info-container-outline",
+              "argb": 4291815423,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "borderWidth": {
+              "v": 1.0,
+              "ref": "Primitives/stroke/1",
+              "via": "CoreStrokeWidth.stroke1"
             }
           },
           "success": {
             "backgroundColor": {
-              "ref": "Semantic/color/success-container",
-              "argb": 4293523691,
+              "ref": "Semantic/color/success-container-subtle",
+              "argb": 4294573561,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -906,8 +917,8 @@
               "fallbacks": []
             },
             "iconColor": {
-              "ref": "Semantic/color/on-success-container",
-              "argb": 4278218285,
+              "ref": "Semantic/color/success-icon",
+              "argb": 4282230364,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -916,12 +927,23 @@
               "argb": 4278218285,
               "opacity": 1.0,
               "fallbacks": []
+            },
+            "borderColor": {
+              "ref": "Semantic/color/success-container-outline",
+              "argb": 4291816660,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "borderWidth": {
+              "v": 1.0,
+              "ref": "Primitives/stroke/1",
+              "via": "CoreStrokeWidth.stroke1"
             }
           },
           "warning": {
             "backgroundColor": {
-              "ref": "Semantic/color/warning-container",
-              "argb": 4294964438,
+              "ref": "Semantic/color/warning-container-subtle",
+              "argb": 4294965995,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -932,8 +954,8 @@
               "fallbacks": []
             },
             "iconColor": {
-              "ref": "Semantic/color/on-warning-container",
-              "argb": 4287777280,
+              "ref": "Semantic/color/warning-icon",
+              "argb": 4292050177,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -942,12 +964,23 @@
               "argb": 4287777280,
               "opacity": 1.0,
               "fallbacks": []
+            },
+            "borderColor": {
+              "ref": "Semantic/color/warning-container-outline",
+              "argb": 4294959781,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "borderWidth": {
+              "v": 1.0,
+              "ref": "Primitives/stroke/1",
+              "via": "CoreStrokeWidth.stroke1"
             }
           },
           "destructive": {
             "backgroundColor": {
-              "ref": "Semantic/color/error-container",
-              "argb": 4294963694,
+              "ref": "Semantic/color/error-container-subtle",
+              "argb": 4294966266,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -958,8 +991,8 @@
               "fallbacks": []
             },
             "iconColor": {
-              "ref": "Semantic/color/on-error-container",
-              "argb": 4290255902,
+              "ref": "Semantic/color/error-icon",
+              "argb": 4294924623,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -968,6 +1001,17 @@
               "argb": 4290255902,
               "opacity": 1.0,
               "fallbacks": []
+            },
+            "borderColor": {
+              "ref": "Semantic/color/error-container-outline",
+              "argb": 4294958551,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "borderWidth": {
+              "v": 1.0,
+              "ref": "Primitives/stroke/1",
+              "via": "CoreStrokeWidth.stroke1"
             }
           }
         }
@@ -4709,14 +4753,20 @@
           },
           "info/weak": {
             "backgroundColor": {
-              "ref": "Semantic/color/info-container",
-              "argb": 4293523199,
+              "ref": "Semantic/color/info-container-subtle",
+              "argb": 4294442239,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "borderColor": {
+              "ref": "Semantic/color/info-container-outline",
+              "argb": 4291815423,
               "opacity": 1.0,
               "fallbacks": []
             },
             "iconColor": {
-              "ref": "Semantic/color/on-info-container",
-              "argb": 4278214322,
+              "ref": "Semantic/color/info-icon",
+              "argb": 4282356981,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -4819,14 +4869,20 @@
           },
           "success/weak": {
             "backgroundColor": {
-              "ref": "Semantic/color/success-container",
-              "argb": 4293523691,
+              "ref": "Semantic/color/success-container-subtle",
+              "argb": 4294573561,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "borderColor": {
+              "ref": "Semantic/color/success-container-outline",
+              "argb": 4291816660,
               "opacity": 1.0,
               "fallbacks": []
             },
             "iconColor": {
-              "ref": "Semantic/color/on-success-container",
-              "argb": 4278218285,
+              "ref": "Semantic/color/success-icon",
+              "argb": 4282230364,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -4929,14 +4985,20 @@
           },
           "warning/weak": {
             "backgroundColor": {
-              "ref": "Semantic/color/warning-container",
-              "argb": 4294964438,
+              "ref": "Semantic/color/warning-container-subtle",
+              "argb": 4294965995,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "borderColor": {
+              "ref": "Semantic/color/warning-container-outline",
+              "argb": 4294959781,
               "opacity": 1.0,
               "fallbacks": []
             },
             "iconColor": {
-              "ref": "Semantic/color/on-warning-container",
-              "argb": 4287777280,
+              "ref": "Semantic/color/warning-icon",
+              "argb": 4292050177,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -5039,14 +5101,20 @@
           },
           "destructive/weak": {
             "backgroundColor": {
-              "ref": "Semantic/color/error-container",
-              "argb": 4294963694,
+              "ref": "Semantic/color/error-container-subtle",
+              "argb": 4294966266,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "borderColor": {
+              "ref": "Semantic/color/error-container-outline",
+              "argb": 4294958551,
               "opacity": 1.0,
               "fallbacks": []
             },
             "iconColor": {
-              "ref": "Semantic/color/on-error-container",
-              "argb": 4290255902,
+              "ref": "Semantic/color/error-icon",
+              "argb": 4294924623,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -5168,8 +5236,7 @@
         }
       },
       "absent": {
-        "foregroundColor": "color",
-        "borderColor": "color"
+        "foregroundColor": "color"
       },
       "deprecated": [],
       "hostDerived": [],

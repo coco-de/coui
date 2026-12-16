@@ -1987,8 +1987,8 @@ void main() {
     ..writeln(
       '  $_kCollSemanticContentStatus: 1 variable x '
       '${(contentColors.status['modes']! as List).length} modes '
-      '(${_kContentStatuses.join("/")}, each with its on- and on-container, and '
-      'on-warning-solid)',
+      '(${_kContentStatuses.join("/")}, each with its on- and on-container, '
+      'on-warning-solid, and each status icon)',
     )
     ..writeln(
       '  $_kCollSemanticTypography: ${typography.length} variables x 3 '
@@ -2211,6 +2211,10 @@ final List<String> _kContentStatusTones = [
   // pattern above — and it goes last, so the modes a file already has keep
   // their order.
   'on-warning-solid',
+  // The status marks (an alert's and a quiet banner's glyph), apart from
+  // the text colours above. After everything else, so the modes a file
+  // already has keep their order.
+  for (final status in _kContentStatuses) '$status-icon',
 ];
 
 /// `--coui-neutral-100` -> `color/neutral/100`,

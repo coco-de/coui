@@ -89,6 +89,16 @@ final _slotSetters =
       'onWarningContainer': (s, c) => s.copyWith(onWarningContainer: c),
       'warningSolid': (s, c) => s.copyWith(warningSolid: c),
       'onWarningSolid': (s, c) => s.copyWith(onWarningSolid: c),
+      'infoContainerSubtle': (s, c) => s.copyWith(infoContainerSubtle: c),
+      'infoContainerOutline': (s, c) => s.copyWith(infoContainerOutline: c),
+      'successContainerSubtle': (s, c) => s.copyWith(successContainerSubtle: c),
+      'successContainerOutline': (s, c) =>
+          s.copyWith(successContainerOutline: c),
+      'warningContainerSubtle': (s, c) => s.copyWith(warningContainerSubtle: c),
+      'warningContainerOutline': (s, c) =>
+          s.copyWith(warningContainerOutline: c),
+      'errorContainerSubtle': (s, c) => s.copyWith(errorContainerSubtle: c),
+      'errorContainerOutline': (s, c) => s.copyWith(errorContainerOutline: c),
       'info': (s, c) => s.copyWith(info: c),
       'onInfo': (s, c) => s.copyWith(onInfo: c),
       'infoContainer': (s, c) => s.copyWith(infoContainer: c),

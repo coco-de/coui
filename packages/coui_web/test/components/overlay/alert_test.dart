@@ -177,6 +177,50 @@ void main() {
       );
     });
 
+    testComponents('a tone edge comes out of the padding', (tester) async {
+      // The quiet edge sits inside the box: its width is taken back out of
+      // each side's padding, so the alert is no larger than neutral — the
+      // Flutter twin paints it over the composed box instead.
+      pumpWithTheme(
+        tester,
+        const Alert(
+          layout: CoreAlertLayout.inline,
+          title: 'Strip title',
+          variant: CoreAlertVariant.warning,
+        ),
+      );
+
+      final edge = strokeWidthCss(CoreStrokeWidth.stroke1);
+      String inside(double side) => 'calc(${spaceCss(side)} - $edge)';
+      final props = root().styles?.properties;
+      expect(props?['border-width'], edge);
+      expect(
+        props?['padding'],
+        '${inside(CoreSpace.space10)} ${inside(CoreSpace.space14)} '
+        '${inside(CoreSpace.space10)} ${inside(CoreSpace.space14)}',
+      );
+    });
+
+    testComponents('a stated borderWidth keeps the padding whole', (
+      tester,
+    ) async {
+      pumpWithTheme(
+        tester,
+        const Alert(
+          layout: CoreAlertLayout.inline,
+          title: 'Strip title',
+          variant: CoreAlertVariant.warning,
+          alertStyle: CoreAlertStyle(borderWidth: CoreStrokeWidth.stroke2),
+        ),
+      );
+
+      expect(
+        root().styles?.properties['padding'],
+        '${spaceCss(CoreSpace.space10)} ${spaceCss(CoreSpace.space14)} '
+        '${spaceCss(CoreSpace.space10)} ${spaceCss(CoreSpace.space14)}',
+      );
+    });
+
     testComponents(
       'the title-to-description gap sits on the description, not the title',
       (tester) async {

@@ -7,11 +7,11 @@ void main() {
   final primitives = palette.primitives;
 
   group('CouiPalette.primitives', () {
-    test('has 61 colours, every one a different hex', () {
-      expect(primitives, hasLength(61));
+    test('has 73 colours, every one a different hex', () {
+      expect(primitives, hasLength(73));
       // Two primitives sharing a hex would leave the Figma export no single
       // variable to alias a semantic slot to.
-      expect(primitives.values.map((c) => c.argb).toSet(), hasLength(61));
+      expect(primitives.values.map((c) => c.argb).toSet(), hasLength(73));
     });
 
     test('has the designed families and steps, and nothing else', () {
@@ -59,8 +59,13 @@ void main() {
         '1050',
       ]);
       // The four status ramps are the hundreds plus `950` between `900` and
-      // `1000` — the same eleven steps each, and no `450` on any of them.
-      final status = [...tone]..insert(tone.indexOf('1000'), '950');
+      // `1000`, and the quiet-notice steps `50` · `150` · `850` — the same
+      // fourteen steps each, and no `450` on any of them.
+      final status = [...tone]
+        ..insert(tone.indexOf('1000'), '950')
+        ..insert(tone.indexOf('900'), '850')
+        ..insert(tone.indexOf('200'), '150')
+        ..insert(0, '50');
       for (final family in ['success', 'info', 'warning', 'error']) {
         expect(steps[family], status, reason: family);
       }
@@ -138,7 +143,9 @@ void main() {
       // drifted step would turn the next Import into an edit. Every ramp has
       // the same eleven steps, `950` included.
       const status = {
+        'success/50': 0xFFF9FDF9,
         'success/100': 0xFFE9F8EB,
+        'success/150': 0xFFCFECD4,
         'success/200': 0xFFCDEAD2,
         'success/300': 0xFFA8DAB1,
         'success/400': 0xFF78C489,
@@ -146,10 +153,13 @@ void main() {
         'success/600': 0xFF007F33,
         'success/700': 0xFF006E2D,
         'success/800': 0xFF005521,
+        'success/850': 0xFF1C4426,
         'success/900': 0xFF003D17,
         'success/950': 0xFF1D2F21,
         'success/1000': 0xFF00270C,
+        'info/50': 0xFFF7FCFF,
         'info/100': 0xFFE9F6FF,
+        'info/150': 0xFFCFE7FF,
         'info/200': 0xFFCDE7FF,
         'info/300': 0xFFA7D1FF,
         'info/400': 0xFF77B8FF,
@@ -157,10 +167,13 @@ void main() {
         'info/600': 0xFF006ED1,
         'info/700': 0xFF005EB2,
         'info/800': 0xFF00488D,
+        'info/850': 0xFF1C3D64,
         'info/900': 0xFF033567,
         'info/950': 0xFF1D2B3D,
         'info/1000': 0xFF012144,
+        'warning/50': 0xFFFFFAEB,
         'warning/100': 0xFFFFF4D6,
+        'warning/150': 0xFFFFE2A5,
         'warning/200': 0xFFFFE18D,
         'warning/300': 0xFFFDC64D,
         'warning/400': 0xFFF0A51C,
@@ -168,10 +181,13 @@ void main() {
         'warning/600': 0xFFA45B00,
         'warning/700': 0xFF924A00,
         'warning/800': 0xFF773500,
+        'warning/850': 0xFF583318,
         'warning/900': 0xFF5B2300,
         'warning/950': 0xFF3B261A,
         'warning/1000': 0xFF3F1100,
+        'error/50': 0xFFFFFBFA,
         'error/100': 0xFFFFF1EE,
+        'error/150': 0xFFFFDDD7,
         'error/200': 0xFFFFDCD6,
         'error/300': 0xFFFFBFB6,
         'error/400': 0xFFFF978C,
@@ -179,11 +195,12 @@ void main() {
         'error/600': 0xFFD71E22,
         'error/700': 0xFFB81C1E,
         'error/800': 0xFF921416,
+        'error/850': 0xFF692721,
         'error/900': 0xFF6B0E0F,
         'error/950': 0xFF41231F,
         'error/1000': 0xFF470707,
       };
-      expect(status, hasLength(44));
+      expect(status, hasLength(56));
       for (final entry in status.entries) {
         expect(primitives[entry.key]!.argb, entry.value, reason: entry.key);
       }
@@ -219,8 +236,55 @@ void main() {
       }
     });
 
-    test('has no success 450 — the ramp is the same eleven steps', () {
+    test('has no success 450 — the ramp is the same fourteen steps', () {
       expect(primitives, isNot(contains('success/450')));
+    });
+
+    test('mixes the quiet-notice steps by the rule a turned ramp uses', () {
+      // 50 · 150 · 850 are written out as fixed hex, but they are the
+      // output of `CouiStatusRamp.derive` — the rule the brand generator
+      // applies to a hue-turned ramp. Each channel may differ by one: the
+      // fixed values were first computed off-device.
+      final ramps = {
+        'success': palette.success,
+        'info': palette.info,
+        'warning': palette.warning,
+        'error': palette.error,
+      };
+      int channel(CoreColor c, int shift) => (c.argb >> shift) & 0xFF;
+      for (final MapEntry(key: family, value: r) in ramps.entries) {
+        final derived = CouiStatusRamp.derive(
+          s100: r.s100,
+          s200: r.s200,
+          s300: r.s300,
+          s400: r.s400,
+          s500: r.s500,
+          s600: r.s600,
+          s700: r.s700,
+          s800: r.s800,
+          s900: r.s900,
+          s950: r.s950,
+          s1000: r.s1000,
+        );
+        for (final (step, fixed, mixed) in [
+          (50, r.s50, derived.s50),
+          (150, r.s150, derived.s150),
+          (850, r.s850, derived.s850),
+        ]) {
+          for (final shift in [16, 8, 0]) {
+            expect(
+              (channel(fixed, shift) - channel(mixed, shift)).abs(),
+              lessThanOrEqualTo(1),
+              reason: '$family/$step',
+            );
+          }
+        }
+        expect(
+          CoreContrast.ratio(r.s500, r.s50),
+          greaterThanOrEqualTo(3),
+          reason: '$family 500 on its quiet 50',
+        );
+      }
     });
 
     test('keeps base white and black apart from the neutral ends', () {
@@ -259,7 +323,9 @@ void main() {
   group('status ramp equality', () {
     final info = CouiColorPresets.palette.info;
     CouiStatusRamp infoWith({required CoreColor s950}) => CouiStatusRamp(
+      s50: info.s50,
       s100: info.s100,
+      s150: info.s150,
       s200: info.s200,
       s300: info.s300,
       s400: info.s400,
@@ -267,6 +333,7 @@ void main() {
       s600: info.s600,
       s700: info.s700,
       s800: info.s800,
+      s850: info.s850,
       s900: info.s900,
       s950: s950,
       s1000: info.s1000,

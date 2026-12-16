@@ -681,7 +681,9 @@ CouiStatusRamp _shiftStatusRamp(
   CoreColor at(int step) =>
       _shiftedStep(ramp.steps[step]!, step, shift, targets);
 
-  return CouiStatusRamp(
+  // The quiet-notice steps (50 · 150 · 850) are mixed from the turned
+  // steps, not turned themselves — the rule that made CoUI's.
+  return CouiStatusRamp.derive(
     s100: at(100),
     s200: at(200),
     s300: at(300),
