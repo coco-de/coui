@@ -13,6 +13,9 @@ import 'package:coui_flutter/src/theme/theme.dart';
 import 'package:coui_flutter/src/util/core_to_flutter.dart';
 import 'package:flutter/widgets.dart';
 
+/// Fixed-width digits for the figure and its change (#370).
+const List<FontFeature> _kTabularFigures = [FontFeature.tabularFigures()];
+
 // ═══════════════════════════════════════════════════
 // ResolvedStat
 // ═══════════════════════════════════════════════════
@@ -254,10 +257,13 @@ ResolvedStat resolveStat(
     color: labelColor,
     theme: theme,
   );
-  final valueTextStyle = valueTextStyleCore.toValue(
-    color: valueColor,
-    theme: theme,
-  );
+  // The figure and its change are numbers that update in place and line up
+  // across stats, so their digits take tabular (fixed-width) figures — the
+  // value would otherwise reflow as digits change (#370). The Web resolver
+  // emits `tabular-nums` on the same two cells.
+  final valueTextStyle = valueTextStyleCore
+      .toValue(color: valueColor, theme: theme)
+      .copyWith(fontFeatures: _kTabularFigures);
   final emptyValueTextStyle = valueTextStyleCore.toValue(
     color: emptyValueColor,
     theme: theme,
@@ -266,18 +272,15 @@ ResolvedStat resolveStat(
     color: unitColor,
     theme: theme,
   );
-  final changeTextStylePositive = changeTextStyleCore.toValue(
-    color: positiveColor,
-    theme: theme,
-  );
-  final changeTextStyleNegative = changeTextStyleCore.toValue(
-    color: negativeColor,
-    theme: theme,
-  );
-  final changeTextStyleNeutral = changeTextStyleCore.toValue(
-    color: neutralColor,
-    theme: theme,
-  );
+  final changeTextStylePositive = changeTextStyleCore
+      .toValue(color: positiveColor, theme: theme)
+      .copyWith(fontFeatures: _kTabularFigures);
+  final changeTextStyleNegative = changeTextStyleCore
+      .toValue(color: negativeColor, theme: theme)
+      .copyWith(fontFeatures: _kTabularFigures);
+  final changeTextStyleNeutral = changeTextStyleCore
+      .toValue(color: neutralColor, theme: theme)
+      .copyWith(fontFeatures: _kTabularFigures);
   final descriptionTextStyle = descriptionTextStyleCore.toValue(
     color: descriptionColor,
     theme: theme,

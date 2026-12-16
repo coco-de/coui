@@ -9,6 +9,10 @@ import 'package:coui_web/src/util/core_to_css.dart';
 import 'package:jaspr/dom.dart' hide Gap, Position;
 import 'package:jaspr/jaspr.dart';
 
+/// Fixed-width digits for the figure and its change (#370) — the Flutter
+/// resolver lays `FontFeature.tabularFigures()` on the same two cells.
+const String _kTabularNums = 'tabular-nums';
+
 // ═══════════════════════════════════════════════════
 // Resolved output
 // ═══════════════════════════════════════════════════
@@ -344,6 +348,7 @@ ResolvedStat resolveStat(
   /// colour token class.
   String buildValueTextClassName() => joinClasses([
     figureLayout,
+    _kTabularNums,
     textClasses(valueTypographyEmit, valueColorEmit),
   ]);
 
@@ -391,6 +396,7 @@ ResolvedStat resolveStat(
   /// typography role, and the change colour token class.
   String buildChangeRowClassName(Emit colorEmit) => joinClasses([
     '${WebLayout.flex} ${WebLayout.itemsCenter} gap-$changeIconGapTailwind',
+    _kTabularNums,
     changeTypographyEmit.className,
     colorEmit.className,
   ]);
