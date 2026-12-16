@@ -231,6 +231,7 @@ jobs:
           tool/parity/test/model/docs_native_source_origin_projection_test.dart
           tool/parity/test/model/docs_source_origin_projection_test.dart
           tool/parity/test/source/docs_live_source_run_test.dart
+          tool/parity/test/source/docs_original_button_role_registry_test.dart
           tool/parity/test/source/docs_live_source_control_test.dart
           tool/parity/test/source/docs_native_source_origin_control_test.dart
           tool/parity/test/source/docs_native_authored_case_control_test.dart
@@ -319,11 +320,13 @@ jobs:
         run: >-
           dart test --concurrency=1
           tool/parity/test/cli/docs_original_button_role_inputs_test.dart
+          tool/parity/test/cli/docs_original_button_role_capture_flags_test.dart
           tool/parity/test/source/docs_original_button_role_test.dart
           tool/parity/test/model/docs_original_button_role_capture_test.dart
           tool/parity/test/model/docs_original_button_role_batch_test.dart
           tool/parity/test/report/docs_original_button_roles_test.dart
           tool/parity/test/web/docs_original_button_role_binding_test.dart
+          tool/parity/test/web/docs_original_button_role_source_origin_transport_test.dart
 
   packages:
     name: Publish package coverage

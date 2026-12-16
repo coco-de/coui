@@ -245,8 +245,12 @@ final class NativeDocsOriginalButtonRoleSurface
   }
 
   /// Reuses the existing used-object sampler and its field-specific unknowns.
-  NativeDocsOriginalButtonRoleSurfaceRead read({required String actualPhase}) {
+  NativeDocsOriginalButtonRoleSurfaceRead read({
+    required String actualPhase,
+    DocsSurfaceCaptureRequest? request,
+  }) {
     _requireOpen();
+    final actualRequest = request ?? recipe.request;
     if (_reading) {
       _retired = true;
       throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_REENTRANT');
@@ -256,17 +260,18 @@ final class NativeDocsOriginalButtonRoleSurface
       if (held.record.readEvent?['actualPhase'] != actualPhase) {
         throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_READ_PHASE_CHANGED');
       }
-      held.requireFor(this, recipe.request);
+      held.requireFor(this, actualRequest);
       return held;
     }
     _reading = true;
     try {
+      recipe.requireRequest(actualRequest);
       requireCurrent();
       final padding = NativeButtonConsumedPadding.bind(surface: this);
       final sample = NativeButtonConsumedSample.read(this, padding: padding)
         ..requireCurrent();
-      recipe.requireRequest(recipe.request);
-      final record = recipe.request.sampled(
+      recipe.requireRequest(actualRequest);
+      final record = actualRequest.sampled(
         platform: 'flutter',
         values: sample.values,
         unproved: sample.unproved,
@@ -289,7 +294,7 @@ final class NativeDocsOriginalButtonRoleSurface
         sample,
         DocsSurfaceCaptureRecord.fromJson(
           record.toJson(),
-          request: recipe.request,
+          request: actualRequest,
         ),
       );
       return _completedRead = result;

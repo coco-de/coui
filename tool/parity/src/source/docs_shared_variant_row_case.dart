@@ -5,11 +5,13 @@ import 'package:docs_core/internal/preview/selection.dart';
 
 import '../model/docs_surface_capture_request.dart';
 import '../model/docs_variant_row_body.dart';
+import 'docs_live_source_case.dart';
 import 'docs_variant_row_surface.dart';
 
 /// Original source declarations, not authentication or renderer observations.
 /// Resolving visits the whole book and never constructs a component or a value.
-final class DocsSharedVariantRowCaseRegistry {
+final class DocsSharedVariantRowCaseRegistry
+    implements DocsLiveSourceCaseRegistry {
   /// Resolves every original case from its actual retained parsed scene.
   factory DocsSharedVariantRowCaseRegistry({
     required DocsVariantRowBodyBook book,
@@ -71,6 +73,10 @@ final class DocsSharedVariantRowCaseRegistry {
   final DocsVariantRowBodyBook book;
   final _bindings = <String, DocsSharedVariantRowCase>{};
 
+  @override
+  Iterable<DocsSurfaceCaptureRequest> get originalRequests =>
+      book.originalBook.requests;
+
   /// Supported declarations in original order; this is not an execution filter.
   List<DocsSharedVariantRowCase> get supportedCases =>
       List.unmodifiable(_bindings.values);
@@ -95,12 +101,14 @@ final class DocsSharedVariantRowCaseRegistry {
   }
 
   /// Checks identity before any live transaction uses this source declaration.
+  @override
   void requireBinding(DocsSharedVariantRowCase binding) {
     requireBindingIdentity(binding);
     binding.requireCurrent();
   }
 
   /// Historical lookup retains identity without asserting current source state.
+  @override
   void requireBindingIdentity(DocsSharedVariantRowCase binding) {
     if (!identical(binding.registry, this) ||
         !identical(_bindings[binding.key], binding)) {
@@ -110,7 +118,7 @@ final class DocsSharedVariantRowCaseRegistry {
 }
 
 /// A non-JSON binding to the original parsed scene and request objects.
-final class DocsSharedVariantRowCase {
+final class DocsSharedVariantRowCase implements DocsLiveSourceCaseDeclaration {
   DocsSharedVariantRowCase._(
     this.registry,
     this.bodyCase,
@@ -121,6 +129,7 @@ final class DocsSharedVariantRowCase {
   );
 
   /// The controller-selected source registry, compared by actual identity.
+  @override
   final DocsSharedVariantRowCaseRegistry registry;
 
   /// The exact original case retained by that registry.
@@ -131,16 +140,23 @@ final class DocsSharedVariantRowCase {
   final DocsVariantRowSurfaceRecipe _recipe;
 
   /// A declaration digest only; matching it never grants live authority.
+  @override
   final String declarationSha256;
   final String _declaration;
 
   /// Original request identity; no reconstructed equal request is accepted.
+  @override
   DocsSurfaceCaptureRequest get request => bodyCase.originalRequest;
 
   /// The unchanged original row key, including theme and style.
+  @override
   String get key => bodyCase.key;
 
+  @override
+  String? get sourceRole => null;
+
   /// Revalidates original source inputs without replaying their factory.
+  @override
   void requireCurrent() {
     _recipe.requireFor(bodyCase, originalScene);
     _recipe.requireRequest(request);

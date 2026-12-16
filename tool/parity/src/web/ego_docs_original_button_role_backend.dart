@@ -42,6 +42,7 @@ Future<DocsOriginalButtonRoleCapture> captureDocsOriginalButtonRoles({
   required File egoHelper,
   required String egoHelperSha256,
   DocsSceneFrameContextProfile? contextProfile,
+  bool originalButtonRoleSourceOrigin = false,
   int timeoutMs = 20000,
 }) async {
   roleCase.requireCurrent();
@@ -107,6 +108,7 @@ Future<DocsOriginalButtonRoleCapture> captureDocsOriginalButtonRoles({
     'scene': scene.toJson(),
     'currentClientBoxSource': source,
     'originalButtonRoleCase': actualCase.toJson(),
+    if (originalButtonRoleSourceOrigin) 'originalButtonRoleSourceOrigin': true,
     if (normalRow != null)
       'normalOriginalVariantRowInput': normalRow.toOriginalClientJson(),
     if (contextProfile != null)
@@ -133,6 +135,9 @@ Future<DocsOriginalButtonRoleCapture> captureDocsOriginalButtonRoles({
         'resultPath': result.absolute.path,
         'request': actualCase.toJson(),
         'binding': docsOriginalButtonRoleBindingScript,
+        if (originalButtonRoleSourceOrigin)
+          'sourceOriginBinding':
+              docsOriginalButtonRoleSourceOriginBindingScript,
         if (contextProfile != null)
           'sceneFrameContext': contextProfile.toJson(),
         'runtimeReady':
@@ -153,6 +158,8 @@ return ready===${jsonEncode(entry.key)};
     );
   DocsOriginalButtonRoleCapture? historical;
   Object? historyError;
+  String? historicalSourceOriginLiteral;
+  Object? sourceOriginHistoryError;
   void retainHistory() {
     if (!result.existsSync()) return;
     try {
@@ -167,6 +174,32 @@ return ready===${jsonEncode(entry.key)};
       }
     } on Object catch (error) {
       historyError = error;
+    }
+    if (originalButtonRoleSourceOrigin) {
+      try {
+        final raw = jsonDecode(result.readAsStringSync()) as Map;
+        final literal = raw['sourceOriginLiteral'];
+        if (literal != null) {
+          if (literal is! String ||
+              jsonDecode(literal) is! Map<String, Object?>) {
+            throw const FormatException(
+              'Source-origin object literal required.',
+            );
+          }
+          if (historicalSourceOriginLiteral != null &&
+              historicalSourceOriginLiteral != literal) {
+            throw StateError('Historical source-origin literal changed.');
+          }
+          if (historicalSourceOriginLiteral == null) {
+            File('${workDir.path}/source-origin.json')
+              ..createSync(exclusive: true)
+              ..writeAsStringSync('$literal\n', flush: true);
+            historicalSourceOriginLiteral = literal;
+          }
+        }
+      } on Object catch (error) {
+        sourceOriginHistoryError = error;
+      }
     }
   }
 
@@ -220,11 +253,18 @@ return ready===${jsonEncode(entry.key)};
         (raw['cleanupErrors'] as List).isNotEmpty ||
         raw.containsKey('failure') ||
         historical == null ||
-        historyError != null) {
+        historyError != null ||
+        sourceOriginHistoryError != null ||
+        (originalButtonRoleSourceOrigin &&
+            historicalSourceOriginLiteral == null)) {
+      final originFailure = originalButtonRoleSourceOrigin
+          ? 'sourceOrigin=$sourceOriginHistoryError; '
+          : '';
       throw StateError(
         'Original role worker did not complete: '
         'stdin=$stdinError, worker=${raw?['failure']}, logs=$logErrors, '
-        'history=$historyError; raw retained at ${workDir.path}',
+        'history=$historyError; $originFailure'
+        'raw retained at ${workDir.path}',
       );
     }
     File('${workDir.path}/capture.json')
@@ -249,6 +289,88 @@ Future<String?> _saveLog(Stream<List<int>> stream, File file) async {
     await sink.close();
   }
 }
+
+/// Separate opt-in live exchange. Its JSON is historical diagnostics only.
+String get docsOriginalButtonRoleSourceOriginBindingScript =>
+    _kSourceOriginBinding;
+
+const _kSourceOriginBinding = '''
+originalKey => {
+  const event='coui-parity-current-docs-button-role-source-origin';
+  const exact=(value,keys)=>value!==null && typeof value==='object' &&
+    !Array.isArray(value) && Object.keys(value).length===keys.length &&
+    keys.every(key=>Object.hasOwn(value,key));
+  const changed=()=>Error('DOCS_ORIGINAL_ROLE_SOURCE_ORIGIN_BINDING_CHANGED');
+  const url=location.href,documentRoot=document.documentElement;
+  let config;
+  try{config=JSON.parse(decodeURIComponent(location.hash.slice(1)));}
+  catch(_){throw changed();}
+  if(typeof originalKey!=='string' || !originalKey ||
+     config?.key!==originalKey || config.component!=='button' ||
+     config.originalButtonRoleSourceOrigin!==true)
+    throw changed();
+  const nodes=()=>Array.from(document.querySelectorAll('[data-parity-client-key]'))
+    .filter(node=>node.getAttribute('data-parity-key')===originalKey &&
+      node.getAttribute('data-parity-client-key')===originalKey);
+  const selected=nodes(),node=selected[0];
+  if(selected.length!==1 || !(node instanceof Element) || !node.isConnected)
+    throw changed();
+  const request={schemaVersion:1,kind:'original-Button-role-source-origin-query',
+    originalKey};
+  const exchange={request};
+  const requestLiteral=JSON.stringify(request),configLiteral=JSON.stringify(config);
+  node.dispatchEvent(new CustomEvent(event,{detail:exchange,bubbles:false}));
+  const reply=exchange.response;
+  if(!exact(exchange,['request','response']) ||
+     !exact(reply,['diagnostics','validateCurrentBinding']) ||
+     typeof reply.validateCurrentBinding!=='function' ||
+     reply.diagnostics===null || typeof reply.diagnostics!=='object' ||
+     Array.isArray(reply.diagnostics))
+    throw Error(exchange.error || 'DOCS_ORIGINAL_ROLE_SOURCE_ORIGIN_TYPED_REPLY_REQUIRED');
+  const diagnostics=reply.diagnostics,validate=reply.validateCurrentBinding;
+  const held=[];
+  const retain=value=>{
+    if(value && typeof value==='object'){
+      if(held.some(([object])=>object===value))return;
+      const keys=Object.keys(value),values=keys.map(key=>value[key]);
+      held.push([value,keys,values]);values.forEach(retain);
+    }
+  };
+  retain(diagnostics);retain(request);
+  const checkIdentity=()=>{
+    const current=nodes();
+    if(location.href!==url || document.documentElement!==documentRoot ||
+       current.length!==1 || current[0]!==node || !node.isConnected ||
+       !exact(exchange,['request','response']) || exchange.request!==request ||
+       !exact(request,['schemaVersion','kind','originalKey']) ||
+       JSON.stringify(request)!==requestLiteral ||
+       exchange.response!==reply ||
+       !exact(reply,['diagnostics','validateCurrentBinding']) ||
+       reply.diagnostics!==diagnostics || reply.validateCurrentBinding!==validate ||
+       JSON.stringify(JSON.parse(decodeURIComponent(location.hash.slice(1))))!==configLiteral ||
+       held.some(([object,keys,values])=>Object.keys(object).length!==keys.length ||
+         keys.some((key,index)=>Object.keys(object)[index]!==key ||
+           object[key]!==values[index])))
+      throw changed();
+  };
+  const check=()=>{
+    checkIdentity();
+    if(validate(reply)!==true)throw changed();
+    checkIdentity();
+  };
+  check();
+  const literal=JSON.stringify(diagnostics);
+  check();
+  if(typeof literal!=='string')throw changed();
+  const serialized=JSON.parse(literal);
+  if(serialized===null || typeof serialized!=='object' || Array.isArray(serialized))
+    throw changed();
+  return literal;
+}
+''';
+
+/// Actual transport source, exposed for controlled protocol tests.
+String get docsOriginalButtonRoleWorkerScript => _kWorker;
 
 // Existing public frame worker's deadline/environment/cleanup envelope, with
 // the geometry/PNG section replaced by the distinct typed role read only.
@@ -478,6 +600,18 @@ try {
     throw Error('Last original consumed-role guard changed');
   if(contextProfile) result.declaredContext.profileConsumed=true;
   result.captureComplete = true;
+  // The consumed-role lease has finished before the distinct opt-in event.
+  if(input.sourceOriginBinding!==undefined) {
+    if(typeof input.sourceOriginBinding!=='string')
+      throw Error('Original source-origin binding required');
+    const literal=await evaluate(expr(input.sourceOriginBinding,input.entryKey));
+    if(typeof literal!=='string')
+      throw Error('Original source-origin diagnostics literal required');
+    const diagnostics=JSON.parse(literal);
+    if(diagnostics===null || typeof diagnostics!=='object' || Array.isArray(diagnostics))
+      throw Error('Original source-origin diagnostics object required');
+    result.sourceOriginLiteral=literal;
+  }
 } catch (error) {
   retainFailure(error);
 } finally {
