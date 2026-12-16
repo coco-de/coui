@@ -18346,6 +18346,33 @@ console.log(`PhoneInput border drill: ${phoneInputBorder}.`);
   console.log(`✓ ToggleGroup fill track drill: ${fills} Fill member(s) hold their floored segments (${[...new Set(report)].join(' · ')}), ${hugs} Hug member(s) still hug, ${layers} state layer(s) match their segment`);
 }
 
+// ─── Progress label row collapse drill ───────────────────────────────────────
+//
+// With `Show label` and `Show value` both off the widgets draw the bar alone,
+// but Figma keeps a hug frame whose every child is hidden at the height it last
+// had — the row stayed 26 deep over the bar. A zero-size anchor that never
+// hides is the hug's floor. This double does not lay out, so it pins the
+// anchor's shape; the height it buys was measured on the live canvas.
+{
+  const fail = (msg: string): never => {
+    console.error(`✗ Progress label row drill: ${msg}`);
+    process.exit(1);
+  };
+  const set = builtByName.get('Progress') ?? fail('Progress did not build');
+  const members = (set.children as FakeNode[]).filter((c) => c.type === 'COMPONENT');
+  for (const m of members) {
+    const row = (m as unknown as { findAll: (p: (n: FakeNode) => boolean) => FakeNode[] }).findAll(
+      (n) => n.name === 'label row',
+    )[0] ?? fail(`${String(m.name)}: no label row`);
+    const first = (row.children as FakeNode[])[0];
+    if (!first || first.name !== 'empty label row anchor') fail(`${String(m.name)}: the row's first child is ${String(first?.name)}, not the empty anchor`);
+    if (first.visible === false) fail(`${String(m.name)}: the anchor is hidden — a hidden anchor holds nothing open`);
+    if (Number(first.width) > 0.001 || Number(first.height) > 0.001) fail(`${String(m.name)}: the anchor is ${String(first.width)}×${String(first.height)}, not zero`);
+    if (row.itemSpacing !== 0) fail(`${String(m.name)}: the row spaces its children ${String(row.itemSpacing)} — the anchor would add a gap`);
+  }
+  console.log(`✓ Progress label row drill: ${members.length} member(s) carry a zero-size anchor so an empty row collapses`);
+}
+
 // ─── Timeline description fold drill (#5984) ─────────────────────────────────
 //
 // The widget's description is `Expanded(child: Text(...))` in the content
