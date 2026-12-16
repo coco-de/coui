@@ -15,6 +15,19 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Add `CoreStrokeWidth.hairlineAt` and `CoreSurfaceGeometryConstraint.hairline` / `atDevicePixelRatio`: the hairline step draws one pixel wide below a 2x screen on both platforms, as the Web's `--coui-stroke-width-0_5` already did (#6131).
 - Add the optional `NumberInput.errorText` contract so validation messages are distinct from normal descriptions.
 
+## [0.203.0](https://github.com/coco-de/coui/compare/coui_core-v0.202.0...coui_core-v0.203.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core:** `ResolvedColorScheme` 생성자에 `infoContainerSubtle` · `infoContainerOutline` 등 8개 슬롯이 필수로 들어가고, `CouiStatusRamp` 생성자에 `s50` · `s150` · `s850` 이 필수로 들어간다(직접 만드는 코드는 `CouiStatusRamp.derive` 로 바꾸면 세 단계를 규칙대로 채운다). 두 슬롯을 적지 않은 `CoreColorScheme` 은 바탕이 자기 `{tone}Container`, 테두리가 `outlineVariant` 로 떨어진다. Alert 톤 variant 와 `weak` Banner 의 바탕 · 아이콘 색이 바뀌고 테두리가 생기므로, 같은 모습을 유지하려면 `alertStyle` · `bannerStyle` 로 예전 값을 적는다.
+
+### 기능
+
+* **button:** outline · ghost 의 아이콘이 쉴 때 글자보다 한 톤 연하다 ([#373](https://github.com/coco-de/coui/issues/373)) ([053a2cd](https://github.com/coco-de/coui/commit/053a2cd7c929a49f74a0b61128c1692658639f39))
+* **core:** warning 램프의 어두운 단계를 주황 쪽으로 돌린다 ([#364](https://github.com/coco-de/coui/issues/364)) ([61e9603](https://github.com/coco-de/coui/commit/61e960390cc7f35c9d056190b50839753b946720))
+* **core:** 상태 알림을 연한 바탕 · 테두리 · 아이콘 색으로 나눈다 ([#372](https://github.com/coco-de/coui/issues/372)) ([c0f3149](https://github.com/coco-de/coui/commit/c0f3149285ec034528247944fa868919048d0423))
+
 ## [0.202.0](https://github.com/coco-de/coui/compare/coui_core-v0.201.1...coui_core-v0.202.0) (2026-12-16)
 
 
