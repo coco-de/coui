@@ -7017,6 +7017,12 @@
               "v": 1.0,
               "ref": "Primitives/stroke/1",
               "via": "CoreStrokeWidth.stroke1"
+            },
+            "iconColor": {
+              "ref": "Semantic/color/on-surface-variant",
+              "argb": 4283980122,
+              "opacity": 1.0,
+              "fallbacks": []
             }
           },
           "ghost": {
@@ -7052,6 +7058,12 @@
             "disabledForegroundColor": {
               "ref": "Semantic/color/disabled-content",
               "argb": 4290033078,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "iconColor": {
+              "ref": "Semantic/color/on-surface-variant",
+              "argb": 4283980122,
               "opacity": 1.0,
               "fallbacks": []
             }

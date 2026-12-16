@@ -645,6 +645,13 @@ class CoreButtonStyle implements CoreStyle<CoreButtonStyle> {
       hoverBorderColor: CoreColor.token(CoreColors.outlineVariant),
       disabledBorderColor: CoreColor.token(CoreColors.disabledOutline),
       borderWidth: CoreStrokeWidth.stroke1,
+      // The leading / trailing glyph rests one tone under the label
+      // (designer decision #369): a glyph as dark as the label made the
+      // button read heavy, one tone lighter keeps it reading as a labelled
+      // button. Hover and pressed state no icon colour, so the glyph falls
+      // back to the label's own colour and darkens with it — the way
+      // `plain` already behaves. Disabled keeps `disabledForegroundColor`.
+      iconColor: CoreColor.token(CoreColors.onSurfaceVariant),
     ),
     // rest fill is transparent, but hover/pressed still go through the
     // same `stateLayer` overlay `secondary`/`outline` use above — NOT a
@@ -680,6 +687,9 @@ class CoreButtonStyle implements CoreStyle<CoreButtonStyle> {
         opacity: 0,
       ),
       disabledForegroundColor: CoreColor.token(CoreColors.disabledContent),
+      // One tone under the label at rest, the label's colour under the
+      // pointer — the same rule as `outline` (#369).
+      iconColor: CoreColor.token(CoreColors.onSurfaceVariant),
     ),
     // rest reads `onSurfaceVariant` at full opacity — not `onSurface` diluted
     // to 70% alpha. Same B1→opaque-token direction as `destructive` above:

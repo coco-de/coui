@@ -76,6 +76,7 @@ class ResolvedButton implements WebResolvedChrome {
     required this.iconLabelGapStyle,
     required this.leadingIconStyle,
     required this.trailingIconStyle,
+    required this.iconTint,
     required this.dashOverlay,
     required this.dashRect,
   });
@@ -128,6 +129,92 @@ class ResolvedButton implements WebResolvedChrome {
   /// slot, mirroring the Flutter `trailingIconTheme`. Same size / colour
   /// rules as [leadingIconStyle].
   final CoreIconStyle trailingIconStyle;
+
+  /// Per-state glyph colour for the leading / trailing slots and an
+  /// icon-only child — a `display: contents` `<span>` the widget wraps
+  /// around each glyph, painting the variant's icon chain
+  /// (`iconColor` · `hoverIconColor` · `pressedIconColor` ·
+  /// `disabledIconColor`) through `group-*/button` classes keyed on the
+  /// root. Where the chain names no icon colour of its own the class is
+  /// `text-inherit`, so the glyph keeps the label's colour for that state —
+  /// the Flutter resolver's fallback to the foreground.
+  ///
+  /// `null` when the variant states no icon colour at all, or when the
+  /// instance's own `foregroundColor` recolours glyph and label together
+  /// (the Flutter precedence) — every glyph then inherits `currentColor`
+  /// and the widget adds no wrapper.
+  final WebElementChrome? iconTint;
+}
+
+/// The named group the root carries so [ResolvedButton.iconTint] can key on
+/// the button's own hover / active / disabled / selected state. Named, so a
+/// button inside an unrelated `.group` container does not react to that
+/// container's hover.
+const String kButtonIconGroup = 'button';
+
+/// The icon-tint classes for one variant — see [ResolvedButton.iconTint].
+///
+/// Mirrors the Flutter icon chain state by state:
+/// * rest — `iconColor`, unless the instance states a `foregroundColor`;
+/// * hover — the instance's `hoverForegroundColor` (label colour) else
+///   `hoverIconColor`, else the label colour;
+/// * pressed — the instance's `hoverForegroundColor`, else
+///   `pressedIconColor`, else the pressed label colour when the variant
+///   states one, else `hoverIconColor`, else the label colour;
+/// * disabled — `disabledIconColor`, else `disabledForegroundColor`;
+/// * selected — the label colour (selected foreground).
+///
+/// "The label colour" is `text-inherit`: the root already paints that
+/// state's label colour. A raw (token-less) icon colour has no class and
+/// is left to inherit. Returns `null` when nothing diverges from the label.
+///
+/// Disabled outranks every other state, as in the Flutter resolver
+/// (disabled > selected > pressed > hover > rest). Tailwind sorts the
+/// `aria-selected` variant after `disabled`, so at equal specificity a
+/// disabled, selected button would take the selected colour; the disabled
+/// class carries the important modifier and names its colour outright
+/// rather than inheriting the root — whose own label classes have the same
+/// ordering.
+String? buttonIconTintClasses(
+  CoreButtonVariantStyle entry, {
+  required bool disableHoverEffect,
+  CoreColor? foregroundOverride,
+  CoreColor? hoverForegroundOverride,
+}) {
+  final rest = foregroundOverride == null ? entry.iconColor : null;
+  final hover = hoverForegroundOverride != null ? null : entry.hoverIconColor;
+  final pressed = hoverForegroundOverride != null
+      ? null
+      : entry.pressedIconColor ??
+            (entry.pressedForegroundColor == null
+                ? entry.hoverIconColor
+                : null);
+  if (rest == null &&
+      hover == null &&
+      pressed == null &&
+      entry.disabledIconColor == null) {
+    return null;
+  }
+  final disabled = entry.disabledIconColor ?? entry.disabledForegroundColor;
+  String tint(String prefix, CoreColor? color) {
+    final ink = color != null && color.token != null
+        ? color.tailwindColor
+        : 'inherit';
+    return '${prefix}text-$ink';
+  }
+
+  const g = kButtonIconGroup;
+  return [
+    'contents',
+    tint('', rest),
+    if (!disableHoverEffect) ...[
+      tint('group-hover/$g:', hover),
+      tint('group-active/$g:', pressed),
+    ],
+    tint('group-disabled/$g:!', disabled),
+    if (entry.useSelectedState && entry.selectedForegroundColor != null)
+      'group-aria-selected/$g:text-inherit',
+  ].join(' ');
 }
 
 /// Scoped CSS text for `<style>` block in `Button`.
@@ -421,6 +508,15 @@ ResolvedButton resolveButton(
   final trailingIconStyle = CoreIconStyle(
     size: iconSize,
   ).merge(merged.trailingIconStyle).merge(iconShapeOverride);
+  // The glyph's own per-state colour where the variant's icon chain parts
+  // from its label (#369 — `outline` / `ghost` rest one tone under the
+  // label). See [buttonIconTintClasses].
+  final iconTintClasses = buttonIconTintClasses(
+    variantStyle,
+    disableHoverEffect: disableHoverEffect,
+    foregroundOverride: merged.foregroundColor,
+    hoverForegroundOverride: merged.hoverForegroundColor,
+  );
 
   // ─── Local builders ───────────────────────────────────
   // Closures capture every chrome value above — no named-arg
@@ -517,6 +613,7 @@ ResolvedButton resolveButton(
       // only, so the rest render is untouched. Carried by an `<a>` the
       // same as by a `<button>` — the class does not depend on the tag.
       if (pressShrinks) kControlPressScaleMarker,
+      if (iconTintClasses != null) 'group/$kButtonIconGroup',
       _buildVariantClasses(
         variantStyle,
         disableHoverEffect: disableHoverEffect,
@@ -879,6 +976,9 @@ ResolvedButton resolveButton(
     iconLabelGapStyle: iconLabelGapStyle,
     leadingIconStyle: leadingIconStyle,
     trailingIconStyle: trailingIconStyle,
+    iconTint: iconTintClasses == null
+        ? null
+        : WebElementChrome(className: iconTintClasses),
     dashOverlay: dashedBorder
         ? WebElementChrome(
             className: dashOverlayClassName,

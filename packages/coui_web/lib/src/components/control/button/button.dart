@@ -2,6 +2,7 @@ import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/base/ui_component.dart';
 import 'package:coui_web/src/base/ui_component_attributes.dart';
 import 'package:coui_web/src/components/control/button/button_style.dart';
+import 'package:coui_web/src/components/icon/icon.dart';
 import 'package:coui_web/src/components/layout/gap/gap.dart';
 import 'package:coui_web/src/internal/surface_dom_owner.dart';
 import 'package:coui_web/src/theme/icon_theme.dart';
@@ -505,14 +506,22 @@ class Button extends UiComponent
   }
 
   Component _buildContent({required ResolvedButton resolved}) {
-    final currentLeading = leading;
-    final currentTrailing = trailing;
+    // The glyph's own per-state colour (`resolved.iconTint`) rides a
+    // `display: contents` `<span>` around each glyph, so it adds no box.
+    // An icon-only button's glyph is its child; a label child is not a
+    // glyph and keeps the label's colour.
+    final tint = resolved.iconTint;
+    Component tinted(Component glyph) =>
+        tint == null ? glyph : span([glyph], classes: tint.className);
+    final currentLeading = leading == null ? null : tinted(leading!);
+    final currentTrailing = trailing == null ? null : tinted(trailing!);
+    final currentChild = child is Icon ? tinted(child) : child;
 
     // Wrapper element only emitted when there is actually something
     // to wrap around the child. The resolver always provides wrapper
     // chrome — the layout call lives here.
     if (currentLeading == null && currentTrailing == null) {
-      return child;
+      return currentChild;
     }
 
     // Interleave explicit `Gap` widgets between leading / child /
@@ -526,8 +535,8 @@ class Button extends UiComponent
     // so the trailing slot sits flush-right — mirroring the Flutter
     // `Expanded(child)`. Non-expanded buttons keep the label intrinsic.
     final labelChild = expanded
-        ? span([child], classes: resolved.expandedLabel.className)
-        : child;
+        ? span([currentChild], classes: resolved.expandedLabel.className)
+        : currentChild;
     final content = [
       if (currentLeading != null) ...[currentLeading, gap],
       labelChild,
