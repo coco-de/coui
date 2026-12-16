@@ -2183,9 +2183,12 @@ function vStackSetLocal(set: ComponentSetNode): void {
 // the CELLS rather than as spacing between the column's children, because
 // Figma binds a layer's visibility to one BOOLEAN and the row is present when
 // EITHER of two cells is. Each label cell carries `labelGapStyle` under it, so
-// the row is as deep as its text plus the gap whichever cell shows; with both
-// hidden the row hugs nothing and collapses to nothing (a hug with every child
-// hidden does), and the column is the bar alone — the widgets' own branch.
+// the row is as deep as its text plus the gap whichever cell shows. With both
+// hidden the row must be nothing — the widgets draw the bar alone — but Figma
+// keeps a hug frame whose every child is hidden at the height it last had (the
+// row stayed 26 deep over a 2px bar). A zero-size anchor that never hides holds
+// the hug's floor at zero, the way TextArea's supporting row does, so the column
+// is the bar alone and a shown cell still sets the row's depth.
 // The caption cell carries `captionGapStyle` above it and leaves with it.
 //
 // `Segmented` is `segments` — `null` the continuous bar, a count a row of
@@ -2308,6 +2311,14 @@ function buildProgress(page: PageNode, lk: VarLookup): ComponentSetNode {
     const row = autoFrame('label row', 'HORIZONTAL');
     row.primaryAxisAlignItems = 'MAX';
     row.counterAxisAlignItems = 'CENTER';
+    row.itemSpacing = 0;
+    // The floor of the hug when both cells are hidden (see the header). First,
+    // so the end alignment still puts the value cell at the right edge.
+    const rowAnchor = figma.createFrame();
+    rowAnchor.name = 'empty label row anchor';
+    rowAnchor.fills = [];
+    rowAnchor.resize(0, 0);
+    row.appendChild(rowAnchor);
     c.appendChild(row);
     row.layoutSizingHorizontal = 'FILL';
     row.layoutSizingVertical = 'HUG';
