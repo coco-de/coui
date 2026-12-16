@@ -358,7 +358,7 @@ void main() {
     await _ready();
     await fixture.producer.readRootRoleGroup();
     final literal = fixture.endpoints.single.retainedSourceLiteral;
-    tester.pumpComponent(const div([]));
+    tester.binding.detachRootComponent();
     expect(
       () => fixture.producer.readRootRoleAuthoredButtonDeclaration(
         fixture.bindings.single,
