@@ -22,10 +22,13 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../../packages/coui_flutter/test/parity/docs_button_consumed_surface.dart';
 import '../../../../packages/coui_flutter/test/parity/docs_original_button_role_surface.dart';
 import '../../../../packages/coui_flutter/test/parity/native_live_source_root_actor.dart';
+import '../../../../packages/coui_flutter/test/parity/native_original_role_authored_case_input.dart';
 import '../../../../tool/parity/src/assets/local_icons.dart';
 import '../../../../tool/parity/src/manifest/capture_probes.dart';
+import '../../../../tool/parity/src/model/docs_authored_button_declaration.dart';
 import '../../../../tool/parity/src/model/docs_native_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_original_button_role_capture.dart';
+import '../../../../tool/parity/src/model/docs_original_role_authored_case.dart';
 import '../../../../tool/parity/src/model/docs_original_role_source_origin_group.dart';
 import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
 import '../../../../tool/parity/src/model/docs_source_origin_projection.dart';
@@ -62,6 +65,9 @@ const _manifestPath = String.fromEnvironment(
 );
 const _manifestSha = String.fromEnvironment(
   'COUI_DOCS_ORIGINAL_BUTTON_ROLE_MANIFEST_SHA256',
+);
+const _authoredCaseBookPath = String.fromEnvironment(
+  'COUI_DOCS_ORIGINAL_BUTTON_ROLE_AUTHORED_CASE_BOOK',
 );
 const DocsSceneFrameContextProfile _profile =
     DocsSceneFrameContextProfile.originalNormalSixSceneV1;
@@ -640,6 +646,7 @@ final class _ExternalOriginalRoleSetup {
     required this.registry,
     required this.manifest,
     required this.manifestBytes,
+    String? authoredCaseBookPath,
   }) : frames = List.unmodifiable([
          for (final roleCase in registry.cases)
            _createOriginalRoleFrame(roleCase, registry),
@@ -647,7 +654,21 @@ final class _ExternalOriginalRoleSetup {
        groups = List.unmodifiable([
          for (final (slot, roleCase) in registry.cases.indexed)
            DocsOriginalRoleSourceOriginGroup.fromCase(roleCase, slot: slot),
-       ]);
+       ]) {
+    final pin = configuration.originalRoleAuthoredCaseBookSha256;
+    if ((pin == null) != (authoredCaseBookPath == null)) {
+      throw const FormatException('Fixed authored-role book and pin required.');
+    }
+    authoredCaseInput = pin == null
+        ? null
+        : NativeDocsOriginalRoleAuthoredCaseInput.read(
+            path: authoredCaseBookPath!,
+            sha256: pin,
+            expectedBook: DocsOriginalRoleAuthoredCaseBook(
+              originalGroups: groups,
+            ),
+          );
+  }
 
   final NativeDocsOriginalRoleRootConfiguration configuration;
   final DocsOriginalButtonRoleRegistry registry;
@@ -655,6 +676,7 @@ final class _ExternalOriginalRoleSetup {
   final List<int> manifestBytes;
   final List<NativeDocsSceneFrameMount> frames;
   final List<DocsOriginalRoleSourceOriginGroup> groups;
+  late final NativeDocsOriginalRoleAuthoredCaseInput? authoredCaseInput;
   late final NativeDocsOriginalRoleCapturePort port;
 
   Future<void> connect(WidgetTester tester) async {
@@ -664,6 +686,7 @@ final class _ExternalOriginalRoleSetup {
         configuration: configuration,
         registry: registry,
         lifecycles: frames,
+        authoredCaseInput: authoredCaseInput,
       ),
     );
     if (selected == null) {
@@ -676,6 +699,7 @@ final class _ExternalOriginalRoleSetup {
 
   void requireInputsCurrent() {
     configuration.requireCurrent();
+    authoredCaseInput?.requireCurrent();
     if (FileSystemEntity.typeSync(manifest.path, followLinks: false) !=
             FileSystemEntityType.file ||
         !listEquals(manifest.readAsBytesSync(), manifestBytes)) {
@@ -731,6 +755,243 @@ final class _ExternalOriginalRoleSetup {
       ],
       'failure': data['failure'],
     };
+  }
+}
+
+enum _AuthoredSocketControl {
+  complete,
+  finishBeforeQuery,
+  finishBeforeCurrent,
+  staleQuery,
+  staleCurrent,
+  callerFacts,
+  floatingSelector,
+}
+
+/// A real same-process unit parent, without an OS-parent qualification claim.
+/// Every lifecycle is the actual compiled frame, never a supplied fact port.
+final class _AuthoredSocketHarness {
+  _AuthoredSocketHarness(this.control)
+    : cases = [
+        for (final name in [
+          'SizeSpec',
+          'Card',
+          ...kOriginalButtonVariantRowReferences.keys,
+        ])
+          for (final dark in [false, true])
+            for (final style in coui.CoreSurfaceStyleId.values)
+              _unitCase(
+                name == 'SizeSpec' || name == 'Card' ? name : 'VariantRow',
+                variantName: name,
+                dark: dark,
+                style: style,
+              ),
+      ];
+
+  static const runId = 'synthetic-authored-socket-real-Native-owners';
+  final _AuthoredSocketControl control;
+  final List<DocsOriginalButtonRoleCase> cases;
+  late final DocsOriginalButtonRoleRegistry registry;
+  late final _ExternalOriginalRoleSetup setup;
+  late final Directory directory;
+  late final File bookFile;
+  late final Completer<Map<String, Object?>> groupClosed;
+  late final Completer<String> casePacket;
+  ServerSocket? _server;
+  Socket? _parent;
+  StreamSubscription<Socket>? _listener;
+  StreamSubscription<String>? _reader;
+  NativeDocsOriginalButtonRoleSurface? _changedOwner;
+  late widgets.InlineSpan _originalText;
+  bool _connected = false;
+  bool _createdDirectory = false;
+  Object? readerFailure;
+  final rawReplies = <String>[];
+  final rawCaseLiterals = <String>[];
+
+  Future<void> open(WidgetTester tester) async {
+    registry = DocsOriginalButtonRoleRegistry(cases: cases);
+    await tester.runAsync(() async {
+      groupClosed = Completer<Map<String, Object?>>();
+      casePacket = Completer<String>();
+      directory = await Directory.systemTemp.createTemp('coui-role-case-');
+      _createdDirectory = true;
+      final address = '${directory.path}/root.sock';
+      final input = File('${directory.path}/unit-input.json')
+        ..writeAsStringSync('{"kind":"synthetic-unit-pin-not-a-manifest"}');
+      final bytes = input.readAsBytesSync();
+      final book = DocsOriginalRoleAuthoredCaseBook(
+        originalGroups: [
+          for (final (slot, roleCase) in cases.indexed)
+            DocsOriginalRoleSourceOriginGroup.fromCase(roleCase, slot: slot),
+        ],
+      );
+      bookFile = File('${directory.path}/authored-book.json')
+        ..writeAsStringSync(
+          const JsonEncoder.withIndent('  ').convert(
+            book.toJson(),
+          ),
+        );
+      final config = File('${directory.path}/root-config.json')
+        ..writeAsStringSync(
+          jsonEncode({
+            'schemaVersion': 2,
+            'namespace': DocsOriginalRoleSourceOriginCommand.namespace,
+            'profile': DocsOriginalRoleSourceOriginGroup.profile,
+            'runId': runId,
+            'socketPath': address,
+            'deadlineUnixMilliseconds':
+                DateTime.now().millisecondsSinceEpoch + 180000,
+            'cleanupMilliseconds': 5000,
+            'sourceHead': 'a' * 40,
+            'sourceTree': 'b' * 40,
+            'manifestSha256': docsSurfaceBytesSha256(bytes),
+            'roleCasesSha256': 'c' * 64,
+            'sceneFrameContext': _profile.toJson(),
+            'originalRoleAuthoredCaseBookSha256': docsSurfaceBytesSha256(
+              bookFile.readAsBytesSync(),
+            ),
+          }),
+        );
+      setup = _ExternalOriginalRoleSetup(
+        configuration: NativeDocsOriginalRoleRootConfiguration.read(
+          path: config.path,
+          sha256: docsSurfaceBytesSha256(config.readAsBytesSync()),
+        ),
+        registry: registry,
+        manifest: input,
+        manifestBytes: bytes,
+        authoredCaseBookPath: bookFile.path,
+      );
+      final server = _server = await ServerSocket.bind(
+        InternetAddress(address, type: InternetAddressType.unix),
+        0,
+      );
+      _listener = server.listen((socket) {
+        _parent = socket;
+        _reader = socket
+            .cast<List<int>>()
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .listen(
+              _receive,
+              onError: (Object error, StackTrace stack) {
+                readerFailure ??= error;
+                socket.destroy();
+              },
+            );
+        _sourceCommand(DocsOriginalRoleSourceOriginOperation.open);
+      });
+      return true;
+    });
+    await setup.connect(tester);
+    _connected = true;
+  }
+
+  void _sourceCommand(DocsOriginalRoleSourceOriginOperation operation) {
+    final run = operation == DocsOriginalRoleSourceOriginOperation.open;
+    _parent!.writeln(
+      jsonEncode(
+        DocsOriginalRoleSourceOriginCommand(
+          operation: operation,
+          runId: runId,
+          originalKey: run ? null : cases.first.originalKey,
+          slot: run ? null : 0,
+        ).toJson(),
+      ),
+    );
+  }
+
+  void _caseCommand(String operation) => _parent!.writeln(
+    jsonEncode({
+      'schemaVersion': 1,
+      'namespace': DocsOriginalRoleAuthoredCaseBook.namespace,
+      'operation': operation,
+      'runId': runId,
+      'originalKey': cases.first.originalKey,
+      if (control == _AuthoredSocketControl.floatingSelector)
+        'slot': 0.0
+      else
+        'slot': 0,
+      if (control == _AuthoredSocketControl.callerFacts)
+        'semanticDeclaration': <String, Object?>{},
+    }),
+  );
+
+  void _staleLastOwner() {
+    final declaration = registry.bindingsForCase(cases.first).last;
+    final owner =
+        setup.frames.first.resolveRead(declaration).owner
+            as NativeDocsOriginalButtonRoleSurface;
+    _changedOwner = owner;
+    _originalText = owner.text.text;
+    owner.text.text = const widgets.TextSpan(text: 'changed real role owner');
+  }
+
+  void _receive(String literal) {
+    // Preserve each actual wire literal before parsing in this unit parent.
+    rawReplies.add(literal);
+    try {
+      final event = (jsonDecode(literal) as Map).cast<String, Object?>();
+      final payload = (event['payload']! as Map).cast<String, Object?>();
+      switch (event['event']) {
+        case 'opened':
+          _sourceCommand(DocsOriginalRoleSourceOriginOperation.startGroup);
+        case 'pending':
+          _sourceCommand(DocsOriginalRoleSourceOriginOperation.acceptGroup);
+        case 'accepted':
+          _sourceCommand(DocsOriginalRoleSourceOriginOperation.queryOrigin);
+        case 'origin-projection':
+          _sourceCommand(DocsOriginalRoleSourceOriginOperation.requireCurrent);
+        case 'current':
+          if (control == _AuthoredSocketControl.finishBeforeQuery) {
+            _sourceCommand(DocsOriginalRoleSourceOriginOperation.finishGroup);
+          } else {
+            if (control == _AuthoredSocketControl.staleQuery) _staleLastOwner();
+            _caseCommand('query-authored-case');
+          }
+        case 'authored-case-projection':
+          final raw = payload['authoredCaseLiteral']! as String;
+          rawCaseLiterals.add(raw);
+          if (!casePacket.isCompleted) casePacket.complete(raw);
+          if (control != _AuthoredSocketControl.staleQuery) {
+            if (control == _AuthoredSocketControl.finishBeforeCurrent) {
+              _sourceCommand(DocsOriginalRoleSourceOriginOperation.finishGroup);
+            } else {
+              if (control == _AuthoredSocketControl.staleCurrent) {
+                _staleLastOwner();
+              }
+              _caseCommand('require-case-current');
+            }
+          }
+        case 'authored-case-current':
+          rawCaseLiterals.add(payload['authoredCaseLiteral']! as String);
+          _sourceCommand(DocsOriginalRoleSourceOriginOperation.finishGroup);
+        case 'group-closed':
+          if (!groupClosed.isCompleted) groupClosed.complete(event);
+      }
+    } on Object catch (error) {
+      readerFailure ??= error;
+      _parent?.destroy();
+    }
+  }
+
+  void restoreOwner() {
+    final owner = _changedOwner;
+    if (owner != null) owner.text.text = _originalText;
+    _changedOwner = null;
+  }
+
+  Future<void> close(WidgetTester tester) async {
+    if (_connected) await setup.port.dispose(tester);
+    await tester.runAsync(() async {
+      await _reader?.cancel();
+      _parent?.destroy();
+      await _listener?.cancel();
+      await _server?.close();
+      if (_createdDirectory) await directory.delete(recursive: true);
+      return true;
+    });
   }
 }
 
@@ -1007,6 +1268,12 @@ void main() {
       'Complete fixed original-role external Root inputs required.',
     );
   }
+  if (_authoredCaseBookPath.isNotEmpty &&
+      externalTuple.any((value) => value.isEmpty)) {
+    throw const FormatException(
+      'Authored-role book requires the complete external Root input tuple.',
+    );
+  }
   late _NormalDocsFontReadiness fonts;
   late Map<String, Object?> icons;
   setUpAll(() async {
@@ -1081,6 +1348,9 @@ void main() {
         registry: originRegistry!,
         manifest: manifest,
         manifestBytes: List.unmodifiable(bytes),
+        authoredCaseBookPath: _authoredCaseBookPath.isEmpty
+            ? null
+            : _authoredCaseBookPath,
       );
     }
     // Closed transport objects do not share the mutable actual mounted scene.
@@ -1409,6 +1679,502 @@ void main() {
 
   // Normal inputs with synthetic request IDs exercise the caller contract.
   // No producer/source/viewport/font or cross-platform proof is inferred.
+  test('authored role input pins raw bytes and its actual prefactory book', () {
+    final roleCase = _unitCase('SizeSpec');
+    final book = DocsOriginalRoleAuthoredCaseBook(
+      originalGroups: [
+        DocsOriginalRoleSourceOriginGroup.fromCase(roleCase, slot: 0),
+      ],
+    );
+    final directory = Directory.systemTemp.createTempSync('coui-role-input-');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File('${directory.path}/book.json')
+      ..writeAsStringSync(
+        const JsonEncoder.withIndent('  ').convert(
+          book.toJson(),
+        ),
+      );
+    final bytes = file.readAsBytesSync();
+    final pin = docsSurfaceBytesSha256(bytes);
+    expect(pin, isNot(book.sha256));
+    NativeDocsOriginalRoleAuthoredCaseInput read({
+      String? path,
+      String? sha256,
+      DocsOriginalRoleAuthoredCaseBook? expected,
+    }) => NativeDocsOriginalRoleAuthoredCaseInput.read(
+      path: path ?? file.path,
+      sha256: sha256 ?? pin,
+      expectedBook: expected ?? book,
+    );
+    final input = read()..requireCurrent();
+    expect(input.literal, utf8.decode(bytes));
+    expect(input.sha256, pin);
+    expect(input.book.sha256, book.sha256);
+    expect(input.book.groups.first.original.originalCase, same(roleCase));
+    expect(() => read(sha256: book.sha256), throwsFormatException);
+    expect(() => read(path: 'relative.json'), throwsFormatException);
+    final foreign = DocsOriginalRoleAuthoredCaseBook(
+      originalGroups: [
+        DocsOriginalRoleSourceOriginGroup.fromCase(_unitCase('Card'), slot: 0),
+      ],
+    );
+    expect(() => read(expected: foreign), throwsFormatException);
+    final link = Link('${directory.path}/book-link.json')
+      ..createSync(file.path);
+    expect(() => read(path: link.path), throwsFormatException);
+    file.writeAsStringSync('${utf8.decode(bytes)}\n');
+    expect(input.requireCurrent, throwsStateError);
+    file.writeAsBytesSync(bytes);
+    final replaced = read();
+    file
+      ..renameSync('${directory.path}/old-book.json')
+      ..writeAsBytesSync(bytes)
+      ..setLastModifiedSync(DateTime(2000));
+    expect(replaced.requireCurrent, throwsStateError);
+    final missing = read();
+    file.deleteSync();
+    expect(missing.requireCurrent, throwsStateError);
+  });
+  testWidgets(
+    'authored changed raw book retires before any normal factory',
+    (
+      tester,
+    ) async {
+      final harness = _AuthoredSocketHarness(_AuthoredSocketControl.complete);
+      try {
+        await harness.open(tester);
+        harness.bookFile.writeAsStringSync(
+          '${harness.bookFile.readAsStringSync()}\n',
+        );
+        Object? failure;
+        try {
+          await harness.setup.port.startGroup(tester, slot: 0);
+        } on Object catch (error) {
+          failure = error;
+        }
+        expect(failure, isStateError);
+        expect(harness.setup.port.history()['closed'], true);
+        expect(
+          harness.setup.frames.map((frame) => frame.normalFactoryCalls),
+          everyElement(0),
+        );
+      } finally {
+        await harness.close(tester);
+      }
+    },
+    skip: !Platform.isMacOS,
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
+  for (final control in _AuthoredSocketControl.values) {
+    testWidgets(
+      'authored real Socket control ${control.name}',
+      (tester) async {
+        final harness = _AuthoredSocketHarness(control);
+        _Mount? mounted;
+        try {
+          await harness.open(tester);
+          final setup = harness.setup;
+          final owner = await setup.start(tester, 0);
+          mounted = await _mount(
+            tester,
+            harness.cases.first,
+            originRegistry: harness.registry,
+            externalOwner: owner,
+          );
+          final capture = mounted.frame.bindOriginalButtonRoles(
+            harness.cases.first,
+          );
+          final captureLiteral = jsonEncode(capture.toJson());
+          final sourceLiterals = <String, String>{};
+          setup.port.prepareGroup(
+            publishRawSource: (declaration, literal) {
+              sourceLiterals[declaration.sourceRole] = literal;
+            },
+          );
+          Object? failure;
+          try {
+            await setup.port.awaitRootDecisionAndRelease(tester);
+          } on Object catch (error) {
+            failure = error;
+          }
+          expect(harness.readerFailure, isNull);
+          final success = control == _AuthoredSocketControl.complete;
+          final malformed = const {
+            _AuthoredSocketControl.callerFacts,
+            _AuthoredSocketControl.floatingSelector,
+          }.contains(control);
+          expect(
+            failure,
+            success
+                ? isNull
+                : malformed
+                ? isA<FormatException>()
+                : isStateError,
+          );
+          expect(mounted.origin, isNull);
+          expect(setup.frames.first.normalFactoryCalls, 1);
+          expect(
+            setup.frames.skip(1).map((frame) => frame.normalFactoryCalls),
+            everyElement(0),
+          );
+          expect(sourceLiterals, hasLength(6));
+          expect(jsonEncode(capture.toJson()), captureLiteral);
+          final sourceHistory = setup.port.history();
+          expect(
+            sourceHistory.keys,
+            orderedEquals([
+              'schemaVersion',
+              'profile',
+              'runId',
+              'phase',
+              'closed',
+              'completedGroups',
+              'failure',
+              'errors',
+              'groups',
+              ...kDocsOriginalRoleSourceOriginUnprovedGates.keys,
+            ]),
+          );
+          final sourceGroup = (sourceHistory['groups']! as List).first as Map;
+          final sourceEnvelope = DocsOriginalRoleSourceOriginSources.fromJson(
+            jsonDecode(sourceGroup['sourcesLiteral']! as String),
+            expectedGroup: setup.groups.first,
+          );
+          expect(
+            sourceEnvelope.roles.map((role) => role.history!['status']),
+            everyElement('accepted'),
+          );
+          expect(
+            sourceEnvelope.roles.map((role) => role.sourceLiteral),
+            orderedEquals(sourceLiterals.values),
+          );
+          final caseHistory = setup.port.authoredCaseHistory()!;
+          final caseGroup = (caseHistory['groups']! as List).first as Map;
+          if (control == _AuthoredSocketControl.finishBeforeQuery ||
+              malformed) {
+            expect(caseGroup['queryAttempted'], false);
+            expect(caseGroup['authoredCaseLiteral'], isNull);
+          } else {
+            final raw = await tester.runAsync(
+              () => harness.casePacket.future.timeout(
+                const Duration(seconds: 20),
+              ),
+            );
+            expect(raw, isNotNull);
+            // Decode only after this actual raw response is retained in memory.
+            final projection =
+                DocsOriginalRoleAuthoredCaseProjectionGroup.fromJson(
+                  jsonDecode(raw!),
+                  expectedGroup: setup.authoredCaseInput!.book.groups.first,
+                );
+            expect(projection.roles, hasLength(6));
+            if (control == _AuthoredSocketControl.staleQuery) {
+              expect(projection.roles.first.status, 'failed');
+              expect(projection.roles.first.failure, isNotEmpty);
+              expect(
+                projection.roles.skip(1).map((role) => role.status),
+                everyElement('not-attempted'),
+              );
+              expect(projection.failure, isNotEmpty);
+              expect(caseGroup['queryCompleted'], false);
+            } else {
+              expect(
+                projection.roles.map((role) => role.status),
+                everyElement('completed'),
+              );
+              for (final (index, result) in projection.roles.indexed) {
+                final role = harness.registry.bindingsForCase(
+                  harness.cases.first,
+                )[index];
+                final value = result.projection!.toJson();
+                expect(
+                  value['semanticDeclaration'],
+                  docsAuthoredButtonDeclaration(role.recipe.selection),
+                );
+                expect(value['normalSceneFactoryCalls'], 1);
+                expect(
+                  value['sourceSha256'],
+                  docsSurfaceJsonSha256(
+                    jsonDecode(sourceLiterals[role.sourceRole]!),
+                  ),
+                );
+                for (final flag in NativeDocsSceneFrameMount.unproved.keys) {
+                  expect(value[flag], false);
+                }
+              }
+              expect(caseGroup['queryCompleted'], true);
+              expect(caseGroup['successfulQueryLiteral'], raw);
+              expect(caseGroup['authoredCaseLiteral'], raw);
+            }
+            if (success) {
+              expect(harness.rawCaseLiterals, [raw, raw]);
+              expect(caseGroup['currentGuards'], 1);
+            } else {
+              expect(harness.rawCaseLiterals, [raw]);
+              expect(caseGroup['currentGuards'], 0);
+            }
+          }
+          for (final literal in harness.rawReplies) {
+            final event = (jsonDecode(literal) as Map).cast<String, Object?>();
+            if (event['namespace'] ==
+                DocsOriginalRoleSourceOriginCommand.namespace) {
+              expect(
+                event.keys,
+                orderedEquals([
+                  'namespace',
+                  'event',
+                  'runId',
+                  'originalKey',
+                  'slot',
+                  'payload',
+                ]),
+              );
+              final expectedKeys = switch (event['event']) {
+                'opened' => [
+                  'schemaVersion',
+                  'profile',
+                  'sourceHead',
+                  'sourceTree',
+                  'manifestSha256',
+                  'roleCasesSha256',
+                  'groups',
+                ],
+                'origin-projection' || 'current' => ['projectionLiteral'],
+                _ => ['sourcesLiteral', 'complete', 'normalOwnersRetired'],
+              };
+              expect(
+                (event['payload']! as Map).keys,
+                orderedEquals([
+                  ...expectedKeys,
+                  ...kDocsOriginalRoleSourceOriginUnprovedGates.keys,
+                ]),
+              );
+            }
+          }
+          harness.restoreOwner();
+          expect(mounted.frame.requireOwnersUnmounted, throwsStateError);
+          await mounted.close();
+          mounted.frame.requireOwnersUnmounted();
+          if (success) {
+            await setup.port.confirmNormalUnmount(tester);
+            final closed = await tester.runAsync(
+              () => harness.groupClosed.future.timeout(
+                const Duration(seconds: 20),
+              ),
+            );
+            expect((closed!['payload']! as Map)['normalOwnersRetired'], true);
+            expect(setup.port.history()['completedGroups'], 1);
+          } else {
+            expect(setup.port.history()['closed'], true);
+          }
+          // Retired snapshots remain data. Constructor reads cannot revive.
+          expect(jsonEncode(capture.toJson()), captureLiteral);
+          expect(
+            () => mounted!.frame.readOriginalRoleAuthoredButtonDeclaration(
+              harness.registry.bindingsForCase(harness.cases.first).first,
+            ),
+            throwsStateError,
+          );
+        } finally {
+          harness.restoreOwner();
+          if (mounted != null) await mounted.close();
+          await harness.close(tester);
+        }
+      },
+      skip: !Platform.isMacOS,
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
+  }
+  for (final (tag, variant) in [
+    ('SizeSpec', 'primary'),
+    ('Card', 'primary'),
+    for (final variant in kOriginalButtonVariantRowReferences.keys)
+      ('VariantRow', variant),
+  ]) {
+    testWidgets(
+      'authored normal $tag $variant retains exact constructor facts',
+      (
+        tester,
+      ) async {
+        final roleCase = _unitCase(tag, variantName: variant);
+        final registry = DocsOriginalButtonRoleRegistry(cases: [roleCase]);
+        final mounted = await _mount(
+          tester,
+          roleCase,
+          originRegistry: registry,
+        );
+        final declarations = registry.bindingsForCase(roleCase);
+        try {
+          final capture = mounted.frame.bindOriginalButtonRoles(roleCase);
+          final captured = jsonEncode(capture.toJson());
+          for (final declaration in declarations) {
+            final read = mounted.frame.resolveRead(declaration);
+            final owner = read.owner as NativeDocsOriginalButtonRoleSurface;
+            final source = read.retainedSourceRecord;
+            final literal = read.retainedSourceLiteral;
+            final child = owner.button.child as coui.Text;
+            final facts = mounted.frame
+                .readOriginalRoleAuthoredButtonDeclaration(
+                  declaration,
+                );
+            expect(
+              facts,
+              docsAuthoredButtonDeclaration(declaration.recipe.selection),
+            );
+            expect(facts, hasLength(21));
+            expect(facts['size'], owner.button.size.name);
+            expect(facts['childText'], child.data);
+            expect(
+              facts['leadingIconId'],
+              variant == 'destructive' ? 'lucide:trash-2' : null,
+            );
+            final textInputs = (facts['childDeclaredInputs']! as Map)
+                .cast<String, Object?>();
+            expect(textInputs, hasLength(10));
+            expect(textInputs.values, everyElement(isNull));
+            facts['childText'] = 'changed returned data only';
+            textInputs['style'] = 'changed returned data only';
+            expect(child.data, declaration.recipe.selection.label);
+            expect(child.style, isNull);
+            expect(mounted.frame.resolveRead(declaration), same(read));
+            expect(read.retainedSourceRecord, same(source));
+            expect(read.retainedSourceLiteral, literal);
+            expect(mounted.frame.normalFactoryCalls, 1);
+          }
+          expect(
+            mounted.frame.readOriginalRoleAuthoredButtonDeclaration(
+              declarations.first,
+            ),
+            docsAuthoredButtonDeclaration(declarations.first.recipe.selection),
+          );
+          expect(jsonEncode(capture.toJson()), captured);
+          mounted.frame.revoke();
+          expect(
+            () => mounted.frame.readOriginalRoleAuthoredButtonDeclaration(
+              declarations.first,
+            ),
+            throwsStateError,
+          );
+          expect(mounted.frame.requireOwnersUnmounted, throwsStateError);
+        } finally {
+          await mounted.close();
+        }
+        mounted.frame.requireOwnersUnmounted();
+        expect(
+          () => mounted.frame.readOriginalRoleAuthoredButtonDeclaration(
+            declarations.first,
+          ),
+          throwsStateError,
+        );
+        expect(mounted.frame.normalFactoryCalls, 1);
+      },
+    );
+  }
+  for (final tag in ['SizeSpec', 'Card', 'VariantRow']) {
+    testWidgets('authored $tag requires the completed normal role read', (
+      tester,
+    ) async {
+      final roleCase = _unitCase(tag);
+      final registry = DocsOriginalButtonRoleRegistry(cases: [roleCase]);
+      final declaration = registry.bindingsForCase(roleCase).first;
+      final mounted = await _mount(tester, roleCase, originRegistry: registry);
+      try {
+        expect(mounted.frame.originalRoleOwnerRegistered(declaration), false);
+        expect(mounted.frame.originalRoleSourceLiteral(declaration), isNull);
+        expect(
+          () => mounted.frame.readOriginalRoleAuthoredButtonDeclaration(
+            declaration,
+          ),
+          throwsStateError,
+        );
+        expect(mounted.frame.normalFactoryCalls, 1);
+      } finally {
+        await mounted.close();
+      }
+    });
+    testWidgets('authored $tag rejects a copied equal declaration', (
+      tester,
+    ) async {
+      final roleCase = _unitCase(tag);
+      final registry = DocsOriginalButtonRoleRegistry(cases: [roleCase]);
+      final mounted = await _mount(tester, roleCase, originRegistry: registry);
+      try {
+        final capture = mounted.frame.bindOriginalButtonRoles(roleCase);
+        final history = jsonEncode(capture.toJson());
+        final copy = DocsOriginalButtonRoleCase.fromJson(roleCase.toJson());
+        final foreign = DocsOriginalButtonRoleRegistry(
+          cases: [copy],
+        ).bindingsForCase(copy).first;
+        expect(
+          () =>
+              mounted.frame.readOriginalRoleAuthoredButtonDeclaration(foreign),
+          throwsStateError,
+        );
+        expect(
+          () => mounted.frame.readOriginalRoleAuthoredButtonDeclaration(
+            registry.bindingsForCase(roleCase).first,
+          ),
+          throwsStateError,
+        );
+        expect(jsonEncode(capture.toJson()), history);
+        expect(mounted.frame.normalFactoryCalls, 1);
+      } finally {
+        await mounted.close();
+      }
+    });
+  }
+  testWidgets('later authored SizeSpec owner failure retains prior history', (
+    tester,
+  ) async {
+    final roleCase = _unitCase('SizeSpec');
+    final registry = DocsOriginalButtonRoleRegistry(cases: [roleCase]);
+    final declarations = registry.bindingsForCase(roleCase);
+    final mounted = await _mount(tester, roleCase, originRegistry: registry);
+    final capture = mounted.frame.bindOriginalButtonRoles(roleCase);
+    final captureHistory = jsonEncode(capture.toJson());
+    final root = mounted.origin!..acceptRoleOrigin(declarations.first, slot: 0);
+    final accepted = root.acceptedReads[declarations.first]!;
+    final literal = accepted.sourceLiteral;
+    final firstFacts = mounted.frame.readOriginalRoleAuthoredButtonDeclaration(
+      declarations.first,
+    );
+    final firstFactsLiteral = jsonEncode(firstFacts);
+    final lastRead = mounted.frame.resolveRead(declarations.last);
+    final lastOwner = lastRead.owner as NativeDocsOriginalButtonRoleSurface;
+    final originalText = lastOwner.text.text;
+    try {
+      // Change the last owner's real paragraph after the earlier accepted read.
+      lastOwner.text.text = const widgets.TextSpan(text: 'stale last owner');
+      await tester.pumpAndSettle();
+      expect(
+        () => mounted.frame.readOriginalRoleAuthoredButtonDeclaration(
+          declarations.last,
+        ),
+        throwsStateError,
+      );
+      lastOwner.text.text = originalText;
+      await tester.pumpAndSettle();
+      expect(
+        () => mounted.frame.readOriginalRoleAuthoredButtonDeclaration(
+          declarations.first,
+        ),
+        throwsStateError,
+      );
+      expect(accepted.history.toJson()['status'], 'accepted');
+      expect(accepted.sourceLiteral, literal);
+      expect(jsonEncode(firstFacts), firstFactsLiteral);
+      expect(
+        firstFacts,
+        docsAuthoredButtonDeclaration(declarations.first.recipe.selection),
+      );
+      expect(jsonEncode(capture.toJson()), captureHistory);
+      expect(mounted.frame.originalButtonRoleRecordsHistory, hasLength(6));
+      expect(mounted.frame.normalFactoryCalls, 1);
+    } finally {
+      lastOwner.text.text = originalText;
+      await mounted.close();
+    }
+  });
   for (final tag in ['SizeSpec', 'Card', 'VariantRow']) {
     testWidgets(
       'compiled $tag lifecycle checks actual unmount after revocation',
@@ -1828,6 +2594,12 @@ void main() {
         expect(
           mounted.frame.originalRoleSourceLiteral(declarations.last),
           isNull,
+        );
+        expect(
+          () => mounted!.frame.readOriginalRoleAuthoredButtonDeclaration(
+            declarations.last,
+          ),
+          throwsStateError,
         );
         await setup.port.reportFailure(tester, failure!);
         final literal = await tester.runAsync(

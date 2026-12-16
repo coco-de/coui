@@ -11,8 +11,9 @@ never substitutes for that syscall. No private Node handle or nonce fallback.
 
 Python checks wire/file correlation only. The existing Dart full-book parser,
 protected read/context seam and actual private controller validate the live
-source. No Python copy of Dart's typed-JSON digest or source-capability validator
-is introduced. Every published source/pair/measurement proof gate stays false.
+source. The optional authored-role helper compares the existing typed-JSON data
+digest only; no Python source-capability validator is introduced. Every
+published source/pair/measurement proof gate stays false.
 
 Unit OS/IO checks do not establish a completed Native producer run.
 """
@@ -55,6 +56,7 @@ ROLE_ENTRY = "test/parity/docs_original_button_roles_test.dart"
 ROLE_GROUP_KIND = "original-docs-button-role-source-origin-group-v2"
 ROLE_SOURCES_KIND = "historical-docs-original-role-source-origin-sources-v2"
 ROLE_PROJECTION_KIND = "historical-docs-original-role-source-origin-group-v2"
+ROLE_AUTHORED_NAMESPACE = "docs-original-role-authored-case-control-v1"
 ORIGIN_GATES = dict.fromkeys([
     "sourceAuthenticated", "sharedCaseAuthenticated", "sharedFrameProved",
     "constraintCorrespondenceProved", "textScaleEquivalenceProved",
@@ -358,7 +360,8 @@ class Wire:
         self.close_attempted = False
         self.commands: list[dict[str, Any]] = []
 
-    def receive(self, cleanup: bool = False) -> tuple[dict[str, Any], bytes]:
+    def receive(self, cleanup: bool = False, *, expected_namespace: str | None = None
+                ) -> tuple[dict[str, Any], bytes]:
         self.deadline.remaining(cleanup)
         while b"\n" not in self.buffer:
             self.connection.settimeout(self.deadline.remaining(cleanup))
@@ -375,7 +378,14 @@ class Wire:
         self.sequence += 1
         event = closed(decode(self.last_raw),
                        {"namespace", "event", "runId", "originalKey", "slot", "payload"})
-        require(event["namespace"] == self.namespace and event["runId"] == self.run_id,
+        require(expected_namespace in {None, ROLE_AUTHORED_NAMESPACE} and
+                (expected_namespace is None or self.namespace == ROLE_NAMESPACE),
+                "Fixed same-socket authored reply selection required")
+        selected_namespace = self.namespace if expected_namespace is None else expected_namespace
+        require((event["namespace"] == selected_namespace or
+                 expected_namespace == ROLE_AUTHORED_NAMESPACE and
+                 event["namespace"] == self.namespace and event["event"] == "error") and
+                event["runId"] == self.run_id,
                 "Foreign live Native channel correlation")
         return event, self.last_raw
 
@@ -390,6 +400,18 @@ class Wire:
         value = dict(namespace=self.namespace, operation=operation, runId=self.run_id,
                      originalKey=None if row is None else row["originalKey"],
                      slot=None if row is None else row["slot"])
+        self._send(value, operation)
+
+    def send_authored_case(self, operation: str, row: dict[str, Any]) -> None:
+        require(self.namespace == ROLE_NAMESPACE and
+                operation in {"query-authored-case", "require-case-current"},
+                "Closed original authored-role operation required")
+        value = dict(schemaVersion=1, namespace=ROLE_AUTHORED_NAMESPACE,
+                     operation=operation, runId=self.run_id,
+                     originalKey=row["originalKey"], slot=row["slot"])
+        self._send(value, operation)
+
+    def _send(self, value: dict[str, Any], operation: str) -> None:
         raw = encoded(value)
         self.commands.append(value)
         if operation == "close":
@@ -479,7 +501,9 @@ def original_role_roster(manifest: Any, cases: Any, groups: Any) -> list[dict[st
 
 class _NativeOriginalRoleOriginArchive:
     """Historical data held by the canonical admitted Wire, never a verifier."""
-    def __init__(self, wire: Wire, journal: Journal, cases: list[Any], rows: list[Any]):
+    def __init__(self, wire: Wire, journal: Journal, cases: list[Any], rows: list[Any], *,
+                 authored_book_pin: PinnedFile | None = None,
+                 authored_journal: Journal | None = None):
         require(type(wire) is Wire and wire.namespace == ROLE_NAMESPACE and
                 type(journal) is Journal, "Canonical original-role Wire/store required")
         self.wire, self.journal, self.cases, self.rows = wire, journal, cases, rows
@@ -492,6 +516,23 @@ class _NativeOriginalRoleOriginArchive:
         self.projections_by_slot = {}
         self.validated_projections = {row["slot"]: set() for row in rows}
         self.raw_literals = {}
+        require((authored_book_pin is None) == (authored_journal is None),
+                "Original authored input and separate archive must match")
+        self.authored_book_pin = authored_book_pin
+        self.authored_journal = authored_journal
+        self.authored_book = None
+        self.authored_progress = None
+        self.authored_raw_literals = {}
+        self.authored_validated = {row["slot"]: set() for row in rows}
+        if authored_book_pin is not None:
+            from tool.parity.src.source.native_docs_original_role_authored_data import validate_book
+            require(type(authored_book_pin) is PinnedFile and type(authored_journal) is Journal,
+                    "Canonical pinned authored input/store required")
+            authored_book_pin.require_current()
+            self.authored_book = validate_book(decode(authored_book_pin.raw), cases, rows)
+            self.authored_progress = [dict(originalKey=row["originalKey"], slot=row["slot"],
+                queryRef=None, currentRef=None, queryWireRef=None, currentWireRef=None,
+                failure=None) for row in rows]
 
     def snapshot(self) -> dict[str, Any]:
         return dict(schemaVersion=2, profile=ROLE_PROFILE, originalGroupCount=90,
@@ -637,6 +678,14 @@ class _NativeOriginalRoleOriginArchive:
         return data
 
     def require_release(self, row: dict[str, Any]) -> None:
+        self._require_source_release(row)
+        if self.authored_book_pin is not None:
+            require(self.authored_validated[row["slot"]] == {"query", "current"},
+                    "Actual authored query/current required before group finish")
+            self.authored_book_pin.require_current()
+            self.authored_journal.require_current()
+
+    def _require_source_release(self, row: dict[str, Any]) -> None:
         require("origin-projection" in self.validated_projections[row["slot"]] and
                 "current" in self.validated_projections[row["slot"]],
                 "Post-origin currentness required before group finish")
@@ -647,9 +696,90 @@ class _NativeOriginalRoleOriginArchive:
                 all(row["retirementRef"] is not None for row in self.progress),
                 "Whole original90 scene groups must actually retire")
         for pin in self.pins: pin.require_current()
+        if self.authored_book_pin is not None:
+            self.authored_book_pin.require_current()
+            require(all(value == {"query", "current"} for value in self.authored_validated.values()),
+                    "Whole original90 authored queries/currentness required")
 
     def fail(self, cause: BaseException) -> None:
         self.failure = self.failure or repr(cause)
+
+    def authored_snapshot(self) -> dict[str, Any]:
+        require(self.authored_book_pin is not None and self.authored_progress is not None,
+                "Enriched original authored archive required")
+        return dict(schemaVersion=1, namespace=ROLE_AUTHORED_NAMESPACE,
+            profile="original-button-role-authored-cases-v1",
+            inputRef=self.authored_book_pin.ref(), originalGroupCount=90, originalRoleCount=140,
+            groups=self.authored_progress, failure=self.failure,
+            completedQueries=sum("query" in value for value in self.authored_validated.values()),
+            completedCurrentGuards=sum("current" in value for value in self.authored_validated.values()),
+            completedRetirements=sum(self.authored_validated[row["slot"]] == {"query", "current"} and
+                self.progress[row["slot"]]["retirementRef"] is not None for row in self.rows),
+            wholePairedCohortQualified=False, **ORIGIN_GATES)
+
+    def _save_authored(self, name: str, raw: bytes, *, slot: int) -> dict[str, Any]:
+        ref = self.authored_journal.publish(name, raw)
+        pin = PinnedFile.read(Path(ref["path"]), ref["sha256"])
+        self.pins.append(pin)
+        self.pins_by_slot[slot].append(pin)
+        return ref
+
+    def invoke_authored_case(self, row: dict[str, Any], phase: str) -> dict[str, Any]:
+        require(self.authored_book_pin is not None and phase in {"query", "current"},
+                "Fixed original authored phase required")
+        progress = self.authored_progress[row["slot"]]
+        try:
+            self._require_source_release(row)
+            self.authored_book_pin.require_current()
+            self.authored_journal.require_current()
+            require(phase not in self.authored_validated[row["slot"]] and
+                    progress[phase + "WireRef"] is None and
+                    (phase == "query" or "query" in self.authored_validated[row["slot"]]),
+                    "One original authored query followed by actual current required")
+            self.wire.send_authored_case(
+                "query-authored-case" if phase == "query" else "require-case-current", row)
+            event, raw = self.wire.receive(expected_namespace=ROLE_AUTHORED_NAMESPACE)
+            progress[phase + "WireRef"] = self._save_authored(
+                f"wire-{row['slot']:03d}-{phase}.bin", raw, slot=row["slot"])
+            if event["namespace"] == ROLE_NAMESPACE:
+                # Native failed currentness follows the existing source-error
+                # packet. Keep it and its exact sources before failing this use.
+                self.retain_sources(row, event, "error")
+                raise Failure("Actual original authored current operation failed")
+            payload = event["payload"]
+            require(type(payload) is dict and type(payload.get("authoredCaseLiteral")) is str,
+                    "Actual raw original authored group required")
+            literal = payload["authoredCaseLiteral"]
+            self.authored_raw_literals[(row["slot"], phase)] = literal
+            progress[phase + "Ref"] = self._save_authored(
+                f"group-{row['slot']:03d}-{phase}.json", literal.encode("utf-8"), slot=row["slot"])
+            data = decode(literal.encode("utf-8"))
+            # Save each available actual role literal before tuple/model checks.
+            if type(data) is dict and type(data.get("roles")) is list:
+                for index, result in enumerate(data["roles"]):
+                    if type(result) is dict and type(result.get("projectionLiteral")) is str:
+                        self._save_authored(f"role-{row['slot']:03d}-{index}-{phase}.json",
+                            result["projectionLiteral"].encode("utf-8"), slot=row["slot"])
+            expect_event(event, "authored-case-projection" if phase == "query" else "authored-case-current", row)
+            closed(payload, {"authoredCaseLiteral", *ORIGIN_GATES})
+            require(all(payload[gate] is False for gate in ORIGIN_GATES),
+                    "Authored transport cannot promote proof gates")
+            from tool.parity.src.source.native_docs_original_role_authored_data import validate_projection
+            validate_projection(data, group=self.authored_book["groups"][row["slot"]],
+                source_group=self.sources_by_slot[row["slot"]], run_id=self.wire.run_id)
+            require(data["failure"] is None and all(result["status"] == "completed" for result in data["roles"]),
+                    "Complete original authored group required")
+            if phase == "current":
+                require(literal == self.authored_raw_literals[(row["slot"], "query")],
+                        "Authored current must retain the exact first query literal")
+            self.authored_book_pin.require_current()
+            self._require_source_release(row)
+            self.authored_validated[row["slot"]].add(phase)
+            return data
+        except BaseException as error:
+            progress["failure"] = progress["failure"] or repr(error)
+            self.fail(error)
+            raise
 
 
 def expect_event(event: dict[str, Any], name: str,
@@ -1079,6 +1209,23 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
     raise Failure("Only authored-case execution can expose a held session")
 
 
+def _original_role_authored_input(args: argparse.Namespace, go: dict[str, Any],
+                                  role_profile: bool) -> PinnedFile | None:
+    path = getattr(args, "original_role_authored_case_book", None)
+    key = "originalRoleAuthoredCaseBookSha256"
+    require((path is not None) == (key in go) and
+            (path is None or role_profile),
+            "Original-role authored file and explicit matching GO pin required")
+    if path is None:
+        return None
+    require(isinstance(path, Path) and path.is_absolute() and
+            type(go[key]) is str and re.fullmatch(r"[a-f0-9]{64}", go[key]) is not None,
+            "Exact absolute original-role authored input required")
+    path = path.parent.resolve(strict=True) / path.name
+    args.original_role_authored_case_book = path
+    return PinnedFile.read(path, go[key])
+
+
 def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
                          retained_deadline: Deadline | None = None,
                          notify_failure: Callable[[BaseException], None] | None = None) -> Any:
@@ -1122,6 +1269,9 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
     require(go["operator"] == "Root" and go["sourceHead"] == args.source_head and
             go["sourceTree"] == args.source_tree and type(go["runId"]) is str and
             go["runId"], "Root-preselected invocation data required")
+    role_authored_pin = _original_role_authored_input(args, go, role_profile)
+    if role_authored_pin is not None:
+        inputs.append(role_authored_pin)
     flutter_ref = closed(go["flutterRef"], {"path", "sha256", "bytes", "mode"})
     require(flutter_ref["path"] == str(args.flutter), "Root-selected SDK path changed")
     flutter_pin = PinnedFile.read(args.flutter, flutter_ref["sha256"])
@@ -1166,6 +1316,9 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
                 go.get("manifestSha256") == args.manifest_sha256 and
                 go.get("roleCasesSha256") == args.book_sha256,
                 "Root must preselect the exact full manifest and original-role inputs")
+        if role_authored_pin is not None:
+            from tool.parity.src.source.native_docs_original_role_authored_data import validate_book
+            validate_book(decode(role_authored_pin.raw), book, rows)
     if retained_deadline is None:
         deadline = Deadline(args.deadline_unix_milliseconds, args.cleanup_milliseconds)
     else:
@@ -1219,6 +1372,8 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
         listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         journal.publish("input-manifest.json", inputs[0].raw)
         journal.publish("input-role-cases.json" if role_profile else "input-body-book.json", inputs[1].raw)
+        if role_authored_pin is not None:
+            journal.publish("input-original-role-authored-case-book.json", role_authored_pin.raw)
         journal.publish("Root-scope.json", encoded(dataclasses.asdict(scope)))
         listener.bind(str(address))
         address_identity = address.lstat()
@@ -1230,6 +1385,7 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
         require_disjoint_output(args.output / "producer",
                                 [controls.path, socket_directory, args.worktree,
                                  *([] if case_pin is None else [case_pin.path.parent]),
+                                 *([] if role_authored_pin is None else [role_authored_pin.path.parent]),
                                  *([] if frame_pin is None else [frame_pin.path.parent])])
         if role_profile:
             configuration = dict(schemaVersion=2, namespace=ROLE_NAMESPACE,
@@ -1239,6 +1395,8 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
                 sourceHead=args.source_head, sourceTree=args.source_tree,
                 manifestSha256=args.manifest_sha256, roleCasesSha256=args.book_sha256,
                 sceneFrameContext=declared_profile)
+            if role_authored_pin is not None:
+                configuration["originalRoleAuthoredCaseBookSha256"] = sha(role_authored_pin.raw)
             config_ref = controls.publish("root-config.json", encoded(configuration))
             config_pin = PinnedFile.read(Path(config_ref["path"]), config_ref["sha256"])
             environment = os.environ.copy()
@@ -1249,6 +1407,8 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
                 SOURCE_ORIGIN="true", MANIFEST=str(args.manifest),
                 MANIFEST_SHA256=args.manifest_sha256, ROOT_CONFIG=str(config_pin.path),
                 ROOT_CONFIG_SHA256=sha(config_pin.raw))
+            if role_authored_pin is not None:
+                values["AUTHORED_CASE_BOOK"] = str(role_authored_pin.path)
             argv = [str(args.flutter), "--suppress-analytics", "--no-version-check", "test",
                     "--no-pub", "--concurrency=1", "--reporter=json",
                     *["--dart-define=COUI_DOCS_ORIGINAL_BUTTON_ROLE_" + key + "=" + value
@@ -1318,7 +1478,11 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
         if origin_profile:
             origin_journal = Journal(args.output / "origin")
             require_disjoint_output(args.output / "producer", [origin_journal.path])
-            origin = (_NativeOriginalRoleOriginArchive(wire, origin_journal, book, rows)
+            if role_authored_pin is not None:
+                case_journal = Journal(args.output / "original-role-authored-case")
+                require_disjoint_output(args.output / "producer", [case_journal.path])
+            origin = (_NativeOriginalRoleOriginArchive(wire, origin_journal, book, rows,
+                        authored_book_pin=role_authored_pin, authored_journal=case_journal)
                       if role_profile else _NativeOriginArchive(wire, origin_journal, book, rows))
         if case_profile:
             from tool.parity.src.source.native_docs_authored_case_parent import _NativeAuthoredCaseArchive
@@ -1361,6 +1525,12 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
                 wire.send("require-current", row)
                 event, _ = wire.receive()
                 origin.retain_projection(row, event, "current")
+                if role_authored_pin is not None:
+                    for selected in [*inputs, config_pin]: selected.require_current()
+                    origin.invoke_authored_case(row, "query")
+                    for selected in [*inputs, config_pin]: selected.require_current()
+                    origin.invoke_authored_case(row, "current")
+                    for selected in [*inputs, config_pin]: selected.require_current()
                 origin.require_release(row)
                 wire.send("finish-group", row)
                 event, _ = wire.receive()
@@ -1622,6 +1792,8 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
                     "centralCurrentAdmissionProved": False} if case_profile else {}),
                 originalRoster=rows, originalRosterCount=90 if role_profile else FULL_ROSTER,
                 **({"originalRoleCount": 140, "profile": ROLE_PROFILE} if role_profile else {}),
+                **({"originalRoleAuthoredCaseProgress": origin.authored_snapshot()
+                    if origin is not None else None} if role_authored_pin is not None else {}),
                 outerOwnedProcessScopeRestorationProved=False,
                 wholePairedCohortQualified=False, **({} if origin_profile else GATES))))
         finally:
@@ -1661,6 +1833,7 @@ def _arguments(*, authored_case: bool = False, original_roles: bool = False) -> 
         parser.add_argument("--viewport-frame-spec-sha256")
     if original_roles:
         parser.add_argument("--profile", choices=[PROFILE, ROLE_PROFILE], default=PROFILE)
+        parser.add_argument("--original-role-authored-case-book", type=Path)
     args = parser.parse_args()
     if authored_case:
         require(args.case_book.is_absolute() and

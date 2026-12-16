@@ -20,6 +20,7 @@ import 'package:flutter/widgets.dart' as widgets;
 
 import '../../../../packages/coui_flutter/test/parity/docs_original_button_role_surface.dart';
 import '../../../../packages/coui_flutter/test/parity/docs_root_raster_geometry.dart';
+import '../../../../packages/coui_flutter/test/parity/native_docs_authored_button_declaration.dart';
 import '../../../../packages/coui_flutter/test/parity/native_original_role_lifecycle.dart';
 import '../../../../tool/parity/src/model/box_observation_source_spec.dart';
 import '../../../../tool/parity/src/model/docs_original_button_role_capture.dart';
@@ -188,6 +189,74 @@ final class NativeDocsSceneFrameMount
   void requireOriginalRoleCurrent(
     DocsOriginalButtonRoleDeclaration declaration,
   ) => resolveRead(declaration).requireCurrent();
+
+  /// Reads constructor facts from the same exact protected source owner.
+  /// The frame supplies no declaration, verifier, factory or authority receipt.
+  @override
+  Map<String, Object?> readOriginalRoleAuthoredButtonDeclaration(
+    DocsOriginalButtonRoleDeclaration declaration,
+  ) {
+    try {
+      _requireOpen();
+      final state = _originalRoleState(declaration);
+      final read = state.read;
+      final enrollment = _originalRoleEnrollment;
+      if (read == null ||
+          enrollment == null ||
+          state.proposalFailure != null ||
+          state.abortFailure != null ||
+          read.retainedSourceLiteral.isEmpty ||
+          !identical(state.registeredOwner, read.surface)) {
+        throw StateError('DOCS_ORIGINAL_ROLE_AUTHORED_COMPLETED_READ_REQUIRED');
+      }
+      final surface = read.surface;
+      final original = surface.button;
+      final child = original.child;
+      if (child.runtimeType != coui.Text) {
+        throw StateError('DOCS_AUTHORED_CASE_ORIGINAL_TEXT_REQUIRED');
+      }
+      void requireSameOwner() {
+        enrollment.requireEndpoint(this);
+        read.requireCurrent();
+        if (_retired ||
+            _failure != null ||
+            _factoryCalls != 1 ||
+            !identical(_originalRoleEnrollment, enrollment) ||
+            !identical(_originalRoleState(declaration), state) ||
+            !identical(state.declaration, declaration) ||
+            !identical(state.read, read) ||
+            !identical(state.registeredOwner, surface) ||
+            !identical(read.frame, this) ||
+            !identical(read.declaration, declaration) ||
+            !identical(read.witness, _held) ||
+            !identical(read.normalReturn, _normalResult) ||
+            !identical(state.factoryRequest, declaration.request) ||
+            !identical(surface.recipe, declaration.recipe) ||
+            !identical(surface.button, original) ||
+            !identical(original.child, child) ||
+            !identical(surface.componentElement.widget, original) ||
+            !identical(
+              _originalRoleRecords[declaration.sourceRole],
+              read.retainedSourceRecord,
+            ) ||
+            state.proposalFailure != null ||
+            state.abortFailure != null) {
+          throw StateError('DOCS_ORIGINAL_ROLE_AUTHORED_OWNER_CHANGED');
+        }
+      }
+
+      requireSameOwner();
+      final literal = jsonEncode(
+        nativeDocsAuthoredButtonDeclaration(original),
+      );
+      requireSameOwner();
+      return (jsonDecode(literal) as Map).cast<String, Object?>();
+    } on Object catch (error) {
+      _failure ??= error;
+      close();
+      rethrow;
+    }
+  }
 
   @override
   void requireOwnersUnmounted() {

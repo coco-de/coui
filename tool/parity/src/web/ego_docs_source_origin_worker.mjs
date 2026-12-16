@@ -7,8 +7,11 @@ import {isDeepStrictEqual} from 'node:util';
 import {createDocsLiveSourceRootJournal, createDocsOriginalRoleSourceOriginRootJournal,
   validateOriginalRoleSources, originalRoleValueSha256} from '../source/docs_live_source_root_journal.mjs';
 import {createWebDocsSourceOriginControlSession, createWebDocsAuthoredCaseControlSession,
-  createWebDocsOriginalRoleSourceOriginControlSession}
+  createWebDocsOriginalRoleSourceOriginControlSession,
+  createWebDocsOriginalRoleAuthoredCaseControlSession}
   from './ego_docs_live_source_control_worker.mjs';
+import {validateOriginalRoleAuthoredCaseBook, validateOriginalRoleAuthoredCaseProjection}
+  from '../source/docs_original_role_authored_case_data.mjs';
 
 const namespace = 'docs-source-origin-proof-v1';
 const gateNames = ['sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFrameProved',
@@ -150,20 +153,30 @@ export async function createWebDocsOriginalRoleSourceOriginRun(options) {
   return createOriginRun(options, false, true);
 }
 
+/** Opt-in authored inputs on the same canonical original-role channel. */
+export async function createWebDocsOriginalRoleAuthoredCaseOriginRun(options) {
+  return createOriginRun(options, true, true);
+}
+
 /** Fixed sibling used only by the known authored-case Root consumer. */
 export async function createWebDocsAuthoredCaseOriginRun(options) {
   return createOriginRun(options, true);
 }
 
 async function createOriginRun(options, authoredCase, roleGroups = false) {
-  closed(options, ['rootJournalOptions', 'proofOutputDirectory'], 'Root origin run setup');
+  const originalRoleAuthored = authoredCase && roleGroups;
+  closed(options, ['rootJournalOptions', 'proofOutputDirectory',
+    ...(originalRoleAuthored ? ['authoredCaseBookRef'] : [])], 'Root origin run setup');
   const {rootJournalOptions, proofOutputDirectory} = options;
   const limits = {...rootJournalOptions.limits};
   requireValue(Object.values(limits).every(value => Number.isSafeInteger(value) && value > 0) &&
     limits.maxFileBytes < bufferConstants.MAX_STRING_LENGTH, 'Fixed bounded origin limits required');
   const protectedPaths = [...rootJournalOptions.protectedPaths,
     rootJournalOptions.outputDirectory, rootJournalOptions.manifestRef.path,
-    (roleGroups ? rootJournalOptions.caseBookRef : rootJournalOptions.bodyBookRef).path];
+    (roleGroups ? rootJournalOptions.caseBookRef : rootJournalOptions.bodyBookRef).path,
+    ...(originalRoleAuthored ? [options.authoredCaseBookRef.path] : [])];
+  const authoredBytes = originalRoleAuthored
+    ? await readExact(options.authoredCaseBookRef, limits) : null;
   const journal = await (roleGroups ? createDocsOriginalRoleSourceOriginRootJournal :
     createDocsLiveSourceRootJournal)(rootJournalOptions);
   const setupRef = journal.snapshot().setupRef;
@@ -171,7 +184,19 @@ async function createOriginRun(options, authoredCase, roleGroups = false) {
   try {
     const store = await OriginStore.create(proofOutputDirectory, protectedPaths, limits,
       setup.run, setup.roster, setupRef);
-    return new OriginRun(journal, store, setup, authoredCase, roleGroups);
+    let authoredInput = null;
+    if (originalRoleAuthored) {
+      const book = validateOriginalRoleAuthoredCaseBook(parse(authoredBytes, limits),
+        {roster: setup.roster});
+      const ref = Object.freeze({...options.authoredCaseBookRef});
+      const evidenceRef = await store.write('authored-case-input.json', {
+        kind: 'Root-pinned-original-role-authored-case-input',
+        inputRef: ref, authoredCaseBookValueSha256: originalRoleValueSha256(book),
+        sourceSetupRef: setupRef, ...unproved});
+      authoredInput = Object.freeze({ref, book, evidenceRef});
+      await readExact(ref, limits);
+    }
+    return new OriginRun(journal, store, setup, authoredCase, roleGroups, authoredInput);
   } catch (error) {
     error.actualRootJournalProgress = journal.snapshot(); throw error;
   }
@@ -277,10 +302,13 @@ class OriginRun {
   #journal; #store; #setup; #next = 0; #active = null; #failure = null;
   #acquiring = false; #authoredCase;
   #roleGroups;
-  constructor(journal, store, setup, authoredCase = false, roleGroups = false) {
+  #authoredInput;
+  constructor(journal, store, setup, authoredCase = false, roleGroups = false,
+    authoredInput = null) {
     this.#journal = journal; this.#store = store;
     this.#setup = setup; this.#authoredCase = authoredCase;
     this.#roleGroups = roleGroups;
+    this.#authoredInput = authoredInput;
   }
   async acquireCase(options) {
     closed(options, ['task', 'page', 'expectedURL', 'originalKey', 'slot'], 'Root origin case selection');
@@ -293,7 +321,11 @@ class OriginRun {
       'Origin acquisition must retain the full original supported order');
     this.#acquiring = true;
     try {
-      const session = this.#roleGroups
+      if (this.#authoredInput) await readExact(this.#authoredInput.ref, this.#setup.limits);
+      const session = this.#roleGroups && this.#authoredInput
+        ? await createWebDocsOriginalRoleAuthoredCaseControlSession({task, page, expectedURL,
+            runId: this.#setup.run.runId, originalKey, slot, rootJournal: this.#journal})
+        : this.#roleGroups
         ? await createWebDocsOriginalRoleSourceOriginControlSession({task, page, expectedURL,
             runId: this.#setup.run.runId, originalKey, slot, rootJournal: this.#journal})
         : this.#authoredCase
@@ -303,7 +335,7 @@ class OriginRun {
             runId: this.#setup.run.runId, originalKey, slot, rootJournal: this.#journal});
       this.#next++;
       return this.#active = new OriginCase(session, this.#journal, this.#store,
-        this.#setup, row, this.#authoredCase, this.#roleGroups);
+        this.#setup, row, this.#authoredCase, this.#roleGroups, this.#authoredInput);
     } catch (error) { this.#failure = errorText(error); throw error; }
     finally { this.#acquiring = false; }
   }
@@ -320,19 +352,35 @@ class OriginCase {
   #authoredCase; #viewportLease = null; #viewportCleanupErrors = [];
   #logicalLease = null; #logicalCleanupErrors = [];
   #roleGroups; #groupFinished = false;
-  constructor(session, journal, store, setup, row, authoredCase = false, roleGroups = false) {
+  #authoredInput; #authoredQueryAttempted = false; #authoredLiteral = null;
+  #authoredRawRef = null; #authoredProofRef = null; #authoredCurrentRefs = [];
+  #authoredCurrentAttempts = [];
+  constructor(session, journal, store, setup, row, authoredCase = false, roleGroups = false,
+    authoredInput = null) {
     this.#session = session; this.#journal = journal; this.#store = store;
     this.#setup = setup; this.#row = row; this.#authoredCase = authoredCase;
     this.#roleGroups = roleGroups;
+    this.#authoredInput = authoredInput;
   }
   get complete() { return this.#closed && !!this.#proof && !!this.#transport &&
-    !!this.#closeRef && !this.#failure && this.#session.control.history().completeDurabilityAndClose; }
+    !!this.#closeRef && !this.#failure &&
+    (!this.#authoredInput || !!this.#authoredProofRef &&
+      this.#authoredCurrentRefs.length > 0 && this.#groupFinished) &&
+    this.#session.control.history().completeDurabilityAndClose; }
   async #operate(action) {
     if (this.#busy) this.#failure ??= 'Concurrent origin operation';
     requireValue(!this.#busy && !this.#closed && !this.#failure,
       'Origin operation is serial and terminal on failure');
     this.#busy = true;
-    const active = Promise.resolve().then(action); this.#active = active;
+    const active = this.#authoredInput
+      ? Promise.resolve().then(async () => {
+          await readExact(this.#authoredInput.ref, this.#setup.limits);
+          const result = await action();
+          await readExact(this.#authoredInput.ref, this.#setup.limits);
+          return result;
+        })
+      : Promise.resolve().then(action);
+    this.#active = active;
     try { return await active; }
     catch (error) {
       this.#failure ??= errorText(error);
@@ -369,8 +417,14 @@ class OriginCase {
   finishGroup() {
     requireValue(this.#roleGroups && this.#proof && !this.#groupFinished,
       'A stored same-session original role projection must precede finish');
+    if (this.#authoredInput) requireValue(this.#authoredProofRef &&
+      this.#authoredCurrentRefs.length > 0,
+      'Durable authored role query and actual currentness must precede finish');
     this.#groupFinished = true;
-    return this.#operate(() => this.#session.control.finishGroup());
+    return this.#operate(async () => {
+      if (this.#authoredInput) await this.#requireAuthoredPins();
+      return this.#session.control.finishGroup();
+    });
   }
   async queryOriginAndPersistProof(...args) {
     return this.#operate(async () => {
@@ -408,7 +462,7 @@ class OriginCase {
   }
   queryAuthoredCase(...args) {
     return this.#operate(async () => {
-      requireValue(this.#authoredCase && args.length === 0 && this.#proof,
+      requireValue(this.#authoredCase && !this.#roleGroups && args.length === 0 && this.#proof,
         'Case query requires the fixed sibling and actual durable origin proof');
       await readExact(this.#proof, this.#setup.limits);
       return this.#session.queryAuthoredCase();
@@ -419,23 +473,145 @@ class OriginCase {
       requireValue(this.#authoredCase && args.length === 0 && this.#proof,
         'Case guard requires this held actual origin session');
       await readExact(this.#proof, this.#setup.limits);
+      if (this.#authoredInput) return this.#retainAuthoredCurrent();
       return this.#session.requireAuthoredCaseCurrent();
     });
   }
+
+  queryAuthoredCaseAndPersist(...args) {
+    return this.#operate(async () => {
+      requireValue(this.#authoredInput && this.#roleGroups && args.length === 0 &&
+        this.#proof && !this.#authoredQueryAttempted,
+        'One original-role case query requires its durable same-session origin');
+      this.#authoredQueryAttempted = true;
+      await readExact(this.#proof, this.#setup.limits);
+      const control = this.#session.control.history();
+      requireValue(control.localAcceptedDataValidated && control.durableAcceptanceRef &&
+        !control.terminalError, 'Actual accepted original roles required');
+      await readExact(control.durableAcceptanceRef, this.#setup.limits);
+      const sources = await this.#acceptedRoleSources(control);
+      const acquired = await this.#session.queryAuthoredCase();
+      this.#authoredLiteral = acquired.literal;
+      const ordinal = String(this.#row.slot).padStart(6, '0');
+      this.#authoredRawRef = await this.#store.bytes(`authored-case-raw-${ordinal}.json`,
+        Buffer.from(this.#authoredLiteral, 'utf8'));
+      await this.#store.update(this.#row.slot, {authoredCaseRawRef: this.#authoredRawRef});
+      const exchangeRef = await this.#journal.retainControlExchange(acquired.exchange);
+      const projection = validateOriginalRoleAuthoredCaseProjection(
+        parse(await readExact(this.#authoredRawRef, this.#setup.limits), this.#setup.limits),
+        {group: this.#authoredGroup(), sourceGroup: sources,
+          runId: this.#setup.run.runId, platform: 'web'});
+      requireValue(projection.failure === null &&
+        projection.roles.every(role => role.status === 'completed'),
+        'Original-role authored query failed; complete ordered raw prefix retained');
+      await readExact(this.#authoredInput.ref, this.#setup.limits);
+      await readExact(control.rawRef, this.#setup.limits);
+      this.#authoredProofRef = await this.#store.write(`authored-case-proof-${ordinal}.json`, {
+        kind: 'Root-stored-historical-original-role-authored-case',
+        originalKey: this.#row.originalKey, slot: this.#row.slot,
+        rawProjectionRef: this.#authoredRawRef, actualQueryExchangeRef: exchangeRef,
+        authoredCaseInputRef: this.#authoredInput.ref,
+        sourceOriginProofRef: this.#proof,
+        pendingSourceRef: control.rawRef,
+        acceptedSourceRef: control.durableAcceptanceRef,
+        projection, ...unproved});
+      await this.#store.update(this.#row.slot, {authoredCaseProofRef: this.#authoredProofRef});
+      return this.#authoredProofRef;
+    });
+  }
+
+  #authoredGroup() {
+    const groups = this.#authoredInput.book.groups.filter(group =>
+      group.originalGroup.slot === this.#row.slot &&
+      group.originalGroup.originalKey === this.#row.originalKey);
+    requireValue(groups.length === 1, 'Exact original authored group required');
+    return groups[0];
+  }
+
+  async #acceptedRoleSources(control) {
+    requireValue(control.localAcceptedDataValidated && control.durableAcceptanceRef,
+      'Actual durable original-role acceptance required');
+    const accepted = parse(await readExact(control.durableAcceptanceRef,
+      this.#setup.limits), this.#setup.limits);
+    closed(accepted, ['schemaVersion', 'kind', 'run', 'originalKey', 'slot',
+      'rawRef', 'acceptExchangeRef', 'acceptedSources', ...gateNames],
+      'durable original-role acceptance');
+    requireValue(accepted.schemaVersion === 2 &&
+      accepted.kind === 'Root-stored-historical-original-role-source-acceptance' &&
+      isDeepStrictEqual(accepted.run, this.#setup.run) &&
+      accepted.originalKey === this.#row.originalKey && accepted.slot === this.#row.slot &&
+      isDeepStrictEqual(accepted.rawRef, control.rawRef) &&
+      isDeepStrictEqual(accepted.acceptExchangeRef, control.acceptExchangeRef) &&
+      gateNames.every(key => accepted[key] === false),
+      'Durable original-role acceptance correlation changed');
+    await readExact(control.rawRef, this.#setup.limits);
+    await readExact(control.acceptExchangeRef, this.#setup.limits);
+    return accepted.acceptedSources;
+  }
+
+  async #requireAuthoredPins() {
+    requireValue(this.#authoredInput && this.#authoredRawRef && this.#authoredProofRef,
+      'Durable original-role authored proof required');
+    for (const ref of [this.#authoredInput.ref, this.#authoredInput.evidenceRef,
+      this.#authoredRawRef, this.#authoredProofRef, ...this.#authoredCurrentRefs]) {
+      await readExact(ref, this.#setup.limits);
+    }
+  }
+
+  async #retainAuthoredCurrent() {
+    await this.#requireAuthoredPins();
+    const control = this.#session.control.history();
+    const sources = await this.#acceptedRoleSources(control);
+    const acquired = await this.#session.requireAuthoredCaseCurrent();
+    const ordinal = String(this.#row.slot).padStart(6, '0');
+    const attempt = this.#authoredCurrentAttempts.length;
+    const ref = await this.#store.bytes(`authored-case-current-${ordinal}-${attempt}.json`,
+      Buffer.from(acquired.literal, 'utf8'));
+    this.#authoredCurrentAttempts.push(ref);
+    await this.#store.update(this.#row.slot,
+      {authoredCaseCurrentAttemptRefs: [...this.#authoredCurrentAttempts]});
+    await this.#journal.retainControlExchange(acquired.exchange);
+    requireValue(acquired.literal === this.#authoredLiteral,
+      'Actual authored-current literal changed after query');
+    const projection = validateOriginalRoleAuthoredCaseProjection(
+      parse(await readExact(ref, this.#setup.limits), this.#setup.limits),
+      {group: this.#authoredGroup(), sourceGroup: sources,
+        runId: this.#setup.run.runId, platform: 'web'});
+    requireValue(projection.failure === null &&
+      projection.roles.every(role => role.status === 'completed'),
+      'Actual original-role authored currentness incomplete');
+    await this.#requireAuthoredPins();
+    this.#authoredCurrentRefs.push(ref);
+    await this.#store.update(this.#row.slot,
+      {authoredCaseCurrentRefs: [...this.#authoredCurrentRefs]});
+    return ref;
+  }
+
+  authoredCaseHistory() {
+    if (!this.#authoredInput) return null;
+    return {kind: 'historical-Root-original-role-authored-case',
+      originalKey: this.#row.originalKey, slot: this.#row.slot,
+      queryAttempted: this.#authoredQueryAttempted,
+      retainedQueryLiteral: this.#authoredLiteral,
+      inputRef: this.#authoredInput.ref, rawProjectionRef: this.#authoredRawRef,
+      proofRef: this.#authoredProofRef, currentAttemptRefs: [...this.#authoredCurrentAttempts],
+      successfulCurrentRefs: [...this.#authoredCurrentRefs], failure: this.#failure,
+      completeLocalAuthoredSequence: this.complete, ...unproved};
+  }
   captureSelectedRootRaster(...args) {
     return this.#operate(async () => {
-      requireValue(this.#authoredCase && args.length === 0 && this.#proof,
+      requireValue(this.#authoredCase && !this.#roleGroups && args.length === 0 && this.#proof,
         'Selected-root raster requires this actual accepted origin session');
       await readExact(this.#proof, this.#setup.limits);
       return this.#session.captureSelectedRootRaster(this.#setup.limits.maxFileBytes);
     });
   }
   retireSelectedRootRaster() {
-    if (this.#authoredCase) this.#session.retireSelectedRootRaster();
+    if (this.#authoredCase && !this.#roleGroups) this.#session.retireSelectedRootRaster();
   }
   beginSelectedLogicalSurface(...args) {
     return this.#operate(async () => {
-      requireValue(this.#authoredCase && args.length === 0 && this.#proof && !this.#logicalLease &&
+      requireValue(this.#authoredCase && !this.#roleGroups && args.length === 0 && this.#proof && !this.#logicalLease &&
         !this.#viewportLease && !this.#closed && !this.#failure,
         'Held logical surface requires this actual accepted origin session once');
       await readExact(this.#proof, this.#setup.limits);
@@ -492,11 +668,11 @@ class OriginCase {
     return entry.finishing;
   }
   retireSelectedLogicalSurface() {
-    if (this.#authoredCase) this.#session.retireSelectedLogicalSurface();
+    if (this.#authoredCase && !this.#roleGroups) this.#session.retireSelectedLogicalSurface();
   }
   captureViewportFrame(spec, declarationSha256) {
     return this.#operate(async () => {
-      requireValue(this.#authoredCase && this.#proof,
+      requireValue(this.#authoredCase && !this.#roleGroups && this.#proof,
         'Whole-viewport capture requires this actual accepted origin session');
       await readExact(this.#proof, this.#setup.limits);
       return this.#session.captureViewportFrame(spec, declarationSha256, this.#setup.limits.maxFileBytes);
@@ -504,7 +680,7 @@ class OriginCase {
   }
   beginViewportFrame(spec, declarationSha256) {
     return this.#operate(async () => {
-      requireValue(this.#authoredCase && this.#proof && !this.#viewportLease,
+      requireValue(this.#authoredCase && !this.#roleGroups && this.#proof && !this.#viewportLease,
         'Held viewport requires this actual accepted origin session once');
       await readExact(this.#proof, this.#setup.limits);
       const control = await this.#session.beginViewportFrame(spec, declarationSha256,
@@ -548,7 +724,7 @@ class OriginCase {
     finally { entry.finished = true; }
   }
   retireViewportFrame() {
-    if (this.#authoredCase) this.#session.retireViewportFrame();
+    if (this.#authoredCase && !this.#roleGroups) this.#session.retireViewportFrame();
   }
   async close() {
     requireValue(!this.#closed, 'Origin close is one-shot'); this.#closed = true;
@@ -556,6 +732,10 @@ class OriginCase {
     if (this.#logicalLease) this.#session.retireSelectedLogicalSurface();
     if (this.#active) await this.#active.catch(() => {});
     const errors = []; let closeRef;
+    if (this.#authoredInput && (!this.#authoredProofRef ||
+        this.#authoredCurrentRefs.length === 0 || !this.#groupFinished)) {
+      this.#failure ??= 'Explicit complete authored query/current/finish sequence missing';
+    }
     if (this.#roleGroups && this.#proof && !this.#groupFinished && !this.#failure) {
       this.#groupFinished = true;
       try { await this.#session.control.finishGroup(); }

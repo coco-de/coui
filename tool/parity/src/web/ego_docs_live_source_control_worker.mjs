@@ -10,6 +10,7 @@ const bootstrapName = '__COUI_DOCS_LIVE_SOURCE_BOOTSTRAP_V1__';
 const originBootstrapName = '__COUI_DOCS_SOURCE_ORIGIN_PROOF_BOOTSTRAP_V1__';
 const authoredCaseBootstrapName = '__COUI_DOCS_AUTHORED_CASE_BOOTSTRAP_V1__';
 const roleNamespace = 'docs-original-role-source-origin-control-v2';
+const roleAuthoredBootstrapName = '__COUI_DOCS_ORIGINAL_ROLE_AUTHORED_CASE_BOOTSTRAP_V1__';
 const roleBootstrapName = '__COUI_DOCS_ORIGINAL_ROLE_SOURCE_ORIGIN_BOOTSTRAP_V2__';
 // Only the fixed sibling acquisition below can populate this private map.
 // It is never reconstructed from a channel-shaped candidate or stored JSON.
@@ -177,6 +178,14 @@ export async function createWebDocsOriginalRoleSourceOriginControlSession({
     rootJournal}, true, false, true);
 }
 
+/** Same canonical channel with four retained original-role case functions. */
+export async function createWebDocsOriginalRoleAuthoredCaseControlSession({
+  task, page, expectedURL, runId, originalKey, slot, rootJournal,
+}) {
+  return acquireRootChannel({task, page, expectedURL, runId, originalKey, slot,
+    rootJournal}, true, true, true);
+}
+
 /** Fixed four-function sibling. Functions stay in their actual Page realm. */
 export async function createWebDocsAuthoredCaseControlSession({
   task, page, expectedURL, runId, originalKey, slot, rootJournal,
@@ -233,7 +242,7 @@ async function acquireRootChannel({
     const context = [...contexts.values()][0];
     const take = await page.cdp('Runtime.evaluate', {
       contextId: context.id,
-      expression: `(() => { const take = globalThis[${JSON.stringify(roleGroups ? roleBootstrapName : authoredCase ? authoredCaseBootstrapName : origin ? originBootstrapName : bootstrapName)}];
+      expression: `(() => { const take = globalThis[${JSON.stringify(roleGroups && authoredCase ? roleAuthoredBootstrapName : roleGroups ? roleBootstrapName : authoredCase ? authoredCaseBootstrapName : origin ? originBootstrapName : bootstrapName)}];
         if (typeof take !== 'function') throw new Error('Root bootstrap unavailable');
         return take(); })()`,
       objectGroup: group, returnByValue: false, awaitPromise: true,
@@ -437,6 +446,7 @@ class WebDocsLiveSourceControlChannel {
         queryOriginProof: () => this.#queryOriginProof(proofId),
         queryAuthoredCase: () => this.#queryCase(caseId, true),
         requireAuthoredCaseCurrent: () => this.#queryCase(caseGuardId, false),
+        ...(!roleGroups ? {
         captureSelectedRootRaster: maxBytes => this.#captureSelectedRootRaster(caseGuardId, maxBytes),
         retireSelectedRootRaster: () => { this.#rasterRetired = true; },
         beginSelectedLogicalSurface: maxBytes => this.#beginSelectedRootRaster(caseGuardId, maxBytes, true),
@@ -446,6 +456,7 @@ class WebDocsLiveSourceControlChannel {
         beginViewportFrame: (spec, declarationSha256, maxBytes) =>
           this.#beginViewportFrame(caseGuardId, spec, declarationSha256, maxBytes),
         retireViewportFrame: () => { this.#viewportFrameRetired = true; },
+        } : {}),
       }));
     }
   }
