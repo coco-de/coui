@@ -2,14 +2,19 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:coui_flutter/coui_flutter.dart' as coui;
+import 'package:docs_core/internal/preview/flutter_stage.dart'
+    show FlutterDocsSizeSpec;
 import 'package:docs_core/internal/preview/native_docs_tag.dart';
 import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/markdown/repo_root.dart';
 import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/rendering.dart'
+    show RenderConstrainedBox, RenderDecoratedBox, RenderProxyBox;
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../../packages/coui_flutter/test/parity/docs_button_consumed_surface.dart';
 import '../../../../packages/coui_flutter/test/parity/docs_original_button_role_surface.dart';
 import '../../../../tool/parity/src/assets/local_icons.dart';
 import '../../../../tool/parity/src/manifest/capture_probes.dart';
@@ -395,12 +400,12 @@ final class _Mount {
 final class _OriginalRoleRoot {
   _OriginalRoleRoot({
     required this.frame,
-    required this.declaration,
+    required this.declarations,
     required DocsOriginalButtonRoleRegistry registry,
   }) {
     controller = DocsLiveSourceRunController(
       registry: registry,
-      runId: '${declaration.request.captureId}:original-Native-role',
+      runId: '${declarations.first.request.captureId}:original-Native-role',
       registrations: [
         DocsLiveSourceEndpointRegistration(
           endpoint: frame,
@@ -408,73 +413,195 @@ final class _OriginalRoleRoot {
         ),
       ],
     );
-    frame.attachOriginalRoleEnrollment(
-      controller.enrollmentFor(endpoint: frame, ownedChannel: channel),
-    );
-  }
-
-  final NativeDocsSceneFrameMount frame;
-  final DocsOriginalButtonRoleDeclaration declaration;
-  final Object channel = Object();
-  late final DocsLiveSourceRunController controller;
-  DocsLiveSourceAcceptedSourceBinding? acceptedSource;
-  String? publishedLiteral;
-
-  Map<String, Object?> acceptOrigin({required int slot}) {
-    final pending = frame.prepareOriginalRoleClaim(
-      publishRawSource: (literal) => publishedLiteral = literal,
-    );
-    final accepted = controller.accept(
-      claim: pending,
+    enrollment = controller.enrollmentFor(
       endpoint: frame,
       ownedChannel: channel,
     );
-    final source = acceptedSource = controller.bindAcceptedSource(accepted)
-      ..requireCurrent();
-    final read = frame.resolveRead(declaration);
-    expect(source.sourceRecord, same(read.retainedSourceRecord));
-    expect(source.originalRequest, same(declaration.recipe.request));
-    expect(source.sourceLiteral, publishedLiteral);
-    final request = source.originalRequest;
-    final observation = source.sourceRecord.observation;
-    final pair = controller.originAuthenticator.pairRequestFor(request);
-    final projection = DocsNativeSourceOriginProjection(
-      runId: controller.runId,
-      originalKey: declaration.key,
-      slot: slot,
-      requestSha256: request.sha256,
-      sourceSha256: docsSurfaceJsonSha256(source.sourceRecord.toJson()),
-      fields: [
-        for (final field in observation.fields)
-          DocsSourceOriginFieldResult(
-            field: field.field,
-            sourceStatus: switch (field) {
-              DocsObservedField() => 'observed',
-              DocsAbsentField() => 'verifiedAbsent',
-              DocsUnprovedField() => 'unproved',
-            },
-            dependencies: request.dependencies[field.field]!,
-            rejectionReason: controller.originAuthenticator.rejectionReason(
-              request: pair,
-              observation: observation,
-              field: field,
-            ),
-          ),
-      ],
-    );
-    final data = <String, Object?>{
-      'originalEntryKey': declaration.key,
-      'sourceRole': declaration.sourceRole,
-      'status': 'accepted-live-origin',
-      'sourceLiteral': source.sourceLiteral,
-      'transaction': accepted.history.toJson(),
-      'projection': projection.toJson(),
-    };
-    // Serialization can call model values. Revalidate after it, before dispose.
-    final literal = jsonEncode(data);
-    source.requireCurrent();
-    return (jsonDecode(literal) as Map).cast<String, Object?>();
+    frame.attachOriginalRoleEnrollment(enrollment);
   }
+
+  final NativeDocsSceneFrameMount frame;
+  final List<DocsOriginalButtonRoleDeclaration> declarations;
+  final Object channel = Object();
+  late final DocsLiveSourceRunController controller;
+  late final DocsLiveSourceEnrollment enrollment;
+  final acceptedSources =
+      Map<
+        DocsOriginalButtonRoleDeclaration,
+        DocsLiveSourceAcceptedSourceBinding
+      >.identity();
+  final acceptedReads =
+      Map<
+        DocsOriginalButtonRoleDeclaration,
+        DocsLiveSourceAcceptedRead
+      >.identity();
+  final publishedLiterals =
+      Map<DocsOriginalButtonRoleDeclaration, String>.identity();
+  final _diagnostics =
+      Map<DocsOriginalButtonRoleDeclaration, Map<String, Object?>>.identity();
+  final _failures = Map<DocsOriginalButtonRoleDeclaration, Object>.identity();
+  bool _groupAttempted = false;
+  bool _groupCompleted = false;
+
+  /// Accepts each original role independently, then validates the whole group.
+  Map<String, Object?> acceptOrigin({required int slot}) {
+    if (_groupAttempted) {
+      throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_GROUP_ALREADY_ATTEMPTED');
+    }
+    _groupAttempted = true;
+    try {
+      for (final declaration in declarations) {
+        if (!_diagnostics.containsKey(declaration)) {
+          acceptRoleOrigin(declaration, slot: slot);
+        }
+      }
+      requireOriginsCurrent();
+      _groupCompleted = true;
+      final result = history();
+      jsonEncode(result);
+      requireOriginsCurrent();
+      return result;
+    } on Object {
+      _groupCompleted = false;
+      frame.close();
+      rethrow;
+    }
+  }
+
+  Map<String, Object?> acceptRoleOrigin(
+    DocsOriginalButtonRoleDeclaration declaration, {
+    required int slot,
+  }) {
+    if (!declarations.any((value) => identical(value, declaration)) ||
+        acceptedReads.containsKey(declaration)) {
+      throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_FOREIGN_OR_ACCEPTED_ROLE');
+    }
+    try {
+      final pending = frame.prepareOriginalRoleClaim(
+        declaration: declaration,
+        publishRawSource: (literal) => publishedLiterals[declaration] = literal,
+      );
+      final accepted = controller.accept(
+        claim: pending,
+        endpoint: frame,
+        ownedChannel: channel,
+      );
+      // Acceptance remains historical if a later role or diagnostic fails.
+      acceptedReads[declaration] = accepted;
+      final source = controller.bindAcceptedSource(accepted);
+      acceptedSources[declaration] = source;
+      source.requireCurrent();
+      final read = frame.resolveRead(declaration);
+      expect(source.sourceRecord, same(read.retainedSourceRecord));
+      expect(source.originalRequest, same(declaration.recipe.request));
+      expect(source.sourceLiteral, publishedLiterals[declaration]);
+      final request = source.originalRequest;
+      final observation = source.sourceRecord.observation;
+      final pair = controller.originAuthenticator.pairRequestFor(request);
+      final projection = DocsNativeSourceOriginProjection(
+        runId: controller.runId,
+        originalKey: declaration.key,
+        slot: slot,
+        requestSha256: request.sha256,
+        sourceSha256: docsSurfaceJsonSha256(source.sourceRecord.toJson()),
+        fields: [
+          for (final field in observation.fields)
+            DocsSourceOriginFieldResult(
+              field: field.field,
+              sourceStatus: switch (field) {
+                DocsObservedField() => 'observed',
+                DocsAbsentField() => 'verifiedAbsent',
+                DocsUnprovedField() => 'unproved',
+              },
+              dependencies: request.dependencies[field.field]!,
+              rejectionReason: controller.originAuthenticator.rejectionReason(
+                request: pair,
+                observation: observation,
+                field: field,
+              ),
+            ),
+        ],
+      );
+      final data = <String, Object?>{
+        'sourceRole': declaration.sourceRole,
+        'status': 'accepted-live-origin',
+        'sourceLiteral': source.sourceLiteral,
+        'transaction': accepted.history.toJson(),
+        'projection': projection.toJson(),
+      };
+      final literal = jsonEncode(data);
+      source.requireCurrent();
+      return _diagnostics[declaration] = (jsonDecode(literal) as Map)
+          .cast<String, Object?>();
+    } on Object catch (error) {
+      _failures[declaration] = error;
+      frame.close();
+      rethrow;
+    }
+  }
+
+  void requireOriginsCurrent() {
+    try {
+      if (acceptedSources.length != declarations.length ||
+          _diagnostics.length != declarations.length) {
+        throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_COMPLETE_ORIGINS_REQUIRED');
+      }
+      for (final declaration in declarations) {
+        acceptedSources[declaration]!.requireCurrent();
+      }
+    } on Object {
+      _groupCompleted = false;
+      frame.close();
+      rethrow;
+    }
+  }
+
+  Map<String, Object?>? _transactionHistory(
+    DocsOriginalButtonRoleDeclaration declaration,
+  ) {
+    if (!frame.originalButtonRoleRecordsHistory.containsKey(
+      declaration.sourceRole,
+    )) {
+      return null;
+    }
+    // Every completed read was preceded by this enrollment's owner register.
+    return enrollment.historyFor(declaration).toJson();
+  }
+
+  String? _retainedLiteral(DocsOriginalButtonRoleDeclaration declaration) =>
+      publishedLiterals[declaration] ??
+      frame.originalRoleSourceLiteral(declaration);
+
+  /// Data only, including accepted transactions preceding a later failure.
+  Map<String, Object?> history({Object? failure}) => {
+    'originalEntryKey': declarations.first.key,
+    'status': _groupCompleted && failure == null
+        ? 'accepted-live-origin'
+        : 'incomplete-origin',
+    'complete': _groupCompleted && failure == null,
+    if (failure != null) 'failure': failure.toString(),
+    'roles': [
+      for (final declaration in declarations)
+        _diagnostics[declaration] ??
+            {
+              'sourceRole': declaration.sourceRole,
+              'status': acceptedReads.containsKey(declaration)
+                  ? 'accepted-origin-diagnostic-failed'
+                  : _failures.containsKey(declaration)
+                  ? 'failed-origin'
+                  : 'not-attempted-origin',
+              'transaction': _transactionHistory(declaration),
+              'sourceLiteral': _retainedLiteral(declaration),
+              'failure': _failures[declaration]?.toString(),
+              'proposalFailure': frame
+                  .originalRoleProposalFailure(declaration)
+                  ?.toString(),
+              'abortFailure': frame
+                  .originalRoleAbortFailure(declaration)
+                  ?.toString(),
+            },
+    ],
+  };
 }
 
 Future<_Mount> _mount(
@@ -495,20 +622,18 @@ Future<_Mount> _mount(
   final originalRow = roleCase.scene.tag == 'VariantRow'
       ? DocsOriginalNativeVariantRowSource.read(roleCase.scene)
       : null;
-  final declaration = originRegistry != null && originalRow != null
-      ? originRegistry.bindingForCase(roleCase)
-      : null;
+  final declarations = originRegistry?.bindingsForCase(roleCase);
   final frame = NativeDocsSceneFrameMount(
     originalTag: originalRow?.tag ?? _tag(roleCase),
     originalVariantRowSource: originalRow,
     contextProfile: _profile,
-    originalRoleDeclaration: declaration,
+    originalRoleDeclarations: declarations,
   );
-  final origin = declaration == null
+  final origin = declarations == null
       ? null
       : _OriginalRoleRoot(
           frame: frame,
-          declaration: declaration,
+          declarations: frame.originalRoleDeclarations,
           registry: originRegistry!,
         );
   final mount = _Mount(
@@ -801,20 +926,11 @@ void main() {
             expect(mounted.frame.normalFactoryCalls, 1);
             mounted.frame.requireCurrent();
             if (originRegistry != null) {
-              origin =
-                  mounted.origin?.acceptOrigin(slot: caseIndex) ??
-                  {
-                    'originalEntryKey': roleCase.originalKey,
-                    'sourceRoles': roleCase.roles
-                        .map((role) => role.role)
-                        .toList(),
-                    'status': 'unsupported-origin',
-                    'reason': 'ORIGINAL_SIZE_SPEC_CARD_ORIGIN_UNSUPPORTED',
-                    'completedOriginalRoles': candidate.records.length,
-                  };
-              mounted.origin?.acceptedSource?.requireCurrent();
+              origin = mounted.origin!.acceptOrigin(slot: caseIndex);
+              mounted.origin!.requireOriginsCurrent();
             }
           } on Object catch (error, stack) {
+            origin = null;
             primary = error;
             primaryStack = stack;
             final history = mounted?.frame.originalButtonRoleRecordsHistory;
@@ -851,20 +967,19 @@ void main() {
           if (originRegistry != null) {
             origins.add(
               origin ??
+                  mounted?.origin?.history(failure: primary) ??
                   {
                     'originalEntryKey': roleCase.originalKey,
-                    'sourceRoles': roleCase.roles
-                        .map((role) => role.role)
-                        .toList(),
-                    'status': 'failed-origin',
+                    'status': 'incomplete-origin',
+                    'complete': false,
                     'failure': primary?.toString(),
-                    'sourceLiteral': mounted?.origin?.publishedLiteral,
-                    'proposalFailure': mounted
-                        ?.frame
-                        .originalRoleProposalFailure
-                        ?.toString(),
-                    'abortFailure': mounted?.frame.originalRoleAbortFailure
-                        ?.toString(),
+                    'roles': [
+                      for (final role in roleCase.roles)
+                        {
+                          'sourceRole': role.role,
+                          'status': 'not-attempted-origin',
+                        },
+                    ],
                   },
             );
           }
@@ -958,7 +1073,7 @@ void main() {
             _writeFresh(
               File.fromUri(out.uri.resolve('source-origin.json')),
               {
-                'schemaVersion': 1,
+                'schemaVersion': 2,
                 'kind': 'historical-original-Native-Button-role-source-origin',
                 'scope': 'compiled-producer-Root-controller-only',
                 'externalParentAuthorityProved': false,
@@ -971,11 +1086,16 @@ void main() {
                   )
                     {
                       'originalEntryKey': cases[index].originalKey,
-                      'sourceRoles': cases[index].roles
-                          .map((role) => role.role)
-                          .toList(),
                       'status': 'not-attempted-origin',
+                      'complete': false,
                       'failure': primary?.toString(),
+                      'roles': [
+                        for (final role in cases[index].roles)
+                          {
+                            'sourceRole': role.role,
+                            'status': 'not-attempted-origin',
+                          },
+                      ],
                     },
                 ],
                 ...NativeDocsSceneFrameMount.unproved,
@@ -994,6 +1114,279 @@ void main() {
 
   // Normal inputs with synthetic request IDs exercise the caller contract.
   // No producer/source/viewport/font or cross-platform proof is inferred.
+  for (final tag in ['SizeSpec', 'Card']) {
+    testWidgets('prefactory $tag Root accepts every exact original role', (
+      tester,
+    ) async {
+      final roleCase = _unitCase(tag);
+      final registry = DocsOriginalButtonRoleRegistry(cases: [roleCase]);
+      final declarations = registry.bindingsForCase(roleCase);
+      final mounted = await _mount(tester, roleCase, originRegistry: registry);
+      final capture = mounted.frame.bindOriginalButtonRoles(roleCase);
+      _requireCompleted(capture, roleCase);
+      final captureHistory = jsonEncode(capture.toJson());
+      final ports = [
+        for (final declaration in declarations)
+          mounted.frame.resolveRead(declaration),
+      ];
+      final count = tag == 'SizeSpec' ? 6 : 1;
+      expect(declarations, hasLength(count));
+      expect(
+        mounted.frame.originalRoleDeclarations.clear,
+        throwsUnsupportedError,
+      );
+      expect(
+        Set<Object>.identity()..addAll(ports.map((port) => port.owner)),
+        hasLength(count),
+      );
+      expect(
+        Set<Object>.identity()..addAll(ports.map((port) => port.readIdentity)),
+        hasLength(count),
+      );
+      expect(
+        Set<Object>.identity()..addAll(ports.map((port) => port.request)),
+        hasLength(count),
+      );
+      for (final (index, declaration) in declarations.indexed) {
+        final port = ports[index];
+        final surface = port.owner as NativeDocsOriginalButtonRoleSurface;
+        final read =
+            port.readIdentity as NativeDocsOriginalButtonRoleSurfaceRead;
+        expect(port.originalInput, same(mounted.frame.originalTag));
+        expect(port.originalReturn, same(ports.first.originalReturn));
+        expect(port.bodyWitness, same(ports.first.bodyWitness));
+        expect(surface.recipe, same(roleCase.roles[index]));
+        expect(port.request, same(declaration.request));
+        expect(read.surface, same(surface));
+        expect(port.retainedSourceRecord, same(read.record));
+        expect(
+          capture.records[declaration.sourceRole]!.toJson(),
+          read.record.toJson(),
+        );
+        expect(
+          surface.read(
+            actualPhase: 'actual-original-Native-docs-Button-role-read',
+            request: declaration.request,
+          ),
+          same(read),
+        );
+      }
+      final root = mounted.origin!;
+      final diagnostic = root.acceptOrigin(slot: 0);
+      expect(diagnostic['complete'], true);
+      final rows = (diagnostic['roles']! as List).cast<Map<String, Object?>>();
+      expect(
+        rows.map((row) => row['sourceRole']),
+        declarations.map((declaration) => declaration.sourceRole),
+      );
+      expect(root.acceptedSources, hasLength(count));
+      for (final (index, declaration) in declarations.indexed) {
+        final source = root.acceptedSources[declaration]!;
+        expect(source.sourceRecord, same(ports[index].retainedSourceRecord));
+        expect(source.originalRequest, same(declaration.request));
+        expect(
+          (rows[index]['transaction']! as Map)['sourceRole'],
+          declaration.sourceRole,
+        );
+        expect(
+          DocsNativeSourceOriginProjection.fromJson(
+            rows[index]['projection'],
+          ).fields,
+          hasLength(PropertyField.values.length),
+        );
+      }
+      root.requireOriginsCurrent();
+      expect(mounted.frame.bindOriginalButtonRoles(roleCase), same(capture));
+      expect(jsonEncode(capture.toJson()), captureHistory);
+      expect(mounted.frame.normalFactoryCalls, 1);
+      await mounted.close();
+      expect(root.requireOriginsCurrent, throwsStateError);
+      for (final port in ports) {
+        expect(port.requireCurrent, throwsStateError);
+      }
+      expect(jsonEncode(capture.toJson()), captureHistory);
+      expect(root.history()['complete'], false);
+      expect(
+        root.acceptedReads.values.map(
+          (accepted) => accepted.history.toJson()['status'],
+        ),
+        everyElement('accepted'),
+      );
+    });
+  }
+  for (final invalid in [
+    'empty',
+    'missing',
+    'reordered',
+    'duplicate',
+    'foreign',
+  ]) {
+    test('prefactory SizeSpec rejects $invalid declaration roster', () {
+      final roleCase = _unitCase('SizeSpec');
+      final registry = DocsOriginalButtonRoleRegistry(cases: [roleCase]);
+      final declarations = registry.bindingsForCase(roleCase);
+      final foreignRegistry = DocsOriginalButtonRoleRegistry(cases: [roleCase]);
+      final foreign = foreignRegistry.bindingsForCase(roleCase);
+      final invalidDeclarations = switch (invalid) {
+        'empty' => <DocsOriginalButtonRoleDeclaration>[],
+        'missing' => declarations.sublist(0, declarations.length - 1),
+        'reordered' => declarations.reversed.toList(),
+        'duplicate' => [declarations.first, ...declarations.take(5)],
+        _ => [declarations.first, foreign[1], ...declarations.skip(2)],
+      };
+      expect(
+        () => NativeDocsSceneFrameMount(
+          originalTag: _tag(roleCase),
+          originalRoleDeclarations: invalidDeclarations,
+        ),
+        throwsStateError,
+      );
+    });
+  }
+  for (final tag in ['SizeSpec', 'Card']) {
+    test('prefactory $tag rejects copied equal source declarations', () {
+      final roleCase = _unitCase(tag);
+      final copy = DocsOriginalButtonRoleCase.fromJson(roleCase.toJson());
+      final foreignRegistry = DocsOriginalButtonRoleRegistry(cases: [copy]);
+      expect(
+        () => NativeDocsSceneFrameMount(
+          originalTag: _tag(roleCase),
+          originalRoleDeclarations: foreignRegistry.bindingsForCase(copy),
+        ),
+        throwsStateError,
+      );
+    });
+  }
+  testWidgets(
+    'SizeSpec sibling request failure retains earlier accepted history',
+    (
+      tester,
+    ) async {
+      final roleCase = _unitCase('SizeSpec');
+      final registry = DocsOriginalButtonRoleRegistry(cases: [roleCase]);
+      final declarations = registry.bindingsForCase(roleCase);
+      final mounted = await _mount(tester, roleCase, originRegistry: registry);
+      final capture = mounted.frame.bindOriginalButtonRoles(roleCase);
+      final captureHistory = jsonEncode(capture.toJson());
+      final first = mounted.frame.resolveRead(declarations.first);
+      final second = mounted.frame.resolveRead(declarations[1]);
+      final firstRead =
+          first.readIdentity as NativeDocsOriginalButtonRoleSurfaceRead;
+      final secondSurface = second.owner as NativeDocsOriginalButtonRoleSurface;
+      expect(
+        () => firstRead.requireFor(secondSurface, declarations.first.request),
+        throwsStateError,
+      );
+      first.requireCurrent();
+      second.requireCurrent();
+      final copy = DocsOriginalButtonRoleCase.fromJson(roleCase.toJson());
+      final foreign = DocsOriginalButtonRoleRegistry(
+        cases: [copy],
+      ).bindingsForCase(copy).first;
+      expect(() => mounted.frame.resolveRead(foreign), throwsStateError);
+      expect(
+        () => mounted.frame.prepareOriginalRoleClaim(
+          declaration: foreign,
+          publishRawSource: (_) {},
+        ),
+        throwsStateError,
+      );
+      final root = mounted.origin!
+        ..acceptRoleOrigin(declarations.first, slot: 0);
+      final accepted = root.acceptedReads[declarations.first]!;
+      final literal = accepted.sourceLiteral;
+      expect(
+        () => secondSurface.read(
+          actualPhase: 'actual-original-Native-docs-Button-role-read',
+          request: declarations.first.request,
+        ),
+        throwsStateError,
+      );
+      expect(() => root.acceptOrigin(slot: 0), throwsStateError);
+      expect(
+        root.acceptedSources[declarations.first]!.requireCurrent,
+        throwsStateError,
+      );
+      expect(accepted.history.toJson()['status'], 'accepted');
+      expect(accepted.sourceLiteral, literal);
+      final history = root.history();
+      expect(history['complete'], false);
+      final rows = (history['roles']! as List).cast<Map<String, Object?>>();
+      expect(rows, hasLength(6));
+      expect(rows.first['status'], 'accepted-live-origin');
+      expect(rows[1]['status'], 'failed-origin');
+      expect((rows[1]['transaction']! as Map)['status'], 'failed');
+      expect(rows[1]['sourceLiteral'], second.retainedSourceLiteral);
+      expect(
+        rows.skip(2).map((row) => row['sourceLiteral']),
+        everyElement(isNotNull),
+      );
+      expect(jsonEncode(capture.toJson()), captureHistory);
+      expect(mounted.frame.originalButtonRoleRecordsHistory, hasLength(6));
+      expect(mounted.frame.normalFactoryCalls, 1);
+    },
+  );
+  testWidgets('later SizeSpec owner failure retains the five completed reads', (
+    tester,
+  ) async {
+    final roleCase = _unitCase('SizeSpec');
+    final registry = DocsOriginalButtonRoleRegistry(cases: [roleCase]);
+    final declarations = registry.bindingsForCase(roleCase);
+    final mounted = await _mount(tester, roleCase, originRegistry: registry);
+    List<widgets.Element> children(widgets.Element element) {
+      final result = <widgets.Element>[];
+      element.visitChildren(result.add);
+      return result;
+    }
+
+    // Mutation fixture follows the normal SizeSpec return's declared edges.
+    final normal = tester.element(find.byType(FlutterDocsSizeSpec));
+    final column = children(normal).single;
+    final preview = children(column).first;
+    final padding = children(preview).single;
+    final wrap = children(padding).single;
+    final rows = children(wrap);
+    expect(rows, hasLength(6));
+    final last = children(rows.last).first;
+    final button = last.widget as coui.Button;
+    final paintElement = nativeButtonProductionPaint(last, button);
+    final paint = paintElement.findRenderObject()! as RenderDecoratedBox;
+    final parent = paint.parent! as RenderProxyBox;
+    expect(parent.child, same(paint));
+    // Substitute a foreign owner with the same extent through the real render
+    // parent's setter. It never supplies any selected read or source evidence.
+    final replacement = RenderConstrainedBox(
+      additionalConstraints: widgets.BoxConstraints.tight(paint.size),
+    );
+    try {
+      parent.child = replacement;
+      await tester.pumpAndSettle();
+      expect(
+        () => mounted.frame.bindOriginalButtonRoles(roleCase),
+        throwsStateError,
+      );
+    } finally {
+      parent.child = paint;
+      replacement.dispose();
+      await tester.pumpAndSettle();
+    }
+    final history = mounted.frame.originalButtonRoleRecordsHistory;
+    expect(
+      history.keys,
+      declarations.take(5).map((declaration) => declaration.sourceRole),
+    );
+    for (final declaration in declarations.take(5)) {
+      final port = mounted.frame.resolveRead(declaration);
+      expect(port.retainedSourceRecord, same(history[declaration.sourceRole]));
+      expect(port.requireCurrent, throwsStateError);
+    }
+    expect(
+      () => mounted.frame.resolveRead(declarations.last),
+      throwsStateError,
+    );
+    expect(mounted.origin!.history()['complete'], false);
+    expect(mounted.frame.normalFactoryCalls, 1);
+  });
   testWidgets('live role requires Root enrollment before the normal factory', (
     tester,
   ) async {
@@ -1003,7 +1396,7 @@ void main() {
     final frame = NativeDocsSceneFrameMount(
       originalTag: source.tag,
       originalVariantRowSource: source,
-      originalRoleDeclaration: registry.bindingForCase(roleCase),
+      originalRoleDeclarations: registry.bindingsForCase(roleCase),
     );
     addTearDown(frame.close);
     await tester.pumpWidget(
@@ -1028,7 +1421,7 @@ void main() {
       () => NativeDocsSceneFrameMount(
         originalTag: source.tag,
         originalVariantRowSource: source,
-        originalRoleDeclaration: registry.bindingForCase(roleCase),
+        originalRoleDeclarations: registry.bindingsForCase(roleCase),
       ),
       throwsStateError,
     );
@@ -1056,7 +1449,10 @@ void main() {
           find.byWidget(port.originalReturn as widgets.Widget),
           findsOneWidget,
         );
-        expect(mounted.frame.originalRoleDeclaration, same(declaration));
+        expect(
+          mounted.frame.originalRoleDeclarations.single,
+          same(declaration),
+        );
         expect(surface.recipe, same(roleCase.roles.single));
         expect(port.request, same(declaration.request));
         expect(port.request, same(roleCase.roles.single.request));
@@ -1076,7 +1472,7 @@ void main() {
         );
         final root = mounted.origin!;
         final diagnostic = root.acceptOrigin(slot: 0);
-        final source = root.acceptedSource!;
+        final source = root.acceptedSources[declaration]!;
         final observation = read.record.observation;
         final width = observation.fields[PropertyField.widthPx.index];
         expect(width, isA<DocsObservedField>());
@@ -1089,7 +1485,7 @@ void main() {
           isNull,
         );
         final projection = DocsNativeSourceOriginProjection.fromJson(
-          diagnostic['projection'],
+          ((diagnostic['roles']! as List).single as Map)['projection'],
         );
         expect(projection.fields, hasLength(PropertyField.values.length));
         for (final field in projection.fields) {
@@ -1106,8 +1502,10 @@ void main() {
         expect(mounted.frame.resolveRead(declaration), same(port));
         expect(mounted.frame.normalFactoryCalls, 1);
         expect(
-          () =>
-              mounted.frame.prepareOriginalRoleClaim(publishRawSource: (_) {}),
+          () => mounted.frame.prepareOriginalRoleClaim(
+            declaration: declaration,
+            publishRawSource: (_) {},
+          ),
           throwsStateError,
         );
         final history = jsonEncode(read.record.toJson());
@@ -1153,6 +1551,7 @@ void main() {
       final port = mounted.frame.resolveRead(declaration);
       final literal = port.retainedSourceLiteral;
       final pending = mounted.frame.prepareOriginalRoleClaim(
+        declaration: declaration,
         publishRawSource: (_) {},
       );
       final surface = port.owner as NativeDocsOriginalButtonRoleSurface;
@@ -1188,7 +1587,7 @@ void main() {
     final mounted = await _mount(tester, roleCase, originRegistry: registry);
     mounted.frame.bindOriginalButtonRoles(roleCase);
     mounted.origin!.acceptOrigin(slot: 0);
-    final source = mounted.origin!.acceptedSource!;
+    final source = mounted.origin!.acceptedSources.values.single;
     final port = mounted.frame.resolveRead(registry.bindingForCase(roleCase));
     final surface = port.owner as NativeDocsOriginalButtonRoleSurface;
     final literal = port.retainedSourceLiteral;
@@ -1217,6 +1616,7 @@ void main() {
     final mounted = await _mount(tester, roleCase, originRegistry: registry);
     mounted.frame.bindOriginalButtonRoles(roleCase);
     final pending = mounted.frame.prepareOriginalRoleClaim(
+      declaration: registry.bindingsForCase(roleCase).single,
       publishRawSource: (_) {},
     );
     final literal = pending.history.toJson()['sourceLiteral'];

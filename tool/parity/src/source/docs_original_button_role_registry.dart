@@ -5,7 +5,7 @@ import 'docs_live_source_case.dart';
 import 'docs_original_button_role.dart';
 
 /// Source declarations retaining the original prefactory cases and recipes.
-/// The roster retains all original rows and roles, including unsupported ones.
+/// The roster retains every original SizeSpec, Card and VariantRow role.
 final class DocsOriginalButtonRoleRegistry
     implements DocsLiveSourceCaseRegistry {
   factory DocsOriginalButtonRoleRegistry({
@@ -22,19 +22,17 @@ final class DocsOriginalButtonRoleRegistry
         throw const FormatException('Duplicate original Button role case.');
       }
       final declarations = <DocsOriginalButtonRoleDeclaration>[];
-      if (roleCase.scene.tag == 'VariantRow') {
-        for (final recipe in roleCase.roles) {
-          final declaration = recipe.declaration();
-          declarations.add(
-            DocsOriginalButtonRoleDeclaration._(
-              registry,
-              roleCase,
-              recipe,
-              docsSurfaceJsonSha256(declaration),
-              jsonEncode(declaration),
-            ),
-          );
-        }
+      for (final recipe in roleCase.roles) {
+        final declaration = recipe.declaration();
+        declarations.add(
+          DocsOriginalButtonRoleDeclaration._(
+            registry,
+            roleCase,
+            recipe,
+            docsSurfaceJsonSha256(declaration),
+            jsonEncode(declaration),
+          ),
+        );
       }
       registry._byCase[roleCase] = List.unmodifiable(declarations);
       for (final binding in declarations) {
@@ -62,24 +60,31 @@ final class DocsOriginalButtonRoleRegistry
   final _bindings =
       <DocsLiveSourceSlotKey, DocsOriginalButtonRoleDeclaration>{};
 
-  /// Supported live origins in original order; unsupported roles stay in cases.
+  /// Every retained source declaration in original case and role order.
   List<DocsOriginalButtonRoleDeclaration> get supportedCases =>
       List.unmodifiable(_bindings.values);
 
-  /// The supported original VariantRow has exactly one retained recipe.
-  DocsOriginalButtonRoleDeclaration bindingForCase(
+  /// Exact original declarations, retaining each case's complete role order.
+  List<DocsOriginalButtonRoleDeclaration> bindingsForCase(
     DocsOriginalButtonRoleCase roleCase,
   ) {
     final declarations = _byCase[roleCase];
     if (declarations == null) {
       throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_FOREIGN_DECLARATION');
     }
+    declarations.forEach(requireBinding);
+    return declarations;
+  }
+
+  /// Single-role convenience lookup; a SizeSpec requires an explicit role.
+  DocsOriginalButtonRoleDeclaration bindingForCase(
+    DocsOriginalButtonRoleCase roleCase,
+  ) {
+    final declarations = bindingsForCase(roleCase);
     if (declarations.length != 1) {
-      throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_UNSUPPORTED_ORIGIN');
+      throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_AMBIGUOUS_DECLARATION');
     }
-    final binding = declarations.single;
-    requireBinding(binding);
-    return binding;
+    return declarations.single;
   }
 
   DocsOriginalButtonRoleDeclaration bindingForRole(

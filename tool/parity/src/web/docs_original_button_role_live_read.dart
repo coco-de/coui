@@ -18,6 +18,10 @@ final class WebDocsOriginalButtonRoleLiveRead
   _OriginalRoleRead? _held;
   bool _registered = false;
   bool _prepared = false;
+
+  /// Already sealed bytes only; this never checks or reads a live owner.
+  String? get retainedSourceLiteral =>
+      _held?.read == null ? null : _held!._literal;
   Object? _proposalFailure;
   Object? _abortFailure;
 

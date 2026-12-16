@@ -49,8 +49,11 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
     required this.originalTag,
     this.contextProfile,
     this.originalVariantRowSource,
-    this.originalRoleDeclaration,
-  }) {
+    List<DocsOriginalButtonRoleDeclaration>? originalRoleDeclarations,
+  }) : originalRoleDeclarations = List.unmodifiable(
+         originalRoleDeclarations ??
+             const <DocsOriginalButtonRoleDeclaration>[],
+       ) {
     if (originalTag.runtimeType != DocsTag ||
         !const {
           'Preview',
@@ -67,18 +70,20 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
     final builder = _registry.builderFor(originalTag.name);
     if (builder == null) throw StateError('DOCS_SCENE_FRAME_NO_NORMAL_BUILDER');
     _builder = builder;
-    final declaration = originalRoleDeclaration;
-    if (declaration != null) {
-      declaration.requireCurrent();
-      final source = originalVariantRowSource;
-      if (originalTag.name != 'VariantRow' ||
-          source == null ||
-          !identical(source.scene, declaration.roleCase.scene) ||
-          !identical(source.tag, originalTag) ||
-          !identical(declaration.recipe, declaration.roleCase.roles.single)) {
-        throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_PREFACTORY_INPUT_REQUIRED');
+    if (originalRoleDeclarations != null) {
+      if (this.originalRoleDeclarations.isEmpty) {
+        throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_COMPLETE_INPUTS_REQUIRED');
       }
-      _originalRoleInput = declaration.roleCase;
+      _originalRoleInput = this.originalRoleDeclarations.first.roleCase;
+      for (final declaration in this.originalRoleDeclarations) {
+        if (_originalRoleStates.containsKey(declaration)) {
+          throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_DUPLICATE_DECLARATION');
+        }
+        _originalRoleStates[declaration] = _NativeOriginalButtonRoleState(
+          declaration,
+        );
+      }
+      _requirePrefactoryRoleInput();
     }
     if (originalTag.name == 'Playground') {
       final component = originalTag.attributes['component'];
@@ -105,7 +110,7 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
 
   /// Root-selected input, retained before the sole ordinary app factory.
   /// The legacy capture path leaves this absent and cannot enroll a read.
-  final DocsOriginalButtonRoleDeclaration? originalRoleDeclaration;
+  final List<DocsOriginalButtonRoleDeclaration> originalRoleDeclarations;
   final widgets.GlobalKey _resultKey = widgets.GlobalKey();
   final widgets.GlobalKey _boundaryKey = widgets.GlobalKey();
   late final String _inputLiteral;
@@ -130,14 +135,33 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
   String? _originalRolePhase;
   late final Map<String, DocsSurfaceCaptureRecord> _originalRoleRecords = {};
   DocsLiveSourceEnrollment? _originalRoleEnrollment;
-  DocsSurfaceCaptureRequest? _factoryRoleRequest;
-  _NativeOriginalButtonRoleLiveRead? _originalRoleLiveRead;
-  bool _originalRoleProposalAttempted = false;
-  Object? _originalRoleProposalFailure;
-  Object? _originalRoleAbortFailure;
+  final _originalRoleStates =
+      Map<
+        DocsOriginalButtonRoleDeclaration,
+        _NativeOriginalButtonRoleState
+      >.identity();
 
-  Object? get originalRoleProposalFailure => _originalRoleProposalFailure;
-  Object? get originalRoleAbortFailure => _originalRoleAbortFailure;
+  Object? originalRoleProposalFailure(
+    DocsOriginalButtonRoleDeclaration declaration,
+  ) => _originalRoleState(declaration).proposalFailure;
+
+  Object? originalRoleAbortFailure(
+    DocsOriginalButtonRoleDeclaration declaration,
+  ) => _originalRoleState(declaration).abortFailure;
+
+  String? originalRoleSourceLiteral(
+    DocsOriginalButtonRoleDeclaration declaration,
+  ) => _originalRoleState(declaration).read?.retainedSourceLiteral;
+
+  _NativeOriginalButtonRoleState _originalRoleState(
+    DocsLiveSourceCaseDeclaration declaration,
+  ) {
+    final state = _originalRoleStates[declaration];
+    if (state == null) {
+      throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_FOREIGN_LIVE_DECLARATION');
+    }
+    return state;
+  }
 
   @override
   String get platform => 'flutter';
@@ -145,10 +169,10 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
   /// Only the controller's retained enrollment can precede the real factory.
   void attachOriginalRoleEnrollment(DocsLiveSourceEnrollment enrollment) {
     _requireOpen();
-    if (originalRoleDeclaration == null ||
+    if (originalRoleDeclarations.isEmpty ||
         _originalRoleEnrollment != null ||
         _factoryCalls != 0 ||
-        _originalRoleProposalAttempted) {
+        _originalRoleStates.values.any((state) => state.proposalAttempted)) {
       throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_ENROLLMENT_NOT_AVAILABLE');
     }
     enrollment.requireEndpoint(this);
@@ -156,20 +180,48 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
   }
 
   void _requirePrefactoryRoleInput() {
-    final declaration = originalRoleDeclaration;
-    if (declaration == null) return;
-    declaration.requireCurrent();
-    final source = originalVariantRowSource;
-    if (!identical(_originalRoleInput, declaration.roleCase) ||
-        source == null ||
-        !identical(source.scene, declaration.roleCase.scene) ||
-        !identical(source.tag, originalTag) ||
-        !identical(declaration.recipe, declaration.roleCase.roles.single) ||
-        (_factoryCalls != 0 &&
-            !identical(_factoryRoleRequest, declaration.request))) {
+    if (originalRoleDeclarations.isEmpty) return;
+    final roleCase = _originalRoleInput;
+    if (roleCase == null ||
+        originalRoleDeclarations.length != roleCase.roles.length ||
+        _originalRoleStates.length != originalRoleDeclarations.length) {
+      throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_COMPLETE_INPUTS_REQUIRED');
+    }
+    final scene = roleCase.scene;
+    if (originalTag.name != scene.tag ||
+        (scene.tag != 'VariantRow' &&
+            (!identical(
+                  originalTag.attributes,
+                  scene.nativeCardAttributes ?? scene.attributes,
+                ) ||
+                originalTag.innerMarkdown != scene.nativeCardBody))) {
       throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_PREFACTORY_INPUT_CHANGED');
     }
-    source.requireFor(declaration.roleCase.scene, originalTag);
+    final registry = originalRoleDeclarations.first.registry;
+    // Validate every recipe and its request values once in this guard. The
+    // declaration loop below then checks the exact retained registry edges.
+    roleCase.requireCurrent();
+    for (final (index, declaration) in originalRoleDeclarations.indexed) {
+      final state = _originalRoleState(declaration);
+      registry.requireBindingIdentity(declaration);
+      if (!identical(declaration.registry, registry) ||
+          !identical(declaration.roleCase, roleCase) ||
+          !identical(declaration.recipe, roleCase.roles[index]) ||
+          !identical(state.declaration, declaration) ||
+          (_factoryCalls != 0 &&
+              !identical(state.factoryRequest, declaration.request))) {
+        throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_PREFACTORY_INPUT_CHANGED');
+      }
+    }
+    if (scene.tag == 'VariantRow') {
+      final source = originalVariantRowSource;
+      if (source == null ||
+          !identical(source.scene, scene) ||
+          !identical(source.tag, originalTag)) {
+        throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_PREFACTORY_INPUT_CHANGED');
+      }
+      source.requireFor(scene, originalTag);
+    }
   }
 
   int get normalFactoryCalls => _factoryCalls;
@@ -195,8 +247,7 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
         _tagLiteral() != _inputLiteral) {
       throw StateError('DOCS_SCENE_FRAME_NORMAL_INPUT_CHANGED');
     }
-    final declaration = originalRoleDeclaration;
-    if (declaration != null) {
+    if (originalRoleDeclarations.isNotEmpty) {
       final enrollment = _originalRoleEnrollment;
       if (enrollment == null) {
         throw StateError(
@@ -204,14 +255,21 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
         );
       }
       enrollment.requireEndpoint(this);
-      _factoryRoleRequest = declaration.request;
-      declaration.recipe.requireRequest(_factoryRoleRequest!);
+      for (final declaration in originalRoleDeclarations) {
+        final state = _originalRoleState(declaration)
+          ..factoryRequest = declaration.request;
+        declaration.recipe.requireRequest(state.factoryRequest!);
+      }
     }
     _factoryCalls++;
     final result = _builder(context, originalTag);
     _requirePrefactoryRoleInput();
-    if (declaration != null) {
-      declaration.recipe.requireRequest(_factoryRoleRequest!);
+    if (originalRoleDeclarations.isNotEmpty) {
+      for (final declaration in originalRoleDeclarations) {
+        declaration.recipe.requireRequest(
+          _originalRoleState(declaration).factoryRequest!,
+        );
+      }
       _originalRoleEnrollment!.requireEndpoint(this);
     }
     if (originalSource != null) {
@@ -416,20 +474,18 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
         }
         return completed;
       }
-      final declaration = originalRoleDeclaration;
-      // The live path uses the exact input selected before the factory. The
-      // legacy local capture may still bind a current source after mounting.
-      if (declaration != null &&
-          (!identical(actualCase, declaration.roleCase) ||
-              !identical(_factoryRoleRequest, declaration.request))) {
+      final liveInput = originalRoleDeclarations.isNotEmpty;
+      // Every live recipe belongs to the exact complete input selected before
+      // the factory. Legacy local captures can bind the current source later.
+      if (liveInput && !identical(actualCase, _originalRoleInput)) {
         throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_FOREIGN_PREFACTORY_CASE');
       }
-      final scene =
-          declaration?.roleCase.scene ??
-          resolveDocsScene(
-            'button',
-            actualCase.originalRequest.descriptor['variant']! as String,
-          );
+      final scene = liveInput
+          ? actualCase.scene
+          : resolveDocsScene(
+              'button',
+              actualCase.originalRequest.descriptor['variant']! as String,
+            );
       final attributes = scene.nativeCardAttributes ?? scene.attributes;
       if (scene.tag == 'VariantRow') {
         final source = originalVariantRowSource;
@@ -445,9 +501,9 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
               scene.nativeCardBody != originalTag.innerMarkdown)) {
         throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_NORMAL_INPUT_CHANGED');
       }
-      final boundCase = declaration == null
-          ? actualCase.forActualScene(scene)
-          : actualCase;
+      final boundCase = liveInput
+          ? actualCase
+          : actualCase.forActualScene(scene);
       final original = _originalButtonRoles();
       final frame = original.frame.findRenderObject();
       if (frame is! rendering.RenderBox ||
@@ -493,9 +549,13 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
           requireOriginalRoleCurrent: requireRolesCurrent,
         );
         surfaces.add(surface);
-        if (declaration != null) {
+        final state = liveInput
+            ? _originalRoleState(originalRoleDeclarations[index])
+            : null;
+        if (state != null) {
+          final declaration = state.declaration;
           if (!identical(recipe, declaration.recipe) ||
-              !identical(recipe.request, _factoryRoleRequest)) {
+              !identical(recipe.request, state.factoryRequest)) {
             throw StateError(
               'DOCS_ORIGINAL_BUTTON_ROLE_FOREIGN_FACTORY_REQUEST',
             );
@@ -506,18 +566,18 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
             bodyWitness: _held!,
             originalReturn: _normalResult!,
             owner: surface,
-            request: _factoryRoleRequest!,
+            request: state.factoryRequest!,
           );
         }
         final read = surface.read(
           actualPhase: actualPhase,
-          request: _factoryRoleRequest ?? recipe.request,
+          request: state?.factoryRequest ?? recipe.request,
         );
         _originalRoleRecords[recipe.role] = read.record;
-        if (declaration != null) {
-          _originalRoleLiveRead = _NativeOriginalButtonRoleLiveRead(
+        if (state != null) {
+          state.read = _NativeOriginalButtonRoleLiveRead(
             this,
-            declaration,
+            state.declaration,
             _held!,
             _normalResult!,
             surface,
@@ -549,19 +609,20 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
     }
   }
 
-  /// Proposes the already held protected read; Root accepts it independently.
+  /// Proposes one already held protected read; Root accepts independently.
   DocsLiveSourcePendingClaim prepareOriginalRoleClaim({
+    required DocsOriginalButtonRoleDeclaration declaration,
     required void Function(String sourceLiteral) publishRawSource,
   }) {
     _requireOpen();
-    if (_originalRoleProposalAttempted) {
+    final state = _originalRoleState(declaration);
+    if (state.proposalAttempted) {
       throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_PROPOSAL_ALREADY_ATTEMPTED');
     }
-    _originalRoleProposalAttempted = true;
-    final declaration = originalRoleDeclaration;
+    state.proposalAttempted = true;
     final enrollment = _originalRoleEnrollment;
-    final read = _originalRoleLiveRead;
-    if (declaration == null || enrollment == null || read == null) {
+    final read = state.read;
+    if (enrollment == null || read == null) {
       _retired = true;
       throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_COMPLETED_SOURCE_REQUIRED');
     }
@@ -570,11 +631,11 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
       return enrollment.prepare(binding: declaration);
     } on Object catch (error) {
       _failure ??= error;
-      _originalRoleProposalFailure = error;
+      state.proposalFailure = error;
       try {
         enrollment.abort(binding: declaration, cause: error);
       } on Object catch (abortError) {
-        _originalRoleAbortFailure = abortError;
+        state.abortFailure = abortError;
       } finally {
         _retired = true;
       }
@@ -586,14 +647,11 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
   DocsOriginalLiveSourceRead resolveRead(
     DocsLiveSourceCaseDeclaration binding,
   ) {
-    if (!identical(binding, originalRoleDeclaration)) {
-      throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_FOREIGN_LIVE_DECLARATION');
-    }
-    final read = _originalRoleLiveRead;
+    final read = _originalRoleState(binding).read;
     if (read == null) {
       throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_COMPLETED_SOURCE_REQUIRED');
     }
-    // Keep completed history resolvable after close; its guard remains retired.
+    // Keep completed history resolvable after close; its guard stays retired.
     return read;
   }
 
@@ -1353,6 +1411,17 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
   }
 }
 
+final class _NativeOriginalButtonRoleState {
+  _NativeOriginalButtonRoleState(this.declaration);
+
+  final DocsOriginalButtonRoleDeclaration declaration;
+  DocsSurfaceCaptureRequest? factoryRequest;
+  _NativeOriginalButtonRoleLiveRead? read;
+  bool proposalAttempted = false;
+  Object? proposalFailure;
+  Object? abortFailure;
+}
+
 final class _NativeOriginalButtonRoleLiveRead
     implements DocsOriginalLiveSourceRead {
   _NativeOriginalButtonRoleLiveRead(
@@ -1392,11 +1461,12 @@ final class _NativeOriginalButtonRoleLiveRead
   @override
   void requireCurrent() {
     frame.requireCurrent();
-    if (!identical(frame.originalRoleDeclaration, declaration) ||
-        !identical(frame._originalRoleLiveRead, this) ||
+    final state = frame._originalRoleState(declaration);
+    if (!identical(state.declaration, declaration) ||
+        !identical(state.read, this) ||
         !identical(frame._held, witness) ||
         !identical(frame._normalResult, normalReturn) ||
-        !identical(frame._factoryRoleRequest, request) ||
+        !identical(state.factoryRequest, request) ||
         !identical(surface.recipe, declaration.recipe) ||
         !identical(read.surface, surface) ||
         !identical(

@@ -138,6 +138,9 @@ Future<DocsOriginalButtonRoleCapture> captureDocsOriginalButtonRoles({
         if (originalButtonRoleSourceOrigin)
           'sourceOriginBinding':
               docsOriginalButtonRoleSourceOriginBindingScript,
+        if (originalButtonRoleSourceOrigin)
+          'sourceOriginHistoryBinding':
+              docsOriginalButtonRoleSourceOriginHistoryBindingScript,
         if (contextProfile != null)
           'sceneFrameContext': contextProfile.toJson(),
         'runtimeReady':
@@ -159,6 +162,7 @@ return ready===${jsonEncode(entry.key)};
   DocsOriginalButtonRoleCapture? historical;
   Object? historyError;
   String? historicalSourceOriginLiteral;
+  String? historicalSourceOriginHistoryLiteral;
   Object? sourceOriginHistoryError;
   void retainHistory() {
     if (!result.existsSync()) return;
@@ -199,6 +203,30 @@ return ready===${jsonEncode(entry.key)};
         }
       } on Object catch (error) {
         sourceOriginHistoryError = error;
+      }
+      try {
+        final raw = jsonDecode(result.readAsStringSync()) as Map;
+        final literal = raw['sourceOriginHistoryLiteral'];
+        if (literal != null) {
+          if (literal is! String ||
+              jsonDecode(literal) is! Map<String, Object?>) {
+            throw const FormatException(
+              'Source-origin history object required.',
+            );
+          }
+          if (historicalSourceOriginHistoryLiteral != null &&
+              historicalSourceOriginHistoryLiteral != literal) {
+            throw StateError('Sealed source-origin history literal changed.');
+          }
+          if (historicalSourceOriginHistoryLiteral == null) {
+            File('${workDir.path}/source-origin-history.json')
+              ..createSync(exclusive: true)
+              ..writeAsStringSync('$literal\n', flush: true);
+            historicalSourceOriginHistoryLiteral = literal;
+          }
+        }
+      } on Object catch (error) {
+        sourceOriginHistoryError ??= error;
       }
     }
   }
@@ -256,7 +284,8 @@ return ready===${jsonEncode(entry.key)};
         historyError != null ||
         sourceOriginHistoryError != null ||
         (originalButtonRoleSourceOrigin &&
-            historicalSourceOriginLiteral == null)) {
+            (historicalSourceOriginLiteral == null ||
+                historicalSourceOriginHistoryLiteral == null))) {
       final originFailure = originalButtonRoleSourceOrigin
           ? 'sourceOrigin=$sourceOriginHistoryError; '
           : '';
@@ -293,6 +322,63 @@ Future<String?> _saveLog(Stream<List<int>> stream, File file) async {
 /// Separate opt-in live exchange. Its JSON is historical diagnostics only.
 String get docsOriginalButtonRoleSourceOriginBindingScript =>
     _kSourceOriginBinding;
+
+/// Acquires a data-only reader before normal role sampling begins.
+String get docsOriginalButtonRoleSourceOriginHistoryBindingScript =>
+    _kSourceOriginHistoryBinding;
+
+const _kSourceOriginHistoryBinding = '''
+(originalKey,sourceRoles) => {
+  const exact=(value,keys)=>value!==null && typeof value==='object' &&
+    !Array.isArray(value) && Object.keys(value).length===keys.length &&
+    keys.every(key=>Object.hasOwn(value,key));
+  if(typeof originalKey!=='string' || !originalKey ||
+     !Array.isArray(sourceRoles) || sourceRoles.length===0 ||
+     sourceRoles.some(role=>typeof role!=='string') ||
+     new Set(sourceRoles).size!==sourceRoles.length)
+    throw Error('DOCS_ORIGINAL_ROLE_HISTORY_ROSTER_REQUIRED');
+  const nodes=[...document.querySelectorAll('[data-parity-client-key]')]
+    .filter(node=>node.getAttribute('data-parity-key')===originalKey &&
+      node.getAttribute('data-parity-client-key')===originalKey);
+  if(nodes.length!==1 || !(nodes[0] instanceof Element))
+    throw Error('DOCS_ORIGINAL_ROLE_HISTORY_CAPTURE_REQUIRED');
+  const request={schemaVersion:1,
+    kind:'original-Button-role-source-origin-history-query',originalKey};
+  const exchange={request};
+  nodes[0].dispatchEvent(new CustomEvent(
+    'coui-parity-current-docs-button-role-source-origin-history',
+    {detail:exchange,bubbles:false}));
+  const reply=exchange.response;
+  if(!exact(exchange,['request','response']) || exchange.request!==request ||
+     !exact(reply,['readHistory']) || typeof reply.readHistory!=='function')
+    throw Error(exchange.error || 'DOCS_ORIGINAL_ROLE_HISTORY_REPLY_REQUIRED');
+  const read=reply.readHistory;
+  return Object.freeze({readHistory:()=>{
+    // The retained function reads a cached string, including after disposal.
+    // No live validator, source read or controller operation is available here.
+    const literal=read.call(reply);
+    if(typeof literal!=='string')
+      throw Error('DOCS_ORIGINAL_ROLE_HISTORY_LITERAL_REQUIRED');
+    const value=JSON.parse(literal);
+    const flags=['sourceAuthenticated','sharedCaseAuthenticated','sharedFrameProved',
+      'constraintCorrespondenceProved','textScaleEquivalenceProved',
+      'cropCorrespondenceProved','wholePaintExtentProved','pairEligible'];
+    if(!exact(value,['schemaVersion','kind','originalKey','historicalOnly',
+         'groupComplete','roles','scope','externalParentAuthorityProved',...flags]) ||
+       value.schemaVersion!==2 ||
+       value.kind!=='original-Button-role-source-origin-history' ||
+       value.originalKey!==originalKey || value.historicalOnly!==true ||
+       value.groupComplete!==false || flags.some(flag=>value[flag]!==false) ||
+       value.scope!=='cached-completed-read-data-only' ||
+       value.externalParentAuthorityProved!==false ||
+       !Array.isArray(value.roles) || value.roles.length!==sourceRoles.length ||
+       value.roles.some((row,index)=>row?.sourceRole!==sourceRoles[index] ||
+         flags.some(flag=>row[flag]!==false)))
+      throw Error('DOCS_ORIGINAL_ROLE_DATA_ONLY_HISTORY_REQUIRED');
+    return literal;
+  }});
+}
+''';
 
 const _kSourceOriginBinding = '''
 originalKey => {
@@ -383,7 +469,7 @@ const crypto = await import('node:crypto');
 const input = JSON.parse(await fs.readFile(__INSTRUCTIONS__, 'utf8'));
 const group = `docs-frame-${crypto.randomUUID()}`;
 const calls = [], errors = [], events = [];
-let sequence = 0, page, lease, initial, failure, terminal;
+let sequence = 0, page, lease, initial, failure, terminal, sourceOriginHistoryLease;
 let contextMetricsAttempted = false, incomingEnvironment, contextCleanupDeadline;
 const contextProfile = input.sceneFrameContext ?? null;
 const expectedContextProfile = {
@@ -583,6 +669,18 @@ try {
   await evaluate(expr(input.fonts));
   await evaluate(expr(input.images));
   await evaluate(expr(input.twoFrames));
+  if(input.sourceOriginHistoryBinding!==undefined) {
+    if(typeof input.sourceOriginHistoryBinding!=='string')
+      throw Error('Original source-origin history binding required');
+    const acquiredHistory=await cdp('Runtime.evaluate', {
+      expression:expr(input.sourceOriginHistoryBinding,input.entryKey,
+        input.request.roles.map(role=>role.sourceRole)),
+      objectGroup:group,returnByValue:false,
+    });
+    sourceOriginHistoryLease=acquiredHistory.result?.objectId;
+    if(typeof sourceOriginHistoryLease!=='string')
+      throw Error('Original data-only history reader required');
+  }
   const acquired = await cdp('Runtime.evaluate', {
     expression: expr(input.binding, input.request, contextProfile),
     objectGroup: group, returnByValue: false,
@@ -615,6 +713,24 @@ try {
 } catch (error) {
   retainFailure(error);
 } finally {
+  // Retain cached partial data even when normal acquisition or a later guard
+  // fails. This invokes no source read and cannot complete a live capture.
+  if(page && sourceOriginHistoryLease) {
+    try {
+      const retained=await cdp('Runtime.callFunctionOn', {
+        objectId:sourceOriginHistoryLease,
+        functionDeclaration:'function(){return this.readHistory();}',
+        objectGroup:group,returnByValue:true,
+      },true);
+      const literal=retained.result?.value;
+      if(typeof literal!=='string')throw Error('Original cached history required');
+      result.sourceOriginHistoryLiteral=literal;
+      cleanup.steps.sourceOriginHistory={status:'retained-data-only'};
+    } catch(error) {
+      cleanup.steps.sourceOriginHistory={status:'failed'};
+      diagnosticFailure(error);
+    }
+  }
   // No logging or diagnostic write may gate the actual remote release.
   if (page) {
     try {
