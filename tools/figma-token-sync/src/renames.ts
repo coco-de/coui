@@ -4904,6 +4904,31 @@ function linkDisabledRetirements(): RetiredVariant[] {
   return rows;
 }
 
+// Axis values a set gained AFTER its rename generations were written. The
+// completeness audit (`auditVariantRenames`) rebuilds each old generation by
+// projecting the current members back onto its axes, and a member that carries
+// a value no old member had projects to a name that never existed — the audit
+// then asks for a row nobody can write. These are declared here, per component
+// and axis, rather than inferred from the table: a value missing from every row
+// is what a half-written table looks like too. A new value adds members and
+// renames none, so the live rename path needs nothing.
+export interface AddedVariantValue {
+  component: string;
+  axis: AxisName;
+  value: string;
+  reason: string;
+}
+
+export const ADDED_VARIANT_VALUES: AddedVariantValue[] = (['4', '5'] as const).map((value) => ({
+  component: 'ToggleGroup',
+  axis: 'Selected' as AxisName,
+  value,
+  reason:
+    '옵션 4 · 5 신설(#359) — 칸이 다섯 개까지 그려지고 `Selected` 가 1 ~ 5 를 고른다. ' +
+    '옛 세대(Orientation 이전 · Orientation 세대)의 멤버는 1 ~ 3 만 있었으므로 이 값의 ' +
+    '멤버는 개명이 아니라 새 멤버다.',
+}));
+
 export const RETIRED_VARIANTS: RetiredVariant[] = [
   ...chipRetiredColourRows(),
   ...tabItemFocusDisabledRetirements(),

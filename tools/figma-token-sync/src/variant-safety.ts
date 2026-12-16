@@ -248,6 +248,10 @@ export function auditVariantRenames(
   memberNames: readonly string[],
   /** Every VARIANT_RENAMES entry for this one component. */
   renames: ReadonlyArray<{ from: string; to: string }>,
+  /** Axis values this component's set gained after every generation of
+   *  entries was written (`ADDED_VARIANT_VALUES`) — no old member ever carried
+   *  them, so no row is owed for a member that does. */
+  addedValues: ReadonlyArray<{ axis: string; value: string }> = [],
 ): RenameAudit {
   const out: RenameAudit = { unexplained: [], dangling: [], unprojectable: [] };
   if (renames.length === 0 || memberNames.length === 0) return out;
@@ -351,7 +355,16 @@ export function auditVariantRenames(
       target = entries.map((r) => r.from);
       continue;
     }
-    const required = new Set(target.map((n) => project(n, axes)));
+    // A member carrying a value the set gained later (`Selected=4` on a set
+    // whose old generations stopped at 3) projects to a name no generation
+    // had. Projection cannot tell that from a missing row, so the value is
+    // declared, not inferred: only a declared value is skipped, and a
+    // half-written table for a value the old set DID have still reads as holes.
+    const isAdded = (n: string): boolean => {
+      const got = parseVariantKey(n);
+      return addedValues.some((v) => axes.includes(v.axis) && got[v.axis] === v.value);
+    };
+    const required = new Set(target.filter((n) => !isAdded(n)).map((n) => project(n, axes)));
     const listed = new Set(entries.map((r) => r.from));
     for (const need of [...required].sort()) {
       if (!listed.has(need)) out.unexplained.push(need);

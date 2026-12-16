@@ -195,6 +195,22 @@ check('a missing entry is named, not merely counted', () => {
     throw new Error(JSON.stringify(a));
   }
 });
+// A value the set gained later: `Pick=3` was never on the old set, so its
+// projection `Pick=3` is owed no row — but only because it is declared.
+const pickMembers = ['1', '2', '3'].flatMap((v) => [`Pick=${v}, Ring=false`, `Pick=${v}, Ring=true`]);
+const pickRenames = ['1', '2'].map((v) => ({ from: `Pick=${v}`, to: `Pick=${v}, Ring=false` }));
+check('an undeclared new value reads as a missing row', () => {
+  const a = auditVariantRenames(pickMembers, pickRenames);
+  if (a.unexplained.length !== 1 || a.unexplained[0] !== 'Pick=3') throw new Error(JSON.stringify(a));
+});
+check('a declared new value is owed no row', () => {
+  const a = auditVariantRenames(pickMembers, pickRenames, [{ axis: 'Pick', value: '3' }]);
+  if (a.unexplained.length || a.dangling.length) throw new Error(JSON.stringify(a));
+});
+check('declaring one value does not excuse a missing row for an old one', () => {
+  const a = auditVariantRenames(pickMembers, pickRenames.slice(0, 1), [{ axis: 'Pick', value: '3' }]);
+  if (a.unexplained.length !== 1 || a.unexplained[0] !== 'Pick=2') throw new Error(JSON.stringify(a));
+});
 check('an entry pointing at a name the builder does not produce is dangling', () => {
   const a = auditVariantRenames(ringMembers, [{ from: 'Size=md', to: 'Size=md, Ring=nope' }]);
   if (a.dangling.length !== 1) throw new Error(JSON.stringify(a));

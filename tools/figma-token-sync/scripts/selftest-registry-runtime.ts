@@ -143,7 +143,13 @@ import { hidePopupContent, kPopupContentSlotName, kPopupShowContentProp } from '
 import type { ContentFlushReport, IconStrokeVariable } from '../src/helpers';
 import { drainOffScaleRadii, drainOffScaleSizes } from '../src/box';
 import { auditVariantRenames, parseVariantKey } from '../src/variant-safety';
-import { RETIRED_VARIANTS, STRUCTURAL_MIGRATIONS, VARIANT_RENAMES, applyPendingVariantRenames } from '../src/renames';
+import {
+  ADDED_VARIANT_VALUES,
+  RETIRED_VARIANTS,
+  STRUCTURAL_MIGRATIONS,
+  VARIANT_RENAMES,
+  applyPendingVariantRenames,
+} from '../src/renames';
 import {
   axisSpecsOf,
   axisValueOf,
@@ -3491,7 +3497,11 @@ for (let i = 0; i < DRIVE_ORDER.length; i++) {
       if ((process.argv ?? []).indexOf('--members-report') >= 0) {
         console.log(`MEMBERS ${entry.name} :: ${members.join(' | ')}`);
       }
-      const audit = auditVariantRenames(members, mine);
+      const audit = auditVariantRenames(
+        members,
+        mine,
+        ADDED_VARIANT_VALUES.filter((v) => v.component === entry.name),
+      );
       for (const axes of audit.unprojectable) {
         declinedGenerations.push(`${entry.name} — ${axes}`);
       }
@@ -18251,8 +18261,21 @@ console.log(`PhoneInput border drill: ${phoneInputBorder}.`);
   for (const m of members) {
     const name = String(m.name);
     const axes = Object.fromEntries(name.split(', ').map((pair) => pair.split('=') as [string, string]));
-    const segs = (m.children as FakeNode[]).filter((c) => /^seg \d$/.test(String(c.name)));
-    if (segs.length === 0) fail(`${name}: no segment`);
+    const allSegs = (m.children as FakeNode[]).filter((c) => /^seg \d$/.test(String(c.name)));
+    // Five segments are drawn; the fourth and fifth ship hidden (`Show option 4`
+    // · `5` default off, #359), so a member is drawn with the three an instance
+    // gets until the designer turns more on. Only the shown ones lay out — the
+    // floors, gaps and equal share below are theirs.
+    if (allSegs.map((c) => String(c.name)).join('|') !== 'seg 1|seg 2|seg 3|seg 4|seg 5') {
+      fail(`${name}: segments are ${allSegs.map((c) => String(c.name)).join(', ')}, not seg 1 … seg 5`);
+    }
+    for (const seg of allSegs) {
+      const hidden = /^seg [45]$/.test(String(seg.name));
+      if ((seg.visible === false) !== hidden) {
+        fail(`${name} › ${String(seg.name)} is ${seg.visible === false ? 'hidden' : 'shown'} — seg 1 … 3 ship shown, seg 4 · 5 hidden`);
+      }
+    }
+    const segs = allSegs.filter((c) => c.visible !== false);
     // A state layer is the segment's size (Material's state layer covers its
     // target and has no size of its own) — on a Fill track too, where the share
     // is not a whole pixel and the layer drawn at the hugged width stayed there.
@@ -18282,7 +18305,7 @@ console.log(`PhoneInput border drill: ${phoneInputBorder}.`);
       }
       const width = num(m.width, `${name} width`);
       const minimum = inset + floors + gaps;
-      if (width < minimum) fail(`${name}: the track is ${width} wide, three floored segments need ${minimum} (inset ${inset} + floors ${floors} + gaps ${gaps})`);
+      if (width < minimum) fail(`${name}: the track is ${width} wide, ${segs.length} floored segments need ${minimum} (inset ${inset} + floors ${floors} + gaps ${gaps})`);
       const share = (width - inset - gaps) / segs.length;
       for (const seg of segs) {
         if (share < (seg.minWidth as number)) fail(`${name} › ${String(seg.name)}: the equal share ${share} is below its floor ${String(seg.minWidth)}`);
@@ -18299,6 +18322,27 @@ console.log(`PhoneInput border drill: ${phoneInputBorder}.`);
   }
   if (fills === 0 || hugs === 0) fail(`expected both Width members, got Fill ${fills} · Hug ${hugs}`);
   if (layers === 0) fail('no hover member drew a state layer');
+  // `Show option 3` · `4` · `5` (#359): each is a BOOLEAN whose default is the
+  // segment's drawn visibility, and every member's segment of that ordinal is
+  // bound to it — an unbound fifth segment is a hidden segment no instance can
+  // turn on.
+  const defs = (set.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue: unknown }>;
+  for (const [ordinal, shown] of [['3', true], ['4', false], ['5', false]] as const) {
+    const key = Object.keys(defs).find((k) => k.split('#')[0] === `Show option ${ordinal}`);
+    if (!key || defs[key].type !== 'BOOLEAN' || defs[key].defaultValue !== shown) {
+      fail(`Show option ${ordinal} is ${key ? `${defs[key].type} ${String(defs[key].defaultValue)}` : 'missing'}, not BOOLEAN ${shown}`);
+    }
+    const labelKey = Object.keys(defs).find((k) => k.split('#')[0] === `Option ${ordinal} label`);
+    if (!labelKey || defs[labelKey].type !== 'TEXT') fail(`Option ${ordinal} label is missing`);
+    for (const m of members) {
+      const seg = (m.children as FakeNode[]).find((c) => c.name === `seg ${ordinal}`);
+      const refs = seg?.componentPropertyReferences as Record<string, string> | undefined;
+      if (refs?.visible !== key) fail(`${String(m.name)} › seg ${ordinal} is not bound to Show option ${ordinal}`);
+    }
+  }
+  const selected = new Set(members.map((m) => /Selected=(\d)/.exec(String(m.name))?.[1]));
+  if ([...selected].sort().join('') !== '12345') fail(`Selected values are ${[...selected].sort().join(', ')}, not 1 … 5`);
+  if (members.length !== 100) fail(`${members.length} members, not 100 (20 per Selected value)`);
   console.log(`✓ ToggleGroup fill track drill: ${fills} Fill member(s) hold their floored segments (${[...new Set(report)].join(' · ')}), ${hugs} Hug member(s) still hug, ${layers} state layer(s) match their segment`);
 }
 
