@@ -73,6 +73,9 @@ class AuthoredGroupStandIn {
     this.caseMethod = () => {}; this.currentMethod = () => {};
     this.project = value => value; this.caseLiteral = JSON.stringify(f.data.complete);
     this.currentLiteral = null; this.extraCapsule = false;
+    this.authoredProfile = true;
+    this.slowCaseMilliseconds = 0;
+    this.transportCalls = [];
   }
   envelope(roles) { return {schemaVersion: 2,
     kind: 'historical-docs-original-role-source-origin-sources-v2', profile,
@@ -132,13 +135,28 @@ class AuthoredGroupStandIn {
           rejectionReason: 'SOURCE_FIELD_UNPROVED:synthetic-data-only'})),
       })), ...gates});
   }
-  async cdp(method, parameters = {}) {
+  async cdp(method, parameters = {}, options) {
+    this.transportCalls.push({method, objectId:parameters.objectId,
+      argumentCount:arguments.length, timeout:options?.timeout});
+    if (options !== undefined) {
+      assert.deepEqual(Object.keys(options), ['timeout']);
+      assert.ok(Number.isSafeInteger(options.timeout) && options.timeout > 0 &&
+        options.timeout <= 60000, 'CDP invocation budget must be finite and bounded');
+    }
+    const caseCall = parameters.objectId === 'group-case' ||
+      parameters.objectId === 'group-case-current';
+    const budget = options?.timeout ?? 15000;
+    if (caseCall && this.slowCaseMilliseconds > budget) {
+      throw new Error(`CDP request timed out after ${budget}ms`);
+    }
     if (method === 'Runtime.enable') return {};
     if (method === 'Runtime.releaseObjectGroup') { this.trace.push('release'); return {}; }
     if (method === 'Page.getFrameTree') return {frameTree: {frame: {
       id: 'normal-frame', url: 'https://example.test/original', urlFragment: '#role-group'}}};
     if (method === 'Runtime.evaluate') {
-      assert.ok(parameters.expression.includes('__COUI_DOCS_ORIGINAL_ROLE_AUTHORED_CASE_BOOTSTRAP_V1__'));
+      assert.ok(parameters.expression.includes(this.authoredProfile
+        ? '__COUI_DOCS_ORIGINAL_ROLE_AUTHORED_CASE_BOOTSTRAP_V1__'
+        : '__COUI_DOCS_ORIGINAL_ROLE_SOURCE_ORIGIN_BOOTSTRAP_V2__'));
       this.trace.push('bootstrap-before-factory');
       return {result: {type: 'object', objectId: 'group-capsule'}};
     }
@@ -147,8 +165,9 @@ class AuthoredGroupStandIn {
       if(parameters.arguments?.length) return this.command(parameters.arguments[0].value);
       assert.equal(this.factoryCalls, 0);
       const capsule = Object.freeze({command: this.commandMethod,
-        queryOriginProof: this.proofMethod, queryAuthoredCase: this.caseMethod,
-        requireAuthoredCaseCurrent: this.currentMethod,
+        queryOriginProof: this.proofMethod,
+        ...(this.authoredProfile ? {queryAuthoredCase:this.caseMethod,
+          requireAuthoredCaseCurrent:this.currentMethod} : {}),
         ...(this.extraCapsule ? {captureSelectedRootRaster: () => {}} : {})});
       const actual = runInNewContext(`(${parameters.functionDeclaration})`).call(capsule);
       const name = ['command', 'queryOriginProof', 'queryAuthoredCase',
@@ -265,4 +284,52 @@ test('authored original-role mode deliberately rejects body raster calls',async 
  !(error instanceof TypeError)&&/requires|role|body|fixed/i.test(error.message));
  assert.equal(f.page.trace.includes('capture'),false);
  await assert.rejects(f.channel.close());assert.equal(f.page.trace.at(-1),'release');
+});
+
+test('authored retained case calls outlive default transport timeout with finite budget', async t => {
+  // Model the actual Page.cdp contract without sleeping: this known operation
+  // takes20s, exceeds the native15s default, and fits the selected finite60s.
+  const f = await origin(t, page => { page.slowCaseMilliseconds = 20000; });
+  try {
+    await f.channel.queryAuthoredCaseAndPersist();
+    await f.channel.requireAuthoredCaseCurrent();
+    await f.channel.finishGroup();
+    await f.channel.close();
+    assert.equal(f.channel.complete, true);
+    const known = new Set(['group-command', 'group-proof', 'group-case', 'group-case-current']);
+    const calls = f.page.transportCalls.filter(call => known.has(call.objectId));
+    assert.ok(calls.some(call => call.objectId === 'group-case'));
+    assert.ok(calls.some(call => call.objectId === 'group-case-current'));
+    assert.ok(calls.every(call => call.argumentCount === 3 && call.timeout === 60000));
+    assert.ok(f.page.transportCalls.filter(call => call.objectId === 'group-raw')
+      .every(call => call.argumentCount === 2 && call.timeout === undefined));
+  } finally {
+    if (!f.channel.complete) await f.channel.close().catch(() => {});
+  }
+});
+
+test('legacy source-only profile retains exact two-argument CDP invocation contract', async t => {
+  const f = await fixture(t);
+  const {authoredCaseBookRef, ...options} = f.options;
+  const run = await createWebDocsOriginalRoleSourceOriginRun(options);
+  const page = new AuthoredGroupStandIn(f);
+  page.authoredProfile = false;
+  const channel = await run.acquireCase({task:page.task(), page, expectedURL:page.url,
+    originalKey:f.roster[0].originalKey, slot:0});
+  try {
+    await channel.open(); await channel.startGroupAndRetainRaw();
+    await channel.acceptGroup(); await channel.persistAccepted();
+    await channel.queryOriginAndPersistProof(); await channel.requireCurrent();
+    await channel.finishGroup(); await channel.close();
+    assert.equal(channel.complete, true);
+    assert.equal(channel.authoredCaseHistory(), null);
+    const calls = page.transportCalls.filter(call =>
+      ['group-command', 'group-proof'].includes(call.objectId));
+    assert.ok(calls.length > 0);
+    assert.ok(calls.every(call => call.argumentCount === 2 && call.timeout === undefined));
+    assert.ok(!page.transportCalls.some(call =>
+      ['group-case', 'group-case-current'].includes(call.objectId)));
+  } finally {
+    if (!channel.complete) await channel.close().catch(() => {});
+  }
 });

@@ -427,7 +427,7 @@ class WebDocsLiveSourceControlChannel {
   #caseLiteral = null;
   #rasterAttempted = false; #rasterRetired = false; #rasterLease = null;
   #viewportFrameAttempted = false; #viewportFrameRetired = false; #viewportFrameLease = null;
-  #roleGroups; #groupFinished = false;
+  #roleGroups; #groupFinished = false; #originalRoleAuthoredCase;
 
   constructor(task, page, journal, correlation, group, facadeId, commandId, bootstrapRef,
     acquisitionHistory, proofId = null, caseId = null, caseGuardId = null, roleGroups = false) {
@@ -435,6 +435,8 @@ class WebDocsLiveSourceControlChannel {
     this.#correlation = correlation; this.#group = group;
     this.#facadeId = facadeId; this.#commandId = commandId;
     this.#roleGroups = roleGroups;
+    this.#originalRoleAuthoredCase = roleGroups && proofId !== null &&
+      caseId !== null && caseGuardId !== null;
     this.#exchanges.push(...acquisitionHistory, {phase: 'bootstrap', ref: bootstrapRef});
     if (proofId !== null) originSessions.set(this, Object.freeze({
       control: this,
@@ -461,6 +463,15 @@ class WebDocsLiveSourceControlChannel {
     }
   }
 
+  #callRootFunction(params) {
+    // Two original-role authored runs hit Ego's default 15s limit.
+    // Observed 15.02s x2 rounds to 60s; producer guards/deadlines still apply.
+    // Keep legacy calls and their native Promise scheduling unchanged.
+    return this.#originalRoleAuthoredCase
+      ? this.#page.cdp('Runtime.callFunctionOn', params, {timeout: 60000})
+      : this.#page.cdp('Runtime.callFunctionOn', params);
+  }
+
   async #queryOriginProof(proofId) {
     assert(this.#accepted && this.#durableRef && !this.#closed &&
       !this.#terminalError && !this.#originQueryAttempted,
@@ -472,7 +483,7 @@ class WebDocsLiveSourceControlChannel {
       this.#inFlight = true;
       let nativeResponse = null, nativeError = null;
       try {
-        nativeResponse = await this.#page.cdp('Runtime.callFunctionOn', {
+        nativeResponse = await this.#callRootFunction({
           objectId: proofId,
           functionDeclaration: 'function() { return this(); }',
           arguments: [], objectGroup: this.#group,
@@ -511,7 +522,7 @@ class WebDocsLiveSourceControlChannel {
       this.#inFlight = true;
       let nativeResponse = null, nativeError = null;
       try {
-        nativeResponse = await this.#page.cdp('Runtime.callFunctionOn', {
+        nativeResponse = await this.#callRootFunction({
           objectId: functionId,
           functionDeclaration: 'function() { return this(); }', arguments: [],
           objectGroup: this.#group, awaitPromise: true, returnByValue: false,
@@ -970,7 +981,7 @@ class WebDocsLiveSourceControlChannel {
     const literal = this.#literal(operation);
     let nativeResponse = null, nativeError = null;
     try {
-      nativeResponse = await this.#page.cdp('Runtime.callFunctionOn', {
+      nativeResponse = await this.#callRootFunction({
         objectId: this.#commandId,
         functionDeclaration: 'function(literal) { return this(literal); }',
         arguments: [{value: literal}], objectGroup: this.#group,

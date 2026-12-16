@@ -171,7 +171,8 @@ jobs:
 
   parity:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # PR #361 run 49731717142 took 1199s; measured maximum x2 rounds to 40min.
+    timeout-minutes: 40
     permissions:
       contents: read
     steps:
