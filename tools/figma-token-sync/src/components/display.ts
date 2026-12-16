@@ -1986,6 +1986,11 @@ function buildAlert(page: PageNode, lk: VarLookup): ComponentSetNode {
     if (edgeColor && edgeWidth && dimVal(edgeWidth) > 0) {
       borderData(comp, lk, colorData(edgeColor), edgeWidth);
       comp.strokeAlign = 'INSIDE';
+      // Out of the layout too: a stroke Figma counts in the layout pushes the
+      // content in and grows the hugging box by the edge on each side — the
+      // tone alerts drew 2px taller than `neutral` (68 / 66 stacked, 42 / 40
+      // inline) while both widgets keep one height for every variant.
+      comp.strokesIncludedInLayout = false;
     } else {
       addControlBorder(comp, lk);
     }

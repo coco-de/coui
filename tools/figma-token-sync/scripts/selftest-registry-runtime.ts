@@ -18451,6 +18451,29 @@ console.log(`PhoneInput border drill: ${phoneInputBorder}.`);
   console.log(`✓ Progress label row drill: ${members.length} member(s) carry a zero-size anchor so an empty row collapses`);
 }
 
+// ─── Alert tone edge layout drill (#363) ─────────────────────────────────────
+//
+// A tone alert's quiet edge is drawn inside the box and out of the layout, the
+// way both widgets draw it: the alert keeps the height `neutral` has. Counted
+// in the layout, the edge grew every tone alert by 2px on the canvas.
+{
+  const fail = (msg: string): never => {
+    console.error(`✗ Alert tone edge drill: ${msg}`);
+    process.exit(1);
+  };
+  const set = builtByName.get('Alert') ?? fail('Alert did not build');
+  let edged = 0;
+  for (const m of (set.children as FakeNode[]).filter((c) => c.type === 'COMPONENT')) {
+    const strokes = (m.strokes ?? []) as readonly Paint[];
+    if (/Variant=neutral/.test(String(m.name)) || strokes.length === 0) continue;
+    edged++;
+    if (m.strokeAlign !== 'INSIDE') fail(`${String(m.name)}: the edge is ${String(m.strokeAlign)}, not INSIDE`);
+    if (m.strokesIncludedInLayout !== false) fail(`${String(m.name)}: the edge counts in the layout — the alert grows by it`);
+  }
+  if (edged === 0) fail('no tone alert drew an edge');
+  console.log(`✓ Alert tone edge drill: ${edged} tone member(s) draw the edge inside and out of the layout`);
+}
+
 // ─── Timeline description fold drill (#5984) ─────────────────────────────────
 //
 // The widget's description is `Expanded(child: Text(...))` in the content
