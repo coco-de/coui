@@ -933,13 +933,13 @@
             },
             "iconColor": {
               "ref": "Semantic/color/on-warning-container",
-              "argb": 4287189248,
+              "argb": 4287777280,
               "opacity": 1.0,
               "fallbacks": []
             },
             "titleColor": {
               "ref": "Semantic/color/on-warning-container",
-              "argb": 4287189248,
+              "argb": 4287777280,
               "opacity": 1.0,
               "fallbacks": []
             }
@@ -3286,13 +3286,13 @@
           "warning": {
             "filledBackgroundColor": {
               "ref": "Semantic/color/warning-solid",
-              "argb": 4293503260,
+              "argb": 4293960988,
               "opacity": 1.0,
               "fallbacks": []
             },
             "filledForegroundColor": {
               "ref": "Semantic/color/on-warning-solid",
-              "argb": 4281997056,
+              "argb": 4282323200,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -3304,31 +3304,31 @@
             },
             "tonalForegroundColor": {
               "ref": "Semantic/color/on-warning-container",
-              "argb": 4287189248,
+              "argb": 4287777280,
               "opacity": 1.0,
               "fallbacks": []
             },
             "outlinedBorderColor": {
               "ref": "Semantic/color/warning",
-              "argb": 4288373248,
+              "argb": 4288961280,
               "opacity": 0.4,
               "fallbacks": []
             },
             "outlinedForegroundColor": {
               "ref": "Semantic/color/on-warning-container",
-              "argb": 4287189248,
+              "argb": 4287777280,
               "opacity": 1.0,
               "fallbacks": []
             },
             "outlinedMarkColor": {
               "ref": "Semantic/color/warning",
-              "argb": 4288373248,
+              "argb": 4288961280,
               "opacity": 1.0,
               "fallbacks": []
             },
             "dotColor": {
               "ref": "Semantic/color/warning",
-              "argb": 4288373248,
+              "argb": 4288961280,
               "opacity": 1.0,
               "fallbacks": []
             }
@@ -4936,13 +4936,13 @@
             },
             "iconColor": {
               "ref": "Semantic/color/on-warning-container",
-              "argb": 4287189248,
+              "argb": 4287777280,
               "opacity": 1.0,
               "fallbacks": []
             },
             "textColor": {
               "ref": "Semantic/color/on-warning-container",
-              "argb": 4287189248,
+              "argb": 4287777280,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -4958,25 +4958,25 @@
           "warning/solid": {
             "backgroundColor": {
               "ref": "Semantic/color/warning-solid",
-              "argb": 4293503260,
+              "argb": 4293960988,
               "opacity": 1.0,
               "fallbacks": []
             },
             "iconColor": {
               "ref": "Semantic/color/on-warning-solid",
-              "argb": 4281997056,
+              "argb": 4282323200,
               "opacity": 1.0,
               "fallbacks": []
             },
             "textColor": {
               "ref": "Semantic/color/on-warning-solid",
-              "argb": 4281997056,
+              "argb": 4282323200,
               "opacity": 1.0,
               "fallbacks": []
             },
             "descriptionColor": {
               "ref": "Semantic/color/on-warning-solid",
-              "argb": 4281997056,
+              "argb": 4282323200,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -10505,7 +10505,7 @@
             },
             {
               "ref": "Semantic/color/warning",
-              "argb": 4288373248,
+              "argb": 4288961280,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -10884,13 +10884,13 @@
           "warning": {
             "backgroundColor": {
               "ref": "Semantic/color/warning-solid",
-              "argb": 4293503260,
+              "argb": 4293960988,
               "opacity": 1.0,
               "fallbacks": []
             },
             "foregroundColor": {
               "ref": "Semantic/color/on-warning-solid",
-              "argb": 4281997056,
+              "argb": 4282323200,
               "opacity": 1.0,
               "fallbacks": []
             }
@@ -40044,7 +40044,7 @@
         },
         "controlMinimizeColor": {
           "ref": "Semantic/color/warning",
-          "argb": 4288373248,
+          "argb": 4288961280,
           "opacity": 1.0,
           "fallbacks": []
         },
@@ -40443,7 +40443,7 @@
         },
         "warningToneColor": {
           "ref": "Semantic/color/on-warning-container",
-          "argb": 4287189248,
+          "argb": 4287777280,
           "opacity": 1.0,
           "fallbacks": []
         },
@@ -52179,7 +52179,7 @@
           "warning": {
             "color": {
               "ref": "Semantic/color/warning",
-              "argb": 4288373248,
+              "argb": 4288961280,
               "opacity": 1.0,
               "fallbacks": []
             }
@@ -52376,7 +52376,7 @@
           "warning": {
             "color": {
               "ref": "Semantic/color/warning",
-              "argb": 4288373248,
+              "argb": 4288961280,
               "opacity": 1.0,
               "fallbacks": []
             }
@@ -62436,7 +62436,7 @@
           "away": {
             "color": {
               "ref": "Semantic/color/warning",
-              "argb": 4288373248,
+              "argb": 4288961280,
               "opacity": 1.0,
               "fallbacks": []
             }
@@ -62511,7 +62511,7 @@
           "warning": {
             "color": {
               "ref": "Semantic/color/warning",
-              "argb": 4288373248,
+              "argb": 4288961280,
               "opacity": 1.0,
               "fallbacks": []
             }
@@ -76483,7 +76483,7 @@
           "warning": {
             "segmentColor": {
               "ref": "Semantic/color/warning",
-              "argb": 4288373248,
+              "argb": 4288961280,
               "opacity": 1.0,
               "fallbacks": []
             }
@@ -77936,7 +77936,7 @@
           "warning": {
             "accentColor": {
               "ref": "Semantic/color/warning",
-              "argb": 4288373248,
+              "argb": 4288961280,
               "opacity": 1.0,
               "fallbacks": []
             }
