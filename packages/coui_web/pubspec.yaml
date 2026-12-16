@@ -12,7 +12,7 @@ resolution: workspace
 
 # Add regular dependencies here.
 dependencies:
-  coui_core: ^0.201.0
+  coui_core: ^0.202.0
   jaspr: ^0.24.0-beta.3
   markdown: ^7.4.0
   meta: ^1.19.0
