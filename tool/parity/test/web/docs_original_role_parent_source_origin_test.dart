@@ -39,6 +39,26 @@ void main() {
   testClient('canonical Root owns exact normal role group through unmount', (
     _,
   ) async {
+    // The runner accepts its MessagePort only while the iframe URL is intact.
+    // Select Root's separate route after that handshake and before its factory.
+    final selectionNode = web.document.getElementById(
+      '__COUI_DOCS_ORIGINAL_ROLE_TEST_SELECTION_V2__',
+    );
+    if (selectionNode == null ||
+        selectionNode.parentNode != web.document.head ||
+        selectionNode.getAttribute('type') != 'application/json') {
+      throw StateError('Complete-book Root test selection required.');
+    }
+    final selection = (jsonDecode(selectionNode.textContent!) as Map)
+        .cast<String, Object?>();
+    final selectedRoute = (selection['route']! as Map).cast<String, Object?>();
+    final control = selection['control']! as String;
+    web.window.history.replaceState(
+      null,
+      '',
+      '${web.window.location.pathname}${web.window.location.search}'
+          '#${Uri.encodeComponent(jsonEncode(selectedRoute))}',
+    );
     final route = (jsonDecode(Uri.decodeComponent(Uri.base.fragment)) as Map)
         .cast<String, Object?>();
     final setup = (route['docsOriginalRoleSourceOriginControl']! as Map)
@@ -55,7 +75,6 @@ void main() {
       cases[slot],
       slot: slot,
     );
-    final control = Uri.base.queryParameters['roleControl'] ?? 'normal';
     installWebDocsSourceOriginProofBootstrap();
     final take = _bootstrap!;
     final facade = _Facade(take.callAsFunction()! as JSObject);
