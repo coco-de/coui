@@ -818,34 +818,148 @@ void main() {
       );
     });
 
-    // Web icons do not read the variant icon tokens — they inherit
-    // `currentColor`, the per-state foreground the Button already paints.
-    // That is exact only while every variant's icon token equals the
-    // foreground token of the same state. If a variant ever pins a distinct
-    // icon colour, this fails and Web needs its own emit for it.
-    test('every variant icon token equals its foreground token', () {
-      for (final entry in CoreButtonStyle.defaultsByVariant.entries) {
-        final vs = entry.value;
-        final idle = vs.foregroundColor;
-        final hover = vs.hoverForegroundColor ?? idle;
-        final pressed = vs.pressedForegroundColor ?? hover;
-        expect(vs.iconColor ?? idle, idle, reason: '${entry.key} idle');
+    // The glyph's per-state colour follows the variant's icon chain the
+    // way the Flutter resolver does (#369): `outline` / `ghost` rest one tone
+    // under the label and take the label's colour under the pointer.
+    group('icon tint', () {
+      testComponents('outline · ghost rest on-surface-variant, inherit after', (
+        tester,
+      ) async {
+        final context = _themedContext(tester);
+        for (final variant in [
+          CoreButtonVariant.outline,
+          CoreButtonVariant.ghost,
+        ]) {
+          final resolved = _resolve(context, variant: variant);
+          final tint = resolved.iconTint!.className.split(' ');
+          expect(tint, contains('contents'), reason: '$variant');
+          expect(tint, contains('text-on-surface-variant'), reason: '$variant');
+          expect(
+            tint,
+            containsAll([
+              'group-hover/button:text-inherit',
+              'group-active/button:text-inherit',
+              'group-disabled/button:text-inherit',
+            ]),
+            reason: '$variant',
+          );
+          expect(
+            resolved.root.className.split(' '),
+            contains('group/button'),
+            reason: '$variant',
+          );
+        }
+      });
+
+      testComponents('plain and filled variants add no tint', (tester) async {
+        final context = _themedContext(tester);
+        for (final variant in [
+          CoreButtonVariant.plain,
+          CoreButtonVariant.primary,
+          CoreButtonVariant.secondary,
+          CoreButtonVariant.tonal,
+          CoreButtonVariant.destructive,
+        ]) {
+          final resolved = _resolve(context, variant: variant);
+          expect(resolved.iconTint, isNull, reason: '$variant');
+          expect(
+            resolved.root.className.split(' '),
+            isNot(contains('group/button')),
+            reason: '$variant',
+          );
+        }
+      });
+
+      testComponents('menu keeps the colour it states for rest and hover', (
+        tester,
+      ) async {
+        final context = _themedContext(tester);
+        final vs = CoreButtonStyle.defaultsByVariant[CoreButtonVariant.menu]!;
+        final tint = _resolve(
+          context,
+          variant: CoreButtonVariant.menu,
+        ).iconTint!.className.split(' ');
+        expect(tint, contains('text-${vs.iconColor!.tailwindColor}'));
         expect(
-          vs.hoverIconColor ?? hover,
-          hover,
-          reason: '${entry.key} hover',
+          tint,
+          contains(
+            'group-hover/button:text-${vs.hoverIconColor!.tailwindColor}',
+          ),
+        );
+      });
+
+      testComponents('an instance foregroundColor recolours glyph and label', (
+        tester,
+      ) async {
+        final context = _themedContext(tester);
+        final resolved = _resolve(
+          context,
+          variant: CoreButtonVariant.outline,
+          style: const CoreButtonStyle(
+            foregroundColor: CoreColor.token(CoreColors.primary),
+          ),
+        );
+        // Nothing parts from the label any more, so no wrapper: every glyph
+        // inherits the stated foreground, as Flutter's precedence paints.
+        expect(resolved.iconTint, isNull);
+      });
+
+      testComponents('a raw hover override does not throw and inherits', (
+        tester,
+      ) async {
+        final context = _themedContext(tester);
+        final resolved = _resolve(
+          context,
+          variant: CoreButtonVariant.ghost,
+          style: const CoreButtonStyle(hoverForegroundColor: _kRawGreen),
         );
         expect(
-          vs.pressedIconColor ?? pressed,
-          pressed,
-          reason: '${entry.key} pressed',
+          resolved.iconTint!.className.split(' '),
+          contains('group-hover/button:text-inherit'),
         );
-        expect(
-          vs.disabledIconColor ?? vs.disabledForegroundColor,
-          vs.disabledForegroundColor,
-          reason: '${entry.key} disabled',
+      });
+
+      testComponents('the widget wraps leading, trailing and an icon child', (
+        tester,
+      ) async {
+        pumpWithTheme(
+          tester,
+          div([
+            Button(
+              variant: CoreButtonVariant.outline,
+              onPressed: () {},
+              leading: const Icon(LucideIcons.plus),
+              trailing: const Icon(LucideIcons.chevronDown),
+              child: const Text('Add'),
+            ),
+            Button(
+              variant: CoreButtonVariant.ghost,
+              shape: CoreButtonShape.square,
+              onPressed: () {},
+              child: const Icon(LucideIcons.x),
+            ),
+          ]),
         );
-      }
+        await tester.pump();
+        bool tinted(Finder glyph) => find
+            .ancestor(of: glyph, matching: find.tag('span'))
+            .evaluate()
+            .map((e) => e.component)
+            .whereType<DomComponent>()
+            .any((c) => (c.classes ?? '').split(' ').contains('contents'));
+        final icons = find.byType(Icon).evaluate().toList();
+        expect(icons, hasLength(3));
+        for (final icon in icons) {
+          expect(
+            tinted(
+              find.byComponentPredicate((c) => identical(c, icon.component)),
+            ),
+            isTrue,
+          );
+        }
+        // The label is not a glyph and keeps the label colour.
+        expect(tinted(find.text('Add')), isFalse);
+      });
     });
   });
 }

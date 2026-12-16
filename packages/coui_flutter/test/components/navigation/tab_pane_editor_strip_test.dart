@@ -1281,8 +1281,9 @@ void main() {
         variant: .boxed,
       );
       expect(resolved.closeIconStyle.color, isNull);
-      // Rendered: the boxed glyph takes the ghost button's foreground
-      // (onSurface), not the editorStrip's onSurfaceSubtle.
+      // Rendered: the boxed glyph takes the ghost button's own glyph colour
+      // (onSurfaceVariant at rest, one tone under its label — #369), not the
+      // editorStrip's onSurfaceSubtle.
       final filter = tester
           .widget<SvgPicture>(
             find.descendant(
@@ -1294,7 +1295,10 @@ void main() {
       expect(
         filter,
         ColorFilter.mode(
-          _tokenColor(tester, const CoreColor.token(CoreColors.onSurface)),
+          _tokenColor(
+            tester,
+            const CoreColor.token(CoreColors.onSurfaceVariant),
+          ),
           BlendMode.srcIn,
         ),
       );

@@ -472,8 +472,8 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다.
 | `hoverBorderColor` | — | — | — | — | outlineVariant | — | — | — | — | — |
 | `disabledBorderColor` | — | — | — | — | disabledOutline | — | — | — | — | — |
 | `borderWidth` | — | — | — | — | stroke1 | — | — | — | — | — |
+| `iconColor` | — | — | — | — | onSurfaceVariant | onSurfaceVariant | — | onSurface | onSurface | — |
 | `paddingInline` | — | — | — | — | — | — | space0 | — | — | — |
-| `iconColor` | — | — | — | — | — | — | — | onSurface | onSurface | — |
 | `hoverIconColor` | — | — | — | — | — | — | — | onSurface | onSurface | — |
 | `selectedBackgroundColor` | — | — | — | — | — | — | — | primary | surfaceContainerHigh | — |
 | `selectedForegroundColor` | — | — | — | — | — | — | — | onPrimary | — | — |
