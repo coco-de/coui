@@ -31,6 +31,20 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Preserve TextField placeholder typography independently of its value, including body hints over code values (#6275).
 - Keep Toast content beside its icon, let Accordion follow parent width constraints, and restore the icon-only navigation rail's Core minimum width (#6274, #6276, #6277).
 
+## [0.204.0](https://github.com/coco-de/coui/compare/coui_web-v0.203.0...coui_web-v0.204.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core:** `ResolvedColorScheme` 생성자에 `warningSolid` · `onWarningSolid` 가 필수로 들어간다. 직접 만드는 코드는 두 값을 함께 넘긴다(옛 모습은 `warningSolid: warning, onWarningSolid: onWarning`). `copyWith(warning: …)` 로 경고 색만 바꾸던 앱은 진한 배지 · 배너 · 말풍선이 더는 따라오지 않으므로 `warningSolid` 도 함께 바꾼다. `warningSolid` 를 적지 않은 `CoreColorScheme` 은 자기 `warning` · `onWarning` 을 쓴다.
+* **toast:** Toast 의 action 이 plain 이 아닌 Button 이면 더는 inverseOnSurface 글자색을 덮어쓰지 않고 페이지와 반대 밝기로 그린다. 이 버튼에 inverseOnSurface 같은 색을 직접 준 앱은 그 색을 뺀다. 액션의 누르는 영역도 기본 44 로 넓어지며, 이전처럼 그린 크기만 누르게 하려면 actionTouchTargetSize 에 0 을 준다.
+
+### 기능
+
+* **core:** 진한 경고 바탕에 전용 색 warningSolid 를 쓴다 ([#342](https://github.com/coco-de/coui/issues/342)) ([c00fbb0](https://github.com/coco-de/coui/commit/c00fbb0857280873f868f728f0a0036a9efec933))
+* **empty-state:** 아이콘 자리에 일러스트를 넣는 슬롯을 더한다 ([#339](https://github.com/coco-de/coui/issues/339)) ([48c2d91](https://github.com/coco-de/coui/commit/48c2d9193a5cfa59f786c55ce96eecc0ffe52fe3))
+* **toast:** 액션을 페이지와 반대 밝기로 그리고 높이를 액션 유무와 같게 한다 ([#334](https://github.com/coco-de/coui/issues/334)) ([14ed8a7](https://github.com/coco-de/coui/commit/14ed8a71ddfec8f3380d0f075260f29b88834665))
+
 ## [0.203.0](https://github.com/coco-de/coui/compare/coui_web-v0.202.0...coui_web-v0.203.0) (2026-12-14)
 
 
