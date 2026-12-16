@@ -4,8 +4,10 @@ import {constants} from 'node:fs';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 import {isDeepStrictEqual} from 'node:util';
-import {createDocsLiveSourceRootJournal} from '../source/docs_live_source_root_journal.mjs';
-import {createWebDocsSourceOriginControlSession, createWebDocsAuthoredCaseControlSession}
+import {createDocsLiveSourceRootJournal, createDocsOriginalRoleSourceOriginRootJournal,
+  validateOriginalRoleSources, originalRoleValueSha256} from '../source/docs_live_source_root_journal.mjs';
+import {createWebDocsSourceOriginControlSession, createWebDocsAuthoredCaseControlSession,
+  createWebDocsOriginalRoleSourceOriginControlSession}
   from './ego_docs_live_source_control_worker.mjs';
 
 const namespace = 'docs-source-origin-proof-v1';
@@ -143,12 +145,17 @@ export async function createWebDocsSourceOriginRun(options) {
   return createOriginRun(options, false);
 }
 
+/** Original90 scene lifetimes, with every original140 role retained in order. */
+export async function createWebDocsOriginalRoleSourceOriginRun(options) {
+  return createOriginRun(options, false, true);
+}
+
 /** Fixed sibling used only by the known authored-case Root consumer. */
 export async function createWebDocsAuthoredCaseOriginRun(options) {
   return createOriginRun(options, true);
 }
 
-async function createOriginRun(options, authoredCase) {
+async function createOriginRun(options, authoredCase, roleGroups = false) {
   closed(options, ['rootJournalOptions', 'proofOutputDirectory'], 'Root origin run setup');
   const {rootJournalOptions, proofOutputDirectory} = options;
   const limits = {...rootJournalOptions.limits};
@@ -156,14 +163,15 @@ async function createOriginRun(options, authoredCase) {
     limits.maxFileBytes < bufferConstants.MAX_STRING_LENGTH, 'Fixed bounded origin limits required');
   const protectedPaths = [...rootJournalOptions.protectedPaths,
     rootJournalOptions.outputDirectory, rootJournalOptions.manifestRef.path,
-    rootJournalOptions.bodyBookRef.path];
-  const journal = await createDocsLiveSourceRootJournal(rootJournalOptions);
+    (roleGroups ? rootJournalOptions.caseBookRef : rootJournalOptions.bodyBookRef).path];
+  const journal = await (roleGroups ? createDocsOriginalRoleSourceOriginRootJournal :
+    createDocsLiveSourceRootJournal)(rootJournalOptions);
   const setupRef = journal.snapshot().setupRef;
   const setup = parse(await readExact(setupRef, limits), limits);
   try {
     const store = await OriginStore.create(proofOutputDirectory, protectedPaths, limits,
       setup.run, setup.roster, setupRef);
-    return new OriginRun(journal, store, setup, authoredCase);
+    return new OriginRun(journal, store, setup, authoredCase, roleGroups);
   } catch (error) {
     error.actualRootJournalProgress = journal.snapshot(); throw error;
   }
@@ -268,9 +276,11 @@ class OriginStore {
 class OriginRun {
   #journal; #store; #setup; #next = 0; #active = null; #failure = null;
   #acquiring = false; #authoredCase;
-  constructor(journal, store, setup, authoredCase = false) {
+  #roleGroups;
+  constructor(journal, store, setup, authoredCase = false, roleGroups = false) {
     this.#journal = journal; this.#store = store;
     this.#setup = setup; this.#authoredCase = authoredCase;
+    this.#roleGroups = roleGroups;
   }
   async acquireCase(options) {
     closed(options, ['task', 'page', 'expectedURL', 'originalKey', 'slot'], 'Root origin case selection');
@@ -283,14 +293,17 @@ class OriginRun {
       'Origin acquisition must retain the full original supported order');
     this.#acquiring = true;
     try {
-      const session = this.#authoredCase
+      const session = this.#roleGroups
+        ? await createWebDocsOriginalRoleSourceOriginControlSession({task, page, expectedURL,
+            runId: this.#setup.run.runId, originalKey, slot, rootJournal: this.#journal})
+        : this.#authoredCase
         ? await createWebDocsAuthoredCaseControlSession({task, page, expectedURL,
             runId: this.#setup.run.runId, originalKey, slot, rootJournal: this.#journal})
         : await createWebDocsSourceOriginControlSession({task, page, expectedURL,
             runId: this.#setup.run.runId, originalKey, slot, rootJournal: this.#journal});
       this.#next++;
       return this.#active = new OriginCase(session, this.#journal, this.#store,
-        this.#setup, row, this.#authoredCase);
+        this.#setup, row, this.#authoredCase, this.#roleGroups);
     } catch (error) { this.#failure = errorText(error); throw error; }
     finally { this.#acquiring = false; }
   }
@@ -306,9 +319,11 @@ class OriginCase {
   #closed = false; #failure = null; #transport = null; #closeRef = null;
   #authoredCase; #viewportLease = null; #viewportCleanupErrors = [];
   #logicalLease = null; #logicalCleanupErrors = [];
-  constructor(session, journal, store, setup, row, authoredCase = false) {
+  #roleGroups; #groupFinished = false;
+  constructor(session, journal, store, setup, row, authoredCase = false, roleGroups = false) {
     this.#session = session; this.#journal = journal; this.#store = store;
     this.#setup = setup; this.#row = row; this.#authoredCase = authoredCase;
+    this.#roleGroups = roleGroups;
   }
   get complete() { return this.#closed && !!this.#proof && !!this.#transport &&
     !!this.#closeRef && !this.#failure && this.#session.control.history().completeDurabilityAndClose; }
@@ -339,6 +354,24 @@ class OriginCase {
   accept() { return this.#operate(() => this.#session.control.accept()); }
   persistAccepted() { return this.#operate(() => this.#session.control.persistAccepted()); }
   abort() { return this.#operate(() => this.#session.control.abort()); }
+  startGroupAndRetainRaw() {
+    requireValue(this.#roleGroups, 'Original role group required');
+    return this.#operate(() => this.#session.control.startGroupAndRetainRaw());
+  }
+  acceptGroup() {
+    requireValue(this.#roleGroups, 'Original role group required');
+    return this.#operate(() => this.#session.control.acceptGroup());
+  }
+  requireCurrent() {
+    requireValue(this.#roleGroups && !this.#groupFinished, 'Current original role group required');
+    return this.#operate(() => this.#session.control.requireCurrent());
+  }
+  finishGroup() {
+    requireValue(this.#roleGroups && this.#proof && !this.#groupFinished,
+      'A stored same-session original role projection must precede finish');
+    this.#groupFinished = true;
+    return this.#operate(() => this.#session.control.finishGroup());
+  }
   async queryOriginAndPersistProof(...args) {
     return this.#operate(async () => {
       requireValue(args.length === 0 && !this.#queryAttempted, 'One zero-argument origin query required');
@@ -358,7 +391,8 @@ class OriginCase {
       await this.#store.update(this.#row.slot, {rawProofRef: this.#rawProof});
       const exchangeRef = await this.#journal.retainControlExchange(acquired.exchange);
       const projection = parse(await readExact(this.#rawProof, this.#setup.limits), this.#setup.limits);
-      validateProjection(projection, raw, this.#setup, this.#row);
+      if (this.#roleGroups) validateOriginalRoleProjection(projection, raw, this.#setup, this.#row);
+      else validateProjection(projection, raw, this.#setup, this.#row);
       await readExact(control.rawRef, this.#setup.limits);
       await readExact(control.durableAcceptanceRef, this.#setup.limits);
       this.#proof = await this.#store.write(`proof-${ordinal}.json`, {
@@ -368,6 +402,7 @@ class OriginCase {
         sourceRawRef: control.rawRef, acceptedStorageRef: control.durableAcceptanceRef,
         projection, ...unproved});
       await this.#store.update(this.#row.slot, {proofRef: this.#proof});
+      if (this.#roleGroups) await this.#session.control.requireCurrent();
       return this.#proof;
     });
   }
@@ -521,6 +556,11 @@ class OriginCase {
     if (this.#logicalLease) this.#session.retireSelectedLogicalSurface();
     if (this.#active) await this.#active.catch(() => {});
     const errors = []; let closeRef;
+    if (this.#roleGroups && this.#proof && !this.#groupFinished && !this.#failure) {
+      this.#groupFinished = true;
+      try { await this.#session.control.finishGroup(); }
+      catch (error) { errors.push(error); }
+    }
     if (this.#logicalLease && !this.#logicalLease.finished) {
       try { await this.#finishLogicalSurface(this.#logicalLease, false); }
       catch (error) { errors.push(error); }
@@ -563,6 +603,50 @@ class OriginCase {
     ...(this.#logicalLease ? {heldSelectedLogicalSurface: {finished: this.#logicalLease.finished,
       cleanupErrors: [...this.#logicalCleanupErrors], liveAdmissionSerialized: false, ...unproved}} : {}),
     outerProducerEOFObserved: false, wholeCohortComplete: false, ...unproved}; }
+}
+
+function validateOriginalRoleProjection(value, raw, setup, row) {
+  validateOriginalRoleSources(raw, setup, row);
+  closed(value, ['schemaVersion', 'kind', 'profile', 'runId', 'slot', 'originalKey',
+    'platform', 'scope', 'roles', ...gateNames], 'original role origin projection');
+  requireValue(value.schemaVersion === 2 &&
+    value.kind === 'historical-docs-original-role-source-origin-group-v2' &&
+    value.profile === 'original-button-role-groups-v1' && value.runId === setup.run.runId &&
+    value.slot === row.slot && value.originalKey === row.originalKey && value.platform === 'web' &&
+    value.scope === 'accepted-source-origin-only' && gateNames.every(key => value[key] === false) &&
+    Array.isArray(value.roles) && value.roles.length === row.roles.length,
+  'Exact original role projection group required');
+  for (const [index, role] of value.roles.entries()) {
+    const expected = row.roles[index], source = raw.roles[index];
+    closed(role, ['roleSlot', 'sourceRole', 'requestSha256', 'sourceSha256', 'fields'], 'role projection');
+    requireValue(role.roleSlot === index && role.sourceRole === expected.sourceRole &&
+      role.requestSha256 === expected.requestValueSha256 &&
+      role.sourceSha256 === originalRoleValueSha256(JSON.parse(source.sourceLiteral)) &&
+      Array.isArray(role.fields) && isDeepStrictEqual(role.fields.map(field => field.field), expected.fieldOrder),
+    'Original role projection source/fields changed');
+    const observed = JSON.parse(source.sourceLiteral).observation;
+    const byName = new Map(observed.fields.map(field => [field.field, field]));
+    for (const field of role.fields) {
+      closed(field, ['field', 'sourceStatus', 'dependencies', 'rejectionReason'], 'role field origin');
+      const actual = byName.get(field.field), dependencies = expected.request.dependencies[field.field];
+      requireValue(actual && field.sourceStatus === actual.status &&
+        isDeepStrictEqual(field.dependencies, expected.fieldOrder.filter(name => dependencies.includes(name))) &&
+        (field.rejectionReason === null || typeof field.rejectionReason === 'string' && field.rejectionReason.length),
+      'Original role field origin/status/dependencies changed');
+      if (field.rejectionReason === null) {
+        const seen = new Set();
+        const verified = name => {
+          if (seen.has(name)) return true;
+          seen.add(name);
+          const actual = byName.get(name), required = expected.request.dependencies[name];
+          return actual?.status === 'observed' &&
+            isDeepStrictEqual(actual.dependencies, expected.fieldOrder.filter(key => required.includes(key))) &&
+            required.every(verified);
+        };
+        requireValue(verified(field.field), 'Unproved role/dependency cannot gain source origin');
+      }
+    }
+  }
 }
 
 function validateProjection(value, raw, setup, row) {

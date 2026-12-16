@@ -10,6 +10,8 @@ import '../../../../tool/parity/src/model/docs_authored_case_projection.dart';
 import '../../../../tool/parity/src/model/docs_authored_variant_row_case.dart';
 import '../../../../tool/parity/src/model/docs_native_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_normal_capture_context.dart';
+import '../../../../tool/parity/src/model/docs_original_role_source_origin_group.dart';
+import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
 import '../../../../tool/parity/src/model/docs_source_origin_projection.dart'
     show DocsSourceOriginFieldResult;
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
@@ -20,11 +22,14 @@ import '../../../../tool/parity/src/source/docs_live_source_control.dart';
 import '../../../../tool/parity/src/source/docs_live_source_run.dart';
 import '../../../../tool/parity/src/source/docs_native_authored_case_control.dart';
 import '../../../../tool/parity/src/source/docs_native_source_origin_control.dart';
+import '../../../../tool/parity/src/source/docs_original_button_role_registry.dart';
+import '../../../../tool/parity/src/source/docs_original_role_source_origin_control.dart';
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import 'docs_selected_root_raster.dart';
 import 'docs_variant_row_live_read_authority.dart';
 import 'docs_variant_row_viewport_frame.dart';
 import 'native_docs_authored_case_input.dart';
+import 'native_original_role_lifecycle.dart';
 
 /// A pinned launch description, not a substitute for Root's actual OS channel.
 /// The external Root admits its actual worker peer before sending `open`.
@@ -1631,3 +1636,896 @@ const _kOriginUnproved = <String, Object?>{
   'wholePaintExtentProved': false,
   'pairEligible': false,
 };
+
+/// The original-role profile pins the full manifest and the full 90-case input.
+/// It never names a body book or changes the ordinary scene context.
+final class NativeDocsOriginalRoleRootConfiguration {
+  NativeDocsOriginalRoleRootConfiguration._(
+    this.file,
+    this.sha256,
+    this._mode,
+    this.runId,
+    this.socketPath,
+    this.deadline,
+    this.cleanupDuration,
+    this.sourceHead,
+    this.sourceTree,
+    this.manifestSha256,
+    this.roleCasesSha256,
+  );
+
+  factory NativeDocsOriginalRoleRootConfiguration.read({
+    required String path,
+    required String sha256,
+  }) {
+    if (!p.isAbsolute(path) || !_sha(sha256, 64)) {
+      throw const FormatException('Pinned original-role Root config required.');
+    }
+    final file = File(path);
+    if (FileSystemEntity.typeSync(path, followLinks: false) !=
+        FileSystemEntityType.file) {
+      throw const FormatException('Original-role Root config must be regular.');
+    }
+    final before = file.statSync();
+    final bytes = file.readAsBytesSync();
+    final after = file.statSync();
+    final value = jsonDecode(utf8.decode(bytes));
+    const keys = {
+      'schemaVersion',
+      'namespace',
+      'profile',
+      'runId',
+      'socketPath',
+      'deadlineUnixMilliseconds',
+      'cleanupMilliseconds',
+      'sourceHead',
+      'sourceTree',
+      'manifestSha256',
+      'roleCasesSha256',
+      'sceneFrameContext',
+    };
+    if (before.size != after.size ||
+        before.mode != after.mode ||
+        before.modified != after.modified ||
+        docsSurfaceBytesSha256(bytes) != sha256 ||
+        value is! Map<String, Object?> ||
+        value.length != keys.length ||
+        !keys.every(value.containsKey) ||
+        value['schemaVersion'] is! int ||
+        value['schemaVersion'] != 2 ||
+        value['namespace'] != DocsOriginalRoleSourceOriginCommand.namespace ||
+        value['profile'] != _kOriginalRoleProfile ||
+        value['runId'] is! String ||
+        (value['runId']! as String).isEmpty ||
+        value['socketPath'] is! String ||
+        !p.isAbsolute(value['socketPath']! as String) ||
+        value['deadlineUnixMilliseconds'] is! int ||
+        (value['deadlineUnixMilliseconds']! as int) <= 0 ||
+        value['cleanupMilliseconds'] is! int ||
+        (value['cleanupMilliseconds']! as int) <= 0 ||
+        !_sha(value['sourceHead'], 40) ||
+        !_sha(value['sourceTree'], 40) ||
+        !_sha(value['manifestSha256'], 64) ||
+        !_sha(value['roleCasesSha256'], 64) ||
+        docsSurfaceJsonSha256(value['sceneFrameContext']) !=
+            docsSurfaceJsonSha256(
+              DocsSceneFrameContextProfile.originalNormalSixSceneV1.toJson(),
+            )) {
+      throw const FormatException('Closed original-role Root config changed.');
+    }
+    return NativeDocsOriginalRoleRootConfiguration._(
+        file,
+        sha256,
+        after.mode,
+        value['runId']! as String,
+        value['socketPath']! as String,
+        DateTime.fromMillisecondsSinceEpoch(
+          value['deadlineUnixMilliseconds']! as int,
+          isUtc: true,
+        ),
+        Duration(milliseconds: value['cleanupMilliseconds']! as int),
+        value['sourceHead']! as String,
+        value['sourceTree']! as String,
+        value['manifestSha256']! as String,
+        value['roleCasesSha256']! as String,
+      )
+      ..requireCurrent()
+      ..remaining();
+  }
+
+  final File file;
+  final String sha256;
+  final int _mode;
+  final String runId;
+  final String socketPath;
+  final DateTime deadline;
+  final Duration cleanupDuration;
+  final String sourceHead;
+  final String sourceTree;
+  final String manifestSha256;
+  final String roleCasesSha256;
+
+  void requireCurrent() {
+    if (FileSystemEntity.typeSync(file.path, followLinks: false) !=
+            FileSystemEntityType.file ||
+        file.statSync().mode != _mode ||
+        docsSurfaceBytesSha256(file.readAsBytesSync()) != sha256) {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_CONFIGURATION_CHANGED');
+    }
+  }
+
+  void requireInputs({
+    required String head,
+    required String tree,
+    required String manifest,
+    required String cases,
+  }) {
+    requireCurrent();
+    if (head != sourceHead ||
+        tree != sourceTree ||
+        manifest != manifestSha256 ||
+        cases != roleCasesSha256) {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_ORIGINAL_INPUTS_CHANGED');
+    }
+  }
+
+  Duration remaining() {
+    final result = deadline.difference(DateTime.now().toUtc());
+    if (result <= Duration.zero) {
+      throw TimeoutException('Original-role deadline.');
+    }
+    return result;
+  }
+
+  Duration cleanupRemaining(DateTime closedAt) {
+    final global = deadline.add(cleanupDuration);
+    final local = closedAt.add(cleanupDuration);
+    final result = (global.isBefore(local) ? global : local).difference(
+      DateTime.now().toUtc(),
+    );
+    if (result <= Duration.zero) {
+      throw TimeoutException('Original-role cleanup deadline.');
+    }
+    return result;
+  }
+}
+
+/// The original-role lane of the canonical Native socket actor. Trusted setup
+/// supplies compiled frame lifecycles. Received messages carry commands only.
+/// The producer gets this port and no acceptance controller or socket handle.
+final class NativeDocsOriginalRoleCapturePort {
+  NativeDocsOriginalRoleCapturePort._(this._actor);
+  final _NativeOriginalRoleActor _actor;
+
+  static Future<NativeDocsOriginalRoleCapturePort> connect({
+    required NativeDocsOriginalRoleRootConfiguration configuration,
+    required DocsOriginalButtonRoleRegistry registry,
+    required List<NativeDocsOriginalRoleLifecycle> lifecycles,
+  }) async {
+    if (!Platform.isMacOS) {
+      throw UnsupportedError('Canonical Native role custody requires macOS.');
+    }
+    configuration.requireCurrent();
+    final selected = List<NativeDocsOriginalRoleLifecycle>.unmodifiable(
+      lifecycles,
+    );
+    if (registry.cases.length != 90 ||
+        selected.length != 90 ||
+        registry.supportedCases.length != 140) {
+      throw const FormatException(
+        'Whole original 90-group/140-role input required.',
+      );
+    }
+    for (final (slot, lifecycle) in selected.indexed) {
+      lifecycle.requireUnstarted();
+      final expected = registry.bindingsForCase(registry.cases[slot]);
+      if (!identical(lifecycle.roleCase, registry.cases[slot]) ||
+          lifecycle.originalRoleDeclarations.length != expected.length ||
+          expected.indexed.any(
+            (row) =>
+                !identical(lifecycle.originalRoleDeclarations[row.$1], row.$2),
+          )) {
+        throw StateError('DOCS_ORIGINAL_ROLE_TRUSTED_SETUP_REQUIRED');
+      }
+    }
+    final socket = await Socket.connect(
+      InternetAddress(configuration.socketPath, type: InternetAddressType.unix),
+      0,
+      timeout: configuration.remaining(),
+    );
+    _NativeOriginalRoleActor? actor;
+    try {
+      actor = _NativeOriginalRoleActor(
+        configuration,
+        registry,
+        selected,
+        socket,
+      );
+      await actor.open();
+      return NativeDocsOriginalRoleCapturePort._(actor);
+    } on Object catch (error) {
+      actor?.invalidate(error);
+      for (final lifecycle in selected) {
+        lifecycle.revoke();
+      }
+      socket.destroy();
+      rethrow;
+    }
+  }
+
+  Future<NativeDocsOriginalRoleLifecycle> startGroup(
+    WidgetTester tester, {
+    required int slot,
+  }) => _actor.startGroup(tester, slot);
+
+  void prepareGroup({
+    required void Function(
+      DocsOriginalButtonRoleDeclaration declaration,
+      String sourceLiteral,
+    )
+    publishRawSource,
+  }) => _actor.prepareGroup(publishRawSource);
+
+  Future<void> awaitRootDecisionAndRelease(WidgetTester tester) =>
+      _actor.awaitRootDecisionAndRelease(tester);
+  Future<void> confirmNormalUnmount(WidgetTester tester) =>
+      _actor.confirmNormalUnmount(tester);
+  Future<void> reportFailure(WidgetTester tester, Object cause) =>
+      _actor.reportFailure(tester, cause);
+  Future<void> finishAfterCleanup(
+    WidgetTester tester, {
+    required Map<String, Object?> producerEOF,
+  }) => _actor.finishAfterCleanup(tester, producerEOF);
+  Future<void> dispose(WidgetTester tester, {Object? cause}) =>
+      _actor.dispose(tester, cause);
+  Map<String, Object?> history() => _actor.history();
+}
+
+final class _NativeOriginalRoleActor {
+  _NativeOriginalRoleActor(
+    this.configuration,
+    this.registry,
+    List<NativeDocsOriginalRoleLifecycle> lifecycles,
+    this.socket,
+  ) : slots = [
+        for (final (slot, lifecycle) in lifecycles.indexed)
+          _NativeOriginalRoleSlot(
+            DocsOriginalRoleSourceOriginGroup.fromCase(
+              lifecycle.roleCase,
+              slot: slot,
+            ),
+            lifecycle,
+          ),
+      ] {
+    _controller = DocsLiveSourceRunController(
+      registry: registry,
+      runId: configuration.runId,
+      registrations: [
+        for (final slot in slots)
+          DocsLiveSourceEndpointRegistration(
+            endpoint: slot.lifecycle,
+            ownedChannel: socket,
+          ),
+      ],
+    );
+    for (final slot in slots) {
+      slot.enrollment = _controller.enrollmentFor(
+        endpoint: slot.lifecycle,
+        ownedChannel: socket,
+      );
+      slot.lifecycle.attachOriginalRoleEnrollment(slot.enrollment);
+    }
+    _deadline = Timer(
+      configuration.remaining(),
+      () =>
+          invalidate(TimeoutException('Original-role Root deadline elapsed.')),
+    );
+    _subscription = socket
+        .cast<List<int>>()
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .listen(
+          _handleReceive,
+          onError: (Object error, StackTrace stack) => invalidate(error),
+          onDone: () {
+            _socketEnded = true;
+            if (!_disposed) {
+              invalidate(StateError('DOCS_ORIGINAL_ROLE_ROOT_EOF'));
+            }
+          },
+        );
+  }
+
+  final NativeDocsOriginalRoleRootConfiguration configuration;
+  final DocsOriginalButtonRoleRegistry registry;
+  final List<_NativeOriginalRoleSlot> slots;
+  final Socket socket;
+  late final DocsLiveSourceRunController _controller;
+  late final Timer _deadline;
+  late final StreamSubscription<String> _subscription;
+  final _commands = Queue<DocsOriginalRoleSourceOriginCommand>();
+  Completer<DocsOriginalRoleSourceOriginCommand>? _waiter;
+  _NativeOriginalRoleSlot? _active;
+  int _cursor = 0;
+  String _phase = 'awaiting-open';
+  bool _closed = false;
+  bool _socketEnded = false;
+  bool _disposed = false;
+  late final DateTime _closedAt;
+  Object? _failure;
+  final _errors = <String>[];
+
+  void _handleReceive(String literal) {
+    if (_disposed || _failure != null) return;
+    try {
+      if (utf8.encode(literal).length > _kOriginalRoleMaximumWireBytes) {
+        throw StateError('DOCS_ORIGINAL_ROLE_ROOT_FRAME_LIMIT');
+      }
+      final command = DocsOriginalRoleSourceOriginCommand.fromLiteral(literal);
+      if (command.runId != configuration.runId) {
+        throw StateError('DOCS_ORIGINAL_ROLE_FOREIGN_RUN');
+      }
+      final operation = command.operation.wireName;
+      if (operation == 'close') {
+        if (_phase == 'awaiting-open' || _closed) {
+          throw StateError('DOCS_ORIGINAL_ROLE_ROOT_COMMAND_ORDER');
+        }
+        _revokeAll();
+      } else if (_closed) {
+        throw StateError('DOCS_ORIGINAL_ROLE_ROOT_CLOSED');
+      } else if (operation == 'open') {
+        if (_phase != 'awaiting-open') {
+          throw StateError('DOCS_ORIGINAL_ROLE_ROOT_COMMAND_ORDER');
+        }
+      } else if (operation == 'start-group') {
+        if (_phase != 'awaiting-start' ||
+            _active != null ||
+            _cursor >= slots.length ||
+            command.slot != _cursor ||
+            command.originalKey != slots[_cursor].group.originalKey) {
+          throw StateError('DOCS_ORIGINAL_ROLE_ROOT_GROUP_ORDER');
+        }
+      } else {
+        final active = _active;
+        if (active == null ||
+            command.slot != active.group.slot ||
+            command.originalKey != active.group.originalKey) {
+          throw StateError('DOCS_ORIGINAL_ROLE_ROOT_FOREIGN_GROUP');
+        }
+        final allowed = switch (_phase) {
+          'awaiting-decision' => {'accept-group', 'abort-group'},
+          'awaiting-origin' => {'query-origin', 'abort-group'},
+          'awaiting-current' => {
+            'require-current',
+            'finish-group',
+            'abort-group',
+          },
+          _ => <String>{},
+        };
+        if (!allowed.contains(operation) ||
+            (operation == 'finish-group' && active.currentGuards == 0)) {
+          throw StateError('DOCS_ORIGINAL_ROLE_ROOT_COMMAND_ORDER');
+        }
+      }
+      // Reserve a received phase before another socket frame can arrive.
+      _phase = '$operation-received';
+      final waiter = _waiter;
+      if (waiter == null) {
+        if (_commands.isNotEmpty) {
+          throw StateError('DOCS_ORIGINAL_ROLE_ROOT_PIPELINED_COMMAND');
+        }
+        _commands.add(command);
+      } else {
+        _waiter = null;
+        waiter.complete(command);
+      }
+    } on Object catch (error) {
+      invalidate(error);
+    }
+  }
+
+  Future<DocsOriginalRoleSourceOriginCommand> _next() {
+    final failure = _failure;
+    if (failure != null) return Future.error(failure);
+    if (_commands.isNotEmpty) return Future.value(_commands.removeFirst());
+    if (_waiter != null) {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_CONCURRENT_WAIT');
+    }
+    final waiter = _waiter = Completer<DocsOriginalRoleSourceOriginCommand>();
+    return waiter.future.timeout(configuration.remaining());
+  }
+
+  Future<T> _io<T>(WidgetTester tester, Future<T> Function() operation) async {
+    final result = await tester.runAsync(operation);
+    if (result == null) {
+      final Object? error = tester.takeException();
+      if (error != null) Error.throwWithStackTrace(error, StackTrace.current);
+      throw StateError('Original-role Root IO did not complete.');
+    }
+    return result;
+  }
+
+  Future<void> _send(
+    String event,
+    Map<String, Object?> payload, {
+    _NativeOriginalRoleSlot? group,
+  }) async {
+    if (_socketEnded || _disposed) {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_CHANNEL_CLOSED');
+    }
+    final literal = jsonEncode({
+      'namespace': DocsOriginalRoleSourceOriginCommand.namespace,
+      'event': event,
+      'runId': configuration.runId,
+      'originalKey': (group ?? _active)?.group.originalKey,
+      'slot': (group ?? _active)?.group.slot,
+      'payload': payload,
+    });
+    if (utf8.encode(literal).length > _kOriginalRoleMaximumWireBytes) {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_FRAME_LIMIT');
+    }
+    socket.writeln(literal);
+    await socket.flush().timeout(
+      _closed
+          ? configuration.cleanupRemaining(_closedAt)
+          : configuration.remaining(),
+    );
+  }
+
+  Future<void> open() async {
+    final command = await _next();
+    if (_closed || command.operation.wireName != 'open') {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_OPEN_REQUIRED');
+    }
+    _phase = 'awaiting-start';
+    await _send('opened', {
+      'schemaVersion': 2,
+      'profile': _kOriginalRoleProfile,
+      'sourceHead': configuration.sourceHead,
+      'sourceTree': configuration.sourceTree,
+      'manifestSha256': configuration.manifestSha256,
+      'roleCasesSha256': configuration.roleCasesSha256,
+      'groups': [for (final slot in slots) slot.group.toJson()],
+      ..._kOriginUnproved,
+    });
+  }
+
+  Future<NativeDocsOriginalRoleLifecycle> startGroup(
+    WidgetTester tester,
+    int ordinal,
+  ) async {
+    final command = await _io(tester, _next);
+    if (_closed ||
+        _active != null ||
+        command.operation.wireName != 'start-group' ||
+        ordinal != _cursor ||
+        command.slot != ordinal ||
+        ordinal >= slots.length) {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_START_REQUIRED');
+    }
+    configuration.requireCurrent();
+    final selected = slots[ordinal];
+    if (selected.started || command.originalKey != selected.group.originalKey) {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_GROUP_ALREADY_ATTEMPTED');
+    }
+    selected.started = true;
+    _active = selected;
+    _phase = 'rendering';
+    return selected.lifecycle;
+  }
+
+  _NativeOriginalRoleSlot get _current =>
+      _active ?? (throw StateError('DOCS_ORIGINAL_ROLE_ROOT_ACTIVE_REQUIRED'));
+
+  void prepareGroup(
+    void Function(DocsOriginalButtonRoleDeclaration, String) publish,
+  ) {
+    final active = _current;
+    if (_closed || _phase != 'rendering' || active.proposalAttempted) {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_PENDING_NOT_AVAILABLE');
+    }
+    active.proposalAttempted = true;
+    try {
+      for (final declaration in active.lifecycle.originalRoleDeclarations) {
+        active.claims[declaration] = active.lifecycle.prepareOriginalRoleClaim(
+          declaration: declaration,
+          publishRawSource: (literal) {
+            active.literals[declaration] = literal;
+            publish(declaration, literal);
+          },
+        );
+      }
+    } on Object catch (error) {
+      active.failure = error;
+      invalidate(error);
+      rethrow;
+    }
+  }
+
+  void _requireCurrent(_NativeOriginalRoleSlot active) {
+    configuration.requireCurrent();
+    if (_closed ||
+        !identical(_active, active) ||
+        active.sources.length !=
+            active.lifecycle.originalRoleDeclarations.length) {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_COMPLETE_ACCEPTANCE_REQUIRED');
+    }
+    for (final declaration in active.lifecycle.originalRoleDeclarations) {
+      active.sources[declaration]!.requireCurrent();
+      active.lifecycle.requireOriginalRoleCurrent(declaration);
+    }
+    if (_closed || !identical(_active, active)) {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_RETIRED_DURING_GUARD');
+    }
+  }
+
+  Future<void> awaitRootDecisionAndRelease(WidgetTester tester) async {
+    final active = _current;
+    if (_closed ||
+        _phase != 'rendering' ||
+        active.claims.length !=
+            active.lifecycle.originalRoleDeclarations.length) {
+      throw StateError('DOCS_ORIGINAL_ROLE_ROOT_PENDING_REQUIRED');
+    }
+    _phase = 'awaiting-decision';
+    await _io(tester, () async {
+      await _sendSources('pending', active);
+      return true;
+    });
+    final decision = await _io(tester, _next);
+    if (decision.operation.wireName != 'accept-group') {
+      final error = StateError('DOCS_ORIGINAL_ROLE_ROOT_GROUP_ABORTED');
+      active.failure = error;
+      invalidate(error);
+      throw error;
+    }
+    try {
+      configuration.requireCurrent();
+      for (final declaration in active.lifecycle.originalRoleDeclarations) {
+        final accepted = _controller.accept(
+          claim: active.claims[declaration]!,
+          endpoint: active.lifecycle,
+          ownedChannel: socket,
+        );
+        active.accepted[declaration] = accepted;
+        active.sources[declaration] = _controller.bindAcceptedSource(accepted);
+      }
+      _requireCurrent(active);
+      active.complete = true;
+      _phase = 'awaiting-origin';
+      await _io(tester, () async {
+        await _sendSources('accepted', active);
+        return true;
+      });
+      while (true) {
+        final command = await _io(tester, _next);
+        final operation = command.operation.wireName;
+        if (operation == 'finish-group') {
+          _requireCurrent(active);
+          active.lifecycle.revoke();
+          active.finishing = true;
+          _phase = 'awaiting-unmount';
+          await _io(tester, () async {
+            await _sendSources('finish-ready', active);
+            return true;
+          });
+          return;
+        }
+        if (operation != 'query-origin' && operation != 'require-current') {
+          throw StateError('DOCS_ORIGINAL_ROLE_ROOT_GROUP_ABORTED');
+        }
+        if (operation == 'query-origin' && active.originAttempted) {
+          throw StateError('DOCS_ORIGINAL_ROLE_ROOT_ORIGIN_ALREADY_ATTEMPTED');
+        }
+        _requireCurrent(active);
+        final projection = _projection(active);
+        final literal = active.projectionLiteral = jsonEncode(projection);
+        _requireCurrent(active);
+        if (operation == 'query-origin') {
+          active.originAttempted = true;
+        } else {
+          active.currentGuards++;
+        }
+        _phase = 'awaiting-current';
+        await _io(tester, () async {
+          await _send(
+            operation == 'query-origin' ? 'origin-projection' : 'current',
+            {
+              'projectionLiteral': literal,
+              ..._kOriginUnproved,
+            },
+          );
+          return true;
+        });
+      }
+    } on Object catch (error) {
+      active
+        ..failure = error
+        ..complete = false;
+      invalidate(error);
+      rethrow;
+    }
+  }
+
+  Map<String, Object?> _projection(
+    _NativeOriginalRoleSlot active,
+  ) => DocsOriginalRoleSourceOriginProjection(
+    group: active.group,
+    runId: configuration.runId,
+    platform: 'flutter',
+    roles: [
+      for (final (roleSlot, declaration)
+          in active.lifecycle.originalRoleDeclarations.indexed)
+        DocsOriginalRoleSourceOriginRoleProjection(
+          role: active.group.roles[roleSlot],
+          sourceSha256: docsSurfaceJsonSha256(
+            active.sources[declaration]!.sourceRecord.toJson(),
+          ),
+          fields: [
+            for (final field
+                in active.sources[declaration]!.sourceRecord.observation.fields)
+              DocsSourceOriginFieldResult(
+                field: field.field,
+                sourceStatus: switch (field) {
+                  DocsObservedField() => 'observed',
+                  DocsAbsentField() => 'verifiedAbsent',
+                  DocsUnprovedField() => 'unproved',
+                },
+                dependencies: declaration.request.dependencies[field.field]!,
+                rejectionReason: _controller.originAuthenticator
+                    .rejectionReason(
+                      request: _controller.originAuthenticator.pairRequestFor(
+                        declaration.request,
+                      ),
+                      observation:
+                          active.sources[declaration]!.sourceRecord.observation,
+                      field: field,
+                    ),
+              ),
+          ],
+        ),
+    ],
+  ).toJson();
+
+  Map<String, Object?> _sources(_NativeOriginalRoleSlot active) => {
+    'schemaVersion': 2,
+    'kind': DocsOriginalRoleSourceOriginSources.kind,
+    'profile': _kOriginalRoleProfile,
+    'runId': configuration.runId,
+    'slot': active.group.slot,
+    'originalKey': active.group.originalKey,
+    'platform': 'flutter',
+    'roles': [
+      for (final (roleSlot, declaration)
+          in active.lifecycle.originalRoleDeclarations.indexed)
+        _sourceRow(active, declaration, roleSlot),
+    ],
+    'failure': active.failure?.toString(),
+    ..._kOriginUnproved,
+  };
+
+  Map<String, Object?> _sourceRow(
+    _NativeOriginalRoleSlot active,
+    DocsOriginalButtonRoleDeclaration declaration,
+    int roleSlot,
+  ) {
+    final literal =
+        active.literals[declaration] ??
+        active.lifecycle.originalRoleSourceLiteral(declaration);
+    final registered = active.lifecycle.originalRoleOwnerRegistered(
+      declaration,
+    );
+    final history = registered
+        ? active.enrollment.historyFor(declaration).toJson()
+        : null;
+    final accepted = active.accepted.containsKey(declaration);
+    final failed =
+        !accepted &&
+        active.failure != null &&
+        (active.claims.containsKey(declaration) ||
+            history?['status'] == 'failed' ||
+            (registered && literal == null));
+    return {
+      ...active.group.roles[roleSlot].toJson(),
+      'status': accepted
+          ? 'accepted'
+          : failed
+          ? 'failed'
+          : active.claims.containsKey(declaration)
+          ? 'pending'
+          : literal != null
+          ? 'completed'
+          : registered
+          ? 'registered'
+          : 'not-attempted',
+      'sourceLiteral': literal,
+      'history': history,
+      'failure': failed ? active.failure.toString() : null,
+    };
+  }
+
+  Future<void> _sendSources(
+    String event,
+    _NativeOriginalRoleSlot active,
+  ) async {
+    final literal = active.sourcesLiteral = jsonEncode(_sources(active));
+    if (event == 'pending') {
+      configuration.requireCurrent();
+      active.lifecycle.originalRoleDeclarations.forEach(
+        active.lifecycle.requireOriginalRoleCurrent,
+      );
+      if (_closed ||
+          !identical(_active, active) ||
+          active.claims.length != active.group.roles.length) {
+        throw StateError('DOCS_ORIGINAL_ROLE_ROOT_PENDING_RETIRED');
+      }
+    }
+    if (active.complete && !active.finishing && !active.retired) {
+      _requireCurrent(active);
+    }
+    await _send(event, {
+      'sourcesLiteral': literal,
+      'complete': active.complete,
+      'normalOwnersRetired': active.retired,
+      ..._kOriginUnproved,
+    }, group: active);
+  }
+
+  Future<void> confirmNormalUnmount(WidgetTester tester) async {
+    final active = _current;
+    if (!active.finishing || _phase != 'awaiting-unmount') {
+      throw StateError(
+        'DOCS_ORIGINAL_ROLE_ROOT_FINISH_BEFORE_UNMOUNT_REQUIRED',
+      );
+    }
+    active.lifecycle.requireOwnersUnmounted();
+    active.retired = true;
+    _active = null;
+    _cursor++;
+    _phase = 'awaiting-start';
+    await _io(tester, () async {
+      await _sendSources('group-closed', active);
+      return true;
+    });
+  }
+
+  void _revokeAll() {
+    if (_closed) return;
+    _closed = true;
+    _closedAt = DateTime.now().toUtc();
+    _controller.close();
+    _deadline.cancel();
+    for (final slot in slots) {
+      slot.lifecycle.revoke();
+    }
+  }
+
+  void invalidate(Object cause) {
+    _failure ??= cause;
+    _errors.add(cause.toString());
+    _revokeAll();
+    final waiter = _waiter;
+    _waiter = null;
+    if (waiter != null && !waiter.isCompleted) waiter.completeError(cause);
+  }
+
+  Future<void> reportFailure(WidgetTester tester, Object cause) async {
+    final active = _active;
+    if (active != null) {
+      active.failure ??= cause;
+      active.complete = false;
+    }
+    invalidate(cause);
+    if (!_socketEnded && active != null) {
+      await _io(tester, () async {
+        await _sendSources('error', active);
+        return true;
+      });
+    }
+  }
+
+  Future<void> finishAfterCleanup(
+    WidgetTester tester,
+    Map<String, Object?> producerEOF,
+  ) async {
+    if (_failure == null && !_closed) {
+      final command = await _io(tester, _next);
+      if (command.operation.wireName != 'close' ||
+          _cursor != slots.length ||
+          _active != null) {
+        invalidate(
+          StateError('DOCS_ORIGINAL_ROLE_ROOT_COMPLETE_CLOSE_REQUIRED'),
+        );
+      }
+    }
+    if (_failure == null && (_cursor != slots.length || _active != null)) {
+      invalidate(StateError('DOCS_ORIGINAL_ROLE_ROOT_INCOMPLETE_GROUPS'));
+    }
+    _revokeAll();
+    if (!_socketEnded) {
+      await _io(tester, () async {
+        await _send('closed', {
+          'producerEOF': producerEOF,
+          'history': history(),
+          ..._kOriginUnproved,
+        });
+        return true;
+      });
+    }
+    if (_failure != null) {
+      Error.throwWithStackTrace(_failure!, StackTrace.current);
+    }
+  }
+
+  Map<String, Object?> history() => {
+    'schemaVersion': 2,
+    'profile': _kOriginalRoleProfile,
+    'runId': configuration.runId,
+    'phase': _phase,
+    'closed': _closed,
+    'completedGroups': _cursor,
+    'failure': _failure?.toString(),
+    'errors': List<String>.unmodifiable(_errors),
+    'groups': [
+      for (final slot in slots)
+        {
+          'group': slot.group.toJson(),
+          'started': slot.started,
+          'complete': slot.complete,
+          'normalOwnersRetired': slot.retired,
+          'sourcesLiteral': slot.sourcesLiteral,
+          'projectionLiteral': slot.projectionLiteral,
+          'failure': slot.failure?.toString(),
+        },
+    ],
+    ..._kOriginUnproved,
+  };
+
+  Future<void> dispose(WidgetTester tester, Object? cause) async {
+    if (_disposed) return;
+    if (cause != null) invalidate(cause);
+    _revokeAll();
+    _disposed = true;
+    await _io(tester, () async {
+      await _subscription.cancel();
+      socket.destroy();
+      return true;
+    });
+  }
+}
+
+final class _NativeOriginalRoleSlot {
+  _NativeOriginalRoleSlot(this.group, this.lifecycle);
+  final DocsOriginalRoleSourceOriginGroup group;
+  final NativeDocsOriginalRoleLifecycle lifecycle;
+  late final DocsLiveSourceEnrollment enrollment;
+  final claims =
+      Map<
+        DocsOriginalButtonRoleDeclaration,
+        DocsLiveSourcePendingClaim
+      >.identity();
+  final accepted =
+      Map<
+        DocsOriginalButtonRoleDeclaration,
+        DocsLiveSourceAcceptedRead
+      >.identity();
+  final sources =
+      Map<
+        DocsOriginalButtonRoleDeclaration,
+        DocsLiveSourceAcceptedSourceBinding
+      >.identity();
+  final literals = Map<DocsOriginalButtonRoleDeclaration, String>.identity();
+  bool started = false;
+  bool proposalAttempted = false;
+  bool complete = false;
+  bool originAttempted = false;
+  bool finishing = false;
+  bool retired = false;
+  int currentGuards = 0;
+  String? sourcesLiteral;
+  String? projectionLiteral;
+  Object? failure;
+}
+
+const _kOriginalRoleProfile = 'original-button-role-groups-v1';
+const _kOriginalRoleMaximumWireBytes = 16777216;

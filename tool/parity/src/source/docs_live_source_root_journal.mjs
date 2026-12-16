@@ -6,6 +6,8 @@ import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 
 const namespace = 'docs-live-source-control-v1';
+const roleNamespace = 'docs-original-role-source-origin-control-v2';
+const roleProfile = 'original-button-role-groups-v1';
 const gates = ['sourceAuthenticated', 'sharedCaseAuthenticated', 'sharedFrameProved',
   'constraintCorrespondenceProved', 'textScaleEquivalenceProved',
   'cropCorrespondenceProved', 'wholePaintExtentProved', 'pairEligible'];
@@ -182,6 +184,165 @@ function originalBodyGates(value) {
   'Original body book/case seven-gate schema changed.');
 }
 
+/** The existing typed-JSON digest, used only to compare pinned data. */
+export function originalRoleValueSha256(value) {
+  const tagged = value => {
+    if (value === null) return ['null'];
+    if (typeof value === 'boolean') return ['boolean', value];
+    if (typeof value === 'string') return ['string', value];
+    if (typeof value === 'number') {
+      requireValue(Number.isFinite(value) && (!Number.isInteger(value) || Number.isSafeInteger(value)),
+        'Exact finite role JSON number required');
+      const bytes = Buffer.alloc(8); bytes.writeDoubleBE(value === 0 ? 0 : value);
+      return ['number', bytes.toString('hex')];
+    }
+    if (Array.isArray(value)) return ['array', value.map(tagged)];
+    requireValue(value && typeof value === 'object', 'Typed role JSON data required');
+    return ['object', Object.keys(value).sort().map(key => [key, tagged(value[key])])];
+  };
+  return sha(Buffer.from(JSON.stringify(tagged(value))));
+}
+
+/** Frozen setup data only. Calling this cannot accept a read or revive Root. */
+export function validateOriginalRoleSources(value, setup, row) {
+  closed(value, ['schemaVersion', 'kind', 'profile', 'runId', 'slot', 'originalKey',
+    'platform', 'roles', 'failure', ...gates], 'original role sources');
+  requireValue(value.schemaVersion === 2 &&
+    value.kind === 'historical-docs-original-role-source-origin-sources-v2' &&
+    value.profile === roleProfile && value.runId === setup.run.runId &&
+    value.slot === row.slot && value.originalKey === row.originalKey && value.platform === 'web' &&
+    (value.failure === null || text(value.failure)) && Array.isArray(value.roles) &&
+    value.roles.length === row.roles.length, 'Original group source correlation changed');
+  falseGates(value);
+  for (const [index, source] of value.roles.entries()) {
+    const expected = row.roles[index];
+    closed(source, ['roleSlot', 'sourceRole', 'requestSha256', 'declarationSha256',
+      'status', 'sourceLiteral', 'history', 'failure'], 'original role source');
+    requireValue(source.roleSlot === index && source.sourceRole === expected.sourceRole &&
+      source.requestSha256 === expected.requestValueSha256 &&
+      source.declarationSha256 === expected.declarationSha256 &&
+      ['not-attempted', 'registered', 'completed', 'pending', 'accepted', 'failed'].includes(source.status) &&
+      (source.sourceLiteral === null || text(source.sourceLiteral)) &&
+      (source.failure === null || text(source.failure)), 'Original role source order/metadata changed');
+    if (source.history !== null) {
+      const history = source.history;
+      closed(history, ['schemaVersion', 'kind', 'runId', 'key', 'sourceRole', 'platform', 'status',
+        'requestValueSha256', 'declarationSha256', 'sourceLiteral', 'sourceRecordValueSha256',
+        'failure', 'retentionFailure', ...gates], 'original role transaction history');
+      requireValue(history.schemaVersion === 1 && history.kind === 'historical-live-source-transaction' &&
+        history.runId === value.runId && history.key === row.originalKey &&
+        history.sourceRole === expected.sourceRole && history.platform === 'web' &&
+        history.requestValueSha256 === expected.requestValueSha256 &&
+        history.declarationSha256 === expected.declarationSha256 &&
+        ['registered', 'preparing', 'pending', 'accepting', 'accepted', 'failed'].includes(history.status) &&
+        (history.failure === null || text(history.failure)) &&
+        (history.retentionFailure === null || text(history.retentionFailure)),
+      'Original role transaction history changed');
+      falseGates(history);
+      if (history.sourceLiteral === null) requireValue(history.sourceRecordValueSha256 === null &&
+        history.status !== 'accepted', 'Missing historical source bytes');
+      else requireValue(history.sourceLiteral === source.sourceLiteral &&
+        originalRoleValueSha256(JSON.parse(history.sourceLiteral)) === history.sourceRecordValueSha256,
+      'Historical source bytes changed');
+    }
+    if (source.status === 'not-attempted') requireValue(source.sourceLiteral === null &&
+      source.history === null && source.failure === null, 'Unattempted source gained data');
+    if (source.status === 'completed') requireValue(text(source.sourceLiteral), 'Completed source bytes missing');
+    if (['pending', 'accepted'].includes(source.status)) requireValue(text(source.sourceLiteral) &&
+      source.history?.status === source.status && (source.status !== 'accepted' || source.failure === null),
+    'Original role terminal status changed');
+    if (source.sourceLiteral !== null) {
+      const record = JSON.parse(source.sourceLiteral), request = expected.request;
+      closed(record, ['schemaVersion', 'observation', 'readEvent'], 'original role record');
+      const observation = record.observation;
+      requireValue(record.schemaVersion === 1 && observation?.schemaVersion === 1 &&
+        observation.key === row.originalKey && observation.platform === 'web' &&
+        isDeepStrictEqual(observation.identity, request.identity) &&
+        isDeepStrictEqual(observation.context, request.context) &&
+        observation.localEvidence?.captureId === request.captureId &&
+        observation.localEvidence.frameId === null && observation.localEvidence.sourceProofId === null &&
+        Array.isArray(observation.fields) &&
+        isDeepStrictEqual(observation.fields.map(field => field.field), expected.fieldOrder) &&
+        record.readEvent?.key === row.originalKey && record.readEvent.platform === 'web' &&
+        record.readEvent.captureId === request.captureId &&
+        record.readEvent.requestSha256 === expected.requestValueSha256,
+      'Original role source differs from its exact request');
+    }
+  }
+  return value;
+}
+
+export async function createDocsOriginalRoleSourceOriginRootJournal(options) {
+  closed(options, ['outputDirectory', 'protectedPaths', 'manifestRef', 'caseBookRef',
+    'run', 'roster', 'limits'], 'original role Root journal setup');
+  const limits = {...options.limits};
+  closed(limits, ['maxFileBytes', 'maxJSONDepth', 'maxJSONNodes'], 'Root parsing limits');
+  requireValue(Object.values(limits).every(value => Number.isSafeInteger(value) && value > 0) &&
+    limits.maxFileBytes < bufferConstants.MAX_LENGTH, 'Fixed bounded role journal limits required');
+  jsonData(options.run, limits); jsonData(options.roster, limits);
+  const run = frozenCopy(options.run), roster = frozenCopy(options.roster);
+  closed(run, ['runId', 'sourceHead', 'sourceTree', 'manifestSha256', 'caseBookSha256', 'profile'], 'role Root run');
+  requireValue(text(run.runId) && digest(run.sourceHead, 40) && digest(run.sourceTree, 40) &&
+    run.profile === roleProfile, 'Actual role Root source/profile required');
+  const manifestRef = frozenCopy(options.manifestRef), caseBookRef = frozenCopy(options.caseBookRef);
+  fileReference(manifestRef); fileReference(caseBookRef);
+  requireValue(run.manifestSha256 === manifestRef.sha256 && run.caseBookSha256 === caseBookRef.sha256,
+    'Pinned full original manifest and role case book required');
+  const manifest = parse((await pinned(manifestRef, limits)).bytes, limits);
+  const cases = parse((await pinned(caseBookRef, limits)).bytes, limits);
+  requireValue(Array.isArray(manifest.entries) && manifest.entries.length === 20430 &&
+    Array.isArray(cases) && cases.length === 90 && Array.isArray(roster) && roster.length === 90,
+  'Complete original20430 manifest and original90 groups required');
+  const byKey = new Map();
+  for (const entry of manifest.entries) {
+    requireValue(text(entry?.key) && !byKey.has(entry.key), 'Unique complete manifest entries required');
+    byKey.set(entry.key, entry);
+  }
+  let roleCount = 0;
+  const keys = new Set();
+  for (const [slot, row] of roster.entries()) {
+    closed(row, ['slot', 'originalKey', 'group', 'roles', 'unsupportedReason'], 'role Root roster row');
+    const original = cases[slot], entry = original.originalRequest?.descriptor;
+    requireValue(original.schemaVersion === 1 && row.slot === slot && entry?.key === row.originalKey &&
+      !keys.has(row.originalKey) && isDeepStrictEqual(entry, byKey.get(row.originalKey)) &&
+      original.originalRequest.identity.sourceHead === run.sourceHead &&
+      original.originalRequest.identity.sourceTree === run.sourceTree && row.unsupportedReason === null &&
+      Array.isArray(row.roles) && row.roles.length === original.roles.length,
+    'Original role case/manifest correspondence changed');
+    const group = row.group;
+    closed(group, ['schemaVersion', 'kind', 'profile', 'slot', 'originalKey', 'roles', ...gates], 'role group');
+    requireValue(group.schemaVersion === 2 && group.kind === 'original-docs-button-role-source-origin-group-v2' &&
+      group.profile === roleProfile && group.slot === slot && group.originalKey === row.originalKey &&
+      Array.isArray(group.roles) && group.roles.length === row.roles.length,
+    'Exact prefactory original role group required'); falseGates(group);
+    for (const [index, role] of row.roles.entries()) {
+      const declaration = original.roles[index];
+      closed(role, ['roleSlot', 'sourceRole', 'request', 'requestValueSha256', 'declarationSha256', 'fieldOrder'], 'role journal source');
+      const expected = {roleSlot: index, sourceRole: declaration.sourceRole,
+        requestSha256: declaration.requestSha256, declarationSha256: originalRoleValueSha256(declaration)};
+      requireValue(role.roleSlot === index && role.sourceRole === declaration.sourceRole &&
+        role.requestValueSha256 === declaration.requestSha256 &&
+        role.declarationSha256 === expected.declarationSha256 &&
+        originalRoleValueSha256(role.request) === role.requestValueSha256 &&
+        isDeepStrictEqual(group.roles[index], expected) && role.fieldOrder.length === 17 &&
+        isDeepStrictEqual(Object.keys(role.request.dependencies), role.fieldOrder) &&
+        isDeepStrictEqual(role.request.descriptor, entry), 'Original role request/declaration changed');
+    }
+    const tag = original.originalScene?.tag;
+    requireValue(row.roles.length === (tag === 'SizeSpec' ? 6 : 1) &&
+      (slot < 10 ? tag === 'SizeSpec' : slot < 20 ? tag === 'Card' : tag === 'VariantRow'),
+    'Whole original scene and role order changed');
+    roleCount += row.roles.length; keys.add(row.originalKey);
+  }
+  requireValue(roleCount === 140, 'Complete original140 role slots required');
+  const output = options.outputDirectory;
+  requireValue(text(output) && path.isAbsolute(output) && Array.isArray(options.protectedPaths) &&
+    options.protectedPaths.length > 0 && options.protectedPaths.every(value => text(value) && path.isAbsolute(value)),
+  'Absolute protected original role paths required');
+  return createSelectedJournal(output, options.protectedPaths, [manifestRef.path, caseBookRef.path],
+    run, roster, limits, {manifestRef, caseBookRef, run, roster, limits, ...unproved});
+}
+
 /** Root-selected filesystem/data writer. No endpoint, controller or verifier is
  * accepted here. The existing Web worker supplies actual CDP exchange data.
  * Native peer admission and a native wire adapter remain external Root work.
@@ -243,9 +404,14 @@ export async function createDocsLiveSourceRootJournal(options) {
     originalBodyGates(original);
     keys.add(row.originalKey);
   }
+  return createSelectedJournal(output, protectedPaths, [manifestRef.path, bodyBookRef.path],
+    run, roster, limits, {manifestRef, bodyBookRef, run, roster, limits, ...unproved});
+}
+
+async function createSelectedJournal(output, protectedPaths, inputPaths, run, roster, limits, setup) {
   requireValue(await absent(output), 'Root journal output must be new.');
   const physical = await physicalFuture(output);
-  const protectedPhysical = await Promise.all([...protectedPaths, manifestRef.path, bodyBookRef.path]
+  const protectedPhysical = await Promise.all([...protectedPaths, ...inputPaths]
     .map((item) => physicalFuture(item)));
   requireValue(!protectedPhysical.some((item) => overlaps(physical, item)), 'Root journal overlaps source/input.');
   await fs.mkdir(physical, { mode: 0o700 });
@@ -261,7 +427,7 @@ export async function createDocsLiveSourceRootJournal(options) {
   }
   await syncDirectory(physical);
   return RootJournal.create(physical, owner, directories, run, roster, limits,
-    { manifestRef, bodyBookRef, run, roster, limits, ...unproved });
+    setup);
 }
 
 export class DocsLiveSourceRootJournalError extends Error {
@@ -280,6 +446,7 @@ class RootJournal {
   #previousLedger = null; #setupRef = null; #busy = false; #failure = null;
   #raw = new Map(); #controls = new Map(); #acceptedHistory = new Map();
   #lastRawLiteral = null; #lastControl = null;
+  #roleGroups;
 
   static async create(root, owner, directories, run, roster, limits, setup) {
     const journal = new RootJournal(root, owner, directories, run, roster, limits);
@@ -290,6 +457,7 @@ class RootJournal {
   constructor(root, owner, directories, run, roster, limits) {
     this.#root = root; this.#owner = owner; this.#directories = directories;
     this.#run = run; this.#roster = roster; this.#limits = limits;
+    this.#roleGroups = run.profile === roleProfile;
     this.#rows = roster.map((row) => ({ originalKey: row.originalKey, slot: row.slot,
       unsupportedReason: row.unsupportedReason, rawAttempted: false, rawRef: null,
       rawValidated: false, acceptedHistoryObserved: false, acceptedStoreAttempted: false,
@@ -418,7 +586,7 @@ class RootJournal {
   }
 
   #case(correlation) {
-    requireValue(correlation && correlation.namespace === namespace && correlation.runId === this.#run.runId &&
+    requireValue(correlation && correlation.namespace === (this.#roleGroups ? roleNamespace : namespace) && correlation.runId === this.#run.runId &&
       Number.isSafeInteger(correlation.slot), 'Root case correlation required.');
     const row = this.#roster[correlation.slot];
     requireValue(row && row.originalKey === correlation.originalKey && row.unsupportedReason === null,
@@ -452,6 +620,34 @@ class RootJournal {
       typeof exchange.nativeResponse.result.value === 'string', 'Actual Web command literal required.');
     const command = parse(Buffer.from(exchange.requestLiteral, 'utf8'), this.#limits);
     closed(command, ['namespace', 'operation', 'runId', 'originalKey', 'slot'], 'Root command');
+    if (this.#roleGroups) {
+      const operations = ['open', 'start-group', 'accept-group', 'require-current', 'finish-group', 'abort-group', 'close'];
+      const runLevel = ['open', 'close'].includes(exchange.operation);
+      requireValue(operations.includes(exchange.operation) && command.namespace === roleNamespace &&
+        command.operation === exchange.operation && command.runId === this.#run.runId &&
+        command.originalKey === (runLevel ? null : row.originalKey) &&
+        command.slot === (runLevel ? null : row.slot), 'Original role command correlation changed');
+      const value = parse(Buffer.from(exchange.nativeResponse.result.value, 'utf8'), this.#limits);
+      closed(value, ['schemaVersion', 'kind', 'profile', 'namespace', 'operation', 'runId',
+        'originalKey', 'slot', 'state', 'factoryCalls', 'primaryError', 'cleanupError',
+        'sourcesLiteral', ...gates], 'original role command reply');
+      requireValue(value.schemaVersion === 2 &&
+        value.kind === 'historical-docs-original-role-source-origin-command-result-v2' &&
+        value.profile === roleProfile && value.namespace === roleNamespace &&
+        value.operation === exchange.operation && value.runId === this.#run.runId &&
+        value.originalKey === row.originalKey && value.slot === row.slot &&
+        [0, 1].includes(value.factoryCalls) &&
+        [value.primaryError, value.cleanupError].every(item => item === null || text(item)) &&
+        text(value.sourcesLiteral), 'Original role command reply changed');
+      falseGates(value);
+      const sources = validateOriginalRoleSources(parse(Buffer.from(value.sourcesLiteral), this.#limits),
+        {run: this.#run}, row);
+      for (const source of sources.roles) if (source.history?.status === 'accepted') {
+        this.#acceptedHistory.set(`${row.slot}:${source.roleSlot}`, frozenCopy(source.history));
+        this.#rows[row.slot].acceptedHistoryObserved = true;
+      }
+      return value;
+    }
     const runLevel = ['open', 'close'].includes(exchange.operation);
     requireValue(['open', 'start-case', 'accept', 'abort', 'close'].includes(exchange.operation) &&
       command.namespace === namespace && command.operation === exchange.operation && command.runId === this.#run.runId &&
@@ -517,6 +713,16 @@ class RootJournal {
       const actual = await this.#readKnown(rawRef, 'raw');
       requireValue(actual.bytes.equals(Buffer.from(held.literal, 'utf8')), 'Raw literal changed.');
       const value = parse(actual.bytes, this.#limits);
+      if (this.#roleGroups) {
+        validateOriginalRoleSources(value, {run: this.#run}, row);
+        requireValue(value.failure === null && value.roles.every(source =>
+          source.status === 'pending' && source.failure === null &&
+          source.history.failure === null && source.history.retentionFailure === null),
+        'Complete clean pending original role group required for acceptance');
+        held.snapshot = frozenCopy(value);
+        this.#rows[row.slot].rawValidated = true;
+        await this.#ledger(); return;
+      }
       closed(value, ['schemaVersion', 'kind', 'runId', 'originalKey', 'slot', 'state', 'sourceLiteral', 'auditLiteral',
         'primaryError', 'contextError', 'abortError', 'history', ...gates], 'raw Root slot snapshot');
       requireValue(value.schemaVersion === 1 && value.kind === 'historical-docs-live-source-snapshot' &&
@@ -561,6 +767,24 @@ class RootJournal {
         isDeepStrictEqual(rawRef, held.ref), 'Original validated raw and one acceptance store required.');
       progress.acceptedStoreAttempted = true;
       const accepted = await this.#decode(acceptExchangeRef);
+      if (this.#roleGroups) {
+        requireValue(accepted.operation === 'accept-group' && accepted.state === 'accepted' &&
+          accepted.factoryCalls === 1 && accepted.primaryError === null && accepted.cleanupError === null,
+        'Clean actual original group acceptance required');
+        const sources = validateOriginalRoleSources(parse(Buffer.from(accepted.sourcesLiteral), this.#limits),
+          {run: this.#run}, row);
+        requireValue(sources.failure === null && sources.roles.every((source, index) =>
+          source.status === 'accepted' && source.failure === null &&
+          source.sourceLiteral === held.snapshot.roles[index].sourceLiteral &&
+          isDeepStrictEqual({...source.history, status: 'pending'}, held.snapshot.roles[index].history)),
+        'Actual accepted group changed its retained pending sources');
+        await this.#readKnown(rawRef, 'raw');
+        const payload = {schemaVersion: 2, kind: 'Root-stored-historical-original-role-source-acceptance',
+          run: this.#run, originalKey: row.originalKey, slot: row.slot,
+          rawRef, acceptExchangeRef, acceptedSources: sources, ...unproved};
+        const ref = await this.#record('accepted', this.#basename(row), encode(payload, this.#limits), 'accepted');
+        progress.acceptedRef = ref; await this.#ledger(); return ref;
+      }
       requireValue(accepted.operation === 'accept' && accepted.state === 'accepted' && accepted.factoryCalls === 1 &&
         [accepted.primaryError, accepted.contextError, accepted.abortError, accepted.cleanupError].every((item) => item === null),
       'Clean actual acceptance acknowledgment required.');

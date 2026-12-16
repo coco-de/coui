@@ -123,11 +123,53 @@ final class ClientDocsButtonPaintSource
     this.descriptor,
     this.scene, {
     DocsOriginalVariantRowFactory? normalVariantRowFactory,
+    DocsOriginalButtonRoleCase? rootRoleCase,
+    List<WebDocsOriginalButtonRoleLiveRead>? rootEndpoints,
   }) : _normalVariantRowFactory = normalVariantRowFactory,
+       _rootRoleCase = rootRoleCase,
+       _rootEndpoints = Map.identity()
+         ..addEntries([
+           for (final endpoint
+               in rootEndpoints ?? const <WebDocsOriginalButtonRoleLiveRead>[])
+             MapEntry(endpoint.binding.recipe, endpoint),
+         ]),
        _configBytes = jsonEncode(config),
        _descriptorBytes = jsonEncode(descriptor);
 
-  static ClientDocsButtonPaintSource? fromConfig(Map<String, Object?> config) {
+  static ClientDocsButtonPaintSource? fromConfig(Map<String, Object?> config) =>
+      _fromConfig(config);
+
+  /// The compiled Root supplies exact prefactory objects and proposal ports.
+  /// No controller, acceptance function or serialized authority enters here.
+  static ClientDocsButtonPaintSource forRoot({
+    required Map<String, Object?> config,
+    required DocsOriginalButtonRoleCase roleCase,
+    required List<WebDocsOriginalButtonRoleLiveRead> endpoints,
+  }) {
+    roleCase.requireCurrent();
+    if (config['originalButtonRoleSourceOrigin'] == true ||
+        endpoints.length != roleCase.roles.length ||
+        endpoints.indexed.any(
+          (item) =>
+              !identical(item.$2.binding.roleCase, roleCase) ||
+              !identical(item.$2.binding.recipe, roleCase.roles[item.$1]),
+        )) {
+      throw _changed('exact Root-selected prefactory role proposal ports');
+    }
+    final source = _fromConfig(
+      config,
+      rootRoleCase: roleCase,
+      rootEndpoints: endpoints,
+    );
+    if (source == null) throw _changed('normal original Root source required');
+    return source;
+  }
+
+  static ClientDocsButtonPaintSource? _fromConfig(
+    Map<String, Object?> config, {
+    DocsOriginalButtonRoleCase? rootRoleCase,
+    List<WebDocsOriginalButtonRoleLiveRead>? rootEndpoints,
+  }) {
     final raw = config['currentClientBoxSource'];
     if (raw is! Map || raw['kind'] != kClientDocsButtonPaintSourceKind) {
       return null;
@@ -142,7 +184,11 @@ final class ClientDocsButtonPaintSource
         sceneRaw is! Map) {
       throw _changed('closed original descriptor');
     }
-    final scene = DocsScene.fromJson(sceneRaw.cast());
+    final scene = rootRoleCase?.scene ?? DocsScene.fromJson(sceneRaw.cast());
+    if (docsSurfaceJsonSha256(sceneRaw) !=
+        docsSurfaceJsonSha256(scene.toJson())) {
+      throw _changed('same Root-selected normal scene');
+    }
     final source = _sourceFor(scene);
     if (scene.reference != config['variant'] ||
         scene.attributes['component'] != 'button' ||
@@ -184,6 +230,8 @@ final class ClientDocsButtonPaintSource
       config,
       raw.cast<String, Object?>(),
       scene,
+      rootRoleCase: rootRoleCase,
+      rootEndpoints: rootEndpoints,
       normalVariantRowFactory: scene.tag == 'VariantRow'
           ? DocsOriginalVariantRowFactory.fromConfig(config, scene)
           : null,
@@ -191,6 +239,34 @@ final class ClientDocsButtonPaintSource
   }
 
   final DocsOriginalVariantRowFactory? _normalVariantRowFactory;
+  final DocsOriginalButtonRoleCase? _rootRoleCase;
+  final Map<DocsOriginalButtonRoleRecipe, WebDocsOriginalButtonRoleLiveRead>
+  _rootEndpoints;
+  final _rootArmed = Completer<void>();
+  late final void Function() _rootReadOperation;
+  late final void Function() _rootCurrentOperation;
+  bool _rootReadAttempted = false;
+  final _rootRoleFailures =
+      Map<DocsOriginalButtonRoleRecipe, String>.identity();
+
+  /// Only the typed Root path shares its actual parsed scene with the factory.
+  DocsScene? get rootSelectedScene => _rootRoleCase?.scene;
+  int get normalFactoryCalls => _recordedBuild ? 1 : 0;
+
+  Future<void> readRootRoleGroup() async {
+    if (_rootRoleCase == null) throw _changed('Root proposal source required');
+    await _rootArmed.future;
+    await _initialization!;
+    _rootReadOperation();
+  }
+
+  void requireRootCurrent() {
+    if (_rootRoleCase == null) throw _changed('Root proposal source required');
+    _rootCurrentOperation();
+  }
+
+  String? retainedRootRoleFailure(DocsOriginalButtonRoleRecipe recipe) =>
+      _rootRoleFailures[recipe];
 
   /// Internal normal-AST factory, not a replacement renderer or style bridge.
   Component buildOriginalVariantRow(DocsScene actualScene) => _guard(() {
@@ -242,6 +318,18 @@ final class ClientDocsButtonPaintSource
   /// The normal harness calls this before its single documentation factory.
   /// The retained recipe/request is later used by the mounted role read.
   void prepareDocumentationBuild(DocsScene actualScene) => _guard(() {
+    final rootCase = _rootRoleCase;
+    if (rootCase != null) {
+      if (_roleCase != null ||
+          _input != null ||
+          _recordedBuild ||
+          !identical(actualScene, rootCase.scene)) {
+        throw _changed('one exact Root-selected normal factory');
+      }
+      rootCase.requireCurrent();
+      _roleCase = rootCase;
+      return;
+    }
     if (!_originEnabled) return;
     if (_roleCase != null || _input != null || _recordedBuild) {
       throw _changed('one prefactory original role declaration');
@@ -305,7 +393,7 @@ final class ClientDocsButtonPaintSource
       throw _changed('one actual original documentation factory operation');
     }
     if (config.containsKey('originalButtonRoleCase')) {
-      if (_originEnabled) {
+      if (_originEnabled || _rootRoleCase != null) {
         if (_roleCase == null || !identical(_roleCase!.scene, scene)) {
           throw _changed('same prefactory original scene and role request');
         }
@@ -679,6 +767,186 @@ final class ClientDocsButtonPaintSource
       }
     }
 
+    void acquireRoles(DocsOriginalButtonRoleCase roleCase) {
+      final actual = _input!.read(root);
+      if (!initial!.same(actual)) throw _changed('original role owners');
+      for (final (index, recipe) in roleCase.roles.indexed) {
+        final originSlot = _originEnabled ? _roleOriginSlots[recipe] : null;
+        try {
+          requireRoleRoute();
+          if (_originEnabled && originSlot == null) {
+            throw _changed('exact prefactory original role endpoint');
+          }
+          final role = actual.roles[index];
+          recipe.requireFor(_input!.scene, role.name);
+          if (jsonEncode(recipe.pathFromFrame) != jsonEncode(role.path)) {
+            throw _changed('original role path');
+          }
+          try {
+            final surface = WebDocsOriginalButtonRoleSurface.bind(
+              recipe: recipe,
+              originalButtonElement: actual.buttonElements[index],
+              originalButton: role.button,
+              requireOriginalRoleCurrent: requireRoleRoute,
+              normalHostSettlement: settlement!,
+            );
+            roleSurfaces.add(surface);
+            final originEndpoint =
+                originSlot?.endpoint ?? _rootEndpoints[recipe];
+            if (_rootRoleCase != null && originEndpoint == null) {
+              throw _changed('exact Root-enrolled role endpoint');
+            }
+            originEndpoint?.registerOriginalOwner(
+              originalInput: _input!,
+              bodyWitness: initial!,
+              originalReturn: _input!.content,
+              surface: surface,
+            );
+            final read = surface.read(actualPhase: kClientBoxSourcePhase);
+            roleRecords[role.name] = read.record;
+            if (_originEnabled) originReads.add(read);
+            originEndpoint?.retainCompletedRead(read);
+            if (originSlot != null) {
+              originSlot.diagnostics = {
+                ...originSlot.diagnostics,
+                'status': 'completed',
+                'retainedSourceLiteral': originEndpoint!.retainedSourceLiteral,
+              };
+              _sealRoleOriginHistory();
+            }
+          } on Object catch (error) {
+            // Only an unsupported value path becomes an unproved row. Owner,
+            // phase, stale or reentrant failures stop the live operation.
+            if (error is! UnsupportedError ||
+                error.message !=
+                    'DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD') {
+              rethrow;
+            }
+            roleFailures[role.name] = '$error';
+            if (originSlot != null) {
+              originSlot.diagnostics = {
+                ...originSlot.diagnostics,
+                'status': 'unsupported',
+                'failure': '$error',
+              };
+              _sealRoleOriginHistory();
+            }
+          }
+          sealRoleHistory();
+          if (originSlot != null &&
+              originSlot.endpoint.retainedSourceLiteral != null) {
+            final originEndpoint = originSlot.endpoint;
+            String? sourceLiteral;
+            try {
+              final claim = originEndpoint.prepareClaim(
+                publishRawSource: (literal) => sourceLiteral = literal,
+              );
+              final controller = _roleOriginController!;
+              final accepted = controller.accept(
+                claim: claim,
+                endpoint: originEndpoint,
+                ownedChannel: originSlot.channel,
+              );
+              final binding = controller.bindAcceptedSource(accepted);
+              originSlot.acceptedBinding = binding;
+              binding.requireCurrent();
+              final request = controller.originAuthenticator.pairRequestFor(
+                binding.originalRequest,
+              );
+              final fields = [
+                for (final field in binding.sourceRecord.observation.fields)
+                  {
+                    'field': field.field.name,
+                    'rejectionReason': controller.originAuthenticator
+                        .rejectionReason(
+                          request: request,
+                          observation: binding.sourceRecord.observation,
+                          field: field,
+                        ),
+                  },
+              ];
+              binding.requireCurrent();
+              originSlot.diagnostics = {
+                'sourceRole': originEndpoint.binding.sourceRole,
+                'status': 'accepted',
+                'samePrefactoryRequestAndProtectedRead': true,
+                'retainedSourceLiteral': sourceLiteral,
+                'fieldOrigins': fields,
+                ..._kUnproved,
+              };
+              _sealRoleOriginHistory();
+            } on Object catch (error) {
+              originSlot.diagnostics = {
+                ...originSlot.diagnostics,
+                'status': 'failed',
+                'failure': '$error',
+                'retainedSourceLiteral':
+                    sourceLiteral ?? originEndpoint.retainedSourceLiteral,
+              };
+              _sealRoleOriginHistory();
+              rethrow;
+            }
+          }
+          requireRoleRoute();
+        } on Object catch (error) {
+          if (_rootRoleCase != null) _rootRoleFailures[recipe] = '$error';
+          if (originSlot != null) {
+            originSlot.diagnostics = {
+              ...originSlot.diagnostics,
+              'status': 'failed',
+              'failure': '$error',
+            };
+            _sealRoleOriginHistory();
+          }
+          rethrow;
+        }
+      }
+      if (_originEnabled) {
+        _roleOriginDiagnostics = {
+          'schemaVersion': 2,
+          'kind': 'original-Button-role-local-source-origins',
+          'originalKey': roleCase.originalKey,
+          'groupComplete': _roleOriginSlots.values.every(
+            (slot) => slot.diagnostics['status'] == 'accepted',
+          ),
+          'roles': [
+            for (final slot in _roleOriginSlots.values) slot.diagnostics,
+          ],
+          'scope': 'compiled-producer-Root-controller-only',
+          'externalParentAuthorityProved': false,
+          ..._kUnproved,
+        };
+      }
+    }
+
+    if (_rootRoleCase != null) {
+      _rootCurrentOperation = () {
+        requireRoleRoute();
+        for (final endpoint in _rootEndpoints.values) {
+          endpoint.resolveRead(endpoint.binding).requireCurrent();
+        }
+        requireRoleRoute();
+      };
+      _rootReadOperation = () {
+        if (_busy || _rootReadAttempted) {
+          _retired = true;
+          throw _changed('one non-reentrant Root role acquisition');
+        }
+        _rootReadAttempted = true;
+        _busy = true;
+        try {
+          requireRoleRoute();
+          acquireRoles(_rootRoleCase);
+          requireRoleRoute();
+        } on Object {
+          _retired = true;
+          rethrow;
+        } finally {
+          _busy = false;
+        }
+      };
+    }
+
     late final JSFunction roleListener;
     roleListener = ((JSObject raw) {
       final event = _Event(raw);
@@ -716,151 +984,7 @@ final class ClientDocsButtonPaintSource
         }
         roleRequest = exchange.request! as JSObject;
         roleValidator = roleCurrent.toJS;
-        final actual = _input!.read(root);
-        if (!initial!.same(actual)) throw _changed('original role owners');
-        for (final (index, recipe) in roleCase.roles.indexed) {
-          final originSlot = _originEnabled ? _roleOriginSlots[recipe] : null;
-          try {
-            requireRoleRoute();
-            if (_originEnabled && originSlot == null) {
-              throw _changed('exact prefactory original role endpoint');
-            }
-            final role = actual.roles[index];
-            recipe.requireFor(_input!.scene, role.name);
-            if (jsonEncode(recipe.pathFromFrame) != jsonEncode(role.path)) {
-              throw _changed('original role path');
-            }
-            try {
-              final surface = WebDocsOriginalButtonRoleSurface.bind(
-                recipe: recipe,
-                originalButtonElement: actual.buttonElements[index],
-                originalButton: role.button,
-                requireOriginalRoleCurrent: requireRoleRoute,
-                normalHostSettlement: settlement!,
-              );
-              roleSurfaces.add(surface);
-              final originEndpoint = originSlot?.endpoint;
-              originEndpoint?.registerOriginalOwner(
-                originalInput: _input!,
-                bodyWitness: initial!,
-                originalReturn: _input!.content,
-                surface: surface,
-              );
-              final read = surface.read(actualPhase: kClientBoxSourcePhase);
-              roleRecords[role.name] = read.record;
-              if (_originEnabled) originReads.add(read);
-              originEndpoint?.retainCompletedRead(read);
-              if (originSlot != null) {
-                originSlot.diagnostics = {
-                  ...originSlot.diagnostics,
-                  'status': 'completed',
-                  'retainedSourceLiteral':
-                      originEndpoint!.retainedSourceLiteral,
-                };
-                _sealRoleOriginHistory();
-              }
-            } on Object catch (error) {
-              // Only an unsupported value path becomes an unproved row. Owner,
-              // phase, stale or reentrant failures stop the live operation.
-              if (error is! UnsupportedError ||
-                  error.message !=
-                      'DOCS_ORIGINAL_BUTTON_ROLE_NON_PLAIN_TEXT_CHILD') {
-                rethrow;
-              }
-              roleFailures[role.name] = '$error';
-              if (originSlot != null) {
-                originSlot.diagnostics = {
-                  ...originSlot.diagnostics,
-                  'status': 'unsupported',
-                  'failure': '$error',
-                };
-                _sealRoleOriginHistory();
-              }
-            }
-            sealRoleHistory();
-            if (originSlot != null &&
-                originSlot.endpoint.retainedSourceLiteral != null) {
-              final originEndpoint = originSlot.endpoint;
-              String? sourceLiteral;
-              try {
-                final claim = originEndpoint.prepareClaim(
-                  publishRawSource: (literal) => sourceLiteral = literal,
-                );
-                final controller = _roleOriginController!;
-                final accepted = controller.accept(
-                  claim: claim,
-                  endpoint: originEndpoint,
-                  ownedChannel: originSlot.channel,
-                );
-                final binding = controller.bindAcceptedSource(accepted);
-                originSlot.acceptedBinding = binding;
-                binding.requireCurrent();
-                final request = controller.originAuthenticator.pairRequestFor(
-                  binding.originalRequest,
-                );
-                final fields = [
-                  for (final field in binding.sourceRecord.observation.fields)
-                    {
-                      'field': field.field.name,
-                      'rejectionReason': controller.originAuthenticator
-                          .rejectionReason(
-                            request: request,
-                            observation: binding.sourceRecord.observation,
-                            field: field,
-                          ),
-                    },
-                ];
-                binding.requireCurrent();
-                originSlot.diagnostics = {
-                  'sourceRole': originEndpoint.binding.sourceRole,
-                  'status': 'accepted',
-                  'samePrefactoryRequestAndProtectedRead': true,
-                  'retainedSourceLiteral': sourceLiteral,
-                  'fieldOrigins': fields,
-                  ..._kUnproved,
-                };
-                _sealRoleOriginHistory();
-              } on Object catch (error) {
-                originSlot.diagnostics = {
-                  ...originSlot.diagnostics,
-                  'status': 'failed',
-                  'failure': '$error',
-                  'retainedSourceLiteral':
-                      sourceLiteral ?? originEndpoint.retainedSourceLiteral,
-                };
-                _sealRoleOriginHistory();
-                rethrow;
-              }
-            }
-            requireRoleRoute();
-          } on Object catch (error) {
-            if (originSlot != null) {
-              originSlot.diagnostics = {
-                ...originSlot.diagnostics,
-                'status': 'failed',
-                'failure': '$error',
-              };
-              _sealRoleOriginHistory();
-            }
-            rethrow;
-          }
-        }
-        if (_originEnabled) {
-          _roleOriginDiagnostics = {
-            'schemaVersion': 2,
-            'kind': 'original-Button-role-local-source-origins',
-            'originalKey': roleCase.originalKey,
-            'groupComplete': _roleOriginSlots.values.every(
-              (slot) => slot.diagnostics['status'] == 'accepted',
-            ),
-            'roles': [
-              for (final slot in _roleOriginSlots.values) slot.diagnostics,
-            ],
-            'scope': 'compiled-producer-Root-controller-only',
-            'externalParentAuthorityProved': false,
-            ..._kUnproved,
-          };
-        }
+        acquireRoles(roleCase);
         roleReply = _RoleReply(
           capture: roleCapture!,
           validateCurrentBinding: roleValidator!,
@@ -1017,7 +1141,7 @@ final class ClientDocsButtonPaintSource
     }).toJS;
     _remove = () {
       capture.removeEventListener(kClientDocsButtonPaintSourceEvent, listener);
-      if (_roleCase != null) {
+      if (_roleCase != null && _rootRoleCase == null) {
         capture.removeEventListener(
           kClientDocsButtonConsumedRolesEvent,
           roleListener,
@@ -1036,7 +1160,7 @@ final class ClientDocsButtonPaintSource
       }
     };
     capture.addEventListener(kClientDocsButtonPaintSourceEvent, listener);
-    if (_roleCase != null) {
+    if (_roleCase != null && _rootRoleCase == null) {
       capture.addEventListener(
         kClientDocsButtonConsumedRolesEvent,
         roleListener,
@@ -1055,6 +1179,7 @@ final class ClientDocsButtonPaintSource
     }
     final initialization = initialize();
     _initialization = initialization;
+    if (_rootRoleCase != null && !_rootArmed.isCompleted) _rootArmed.complete();
     unawaited(initialization);
   });
 
