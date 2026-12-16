@@ -122,6 +122,31 @@ void main() {
       expect(_classes(resolved.unitText), contains('shrink-0'));
     });
 
+    testComponents('the figure and the change take tabular figures (#370)', (
+      tester,
+    ) async {
+      final context = _themedContext(tester);
+      final resolved = resolveStat(context, variant: .filled);
+
+      expect(_classes(resolved.valueText), contains('tabular-nums'));
+      for (final row in [
+        resolved.changeRowPositive,
+        resolved.changeRowNegative,
+        resolved.changeRowNeutral,
+      ]) {
+        expect(_classes(row), contains('tabular-nums'));
+      }
+      // Words are not numbers: the label, unit and description keep the
+      // face's own figures.
+      for (final chrome in [
+        resolved.labelText,
+        resolved.unitText,
+        resolved.descriptionText,
+      ]) {
+        expect(_classes(chrome), isNot(contains('tabular-nums')));
+      }
+    });
+
     testComponents('the unit is titleMedium at 500 in the second tier', (
       tester,
     ) async {

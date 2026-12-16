@@ -111,6 +111,43 @@ void main() {
     });
   });
 
+  group('Stat figures', () {
+    testWidgets('the figure and the change take tabular figures (#370)', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildApp(
+          const Stat(
+            label: 'Users',
+            value: '12,480',
+            unit: '명',
+            change: '+12%',
+            changeType: CoreStatChangeType.positive,
+            description: 'vs last week',
+          ),
+        ),
+      );
+
+      const tabular = [FontFeature.tabularFigures()];
+      expect(
+        tester.widget<Text>(find.text('12,480')).style!.fontFeatures,
+        tabular,
+      );
+      expect(
+        tester.widget<Text>(find.text('+12%')).style!.fontFeatures,
+        tabular,
+      );
+      // Words are not numbers.
+      for (final word in ['Users', '명', 'vs last week']) {
+        expect(
+          tester.widget<Text>(find.text(word)).style!.fontFeatures ?? const [],
+          isNot(contains(const FontFeature.tabularFigures())),
+          reason: word,
+        );
+      }
+    });
+  });
+
   group('Stat size', () {
     testWidgets('sm is the compact card — 14 / 16 padding, titleLarge figure', (
       tester,
