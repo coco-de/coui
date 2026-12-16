@@ -28,6 +28,8 @@ import {
   corners,
   defaultSetLayout,
   defineProp,
+  exposeAll,
+  leadFirstSetLayout,
   fillData,
   glyphOpts,
   instanceOf,
@@ -2167,10 +2169,11 @@ function vStackSetLocal(set: ComponentSetNode): void {
 // Size × Tone, every combination: `CoreProgressSize` and `CoreProgressTone`
 // both come from the exported `axes.other`, so a step or a tone added to the
 // enum lands on the canvas without touching this file. The track's width (240)
-// and the demo fill's (144, 60% of it) have no Style field — the bar takes the
-// parent's width and the fill is `maxWidth * value` — and stay literal,
-// preview-only sizing. `duration` / `indeterminateDuration` are animation
-// timing, not chrome, and aren't drawn.
+// has no Style field — the bar takes the parent's width — and stays a literal,
+// preview-only size. The fill is `maxWidth * value`, and `value` is the
+// designer's to pick on a placed bar (`Progress/Indicator`, below).
+// `duration` / `indeterminateDuration` are animation timing, not chrome, and
+// aren't drawn.
 //
 // The three `W?` cells — `label` and `valueLabel` on one row above the bar,
 // `caption` below it — are drawn the way both widgets lay them out, and off at
@@ -2208,6 +2211,21 @@ function vStackSetLocal(set: ComponentSetNode): void {
 // fill to the tone's colour on the instance. A cell's equal share of the row
 // is `FILL`, the widgets' `Expanded` / `flex-1`, so cells added or removed
 // re-divide the width the way the code does.
+//
+// The continuous bar's fill is a nested `Progress/Indicator` instance, not a
+// rectangle the bar draws itself (#365). A rectangle at the demo's 60% was the
+// one width every placed bar could show — an instance cannot resize a layer
+// inside it — so a chart of five bars read 60% five times while each bar's
+// label said otherwise. Both widgets already take `value` / `min` / `max`; the
+// canvas had no way to state one. Figma has no number input on a component
+// property, so the value is a variant of its own small set — 0, 1, 2, then
+// every 5% — and exposing the nested instance lifts its `Value` onto the bar's
+// own panel. Drawn as its own set rather than as a `Value` axis on `Progress`,
+// because 23 steps multiplied into Size × Tone × Segmented is a set nobody
+// could read. The bar still states what the fill looks like: it writes the
+// tone's colour and the track's corner onto the indicator's `fill` layer, and
+// every Indicator variant names that layer `fill`, so the override survives a
+// swap of `Value`. The default stays 60 — what every placed bar drew before.
 //
 // `RadialProgress` shares `progress.dart` with `Progress` but is a SIBLING
 // class, not a child: `Progress.build` never constructs one, and the ring has
@@ -2286,6 +2304,8 @@ function buildProgress(page: PageNode, lk: VarLookup): ComponentSetNode {
   const captionCells: FrameNode[] = [];
   // The cells past the ones shown at rest, by ordinal, for their BOOLEANs.
   const extraSegments = new Map<number, SceneNode[]>();
+  // The nested indicators, exposed once the set exists (`exposeAll`).
+  const indicators: InstanceNode[] = [];
   for (const m of members) {
     const values = m.values;
     const sz = sizeRowFor(sizeData, values['Size'], size.members);
@@ -2409,31 +2429,37 @@ function buildProgress(page: PageNode, lk: VarLookup): ComponentSetNode {
       // for why it is written even though it agrees with Figma's default.
       track.clipsContent = true;
       fillData(track, lk, colorData(f.backgroundColor));
-      const fill = figma.createRectangle();
-      fill.name = 'indicator';
-      // g7-preview-only: demo fill width, 60% of the 240 track — the indicator's width is `constraints.maxWidth * value`, and `value` is a behaviour argument on the widget, not chrome on `CoreProgressStyle`.
-      // Only the height is a token (the bar's `minHeight`). The width stays a
-      // literal (#5606): a width bound to `size/144` cannot be overridden on an
-      // instance, so every placed bar read 60% whatever its `Value label` said —
-      // resizing the indicator is the one way a consumer can state the value.
-      fill.resize(144, dimVal(sz.minHeight));
-      const fillHeightStep = lk.sizeOrNull(dimVal(sz.minHeight));
-      if (fillHeightStep) fill.setBoundVariable('height', fillHeightStep);
-      bindRadiusN(fill, lk, f.borderRadius.topLeft);
-      // The tone's own row — `merged.color ?? defaultsByTone[tone].color` in
-      // both resolvers, and the default style states no `color`, so the row is
-      // what lands.
-      fillData(fill, lk, colorData(toneRow.color));
-      track.appendChild(fill);
-      fill.x = 0;
-      fill.y = 0;
-      // SCALE, not the default MIN: the indicator's width is
-      // `constraints.maxWidth * value` (`progress.dart`), a PROPORTION of the
-      // track. Pinned at MIN, a track the consumer widens keeps a 144px bar — the
-      // same instance then reads as a smaller percentage than it is, and nothing
-      // on the canvas says so. STRETCH down the short axis, where the bar is the
-      // track's full height.
-      fill.constraints = { horizontal: 'SCALE', vertical: 'STRETCH' };
+      // The fill — a `Progress/Indicator` instance at the resting 60%, stretched
+      // to the track on both axes, so a widened bar keeps the proportion
+      // (the indicator draws its own fill on SCALE inside it). The tone's own
+      // row — `merged.color ?? defaultsByTone[tone].color` in both resolvers,
+      // and the default style states no `color`, so the row is what lands —
+      // and the track's corner are written onto the indicator's `fill` layer:
+      // what the bar says about its fill rides every `Value` the designer picks.
+      //
+      // The track is a one-child row so the indicator FILLs it on both axes:
+      // Figma will not take a constraint on an instance node, and the row says
+      // "as wide and as tall as the track" without one.
+      track.layoutMode = 'HORIZONTAL';
+      track.primaryAxisSizingMode = 'FIXED';
+      track.counterAxisSizingMode = 'FIXED';
+      track.itemSpacing = 0;
+      track.paddingLeft = 0;
+      track.paddingRight = 0;
+      track.paddingTop = 0;
+      track.paddingBottom = 0;
+      const indicator = instanceOf(page, kProgressIndicatorSet, `Value=${kProgressIndicatorDefault}`);
+      indicator.name = 'indicator';
+      track.appendChild(indicator);
+      indicator.layoutSizingHorizontal = 'FILL';
+      indicator.layoutSizingVertical = 'FILL';
+      const indicatorFill = indicator.children.find((n) => n.name === kProgressIndicatorFill);
+      if (!indicatorFill || indicatorFill.type !== 'RECTANGLE') {
+        throw new Error(`Progress: the ${kProgressIndicatorSet} instance has no \`${kProgressIndicatorFill}\` rectangle to paint`);
+      }
+      bindRadiusN(indicatorFill, lk, f.borderRadius.topLeft);
+      fillData(indicatorFill, lk, colorData(toneRow.color));
+      indicators.push(indicator);
       c.appendChild(track);
       track.layoutSizingHorizontal = 'FILL';
       track.layoutSizingVertical = 'FIXED';
@@ -2475,9 +2501,84 @@ function buildProgress(page: PageNode, lk: VarLookup): ComponentSetNode {
     const prop = defineProp(set, `Show segment ${ordinal}`, 'BOOLEAN', false);
     for (const cell of cells) bindVisibleProp(cell, prop);
   }
+  // `Value` on the bar's own panel — the one property a placed bar needs.
+  exposeAll(indicators);
   defaultSetLayout(set, kProgressLead);
   return set;
 }
+
+// ─── Progress/Indicator ──────────────────────────────────────────────────────
+
+// The continuous bar's fill, as a set of its own so a placed bar can state its
+// value (see `buildProgress`). Every member is a 100-wide box holding one
+// `fill` rectangle `Value` wide, pinned SCALE across and STRETCH down: the box
+// is a percentage scale, and a bar that stretches the box carries the fill at
+// the same proportion — the widgets' `constraints.maxWidth * value`. The bar
+// paints the fill; the colour and corner here are only the resting member's,
+// what the set shows on its own page.
+//
+// `Value` steps 0, 1, 2 and then every 5: Figma has no number input on a
+// component property, and a chart of low shares (a satisfaction split of 100 ·
+// 23 · 6 · 2 · 1) needs the steps under 5 to tell its bars apart. At 0 the
+// fill is hidden — Figma refuses a zero-width node — and keeps its name, so a
+// colour written onto it survives a swap to 0 and back.
+//
+// Not a CoUI component: no contract, no Style. Its values are `CoreProgressStyle`'s
+// (`dataSlug: 'progress'`), and it is published because a consumer swaps it on
+// every placed bar.
+const kProgressIndicatorSet = 'Progress/Indicator';
+const kProgressIndicatorFill = 'fill';
+const kProgressIndicatorDefault = '60';
+export const kProgressIndicatorValues: readonly string[] = [
+  '0',
+  '1',
+  '2',
+  ...Array.from({ length: 20 }, (_, i) => String((i + 1) * 5)),
+];
+// g7-preview-only: the indicator's percentage scale — a 100-wide box, so a member's fill width reads as its value; the bar stretches the box to the track.
+const kProgressIndicatorScale = 100;
+
+function buildProgressIndicator(page: PageNode, lk: VarLookup): ComponentSetNode {
+  const f = PROGRESS.fields;
+  const sizeData = new Map(Object.entries(PROGRESS.sizes.defaultsBySize));
+  const toneData = new Map(Object.entries(PROGRESS.variants.defaultsByTone));
+  const size = PROGRESS.axes.other.find((o) => o.enum === 'CoreProgressSize');
+  if (!size) throw new Error('Progress/Indicator: CoreProgressSize is gone from the exported axes');
+  const sz = sizeRowFor(sizeData, kProgressDefaultSize, size.members);
+  const toneRow = toneData.get(kProgressDefaultTone);
+  if (!toneRow) throw new Error(`Progress/Indicator: no tone row for "${kProgressDefaultTone}"`);
+  const height = dimVal(sz.minHeight);
+  const members = enumerateAxisAssignments([{ axis: 'Value' as const, values: kProgressIndicatorValues }]);
+  const mount = mountSet(page, kProgressIndicatorSet, members.map((m) => m.name));
+  for (const m of members) {
+    const value = Number(m.values['Value']);
+    const c = mount.getOrCreate(m.name);
+    c.layoutMode = 'NONE';
+    c.fills = [];
+    c.clipsContent = false;
+    c.resize(kProgressIndicatorScale, height);
+    const fill = figma.createRectangle();
+    fill.name = kProgressIndicatorFill;
+    // Figma refuses a zero-size node; the 0 member's fill is the smallest it
+    // takes, and hidden.
+    fill.resize(Math.max(value, kProgressIndicatorMinWidth), height);
+    bindRadiusN(fill, lk, f.borderRadius.topLeft);
+    fillData(fill, lk, colorData(toneRow.color));
+    c.appendChild(fill);
+    fill.x = 0;
+    fill.y = 0;
+    fill.constraints = { horizontal: 'SCALE', vertical: 'STRETCH' };
+    if (value === 0) fill.visible = false;
+  }
+  const set = mount.finish();
+  // The ladder lists 0 … 100 in layer order and rests on 60 — the top-left.
+  leadFirstSetLayout(set, `Value=${kProgressIndicatorDefault}`, kProgressIndicatorColumns);
+  return set;
+}
+// g7-preview-only: the narrowest node Figma accepts, for the 0 member's hidden fill.
+const kProgressIndicatorMinWidth = 0.01;
+// Canvas scaffolding: the ladder below the resting member wraps 0 … 100 in rows of six.
+const kProgressIndicatorColumns = 6;
 
 // ─── Tooltip ─────────────────────────────────────────────────────────────────
 
@@ -3303,7 +3404,17 @@ export const DISPLAY_BUILDERS: RegistryEntry[] = [
   { section: 'Display', name: 'Badge', sizing: { width: 'fixed', height: 'fixed', when: 'Style=dot', why: 'badge.dart dot: BoxConstraints.tightFor(dotSize) — 점은 정의상 고정; label · count 는 minHeight 를 바닥으로 한 hug' }, build: buildBadge, needs: ['Icon'] },
   { section: 'Display', name: 'Avatar', sizing: { width: 'fixed', height: 'fixed', why: 'avatar.dart SizedBox(width: resolvedSize, height: resolvedSize) — Size 토큰의 정사각형' }, build: buildAvatar, needs: ['AvatarBadge', 'Icon'] },
   { section: 'Display', name: 'Alert', build: buildAlert, needs: ['Icon', 'Button'] },
-  { section: 'Display', name: 'Progress', build: buildProgress },
+  {
+    section: 'Display',
+    name: 'Progress/Indicator',
+    sizing: { width: 'fixed', height: 'fixed', when: 'Value=0', why: '빈 막대 — 채움이 없어(숨김) 따라올 자식이 없다; 다른 값은 채움이 SCALE · STRETCH 로 상자를 따른다' },
+    build: buildProgressIndicator,
+    // The bar's fill, drawn as its own set so a placed bar picks its value — no
+    // widget and no Style of its own; what it paints is `CoreProgressStyle`'s.
+    dataSlug: 'progress',
+    dataFields: ['borderRadius', 'color'],
+  },
+  { section: 'Display', name: 'Progress', build: buildProgress, needs: ['Progress/Indicator'] },
   { section: 'Display', name: 'Tooltip', build: buildTooltip, needs: ['Icon'] },
   { section: 'Display', name: 'Skeleton', build: buildSkeleton },
   { section: 'Display', name: 'DisclosureBadge', build: buildDisclosureBadge },

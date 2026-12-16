@@ -214,6 +214,12 @@ export const kAxisOrder = [
   // inset on an instance. A design axis rather than a pose: the two members
   // draw the same box at different insets, and a parent's code chooses one.
   'Padding',
+  // `Progress/Indicator`'s one axis — how much of the bar is filled, in
+  // percent (0, 1, 2, then every 5). The widgets' `value` is a behaviour
+  // argument with no Style field; Figma has no number input on a component
+  // property, so the canvas offers the value as steps. The set has no other
+  // axis for it to sit beside.
+  'Value',
 ] as const;
 export type AxisName = (typeof kAxisOrder)[number];
 
