@@ -5,7 +5,9 @@ import '../model/docs_surface_capture_request.dart';
 import '../model/docs_surface_observation.dart';
 import '../model/docs_surface_pair.dart';
 import '../model/property_field.dart';
-import 'docs_shared_variant_row_case.dart';
+import 'docs_live_source_case.dart';
+
+export 'docs_live_source_case.dart';
 
 /// A platform port, not an unforgeable brand or a caller-selected verifier.
 /// Only a known compiled endpoint selected in Root's setup may be registered.
@@ -14,7 +16,9 @@ abstract interface class DocsLiveSourceEndpoint {
   String get platform;
 
   /// Retrieves its already completed private wrapper, without another read.
-  DocsOriginalLiveSourceRead resolveRead(DocsSharedVariantRowCase binding);
+  DocsOriginalLiveSourceRead resolveRead(
+    covariant DocsLiveSourceCaseDeclaration binding,
+  );
 }
 
 /// Implemented privately around an actual protected platform read object.
@@ -117,7 +121,7 @@ final class DocsLiveSourceRunController {
     final slot = accepted._slot;
     if (!identical(enrollment._controller, this) ||
         !_enrollments.any((value) => identical(value, enrollment)) ||
-        !identical(enrollment._slots[slot.binding.key], slot) ||
+        !identical(enrollment._slots[slot.slotKey], slot) ||
         !identical(_endpointRuns[enrollment._registration.endpoint], this) ||
         slot.state != 'accepted' ||
         slot.claim == null ||
@@ -166,7 +170,7 @@ final class DocsLiveSourceRunController {
         !identical(registration.endpoint, endpoint) ||
         !identical(registration.ownedChannel, channel) ||
         !identical(_endpointRuns[endpoint], this) ||
-        !identical(enrollment._slots[slot.binding.key], slot) ||
+        !identical(enrollment._slots[slot.slotKey], slot) ||
         !identical(slot.claim, claim) ||
         !identical(slot.held, held) ||
         !identical(slot.source, held.source) ||
@@ -181,6 +185,7 @@ final class DocsLiveSourceRunController {
       this,
       enrollment,
       slot.binding,
+      slot.slotKey,
       request,
       held.identity,
       held.source,
@@ -198,7 +203,7 @@ final class DocsLiveSourceRunController {
   late final DocsLiveSourceOriginAuthenticator originAuthenticator;
 
   /// Exact source registry chosen before candidate replies.
-  final DocsSharedVariantRowCaseRegistry registry;
+  final DocsLiveSourceCaseRegistry registry;
 
   /// Correlation only; knowledge of this string grants no capability.
   final String runId;
@@ -264,6 +269,22 @@ final class DocsLiveSourceRunController {
       held.requireSame(endpoint.resolveRead(slot.binding), slot);
       held.read.requireCurrent();
       held.requireSame(endpoint.resolveRead(slot.binding), slot);
+      // Read/payload guards may close Root or synchronously abort this slot.
+      // Commit only after their last callback, using retained private state.
+      _requireOpen();
+      if (!identical(enrollment._controller, this) ||
+          !_enrollments.any((value) => identical(value, enrollment)) ||
+          !identical(_endpointRuns[endpoint], this) ||
+          !identical(enrollment._slots[slot.slotKey], slot) ||
+          !identical(slot.claim, claim) ||
+          !identical(slot.held, held) ||
+          !identical(slot.source, held.source) ||
+          slot.literal != held.literal ||
+          slot.state != 'accepting' ||
+          slot.failure != null ||
+          slot.retentionFailure != null) {
+        throw StateError('DOCS_LIVE_SOURCE_CHANGED_DURING_ACCEPT_GUARD');
+      }
       slot.state = 'accepted';
       return DocsLiveSourceAcceptedRead._(enrollment, slot);
     } on Object catch (error) {
@@ -278,7 +299,7 @@ final class DocsLiveSourceEnrollment {
   DocsLiveSourceEnrollment._(this._controller, this._registration);
   final DocsLiveSourceRunController _controller;
   final DocsLiveSourceEndpointRegistration _registration;
-  final _slots = <String, _Slot>{};
+  final _slots = <DocsLiveSourceSlotKey, _Slot>{};
 
   /// Checks the exact Root enrollment before a delegate invokes its factory.
   void requireEndpoint(DocsLiveSourceEndpoint endpoint) {
@@ -291,7 +312,7 @@ final class DocsLiveSourceEnrollment {
 
   /// Registers the sole original owner before any selected read is completed.
   void registerOriginalOwner({
-    required DocsSharedVariantRowCase binding,
+    required DocsLiveSourceCaseDeclaration binding,
     required Object originalInput,
     required Object bodyWitness,
     required Object originalReturn,
@@ -300,7 +321,7 @@ final class DocsLiveSourceEnrollment {
   }) {
     _controller._requireOpen();
     _controller.registry.requireBinding(binding);
-    final prior = _slots[binding.key];
+    final prior = _slots[(binding.key, binding.sourceRole)];
     if (prior != null) {
       if (prior.state != 'accepted' && prior.state != 'failed') {
         prior.fail(StateError('DOCS_LIVE_SOURCE_OWNER_REGISTERED_TWICE'));
@@ -314,7 +335,7 @@ final class DocsLiveSourceEnrollment {
       originalReturn,
       owner,
     );
-    _slots[binding.key] = slot;
+    _slots[(binding.key, binding.sourceRole)] = slot;
     if (!identical(request, binding.request)) {
       slot.fail(StateError('DOCS_LIVE_SOURCE_FOREIGN_REQUEST'));
       throw StateError('DOCS_LIVE_SOURCE_FOREIGN_REQUEST');
@@ -324,11 +345,11 @@ final class DocsLiveSourceEnrollment {
   /// Resolves only the enrolled endpoint's held read.
   /// No candidate port is supplied as an input.
   DocsLiveSourcePendingClaim prepare({
-    required DocsSharedVariantRowCase binding,
+    required DocsLiveSourceCaseDeclaration binding,
   }) {
     _controller._requireOpen();
     _controller.registry.requireBindingIdentity(binding);
-    final slot = _slots[binding.key];
+    final slot = _slots[(binding.key, binding.sourceRole)];
     if (slot == null) throw StateError('DOCS_LIVE_SOURCE_OWNER_NOT_REGISTERED');
     if (slot.state != 'registered') {
       throw StateError('DOCS_LIVE_SOURCE_TERMINAL_ATTEMPT');
@@ -351,6 +372,21 @@ final class DocsLiveSourceEnrollment {
       read.requireCurrent();
       held.requireSame(_registration.endpoint.resolveRead(binding), slot);
       read.requireCurrent();
+      held.requireSame(_registration.endpoint.resolveRead(binding), slot);
+      // No endpoint, read, source-value or declaration callbacks below here.
+      _controller._requireOpen();
+      if (!identical(_slots[slot.slotKey], slot) ||
+          !identical(_endpointRuns[_registration.endpoint], _controller) ||
+          !identical(slot.binding, binding) ||
+          !identical(slot.held, held) ||
+          !identical(slot.source, held.source) ||
+          slot.literal != held.literal ||
+          slot.state != 'preparing' ||
+          slot.claim != null ||
+          slot.failure != null ||
+          slot.retentionFailure != null) {
+        throw StateError('DOCS_LIVE_SOURCE_CHANGED_DURING_PREPARE_GUARD');
+      }
       final claim = DocsLiveSourcePendingClaim._(this, slot);
       slot
         ..claim = claim
@@ -365,11 +401,11 @@ final class DocsLiveSourceEnrollment {
   /// Terminally revokes a failed source/publication attempt, retaining bytes.
   /// No live guard runs before an available completed source is copied.
   void abort({
-    required DocsSharedVariantRowCase binding,
+    required DocsLiveSourceCaseDeclaration binding,
     required Object cause,
   }) {
     _controller.registry.requireBindingIdentity(binding);
-    final slot = _slots[binding.key];
+    final slot = _slots[(binding.key, binding.sourceRole)];
     if (slot == null) throw StateError('DOCS_LIVE_SOURCE_OWNER_NOT_REGISTERED');
     if (slot.state == 'accepted') {
       throw StateError('DOCS_LIVE_SOURCE_TERMINAL_ATTEMPT');
@@ -387,9 +423,9 @@ final class DocsLiveSourceEnrollment {
   }
 
   /// Data-only progress survives failed preparation, acceptance or unmount.
-  DocsLiveSourceHistory historyFor(DocsSharedVariantRowCase binding) {
+  DocsLiveSourceHistory historyFor(DocsLiveSourceCaseDeclaration binding) {
     _controller.registry.requireBindingIdentity(binding);
-    final slot = _slots[binding.key];
+    final slot = _slots[(binding.key, binding.sourceRole)];
     if (slot == null) throw StateError('DOCS_LIVE_SOURCE_OWNER_NOT_REGISTERED');
     return DocsLiveSourceHistory._(_history(this, slot));
   }
@@ -432,6 +468,7 @@ final class DocsLiveSourceAcceptedSourceBinding {
     this._controller,
     this._enrollment,
     this.originalCase,
+    this._slotKey,
     this.originalRequest,
     this._readIdentity,
     this.sourceRecord,
@@ -448,7 +485,8 @@ final class DocsLiveSourceAcceptedSourceBinding {
   final DocsLiveSourceEndpoint _endpoint;
   final Object _ownedChannel;
   final Object _readIdentity;
-  final DocsSharedVariantRowCase originalCase;
+  final DocsLiveSourceCaseDeclaration originalCase;
+  final DocsLiveSourceSlotKey _slotKey;
   final DocsSurfaceCaptureRequest originalRequest;
   final DocsSurfaceCaptureRecord sourceRecord;
   final String sourceLiteral;
@@ -460,7 +498,7 @@ final class DocsLiveSourceAcceptedSourceBinding {
   /// consume bindAcceptedSource a second time. Historical JSON has no method.
   void requireCurrent() {
     _controller._requireOpen();
-    final slot = _enrollment._slots[originalCase.key];
+    final slot = _enrollment._slots[_slotKey];
     if (slot == null ||
         !identical(_enrollment._controller, _controller) ||
         !_controller._enrollments.any(
@@ -504,7 +542,7 @@ final class DocsLiveSourceAcceptedSourceBinding {
         !identical(_registration.endpoint, _endpoint) ||
         !identical(_registration.ownedChannel, _ownedChannel) ||
         !identical(_endpointRuns[_endpoint], _controller) ||
-        !identical(_enrollment._slots[originalCase.key], slot) ||
+        !identical(_enrollment._slots[_slotKey], slot) ||
         !identical(slot.claim, claim) ||
         !identical(slot.held, held) ||
         !identical(held.identity, _readIdentity) ||
@@ -547,7 +585,7 @@ final class DocsLiveSourceAcceptedSourceBinding {
         !identical(_registration.endpoint, _endpoint) ||
         !identical(_registration.ownedChannel, _ownedChannel) ||
         !identical(
-          _enrollment._slots[originalCase.key]?.held?.identity,
+          _enrollment._slots[_slotKey]?.held?.identity,
           _readIdentity,
         )) {
       return 'ACCEPTED_SOURCE_BINDING_IDENTITY_CHANGED';
@@ -599,7 +637,7 @@ final class DocsLiveSourceOriginAuthenticator
         Map<DocsSurfacePairRequest, DocsSurfaceCaptureRequest>.identity();
     final byOriginal =
         Map<DocsSurfaceCaptureRequest, DocsSurfacePairRequest>.identity();
-    for (final original in _controller.registry.book.originalBook.requests) {
+    for (final original in _controller.registry.originalRequests) {
       final pair = DocsSurfacePairRequest(
         key: original.key,
         identity: original.identity,
@@ -670,7 +708,11 @@ final class DocsLiveSourceHistory {
       throw const FormatException('Historical source object required.');
     }
     final raw = value.cast<String, Object?>();
-    if (raw.length != _kHistoryKeys.length ||
+    final hasSourceRole = raw.containsKey('sourceRole');
+    if (raw.length != _kHistoryKeys.length + (hasSourceRole ? 1 : 0) ||
+        (hasSourceRole &&
+            (raw['sourceRole'] is! String ||
+                (raw['sourceRole']! as String).isEmpty)) ||
         !_kHistoryKeys.every(raw.containsKey) ||
         raw['schemaVersion'] is! int ||
         raw['schemaVersion'] != 1 ||
@@ -725,8 +767,10 @@ final class DocsLiveSourceHistory {
 }
 
 final class _Slot {
-  _Slot(this.binding, this.input, this.body, this.returned, this.owner);
-  final DocsSharedVariantRowCase binding;
+  _Slot(this.binding, this.input, this.body, this.returned, this.owner)
+    : slotKey = (binding.key, binding.sourceRole);
+  final DocsLiveSourceSlotKey slotKey;
+  final DocsLiveSourceCaseDeclaration binding;
   final Object input;
   final Object body;
   final Object returned;
@@ -784,7 +828,8 @@ Map<String, Object?> _history(
   'schemaVersion': 1,
   'kind': 'historical-live-source-transaction',
   'runId': enrollment._controller.runId,
-  'key': slot.binding.key,
+  'key': slot.slotKey.$1,
+  if (slot.slotKey.$2 != null) 'sourceRole': slot.slotKey.$2,
   'platform': enrollment._registration.platform,
   'status': slot.state,
   'requestValueSha256': slot.binding.request.sha256,

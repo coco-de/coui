@@ -32,7 +32,8 @@ Future<void> main(List<String> args) async {
   }
 }
 
-Future<void> _capture(List<String> args) async {
+/// Closed CLI parsing kept separate from source and browser side effects.
+Map<String, String> parseDocsOriginalButtonRoleCaptureFlags(List<String> args) {
   const names = {
     'cases',
     'manifest',
@@ -50,6 +51,7 @@ Future<void> _capture(List<String> args) async {
     'context-profile',
     'batch-start',
     'batch-end',
+    'source-origin',
   };
   final flags = <String, String>{};
   for (final argument in args) {
@@ -64,10 +66,25 @@ Future<void> _capture(List<String> args) async {
     flags[match[1]!] = match[2]!;
   }
   if (!flags.keys.toSet().containsAll(
-    names.difference({'context-profile', 'batch-start', 'batch-end'}),
+    names.difference({
+      'context-profile',
+      'batch-start',
+      'batch-end',
+      'source-origin',
+    }),
   )) {
     throw const FormatException('Missing original role capture input.');
   }
+  if (flags.containsKey('source-origin') &&
+      !const {'true', 'false'}.contains(flags['source-origin'])) {
+    throw const FormatException('Original role source-origin must be boolean.');
+  }
+  return flags;
+}
+
+Future<void> _capture(List<String> args) async {
+  final flags = parseDocsOriginalButtonRoleCaptureFlags(args);
+  final sourceOrigin = flags['source-origin'] == 'true';
   final source = Directory(flags['source-root']!).resolveSymbolicLinksSync();
   if (source != findRepoRoot().resolveSymbolicLinksSync()) {
     throw const FormatException('This checkout must be the declared source.');
@@ -185,6 +202,7 @@ Future<void> _capture(List<String> args) async {
   output.createSync(recursive: true);
   work.createSync(recursive: true);
   final captures = <String, DocsOriginalButtonRoleCapture>{};
+  final sourceOrigins = <String, Map<String, Object?>>{};
   String? failure;
   void requireInputs() {
     requireSource();
@@ -266,6 +284,36 @@ Future<void> _capture(List<String> args) async {
       }),
       flush: true,
     );
+    if (sourceOrigin) {
+      File(p.join(output.path, 'source-origin.json')).writeAsStringSync(
+        '${const JsonEncoder.withIndent('  ').convert({
+          'schemaVersion': 1,
+          'kind': 'normal-docs-original-button-role-source-origin-summary',
+          'platform': 'web',
+          'terminal': terminal,
+          'failure': failure,
+          'expectedEntryCount': selectedIndices.length,
+          'completedEntryCount': sourceOrigins.length,
+          'entries': [
+            for (final index in selectedIndices)
+              if (sourceOrigins[cases[index].originalKey] case final value?) {
+                  'originalKey': cases[index].originalKey,
+                  'diagnostics': value,
+                },
+          ],
+          'historicalOnly': true,
+          'sourceAuthenticated': false,
+          'sharedCaseAuthenticated': false,
+          'sharedFrameProved': false,
+          'constraintCorrespondenceProved': false,
+          'textScaleEquivalenceProved': false,
+          'cropCorrespondenceProved': false,
+          'wholePaintExtentProved': false,
+          'pairEligible': false,
+        })}\n',
+        flush: true,
+      );
+    }
   }
 
   publish('running');
@@ -277,6 +325,20 @@ Future<void> _capture(List<String> args) async {
     for (final index in selectedIndices) {
       final c = cases[index];
       requireInputs();
+      final caseWork = Directory(
+        p.join(work.path, index.toString().padLeft(6, '0')),
+      );
+      void retainSourceOrigin() {
+        if (!sourceOrigin) return;
+        final diagnostic = File(p.join(caseWork.path, 'source-origin.json'));
+        if (!diagnostic.existsSync()) return;
+        final raw = jsonDecode(diagnostic.readAsStringSync());
+        if (raw is! Map<String, Object?>) {
+          throw const FormatException('Source-origin object required.');
+        }
+        sourceOrigins[c.originalKey] = raw;
+      }
+
       late final DocsOriginalButtonRoleCapture capture;
       try {
         capture = await captureDocsOriginalButtonRoles(
@@ -284,9 +346,7 @@ Future<void> _capture(List<String> args) async {
           entry: entries[index],
           space: space,
           page: flags['page']!,
-          workDir: Directory(
-            p.join(work.path, index.toString().padLeft(6, '0')),
-          ),
+          workDir: caseWork,
           themeConfig: theme,
           vendoredTailwindScript: tailwind,
           fontFaceCss: fonts,
@@ -294,19 +354,30 @@ Future<void> _capture(List<String> args) async {
           egoHelper: helper,
           egoHelperSha256: helperSha,
           contextProfile: profile,
+          originalButtonRoleSourceOrigin: sourceOrigin,
         );
-      } on DocsOriginalButtonRoleCaptureFailure catch (error) {
-        if (error.capture case final historical?) {
-          captures[c.originalKey] = DocsOriginalButtonRoleCapture.fromJson(
-            historical.toJson(),
-            roleCase: c,
-            platform: 'web',
+      } on Object catch (error, stack) {
+        if (error is DocsOriginalButtonRoleCaptureFailure) {
+          if (error.capture case final historical?) {
+            captures[c.originalKey] = DocsOriginalButtonRoleCapture.fromJson(
+              historical.toJson(),
+              roleCase: c,
+              platform: 'web',
+            );
+          }
+        }
+        try {
+          retainSourceOrigin();
+        } on Object catch (historyError) {
+          stderr.writeln(
+            'Failed source-origin history retention: $historyError',
           );
         }
-        rethrow;
+        Error.throwWithStackTrace(error, stack);
       }
       // Completed historical data is retained before any later source check.
       captures[c.originalKey] = capture;
+      retainSourceOrigin();
       publish('running');
       requireInputs();
     }

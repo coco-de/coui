@@ -217,6 +217,9 @@ _NormalCaptureBuild _buildCaptureStage(
   if (scene != null && scene.reference != variant) {
     throw StateError('Documentation scene input/reference mismatch');
   }
+  if (scene != null && observer is ClientDocsButtonPaintSource) {
+    observer.prepareDocumentationBuild(scene);
+  }
   // Each normal factory runs exactly once. Only this private tool record
   // retains its actual return; the published docs/kit API is unchanged.
   final content = scene == null

@@ -392,6 +392,10 @@ void main() {
       first.recipe.request.toJson(),
     );
     final retained = jsonEncode(read.record.toJson());
+    expect(
+      () => first.read(actualPhase: 'actual-widget-role-read', request: copied),
+      throwsStateError,
+    );
     expect(() => read.requireFor(first, copied), throwsStateError);
     expect(first.requireCurrent, throwsStateError);
     expect(jsonEncode(read.record.toJson()), retained);
