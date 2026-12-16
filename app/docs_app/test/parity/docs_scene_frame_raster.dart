@@ -20,6 +20,7 @@ import 'package:flutter/widgets.dart' as widgets;
 
 import '../../../../packages/coui_flutter/test/parity/docs_original_button_role_surface.dart';
 import '../../../../packages/coui_flutter/test/parity/docs_root_raster_geometry.dart';
+import '../../../../packages/coui_flutter/test/parity/native_original_role_lifecycle.dart';
 import '../../../../tool/parity/src/model/box_observation_source_spec.dart';
 import '../../../../tool/parity/src/model/docs_original_button_role_capture.dart';
 import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
@@ -44,7 +45,8 @@ typedef _OriginalButtonRoles = ({
 /// It is not a source, field, case or pair authenticator.
 /// All six tags use the actual normal app return and its declared public edges.
 /// The normal app registry owns nested Markdown; no supplied builder can enter.
-final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
+final class NativeDocsSceneFrameMount
+    implements NativeDocsOriginalRoleLifecycle {
   NativeDocsSceneFrameMount({
     required this.originalTag,
     this.contextProfile,
@@ -110,6 +112,7 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
 
   /// Root-selected input, retained before the sole ordinary app factory.
   /// The legacy capture path leaves this absent and cannot enroll a read.
+  @override
   final List<DocsOriginalButtonRoleDeclaration> originalRoleDeclarations;
   final widgets.GlobalKey _resultKey = widgets.GlobalKey();
   final widgets.GlobalKey _boundaryKey = widgets.GlobalKey();
@@ -123,6 +126,8 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
   widgets.KeyedSubtree? _keyedResult;
   _FrameBoundary? _boundary;
   _FrameSnapshot? _held;
+  widgets.Element? _mountedReturnElement;
+  widgets.Element? _mountedBoundaryElement;
   var _factoryCalls = 0;
   var _attempted = false;
   var _completed = false;
@@ -149,9 +154,58 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
     DocsOriginalButtonRoleDeclaration declaration,
   ) => _originalRoleState(declaration).abortFailure;
 
+  @override
   String? originalRoleSourceLiteral(
     DocsOriginalButtonRoleDeclaration declaration,
   ) => _originalRoleState(declaration).read?.retainedSourceLiteral;
+
+  @override
+  bool originalRoleOwnerRegistered(
+    DocsOriginalButtonRoleDeclaration declaration,
+  ) => _originalRoleState(declaration).registeredOwner != null;
+
+  @override
+  DocsOriginalButtonRoleCase get roleCase =>
+      _originalRoleInput ??
+      (throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_PREFACTORY_INPUT_REQUIRED'));
+
+  @override
+  void requireUnstarted() {
+    _requireOpen();
+    _requirePrefactoryRoleInput();
+    if (originalRoleDeclarations.isEmpty ||
+        _factoryCalls != 0 ||
+        _originalRoleEnrollment != null ||
+        _held != null ||
+        _originalRoleStates.values.any(
+          (state) => state.read != null || state.proposalAttempted,
+        )) {
+      throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_UNSTARTED_ENDPOINT_REQUIRED');
+    }
+  }
+
+  @override
+  void requireOriginalRoleCurrent(
+    DocsOriginalButtonRoleDeclaration declaration,
+  ) => resolveRead(declaration).requireCurrent();
+
+  @override
+  void requireOwnersUnmounted() {
+    final returned = _mountedReturnElement;
+    final boundary = _mountedBoundaryElement;
+    if (returned == null ||
+        boundary == null ||
+        returned.mounted ||
+        boundary.mounted ||
+        _originalRoleStates.values.any(
+          (state) => state.registeredOwner?.componentElement.mounted ?? false,
+        )) {
+      throw StateError('DOCS_ORIGINAL_BUTTON_ROLE_ACTUAL_UNMOUNT_REQUIRED');
+    }
+  }
+
+  @override
+  void revoke() => close();
 
   _NativeOriginalButtonRoleState _originalRoleState(
     DocsLiveSourceCaseDeclaration declaration,
@@ -167,6 +221,7 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
   String get platform => 'flutter';
 
   /// Only the controller's retained enrollment can precede the real factory.
+  @override
   void attachOriginalRoleEnrollment(DocsLiveSourceEnrollment enrollment) {
     _requireOpen();
     if (originalRoleDeclarations.isEmpty ||
@@ -224,6 +279,7 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
     }
   }
 
+  @override
   int get normalFactoryCalls => _factoryCalls;
   String get logicalUnitId => switch (originalTag.name) {
     'Playground' => BoxObservationSourceSpec.docsPlayground.logicalUnitId,
@@ -290,6 +346,12 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
     _requireOpen();
     if (_held != null) throw StateError('DOCS_SCENE_FRAME_ALREADY_BOUND');
     try {
+      final keyed = _resultKey.currentContext;
+      final boundary = _boundaryKey.currentContext;
+      if (keyed is widgets.Element && boundary is widgets.Element) {
+        _mountedReturnElement = _single(keyed);
+        _mountedBoundaryElement = boundary;
+      }
       _held = _read();
     } on Object catch (error) {
       _failure ??= error;
@@ -568,6 +630,7 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
             owner: surface,
             request: state.factoryRequest!,
           );
+          state.registeredOwner = surface;
         }
         final read = surface.read(
           actualPhase: actualPhase,
@@ -610,6 +673,7 @@ final class NativeDocsSceneFrameMount implements DocsLiveSourceEndpoint {
   }
 
   /// Proposes one already held protected read; Root accepts independently.
+  @override
   DocsLiveSourcePendingClaim prepareOriginalRoleClaim({
     required DocsOriginalButtonRoleDeclaration declaration,
     required void Function(String sourceLiteral) publishRawSource,
@@ -1416,6 +1480,7 @@ final class _NativeOriginalButtonRoleState {
 
   final DocsOriginalButtonRoleDeclaration declaration;
   DocsSurfaceCaptureRequest? factoryRequest;
+  NativeDocsOriginalButtonRoleSurface? registeredOwner;
   _NativeOriginalButtonRoleLiveRead? read;
   bool proposalAttempted = false;
   Object? proposalFailure;

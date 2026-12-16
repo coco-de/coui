@@ -9,10 +9,12 @@ import 'package:jaspr/client.dart';
 import 'package:jaspr/dom.dart' show Style, Styles, div;
 import 'package:universal_web/web.dart' as web;
 
+import '../cli/docs_original_button_role_inputs.dart';
 import '../model/capture_surface.dart';
 import '../model/docs_authored_case_projection.dart';
 import '../model/docs_authored_variant_row_case.dart';
 import '../model/docs_normal_capture_context.dart';
+import '../model/docs_original_role_source_origin_group.dart';
 import '../model/docs_source_origin_projection.dart';
 import '../model/docs_surface_capture_request.dart';
 import '../model/docs_surface_observation.dart';
@@ -22,13 +24,19 @@ import '../model/docs_variant_row_viewport_frame.dart';
 import '../model/matrix_entry.dart';
 import '../source/docs_live_source_control.dart';
 import '../source/docs_live_source_run.dart';
+import '../source/docs_original_button_role.dart';
+import '../source/docs_original_button_role_registry.dart';
+import '../source/docs_original_role_source_origin_control.dart';
 import '../source/docs_shared_variant_row_case.dart';
 import 'capture_settling.dart';
+import 'client_docs_button_paint_source.dart';
+import 'docs_original_button_role_live_read.dart';
 import 'docs_variant_row_body.dart';
 import 'docs_variant_row_context.dart';
 import 'docs_variant_row_live_read_authority.dart';
 import 'docs_variant_row_surface.dart';
 import 'docs_variant_row_viewport_frame.dart';
+import 'runtime_capture_entry.dart' show runtimeCaptureOriginalRoleRootApp;
 
 const _kBootstrapHeadId = '__COUI_DOCS_LIVE_SOURCE_INPUT_V1__';
 const _kBootstrapHeadType = 'application/vnd.coui.docs-live-source+json';
@@ -70,6 +78,8 @@ external set _bootstrap(JSFunction? value);
 external JSFunction? get _originBootstrap;
 @JS('__COUI_DOCS_SOURCE_ORIGIN_PROOF_BOOTSTRAP_V1__')
 external set _originBootstrap(JSFunction? value);
+@JS('__COUI_DOCS_ORIGINAL_ROLE_SOURCE_ORIGIN_BOOTSTRAP_V2__')
+external set _originalRoleBootstrap(JSFunction? value);
 @JS('__COUI_DOCS_AUTHORED_CASE_BOOTSTRAP_V1__')
 external JSFunction? get _authoredCaseBootstrap;
 @JS('__COUI_DOCS_AUTHORED_CASE_BOOTSTRAP_V1__')
@@ -172,6 +182,12 @@ void installWebDocsLiveSourceControlBootstrap() {
 /// Acquires both closures from one private session before its sole factory.
 /// The sibling capsule adds no fields or commands to the default v1 facade.
 void installWebDocsSourceOriginProofBootstrap() {
+  final fragment = jsonDecode(Uri.decodeComponent(Uri.base.fragment));
+  if (fragment is Map &&
+      fragment.containsKey('docsOriginalRoleSourceOriginControl')) {
+    installWebDocsOriginalRoleSourceOriginBootstrap();
+    return;
+  }
   final session = _createSession(originProof: true);
   final facade = _freeze(
     _OriginRootFacade(
@@ -191,6 +207,629 @@ void installWebDocsSourceOriginProofBootstrap() {
     return facade;
   }).toJS;
   runApp(session.app);
+}
+
+/// Fixed source-only sibling. Root takes actual functions before any factory.
+void installWebDocsOriginalRoleSourceOriginBootstrap() {
+  if (_bootstrapInstalled) throw StateError('Root bootstrap already installed');
+  _bootstrapInstalled = true;
+  final session = _WebOriginalRoleRootSession(_OriginalRoleBootstrap.read());
+  final facade = _freeze(
+    _OriginRootFacade(
+      command:
+          ((JSString literal) => session.command(literal.toDart).toJS).toJS,
+      queryOriginProof: (() => session.queryOriginProof().toJS).toJS,
+    ),
+  );
+  var taken = false;
+  _originalRoleBootstrap = (() {
+    if (taken) throw StateError('Original role Root bootstrap already taken');
+    taken = true;
+    _originalRoleBootstrap = null;
+    return facade;
+  }).toJS;
+  runApp(session.app);
+}
+
+final class _OriginalRoleBootstrap {
+  _OriginalRoleBootstrap(
+    this.values,
+    this.head,
+    this.registry,
+    this.group,
+    this.config,
+    this.url,
+  );
+
+  factory _OriginalRoleBootstrap.read() {
+    final fragment = _closed(
+      jsonDecode(Uri.decodeComponent(Uri.base.fragment)),
+      {'docsOriginalRoleSourceOriginControl'},
+    );
+    final values = _closed(fragment['docsOriginalRoleSourceOriginControl'], {
+      'schemaVersion',
+      'namespace',
+      'profile',
+      'runId',
+      'sourceHead',
+      'sourceTree',
+      'manifestSha256',
+      'caseBookSha256',
+      'deadlineUnixMilliseconds',
+      'cleanupMilliseconds',
+      'originalKey',
+      'slot',
+    });
+    if (values['schemaVersion'] != 2 ||
+        values['namespace'] != DocsOriginalRoleSourceOriginCommand.namespace ||
+        values['profile'] != DocsOriginalRoleSourceOriginGroup.profile ||
+        !_text(values['runId']) ||
+        !_hex(values['sourceHead'], 40) ||
+        !_hex(values['sourceTree'], 40) ||
+        !_hex(values['manifestSha256'], 64) ||
+        !_hex(values['caseBookSha256'], 64) ||
+        values['slot'] is! int ||
+        values['deadlineUnixMilliseconds'] is! int ||
+        values['cleanupMilliseconds'] is! int ||
+        (values['cleanupMilliseconds']! as int) <= 0 ||
+        (values['cleanupMilliseconds']! as int) > 60000 ||
+        (values['deadlineUnixMilliseconds']! as int) <=
+            DateTime.now().millisecondsSinceEpoch) {
+      throw const FormatException('Closed original role Root setup required');
+    }
+    final head = _HeldHead.read(
+      id: '__COUI_DOCS_ORIGINAL_ROLE_SOURCE_ORIGIN_INPUT_V2__',
+      type: 'application/vnd.coui.docs-original-role-source-origin+json',
+    );
+    final carrier = _closed(jsonDecode(head.text), {
+      'schemaVersion',
+      'manifestLiteral',
+      'caseBookLiteral',
+      'normalConfigLiteral',
+    });
+    if (carrier['schemaVersion'] != 2 ||
+        carrier['manifestLiteral'] is! String ||
+        carrier['caseBookLiteral'] is! String ||
+        carrier['normalConfigLiteral'] is! String ||
+        docsSurfaceBytesSha256(
+              utf8.encode(carrier['manifestLiteral']! as String),
+            ) !=
+            values['manifestSha256'] ||
+        docsSurfaceBytesSha256(
+              utf8.encode(carrier['caseBookLiteral']! as String),
+            ) !=
+            values['caseBookSha256']) {
+      throw const FormatException(
+        'Pinned original role input literals required',
+      );
+    }
+    final rawCases = jsonDecode(carrier['caseBookLiteral']! as String);
+    if (rawCases is! List || rawCases.length != 90) {
+      throw const FormatException('Complete original90 case book required');
+    }
+    final cases = rawCases.map(DocsOriginalButtonRoleCase.fromJson).toList();
+    final manifest = jsonDecode(carrier['manifestLiteral']! as String);
+    if (manifest is! Map ||
+        manifest['entries'] is! List ||
+        (manifest['entries']! as List).length != 20430) {
+      throw const FormatException('Complete original20430 manifest required');
+    }
+    originalButtonRoleEntries(cases: cases, manifest: manifest);
+    for (final roleCase in cases) {
+      final identity = roleCase.originalRequest.identity.toJson();
+      if (identity['sourceHead'] != values['sourceHead'] ||
+          identity['sourceTree'] != values['sourceTree']) {
+        throw const FormatException('Original role source epoch changed');
+      }
+    }
+    final slot = values['slot']! as int;
+    if (slot < 0 ||
+        slot >= cases.length ||
+        cases[slot].originalKey != values['originalKey']) {
+      throw const FormatException('Exact original entry group required');
+    }
+    final registry = DocsOriginalButtonRoleRegistry(cases: cases);
+    final group = DocsOriginalRoleSourceOriginGroup.fromBindings(
+      registry.bindingsForCase(cases[slot]),
+      slot: slot,
+    );
+    final config = _map(jsonDecode(carrier['normalConfigLiteral']! as String));
+    if (config['key'] != group.originalKey ||
+        config['component'] != 'button' ||
+        docsSurfaceJsonSha256(config['scene']) !=
+            docsSurfaceJsonSha256(group.originalCase.scene.toJson()) ||
+        docsSurfaceJsonSha256(config['originalButtonRoleCase']) !=
+            docsSurfaceJsonSha256(group.originalCase.toJson()) ||
+        config.containsKey('originalButtonRoleSourceOrigin')) {
+      throw const FormatException('Actual normal role configuration required');
+    }
+    head.requireCurrent();
+    return _OriginalRoleBootstrap(
+      Map.unmodifiable(values),
+      head,
+      registry,
+      group,
+      config,
+      web.window.location.href,
+    );
+  }
+
+  final Map<String, Object?> values;
+  final _HeldHead head;
+  final DocsOriginalButtonRoleRegistry registry;
+  final DocsOriginalRoleSourceOriginGroup group;
+  final Map<String, Object?> config;
+  final String url;
+  String get runId => values['runId']! as String;
+  int get deadline => values['deadlineUnixMilliseconds']! as int;
+  int get cleanup => values['cleanupMilliseconds']! as int;
+}
+
+final class _WebOriginalRoleRootSession {
+  _WebOriginalRoleRootSession(this.setup) {
+    binding = ClientAppBinding.ensureInitialized();
+    app = StatefulBuilder(
+      builder: (context, setter) {
+        _setState = setter;
+        if (!_emptyReady.isCompleted) _emptyReady.complete();
+        return _visible ? _normalApp : _kEmptyRoot;
+      },
+    );
+    _deadline = Timer(
+      Duration(
+        milliseconds: setup.deadline - DateTime.now().millisecondsSinceEpoch,
+      ),
+      () {
+        _revoke(TimeoutException('Original role Root deadline reached'));
+        unawaited(_finishClose());
+      },
+    );
+    _sealSources();
+  }
+
+  final _OriginalRoleBootstrap setup;
+  late final ClientAppBinding binding;
+  late final Component app;
+  late StateSetter _setState;
+  late final Timer _deadline;
+  final _emptyReady = Completer<void>();
+  final _endpoints = <WebDocsOriginalButtonRoleLiveRead>[];
+  final _channels = <Object>[];
+  final _enrollments = <DocsLiveSourceEnrollment>[];
+  final _pending = <DocsLiveSourcePendingClaim>[];
+  final _accepted = <DocsLiveSourceAcceptedRead>[];
+  final _failures = <int, String>{};
+  final _ownedNodes = <web.Element>[];
+  DocsLiveSourceRunController? _controller;
+  ClientDocsButtonPaintSource? _producer;
+  late final Component _normalApp;
+  Completer<void>? _active;
+  Future<void>? _closing;
+  bool _visible = false;
+  bool _closed = false;
+  bool _queryAttempted = false;
+  String _state = 'created';
+  String? _failure;
+  String? _cleanupError;
+  late String _sourcesLiteral;
+
+  void _requireOpen() {
+    if (_closed ||
+        DateTime.now().millisecondsSinceEpoch >= setup.deadline ||
+        web.window.location.href != setup.url) {
+      throw StateError('Original role Root lifetime is closed');
+    }
+    setup.head.requireCurrent();
+  }
+
+  void _requireCurrent() {
+    _requireOpen();
+    final producer = _producer;
+    if (producer == null || !_visible || producer.normalFactoryCalls != 1) {
+      throw StateError('One current original role normal factory required');
+    }
+    producer.requireRootCurrent();
+    _requireOpen();
+  }
+
+  void _sealSources() {
+    final roles = <DocsOriginalRoleSourceOriginSource>[];
+    for (final (index, role) in setup.group.roles.indexed) {
+      final endpoint = index < _endpoints.length ? _endpoints[index] : null;
+      Map<String, Object?>? history;
+      if (endpoint?.ownerRegistered ?? false) {
+        history = _enrollments[index].historyFor(endpoint!.binding).toJson();
+      }
+      final literal = endpoint?.retainedSourceLiteral;
+      final failure =
+          _failures[index] ??
+          _producer?.retainedRootRoleFailure(
+            setup.group.originalCase.roles[index],
+          );
+      final status = failure != null
+          ? 'failed'
+          : history?['status'] == 'accepted'
+          ? 'accepted'
+          : history?['status'] == 'pending'
+          ? 'pending'
+          : literal != null
+          ? 'completed'
+          : (endpoint?.ownerRegistered ?? false)
+          ? 'registered'
+          : 'not-attempted';
+      roles.add(
+        DocsOriginalRoleSourceOriginSource(
+          role: role,
+          status: status,
+          sourceLiteral: literal,
+          history: history,
+          failure: failure,
+        ),
+      );
+    }
+    _sourcesLiteral = jsonEncode(
+      DocsOriginalRoleSourceOriginSources(
+        group: setup.group,
+        runId: setup.runId,
+        platform: 'web',
+        roles: roles,
+        failure: _failure,
+      ).toJson(),
+    );
+  }
+
+  Future<JSAny?> command(String literal) async {
+    DocsOriginalRoleSourceOriginCommand selected;
+    try {
+      selected = DocsOriginalRoleSourceOriginCommand.fromLiteral(literal);
+      if (selected.runId != setup.runId ||
+          selected.operation ==
+              DocsOriginalRoleSourceOriginOperation.queryOrigin ||
+          (!selected.isRunLevel &&
+              (selected.slot != setup.group.slot ||
+                  selected.originalKey != setup.group.originalKey))) {
+        throw StateError('Foreign original role Root command');
+      }
+    } on Object catch (error) {
+      _revoke(error);
+      await _finishClose();
+      return _reply('invalid-command').toJS;
+    }
+    final operation = selected.operation;
+    if (operation == DocsOriginalRoleSourceOriginOperation.close) {
+      final checkOwners = _state == 'accepted' && !_closed;
+      _revoke(null);
+      if (checkOwners) {
+        try {
+          setup.head.requireCurrent();
+          if (web.window.location.href != setup.url) {
+            throw StateError('Original group document changed before close');
+          }
+          _producer!.requireRootCurrent();
+        } on Object catch (error) {
+          _revoke(error);
+        }
+      }
+      await _finishClose();
+      return _reply('close').toJS;
+    }
+    if (_active != null) {
+      _revoke(StateError('Concurrent original role Root command'));
+      await _finishClose();
+      return _reply(operation.wireName).toJS;
+    }
+    final active = _active = Completer<void>();
+    JSObject? raw;
+    try {
+      _requireOpen();
+      switch (operation) {
+        case DocsOriginalRoleSourceOriginOperation.open:
+          if (_state != 'created') throw StateError('Group open is one-shot');
+          final declarations = setup.registry.bindingsForCase(
+            setup.group.originalCase,
+          );
+          for (final declaration in declarations) {
+            _endpoints.add(WebDocsOriginalButtonRoleLiveRead(declaration));
+            _channels.add(Object());
+          }
+          final controller = _controller = DocsLiveSourceRunController(
+            registry: setup.registry,
+            runId: setup.runId,
+            registrations: [
+              for (final (index, endpoint) in _endpoints.indexed)
+                DocsLiveSourceEndpointRegistration(
+                  endpoint: endpoint,
+                  ownedChannel: _channels[index],
+                ),
+            ],
+          );
+          for (final (index, endpoint) in _endpoints.indexed) {
+            final enrollment = controller.enrollmentFor(
+              endpoint: endpoint,
+              ownedChannel: _channels[index],
+            );
+            _enrollments.add(enrollment);
+            endpoint.attachEnrollment(enrollment);
+          }
+          _state = 'open';
+          _sealSources();
+        case DocsOriginalRoleSourceOriginOperation.startGroup:
+          if (_state != 'open') throw StateError('Group start is one-shot');
+          try {
+            await _start();
+          } on Object catch (error) {
+            _revoke(error);
+          }
+          _sealSources();
+          final snapshot = _sourcesLiteral;
+          var taken = false;
+          raw = _freeze(
+            _RawSlotView(
+              takeRawSnapshot: (() {
+                if (taken) throw StateError('Group snapshot already taken');
+                taken = true;
+                return snapshot.toJS;
+              }).toJS,
+            ),
+          );
+        case DocsOriginalRoleSourceOriginOperation.acceptGroup:
+          if (_state != 'pending' || _pending.length != _endpoints.length) {
+            throw StateError('Complete pending original group required');
+          }
+          for (final (index, claim) in _pending.indexed) {
+            try {
+              _requireCurrent();
+              _accepted.add(
+                _controller!.accept(
+                  claim: claim,
+                  endpoint: _endpoints[index],
+                  ownedChannel: _channels[index],
+                ),
+              );
+              _sealSources();
+              _requireCurrent();
+            } on Object catch (error) {
+              _failures[index] = '$error';
+              _sealSources();
+              rethrow;
+            }
+          }
+          _state = 'accepted';
+          _sealSources();
+        case DocsOriginalRoleSourceOriginOperation.requireCurrent:
+          if (_state != 'accepted') throw StateError('Accepted group required');
+          _requireCurrent();
+        case DocsOriginalRoleSourceOriginOperation.finishGroup:
+          if (_state != 'accepted' || !_queryAttempted) {
+            throw StateError('Queried accepted group required before finish');
+          }
+          _requireCurrent();
+          _revoke(null);
+        case DocsOriginalRoleSourceOriginOperation.abortGroup:
+          _revoke(StateError('Root aborted original role group'));
+        case DocsOriginalRoleSourceOriginOperation.queryOrigin:
+        case DocsOriginalRoleSourceOriginOperation.close:
+          throw StateError('Invalid group command entry');
+      }
+    } on Object catch (error) {
+      _revoke(error);
+    } finally {
+      _active = null;
+      active.complete();
+    }
+    if (_closed) await _finishClose();
+    return raw ?? _reply(operation.wireName).toJS;
+  }
+
+  Future<void> _start() async {
+    await _emptyReady.future;
+    _requireOpen();
+    final producer = _producer = ClientDocsButtonPaintSource.forRoot(
+      config: setup.config,
+      roleCase: setup.group.originalCase,
+      endpoints: _endpoints,
+    );
+    _normalApp = runtimeCaptureOriginalRoleRootApp(setup.config, producer);
+    _setState(() => _visible = true);
+    await _frames();
+    _requireOpen();
+    final nodes = web.document.querySelectorAll('[data-parity-client-key]');
+    if (nodes.length != 1) {
+      throw StateError('One actual original capture required');
+    }
+    _ownedNodes.add(nodes.item(0)! as web.Element);
+    await producer.readRootRoleGroup().timeout(_kNormalReadiness);
+    _requireCurrent();
+    for (final (index, endpoint) in _endpoints.indexed) {
+      try {
+        _pending.add(
+          endpoint.prepareClaim(
+            publishRawSource: (literal) {
+              if (literal != endpoint.retainedSourceLiteral) {
+                throw StateError('Completed original source changed');
+              }
+            },
+          ),
+        );
+        _sealSources();
+        _requireCurrent();
+      } on Object catch (error) {
+        _failures[index] = '$error';
+        _sealSources();
+        rethrow;
+      }
+    }
+    _state = 'pending';
+    _sealSources();
+  }
+
+  Future<JSAny?> queryOriginProof() async {
+    if (_active != null ||
+        _queryAttempted ||
+        _state != 'accepted' ||
+        _accepted.length != _endpoints.length) {
+      _revoke(StateError('One current accepted group query required'));
+      await _finishClose();
+      throw StateError(_failure!);
+    }
+    _queryAttempted = true;
+    final active = _active = Completer<void>();
+    try {
+      _requireCurrent();
+      final roles = <DocsOriginalRoleSourceOriginRoleProjection>[];
+      for (final (index, accepted) in _accepted.indexed) {
+        final source = _controller!.bindAcceptedSource(accepted)
+          ..requireCurrent();
+        final verifier = _controller!.originAuthenticator;
+        final request = verifier.pairRequestFor(source.originalRequest);
+        roles.add(
+          DocsOriginalRoleSourceOriginRoleProjection(
+            role: setup.group.roles[index],
+            sourceSha256: docsSurfaceJsonSha256(source.sourceRecord.toJson()),
+            fields: [
+              for (final field in source.sourceRecord.observation.fields)
+                DocsSourceOriginFieldResult(
+                  field: field.field,
+                  sourceStatus: switch (field) {
+                    DocsObservedField() => 'observed',
+                    DocsAbsentField() => 'verifiedAbsent',
+                    DocsUnprovedField() => 'unproved',
+                  },
+                  dependencies:
+                      source.originalRequest.dependencies[field.field]!,
+                  rejectionReason: verifier.rejectionReason(
+                    request: request,
+                    observation: source.sourceRecord.observation,
+                    field: field,
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
+      final literal = jsonEncode(
+        DocsOriginalRoleSourceOriginProjection(
+          group: setup.group,
+          runId: setup.runId,
+          platform: 'web',
+          roles: roles,
+        ).toJson(),
+      );
+      _requireCurrent();
+      return literal.toJS;
+    } on Object catch (error) {
+      _revoke(error);
+      rethrow;
+    } finally {
+      _active = null;
+      active.complete();
+      if (_closed) await _finishClose();
+    }
+  }
+
+  String _reply(String operation) {
+    _sealSources();
+    return jsonEncode({
+      'schemaVersion': 2,
+      'kind': 'historical-docs-original-role-source-origin-command-result-v2',
+      'profile': DocsOriginalRoleSourceOriginGroup.profile,
+      'namespace': DocsOriginalRoleSourceOriginCommand.namespace,
+      'operation': operation,
+      'runId': setup.runId,
+      'originalKey': setup.group.originalKey,
+      'slot': setup.group.slot,
+      'state': _state,
+      'factoryCalls': _producer?.normalFactoryCalls ?? 0,
+      'primaryError': _failure,
+      'cleanupError': _cleanupError,
+      'sourcesLiteral': _sourcesLiteral,
+      ..._kUnproved,
+    });
+  }
+
+  void _revoke(Object? cause) {
+    if (cause != null) {
+      _failure ??= '$cause';
+      _state = 'failed';
+    }
+    _closed = true;
+    _controller?.close();
+    for (final (index, endpoint) in _endpoints.indexed) {
+      if (endpoint.ownerRegistered && index >= _accepted.length) {
+        try {
+          _enrollments[index].abort(
+            binding: endpoint.binding,
+            cause: cause ?? StateError('Original Root group closed'),
+          );
+        } on Object catch (error) {
+          _failures[index] ??= '$error';
+        }
+      }
+    }
+    _sealSources();
+  }
+
+  Future<void> _finishClose() => _closing ??= _cleanup();
+  Future<void> _cleanup() async {
+    final clock = Stopwatch()..start();
+    Duration remaining() {
+      final local = Duration(milliseconds: setup.cleanup) - clock.elapsed;
+      final absolute = Duration(
+        milliseconds:
+            setup.deadline +
+            setup.cleanup -
+            DateTime.now().millisecondsSinceEpoch,
+      );
+      final left = local < absolute ? local : absolute;
+      if (left <= Duration.zero) {
+        throw TimeoutException('Original Root cleanup deadline');
+      }
+      return left;
+    }
+
+    try {
+      final active = _active;
+      if (active != null) await active.future.timeout(remaining());
+      await _emptyReady.future.timeout(remaining());
+      _setState(() => _visible = false);
+      await _frames().timeout(remaining());
+      final root = binding.rootElement;
+      final parents = <Element>[];
+      void visit(Element element) {
+        if (identical(element.component, app)) parents.add(element);
+        element.visitChildren(visit);
+      }
+
+      if (root != null) visit(root);
+      final children = <Element>[];
+      if (parents.length != 1) {
+        throw StateError('Actual normal parent required');
+      }
+      parents.single.visitChildren(children.add);
+      if (children.length != 1 ||
+          !identical(children.single.component, _kEmptyRoot) ||
+          _ownedNodes.any((node) => node.isConnected)) {
+        throw StateError('Actual original role unmount incomplete');
+      }
+      final empty = <Element>[];
+      children.single.visitChildren(empty.add);
+      if (empty.isNotEmpty) throw StateError('Normal empty return required');
+      SurfaceRefractionHost.uninstall();
+      final checkpoint = await SurfaceRefractionHost.whenSettled(
+        timeout: remaining(),
+      ).timeout(remaining());
+      if (!SurfaceRefractionHost.isCurrentSettlement(checkpoint)) {
+        throw StateError('Original normal host retirement changed');
+      }
+      binding.detachRootComponent();
+      if (_failure == null) _state = 'closed';
+    } on Object catch (error) {
+      _cleanupError ??= '$error';
+      _state = 'failed';
+    } finally {
+      _deadline.cancel();
+    }
+  }
 }
 
 _WebRootSession _createSession({

@@ -49,6 +49,12 @@ GATES = {"sourceAuthenticated": False, "pairEligible": False}
 
 ORIGIN_NAMESPACE = "docs-native-source-origin-proof-v1"
 ORIGIN_ENTRY = "test/parity/capture_docs_variant_row_source_origin.dart"
+ROLE_PROFILE = "original-button-role-groups-v1"
+ROLE_NAMESPACE = "docs-original-role-source-origin-control-v2"
+ROLE_ENTRY = "test/parity/docs_original_button_roles_test.dart"
+ROLE_GROUP_KIND = "original-docs-button-role-source-origin-group-v2"
+ROLE_SOURCES_KIND = "historical-docs-original-role-source-origin-sources-v2"
+ROLE_PROJECTION_KIND = "historical-docs-original-role-source-origin-group-v2"
 ORIGIN_GATES = dict.fromkeys([
     "sourceAuthenticated", "sharedCaseAuthenticated", "sharedFrameProved",
     "constraintCorrespondenceProved", "textScaleEquivalenceProved",
@@ -59,6 +65,7 @@ class _RootProfile(Enum):
     live = "live"
     source_origin = "source-origin"
     authored_case = "authored-case"
+    original_roles = "original-role-source-origin"
 
 
 class Failure(RuntimeError):
@@ -337,9 +344,12 @@ class Deadline:
 
 class Wire:
     def __init__(self, connection: socket.socket, journal: Journal,
-                 deadline: Deadline, run_id: str, maximum_frame_bytes: int):
+                 deadline: Deadline, run_id: str, maximum_frame_bytes: int,
+                 namespace: str = NAMESPACE):
         require(type(maximum_frame_bytes) is int and maximum_frame_bytes > 0,
                 "Root-selected positive frame bound required")
+        require(namespace in {NAMESPACE, ROLE_NAMESPACE}, "Fixed Native wire profile required")
+        self.namespace = namespace
         self.connection, self.journal, self.deadline = connection, journal, deadline
         self.run_id, self.maximum = run_id, maximum_frame_bytes
         self.buffer = bytearray()
@@ -365,16 +375,19 @@ class Wire:
         self.sequence += 1
         event = closed(decode(self.last_raw),
                        {"namespace", "event", "runId", "originalKey", "slot", "payload"})
-        require(event["namespace"] == NAMESPACE and event["runId"] == self.run_id,
+        require(event["namespace"] == self.namespace and event["runId"] == self.run_id,
                 "Foreign live Native channel correlation")
         return event, self.last_raw
 
     def send(self, operation: str, row: dict[str, Any] | None = None) -> None:
-        require(operation in {"open", "start-case", "accept", "abort", "close"},
-                "Closed command operation required")
+        operations = ({"open", "start-group", "accept-group", "query-origin",
+                       "require-current", "finish-group", "abort-group", "close"}
+                      if self.namespace == ROLE_NAMESPACE else
+                      {"open", "start-case", "accept", "abort", "close"})
+        require(operation in operations, "Closed command operation required")
         run_level = operation in {"open", "close"}
         require(run_level == (row is None), "Command case/null shape changed")
-        value = dict(namespace=NAMESPACE, operation=operation, runId=self.run_id,
+        value = dict(namespace=self.namespace, operation=operation, runId=self.run_id,
                      originalKey=None if row is None else row["originalKey"],
                      slot=None if row is None else row["slot"])
         raw = encoded(value)
@@ -418,6 +431,225 @@ def roster(manifest: Any, book: Any) -> list[dict[str, Any]]:
             sum(row["supported"] for row in result) == SUPPORTED_ROSTER,
             "Unique original 280-row roster with 70 supported/210 unsupported required")
     return result
+
+
+
+def original_role_roster(manifest: Any, cases: Any, groups: Any) -> list[dict[str, Any]]:
+    """Validate actual pinned full inputs; never recompute Dart typed digests."""
+    require(type(manifest) is dict and type(manifest.get("entries")) is list and
+            len(manifest["entries"]) == 20430 and type(cases) is list and len(cases) == 90 and
+            type(groups) is list and len(groups) == 90,
+            "Pinned full 20430-entry manifest and original90 groups required")
+    entries = {entry["key"]: entry for entry in manifest["entries"]}
+    require(len(entries) == 20430, "Full manifest keys must remain unique")
+    result = []
+    keys = set()
+    for slot, (case, group) in enumerate(zip(cases, groups)):
+        closed(case, {"schemaVersion", "originalRequest", "originalScene", "roles"})
+        request, scene, recipes = case["originalRequest"], case["originalScene"], case["roles"]
+        require(type(case["schemaVersion"]) is int and case["schemaVersion"] == 1,
+                "Original role case schema required")
+        descriptor = request["descriptor"]
+        key = descriptor["key"]
+        require(key not in keys and descriptor == entries.get(key) and
+                descriptor["component"] == "button" and type(recipes) is list and
+                len(recipes) == (6 if scene["tag"] == "SizeSpec" else 1) and
+                scene["tag"] in {"SizeSpec", "Card", "VariantRow"},
+                "Original role descriptor/source roster changed")
+        keys.add(key)
+        closed(group, {"schemaVersion", "kind", "profile", "slot", "originalKey", "roles", *ORIGIN_GATES})
+        require(group["schemaVersion"] == 2 and group["kind"] == ROLE_GROUP_KIND and
+                group["profile"] == ROLE_PROFILE and type(group["slot"]) is int and
+                group["slot"] == slot and group["originalKey"] == key and
+                type(group["roles"]) is list and len(group["roles"]) == len(recipes) and
+                all(group[gate] is False for gate in ORIGIN_GATES),
+                "Root-preselected original role group changed")
+        for role_slot, (recipe, role) in enumerate(zip(recipes, group["roles"])):
+            closed(role, {"roleSlot", "sourceRole", "requestSha256", "declarationSha256"})
+            require(type(role["roleSlot"]) is int and role["roleSlot"] == role_slot and
+                    role["sourceRole"] == recipe["sourceRole"] and
+                    role["requestSha256"] == recipe["requestSha256"] and
+                    re.fullmatch(r"[a-f0-9]{64}", role["declarationSha256"]) is not None,
+                    "Exact original role order and request hashes required")
+        result.append(dict(originalKey=key, slot=slot, supported=True, group=group))
+    require(sum(len(row["group"]["roles"]) for row in result) == 140,
+            "All original140 role slots required")
+    return result
+
+
+class _NativeOriginalRoleOriginArchive:
+    """Historical data held by the canonical admitted Wire, never a verifier."""
+    def __init__(self, wire: Wire, journal: Journal, cases: list[Any], rows: list[Any]):
+        require(type(wire) is Wire and wire.namespace == ROLE_NAMESPACE and
+                type(journal) is Journal, "Canonical original-role Wire/store required")
+        self.wire, self.journal, self.cases, self.rows = wire, journal, cases, rows
+        self.progress = [dict(originalKey=row["originalKey"], slot=row["slot"],
+            sources={}, projections={}, retirementRef=None, failure=None) for row in rows]
+        self.failure = None
+        self.pins = []
+        self.pins_by_slot = {row["slot"]: [] for row in rows}
+        self.sources_by_slot = {}
+        self.projections_by_slot = {}
+        self.validated_projections = {row["slot"]: set() for row in rows}
+        self.raw_literals = {}
+
+    def snapshot(self) -> dict[str, Any]:
+        return dict(schemaVersion=2, profile=ROLE_PROFILE, originalGroupCount=90,
+            originalRoleCount=140, groups=self.progress, failure=self.failure,
+            completedRetirements=sum(row["retirementRef"] is not None for row in self.progress),
+            wholePairedCohortQualified=False, **ORIGIN_GATES)
+
+    def _save(self, name: str, raw: bytes, *, slot: int) -> dict[str, Any]:
+        ref = self.journal.publish(name, raw)
+        pin = PinnedFile.read(Path(ref["path"]), ref["sha256"])
+        self.pins.append(pin)
+        self.pins_by_slot[slot].append(pin)
+        return ref
+
+    def _header(self, value: Any, row: dict[str, Any], kind: str, extra: set[str]) -> dict[str, Any]:
+        data = closed(value, {"schemaVersion", "kind", "profile", "runId", "slot",
+            "originalKey", "platform", "roles", *extra, *ORIGIN_GATES})
+        require(type(data["schemaVersion"]) is int and data["schemaVersion"] == 2 and data["kind"] == kind and
+                data["profile"] == ROLE_PROFILE and data["runId"] == self.wire.run_id and
+                type(data["slot"]) is int and data["slot"] == row["slot"] and
+                data["originalKey"] == row["originalKey"] and data["platform"] == "flutter" and
+                type(data["roles"]) is list and len(data["roles"]) == len(row["group"]["roles"]) and
+                all(data[gate] is False for gate in ORIGIN_GATES),
+                "Exact original role group envelope required")
+        return data
+
+    def retain_sources(self, row: dict[str, Any], event: dict[str, Any], name: str) -> dict[str, Any]:
+        payload = event["payload"]
+        require(type(payload) is dict and type(payload.get("sourcesLiteral")) is str,
+                "Actual original-role sources literal required")
+        literal = payload["sourcesLiteral"]
+        self.raw_literals[(row["slot"], name)] = literal
+        ref = self._save(f"sources-{row['slot']:03d}-{name}.json", literal.encode("utf-8"), slot=row["slot"])
+        self.progress[row["slot"]]["sources"][name] = ref
+        data = self._header(decode(literal.encode("utf-8")), row, ROLE_SOURCES_KIND, {"failure"})
+        # Retain each available original literal before inspecting that role's
+        # source record/history. A later malformed row preserves the prefix.
+        for index, source in enumerate(data["roles"]):
+            if type(source) is dict and type(source.get("sourceLiteral")) is str:
+                self._save(f"source-{row['slot']:03d}-{index}-{name}.json",
+                           source["sourceLiteral"].encode("utf-8"), slot=row["slot"])
+            closed(source, {"roleSlot", "sourceRole", "requestSha256", "declarationSha256",
+                           "status", "sourceLiteral", "history", "failure"})
+            role = row["group"]["roles"][index]
+            require(type(source["roleSlot"]) is int and
+                    all(source[key] == value for key, value in role.items()),
+                    "Original role tuple changed in sources")
+            require(source["status"] in {"not-attempted", "registered", "completed", "pending", "accepted", "failed"},
+                    "Unknown role source status")
+            history = source["history"]
+            if history is not None:
+                require(type(history) is dict and history["runId"] == self.wire.run_id and
+                        history["key"] == row["originalKey"] and history["sourceRole"] == role["sourceRole"] and
+                        history["platform"] == "flutter" and history["requestValueSha256"] == role["requestSha256"] and
+                        history["declarationSha256"] == role["declarationSha256"] and
+                        (history["sourceLiteral"] is None or history["sourceLiteral"] == source["sourceLiteral"]) and
+                        all(history[gate] is False for gate in ORIGIN_GATES),
+                        "Exact role transaction history required")
+            if source["status"] in {"pending", "accepted"}:
+                require(type(source["sourceLiteral"]) is str and history is not None and
+                        history["status"] == source["status"] and source["failure"] is None,
+                        "Completed original role transaction missing")
+            if source["status"] == "not-attempted":
+                require(source["sourceLiteral"] is None and history is None and source["failure"] is None,
+                        "Unattempted role cannot contain a source")
+        expect_event(event, name, row)
+        closed(payload, {"sourcesLiteral", "complete", "normalOwnersRetired", *ORIGIN_GATES})
+        require(all(payload[gate] is False for gate in ORIGIN_GATES), "Source transport promoted proof gates")
+        if name == "pending":
+            require(payload["complete"] is False and payload["normalOwnersRetired"] is False and
+                    all(source["status"] == "pending" for source in data["roles"]) and data["failure"] is None,
+                    "Full original pending group required")
+        if name in {"accepted", "finish-ready", "group-closed"}:
+            require(payload["complete"] is True and
+                    payload["normalOwnersRetired"] is (name == "group-closed") and
+                    all(source["status"] == "accepted" for source in data["roles"]) and data["failure"] is None,
+                    "Full accepted group or actual owner retirement missing")
+        previous = self.sources_by_slot.get(row["slot"])
+        if previous is not None:
+            require([source["sourceLiteral"] for source in data["roles"]] ==
+                    [source["sourceLiteral"] for source in previous["roles"]],
+                    "A role source literal changed after its first publication")
+        self.sources_by_slot[row["slot"]] = data
+        if name == "group-closed": self.progress[row["slot"]]["retirementRef"] = ref
+        return data
+
+    def retain_projection(self, row: dict[str, Any], event: dict[str, Any], name: str) -> dict[str, Any]:
+        payload = event["payload"]
+        require(type(payload) is dict and type(payload.get("projectionLiteral")) is str,
+                "Actual original-role projection literal required")
+        literal = payload["projectionLiteral"]
+        self.raw_literals[(row["slot"], name)] = literal
+        ref = self._save(f"projection-{row['slot']:03d}-{name}.json", literal.encode("utf-8"), slot=row["slot"])
+        self.progress[row["slot"]]["projections"][name] = ref
+        data = self._header(decode(literal.encode("utf-8")), row, ROLE_PROJECTION_KIND, {"scope"})
+        require(data["scope"] == "accepted-source-origin-only", "Source-only scope required")
+        source_group = self.sources_by_slot.get(row["slot"])
+        require(source_group is not None and source_group["failure"] is None and
+                all(source["status"] == "accepted" for source in source_group["roles"]),
+                "Validated complete accepted sources required before projection")
+        sources = source_group["roles"]
+        dependencies = self.cases[row["slot"]]["originalRequest"]["dependencies"]
+        order = list(dependencies)
+        for index, value in enumerate(data["roles"]):
+            role, source = row["group"]["roles"][index], sources[index]
+            closed(value, {"roleSlot", "sourceRole", "requestSha256", "sourceSha256", "fields"})
+            require(type(value["roleSlot"]) is int and
+                    all(value[key] == role[key] for key in ["roleSlot", "sourceRole", "requestSha256"]) and
+                    value["sourceSha256"] == source["history"]["sourceRecordValueSha256"],
+                    "Exact accepted original role source hash required")
+            actual = decode(source["sourceLiteral"].encode("utf-8"))["observation"]
+            fields = value["fields"]
+            require(len(order) == 17 and type(fields) is list and len(fields) == 17 and
+                    [field["field"] for field in fields] == order and
+                    [field["field"] for field in actual["fields"]] == order,
+                    "All17 original role fields must remain ordered")
+            originals = {field["field"]: field for field in actual["fields"]}
+            def observed(field: str, visited: set[str] | None = None) -> bool:
+                visited = set() if visited is None else visited
+                if field in visited: return True
+                visited.add(field)
+                return originals[field]["status"] == "observed" and all(
+                    observed(dependency, visited) for dependency in dependencies[field])
+            for field in fields:
+                closed(field, {"field", "sourceStatus", "dependencies", "rejectionReason"})
+                key = field["field"]
+                require(field["sourceStatus"] == originals[key]["status"] and
+                        field["sourceStatus"] in {"observed", "verifiedAbsent", "unproved"} and
+                        field["dependencies"] == [name for name in order if name in dependencies[key]] and
+                        ((field["rejectionReason"] is None) == observed(key)) and
+                        (field["rejectionReason"] is None or type(field["rejectionReason"]) is str and field["rejectionReason"]),
+                        "Original role field/dependency disposition changed")
+            require(actual["localEvidence"]["frameId"] is None and
+                    actual["localEvidence"]["sourceProofId"] is None,
+                    "Original role origin cannot invent portable source/frame identity")
+        expect_event(event, name, row)
+        closed(payload, {"projectionLiteral", *ORIGIN_GATES})
+        require(all(payload[gate] is False for gate in ORIGIN_GATES), "Projection transport promoted proof gates")
+        previous = self.projections_by_slot.get(row["slot"])
+        require(previous is None or previous == data, "Current guard changed accepted dispositions")
+        self.projections_by_slot[row["slot"]] = data
+        self.validated_projections[row["slot"]].add(name)
+        return data
+
+    def require_release(self, row: dict[str, Any]) -> None:
+        require("origin-projection" in self.validated_projections[row["slot"]] and
+                "current" in self.validated_projections[row["slot"]],
+                "Post-origin currentness required before group finish")
+        for pin in self.pins_by_slot[row["slot"]]: pin.require_current()
+
+    def require_complete(self) -> None:
+        require(self.failure is None and len(self.progress) == 90 and
+                all(row["retirementRef"] is not None for row in self.progress),
+                "Whole original90 scene groups must actually retire")
+        for pin in self.pins: pin.require_current()
+
+    def fail(self, cause: BaseException) -> None:
+        self.failure = self.failure or repr(cause)
 
 
 def expect_event(event: dict[str, Any], name: str,
@@ -712,7 +944,8 @@ def run(args: argparse.Namespace) -> int:
 
 
 def run_source_origin(args: argparse.Namespace) -> int:
-    return _run(args, _RootProfile.source_origin)
+    return _run(args, _RootProfile.original_roles if
+        getattr(args, "profile", PROFILE) == ROLE_PROFILE else _RootProfile.source_origin)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -849,9 +1082,11 @@ def _run(args: argparse.Namespace, profile: _RootProfile) -> int:
 def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
                          retained_deadline: Deadline | None = None,
                          notify_failure: Callable[[BaseException], None] | None = None) -> Any:
-    require(profile in {_RootProfile.live, _RootProfile.source_origin, _RootProfile.authored_case},
+    require(profile in {_RootProfile.live, _RootProfile.source_origin, _RootProfile.authored_case,
+                        _RootProfile.original_roles},
             "Fixed compiled Native parent profile required")
     case_profile = profile is _RootProfile.authored_case
+    role_profile = profile is _RootProfile.original_roles
     origin_profile = profile is not _RootProfile.live
     require((retained_deadline is None and notify_failure is None) or case_profile,
             "Only an authored-case session can retain a linked Root lifetime")
@@ -918,10 +1153,19 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
     else:
         require("viewportFrameSpecRef" not in go,
                 "Viewport Root GO requires its explicit CLI inputs")
-    rows = roster(manifest, book)
+    rows = (original_role_roster(manifest, book, go.get("originalRoleGroups"))
+            if role_profile else roster(manifest, book))
     supported = [row for row in rows if row["supported"]]
-    declared_profile = book["originalRequestBook"]["requests"][0]["context"]["constraintParameters"]
-    require(declared_profile["profile"] == PROFILE, "Normal profile changed")
+    declared_profile = (book[0]["originalRequest"]["context"]["constraintParameters"] if role_profile else
+                        book["originalRequestBook"]["requests"][0]["context"]["constraintParameters"])
+    require(declared_profile["profile"] ==
+            ("original-normal-six-scene-context-v1" if role_profile else PROFILE),
+            "Normal profile changed")
+    if role_profile:
+        require(go.get("profile") == ROLE_PROFILE and
+                go.get("manifestSha256") == args.manifest_sha256 and
+                go.get("roleCasesSha256") == args.book_sha256,
+                "Root must preselect the exact full manifest and original-role inputs")
     if retained_deadline is None:
         deadline = Deadline(args.deadline_unix_milliseconds, args.cleanup_milliseconds)
     else:
@@ -974,7 +1218,7 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
         require(len(os.fsencode(address)) < 100, "Short Darwin AF_UNIX path required")
         listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         journal.publish("input-manifest.json", inputs[0].raw)
-        journal.publish("input-body-book.json", inputs[1].raw)
+        journal.publish("input-role-cases.json" if role_profile else "input-body-book.json", inputs[1].raw)
         journal.publish("Root-scope.json", encoded(dataclasses.asdict(scope)))
         listener.bind(str(address))
         address_identity = address.lstat()
@@ -987,48 +1231,73 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
                                 [controls.path, socket_directory, args.worktree,
                                  *([] if case_pin is None else [case_pin.path.parent]),
                                  *([] if frame_pin is None else [frame_pin.path.parent])])
-        configuration = dict(schemaVersion=1, namespace=ORIGIN_NAMESPACE if origin_profile else NAMESPACE, runId=go["runId"],
-                             socketPath=str(address),
-                             deadlineUnixMilliseconds=args.deadline_unix_milliseconds,
-                             cleanupMilliseconds=args.cleanup_milliseconds,
-                             sourceHead=args.source_head, sourceTree=args.source_tree,
-                             manifestSha256=args.manifest_sha256,
-                             bodyBookSha256=args.book_sha256, profile=PROFILE)
-        config_ref = controls.publish("root-config.json", encoded(configuration))
-        config_pin = PinnedFile.read(Path(config_ref["path"]), config_ref["sha256"])
-        environment = os.environ.copy()
-        prefixes = (("PARITY_VARIANT_LIVE_", "PARITY_VARIANT_ORIGIN_", "PARITY_VARIANT_CASE_")
-                    if case_profile else (("PARITY_VARIANT_LIVE_", "PARITY_VARIANT_ORIGIN_")
-                    if origin_profile else ("PARITY_VARIANT_LIVE_",)))
-        require(not any(key.startswith(prefixes) for key in environment),
-                "Inherited live-control namespace must be empty")
-        prefix = ("PARITY_VARIANT_CASE_" if case_profile else
-                  ("PARITY_VARIANT_ORIGIN_" if origin_profile else "PARITY_VARIANT_LIVE_"))
-        environment.update({prefix + key: value for key, value in dict(
-            MANIFEST=str(args.manifest), MANIFEST_SHA256=args.manifest_sha256,
-            BOOK=str(args.book), BOOK_SHA256=args.book_sha256,
-            SOURCE_HEAD=args.source_head, SOURCE_TREE=args.source_tree,
-            OUT=str(args.output / "producer"), PROFILE=PROFILE,
-            ROOT_CONFIG=str(config_pin.path), ROOT_CONFIG_SHA256=sha(config_pin.raw)).items()})
-        if case_pin is not None:
-            environment.update({prefix + "CASE_BOOK": str(case_pin.path),
-                                prefix + "CASE_BOOK_SHA256": sha(case_pin.raw)})
-            if selected_root_raster:
-                environment[prefix + "SELECTED_ROOT_RASTER"] = "1"
-            if frame_pin is not None:
-                environment[prefix + "VIEWPORT_FRAME_SPEC"] = str(frame_pin.path)
-                environment[prefix + "VIEWPORT_FRAME_SPEC_SHA256"] = sha(frame_pin.raw)
-        argv = [str(args.flutter), "--suppress-analytics", "--no-version-check",
-                "test", "--no-pub", "--concurrency=1", "--reporter=json",
-                ("test/parity/capture_docs_variant_row_authored_case.dart" if case_profile else
-                 (ORIGIN_ENTRY if origin_profile else ENTRY))]
+        if role_profile:
+            configuration = dict(schemaVersion=2, namespace=ROLE_NAMESPACE,
+                profile=ROLE_PROFILE, runId=go["runId"], socketPath=str(address),
+                deadlineUnixMilliseconds=args.deadline_unix_milliseconds,
+                cleanupMilliseconds=args.cleanup_milliseconds,
+                sourceHead=args.source_head, sourceTree=args.source_tree,
+                manifestSha256=args.manifest_sha256, roleCasesSha256=args.book_sha256,
+                sceneFrameContext=declared_profile)
+            config_ref = controls.publish("root-config.json", encoded(configuration))
+            config_pin = PinnedFile.read(Path(config_ref["path"]), config_ref["sha256"])
+            environment = os.environ.copy()
+            require(not any(key.startswith(("PARITY_VARIANT_", "COUI_DOCS_ORIGINAL_BUTTON_ROLE_"))
+                            for key in environment),
+                    "Inherited Native role/control namespace must be empty")
+            values = dict(CASES=str(args.book), OUT=str(args.output / "producer"),
+                SOURCE_ORIGIN="true", MANIFEST=str(args.manifest),
+                MANIFEST_SHA256=args.manifest_sha256, ROOT_CONFIG=str(config_pin.path),
+                ROOT_CONFIG_SHA256=sha(config_pin.raw))
+            argv = [str(args.flutter), "--suppress-analytics", "--no-version-check", "test",
+                    "--no-pub", "--concurrency=1", "--reporter=json",
+                    *["--dart-define=COUI_DOCS_ORIGINAL_BUTTON_ROLE_" + key + "=" + value
+                      for key, value in values.items()], ROLE_ENTRY]
+            launch_cwd = args.worktree / "app/docs_app"
+        else:
+            configuration = dict(schemaVersion=1, namespace=ORIGIN_NAMESPACE if origin_profile else NAMESPACE, runId=go["runId"],
+                                 socketPath=str(address),
+                                 deadlineUnixMilliseconds=args.deadline_unix_milliseconds,
+                                 cleanupMilliseconds=args.cleanup_milliseconds,
+                                 sourceHead=args.source_head, sourceTree=args.source_tree,
+                                 manifestSha256=args.manifest_sha256,
+                                 bodyBookSha256=args.book_sha256, profile=PROFILE)
+            config_ref = controls.publish("root-config.json", encoded(configuration))
+            config_pin = PinnedFile.read(Path(config_ref["path"]), config_ref["sha256"])
+            environment = os.environ.copy()
+            prefixes = (("PARITY_VARIANT_LIVE_", "PARITY_VARIANT_ORIGIN_", "PARITY_VARIANT_CASE_")
+                        if case_profile else (("PARITY_VARIANT_LIVE_", "PARITY_VARIANT_ORIGIN_")
+                        if origin_profile else ("PARITY_VARIANT_LIVE_",)))
+            require(not any(key.startswith(prefixes) for key in environment),
+                    "Inherited live-control namespace must be empty")
+            prefix = ("PARITY_VARIANT_CASE_" if case_profile else
+                      ("PARITY_VARIANT_ORIGIN_" if origin_profile else "PARITY_VARIANT_LIVE_"))
+            environment.update({prefix + key: value for key, value in dict(
+                MANIFEST=str(args.manifest), MANIFEST_SHA256=args.manifest_sha256,
+                BOOK=str(args.book), BOOK_SHA256=args.book_sha256,
+                SOURCE_HEAD=args.source_head, SOURCE_TREE=args.source_tree,
+                OUT=str(args.output / "producer"), PROFILE=PROFILE,
+                ROOT_CONFIG=str(config_pin.path), ROOT_CONFIG_SHA256=sha(config_pin.raw)).items()})
+            if case_pin is not None:
+                environment.update({prefix + "CASE_BOOK": str(case_pin.path),
+                                    prefix + "CASE_BOOK_SHA256": sha(case_pin.raw)})
+                if selected_root_raster:
+                    environment[prefix + "SELECTED_ROOT_RASTER"] = "1"
+                if frame_pin is not None:
+                    environment[prefix + "VIEWPORT_FRAME_SPEC"] = str(frame_pin.path)
+                    environment[prefix + "VIEWPORT_FRAME_SPEC_SHA256"] = sha(frame_pin.raw)
+            argv = [str(args.flutter), "--suppress-analytics", "--no-version-check",
+                    "test", "--no-pub", "--concurrency=1", "--reporter=json",
+                    ("test/parity/capture_docs_variant_row_authored_case.dart" if case_profile else
+                     (ORIGIN_ENTRY if origin_profile else ENTRY))]
+            launch_cwd = args.worktree / "packages/coui_flutter"
         journal.publish("launch.json", encoded(dict(argv=argv,
-            cwd=str(args.worktree / "packages/coui_flutter"),
+            cwd=str(launch_cwd),
             scope=dataclasses.asdict(scope), configurationRef=config_ref,
             originalRoster=rows, inputRefs=[selected.ref() for selected in inputs])))
         out = (args.output / "producer.stdout").open("xb")
         err = (args.output / "producer.stderr").open("xb")
-        child = subprocess.Popen(argv, cwd=args.worktree / "packages/coui_flutter",
+        child = subprocess.Popen(argv, cwd=launch_cwd,
                                  env=environment, stdout=out, stderr=err,
                                  start_new_session=False)
         require(os.getpgid(child.pid) == scope.pgid and os.getsid(child.pid) == scope.sid,
@@ -1044,11 +1313,13 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
         for selected in inputs:
             selected.require_current()
         config_pin.require_current()
-        wire = Wire(connection, journal, deadline, go["runId"], args.maximum_frame_bytes)
+        wire = Wire(connection, journal, deadline, go["runId"], args.maximum_frame_bytes,
+                    namespace=ROLE_NAMESPACE if role_profile else NAMESPACE)
         if origin_profile:
             origin_journal = Journal(args.output / "origin")
             require_disjoint_output(args.output / "producer", [origin_journal.path])
-            origin = _NativeOriginArchive(wire, origin_journal, book, rows)
+            origin = (_NativeOriginalRoleOriginArchive(wire, origin_journal, book, rows)
+                      if role_profile else _NativeOriginArchive(wire, origin_journal, book, rows))
         if case_profile:
             from tool.parity.src.source.native_docs_authored_case_parent import _NativeAuthoredCaseArchive
             case_journal = Journal(args.output / "authored-case")
@@ -1060,88 +1331,140 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
         wire.send("open")
         opened, _ = wire.receive()
         payload = expect_event(opened, "opened", None)
-        require(payload["originalRoster"] == rows and payload["profile"] == declared_profile
-                and payload["sourceHead"] == args.source_head and
-                payload["sourceTree"] == args.source_tree and
-                payload["manifestSha256"] == args.manifest_sha256 and
-                payload["bodyBookSha256"] == args.book_sha256,
-                "Actual opened epoch/whole cohort changed")
-        if authored_case is not None:
-            yield _NativeSessionOpened(wire, scope, child)
-        wire.send("start-case", supported[0])
-        for index, row in enumerate(supported):
-            pending, _ = wire.receive()
-            literal, source_ref = retain_pending(journal, pending, row)
-            if origin is not None:
-                require(all(pending["payload"].get(gate) is False and
-                    pending["payload"]["localHistory"].get(gate) is False for gate in ORIGIN_GATES),
-                    "Native origin pending history cannot promote any proof gate")
-            for selected in inputs:
-                selected.require_current()
-            config_pin.require_current()
-            journal.publish(f"accept-intent-{row['slot']:03d}.json", encoded(dict(
-                originalKey=row["originalKey"], slot=row["slot"], sourceRef=source_ref)))
-            attempted.append(row["originalKey"])  # Never retry an uncertain accept.
-            wire.send("accept", row)
-            event, actual_ack = wire.receive()
-            ack = expect_event(event, "accepted", row)
-            accepted[row["originalKey"]] = event  # Preserve before any later IO/guard.
-            require(ack["localHistory"]["status"] == "accepted" and
-                    ack["sourceLiteral"] == literal and not ack["normalOwnersRetired"] and
-                    all(ack.get(key) is None for key in
-                        ["historyFailure", "proposalFailure", "contextFailure", "abortFailure"])
-                    and ack["actorErrors"] == [], "Actual acceptance data failed")
-            if origin is None:
+        if role_profile:
+            closed(payload, {"schemaVersion", "profile", "sourceHead", "sourceTree",
+                            "manifestSha256", "roleCasesSha256", "groups", *ORIGIN_GATES})
+            require(payload["schemaVersion"] == 2 and payload["profile"] == ROLE_PROFILE and
+                    payload["sourceHead"] == args.source_head and payload["sourceTree"] == args.source_tree and
+                    payload["manifestSha256"] == args.manifest_sha256 and
+                    payload["roleCasesSha256"] == args.book_sha256 and
+                    payload["groups"] == go["originalRoleGroups"] and
+                    all(payload[gate] is False for gate in ORIGIN_GATES),
+                    "Actual opened full original-role group/profile changed")
+            for row in rows:
+                wire.send("start-group", row)
+                pending, _ = wire.receive()
+                origin.retain_sources(row, pending, "pending")
+                for selected in [*inputs, config_pin]: selected.require_current()
+                journal.publish(f"accept-intent-{row['slot']:03d}.json", encoded(dict(
+                    originalKey=row["originalKey"], slot=row["slot"], group=row["group"])))
+                attempted.append(row["originalKey"])
+                wire.send("accept-group", row)
+                event, actual_ack = wire.receive()
+                if event.get("event") == "accepted":
+                    accepted[row["originalKey"]] = event  # Retain before later decode/storage.
                 journal.publish(f"accepted-{row['slot']:03d}.json", actual_ack)
-            else:
-                origin.persist_accepted_then_query(row, source_ref, actual_ack)
+                origin.retain_sources(row, event, "accepted")
+                wire.send("query-origin", row)
+                event, _ = wire.receive()
+                origin.retain_projection(row, event, "origin-projection")
+                wire.send("require-current", row)
+                event, _ = wire.receive()
+                origin.retain_projection(row, event, "current")
                 origin.require_release(row)
-            if authored_case is not None:
-                held = authored_case.acquire_held_case(row)
-                yield held
-                require(authored_case._admission is None and
-                        authored_case._progress[row["slot"]]["admissionRetired"] and
-                        authored_case._progress[row["slot"]]["useRef"] is not None,
-                        "Actual held use and admission retirement required before release")
-            # Source/accepted file fsync and exact readback completed while mounted.
-            if index + 1 < len(supported):
-                wire.send("start-case", supported[index + 1])
-            else:
-                wire.send("close")
-            retired, actual_retired = wire.receive(cleanup=wire.close_attempted)
-            retirement = expect_event(retired, "case-closed", row)
-            require(retirement["normalOwnersRetired"] is True and
-                    retirement["localHistory"]["status"] == "accepted" and
-                    retirement["sourceLiteral"] == literal, "Normal retirement failed")
-            if origin is not None:
-                origin.retire(row, actual_retired)
-            if authored_case is not None:
-                authored_case.observe_normal_retirement(row, actual_retired)
-                yield _NativeCaseReleased(held)
-        if authored_case is not None:
-            authored_case.require_complete()
-        if origin is not None:
+                wire.send("finish-group", row)
+                event, _ = wire.receive()
+                origin.retain_sources(row, event, "finish-ready")
+                event, _ = wire.receive()
+                origin.retain_sources(row, event, "group-closed")
             origin.require_complete()
-        event, _ = wire.receive(cleanup=True)
-        final = expect_event(event, "closed", None)
-        eof, history = final["producerEOF"], final["controlHistory"]
-        require(eof["terminal"] == "completed" and eof["terminalError"] is None and
-                eof["inputEOFStatus"] == "unchanged" and eof["inputEOFError"] is None and
-                eof["cleanupError"] is None and eof["frameworkDriverCount"] == 1 and
-                eof["PNGAttempted"] is False, "Whole producer EOF failed")
-        require(all(eof["cleanup"].get(key) is True for key in
-                    ["normalEmptyRootPumped", "viewMetricsRestored",
-                     "iconCacheDirectoryRestored", "ownedProcessIconMemoryCleared"]),
-                "Normal observable restoration failed")
-        require(history["phase"] == "closed" and history["closeRequested"] is True and
-                history["terminalError"] is None and history["errors"] == [] and
-                history["originalSupportedOrdinals"] == [row["slot"] for row in supported]
-                and set(history["visited"]) == set(accepted), "Whole live history failed")
-        require(all(value["normalOwnersRetired"] is True and
-                    value["localHistory"]["status"] == "accepted" and
-                    value["sourceLiteral"] == accepted[key]["payload"]["sourceLiteral"]
-                    for key, value in history["visited"].items()),
-                "Whole retained owner retirement changed")
+            wire.send("close")
+            event, _ = wire.receive(cleanup=True)
+            final = expect_event(event, "closed", None)
+            closed(final, {"producerEOF", "history", *ORIGIN_GATES})
+            eof, history = final["producerEOF"], final["history"]
+            require(eof["terminal"] == "completed" and eof["failure"] is None and
+                    eof["completedGroups"] == 90 and eof["completedOriginalRoles"] == 140 and
+                    eof["incomingObservableViewRestored"] is True and
+                    history["closed"] is True and history["completedGroups"] == 90 and
+                    history["failure"] is None and history["errors"] == [] and
+                    all(group["complete"] is True and group["normalOwnersRetired"] is True
+                        for group in history["groups"]) and
+                    all(final[gate] is False and history[gate] is False for gate in ORIGIN_GATES),
+                    "Whole original90/140 actual owner retirement/EOF failed")
+        else:
+            require(payload["originalRoster"] == rows and payload["profile"] == declared_profile
+                    and payload["sourceHead"] == args.source_head and
+                    payload["sourceTree"] == args.source_tree and
+                    payload["manifestSha256"] == args.manifest_sha256 and
+                    payload["bodyBookSha256"] == args.book_sha256,
+                    "Actual opened epoch/whole cohort changed")
+            if authored_case is not None:
+                yield _NativeSessionOpened(wire, scope, child)
+            wire.send("start-case", supported[0])
+            for index, row in enumerate(supported):
+                pending, _ = wire.receive()
+                literal, source_ref = retain_pending(journal, pending, row)
+                if origin is not None:
+                    require(all(pending["payload"].get(gate) is False and
+                        pending["payload"]["localHistory"].get(gate) is False for gate in ORIGIN_GATES),
+                        "Native origin pending history cannot promote any proof gate")
+                for selected in inputs:
+                    selected.require_current()
+                config_pin.require_current()
+                journal.publish(f"accept-intent-{row['slot']:03d}.json", encoded(dict(
+                    originalKey=row["originalKey"], slot=row["slot"], sourceRef=source_ref)))
+                attempted.append(row["originalKey"])  # Never retry an uncertain accept.
+                wire.send("accept", row)
+                event, actual_ack = wire.receive()
+                ack = expect_event(event, "accepted", row)
+                accepted[row["originalKey"]] = event  # Preserve before any later IO/guard.
+                require(ack["localHistory"]["status"] == "accepted" and
+                        ack["sourceLiteral"] == literal and not ack["normalOwnersRetired"] and
+                        all(ack.get(key) is None for key in
+                            ["historyFailure", "proposalFailure", "contextFailure", "abortFailure"])
+                        and ack["actorErrors"] == [], "Actual acceptance data failed")
+                if origin is None:
+                    journal.publish(f"accepted-{row['slot']:03d}.json", actual_ack)
+                else:
+                    origin.persist_accepted_then_query(row, source_ref, actual_ack)
+                    origin.require_release(row)
+                if authored_case is not None:
+                    held = authored_case.acquire_held_case(row)
+                    yield held
+                    require(authored_case._admission is None and
+                            authored_case._progress[row["slot"]]["admissionRetired"] and
+                            authored_case._progress[row["slot"]]["useRef"] is not None,
+                            "Actual held use and admission retirement required before release")
+                # Source/accepted file fsync and exact readback completed while mounted.
+                if index + 1 < len(supported):
+                    wire.send("start-case", supported[index + 1])
+                else:
+                    wire.send("close")
+                retired, actual_retired = wire.receive(cleanup=wire.close_attempted)
+                retirement = expect_event(retired, "case-closed", row)
+                require(retirement["normalOwnersRetired"] is True and
+                        retirement["localHistory"]["status"] == "accepted" and
+                        retirement["sourceLiteral"] == literal, "Normal retirement failed")
+                if origin is not None:
+                    origin.retire(row, actual_retired)
+                if authored_case is not None:
+                    authored_case.observe_normal_retirement(row, actual_retired)
+                    yield _NativeCaseReleased(held)
+            if authored_case is not None:
+                authored_case.require_complete()
+            if origin is not None:
+                origin.require_complete()
+            event, _ = wire.receive(cleanup=True)
+            final = expect_event(event, "closed", None)
+            eof, history = final["producerEOF"], final["controlHistory"]
+            require(eof["terminal"] == "completed" and eof["terminalError"] is None and
+                    eof["inputEOFStatus"] == "unchanged" and eof["inputEOFError"] is None and
+                    eof["cleanupError"] is None and eof["frameworkDriverCount"] == 1 and
+                    eof["PNGAttempted"] is False, "Whole producer EOF failed")
+            require(all(eof["cleanup"].get(key) is True for key in
+                        ["normalEmptyRootPumped", "viewMetricsRestored",
+                         "iconCacheDirectoryRestored", "ownedProcessIconMemoryCleared"]),
+                    "Normal observable restoration failed")
+            require(history["phase"] == "closed" and history["closeRequested"] is True and
+                    history["terminalError"] is None and history["errors"] == [] and
+                    history["originalSupportedOrdinals"] == [row["slot"] for row in supported]
+                    and set(history["visited"]) == set(accepted), "Whole live history failed")
+            require(all(value["normalOwnersRetired"] is True and
+                        value["localHistory"]["status"] == "accepted" and
+                        value["sourceLiteral"] == accepted[key]["payload"]["sourceLiteral"]
+                        for key, value in history["visited"].items()),
+                    "Whole retained owner retirement changed")
         connection.settimeout(deadline.remaining(True))
         require(not wire.buffer and connection.recv(1) == b"", "Native channel EOF missing")
         require(child.wait(timeout=deadline.remaining(True)) == 0, "Normal SDK EOF failed")
@@ -1150,23 +1473,49 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
             os.fsync(stream.fileno())
             stream.close()
         normal_eof = framework_eof((args.output / "producer.stdout").read_bytes())
-        ledgers = sorted((args.output / "producer").glob("ledger-*.json"))
-        require(bool(ledgers), "Final original producer ledger missing")
-        last = PinnedFile.read(ledgers[-1])
-        ledger = decode(last.raw)
-        require(ledger["terminal"] == "completed" and ledger["failures"] == {} and
-                ledger["originalEntries"] == manifest["entries"] and
-                ledger["originalBodyBook"] == book and len(ledger["packets"]) == FULL_ROSTER
-                and ledger["attemptedKeys"] == [row["originalKey"] for row in supported]
-                and ledger["sourceHead"] == args.source_head and
-                ledger["sourceTree"] == args.source_tree and
-                ledger["inputEOFStatus"] == "unchanged" and
-                ledger["inputEOFError"] is None and ledger["cleanupError"] is None and
-                ledger["rootControlError"] is None and
-                ledger["contextProfile"] == declared_profile and
-                all(ledger.get(gate) is False for gate in GATES),
-                "Final complete original ledger changed or partial")
-        journal.publish("final-producer-ledger.json", last.raw)
+        if role_profile:
+            captures_pin = PinnedFile.read(args.output / "producer/captures.json")
+            readiness_pin = PinnedFile.read(args.output / "producer/readiness-and-closure.json")
+            origin_pin = PinnedFile.read(args.output / "producer/source-origin.json")
+            captures, readiness, local_origins = (decode(pin.raw) for pin in
+                [captures_pin, readiness_pin, origin_pin])
+            require(type(captures) is list and len(captures) == 90 and
+                    sum(len(capture["records"]) for capture in captures) == 140 and
+                    all(capture["case"] == case and
+                        [record["sourceRole"] for record in capture["records"]] ==
+                        [role["sourceRole"] for role in row["group"]["roles"]] and
+                        all(record["record"]["readEvent"] is not None for record in capture["records"])
+                        for capture, case, row in zip(captures, book, rows)) and
+                    readiness["failure"] is None and readiness["cleanupErrors"] == [] and
+                    readiness["completedOriginalRoles"] == 140 and len(readiness["closedCases"]) == 90 and
+                    all(group["normalFactoryCalls"] == 1 and group["frameClosed"] is True and
+                        group["complete"] is True for group in readiness["closedCases"]) and
+                    local_origins["schemaVersion"] == 2 and len(local_origins["cases"]) == 90 and
+                    all(group["complete"] is True for group in local_origins["cases"]) and
+                    all(readiness[gate] is False and local_origins[gate] is False for gate in ORIGIN_GATES),
+                    "Actual unchanged original capture outputs/normal factories incomplete")
+            for name, pin in [("final-original-role-captures.json", captures_pin),
+                              ("final-original-role-readiness.json", readiness_pin),
+                              ("final-original-role-origins.json", origin_pin)]:
+                journal.publish(name, pin.raw)
+        else:
+            ledgers = sorted((args.output / "producer").glob("ledger-*.json"))
+            require(bool(ledgers), "Final original producer ledger missing")
+            last = PinnedFile.read(ledgers[-1])
+            ledger = decode(last.raw)
+            require(ledger["terminal"] == "completed" and ledger["failures"] == {} and
+                    ledger["originalEntries"] == manifest["entries"] and
+                    ledger["originalBodyBook"] == book and len(ledger["packets"]) == FULL_ROSTER
+                    and ledger["attemptedKeys"] == [row["originalKey"] for row in supported]
+                    and ledger["sourceHead"] == args.source_head and
+                    ledger["sourceTree"] == args.source_tree and
+                    ledger["inputEOFStatus"] == "unchanged" and
+                    ledger["inputEOFError"] is None and ledger["cleanupError"] is None and
+                    ledger["rootControlError"] is None and
+                    ledger["contextProfile"] == declared_profile and
+                    all(ledger.get(gate) is False for gate in GATES),
+                    "Final complete original ledger changed or partial")
+            journal.publish("final-producer-ledger.json", last.raw)
         for selected in [*inputs, config_pin]:
             selected.require_current()
         require(git_epoch(args.worktree) == (args.source_head, args.source_tree),
@@ -1271,7 +1620,8 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
                     **ORIGIN_GATES} if origin_profile else {}),
                 **({"authoredCaseProgress": authored_case.snapshot() if authored_case is not None else None,
                     "centralCurrentAdmissionProved": False} if case_profile else {}),
-                originalRoster=rows, originalRosterCount=FULL_ROSTER,
+                originalRoster=rows, originalRosterCount=90 if role_profile else FULL_ROSTER,
+                **({"originalRoleCount": 140, "profile": ROLE_PROFILE} if role_profile else {}),
                 outerOwnedProcessScopeRestorationProved=False,
                 wholePairedCohortQualified=False, **({} if origin_profile else GATES))))
         finally:
@@ -1295,7 +1645,7 @@ def _native_parent_steps(args: argparse.Namespace, profile: _RootProfile, *,
     return 0
 
 
-def _arguments(*, authored_case: bool = False) -> argparse.Namespace:
+def _arguments(*, authored_case: bool = False, original_roles: bool = False) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ["worktree", "flutter", "manifest", "book", "root-go", "output"]:
         parser.add_argument("--" + name, type=Path, required=True)
@@ -1309,6 +1659,8 @@ def _arguments(*, authored_case: bool = False) -> argparse.Namespace:
         parser.add_argument("--selected-root-raster", action="store_true")
         parser.add_argument("--viewport-frame-spec", type=Path)
         parser.add_argument("--viewport-frame-spec-sha256")
+    if original_roles:
+        parser.add_argument("--profile", choices=[PROFILE, ROLE_PROFILE], default=PROFILE)
     args = parser.parse_args()
     if authored_case:
         require(args.case_book.is_absolute() and
@@ -1333,7 +1685,7 @@ def main() -> int:
 
 
 def main_source_origin() -> int:
-    return run_source_origin(_arguments())
+    return run_source_origin(_arguments(original_roles=True))
 
 
 if __name__ == "__main__":

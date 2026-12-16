@@ -16,12 +16,15 @@ final class WebDocsOriginalButtonRoleLiveRead
   final DocsOriginalButtonRoleDeclaration binding;
   DocsLiveSourceEnrollment? _enrollment;
   _OriginalRoleRead? _held;
+  bool _registrationAttempted = false;
   bool _registered = false;
   bool _prepared = false;
 
   /// Already sealed bytes only; this never checks or reads a live owner.
   String? get retainedSourceLiteral =>
       _held?.read == null ? null : _held!._literal;
+  bool get ownerRegistered => _registered;
+  bool get proposalPrepared => _prepared;
   Object? _proposalFailure;
   Object? _abortFailure;
 
@@ -32,7 +35,7 @@ final class WebDocsOriginalButtonRoleLiveRead
   String get platform => 'web';
 
   void attachEnrollment(DocsLiveSourceEnrollment enrollment) {
-    if (_enrollment != null || _registered) {
+    if (_enrollment != null || _registrationAttempted) {
       throw StateError('DOCS_ROLE_ORIGIN_ENROLLMENT_ALREADY_ATTACHED');
     }
     enrollment.requireEndpoint(this);
@@ -45,14 +48,14 @@ final class WebDocsOriginalButtonRoleLiveRead
     required Component originalReturn,
     required WebDocsOriginalButtonRoleSurface surface,
   }) {
-    if (_registered || !identical(surface.recipe, binding.recipe)) {
+    if (_registrationAttempted || !identical(surface.recipe, binding.recipe)) {
       throw StateError('DOCS_ROLE_ORIGIN_FOREIGN_OR_REPEATED_OWNER');
     }
     final enrollment = _enrollment;
     if (enrollment == null) {
       throw StateError('DOCS_ROLE_ORIGIN_PREFACTORY_ENROLLMENT_REQUIRED');
     }
-    _registered = true;
+    _registrationAttempted = true;
     enrollment.registerOriginalOwner(
       binding: binding,
       originalInput: originalInput,
@@ -61,6 +64,7 @@ final class WebDocsOriginalButtonRoleLiveRead
       owner: surface,
       request: binding.request,
     );
+    _registered = true;
     _held = _OriginalRoleRead.pending(
       binding,
       originalInput,

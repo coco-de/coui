@@ -5,13 +5,16 @@ Native parent/producer whole70 run is independently required after source GO.
 """
 import copy
 import json
+import hashlib
 from pathlib import Path
 import socket
 import unittest
 
 from tool.parity.src.source.native_docs_live_source_parent import (
     Failure, NAMESPACE, ORIGIN_GATES, ORIGIN_NAMESPACE, PinnedFile,
-    _NativeOriginArchive, encoded,
+    _NativeOriginArchive, _NativeOriginalRoleOriginArchive, original_role_roster,
+    ROLE_NAMESPACE, ROLE_PROFILE, ROLE_GROUP_KIND, ROLE_SOURCES_KIND, ROLE_PROJECTION_KIND,
+    encoded,
 )
 from tool.parity.test.source.native_docs_live_source_parent_test import OwnedResources
 
@@ -174,3 +177,141 @@ class NativeOriginDataAndFilesystemTests(OwnedResources):
 
 
 if __name__=='__main__':unittest.main()
+
+
+class NativeOriginalRoleGroupDataTests(OwnedResources):
+    """Synthetic correlation data and real durable IO; no live source authority."""
+    def scenario(self):
+        wire, peer = self.wire(maximum=1048576, namespace=ROLE_NAMESPACE)
+        dependencies = {field: ['borderWidthPx'] if field == 'borderColor' else []
+                        for field in FIELDS}
+        entries = [dict(key=f'synthetic-catalog-{slot}', component='button')
+                   for slot in range(20430)]
+        cases, groups = [], []
+        for slot in range(90):
+            roles = []
+            for role_slot in range(6 if slot < 10 else 1):
+                roles.append(dict(roleSlot=role_slot,
+                    sourceRole=f'synthetic-normal-role-{role_slot}',
+                    requestSha256=hashlib.sha256(f'request-{slot}-{role_slot}'.encode()).hexdigest(),
+                    declarationSha256=hashlib.sha256(f'declaration-{slot}-{role_slot}'.encode()).hexdigest()))
+            cases.append(dict(schemaVersion=1,
+                originalRequest=dict(descriptor=entries[slot], dependencies=dependencies),
+                originalScene=dict(tag='SizeSpec' if slot < 10 else 'Card' if slot < 20 else 'VariantRow'),
+                roles=[dict(sourceRole=role['sourceRole'], requestSha256=role['requestSha256'])
+                       for role in roles]))
+            groups.append(dict(schemaVersion=2, kind=ROLE_GROUP_KIND, profile=ROLE_PROFILE,
+                slot=slot, originalKey=entries[slot]['key'], roles=roles, **ORIGIN_GATES))
+        manifest = dict(entries=entries)
+        rows = original_role_roster(manifest, cases, groups)
+        archive = _NativeOriginalRoleOriginArchive(wire, self.journal(), cases, rows)
+        row = rows[0]
+        def sources(status='pending'):
+            roles = []
+            for role in row['group']['roles']:
+                source = dict(observation=dict(fields=[dict(field=field, status='observed',
+                    dependencies=dependencies[field]) for field in FIELDS],
+                    localEvidence=dict(frameId=None, sourceProofId=None)))
+                literal = encoded(source).decode()
+                history = dict(runId=wire.run_id, key=row['originalKey'],
+                    sourceRole=role['sourceRole'], platform='flutter', status=status,
+                    requestValueSha256=role['requestSha256'], declarationSha256=role['declarationSha256'],
+                    sourceRecordValueSha256='e'*64, sourceLiteral=literal, **ORIGIN_GATES)
+                roles.append(dict(**role, status=status, sourceLiteral=literal, history=history, failure=None))
+            return dict(schemaVersion=2, kind=ROLE_SOURCES_KIND, profile=ROLE_PROFILE,
+                runId=wire.run_id, slot=0, originalKey=row['originalKey'], platform='flutter',
+                roles=roles, failure=None, **ORIGIN_GATES)
+        def projection():
+            return dict(schemaVersion=2, kind=ROLE_PROJECTION_KIND, profile=ROLE_PROFILE,
+                runId=wire.run_id, slot=0, originalKey=row['originalKey'], platform='flutter',
+                scope='accepted-source-origin-only', roles=[dict(roleSlot=role['roleSlot'],
+                    sourceRole=role['sourceRole'], requestSha256=role['requestSha256'],
+                    sourceSha256='e'*64, fields=[dict(field=field, sourceStatus='observed',
+                        dependencies=dependencies[field], rejectionReason=None) for field in FIELDS])
+                    for role in row['group']['roles']], **ORIGIN_GATES)
+        def event(name, value):
+            source = name in {'pending', 'accepted', 'finish-ready', 'group-closed', 'error'}
+            payload = (dict(sourcesLiteral=encoded(value).decode(), complete=name != 'pending',
+                normalOwnersRetired=name == 'group-closed', **ORIGIN_GATES) if source else
+                dict(projectionLiteral=encoded(value).decode(), **ORIGIN_GATES))
+            return dict(namespace=ROLE_NAMESPACE, event=name, runId=wire.run_id,
+                originalKey=row['originalKey'], slot=0, payload=payload)
+        return archive, wire, peer, manifest, cases, groups, row, sources, projection, event
+
+    def test_full_manifest_and_complete_role_roster_are_preselected(self):
+        a,w,p,manifest,cases,groups,row,sources,projection,event = self.scenario()
+        self.assertEqual(len(a.rows), 90)
+        self.assertEqual(sum(len(group['roles']) for group in groups), 140)
+        for changed in ['missing', 'duplicate', 'reordered', 'request', 'descriptor', 'small-manifest']:
+            selected_manifest, selected_cases, selected_groups = copy.deepcopy((manifest, cases, groups))
+            if changed == 'missing': selected_groups[0]['roles'].pop()
+            elif changed == 'duplicate': selected_groups[0]['roles'][1] = selected_groups[0]['roles'][0]
+            elif changed == 'reordered': selected_groups[0]['roles'].reverse()
+            elif changed == 'request': selected_groups[0]['roles'][0]['requestSha256'] = 'f'*64
+            elif changed == 'descriptor': selected_cases[0]['originalRequest']['descriptor']['component'] = 'foreign'
+            else: selected_manifest['entries'].pop()
+            with self.assertRaises(Failure):
+                original_role_roster(selected_manifest, selected_cases, selected_groups)
+
+    def test_group_preserves_six_sources_and_all17_before_actual_retirement_data(self):
+        a,w,p,m,c,g,row,sources,projection,event = self.scenario()
+        a.retain_sources(row, event('pending', sources()), 'pending')
+        a.retain_sources(row, event('accepted', sources('accepted')), 'accepted')
+        with self.assertRaises(Failure): a.require_release(row)
+        a.retain_projection(row, event('origin-projection', projection()), 'origin-projection')
+        with self.assertRaises(Failure): a.require_release(row)
+        a.retain_projection(row, event('current', projection()), 'current')
+        a.require_release(row)
+        a.retain_sources(row, event('finish-ready', sources('accepted')), 'finish-ready')
+        a.retain_sources(row, event('group-closed', sources('accepted')), 'group-closed')
+        self.assertIsNotNone(a.progress[0]['retirementRef'])
+        self.assertEqual(len(a.projections_by_slot[0]['roles']), 6)
+        self.assertTrue(all(len(role['fields']) == 17 for role in a.projections_by_slot[0]['roles']))
+        self.assertTrue(all(a.snapshot()[gate] is False for gate in ORIGIN_GATES))
+        with self.assertRaises(Failure): a.require_complete()
+
+    def test_raw_group_and_role_prefix_survive_later_foreign_tuple(self):
+        a,w,p,m,c,g,row,sources,projection,event = self.scenario()
+        data = sources()
+        data['roles'][-1]['sourceRole'] = 'foreign-later-role'
+        literal = encoded(data).decode()
+        with self.assertRaises(Failure):
+            a.retain_sources(row, event('pending', data), 'pending')
+        self.assertEqual(a.raw_literals[(0,'pending')], literal)
+        self.assertEqual((a.journal.path/'sources-000-pending.json').read_bytes(), literal.encode())
+        self.assertTrue(all((a.journal.path/f'source-000-{slot}-pending.json').exists() for slot in range(6)))
+        self.assertEqual(w.commands, [])
+
+    def test_real_group_publication_obstruction_keeps_incoming_literal(self):
+        a,w,p,m,c,g,row,sources,projection,event = self.scenario()
+        original = a.journal.publish('sources-000-pending.json', b'keep old destination')
+        with self.assertRaises(FileExistsError):
+            a.retain_sources(row, event('pending', sources()), 'pending')
+        self.assertEqual(Path(original['path']).read_bytes(), b'keep old destination')
+        self.assertEqual(a.raw_literals[(0,'pending')], encoded(sources()).decode())
+        self.assertEqual(w.commands, [])
+
+    def test_later_failed_reply_retains_prior_accepted_history_without_group_pass(self):
+        a,w,p,m,c,g,row,sources,projection,event = self.scenario()
+        data = sources()
+        data['roles'][0]['status'] = data['roles'][0]['history']['status'] = 'accepted'
+        data['roles'][1]['status'] = 'failed'
+        data['roles'][1]['failure'] = 'later actual producer failure'
+        data['failure'] = 'later actual producer failure'
+        with self.assertRaises(Failure):
+            a.retain_sources(row, event('error', data), 'accepted')
+        retained = json.loads((a.journal.path/'sources-000-accepted.json').read_bytes())
+        self.assertEqual(retained['roles'][0]['history']['status'], 'accepted')
+        self.assertEqual(retained['failure'], data['failure'])
+        self.assertIsNone(a.progress[0]['retirementRef'])
+        with self.assertRaises(Failure): a.require_release(row)
+
+    def test_changed_current_field_and_tampered_bytes_cannot_release(self):
+        a,w,p,m,c,g,row,sources,projection,event = self.scenario()
+        a.retain_sources(row, event('accepted', sources('accepted')), 'accepted')
+        a.retain_projection(row, event('origin-projection', projection()), 'origin-projection')
+        data = projection()
+        data['roles'][1]['fields'][-1]['rejectionReason'] = 'foreign later disposition'
+        with self.assertRaises(Failure): a.retain_projection(row, event('current', data), 'current')
+        self.assertTrue((a.journal.path/'projection-000-current.json').exists())
+        with self.assertRaises(Failure): a.require_release(row)

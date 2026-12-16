@@ -22,7 +22,7 @@ import uuid
 
 from tool.parity.src.source import native_docs_live_source_parent as native_parent
 from tool.parity.src.source.native_docs_live_source_parent import (
-    Deadline, Failure, Journal, NAMESPACE, PinnedFile, Scope, Wire, admit_peer,
+    Deadline, Failure, Journal, NAMESPACE, ROLE_NAMESPACE, PinnedFile, Scope, Wire, admit_peer,
     decode, encoded, framework_eof, process_identity, retain_pending, roster,
     require_disjoint_output,
 )
@@ -65,14 +65,38 @@ class OwnedResources(unittest.TestCase):
         self.journals.append(selected)
         return selected
 
-    def wire(self, maximum=65536):
+    def wire(self, maximum=65536, namespace=NAMESPACE):
         left, right = socket.socketpair()
         self.sockets += [left, right]
         deadline = Deadline(int(time.time() * 1000) + 10000, 5000)
-        return Wire(left, self.journal(), deadline, "unit-data-not-authority", maximum), right
+        return Wire(left, self.journal(), deadline, "unit-data-not-authority", maximum,
+                    namespace=namespace), right
 
 
 class FileAndWireTests(OwnedResources):
+    def test_fixed_role_wire_has_distinct_closed_operations(self):
+        wire, peer = self.wire(namespace=ROLE_NAMESPACE)
+        row = dict(originalKey="synthetic-role-group", slot=0)
+        for operation in ["start-group", "accept-group", "query-origin",
+                          "require-current", "finish-group", "abort-group"]:
+            wire.send(operation, row)
+            value = json.loads(peer.recv(65536))
+            self.assertEqual(value, dict(namespace=ROLE_NAMESPACE, operation=operation,
+                runId=wire.run_id, originalKey=row["originalKey"], slot=0))
+        with self.assertRaises(Failure):
+            wire.send("start-case", row)
+        old, _ = self.wire()
+        with self.assertRaises(Failure):
+            old.send("start-group", row)
+
+    def test_role_wire_rejects_foreign_namespace_before_decoded_event_use(self):
+        wire, peer = self.wire(namespace=ROLE_NAMESPACE)
+        peer.sendall(encoded(dict(namespace=NAMESPACE, event="opened", runId=wire.run_id,
+            originalKey=None, slot=None, payload={})))
+        with self.assertRaises(Failure):
+            wire.receive()
+        self.assertTrue((wire.journal.path / "wire-000000.bin").is_file())
+
     def test_real_config_parent_guard_requires_control_as_disjoint_sibling(self):
         journal = self.journal()
         controls = Journal(journal.path / "control")

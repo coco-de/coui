@@ -16,11 +16,15 @@ import '../../src/model/matrix_entry.dart';
 import '../../src/model/probe_spec.dart';
 import '../../src/model/property_field.dart';
 import '../../src/source/docs_capture_surface.dart';
+import '../../src/source/docs_live_source_run.dart';
 import '../../src/source/docs_original_button_role.dart';
+import '../../src/source/docs_original_button_role_registry.dart';
 import '../../src/web/client_box_source_protocol.dart';
 import '../../src/web/client_docs_button_paint_source.dart';
+import '../../src/web/docs_original_button_role_live_read.dart';
 import '../../src/web/docs_original_variant_row_factory.dart';
-import '../../src/web/runtime_capture_entry.dart' show runtimeCaptureApp;
+import '../../src/web/runtime_capture_entry.dart'
+    show runtimeCaptureApp, runtimeCaptureOriginalRoleRootApp;
 
 @JS('Function')
 external JSFunction _function(String parameter, String body);
@@ -265,6 +269,82 @@ void _legacy(Map<String, Object?> result, Map<String, Object?> config) {
 }
 
 void main() {
+  testClient('late Root registration retains failure without owner history', (
+    tester,
+  ) async {
+    final config = _config('SizeSpec', origin: false);
+    final roleCase = DocsOriginalButtonRoleCase.fromJson(
+      config['originalButtonRoleCase'],
+    );
+    final registry = DocsOriginalButtonRoleRegistry(cases: [roleCase]);
+    final endpoints = [
+      for (final binding in registry.bindingsForCase(roleCase))
+        WebDocsOriginalButtonRoleLiveRead(binding),
+    ];
+    final channels = [for (final _ in endpoints) Object()];
+    final controller = DocsLiveSourceRunController(
+      registry: registry,
+      runId: 'late-registration-browser-control',
+      registrations: [
+        for (final (index, endpoint) in endpoints.indexed)
+          DocsLiveSourceEndpointRegistration(
+            endpoint: endpoint,
+            ownedChannel: channels[index],
+          ),
+      ],
+    );
+    final enrollments = [
+      for (final (index, endpoint) in endpoints.indexed)
+        controller.enrollmentFor(
+          endpoint: endpoint,
+          ownedChannel: channels[index],
+        ),
+    ];
+    for (final (index, endpoint) in endpoints.indexed) {
+      endpoint.attachEnrollment(enrollments[index]);
+    }
+    final producer = ClientDocsButtonPaintSource.forRoot(
+      config: config,
+      roleCase: roleCase,
+      endpoints: endpoints,
+    );
+    tester.pumpComponent(runtimeCaptureOriginalRoleRootApp(config, producer));
+    await _ready();
+    controller.close();
+    await expectLater(
+      producer.readRootRoleGroup(),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          'DOCS_LIVE_SOURCE_RUN_CLOSED',
+        ),
+      ),
+    );
+    expect(producer.normalFactoryCalls, 1);
+    expect(
+      producer.retainedRootRoleFailure(roleCase.roles.first),
+      contains('DOCS_LIVE_SOURCE_RUN_CLOSED'),
+    );
+    for (final (index, endpoint) in endpoints.indexed) {
+      expect(endpoint.ownerRegistered, false);
+      expect(endpoint.proposalPrepared, false);
+      expect(endpoint.retainedSourceLiteral, isNull);
+      expect(
+        () => enrollments[index].historyFor(endpoint.binding),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            'DOCS_LIVE_SOURCE_OWNER_NOT_REGISTERED',
+          ),
+        ),
+      );
+    }
+    await expectLater(producer.readRootRoleGroup(), throwsStateError);
+    expect(endpoints.first.ownerRegistered, false);
+  });
+
   for (final name in ['primary', 'destructive']) {
     testClient('actual $name VariantRow accepts local Root origin only', (
       tester,

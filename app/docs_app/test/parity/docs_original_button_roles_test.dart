@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -9,17 +10,23 @@ import 'package:docs_core/internal/preview/scene_file.dart';
 import 'package:docs_core/markdown/repo_root.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart'
-    show RenderConstrainedBox, RenderDecoratedBox, RenderProxyBox;
+    show
+        RenderConstrainedBox,
+        RenderDecoratedBox,
+        RenderPadding,
+        RenderProxyBox;
 import 'package:flutter/services.dart' show FontLoader, rootBundle;
 import 'package:flutter/widgets.dart' as widgets;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../packages/coui_flutter/test/parity/docs_button_consumed_surface.dart';
 import '../../../../packages/coui_flutter/test/parity/docs_original_button_role_surface.dart';
+import '../../../../packages/coui_flutter/test/parity/native_live_source_root_actor.dart';
 import '../../../../tool/parity/src/assets/local_icons.dart';
 import '../../../../tool/parity/src/manifest/capture_probes.dart';
 import '../../../../tool/parity/src/model/docs_native_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_original_button_role_capture.dart';
+import '../../../../tool/parity/src/model/docs_original_role_source_origin_group.dart';
 import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
 import '../../../../tool/parity/src/model/docs_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
@@ -33,6 +40,7 @@ import '../../../../tool/parity/src/source/docs_live_source_run.dart';
 import '../../../../tool/parity/src/source/docs_original_button_role.dart';
 import '../../../../tool/parity/src/source/docs_original_button_role_registry.dart';
 import '../../../../tool/parity/src/source/docs_original_native_variant_row.dart';
+import '../../../../tool/parity/src/source/docs_original_role_source_origin_control.dart';
 import 'docs_scene_frame_raster.dart';
 
 // Separate opt-in field-status output. No default PNG producer is changed.
@@ -42,6 +50,18 @@ const _casesPath = String.fromEnvironment(
 const _outPath = String.fromEnvironment('COUI_DOCS_ORIGINAL_BUTTON_ROLE_OUT');
 const _captureLiveOrigin = bool.fromEnvironment(
   'COUI_DOCS_ORIGINAL_BUTTON_ROLE_SOURCE_ORIGIN',
+);
+const _rootConfigPath = String.fromEnvironment(
+  'COUI_DOCS_ORIGINAL_BUTTON_ROLE_ROOT_CONFIG',
+);
+const _rootConfigSha = String.fromEnvironment(
+  'COUI_DOCS_ORIGINAL_BUTTON_ROLE_ROOT_CONFIG_SHA256',
+);
+const _manifestPath = String.fromEnvironment(
+  'COUI_DOCS_ORIGINAL_BUTTON_ROLE_MANIFEST',
+);
+const _manifestSha = String.fromEnvironment(
+  'COUI_DOCS_ORIGINAL_BUTTON_ROLE_MANIFEST_SHA256',
 );
 const DocsSceneFrameContextProfile _profile =
     DocsSceneFrameContextProfile.originalNormalSixSceneV1;
@@ -604,11 +624,137 @@ final class _OriginalRoleRoot {
   };
 }
 
+/// Trusted setup creates either local Root ownership or this external owner
+/// before mounting. An external owner never constructs a local controller.
+final class _ExternalOriginalRoleOwner {
+  _ExternalOriginalRoleOwner(this.setup, this.slot, this.frame);
+  final _ExternalOriginalRoleSetup setup;
+  final int slot;
+  final NativeDocsSceneFrameMount frame;
+  bool finishReceived = false;
+}
+
+final class _ExternalOriginalRoleSetup {
+  _ExternalOriginalRoleSetup({
+    required this.configuration,
+    required this.registry,
+    required this.manifest,
+    required this.manifestBytes,
+  }) : frames = List.unmodifiable([
+         for (final roleCase in registry.cases)
+           _createOriginalRoleFrame(roleCase, registry),
+       ]),
+       groups = List.unmodifiable([
+         for (final (slot, roleCase) in registry.cases.indexed)
+           DocsOriginalRoleSourceOriginGroup.fromCase(roleCase, slot: slot),
+       ]);
+
+  final NativeDocsOriginalRoleRootConfiguration configuration;
+  final DocsOriginalButtonRoleRegistry registry;
+  final File manifest;
+  final List<int> manifestBytes;
+  final List<NativeDocsSceneFrameMount> frames;
+  final List<DocsOriginalRoleSourceOriginGroup> groups;
+  late final NativeDocsOriginalRoleCapturePort port;
+
+  Future<void> connect(WidgetTester tester) async {
+    requireInputsCurrent();
+    final selected = await tester.runAsync(
+      () => NativeDocsOriginalRoleCapturePort.connect(
+        configuration: configuration,
+        registry: registry,
+        lifecycles: frames,
+      ),
+    );
+    if (selected == null) {
+      final Object? error = tester.takeException();
+      if (error != null) Error.throwWithStackTrace(error, StackTrace.current);
+      throw StateError('Canonical original-role Root did not connect.');
+    }
+    port = selected;
+  }
+
+  void requireInputsCurrent() {
+    configuration.requireCurrent();
+    if (FileSystemEntity.typeSync(manifest.path, followLinks: false) !=
+            FileSystemEntityType.file ||
+        !listEquals(manifest.readAsBytesSync(), manifestBytes)) {
+      throw StateError('Original full manifest changed during Root execution.');
+    }
+  }
+
+  Future<_ExternalOriginalRoleOwner> start(
+    WidgetTester tester,
+    int slot,
+  ) async {
+    requireInputsCurrent();
+    final selected = await port.startGroup(tester, slot: slot);
+    if (!identical(selected, frames[slot])) {
+      throw StateError('Canonical Root selected a foreign normal frame.');
+    }
+    return _ExternalOriginalRoleOwner(this, slot, frames[slot]);
+  }
+
+  Map<String, Object?> groupHistory(int slot) {
+    final group = groups[slot];
+    final data = ((port.history()['groups']! as List)[slot] as Map)
+        .cast<String, Object?>();
+    final sourceLiteral = data['sourcesLiteral'] as String?;
+    final projectionLiteral = data['projectionLiteral'] as String?;
+    final sources = sourceLiteral == null
+        ? null
+        : DocsOriginalRoleSourceOriginSources.fromJson(
+            jsonDecode(sourceLiteral),
+            expectedGroup: group,
+          );
+    final projection = projectionLiteral == null
+        ? null
+        : DocsOriginalRoleSourceOriginProjection.fromJson(
+            jsonDecode(projectionLiteral),
+            expectedGroup: group,
+          );
+    return {
+      'originalEntryKey': group.originalKey,
+      'status': data['complete'] == true
+          ? 'accepted-live-origin'
+          : 'incomplete-origin',
+      'complete': data['complete'],
+      'roles': [
+        for (final (index, role) in group.roles.indexed)
+          {
+            'sourceRole': role.sourceRole,
+            'status': sources?.roles[index].status,
+            'sourceLiteral': sources?.roles[index].sourceLiteral,
+            'transaction': sources?.roles[index].history,
+            'projection': projection?.roles[index].toJson(),
+          },
+      ],
+      'failure': data['failure'],
+    };
+  }
+}
+
+NativeDocsSceneFrameMount _createOriginalRoleFrame(
+  DocsOriginalButtonRoleCase roleCase,
+  DocsOriginalButtonRoleRegistry? registry,
+) {
+  final originalRow = roleCase.scene.tag == 'VariantRow'
+      ? DocsOriginalNativeVariantRowSource.read(roleCase.scene)
+      : null;
+  return NativeDocsSceneFrameMount(
+    originalTag: originalRow?.tag ?? _tag(roleCase),
+    originalVariantRowSource: originalRow,
+    contextProfile: _profile,
+    originalRoleDeclarations: registry?.bindingsForCase(roleCase),
+  );
+}
+
 Future<_Mount> _mount(
   WidgetTester tester,
   DocsOriginalButtonRoleCase roleCase, {
   double? availableWidth,
   DocsOriginalButtonRoleRegistry? originRegistry,
+  _ExternalOriginalRoleOwner? externalOwner,
 }) async {
   final descriptor = roleCase.originalRequest.descriptor;
   final themeMode = switch (descriptor['theme']) {
@@ -619,23 +765,24 @@ Future<_Mount> _mount(
   final surfaceStyle = coui.CoreSurfaceStyleId.values.singleWhere(
     (style) => style.name == descriptor['surfaceStyle'],
   );
-  final originalRow = roleCase.scene.tag == 'VariantRow'
-      ? DocsOriginalNativeVariantRowSource.read(roleCase.scene)
-      : null;
-  final declarations = originRegistry?.bindingsForCase(roleCase);
-  final frame = NativeDocsSceneFrameMount(
-    originalTag: originalRow?.tag ?? _tag(roleCase),
-    originalVariantRowSource: originalRow,
-    contextProfile: _profile,
-    originalRoleDeclarations: declarations,
-  );
-  final origin = declarations == null
-      ? null
-      : _OriginalRoleRoot(
-          frame: frame,
-          declarations: frame.originalRoleDeclarations,
-          registry: originRegistry!,
-        );
+  final frame =
+      externalOwner?.frame ??
+      _createOriginalRoleFrame(roleCase, originRegistry);
+  if (externalOwner != null && !identical(frame.roleCase, roleCase)) {
+    throw StateError('Original-role external owner has a foreign input.');
+  }
+  final _OriginalRoleRoot? origin;
+  if (externalOwner != null) {
+    origin = null;
+  } else if (originRegistry != null) {
+    origin = _OriginalRoleRoot(
+      frame: frame,
+      declarations: frame.originalRoleDeclarations,
+      registry: originRegistry,
+    );
+  } else {
+    origin = null;
+  }
   final mount = _Mount(
     tester,
     frame,
@@ -846,6 +993,20 @@ void main() {
       'Both original role input/output defines are required.',
     );
   }
+  final externalTuple = [
+    _rootConfigPath,
+    _rootConfigSha,
+    _manifestPath,
+    _manifestSha,
+  ];
+  if (externalTuple.any((value) => value.isNotEmpty) &&
+      (!_captureLiveOrigin ||
+          _casesPath.isEmpty ||
+          externalTuple.any((value) => value.isEmpty))) {
+    throw const FormatException(
+      'Complete fixed original-role external Root inputs required.',
+    );
+  }
   late _NormalDocsFontReadiness fonts;
   late Map<String, Object?> icons;
   setUpAll(() async {
@@ -873,6 +1034,55 @@ void main() {
     final originRegistry = _captureLiveOrigin
         ? DocsOriginalButtonRoleRegistry(cases: cases)
         : null;
+    _ExternalOriginalRoleSetup? external;
+    if (_rootConfigPath.isNotEmpty) {
+      final configuration = NativeDocsOriginalRoleRootConfiguration.read(
+        path: _rootConfigPath,
+        sha256: _rootConfigSha,
+      );
+      final manifest = File(_manifestPath).absolute;
+      if (FileSystemEntity.typeSync(manifest.path, followLinks: false) !=
+          FileSystemEntityType.file) {
+        throw const FormatException('Full original manifest must be regular.');
+      }
+      final bytes = manifest.readAsBytesSync();
+      if (docsSurfaceBytesSha256(bytes) != _manifestSha) {
+        throw const FormatException(
+          'Full original manifest byte hash changed.',
+        );
+      }
+      final value = jsonDecode(utf8.decode(bytes)) as Map;
+      final entries = (value['entries']! as List).cast<Map<String, Object?>>();
+      if (entries.length != 20430 || cases.length != 90) {
+        throw const FormatException(
+          'Full original manifest and 90 role groups required.',
+        );
+      }
+      final byKey = {for (final entry in entries) entry['key']: entry};
+      for (final roleCase in cases) {
+        final declared = byKey[roleCase.originalKey];
+        if (declared == null ||
+            docsSurfaceJsonSha256(declared) !=
+                docsSurfaceJsonSha256(roleCase.originalRequest.descriptor)) {
+          throw const FormatException(
+            'Original role descriptor differs from full manifest.',
+          );
+        }
+      }
+      final epoch = cases.first.originalRequest.identity.toJson();
+      configuration.requireInputs(
+        head: epoch['sourceHead']! as String,
+        tree: epoch['sourceTree']! as String,
+        manifest: _manifestSha,
+        cases: docsSurfaceBytesSha256(originalInput),
+      );
+      external = _ExternalOriginalRoleSetup(
+        configuration: configuration,
+        registry: originRegistry!,
+        manifest: manifest,
+        manifestBytes: List.unmodifiable(bytes),
+      );
+    }
     // Closed transport objects do not share the mutable actual mounted scene.
     // They are only for preserving already-sealed records after a live failure.
     final transportCases = cases
@@ -898,6 +1108,7 @@ void main() {
     testWidgets(
       'opt-in original Native declared Button consumed role capture',
       (tester) async {
+        if (external != null) await external.connect(tester);
         final captures = <DocsOriginalButtonRoleCapture>[];
         final closed = <Map<String, Object?>>[];
         final origins = <Map<String, Object?>>[];
@@ -907,6 +1118,9 @@ void main() {
         for (final (caseIndex, roleCase) in cases.indexed) {
           if (primary != null) break;
           _Mount? mounted;
+          final incomingSize = tester.view.physicalSize;
+          final incomingDpr = tester.view.devicePixelRatio;
+          _ExternalOriginalRoleOwner? externalOwner;
           DocsOriginalButtonRoleCapture? candidate;
           Map<String, Object?>? restoration;
           Map<String, Object?>? origin;
@@ -914,10 +1128,14 @@ void main() {
             if (!listEquals(input.readAsBytesSync(), originalInput)) {
               throw StateError('Original role input bytes changed.');
             }
+            externalOwner = external == null
+                ? null
+                : await external.start(tester, caseIndex);
             mounted = await _mount(
               tester,
               roleCase,
               originRegistry: originRegistry,
+              externalOwner: externalOwner,
             );
             candidate = mounted.frame.bindOriginalButtonRoles(
               roleCase,
@@ -925,7 +1143,26 @@ void main() {
             _requireCompleted(candidate, roleCase);
             expect(mounted.frame.normalFactoryCalls, 1);
             mounted.frame.requireCurrent();
-            if (originRegistry != null) {
+            if (externalOwner != null) {
+              final selected = externalOwner;
+              selected.setup.port.prepareGroup(
+                publishRawSource: (declaration, literal) {
+                  final roleSlot = roleCase.roles.indexWhere(
+                    (recipe) => identical(recipe, declaration.recipe),
+                  );
+                  File.fromUri(
+                      out.uri.resolve(
+                        'raw-source-$caseIndex-$roleSlot.json',
+                      ),
+                    )
+                    ..createSync(exclusive: true)
+                    ..writeAsStringSync(literal, flush: true);
+                },
+              );
+              await selected.setup.port.awaitRootDecisionAndRelease(tester);
+              selected.finishReceived = true;
+              origin = selected.setup.groupHistory(caseIndex);
+            } else if (originRegistry != null) {
               origin = mounted.origin!.acceptOrigin(slot: caseIndex);
               mounted.origin!.requireOriginsCurrent();
             }
@@ -933,6 +1170,13 @@ void main() {
             origin = null;
             primary = error;
             primaryStack = stack;
+            if (external != null) {
+              try {
+                await external.port.reportFailure(tester, error);
+              } on Object catch (controlError) {
+                cleanupErrors.add(controlError.toString());
+              }
+            }
             final history = mounted?.frame.originalButtonRoleRecordsHistory;
             if (candidate == null && history != null && history.isNotEmpty) {
               try {
@@ -956,6 +1200,23 @@ void main() {
             if (mounted != null) {
               try {
                 restoration = await mounted.close();
+                if (externalOwner?.finishReceived == true) {
+                  await externalOwner!.setup.port.confirmNormalUnmount(tester);
+                }
+              } on Object catch (error, stack) {
+                cleanupErrors.add(error.toString());
+                primary ??= error;
+                primaryStack ??= stack;
+              }
+            }
+            if (mounted == null && externalOwner != null) {
+              try {
+                externalOwner.frame.revoke();
+                restoration = await _restoreView(
+                  tester,
+                  incomingSize,
+                  incomingDpr,
+                );
               } on Object catch (error, stack) {
                 cleanupErrors.add(error.toString());
                 primary ??= error;
@@ -967,6 +1228,7 @@ void main() {
           if (originRegistry != null) {
             origins.add(
               origin ??
+                  external?.groupHistory(caseIndex) ??
                   mounted?.origin?.history(failure: primary) ??
                   {
                     'originalEntryKey': roleCase.originalKey,
@@ -1075,7 +1337,9 @@ void main() {
               {
                 'schemaVersion': 2,
                 'kind': 'historical-original-Native-Button-role-source-origin',
-                'scope': 'compiled-producer-Root-controller-only',
+                'scope': external == null
+                    ? 'compiled-producer-Root-controller-only'
+                    : 'canonical-Native-Root-controlled-source-origin-only',
                 'externalParentAuthorityProved': false,
                 'cases': [
                   ...origins,
@@ -1105,6 +1369,37 @@ void main() {
             retainPublicationFailure(error, stack);
           }
         }
+        final selectedExternal = external;
+        if (selectedExternal != null) {
+          try {
+            selectedExternal.requireInputsCurrent();
+            await selectedExternal.port.finishAfterCleanup(
+              tester,
+              producerEOF: {
+                'terminal': primary == null ? 'completed' : 'failed',
+                'failure': primary?.toString(),
+                'completedGroups': closed.length,
+                'completedOriginalRoles': captures
+                    .expand((capture) => capture.records.values)
+                    .length,
+                'incomingObservableViewRestored': closed.every(
+                  (row) =>
+                      (row['restoration']
+                          as Map?)?['incomingObservableViewRestored'] ==
+                      true,
+                ),
+              },
+            );
+          } on Object catch (error, stack) {
+            retainPublicationFailure(error, stack);
+          } finally {
+            try {
+              await selectedExternal.port.dispose(tester, cause: primary);
+            } on Object catch (error, stack) {
+              retainPublicationFailure(error, stack);
+            }
+          }
+        }
         if (primary != null) Error.throwWithStackTrace(primary!, primaryStack!);
         expect(captures, hasLength(cases.length));
       },
@@ -1114,6 +1409,40 @@ void main() {
 
   // Normal inputs with synthetic request IDs exercise the caller contract.
   // No producer/source/viewport/font or cross-platform proof is inferred.
+  for (final tag in ['SizeSpec', 'Card', 'VariantRow']) {
+    testWidgets(
+      'compiled $tag lifecycle checks actual unmount after revocation',
+      (
+        tester,
+      ) async {
+        final roleCase = _unitCase(tag);
+        final registry = DocsOriginalButtonRoleRegistry(cases: [roleCase]);
+        final unstarted = _createOriginalRoleFrame(roleCase, registry)
+          ..requireUnstarted()
+          ..revoke();
+        expect(unstarted.requireUnstarted, throwsStateError);
+        final mounted = await _mount(
+          tester,
+          roleCase,
+          originRegistry: registry,
+        );
+        mounted.frame.bindOriginalButtonRoles(roleCase);
+        final declaration = registry.bindingsForCase(roleCase).first;
+        mounted.frame.requireOriginalRoleCurrent(declaration);
+        expect(mounted.frame.requireUnstarted, throwsStateError);
+        expect(mounted.frame.requireOwnersUnmounted, throwsStateError);
+        mounted.frame.revoke();
+        expect(
+          () => mounted.frame.requireOriginalRoleCurrent(declaration),
+          throwsStateError,
+        );
+        expect(mounted.frame.requireOwnersUnmounted, throwsStateError);
+        await mounted.close();
+        mounted.frame.requireOwnersUnmounted();
+        expect(mounted.frame.normalFactoryCalls, 1);
+      },
+    );
+  }
   for (final tag in ['SizeSpec', 'Card']) {
     testWidgets('prefactory $tag Root accepts every exact original role', (
       tester,
@@ -1325,6 +1654,240 @@ void main() {
       expect(mounted.frame.originalButtonRoleRecordsHistory, hasLength(6));
       expect(mounted.frame.normalFactoryCalls, 1);
     },
+  );
+  testWidgets(
+    'socket actor retains a registered role whose actual padding read failed',
+    (tester) async {
+      // Real socket and normal frames; this same-process unit parent does not
+      // establish the external canonical parent's kernel/launch qualification.
+      final cases = <DocsOriginalButtonRoleCase>[
+        for (final name in [
+          'SizeSpec',
+          'Card',
+          ...kOriginalButtonVariantRowReferences.keys,
+        ])
+          for (final dark in [false, true])
+            for (final style in coui.CoreSurfaceStyleId.values)
+              _unitCase(
+                name == 'SizeSpec' || name == 'Card' ? name : 'VariantRow',
+                variantName: name,
+                dark: dark,
+                style: style,
+              ),
+      ];
+      final registry = DocsOriginalButtonRoleRegistry(cases: cases);
+      const runId = 'synthetic-socket-contract-with-real-Native-owners';
+      late final Completer<String> rawFailure;
+      Directory? directory;
+      ServerSocket? server;
+      Socket? parent;
+      StreamSubscription<Socket>? listener;
+      StreamSubscription<String>? reader;
+      _ExternalOriginalRoleSetup? external;
+      NativeDocsOriginalRoleCapturePort? connectedPort;
+      _Mount? mounted;
+      RenderPadding? changedPadding;
+      widgets.EdgeInsetsGeometry? originalPadding;
+      try {
+        await tester.runAsync(() async {
+          // This completion belongs to the same real IO zone as the socket.
+          rawFailure = Completer<String>();
+          final owned = directory = await Directory.systemTemp.createTemp(
+            'coui-role-socket-',
+          );
+          final address = '${owned.path}/root.sock';
+          final input = File('${owned.path}/unit-input.json')
+            ..writeAsStringSync('{"kind":"synthetic-unit-pin-not-a-manifest"}');
+          final bytes = input.readAsBytesSync();
+          final file = File('${owned.path}/root-config.json')
+            ..writeAsStringSync(
+              jsonEncode({
+                'schemaVersion': 2,
+                'namespace': DocsOriginalRoleSourceOriginCommand.namespace,
+                'profile': DocsOriginalRoleSourceOriginGroup.profile,
+                'runId': runId,
+                'socketPath': address,
+                'deadlineUnixMilliseconds':
+                    DateTime.now().millisecondsSinceEpoch + 180000,
+                'cleanupMilliseconds': 5000,
+                'sourceHead': 'a' * 40,
+                'sourceTree': 'b' * 40,
+                'manifestSha256': docsSurfaceBytesSha256(bytes),
+                'roleCasesSha256': 'c' * 64,
+                'sceneFrameContext': _profile.toJson(),
+              }),
+            );
+          external = _ExternalOriginalRoleSetup(
+            configuration: NativeDocsOriginalRoleRootConfiguration.read(
+              path: file.path,
+              sha256: docsSurfaceBytesSha256(file.readAsBytesSync()),
+            ),
+            registry: registry,
+            manifest: input,
+            manifestBytes: bytes,
+          );
+          final selected = server = await ServerSocket.bind(
+            InternetAddress(address, type: InternetAddressType.unix),
+            0,
+          );
+          listener = selected.listen((socket) {
+            parent = socket;
+            void command(DocsOriginalRoleSourceOriginOperation operation) {
+              final run =
+                  operation == DocsOriginalRoleSourceOriginOperation.open;
+              socket.writeln(
+                jsonEncode(
+                  DocsOriginalRoleSourceOriginCommand(
+                    operation: operation,
+                    runId: runId,
+                    originalKey: run ? null : cases.first.originalKey,
+                    slot: run ? null : 0,
+                  ).toJson(),
+                ),
+              );
+            }
+
+            reader = socket
+                .cast<List<int>>()
+                .transform(utf8.decoder)
+                .transform(const LineSplitter())
+                .listen(
+                  (literal) {
+                    final event = (jsonDecode(literal) as Map)
+                        .cast<String, Object?>();
+                    if (event['event'] == 'opened') {
+                      command(DocsOriginalRoleSourceOriginOperation.startGroup);
+                    } else if (event['event'] == 'error') {
+                      // Retain the actual reply before sources decoding.
+                      final actual =
+                          (event['payload']! as Map)['sourcesLiteral']!
+                              as String;
+                      if (!rawFailure.isCompleted) rawFailure.complete(actual);
+                    }
+                  },
+                  onError: (Object error, StackTrace stack) {
+                    if (!rawFailure.isCompleted) {
+                      rawFailure.completeError(error, stack);
+                    }
+                  },
+                );
+            command(DocsOriginalRoleSourceOriginOperation.open);
+          });
+          return true;
+        });
+        final setup = external!;
+        await setup.connect(tester);
+        connectedPort = setup.port;
+        final owner = await setup.start(tester, 0);
+        mounted = await _mount(
+          tester,
+          cases.first,
+          originRegistry: registry,
+          externalOwner: owner,
+        );
+        expect(mounted.origin, isNull);
+        List<widgets.Element> children(widgets.Element element) {
+          final result = <widgets.Element>[];
+          element.visitChildren(result.add);
+          return result;
+        }
+
+        final normal = tester.element(find.byType(FlutterDocsSizeSpec));
+        final preview = children(children(normal).single).first;
+        final wrap = children(children(preview).single).single;
+        final last = children(children(wrap).last).first;
+        final paint =
+            nativeButtonProductionPaint(
+                  last,
+                  last.widget as coui.Button,
+                ).findRenderObject()!
+                as RenderDecoratedBox;
+        final padding = changedPadding = paint.child! as RenderPadding;
+        originalPadding = padding.padding;
+        final resolved = padding.padding.resolve(padding.textDirection);
+        padding.padding = widgets.EdgeInsets.fromLTRB(
+          resolved.left + 1,
+          resolved.top,
+          resolved.right - 1,
+          resolved.bottom,
+        );
+        await tester.pumpAndSettle();
+        Object? failure;
+        try {
+          mounted.frame.bindOriginalButtonRoles(cases.first);
+        } on Object catch (error) {
+          failure = error;
+        }
+        expect(failure, isStateError);
+        final declarations = registry.bindingsForCase(cases.first);
+        expect(mounted.frame.originalButtonRoleRecordsHistory, hasLength(5));
+        expect(
+          mounted.frame.originalRoleOwnerRegistered(declarations.last),
+          true,
+        );
+        expect(
+          mounted.frame.originalRoleSourceLiteral(declarations.last),
+          isNull,
+        );
+        await setup.port.reportFailure(tester, failure!);
+        final literal = await tester.runAsync(
+          () => rawFailure.future.timeout(
+            const Duration(seconds: 20),
+          ),
+        );
+        if (literal == null) {
+          final Object? error = tester.takeException();
+          Error.throwWithStackTrace(
+            error ?? StateError('Actual Root error reply did not arrive.'),
+            StackTrace.current,
+          );
+        }
+        final sources = DocsOriginalRoleSourceOriginSources.fromJson(
+          jsonDecode(literal),
+          expectedGroup: setup.groups.first,
+        );
+        expect(
+          sources.roles.take(5).map((role) => role.status),
+          everyElement('completed'),
+        );
+        expect(
+          sources.roles.take(5).map((role) => role.sourceLiteral),
+          everyElement(isNotNull),
+        );
+        final lastSource = sources.roles.last;
+        expect(lastSource.status, 'failed');
+        expect(lastSource.history!['status'], 'registered');
+        expect(lastSource.sourceLiteral, isNull);
+        expect(lastSource.failure, isNotEmpty);
+        expect(sources.failure, isNotEmpty);
+        expect(setup.port.history()['closed'], true);
+        expect(setup.frames.first.normalFactoryCalls, 1);
+        expect(
+          setup.frames.skip(1).map((frame) => frame.normalFactoryCalls),
+          everyElement(0),
+        );
+      } finally {
+        if (changedPadding != null && originalPadding != null) {
+          changedPadding.padding = originalPadding;
+          await tester.pumpAndSettle();
+        }
+        if (mounted != null) {
+          await mounted.close();
+          mounted.frame.requireOwnersUnmounted();
+        }
+        if (connectedPort != null) await connectedPort.dispose(tester);
+        await tester.runAsync(() async {
+          await reader?.cancel();
+          parent?.destroy();
+          await listener?.cancel();
+          await server?.close();
+          await directory?.delete(recursive: true);
+          return true;
+        });
+      }
+    },
+    skip: !Platform.isMacOS,
+    timeout: const Timeout(Duration(minutes: 3)),
   );
   testWidgets('later SizeSpec owner failure retains the five completed reads', (
     tester,

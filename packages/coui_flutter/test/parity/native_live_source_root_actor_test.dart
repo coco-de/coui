@@ -19,6 +19,7 @@ import '../../../../tool/parity/src/model/docs_authored_variant_row_case.dart';
 import '../../../../tool/parity/src/model/docs_native_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_normal_capture_context.dart';
 import '../../../../tool/parity/src/model/docs_scene_body_contract.dart';
+import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
 import '../../../../tool/parity/src/model/docs_surface_capture_request.dart';
 import '../../../../tool/parity/src/model/docs_surface_observation.dart';
 import '../../../../tool/parity/src/model/docs_variant_row_body.dart';
@@ -31,6 +32,7 @@ import '../../../../tool/parity/src/source/docs_capture_surface.dart';
 import '../../../../tool/parity/src/source/docs_live_source_control.dart';
 import '../../../../tool/parity/src/source/docs_native_authored_case_control.dart';
 import '../../../../tool/parity/src/source/docs_native_source_origin_control.dart';
+import '../../../../tool/parity/src/source/docs_original_role_source_origin_control.dart';
 import '../../../../tool/parity/src/source/docs_shared_variant_row_case.dart';
 import '../helpers/test_app.dart';
 import 'capture_docs_variant_row_authored_case.dart'
@@ -74,6 +76,68 @@ Map<String, String> _liveEnvironment() => {
 };
 
 void main() {
+  test('original-role Root configuration pins distinct full source inputs', () {
+    final directory = Directory.systemTemp.createTempSync(
+      'coui-role-root-config-',
+    );
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final file = File(p.join(directory.path, 'config.json'));
+    final value = <String, Object?>{
+      'schemaVersion': 2,
+      'namespace': DocsOriginalRoleSourceOriginCommand.namespace,
+      'profile': 'original-button-role-groups-v1',
+      'runId': 'synthetic-config-test-only',
+      'socketPath': p.join(directory.path, 'root.sock'),
+      'deadlineUnixMilliseconds': DateTime.now().millisecondsSinceEpoch + 60000,
+      'cleanupMilliseconds': 5000,
+      'sourceHead': 'a' * 40,
+      'sourceTree': 'b' * 40,
+      'manifestSha256': 'c' * 64,
+      'roleCasesSha256': 'd' * 64,
+      'sceneFrameContext': DocsSceneFrameContextProfile.originalNormalSixSceneV1
+          .toJson(),
+    };
+    NativeDocsOriginalRoleRootConfiguration read(Map<String, Object?> data) {
+      file.writeAsStringSync(jsonEncode(data), flush: true);
+      return NativeDocsOriginalRoleRootConfiguration.read(
+        path: file.path,
+        sha256: docsSurfaceBytesSha256(file.readAsBytesSync()),
+      );
+    }
+
+    final configuration = read(value)
+      ..requireInputs(
+        head: 'a' * 40,
+        tree: 'b' * 40,
+        manifest: 'c' * 64,
+        cases: 'd' * 64,
+      );
+    expect(
+      () => configuration.requireInputs(
+        head: 'a' * 40,
+        tree: 'b' * 40,
+        manifest: 'd' * 64,
+        cases: 'c' * 64,
+      ),
+      throwsStateError,
+    );
+    expect(
+      () => read({...value, 'bodyBookSha256': 'd' * 64}),
+      throwsFormatException,
+    );
+    expect(() => read({...value, 'schemaVersion': 1}), throwsFormatException);
+    expect(
+      () => read({...value, 'profile': 'original-normal-variant-row-v1'}),
+      throwsFormatException,
+    );
+    expect(
+      () => read({
+        ...value,
+        'sceneFrameContext': {'profile': 'guessed'},
+      }),
+      throwsFormatException,
+    );
+  });
   test(
     'CASE12 is closed, separate, and cannot nominate an admission/verifier',
     () {

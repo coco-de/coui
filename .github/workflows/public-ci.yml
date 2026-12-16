@@ -205,6 +205,7 @@ jobs:
           tool/parity/test/source/docs_live_source_root_journal.test.mjs
           tool/parity/test/web/docs_live_source_document_url.test.mjs
           tool/parity/test/web/docs_source_origin_worker.test.mjs
+          tool/parity/test/web/docs_original_role_source_origin_worker.test.mjs
           tool/parity/test/web/docs_authored_case_worker.test.mjs
           tool/parity/test/web/docs_held_case_host.test.mjs
           tool/parity/test/web/docs_logical_frame_raster.test.mjs
@@ -230,10 +231,12 @@ jobs:
           tool/parity/test/model/docs_normal_capture_context_test.dart
           tool/parity/test/model/docs_native_source_origin_projection_test.dart
           tool/parity/test/model/docs_source_origin_projection_test.dart
+          tool/parity/test/model/docs_original_role_source_origin_group_test.dart
           tool/parity/test/source/docs_live_source_run_test.dart
           tool/parity/test/source/docs_original_button_role_registry_test.dart
           tool/parity/test/source/docs_live_source_control_test.dart
           tool/parity/test/source/docs_native_source_origin_control_test.dart
+          tool/parity/test/source/docs_original_role_source_origin_control_test.dart
           tool/parity/test/source/docs_native_authored_case_control_test.dart
           tool/parity/test/model/docs_measurement_frame_test.dart
           tool/parity/test/model/docs_measurement_frame_book_bootdata_test.dart

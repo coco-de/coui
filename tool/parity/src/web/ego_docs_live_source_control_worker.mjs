@@ -9,6 +9,8 @@ const namespace = 'docs-live-source-control-v1';
 const bootstrapName = '__COUI_DOCS_LIVE_SOURCE_BOOTSTRAP_V1__';
 const originBootstrapName = '__COUI_DOCS_SOURCE_ORIGIN_PROOF_BOOTSTRAP_V1__';
 const authoredCaseBootstrapName = '__COUI_DOCS_AUTHORED_CASE_BOOTSTRAP_V1__';
+const roleNamespace = 'docs-original-role-source-origin-control-v2';
+const roleBootstrapName = '__COUI_DOCS_ORIGINAL_ROLE_SOURCE_ORIGIN_BOOTSTRAP_V2__';
 // Only the fixed sibling acquisition below can populate this private map.
 // It is never reconstructed from a channel-shaped candidate or stored JSON.
 const originSessions = new WeakMap();
@@ -167,6 +169,14 @@ export async function createWebDocsSourceOriginControlSession({
     rootJournal}, true);
 }
 
+/** Fixed source-only role sibling; its actual functions are captured once. */
+export async function createWebDocsOriginalRoleSourceOriginControlSession({
+  task, page, expectedURL, runId, originalKey, slot, rootJournal,
+}) {
+  return acquireRootChannel({task, page, expectedURL, runId, originalKey, slot,
+    rootJournal}, true, false, true);
+}
+
 /** Fixed four-function sibling. Functions stay in their actual Page realm. */
 export async function createWebDocsAuthoredCaseControlSession({
   task, page, expectedURL, runId, originalKey, slot, rootJournal,
@@ -177,7 +187,7 @@ export async function createWebDocsAuthoredCaseControlSession({
 
 async function acquireRootChannel({
   task, page, expectedURL, runId, originalKey, slot, rootJournal,
-}, origin, authoredCase = false) {
+}, origin, authoredCase = false, roleGroups = false) {
   assert(task && page && page.spaceId === task.spaceId &&
     task.spaceId > 0 && task.ownership === 'agent',
     'Root must supply its actual independently selected goal task/page');
@@ -223,7 +233,7 @@ async function acquireRootChannel({
     const context = [...contexts.values()][0];
     const take = await page.cdp('Runtime.evaluate', {
       contextId: context.id,
-      expression: `(() => { const take = globalThis[${JSON.stringify(authoredCase ? authoredCaseBootstrapName : origin ? originBootstrapName : bootstrapName)}];
+      expression: `(() => { const take = globalThis[${JSON.stringify(roleGroups ? roleBootstrapName : authoredCase ? authoredCaseBootstrapName : origin ? originBootstrapName : bootstrapName)}];
         if (typeof take !== 'function') throw new Error('Root bootstrap unavailable');
         return take(); })()`,
       objectGroup: group, returnByValue: false, awaitPromise: true,
@@ -231,7 +241,7 @@ async function acquireRootChannel({
     acquisitionHistory.push({phase: 'bootstrap', nativeResponse: take});
     if (!take.exceptionDetails && take.result?.type === 'object' &&
         typeof take.result.objectId === 'string') capturedFacade = take.result.objectId;
-    const correlation = Object.freeze({namespace, runId, originalKey, slot,
+    const correlation = Object.freeze({namespace: roleGroups ? roleNamespace : namespace, runId, originalKey, slot,
       space: task.spaceId, page: page.label, documentURL: expectedURL,
       executionContextId: context.id, frameId: frame.id});
     const bootstrapRef = await rootJournal.retainControlExchange({
@@ -357,7 +367,7 @@ async function acquireRootChannel({
     }
     const channel = new WebDocsLiveSourceControlChannel(task, page, rootJournal,
       correlation, group, facadeId, method.result.objectId, bootstrapRef,
-      acquisitionHistory, proofId, caseId, caseGuardId);
+      acquisitionHistory, proofId, caseId, caseGuardId, roleGroups);
     return authoredCase ? authoredCaseSessions.get(channel) :
       origin ? originSessions.get(channel) : channel;
   } catch (primaryError) {
@@ -366,7 +376,7 @@ async function acquireRootChannel({
     // not reacquire a global or adopt a reply-provided replacement on IO failure.
     try {
       if (capturedCommand || capturedFacade) {
-        const literal = JSON.stringify({namespace, operation: 'close', runId,
+        const literal = JSON.stringify({namespace: roleGroups ? roleNamespace : namespace, operation: 'close', runId,
           originalKey: null, slot: null});
         const response = await page.cdp('Runtime.callFunctionOn', {
           objectId: capturedCommand || capturedFacade,
@@ -408,12 +418,14 @@ class WebDocsLiveSourceControlChannel {
   #caseLiteral = null;
   #rasterAttempted = false; #rasterRetired = false; #rasterLease = null;
   #viewportFrameAttempted = false; #viewportFrameRetired = false; #viewportFrameLease = null;
+  #roleGroups; #groupFinished = false;
 
   constructor(task, page, journal, correlation, group, facadeId, commandId, bootstrapRef,
-    acquisitionHistory, proofId = null, caseId = null, caseGuardId = null) {
+    acquisitionHistory, proofId = null, caseId = null, caseGuardId = null, roleGroups = false) {
     this.#task = task; this.#page = page; this.#journal = journal;
     this.#correlation = correlation; this.#group = group;
     this.#facadeId = facadeId; this.#commandId = commandId;
+    this.#roleGroups = roleGroups;
     this.#exchanges.push(...acquisitionHistory, {phase: 'bootstrap', ref: bootstrapRef});
     if (proofId !== null) originSessions.set(this, Object.freeze({
       control: this,
@@ -935,7 +947,7 @@ class WebDocsLiveSourceControlChannel {
 
   #literal(operation) {
     const runLevel = operation === 'open' || operation === 'close';
-    return JSON.stringify({namespace, operation, runId: this.#correlation.runId,
+    return JSON.stringify({namespace: this.#correlation.namespace, operation, runId: this.#correlation.runId,
       originalKey: runLevel ? null : this.#correlation.originalKey,
       slot: runLevel ? null : this.#correlation.slot});
   }
@@ -975,6 +987,18 @@ class WebDocsLiveSourceControlChannel {
     assert(nativeResponse?.result?.type === 'string' &&
       typeof nativeResponse.result.value === 'string', 'Historical command literal required');
     const value = await this.#journal.decodeControlResult(ref);
+    if (this.#roleGroups) {
+      const keys = ['schemaVersion', 'kind', 'profile', 'namespace', 'operation', 'runId',
+        'originalKey', 'slot', 'state', 'factoryCalls', 'primaryError', 'cleanupError', 'sourcesLiteral', ...gates];
+      assert(value?.schemaVersion === 2 && Object.keys(value).length === keys.length &&
+        keys.every(key => Object.hasOwn(value, key)) && value.namespace === roleNamespace &&
+        value.kind === 'historical-docs-original-role-source-origin-command-result-v2' &&
+        value.profile === 'original-button-role-groups-v1' && value.operation === operation &&
+        value.runId === this.#correlation.runId && value.originalKey === this.#correlation.originalKey &&
+        value.slot === this.#correlation.slot && gates.every(key => value[key] === false),
+      'Original role command correlation changed');
+      return {ref, value};
+    }
     assert(value?.schemaVersion === 1 &&
       Object.keys(value).length === replyKeys.length &&
       replyKeys.every(key => Object.hasOwn(value, key)) && value.namespace === namespace &&
@@ -1003,7 +1027,7 @@ class WebDocsLiveSourceControlChannel {
       'Root case start is one-shot');
     this.#started = true;
     try {
-      const slot = await this.#request('start-case', true);
+      const slot = await this.#request(this.#roleGroups ? 'start-group' : 'start-case', true);
       const native = await this.#page.cdp('Runtime.callFunctionOn', {
         objectId: slot.objectId,
         functionDeclaration: `function() {
@@ -1047,11 +1071,13 @@ class WebDocsLiveSourceControlChannel {
     this.#acceptAttempted = true;
     try {
       await requireExactFile(this.#rawRef);
-      const reply = await this.#request('accept');
+      const reply = await this.#request(this.#roleGroups ? 'accept-group' : 'accept');
       this.#acceptRef = reply.ref;
       assert(reply.value.state === 'accepted' && reply.value.factoryCalls === 1 &&
-        reply.value.primaryError === null && reply.value.contextError === null &&
-        reply.value.history?.status === 'accepted', 'Actual Root acceptance failed');
+        reply.value.primaryError === null && (this.#roleGroups
+          ? JSON.parse(reply.value.sourcesLiteral).roles.every(role => role.status === 'accepted')
+          : reply.value.contextError === null && reply.value.history?.status === 'accepted'),
+      'Actual Root acceptance failed');
       this.#accepted = true;
       return reply.ref;
     } catch (error) { this.#terminalError ??= errorText(error); throw error; }
@@ -1061,24 +1087,58 @@ class WebDocsLiveSourceControlChannel {
     assert(this.#accepted && this.#acceptRef && !this.#durableRef &&
       !this.#closed && !this.#terminalError, 'Accepted owners must remain live for Root storage');
     try {
+      if (this.#roleGroups) await this.requireCurrent();
       const ref = await this.#journal.persistAccepted({
         correlation: this.#correlation, rawRef: this.#rawRef,
         acceptExchangeRef: this.#acceptRef,
       });
       await requireExactFile(ref);
       this.#durableRef = ref;
+      if (this.#roleGroups) await this.requireCurrent();
       return ref;
     } catch (error) { this.#terminalError ??= errorText(error); throw error; }
   }
 
   async abort() {
     assert(!this.#closed, 'The Root channel is already closed');
-    try { return (await this.#request('abort')).ref; }
+    try { return (await this.#request(this.#roleGroups ? 'abort-group' : 'abort')).ref; }
     finally { this.#terminalError ??= 'Root explicitly aborted this outer transaction'; }
+  }
+
+  startGroupAndRetainRaw() {
+    assert(this.#roleGroups, 'Original role group session required');
+    return this.startCaseAndRetainRaw();
+  }
+  acceptGroup() {
+    assert(this.#roleGroups, 'Original role group session required');
+    return this.accept();
+  }
+  async requireCurrent() {
+    assert(this.#roleGroups && this.#accepted && !this.#groupFinished && !this.#closed &&
+      !this.#terminalError, 'The same accepted original role group must remain held');
+    try {
+      const reply = await this.#request('require-current');
+      assert(reply.value.state === 'accepted' && reply.value.primaryError === null &&
+        reply.value.cleanupError === null, 'Actual original group currentness failed');
+      return reply.ref;
+    } catch (error) { this.#terminalError ??= errorText(error); throw error; }
+  }
+  async finishGroup() {
+    assert(this.#roleGroups && this.#accepted && this.#durableRef &&
+      this.#originQuerySucceeded && !this.#groupFinished && !this.#closed && !this.#terminalError,
+    'One queried durable current original group is required before finish');
+    this.#groupFinished = true; // Revoke successful-use entry before awaiting unmount.
+    try {
+      const reply = await this.#request('finish-group');
+      assert(reply.value.state === 'closed' && reply.value.primaryError === null &&
+        reply.value.cleanupError === null, 'Actual normal original group unmount failed');
+      return reply.ref;
+    } catch (error) { this.#terminalError ??= errorText(error); throw error; }
   }
 
   async close() {
     assert(!this.#closed, 'Root close is one-shot');
+    if (this.#roleGroups) this.#closed = true;
     this.#rasterRetired = true;
     this.#viewportFrameRetired = true;
     if (this.#rasterLease && !this.#rasterLease.isFinished()) {

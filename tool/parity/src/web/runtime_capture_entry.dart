@@ -84,6 +84,26 @@ Component runtimeCaptureApp(Map<String, Object?> config) {
       ClientDocsPlaygroundSource.fromConfig(config) ??
       ClientStageCallbackSource.fromConfig(config) ??
       ClientVisualValueSource.fromConfig(config);
+  return _normalCaptureApp(config, observer);
+}
+
+/// The canonical Root retains this producer's actual prefactory scene/ports.
+/// This uses the same normal harness and factory as the public tool entry.
+Component runtimeCaptureOriginalRoleRootApp(
+  Map<String, Object?> config,
+  ClientDocsButtonPaintSource producer,
+) {
+  if (producer.rootSelectedScene == null) {
+    throw StateError('Root-selected original role producer required');
+  }
+  return _normalCaptureApp(config, producer);
+}
+
+Component _normalCaptureApp(
+  Map<String, Object?> config,
+  CurrentClientBoxSource? observer,
+) {
+  final sceneFrameContext = config['sceneFrameContext'];
   return Component.fragment([
     Style(styles: docsContentTheme().styles),
     CoUIWeb(
@@ -211,9 +231,14 @@ _NormalCaptureBuild _buildCaptureStage(
 }) {
   final component = config['component']! as String;
   final variant = config['variant']! as String;
-  final scene = config['scene'] == null
-      ? null
-      : DocsScene.fromJson((config['scene']! as Map).cast());
+  final rootScene = observer is ClientDocsButtonPaintSource
+      ? observer.rootSelectedScene
+      : null;
+  final scene =
+      rootScene ??
+      (config['scene'] == null
+          ? null
+          : DocsScene.fromJson((config['scene']! as Map).cast()));
   if (scene != null && scene.reference != variant) {
     throw StateError('Documentation scene input/reference mismatch');
   }
