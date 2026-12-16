@@ -65,7 +65,11 @@ void main() {
       'queryOriginProof',
     ]);
     expect(_bootstrap, isNull);
-    expect(take.callAsFunction, throwsStateError);
+    void takeBootstrapAgain() {
+      take.callAsFunction();
+    }
+
+    expect(takeBootstrapAgain, throwsStateError);
     Future<JSAny?> call(
       DocsOriginalRoleSourceOriginOperation operation,
     ) => facade
@@ -121,7 +125,11 @@ void main() {
     );
     expect(_frozen(raw), true);
     final literal = raw.takeRawSnapshot().toDart;
-    expect(raw.takeRawSnapshot, throwsStateError);
+    void takeSnapshotAgain() {
+      raw.takeRawSnapshot();
+    }
+
+    expect(takeSnapshotAgain, throwsStateError);
     final pending = DocsOriginalRoleSourceOriginSources.fromJson(
       jsonDecode(literal),
       expectedGroup: group,
