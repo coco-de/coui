@@ -8,6 +8,7 @@ import 'package:coui_core/src/component/contracts/clickable/clickable_style.dart
 import 'package:coui_core/src/component/contracts/gap/gap_style.dart';
 import 'package:coui_core/src/component/contracts/icon/icon_style.dart';
 import 'package:coui_core/src/component/contracts/indicator/indicator_style.dart';
+import 'package:coui_core/src/component/contracts/navigation_bar/navigation_bar_size.dart';
 import 'package:coui_core/src/component/contracts/navigation_bar/navigation_bar_variant.dart';
 import 'package:coui_core/src/component/core_style.dart';
 import 'package:coui_core/src/effect/opacity_scale.dart';
@@ -317,15 +318,7 @@ class CoreNavigationBarStyle implements CoreStyle<CoreNavigationBarStyle> {
   /// / theme style field, then this mode cell, then the flat default.
   static const Map<CoreNavigationBarMode, CoreNavigationBarModeStyle>
   defaultsByMode = {
-    CoreNavigationBarMode.bar: CoreNavigationBarModeStyle(
-      spacing: 0,
-      padding: CoreEdgeInsets.symmetric(
-        vertical: CoreSpace.space8,
-        horizontal: CoreSpace.space12,
-      ),
-      itemMaxWidth: CoreSize.size96,
-      backgroundColor: CoreColor.token(CoreColors.surface),
-    ),
+    CoreNavigationBarMode.bar: barCellMd,
     CoreNavigationBarMode.rail: CoreNavigationBarModeStyle(
       spacing: CoreSpace.space8,
     ),
@@ -345,6 +338,63 @@ class CoreNavigationBarStyle implements CoreStyle<CoreNavigationBarStyle> {
       labelTextStyle: CoreTextStyle.token(CoreTextStyles.labelLarge),
     ),
   };
+
+  /// The bottom bar's `md` cell — the 80-tall Material bar every app's
+  /// bottom bar already draws. Named so [defaultsByMode] and [defaultsBySize]
+  /// read the one cell rather than two copies of it.
+  static const CoreNavigationBarModeStyle barCellMd =
+      CoreNavigationBarModeStyle(
+        spacing: 0,
+        padding: CoreEdgeInsets.symmetric(
+          vertical: CoreSpace.space8,
+          horizontal: CoreSpace.space12,
+        ),
+        itemMaxWidth: CoreSize.size96,
+        backgroundColor: CoreColor.token(CoreColors.surface),
+      );
+
+  /// Per-size cells of the bottom bar ([CoreNavigationBarMode.bar]) — the
+  /// cell a bar reads in place of `defaultsByMode[bar]` (see
+  /// [defaultsForMode]). The rail and the sidebar have no size; they read
+  /// [defaultsByMode] whatever `size` says.
+  ///
+  /// `md` is [barCellMd]. `sm` is the iOS tab area (designer's decision,
+  /// #381): 6 above and 2 below the destinations, the same 12 at the sides,
+  /// and a destination with no padding of its own above or below — a 24px
+  /// glyph with no box around it, 2 to an 11px `labelXs` caption. That is
+  /// 6 + 24 + 2 + 15 + 2 = 49, the iOS tab area, where the caption's line box
+  /// is 11 × 140 % rounded to the whole pixel both platforms draw. No floor:
+  /// the content is the height. The colour indicator is the one that fits —
+  /// a face or a mark needs room the step does not have.
+  static const Map<CoreNavigationBarSize, CoreNavigationBarModeStyle>
+  defaultsBySize = {
+    CoreNavigationBarSize.sm: CoreNavigationBarModeStyle(
+      spacing: 0,
+      padding: CoreEdgeInsets.only(
+        top: CoreSpace.space6,
+        bottom: CoreSpace.space2,
+        left: CoreSpace.space12,
+        right: CoreSpace.space12,
+      ),
+      itemMinHeight: CoreSpace.space0,
+      itemMaxWidth: CoreSize.size96,
+      itemPadding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space4),
+      iconAnchorPadding: CoreEdgeInsets.zero,
+      labelSpacing: CoreSpace.space2,
+      labelTextStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
+      backgroundColor: CoreColor.token(CoreColors.surface),
+    ),
+    CoreNavigationBarSize.md: barCellMd,
+  };
+
+  /// The density cell a bar in [mode] at [size] reads — the size's cell for
+  /// the bottom bar, the mode's for the rail and the sidebar.
+  static CoreNavigationBarModeStyle defaultsForMode(
+    CoreNavigationBarMode mode,
+    CoreNavigationBarSize size,
+  ) => mode == CoreNavigationBarMode.bar
+      ? defaultsBySize[size]!
+      : defaultsByMode[mode]!;
 
   /// Default inner padding of a navigation item.
   ///
@@ -1609,6 +1659,7 @@ class CoreNavigationBarModeStyle {
     this.labelTextStyle,
     this.selectedBackgroundColor,
     this.backgroundColor,
+    this.iconAnchorPadding,
   });
 
   /// Default gap between adjacent navigation items for this mode
@@ -1699,6 +1750,14 @@ class CoreNavigationBarModeStyle {
   /// chrome tier a rail and a sidebar draw. The bar states `surface`.
   final CoreColor? backgroundColor;
 
+  /// Inset of the box around a stacked destination's icon in this cell.
+  /// `null` uses `CoreNavigationBarStyle.defaultIconAnchorPadding`.
+  ///
+  /// Deliberately has no `default*` of its own: `null` falls through to the
+  /// flat inset every bar and rail draw. The `sm` bar states zero — its glyph
+  /// has no box around it.
+  final CoreEdgeInsets? iconAnchorPadding;
+
   /// Returns a copy with the supplied non-null fields overridden.
   CoreNavigationBarModeStyle copyWith({
     double? spacing,
@@ -1711,6 +1770,7 @@ class CoreNavigationBarModeStyle {
     CoreTextStyle? labelTextStyle,
     CoreColor? selectedBackgroundColor,
     CoreColor? backgroundColor,
+    CoreEdgeInsets? iconAnchorPadding,
   }) {
     return CoreNavigationBarModeStyle(
       spacing: spacing ?? this.spacing,
@@ -1724,6 +1784,7 @@ class CoreNavigationBarModeStyle {
       selectedBackgroundColor:
           selectedBackgroundColor ?? this.selectedBackgroundColor,
       backgroundColor: backgroundColor ?? this.backgroundColor,
+      iconAnchorPadding: iconAnchorPadding ?? this.iconAnchorPadding,
     );
   }
 
@@ -1741,7 +1802,8 @@ class CoreNavigationBarModeStyle {
           labelSpacing == other.labelSpacing &&
           labelTextStyle == other.labelTextStyle &&
           selectedBackgroundColor == other.selectedBackgroundColor &&
-          backgroundColor == other.backgroundColor;
+          backgroundColor == other.backgroundColor &&
+          iconAnchorPadding == other.iconAnchorPadding;
 
   @override
   int get hashCode => Object.hash(
@@ -1755,6 +1817,7 @@ class CoreNavigationBarModeStyle {
     labelTextStyle,
     selectedBackgroundColor,
     backgroundColor,
+    iconAnchorPadding,
   );
 }
 

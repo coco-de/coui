@@ -84,6 +84,7 @@ class NavigationBar extends UiStatefulComponent
     this.onSelected,
     this.mode = CoreNavigationBarMode.defaultMode,
     this.variant = CoreNavigationBarVariant.defaultVariant,
+    this.size = CoreNavigationBarSize.defaultSize,
     this.labelMode,
     this.labelPosition,
     this.alignment = CoreNavigationAlignment.defaultAlignment,
@@ -110,6 +111,9 @@ class NavigationBar extends UiStatefulComponent
 
   @override
   final CoreNavigationBarVariant variant;
+
+  @override
+  final CoreNavigationBarSize size;
 
   @override
   final CoreNavigationLabelMode? labelMode;
@@ -171,6 +175,7 @@ class NavigationBar extends UiStatefulComponent
     CoreValueChanged<int>? onSelected,
     CoreNavigationBarMode? mode,
     CoreNavigationBarVariant? variant,
+    CoreNavigationBarSize? size,
     CoreNavigationLabelMode? labelMode,
     CoreNavigationLabelPosition? labelPosition,
     CoreNavigationAlignment? alignment,
@@ -201,6 +206,7 @@ class NavigationBar extends UiStatefulComponent
       onSelected: onSelected ?? this.onSelected,
       mode: mode ?? this.mode,
       variant: variant ?? this.variant,
+      size: size ?? this.size,
       labelMode: labelMode ?? this.labelMode,
       labelPosition: labelPosition ?? this.labelPosition,
       alignment: alignment ?? this.alignment,
@@ -476,6 +482,7 @@ class _NavigationBarState extends State<NavigationBar> {
       context,
       mode: component.mode,
       variant: component.variant,
+      size: component.size,
       overflow: component.overflow,
       labelPosition: _labelPosition,
       indicator: component.indicator,
@@ -489,6 +496,7 @@ class _NavigationBarState extends State<NavigationBar> {
       context,
       mode: component.mode,
       variant: component.variant,
+      size: component.size,
       indicator: component.indicator,
       navigationBarStyle: component.navigationBarStyle,
     );

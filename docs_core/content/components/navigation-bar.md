@@ -192,6 +192,44 @@ NavigationBar(
 
 구획 제목은 `labelSmall` 600에 `onSurfaceSubtle`을 씁니다. 구획 제목은 목적지의 항목 여백을 빌리지 않고 자기 여백(`sectionLabelPadding` — 위 18 · 아래 6 · 좌우 10)을 갖습니다. 위 여백이 아래보다 커야 구획이 갈립니다.
 
+<a id="하단-바-높이-bar-size"></a>
+
+## 하단 바 높이
+
+하단 바(`bar`)에는 높이 단계가 둘 있습니다. 기본 `md`는 홈 인디케이터가 없는 화면을 위한 80 높이 바이고, `sm`은 iOS 탭 영역과 같은 49입니다. 두 단계 모두 기기의 아래 안전 영역은 따로 더해집니다([아래 안전 영역](#아래-안전-영역)). 단계마다 다른 값은 `CoreNavigationBarStyle.defaultsBySize`가 정하고, 레일과 사이드바는 `size`를 읽지 않습니다.
+
+| 항목 | `md` (기본) | `sm` |
+| --- | --- | --- |
+| 바 안쪽 여백 | 위 8 · 아래 8 · 가로 12 | 위 6 · 아래 2 · 가로 12 |
+| 항목 안쪽 여백 | 세로 6 · 가로 4 | 세로 0 · 가로 4 |
+| 항목 최소 높이 | 64 | 없음 (내용 높이) |
+| 아이콘 | 24 (48×28 상자 안) | 24 (상자 없음) |
+| 아이콘 ↔ 라벨 | 4 | 2 |
+| 라벨 글자 | `labelSmall` | `labelXs` |
+| 탭 영역 높이 | 80 | 49 |
+
+`sm`의 49는 위 6 + 아이콘 24 + 2 + 라벨 줄 15 + 아래 2입니다. 11px 라벨의 줄 높이 140%(15.4)는 두 플랫폼 모두 정수로 반올림해 15로 그립니다.
+
+| 기기 | `size` | 전체 높이 |
+| --- | --- | --- |
+| iOS (홈 인디케이터 있음) | `sm` | 49 + 기기 인셋(34) = 83 |
+| 안드로이드 · 안전 영역이 없는 화면 | `md` | 80 |
+
+```dart
+NavigationBar(
+  size: CoreNavigationBarSize.sm,
+  selectedIndex: index,
+  onSelected: (value) => setState(() => index = value),
+  items: items,
+)
+```
+
+`sm`에서는 선택을 색(`indicator: color`, 하단 바의 기본값)으로만 표시합니다. 칸 바탕(`fill`)이나 선택 점(`selectionMark`)은 세로 자리가 필요해서 `sm`에 맞지 않습니다. 개수 배지와 알림 점은 아이콘 오른쪽 위에 겹쳐 놓입니다.
+
+`sm`을 고르는 것은 앱입니다. 컴포넌트는 플랫폼을 보고 높이를 바꾸지 않습니다 — 같은 코드가 어느 플랫폼에서나 같은 모습이어야 하기 때문입니다.
+
+Figma에서는 `Size` 속성으로 고르고, `Show safe area`를 켜면 탭 영역 아래에 34 높이의 안전 영역(홈 인디케이터 막대)이 바탕을 이어 그려집니다. 코드에는 이 속성이 없습니다 — 기기가 알려 주는 인셋을 바가 스스로 더하기 때문입니다.
+
 ## 상태
 
 선택은 `fill`과 `color` 어느 표시에서든 라벨 굵기(700, 나머지는 500)로 알리고, 그 위에 [선택 표시](#선택-표시)가 정한 모양을 더합니다.
@@ -561,7 +599,7 @@ NavigationBar(
 
 ### 아래 안전 영역
 
-화면 아래에 붙은 바는 기기의 아래 안전 영역(홈 인디케이터)을 스스로 받습니다. 바의 아래 여백 8에 기기의 인셋이 더해져서, 바탕은 인디케이터 밑까지 칠해지고 목적지는 그 위에 앉습니다. 인셋은 기기마다 다르므로 스타일 값이 아닙니다.
+화면 아래에 붙은 바는 기기의 아래 안전 영역(홈 인디케이터)을 스스로 받습니다. 바의 아래 여백(`md` 8 · `sm` 2)에 기기의 인셋이 더해져서, 바탕은 인디케이터 밑까지 칠해지고 목적지는 그 위에 앉습니다. 인셋은 기기마다 다르므로 스타일 값이 아닙니다.
 
 - **Flutter** — `MediaQuery.paddingOf(context).bottom`을 더합니다. `viewPadding`이 아니라 `padding`인 이유는 둘입니다. 키보드가 인디케이터를 덮으면 `padding`은 0이 되고, 바깥 `SafeArea`가 이미 쓴 인셋도 0으로 읽힙니다.
 - **Web** — `padding-bottom`에 `env(safe-area-inset-bottom)`을 더해(`calc(8px + env(safe-area-inset-bottom))` 같은 형태) 냅니다. 인셋이 없는 곳(데스크톱, `viewport-fit=cover`를 쓰지 않은 페이지)에서 `env()`는 0입니다.
@@ -856,6 +894,7 @@ CoreNavigationBarStyle.defaultX                // 기본값. 바탕색은 defaul
 | `onSelected` | `CoreValueChanged<int>?` | `null` | 목적지를 누르면 그 번호로 불림 |
 | `mode` | `CoreNavigationBarMode` | `bar` | `bar` · `rail` · `sidebar`(0.164 부터 예고) |
 | `variant` | `CoreNavigationBarVariant` | `standard` | 지금은 `standard` 하나 |
+| `size` | `CoreNavigationBarSize` | `md` | 하단 바(`bar`)의 높이 단계 — `md`(80) · `sm`(탭 영역 49, 홈 인디케이터가 있는 기기). 레일과 사이드바는 읽지 않음 |
 | `labelMode` | `CoreNavigationLabelMode?` | 모드의 값 | `all` · `selected` · `none` |
 | `labelPosition` | `CoreNavigationLabelPosition?` | 모드의 값 | 아이콘에 대한 라벨 위치 `bottom` · `top` · `start` · `end` |
 | `alignment` | `CoreNavigationAlignment` | `center` | 주축에서 남는 자리를 나누는 방식 |

@@ -64,6 +64,7 @@ class NavigationBar extends StatefulWidget
     this.onSelected,
     this.mode = CoreNavigationBarMode.defaultMode,
     this.variant = CoreNavigationBarVariant.defaultVariant,
+    this.size = CoreNavigationBarSize.defaultSize,
     this.labelMode,
     this.labelPosition,
     this.alignment = CoreNavigationAlignment.defaultAlignment,
@@ -91,6 +92,9 @@ class NavigationBar extends StatefulWidget
 
   @override
   final CoreNavigationBarVariant variant;
+
+  @override
+  final CoreNavigationBarSize size;
 
   @override
   final CoreNavigationLabelMode? labelMode;
@@ -142,6 +146,7 @@ class NavigationBar extends StatefulWidget
     CoreValueChanged<int>? onSelected,
     CoreNavigationBarMode? mode,
     CoreNavigationBarVariant? variant,
+    CoreNavigationBarSize? size,
     CoreNavigationLabelMode? labelMode,
     CoreNavigationLabelPosition? labelPosition,
     CoreNavigationAlignment? alignment,
@@ -160,6 +165,7 @@ class NavigationBar extends StatefulWidget
       onSelected: onSelected ?? this.onSelected,
       mode: mode ?? this.mode,
       variant: variant ?? this.variant,
+      size: size ?? this.size,
       labelMode: labelMode ?? this.labelMode,
       labelPosition: labelPosition ?? this.labelPosition,
       alignment: alignment ?? this.alignment,
@@ -536,6 +542,7 @@ class _NavigationBarState extends State<NavigationBar> {
       context,
       mode: widget.mode,
       variant: widget.variant,
+      size: widget.size,
       indicator: widget.indicator,
       navigationBarStyle: widget.navigationBarStyle,
     );

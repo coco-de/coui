@@ -45547,6 +45547,46 @@
         }
       },
       "constants": {
+        "barCellMd": {
+          "spacing": {
+            "v": 0.0,
+            "ref": null,
+            "via": null
+          },
+          "padding": {
+            "l": {
+              "v": 12.0,
+              "ref": "Primitives/space/12",
+              "via": "CoreSpace.space12"
+            },
+            "t": {
+              "v": 8.0,
+              "ref": "Primitives/space/8",
+              "via": "CoreSpace.space8"
+            },
+            "r": {
+              "v": 12.0,
+              "ref": "Primitives/space/12",
+              "via": "CoreSpace.space12"
+            },
+            "b": {
+              "v": 8.0,
+              "ref": "Primitives/space/8",
+              "via": "CoreSpace.space8"
+            }
+          },
+          "itemMaxWidth": {
+            "v": 96.0,
+            "ref": "Primitives/size/96",
+            "via": "CoreSize.size96"
+          },
+          "backgroundColor": {
+            "ref": "Semantic/color/surface",
+            "argb": 4294967295,
+            "opacity": 1.0,
+            "fallbacks": []
+          }
+        },
         "destinationLabelRole": {
           "role": "labelSmall"
         },
@@ -45898,7 +45938,147 @@
           }
         }
       },
-      "sizes": {},
+      "sizes": {
+        "defaultsBySize": {
+          "sm": {
+            "spacing": {
+              "v": 0.0,
+              "ref": null,
+              "via": null
+            },
+            "padding": {
+              "l": {
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
+              },
+              "t": {
+                "v": 6.0,
+                "ref": "Primitives/space/6",
+                "via": "CoreSpace.space6"
+              },
+              "r": {
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
+              },
+              "b": {
+                "v": 2.0,
+                "ref": "Primitives/space/2",
+                "via": "CoreSpace.space2"
+              }
+            },
+            "itemMinHeight": {
+              "v": 0.0,
+              "ref": "Primitives/space/0",
+              "via": "CoreSpace.space0"
+            },
+            "itemMaxWidth": {
+              "v": 96.0,
+              "ref": "Primitives/size/96",
+              "via": "CoreSize.size96"
+            },
+            "itemPadding": {
+              "l": {
+                "v": 4.0,
+                "ref": "Primitives/space/4",
+                "via": "CoreSpace.space4"
+              },
+              "t": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "r": {
+                "v": 4.0,
+                "ref": "Primitives/space/4",
+                "via": "CoreSpace.space4"
+              },
+              "b": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              }
+            },
+            "iconAnchorPadding": {
+              "l": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "t": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "r": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "b": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              }
+            },
+            "labelSpacing": {
+              "v": 2.0,
+              "ref": "Primitives/space/2",
+              "via": "CoreSpace.space2"
+            },
+            "labelTextStyle": {
+              "role": "labelXs"
+            },
+            "backgroundColor": {
+              "ref": "Semantic/color/surface",
+              "argb": 4294967295,
+              "opacity": 1.0,
+              "fallbacks": []
+            }
+          },
+          "md": {
+            "spacing": {
+              "v": 0.0,
+              "ref": null,
+              "via": null
+            },
+            "padding": {
+              "l": {
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
+              },
+              "t": {
+                "v": 8.0,
+                "ref": "Primitives/space/8",
+                "via": "CoreSpace.space8"
+              },
+              "r": {
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
+              },
+              "b": {
+                "v": 8.0,
+                "ref": "Primitives/space/8",
+                "via": "CoreSpace.space8"
+              }
+            },
+            "itemMaxWidth": {
+              "v": 96.0,
+              "ref": "Primitives/size/96",
+              "via": "CoreSize.size96"
+            },
+            "backgroundColor": {
+              "ref": "Semantic/color/surface",
+              "argb": 4294967295,
+              "opacity": 1.0,
+              "fallbacks": []
+            }
+          }
+        }
+      },
       "slots": {
         "footer": {
           "type": "W?",
@@ -45963,6 +46143,15 @@
             "hidden": [
               "sidebar"
             ],
+            "fields": {}
+          },
+          {
+            "enum": "CoreNavigationBarSize",
+            "members": [
+              "sm",
+              "md"
+            ],
+            "hidden": [],
             "fields": {}
           },
           {

@@ -377,6 +377,7 @@ ResolvedNavigationBar resolveNavigationBar(
   BuildContext context, {
   required CoreNavigationBarMode mode,
   required CoreNavigationBarVariant variant,
+  CoreNavigationBarSize size = CoreNavigationBarSize.defaultSize,
   CoreNavigationSelectionIndicator? indicator,
   CoreNavigationBarStyle? navigationBarStyle,
 }) {
@@ -389,7 +390,9 @@ ResolvedNavigationBar resolveNavigationBar(
   final chrome = CoreNavigationBarStyle.defaultsByVariant[variant]!;
   // Mode density — each cell sits between the merged field of the same
   // name and the flat default; a null cell falls through to the flat one.
-  final modeCell = CoreNavigationBarStyle.defaultsByMode[mode]!;
+  // The bottom bar reads its size's cell (`defaultsBySize`); the rail and
+  // the sidebar have no size.
+  final modeCell = CoreNavigationBarStyle.defaultsForMode(mode, size);
 
   // 3-stage merge chain — theme.style → theme.variantStyles → widget.
   final overrides = resolveStyleChain(const CoreNavigationBarStyle(), [
@@ -498,7 +501,7 @@ ResolvedNavigationBar resolveNavigationBar(
   final itemSpacing =
       theme.geometry.space(
         merged.itemSpacing ??
-            CoreNavigationBarStyle.defaultsByMode[mode]!.spacing,
+            CoreNavigationBarStyle.defaultsForMode(mode, size).spacing,
       ) *
       scaling;
   final labelSpacing =
@@ -548,6 +551,7 @@ ResolvedNavigationBar resolveNavigationBar(
       CoreNavigationBarStyle.defaultDisabledSelectedBackgroundColor;
   final iconAnchorPadding =
       merged.iconAnchorPadding ??
+      modeCell.iconAnchorPadding ??
       CoreNavigationBarStyle.defaultIconAnchorPadding;
   // The transparent sentinel keeps the resting foreground on hover.
   final hoverForegroundColor =

@@ -6,6 +6,7 @@ library;
 
 import 'package:coui_core/src/component/callback_types.dart';
 import 'package:coui_core/src/component/contracts/gap/gap_style.dart';
+import 'package:coui_core/src/component/contracts/navigation_bar/navigation_bar_size.dart';
 import 'package:coui_core/src/component/contracts/navigation_bar/navigation_bar_style.dart';
 import 'package:coui_core/src/component/contracts/navigation_bar/navigation_bar_variant.dart';
 
@@ -164,6 +165,15 @@ abstract interface class CoreNavigationBarContract<W> {
 
   /// The visual variant of the navigation bar.
   CoreNavigationBarVariant get variant;
+
+  /// The height step of a bottom bar ([CoreNavigationBarMode.bar]) — `md`
+  /// (80, the default) or `sm` (a 49-tall tab area, for a device with a home
+  /// indicator). The rail and the sidebar ignore it.
+  ///
+  /// The device's bottom safe area is not part of either step: a docked bar
+  /// adds it below its items on both platforms, so `sm` on an iPhone is the
+  /// 49 the tab area states plus the inset the device reports.
+  CoreNavigationBarSize get size;
 
   /// When to show item labels. `null` → mode-appropriate default.
   CoreNavigationLabelMode? get labelMode;

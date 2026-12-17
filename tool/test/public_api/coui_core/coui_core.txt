@@ -693,6 +693,7 @@ CoreNavigationBarItem
 CoreNavigationBarItemContract
 CoreNavigationBarMode
 CoreNavigationBarModeStyle
+CoreNavigationBarSize
 CoreNavigationBarStyle
 CoreNavigationBarTheme
 CoreNavigationBarVariant

@@ -387,6 +387,7 @@ ResolvedNavigationBar resolveNavigationBar(
   required CoreNavigationBarVariant variant,
   required CoreNavigationOverflow overflow,
   required CoreNavigationLabelPosition labelPosition,
+  CoreNavigationBarSize size = CoreNavigationBarSize.defaultSize,
   CoreNavigationSelectionIndicator? indicator,
   CoreNavigationCompact compact = CoreNavigationCompact.defaultCompact,
   CoreNavigationBarStyle? navigationBarStyle,
@@ -396,7 +397,7 @@ ResolvedNavigationBar resolveNavigationBar(
   // variant face — the bottom bar states `surface`, the rail and the
   // sidebar fall through to the chrome tier.
   final faceDefault =
-      CoreNavigationBarStyle.defaultsByMode[mode]!.backgroundColor ??
+      CoreNavigationBarStyle.defaultsForMode(mode, size).backgroundColor ??
       chromeDefaults.backgroundColor;
 
   // The caller's chain, with the floating glass preset under it when the
@@ -423,13 +424,13 @@ ResolvedNavigationBar resolveNavigationBar(
   // ─── Stage 1 RESOLVE — dimensional values ──────────────
   // Mode density — each cell sits between the merged field of the same
   // name and the flat default; a null cell falls through to the flat one.
-  final modeCell = CoreNavigationBarStyle.defaultsByMode[mode]!;
+  final modeCell = CoreNavigationBarStyle.defaultsForMode(mode, size);
   // Per-mode default — the horizontal bar packs destinations edge-to-edge
   // (0 gap, each stretches to an equal share via `flex-1`); the vertical
   // modes keep an authored gap between hugged items.
   final itemSpacing =
       merged.itemSpacing ??
-      CoreNavigationBarStyle.defaultsByMode[mode]!.spacing;
+      CoreNavigationBarStyle.defaultsForMode(mode, size).spacing;
   final itemPadding =
       merged.itemPadding ??
       modeCell.itemPadding ??
@@ -761,6 +762,7 @@ ResolvedNavigationBar resolveNavigationBar(
       .merge(merged.selectedIconStyle);
   final iconAnchorPaddingCss =
       (merged.iconAnchorPadding ??
+              modeCell.iconAnchorPadding ??
               CoreNavigationBarStyle.defaultIconAnchorPadding)
           .toValue();
   final notificationDotStyle = CoreNavigationBarStyle
@@ -1614,6 +1616,7 @@ ResolvedNavigationBarRules resolveNavigationBarRules(
   BuildContext context, {
   required CoreNavigationBarMode mode,
   required CoreNavigationBarVariant variant,
+  CoreNavigationBarSize size = CoreNavigationBarSize.defaultSize,
   CoreNavigationSelectionIndicator? indicator,
   CoreNavigationBarStyle? navigationBarStyle,
 }) {
@@ -1636,7 +1639,7 @@ ResolvedNavigationBarRules resolveNavigationBarRules(
       CoreNavigationBarStyle.defaultHoverBackgroundColor;
   final base =
       merged.backgroundColor ??
-      CoreNavigationBarStyle.defaultsByMode[mode]!.backgroundColor ??
+      CoreNavigationBarStyle.defaultsForMode(mode, size).backgroundColor ??
       chrome.backgroundColor;
   final ink =
       merged.stateLayerColor ?? CoreNavigationBarStyle.defaultStateLayerColor;
@@ -1687,7 +1690,10 @@ ResolvedNavigationBarRules resolveNavigationBarRules(
   final face =
       merged.selectedBackgroundColor ??
       indicatorCell.selectedBackgroundColor ??
-      CoreNavigationBarStyle.defaultsByMode[mode]!.selectedBackgroundColor ??
+      CoreNavigationBarStyle.defaultsForMode(
+        mode,
+        size,
+      ).selectedBackgroundColor ??
       CoreNavigationBarStyle.defaultSelectedBackgroundColor;
   final selectedBase = navigationBarSelectedLayerBase(face: face, bar: base);
   final selectedBaseToken = selectedBase.token?.name;
