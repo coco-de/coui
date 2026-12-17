@@ -102,7 +102,7 @@ class CoreNavigationBarItem<W> {
   final String? label;
 
   /// Badge shown with a destination — typically a count, e.g.
-  /// `Badge(form: .count, tone: .info, variant: .filled, size: .xs,
+  /// `Badge(form: .count, tone: .primary, variant: .filled, size: .xs,
   /// child: Text('3'))`, the 18-tall count that fits a 36 sidebar row.
   ///
   /// Where it sits follows the layout mode: a sidebar row carries it at the

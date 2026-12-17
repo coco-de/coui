@@ -48,7 +48,7 @@ Column(
       label: 'Inbox',
       badge: const Badge(
         form: CoreBadgeForm.count,
-        tone: CoreBadgeTone.info,
+        tone: CoreBadgeTone.primary,
         variant: CoreBadgeVariant.filled,
         size: CoreComponentSize.xs,
         child: Text('3'),
