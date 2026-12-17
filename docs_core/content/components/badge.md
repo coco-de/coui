@@ -162,7 +162,8 @@ Badge(child: const Text('완료')).success.outline
 <SizeSpec component="badge" props="tone=primary" label="신규" />
 
 - 글자 굵기는 담는 것이 정합니다. 낱말(`label`)은 글자 역할의 굵기(Medium, 500), 숫자(`count`)는 SemiBold(600)입니다. 작은 크기의 숫자 하나는 낱말보다 가늘어 보이기 때문입니다.
-- 표의 좌우 여백과 글자 역할은 `label` 의 것입니다. `count` 는 크기마다 더 좁은 여백과 한 단 작은 역할(`sm` 부터 `lg` 까지)을 따로 씁니다(`CoreBadgeStyle.defaultsByFormSize`). 작은 칸의 숫자는 한눈에 읽혀야 하고, 낱말의 여백을 쓰면 한 자리 숫자가 원에서 타원으로 늘어나기 때문입니다.
+- 좌우 여백은 높이의 약 1/3 을 가까운 간격 단으로 맞춘 값입니다(18 → 6, 20 → 6, 24 → 8, 28 → 10, 32 → 12, 36 → 12). 배지는 상태를 보여 줄 뿐 누르는 요소가 아니라서, 여백을 누를 자리로 읽히는 칩 · 버튼보다 좁게 둡니다.
+- 표의 글자 역할은 `label` 의 것입니다. `count` 는 한 단 작은 역할(`sm` 부터 `lg` 까지)과 자기 여백을 따로 씁니다(`CoreBadgeStyle.defaultsByFormSize`). 작은 칸의 숫자는 한눈에 읽혀야 하고, 여백이 이보다 넓으면 한 자리 숫자가 원에서 타원으로 늘어나기 때문입니다. 지금 `count` 의 여백은 `label` 과 같습니다.
 - 표의 모서리는 `label` 의 것으로, 높이의 1/4 을 반경 사다리로 내린 값입니다. `count` 와 `dot` 은 크기와 무관하게 알약(`9999`)입니다.
 - 점 지름은 `form: dot` 의 원, 앞 점 지름은 `showDot` 의 점입니다.
 
@@ -526,7 +527,7 @@ class BadgeChainExample extends StatelessComponent {
 | --- | --- | --- |
 | `CoreBadgeStyle.defaultsBySize[size]` | 크기마다 `minHeight` · 좌우 `padding` · `iconLabelGapStyle` · `label` 의 `borderRadius` · `labelStyle` 역할 · `iconStyle` · `dotSize` · `leadingDotSize` | 크기 섹션의 표 |
 | `CoreBadgeStyle.defaultsByForm[form]` | `label` 은 그대로 · `count` 는 600 과 알약 · `dot` 은 알약 | 형태가 크기 행 위에 얹는 것 |
-| `CoreBadgeStyle.defaultsByFormSize[form][size]` | `count` 만 — 크기마다 좁은 여백과 작은 역할 | 한 형태가 한 크기에서 바꾸는 것 |
+| `CoreBadgeStyle.defaultsByFormSize[form][size]` | `count` 만 — 크기마다 여백과 작은 역할 | 한 형태가 한 크기에서 바꾸는 것 |
 | `CoreBadgeStyle.defaultsFor(size, form)` | 위 세 표를 그 순서로 합친 행 | 두 플랫폼이 읽는 출발점 |
 | `CoreBadgeStyle.defaultsByTone[tone]` | `CoreBadgeToneStyle` — 세 세기의 면 · 글자 · 선과 점 색 | Variant 섹션의 톤 × 세기 |
 | `CoreBadgeStyle.defaultBorderRadius` | `CoreRadius.radius9999` | `count` · `dot` 의 알약 |
@@ -659,7 +660,7 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 | `borderColor` | `CoreColor?` | Border stroke colour. `null` defers to the tone row, which states one only for [CoreBadgeVariant.outlined]; with no colour no border is drawn. |
 | `borderWidth` | `double?` | Border stroke width (logical px). `null` defers to [defaultBorderWidth]. |
 | `borderRadius` | `CoreBorderRadius?` | Border radius. `null` defers to the form's corner — the step's in [defaultsBySize] for a label, the pill in [defaultsByForm] for a number and a dot. |
-| `padding` | `CoreEdgeInsets?` | Padding applied to the content row. `null` defers to the step and form's row, `CoreBadgeStyle.defaultsFor(size, form).padding!` — a count keeps a tighter padding than a label. Horizontal only by default — the height is [minHeight]. |
+| `padding` | `CoreEdgeInsets?` | Padding applied to the content row. `null` defers to the step and form's row, `CoreBadgeStyle.defaultsFor(size, form).padding!`. Horizontal only by default — the height is [minHeight]. |
 | `minHeight` | `double?` | Height of the label and count forms (logical px); the content is centred in it. A count is never narrower than this, so a single digit stays a circle. `null` defers to `CoreBadgeStyle.defaultsBySize[size]!.minHeight!`. Unused by [CoreBadgeForm.dot], which is [dotSize] across. |
 | `iconLabelGapStyle` | `CoreGapStyle?` | Gap between the badge's parts — leading dot, leading slot, label, trailing slot. `null` defers to `CoreBadgeStyle.defaultsBySize[size]!.iconLabelGapStyle!`. |
 | `transitionDuration` | `Duration?` | How long changes to the badge's look (colours, border) animate. `null` defers to [defaultTransitionDuration]. |
