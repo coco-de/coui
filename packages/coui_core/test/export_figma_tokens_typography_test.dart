@@ -302,7 +302,10 @@ void main() {
   group('text styles', () {
     test('one per role, in scale order, under these 22 names', () {
       expect(
-        [for (final s in textStyles) s['name']],
+        [
+          for (final s in textStyles)
+            if (s['strong'] != true) s['name'],
+        ],
         [
           'Display/Large',
           'Display/Medium',
@@ -329,11 +332,50 @@ void main() {
         ],
       );
       expect(
-        [for (final s in textStyles) s['role']],
         [
-          for (final t in CoreTextStyles.values) t.name,
+          for (final s in textStyles)
+            if (s['strong'] != true) s['role'],
+        ],
+        [for (final t in CoreTextStyles.values) t.name],
+      );
+    });
+
+    test('a Label Strong per label below Title, SemiBold on the base role', () {
+      final strong = [
+        for (final s in textStyles)
+          if (s['strong'] == true) s,
+      ];
+      expect(
+        [for (final s in strong) s['name']],
+        [
+          'Label/XL Strong',
+          'Label/Large Strong',
+          'Label/Medium Strong',
+          'Label/Small Strong',
+          'Label/XS Strong',
         ],
       );
+      for (final s in strong) {
+        final role = s['role'] as String;
+        final base = textStyles.singleWhere(
+          (b) => b['role'] == role && b['strong'] != true,
+        );
+        expect(s['name'], '${base['name']} Strong');
+        // Size, tracking, line and face follow the base role …
+        for (final field in const ['fontSize', 'letterSpacing', 'fontFamily']) {
+          expect(s[field], base[field], reason: '${s['name']} $field');
+        }
+        expect(s['lineHeightPercent'], base['lineHeightPercent']);
+        // … and only the weight is SemiBold — the Text chain's `.semiBold`.
+        expect(s['fontWeight'], {
+          'variable': 'Primitives/font/weight/semibold',
+          'value': CoreFontWeight.semiBold,
+        });
+        expect(
+          (s['fontSize'] as Map)['value'] as double,
+          lessThan(CoreTypography.coui.titleSmall.fontSize!),
+        );
+      }
     });
 
     test('every variable a style binds is one the export makes', () {
@@ -378,7 +420,9 @@ void main() {
       for (final token in CoreTextStyles.values) {
         final role = token.read(CoreTypography.coui);
         if (role.lineHeightPx != null) continue;
-        final style = textStyles.singleWhere((s) => s['role'] == token.name);
+        final style = textStyles.singleWhere(
+          (s) => s['role'] == token.name && s['strong'] != true,
+        );
         expect(style.containsKey('lineHeightPx'), isFalse, reason: token.name);
         expect(
           style['lineHeightPercent'],
@@ -401,10 +445,7 @@ void main() {
 
       final labelXs = styleNamed('Label/XS');
       expect(labelXs['lineHeightPercent'], 140);
-      expect(
-        (labelXs['letterSpacing'] as Map)['value'],
-        closeTo(-0.11, 1e-9),
-      );
+      expect((labelXs['letterSpacing'] as Map)['value'], closeTo(-0.11, 1e-9));
 
       final title = styleNamed('Title/Large');
       expect(title['lineHeightPercent'], 140);
@@ -454,9 +495,7 @@ void main() {
       for (final v in weights) {
         expect(v['scopes'], ['FONT_WEIGHT'], reason: '${v['name']}');
       }
-      expect(rowOf(typography, 'font-weight/label')['scopes'], [
-        'FONT_WEIGHT',
-      ]);
+      expect(rowOf(typography, 'font-weight/label')['scopes'], ['FONT_WEIGHT']);
     });
   });
 }

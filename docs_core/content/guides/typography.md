@@ -33,6 +33,27 @@ Web에서 서체를 불러오는 법은 [빠른 시작](/getting-started#글꼴)
 
 화면을 나누는 제목은 headline, 본문 바로 위 소제목은 title입니다. display는 큰 숫자 하나나 긴 문서의 제목에 씁니다.
 
+### 같은 크기에서 굵게 강조하기
+
+가격, 상품명, 표 머리글, 배지, 카드 숫자처럼 크기를 키우지 않고 굵기로 강조할 글자는 label 역할에 `semiBold`를 붙입니다. 크기 · 행간 · 자간은 label 그대로이고 굵기만 600이 됩니다.
+
+<Code language="dart" title="Flutter · Web">
+Text('유정란 30구').labelLarge.semiBold
+Text('가평 들풀농장').labelLarge
+</Code>
+
+Figma 라이브러리에는 같은 조합이 `Label/… Strong` 텍스트 스타일로 있습니다. 크기와 자간은 짝이 되는 Label 스타일과 같은 변수를 따릅니다.
+
+| Figma 스타일 | 크기 | 코드 |
+| --- | --- | --- |
+| `Label/XL Strong` | 15 | `.labelXl.semiBold` |
+| `Label/Large Strong` | 14 | `.labelLarge.semiBold` |
+| `Label/Medium Strong` | 13 | `.labelMedium.semiBold` |
+| `Label/Small Strong` | 12 | `.labelSmall.semiBold` |
+| `Label/XS Strong` | 11 | `.labelXs.semiBold` |
+
+크기를 키워 강조할 수 있으면 title을 씁니다. 16 이상에는 Strong이 없습니다 — 그 크기의 굵은 글자는 title입니다.
+
 ## 스케일
 
 숫자는 Desktop 기준이고, 예시는 지금 화면 폭의 단계로 그려집니다. code 역할은 줄 격자를 맞추려고 행간을 21px로 고정합니다.
