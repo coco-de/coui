@@ -2791,8 +2791,8 @@ function buildMenubar(page: PageNode, lk: VarLookup): ComponentSetNode {
 // at the far end of a sidebar row, over the icon's top-end corner in the
 // bar and the rail (the widget's composed `Indicator`, offset by
 // `badgeIndicatorStyle`). The badge is the count docs and examples hand the
-// slot — `Badge(form: count, tone: info, variant: filled, size: xs)`.
-const kNavigationCountBadgeTone = 'info';
+// slot — `Badge(form: count, tone: primary, variant: filled, size: xs)`.
+const kNavigationCountBadgeTone = 'primary';
 // g7-preview-only: the demo width of a sidebar — the composed sidebar member and a sidebar row (less its padding) share it; no CoreNavigationBarStyle field states a sidebar width.
 const kNavSidebarPreviewWidth = 240;
 

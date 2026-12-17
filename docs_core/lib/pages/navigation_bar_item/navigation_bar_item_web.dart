@@ -144,7 +144,7 @@ Component _column(
 
 Component _countBadge(String count) => Badge(
   form: CoreBadgeForm.count,
-  tone: CoreBadgeTone.info,
+  tone: CoreBadgeTone.primary,
   variant: CoreBadgeVariant.filled,
   size: CoreComponentSize.xs,
   child: Text(count),

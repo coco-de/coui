@@ -28,7 +28,7 @@ NavigationBarItem(
   label: '받은편지함',
   badge: const Badge(
     form: CoreBadgeForm.count,
-    tone: CoreBadgeTone.info,
+    tone: CoreBadgeTone.primary,
     variant: CoreBadgeVariant.filled,
     size: CoreComponentSize.xs,
     child: Text('3'),
@@ -159,7 +159,7 @@ Figma 세트의 축과 속성이 코드의 어느 값인지입니다. 이름이 
 
 ## 배지와 알림 점
 
-`badge` 는 위젯 슬롯이라 배지의 색과 모양은 넘기는 `Badge` 가 정합니다. 아래 그림과 위 코드의 개수 배지는 `form: CoreBadgeForm.count` · `tone: CoreBadgeTone.info` · `variant: CoreBadgeVariant.filled` · `size: CoreComponentSize.xs` 입니다.
+`badge` 는 위젯 슬롯이라 배지의 색과 모양은 넘기는 `Badge` 가 정합니다. 아래 그림과 위 코드의 개수 배지는 `form: CoreBadgeForm.count` · `tone: CoreBadgeTone.primary` · `variant: CoreBadgeVariant.filled` · `size: CoreComponentSize.xs` 입니다.
 
 <Cards columns="3">
 <Card component="navigation-bar-item" props="badge=3" label="받은편지함" title="줄 끝 배지">

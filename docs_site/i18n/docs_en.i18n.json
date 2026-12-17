@@ -7678,6 +7678,7 @@
     "m3c18eb8ca2396a75": "The ⟦0:scroll⟧ layout is drawn with ⟦1:FadeScroll⟧ and does not show a scrollbar. The edge blur is a mask that gradually erases the chip itself from the edges rather than covering it with color.",
     "m3c25ce102419b725": "Default: size 16 · spacing 4.",
     "m3c27c017ee9fe5ff": "⟦0:showFade: false⟧ turns off the blur regardless of the style's ⟦1:fadeWidth⟧.",
+    "m3c2b349340693686": "⟦0:badge⟧ is a widget slot, so the color and shape of the badge are determined by the passed ⟦1:Badge⟧. The badge count in the image below and the code above is ⟦2:form: CoreBadgeForm.count⟧, ⟦3:tone: CoreBadgeTone.primary⟧, ⟦4:variant: CoreBadgeVariant.filled⟧, ⟦5:size: CoreComponentSize.xs⟧.",
     "m3c2c26c6088968bf": "The ⟦0:scroll⟧ layout cuts the chip row from the scroll area. The focus ring of the ⟦1:Chip⟧ is drawn outside the chip, so the top and bottom are cut off, and chips touching the ends of the area are also cut off on that side. This is always the case for the Web's ⟦2:scroll⟧ layout, and for Flutter, it happens when the chip overflows the area. If the ring needs to be fully visible, use the ⟦3:wrap⟧ layout.",
     "m3c31e8f67aaa650d": "Cannot input and the list does not open.",
     "m3c348793d56b7c3b": "File actions.",

@@ -324,7 +324,7 @@ class _NavigationBarSidebarExampleState extends State<NavigationBarSidebarExampl
           label: '알림',
           badge: Badge(
             form: CoreBadgeForm.count,
-            tone: CoreBadgeTone.info,
+            tone: CoreBadgeTone.primary,
             variant: CoreBadgeVariant.filled,
             size: CoreComponentSize.xs,
             child: Text('3'),

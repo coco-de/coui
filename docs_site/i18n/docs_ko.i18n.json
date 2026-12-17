@@ -7655,6 +7655,7 @@
     "m3c18eb8ca2396a75": "⟦0:scroll⟧ 배치는 ⟦1:FadeScroll⟧ 로 그리며 스크롤바를 보이지 않습니다. 가장자리 흐림은 칩 위에 색을 덮는 것이 아니라 칩 자체를 가장자리에서 서서히 지우는 마스크입니다.",
     "m3c25ce102419b725": "기본: 크기 16 · 간격 4",
     "m3c27c017ee9fe5ff": "⟦0:showFade: false⟧ 는 스타일의 ⟦1:fadeWidth⟧ 와 상관없이 흐림을 끕니다.",
+    "m3c2b349340693686": "⟦0:badge⟧ 는 위젯 슬롯이라 배지의 색과 모양은 넘기는 ⟦1:Badge⟧ 가 정합니다. 아래 그림과 위 코드의 개수 배지는 ⟦2:form: CoreBadgeForm.count⟧ · ⟦3:tone: CoreBadgeTone.primary⟧ · ⟦4:variant: CoreBadgeVariant.filled⟧ · ⟦5:size: CoreComponentSize.xs⟧ 입니다.",
     "m3c2c26c6088968bf": "⟦0:scroll⟧ 배치는 칩 줄을 스크롤 영역에서 잘라냅니다. ⟦1:Chip⟧ 의 포커스 링은 칩 바깥에 그려지므로 위아래가 잘리고, 영역의 양 끝에 닿은 칩은 그쪽 옆도 잘립니다. Web 은 ⟦2:scroll⟧ 배치면 늘 그렇고, Flutter 는 칩이 영역을 넘칠 때 그렇습니다. 링이 온전히 보여야 하면 ⟦3:wrap⟧ 배치를 씁니다.",
     "m3c31e8f67aaa650d": "입력할 수 없고 목록이 열리지 않습니다.",
     "m3c348793d56b7c3b": "파일 동작",

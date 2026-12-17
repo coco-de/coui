@@ -38,7 +38,7 @@ const _kSidebarItems = <CoreNavigationBarItem<Widget>>[
     // icon's top-end corner in the bar and the rail).
     badge: Badge(
       form: CoreBadgeForm.count,
-      tone: CoreBadgeTone.info,
+      tone: CoreBadgeTone.primary,
       variant: CoreBadgeVariant.filled,
       size: CoreComponentSize.xs,
       child: Text('3'),

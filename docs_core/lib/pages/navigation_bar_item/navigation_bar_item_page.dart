@@ -97,7 +97,7 @@ String _navigationBarItemCode(Map<String, String> props, String? label) {
     if (count != null) ...[
       'badge: Badge(',
       '  form: CoreBadgeForm.count,',
-      '  tone: CoreBadgeTone.info,',
+      '  tone: CoreBadgeTone.primary,',
       '  variant: CoreBadgeVariant.filled,',
       '  size: CoreComponentSize.xs,',
       "  child: Text('$count'),",
