@@ -351,22 +351,22 @@ void main() {
       );
     });
 
-    test('라벨 사다리는 역할이다 — 12 / 13 / 14 가 bodyXs / Small / Medium', () {
+    test('라벨 사다리는 역할이다 — 12 / 13 / 14 가 labelSmall / Medium / Large', () {
       // `fontSize` 스칼라를 역할 위에 덮던 자리. 역할로 진술하면 그
-      // 역할의 자간 · 행간이 크기와 함께 따라온다 — 세 본문 역할은 모두
-      // 20px 아래라 자간 −1%, 행간 150% 를 같이 진술한다. 굵기도 역할의
-      // 것이다 — 아래 '라벨은 본문 역할의 400' 테스트.
+      // 역할의 자간 · 행간이 크기와 함께 따라온다 — 세 라벨 역할은 모두
+      // 20px 아래라 자간 −1%, 행간 140% 를 같이 진술한다. 굵기도 역할의
+      // 것이다 — 아래 '라벨은 라벨 역할의 500' 테스트.
       const roles = {
-        CoreChipSize.sm: CoreTextStyles.bodyXs,
-        CoreChipSize.md: CoreTextStyles.bodySmall,
-        CoreChipSize.lg: CoreTextStyles.bodyMedium,
+        CoreChipSize.sm: CoreTextStyles.labelSmall,
+        CoreChipSize.md: CoreTextStyles.labelMedium,
+        CoreChipSize.lg: CoreTextStyles.labelLarge,
       };
       const sizes = {
         CoreChipSize.sm: CoreFontSize.s12,
         CoreChipSize.md: CoreFontSize.s13,
         CoreChipSize.lg: CoreFontSize.s14,
       };
-      final base = CoreTextStyles.bodyMedium.read(CoreTypography.coui);
+      final base = CoreTextStyles.labelLarge.read(CoreTypography.coui);
       for (final size in CoreChipSize.values) {
         final slot = CoreChipStyle.defaultsBySize[size]!.labelStyle!;
         expect(slot.token, roles[size], reason: '${size.name} 역할');
@@ -374,7 +374,7 @@ void main() {
         expect(slot.fontSize, isNull, reason: '${size.name} fontSize overlay');
         final role = slot.token!.read(CoreTypography.coui);
         expect(role.fontSize, sizes[size], reason: '${size.name} 크기');
-        // 역할 자신의 굵기는 셋이 같다(400).
+        // 역할 자신의 굵기는 셋이 같다(500).
         expect(role.fontWeight, base.fontWeight, reason: '${size.name} 굵기');
         expect(role.lineHeight, base.lineHeight, reason: '${size.name} 행간');
         // 사다리 base 위에 merge 해도 역할이 이긴다 (merge: other.token 우선).
@@ -394,9 +394,9 @@ void main() {
       }
     });
 
-    test('라벨은 본문 역할의 400 — 기본값과 세 크기 행 모두 굵기를 덮지 않는다', () {
-      // 칩은 고르는 값을 이름하므로 글처럼 읽힌다 — 옆 Button 라벨(500)보다
-      // 가볍다. 기본값은 기본 크기(md) 행과 같은 역할이다 — 행을 건너뛴
+    test('라벨은 라벨 역할의 500 — 기본값과 세 크기 행 모두 굵기를 덮지 않는다', () {
+      // 칩은 누르는 컨트롤이라 옆 Button · 탭 라벨과 같은 500 으로 읽힌다
+      // (#383). 기본값은 기본 크기(md) 행과 같은 역할이다 — 행을 건너뛴
       // 호출자가 떨어지는 자리.
       expect(CoreChipStyle.defaultLabelStyle.fontWeight, isNull);
       expect(
@@ -412,12 +412,12 @@ void main() {
         expect(slot.fontSize, isNull, reason: '${size.name} fontSize');
         expect(slot.letterSpacing, isNull, reason: '${size.name} 자간');
         expect(slot.token, isNotNull, reason: '${size.name} 역할');
-        // 합성한 최종 라벨이 그리는 굵기도 역할의 400 이다.
+        // 합성한 최종 라벨이 그리는 굵기도 역할의 500 이다.
         expect(
           CoreTypography.coui
               .resolve(CoreChipStyle.defaultLabelStyle.merge(slot))
               .fontWeight,
-          CoreFontWeight.regular,
+          CoreFontWeight.medium,
           reason: '${size.name} merge',
         );
       }
@@ -425,7 +425,7 @@ void main() {
 
     test('ChipInput 배지는 Chip sm 행의 라벨을 그대로 그린다 (#5831)', () {
       // 배지는 자기 라벨을 진술하지 않는다: 글자 크기 · 굵기 · 자간은 Chip
-      // sm 행의 역할(bodyXs)이 정한다. 박아 두면 같은 크기의 Chip 과 라벨이
+      // sm 행의 역할(labelSmall)이 정한다. 박아 두면 같은 크기의 Chip 과 라벨이
       // 갈린다.
       expect(CoreChipInputStyle.defaultChipStyle.labelStyle, isNull);
       expect(CoreChipInputStyle.chipSize, CoreChipSize.sm);
@@ -437,7 +437,7 @@ void main() {
       final finalLabel = CoreChipStyle.defaultLabelStyle.merge(
         composed.labelStyle,
       );
-      expect(finalLabel.token, CoreTextStyles.bodyXs);
+      expect(finalLabel.token, CoreTextStyles.labelSmall);
       expect(finalLabel.fontSize, isNull, reason: '크기는 역할이 정한다');
     });
 

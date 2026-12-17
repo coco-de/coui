@@ -1416,8 +1416,8 @@ async function buildChip(page: PageNode, lk: VarLookup): Promise<ComponentSetNod
     c.primaryAxisAlignItems = mainAxisOf(CHIP.fields.contentAlignment, 'chip.contentAlignment');
     // The size tier's floor — `resolveChip` states this so a chip matches
     // the control beside it rather than its own label; padding + icon +
-    // label alone lands well under the ladder — the body role's line box is
-    // 150%. Same shape as Banner's `minHeight`.
+    // label alone lands well under the ladder — the label role's line box is
+    // 140%. Same shape as Banner's `minHeight`.
     c.minHeight = dimVal(sz.minHeight);
     c.setBoundVariable('minHeight', lk.spaceLadder(dimVal(sz.minHeight)));
     // Not via ChromeOpts.bg/border — a chip's background can be the

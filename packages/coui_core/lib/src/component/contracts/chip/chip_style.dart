@@ -121,34 +121,34 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   /// Default label slot text style — the label role the size ladder
   /// starts from, matched 1:1 with the [labelStyle] nested slot. Each
   /// size row in [defaultsBySize] states its own label ROLE
-  /// (`bodyXs` / `bodySmall` / `bodyMedium` — 12 / 13 / 14), so this
+  /// (`labelSmall` / `labelMedium` / `labelLarge` — 12 / 13 / 14), so this
   /// default is the row a caller who bypasses the ladder lands on — the
   /// default size's (`md`) row — not a base the rows overlay a bare
   /// `fontSize` onto. A size that states a role rather than a scalar keeps
   /// the role's own letter-spacing and line height, which a `fontSize`
   /// overlay on this role could not carry.
   ///
-  /// The weight is the body role's own 400 — a chip names a value the
-  /// reader picks among, read like running text rather than like the
-  /// command a `Button` label states, so it is set lighter than the button
-  /// beside it. No row states a weight over its role. Selection is carried
-  /// by the fill and the line, and one weight in every state means a
-  /// selection never reflows a row of chips.
+  /// The weight is the label role's own 500, as on the `Button` and tab the
+  /// chip sits beside — a chip is a control the reader presses, so it reads
+  /// as a label, not as running text, and its label holds up on a dark
+  /// selected fill. No row states a weight over its role. Selection is
+  /// carried by the fill and the line, and one weight in every state means
+  /// a selection never reflows a row of chips.
   ///
   /// Colour is intentionally omitted — the chip's label colour is fully
   /// state-resolved (selected / unselected / disabled) by each platform's
   /// resolver.
   static const CoreTextStyle defaultLabelStyle = CoreTextStyle.token(
-    CoreTextStyles.bodySmall,
+    CoreTextStyles.labelMedium,
   );
 
   /// Default key text style — the role the key ladder starts from, matched
   /// 1:1 with the [prefixLabelStyle] nested slot, and the default size's
-  /// (`md`) row: `labelSmall`, 12 against that row's 13 label.
+  /// (`md`) row: `labelSmall`, one role below that row's label.
   ///
-  /// One label role on every row (`labelXs` / `labelSmall` /
-  /// `labelMedium`, 11 / 12 / 13) under the label's body role (12 / 13 /
-  /// 14), at the role's own 500: the key names what is filtered and the
+  /// One step down from the label on every row (`labelXs` / `labelSmall` /
+  /// `labelMedium`, 11 / 12 / 13 against the label's 12 / 13 / 14), at the
+  /// role's own 500 like the label: the key names what is filtered and the
   /// value is what the reader came for, so the key is the smaller half of
   /// the pair. Stated as roles, so the key takes each role's own tracking
   /// and line height.
@@ -469,7 +469,7 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       minHeight: CoreSize.size32,
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
       closeIconStyle: CoreIconStyle(size: CoreIconSize.size12),
-      labelStyle: CoreTextStyle.token(CoreTextStyles.bodyXs),
+      labelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
       prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
       leadingIconStyle: CoreIconStyle(size: CoreIconSize.size12),
       trailingIconStyle: CoreIconStyle(size: CoreIconSize.size12),
@@ -487,7 +487,7 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       minHeight: CoreSize.size36,
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space6),
       closeIconStyle: CoreIconStyle(size: CoreIconSize.size14),
-      labelStyle: CoreTextStyle.token(CoreTextStyles.bodySmall),
+      labelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
       prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
       leadingIconStyle: CoreIconStyle(size: CoreIconSize.size14),
       trailingIconStyle: CoreIconStyle(size: CoreIconSize.size14),
@@ -505,7 +505,7 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       minHeight: CoreSize.size40,
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space6),
       closeIconStyle: CoreIconStyle(size: CoreIconSize.size16),
-      labelStyle: CoreTextStyle.token(CoreTextStyles.bodyMedium),
+      labelStyle: CoreTextStyle.token(CoreTextStyles.labelLarge),
       prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
       leadingIconStyle: CoreIconStyle(size: CoreIconSize.size16),
       trailingIconStyle: CoreIconStyle(size: CoreIconSize.size16),

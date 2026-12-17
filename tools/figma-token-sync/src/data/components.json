@@ -12123,7 +12123,7 @@
             "choice": "defaultMotion"
           },
           "labelStyle": {
-            "role": "bodySmall"
+            "role": "labelMedium"
           },
           "prefixLabelStyle": {
             "role": "labelSmall"
@@ -13122,7 +13122,7 @@
           "choice": "defaultMotion"
         },
         "labelStyle": {
-          "role": "bodySmall"
+          "role": "labelMedium"
         },
         "prefixLabelStyle": {
           "role": "labelSmall"
@@ -13796,7 +13796,7 @@
               }
             },
             "labelStyle": {
-              "role": "bodyXs"
+              "role": "labelSmall"
             },
             "prefixLabelStyle": {
               "role": "labelXs"
@@ -14040,7 +14040,7 @@
               }
             },
             "labelStyle": {
-              "role": "bodySmall"
+              "role": "labelMedium"
             },
             "prefixLabelStyle": {
               "role": "labelSmall"
@@ -14284,7 +14284,7 @@
               }
             },
             "labelStyle": {
-              "role": "bodyMedium"
+              "role": "labelLarge"
             },
             "prefixLabelStyle": {
               "role": "labelMedium"
@@ -17844,7 +17844,7 @@
             "choice": "noShadow"
           },
           "labelStyle": {
-            "role": "bodySmall"
+            "role": "labelMedium"
           },
           "prefixLabelStyle": {
             "role": "labelSmall"
@@ -44281,7 +44281,7 @@
             "choice": "defaultMotion"
           },
           "labelStyle": {
-            "role": "bodySmall"
+            "role": "labelMedium"
           },
           "prefixLabelStyle": {
             "role": "labelSmall"
@@ -77121,7 +77121,7 @@
             "choice": "defaultMotion"
           },
           "labelStyle": {
-            "role": "bodySmall"
+            "role": "labelMedium"
           },
           "prefixLabelStyle": {
             "role": "labelSmall"
