@@ -88,7 +88,6 @@ import { kBadgeDefaultTone } from '../instance-reach';
 import { boundOrNull } from '../layout-bound';
 import { repointSurfaceMaterial } from '../surface-material';
 import { queueTextStyleAttach } from '../text-nodes';
-import { weightStyle } from '../paint';
 import { linkShadowStyle } from '../shadow-style';
 import { kMenuRestingSize } from '../overlay-composition';
 
@@ -3041,6 +3040,7 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
   const f = NAVIGATION_BAR.fields;
   const sidebarDensity = navDensity('sidebar');
   const barDensity = navDensity('bar');
+  const barSmDensity = navDensity('bar', 'sm');
   // Three axes, all backed by the exported contract rather than literals.
   //
   // `Selected` is its own axis, not a `State` member. Selection is not a
@@ -3085,6 +3085,16 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
   // exist in the contract and no member draws them, so they are not
   // enumerated: an axis member is a drawing, not a possibility.
   const positions = ['bottom', 'end'] as const;
+  // `Size` (#381) — the bottom bar's height step, the item's density. Code has
+  // no size on the destination: the bar hands it its size's cell
+  // (`defaultsForMode(bar, size)`). The canvas cannot restate that cell on a
+  // composed instance — Figma refuses a minimum-height override inside an
+  // instance (`This property cannot be overridden in an instance: min-size`),
+  // and `sm` drops the 64 floor — so the item carries the step as its own
+  // axis and the `sm` bar composes the `sm` members. Every member drawn before
+  // is the `md` step (`VARIANT_RENAMES` carries them); `sm` draws only what the
+  // `sm` bar composes — stacked labels under the `color` indicator, every
+  // state and selection — since the bar is the only place `sm` exists.
   const names: string[] = [];
   // `Indicator` (#5740) — `fill` draws every placement; `color` is the bar's
   // indicator, and the bar stacks its label under the icon, so `color` draws
@@ -3092,7 +3102,7 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
   for (const pos of positions) {
     for (const state of states) {
       for (const selected of ['false', 'true'] as const) {
-        names.push(`Label position=${pos}, State=${state}, Selected=${selected}, Indicator=fill`);
+        names.push(`Size=md, Label position=${pos}, State=${state}, Selected=${selected}, Indicator=fill`);
       }
     }
   }
@@ -3101,19 +3111,24 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
   // would be the same picture under two names.
   for (const state of states) {
     for (const selected of ['false', 'true'] as const) {
-      names.push(`Label position=none, State=${state}, Selected=${selected}, Indicator=fill`);
+      names.push(`Size=md, Label position=none, State=${state}, Selected=${selected}, Indicator=fill`);
     }
   }
   for (const state of states) {
     for (const selected of ['false', 'true'] as const) {
-      names.push(`Label position=bottom, State=${state}, Selected=${selected}, Indicator=color`);
+      names.push(`Size=md, Label position=bottom, State=${state}, Selected=${selected}, Indicator=color`);
+    }
+  }
+  for (const state of states) {
+    for (const selected of ['false', 'true'] as const) {
+      names.push(`Size=sm, Label position=bottom, State=${state}, Selected=${selected}, Indicator=color`);
     }
   }
   // The glyph is drawn from the `Icon` default, so the bind leaves it at
   // `iconStyle.size` (see `IconOpts.fromVariant`).
   const iconSwap = iconSwapDefault(page, 'NavigationBarItem', 'Icon', iconMainId(page));
   const mount = mountSet(page, 'NavigationBarItem', names, {
-    adoptLooseAs: 'Label position=bottom, State=enabled, Selected=false, Indicator=fill',
+    adoptLooseAs: 'Size=md, Label position=bottom, State=enabled, Selected=false, Indicator=fill',
   });
   const iconNodes: InstanceNode[] = [];
   const labelNodes: TextNode[] = [];
@@ -3126,6 +3141,9 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
   // a sidebar row, or the frame that is exactly the bar / rail icon's box.
   const rowEnds: FrameNode[] = [];
   const iconAnchors: FrameNode[] = [];
+  // The inset of each stacked member's glyph box — the step's (`sm` states 0),
+  // read back when the badge and the dot are pinned to the glyph's corner.
+  const anchorPads = new Map<FrameNode, NavPad>();
   // What `Show dot` shows — the notification dot over a stacked member's icon.
   const dotAnchors: FrameNode[] = [];
   const stateLayers: { item: FrameNode; layer: RectangleNode }[] = [];
@@ -3142,7 +3160,8 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
     // `disabledSelected` (#5740): the tile in the disabled area tone, the
     // label in the disabled tone at the selected weight.
     const disabledSelected = selected && state === 'disabled';
-    const d = sidebarRow ? sidebarDensity : barDensity;
+    const small = parsed['Size'] === 'sm';
+    const d = sidebarRow ? sidebarDensity : small ? barSmDensity : barDensity;
     const c = mount.getOrCreate(name);
     // The member hugs the one item it holds. A recycled node keeps whatever
     // size its last generation left it with, and with no layout of its own
@@ -3170,8 +3189,12 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
     // nothing, so the canvas shows the painted box.
     const iconOnly = labelPlacement === 'none';
     const minHeight = iconOnly ? f.iconOnlyItemMinHeight : d.itemMinHeight;
-    item.minHeight = dimVal(minHeight);
-    item.setBoundVariable('minHeight', lk.size(dimVal(minHeight)));
+    // `sm` states no floor (0): Figma refuses a zero minimum, so the field is
+    // left unset and the item hugs its content.
+    if (dimVal(minHeight) > 0) {
+      item.minHeight = dimVal(minHeight);
+      item.setBoundVariable('minHeight', lk.size(dimVal(minHeight)));
+    }
     if (iconOnly) {
       item.minWidth = dimVal(f.iconOnlyItemMinWidth);
       item.setBoundVariable('minWidth', lk.size(dimVal(f.iconOnlyItemMinWidth)));
@@ -3268,7 +3291,7 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
       // Every stacked destination keeps its icon in a box of its own
       // (`iconAnchorPadding`) so the destinations keep their width whichever
       // one is selected; the selected face is the whole tile, not this box.
-      const pad = f.iconAnchorPadding;
+      const pad = small ? d.iconAnchorPadding : f.iconAnchorPadding;
       const anchor = panel('iconAnchor', 'HORIZONTAL', lk, {
         pl: pad.l,
         pr: pad.r,
@@ -3280,6 +3303,7 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
       anchor.clipsContent = false;
       anchor.appendChild(icon);
       dotAnchors.push(anchor);
+      anchorPads.set(anchor, pad);
       // The selection mark over the content — the widget's
       // `Column([dot, Gap(selectionMarkGapStyle), inner])`. A row has no top to
       // put it on, so only a stacked member draws one (`marksAt`). Hidden as
@@ -3287,11 +3311,15 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
       // member it keeps its room so labels stay level across a bar, and only
       // the selected one shows it — the widget fades the others to 0. A
       // selected, disabled destination shows it dimmed (`disabledContent`).
-      const mark = composeSelectionMark(page, lk, disabledSelected);
-      mark.opacity = selected ? 1 : 0;
-      mark.visible = false;
-      marks.push(mark);
-      item.appendChild(mark);
+      // `sm` draws no mark: the step leaves no room above the glyph, and the
+      // bar at that step selects by colour alone (#381).
+      if (!small) {
+        const mark = composeSelectionMark(page, lk, disabledSelected);
+        mark.opacity = selected ? 1 : 0;
+        mark.visible = false;
+        marks.push(mark);
+        item.appendChild(mark);
+      }
       const content = panel('content', 'VERTICAL', lk, { gap: d.labelSpacing });
       content.primaryAxisAlignItems = 'CENTER';
       content.counterAxisAlignItems = 'CENTER';
@@ -3395,8 +3423,8 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
     composeCountBadge(page, row, showCountProp, kNavigationCountBadgeTone);
   }
   const badgeOffset = dimVal(navBadgeOffset());
-  const anchorPad = NAVIGATION_BAR.fields.iconAnchorPadding;
   for (const anchor of iconAnchors) {
+    const anchorPad = anchorPads.get(anchor) ?? NAVIGATION_BAR.fields.iconAnchorPadding;
     const badge = composeCountBadge(page, anchor, showCountProp, kNavigationCountBadgeTone);
     // The `Indicator` places its item on the icon's top-end corner, `offset`
     // in from both edges — a negative offset pulls it out over the corner.
@@ -3417,6 +3445,7 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
   const showDotProp = defineProp(set, 'Show dot', 'BOOLEAN', false);
   const dotOffset = dimVal(NAVIGATION_BAR.fields.notificationDotIndicatorStyle.offset);
   for (const anchor of dotAnchors) {
+    const anchorPad = anchorPads.get(anchor) ?? NAVIGATION_BAR.fields.iconAnchorPadding;
     const dot = composeNotificationDot(page, lk);
     pinAbsolute(
       anchor,
@@ -3491,47 +3520,6 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
 //
 // Icon size traces to CoreIconSize (`via`), not CoreFontSize —
 // glyphOpts(..., 'size') binds the correct scale.
-// A composed destination restated at a bar size's density (#381): the item's
-// own inset and floor, the glyph's box, the glyph-to-caption gap and the
-// caption's role — the fields `defaultsBySize` states over the `md` cell.
-//
-// The caption keeps its state's colour and weight (the selected destination is
-// bold); only the role's size, line and tracking move. A caption whose weight
-// is still the role's own takes the role's text style; a bold one keeps the
-// variables, as `makeLabel` would leave it.
-function applyNavDestinationDensity(
-  item: InstanceNode,
-  lk: VarLookup,
-  density: NavDensity,
-): void {
-  const box = (item.findAll((n) => n.name === 'item' && n.type === 'FRAME')[0] ?? null) as FrameNode | null;
-  const anchor = (item.findAll((n) => n.name === 'iconAnchor' && n.type === 'FRAME')[0] ?? null) as FrameNode | null;
-  const content = (item.findAll((n) => n.name === 'content' && n.type === 'FRAME')[0] ?? null) as FrameNode | null;
-  if (!box || !anchor || !content) {
-    throw new Error(
-      'NavigationBar: the composed NavigationBarItem has no item / iconAnchor / ' +
-        'content frame — the stacked destination changed shape.',
-    );
-  }
-  bindPad(box, lk, density.itemPadding);
-  const floor = dimVal(density.itemMinHeight);
-  box.minHeight = floor;
-  const floorVariable = lk.sizeOrNull(floor);
-  if (floorVariable) box.setBoundVariable('minHeight', floorVariable);
-  bindPad(anchor, lk, density.iconAnchorPadding);
-  bindSpaceField(content, 'itemSpacing', lk, dimVal(density.labelSpacing));
-  if (density.labelRole == null) return;
-  const role = textStyleData(density.labelRole);
-  const labels = new Set(instanceLabelNodes(item));
-  const isLabel = (node: TextNode): boolean => labels.has(node);
-  applyInstanceTextStyle(item, lk, { ...role, color: null, fontWeight: null }, isLabel);
-  if (role.role == null) return;
-  for (const label of labels) {
-    const face = label.fontName === figma.mixed ? null : label.fontName.style;
-    if (face === weightStyle(role.fontWeight)) queueTextStyleAttach(label, role.role);
-  }
-}
-
 // The device's bottom inset under a docked bar, drawn when `Show safe area` is
 // on (#381): the bar's own face running on below it, and the home indicator —
 // `MockupDevice`'s bar, in its colour, height and corner — `gestureBarOffset`
@@ -3978,7 +3966,7 @@ function buildNavigationBar(page: PageNode, lk: VarLookup): ComponentSetNode {
       const item = instanceOf(
         page,
         'NavigationBarItem',
-        `Label position=${labelVariant}, State=${stateName}, Selected=${selected}, Indicator=${indicator}`,
+        `Size=${mode === 'bar' ? size : 'md'}, Label position=${labelVariant}, State=${stateName}, Selected=${selected}, Indicator=${indicator}`,
       );
       // Swaps the glyph two levels deep — `setSlotIcon`'s `glyph` argument
       // reaches through the outer `Icon` INSTANCE_SWAP into the icon's own
@@ -4026,11 +4014,6 @@ function buildNavigationBar(page: PageNode, lk: VarLookup): ComponentSetNode {
         // hiding that left the "Label" placeholder showing (#5740).
         for (const labelNode of instanceLabelNodes(item)) labelNode.visible = false;
       }
-      // The `sm` step (#381) is the bar's own density over the same composed
-      // destination: the item drawn for the `md` bar is restated with the
-      // size cell's values, the way both resolvers hand the destination the
-      // cell they read.
-      if (size !== 'md') applyNavDestinationDensity(item, lk, density);
       // Focus is a fourth, independent axis the designer's states do not
       // model (a ring can land on any of the four), so the ring is drawn here
       // rather than taken from the item's own set.
