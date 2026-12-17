@@ -18451,6 +18451,74 @@ console.log(`PhoneInput border drill: ${phoneInputBorder}.`);
   console.log(`✓ Progress label row drill: ${members.length} member(s) carry a zero-size anchor so an empty row collapses`);
 }
 
+// ─── NavigationBar size drill (#381) ────────────────────────────────────────
+//
+// The bottom bar's `sm` step is drawn for the bar only, its destinations are
+// restated at the size cell's density (no item inset above or below, no box
+// around the glyph, 2 to an 11px caption, no floor), and every horizontal bar
+// carries the hidden safe area `Show safe area` turns on. `md` stays the bar
+// every instance already shows.
+{
+  const fail = (msg: string): never => {
+    console.error(`✗ NavigationBar size drill: ${msg}`);
+    process.exit(1);
+  };
+  const set = builtByName.get('NavigationBar') ?? fail('NavigationBar did not build');
+  const members = (set.children as FakeNode[]).filter((c) => c.type === 'COMPONENT');
+  const named = (re: RegExp): FakeNode[] => members.filter((m) => re.test(String(m.name)));
+  if (named(/Size=sm, Mode=rail/).length > 0) fail('a rail member at Size=sm — the rail has no size');
+  const sm = named(/Size=sm, Mode=bar/);
+  const md = named(/Size=md, Mode=bar/);
+  if (sm.length === 0 || md.length !== sm.length) {
+    fail(`sm bar members ${sm.length}, md bar members ${md.length} — every bar pose has both`);
+  }
+  if (named(/Size=md, Mode=rail/).length === 0) fail('the rail lost its members');
+  const frames = (n: FakeNode, name: string): FakeNode[] => {
+    const out: FakeNode[] = [];
+    const walk = (x: FakeNode): void => {
+      for (const kid of x.children) {
+        if (kid.name === name) out.push(kid);
+        walk(kid);
+      }
+    };
+    walk(n);
+    return out;
+  };
+  for (const m of sm) {
+    for (const box of frames(m, 'item')) {
+      if (box.paddingTop !== 0 || box.paddingBottom !== 0) fail(`${String(m.name)}: a destination keeps its inset above or below`);
+      if (box.minHeight !== 0) fail(`${String(m.name)}: a destination keeps the md floor (${String(box.minHeight)})`);
+    }
+    for (const anchor of frames(m, 'iconAnchor')) {
+      if (anchor.paddingTop !== 0 || anchor.paddingLeft !== 0) fail(`${String(m.name)}: the glyph keeps its box`);
+    }
+    for (const content of frames(m, 'content')) {
+      if (content.itemSpacing !== 2) fail(`${String(m.name)}: glyph to caption is ${String(content.itemSpacing)}, not 2`);
+    }
+  }
+  for (const m of md) {
+    for (const box of frames(m, 'item')) {
+      if (box.paddingTop === 0) fail(`${String(m.name)}: the md destination lost its inset`);
+    }
+  }
+  const props = (set.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue: unknown }>;
+  const safeKey = Object.keys(props).find((k) => k.startsWith('Show safe area'));
+  if (!safeKey) fail('no Show safe area property');
+  if (props[safeKey as string].defaultValue !== false) fail('Show safe area is on by default');
+  for (const m of [...sm, ...md]) {
+    const areas = frames(m, 'safe area');
+    if (areas.length !== 1) fail(`${String(m.name)}: ${areas.length} safe area frame(s)`);
+    const area = areas[0];
+    if (area.visible !== false) fail(`${String(m.name)}: the safe area shows at rest`);
+    const refs = area.componentPropertyReferences as Record<string, string> | undefined;
+    if (refs?.visible !== safeKey) fail(`${String(m.name)}: the safe area is not bound to Show safe area`);
+  }
+  for (const m of named(/Mode=rail/)) {
+    if (frames(m, 'safe area').length !== 0) fail(`${String(m.name)}: a rail draws a safe area`);
+  }
+  console.log(`✓ NavigationBar size drill: ${sm.length} sm bar member(s) at the iOS density, ${md.length} md untouched, safe area hidden behind Show safe area`);
+}
+
 // ─── Alert tone edge layout drill (#363) ─────────────────────────────────────
 //
 // A tone alert's quiet edge is drawn inside the box and out of the layout, the

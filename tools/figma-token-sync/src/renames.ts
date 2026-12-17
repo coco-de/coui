@@ -3910,7 +3910,7 @@ export const VARIANT_RENAMES: VariantRename[
   ).map(([mode, slot]) => ({
     component: 'NavigationBar' as const,
     from: `Variant=${mode}, slot=${slot}`,
-    to: `Variant=standard, Mode=${mode}, Hover=false, Disabled=false, Focus=false`,
+    to: `Variant=standard, Size=md, Mode=${mode}, Hover=false, Disabled=false, Focus=false`,
     reason:
       '캔버스의 `Variant` 는 코드의 `mode` 다 — 코드의 `variant` 는 `standard` ' +
       '하나뿐인 다른 축. 이름이 `Mode` 로 옮겨가고 빌더의 세 포즈가 붙는다. ' +
@@ -3919,6 +3919,24 @@ export const VARIANT_RENAMES: VariantRename[
       'rail·sidebar 는 소비처가 없어 기본으로 켜지는 넷을 그리던 `slot=4` 가 ' +
       '그 자리를 지킨다.',
   })),
+  // #381 — the bottom bar gained a `Size` step (`CoreNavigationBarSize`):
+  // every member the set drew before is the `md` bar or rail it still is, so
+  // each keeps its key under `Size=md`. `sm` is drawn for the bar only and
+  // adds members (`ADDED_VARIANT_VALUES`).
+  ...(['bar', 'rail'] as const).flatMap((mode) =>
+    (['false', 'true'] as const).flatMap((hover) =>
+      (['false', 'true'] as const).flatMap((disabled) =>
+        (['false', 'true'] as const).map((focus) => ({
+          component: 'NavigationBar' as const,
+          from: `Variant=standard, Mode=${mode}, Hover=${hover}, Disabled=${disabled}, Focus=${focus}`,
+          to: `Variant=standard, Size=md, Mode=${mode}, Hover=${hover}, Disabled=${disabled}, Focus=${focus}`,
+          reason:
+            '하단 탭바에 높이 단계 `Size` 가 생겼다(#381). 지금까지 그린 멤버는 모두 ' +
+            '`md`(80) 이므로 키를 지킨 채 `Size=md` 가 붙는다.',
+        })),
+      ),
+    ),
+  ),
   // #4577 — `CoreTabsContract.size` now reaches axis_reader, so both sets
   // enumerate Size. Existing members were the md row.
   //
@@ -4919,15 +4937,25 @@ export interface AddedVariantValue {
   reason: string;
 }
 
-export const ADDED_VARIANT_VALUES: AddedVariantValue[] = (['4', '5'] as const).map((value) => ({
-  component: 'ToggleGroup',
-  axis: 'Selected' as AxisName,
-  value,
-  reason:
-    '옵션 4 · 5 신설(#359) — 칸이 다섯 개까지 그려지고 `Selected` 가 1 ~ 5 를 고른다. ' +
-    '옛 세대(Orientation 이전 · Orientation 세대)의 멤버는 1 ~ 3 만 있었으므로 이 값의 ' +
-    '멤버는 개명이 아니라 새 멤버다.',
-}));
+export const ADDED_VARIANT_VALUES: AddedVariantValue[] = [
+  ...(['4', '5'] as const).map((value) => ({
+    component: 'ToggleGroup',
+    axis: 'Selected' as AxisName,
+    value,
+    reason:
+      '옵션 4 · 5 신설(#359) — 칸이 다섯 개까지 그려지고 `Selected` 가 1 ~ 5 를 고른다. ' +
+      '옛 세대(Orientation 이전 · Orientation 세대)의 멤버는 1 ~ 3 만 있었으므로 이 값의 ' +
+      '멤버는 개명이 아니라 새 멤버다.',
+  })),
+  {
+    component: 'NavigationBar',
+    axis: 'Size' as AxisName,
+    value: 'sm',
+    reason:
+      '하단 탭바의 낮은 높이 단계 신설(#381) — iOS 탭 영역 49. 옛 세대에는 `sm` 멤버가 ' +
+      '없었으므로 개명이 아니라 새 멤버다.',
+  },
+];
 
 export const RETIRED_VARIANTS: RetiredVariant[] = [
   ...chipRetiredColourRows(),

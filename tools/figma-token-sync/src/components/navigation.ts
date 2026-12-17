@@ -14,6 +14,7 @@ import {
   paintsFill,
   bindPad,
   bindRadiusN,
+  bindSpaceField,
   bindSize,
   bindSwapProp,
   bindTextProp,
@@ -87,6 +88,7 @@ import { kBadgeDefaultTone } from '../instance-reach';
 import { boundOrNull } from '../layout-bound';
 import { repointSurfaceMaterial } from '../surface-material';
 import { queueTextStyleAttach } from '../text-nodes';
+import { weightStyle } from '../paint';
 import { linkShadowStyle } from '../shadow-style';
 import { kMenuRestingSize } from '../overlay-composition';
 
@@ -98,6 +100,7 @@ const STEP_ITEM = COMPONENTS.step_item;
 const LINK = COMPONENTS.link;
 const MENUBAR = COMPONENTS.menubar;
 const NAVIGATION_BAR = COMPONENTS.navigation_bar;
+const MOCKUP_DEVICE = COMPONENTS.mockup_device;
 const NAVIGATION_MENU = COMPONENTS.navigation_menu;
 // A trigger's label → chevron gap is `triggerButtonStyle.iconLabelGapStyle` —
 // the slot states it (4), and a stated gap wins over the `Button` size row's.
@@ -2795,6 +2798,10 @@ function buildMenubar(page: PageNode, lk: VarLookup): ComponentSetNode {
 const kNavigationCountBadgeTone = 'primary';
 // g7-preview-only: the demo width of a sidebar — the composed sidebar member and a sidebar row (less its padding) share it; no CoreNavigationBarStyle field states a sidebar width.
 const kNavSidebarPreviewWidth = 240;
+// g7-preview-only: the bottom safe area `Show safe area` draws under a docked bar — an iPhone's home-indicator inset. It is device geometry, not a design value: both widgets add the device's own inset at run time (Flutter `MediaQuery.paddingOf`, Web `env(safe-area-inset-bottom)`), so no CoreNavigationBarStyle field states it (#381).
+const kNavSafeAreaPreviewHeight = 34;
+// g7-preview-only: the home indicator's width inside that inset — the device's own bar (134 on an iPhone); `MockupDevice` derives its width from the screen, and no field states one for a bar drawn without a device.
+const kNavHomeIndicatorPreviewWidth = 134;
 
 // ─── The density a layout mode draws its items at ───────────────────────────
 //
@@ -2825,10 +2832,20 @@ interface NavDensity {
   selectedBackgroundColor: Color;
   /** The mode's own face, or null when the mode keeps the variant's. */
   backgroundColor: Color | null;
+  /** The inset of the box around a stacked destination's glyph. */
+  iconAnchorPadding: NavPad;
+  /** The gap between destinations — 0 for the bar, which packs them edge to edge. */
+  spacing: Dim;
 }
-function navDensity(mode: NavMode): NavDensity {
+// `CoreNavigationBarSize` — the bottom bar's height step (#381). The bar reads
+// its size's cell (`CoreNavigationBarStyle.defaultsBySize`) where the rail and
+// the sidebar read their mode's — the same `defaultsForMode` both resolvers call.
+type NavSize = keyof typeof NAVIGATION_BAR.sizes.defaultsBySize;
+function navDensity(mode: NavMode, size: NavSize = 'md'): NavDensity {
   const f = NAVIGATION_BAR.fields;
-  const cell = NAVIGATION_BAR.variants.defaultsByMode[mode];
+  const sizeCell = NAVIGATION_BAR.sizes.defaultsBySize[size];
+  const modeCell = NAVIGATION_BAR.variants.defaultsByMode[mode];
+  const cell = mode === 'bar' ? sizeCell : modeCell;
   return {
     padding: optField<NavPad>(cell, 'padding') ?? f.padding,
     itemPadding: optField<NavPad>(cell, 'itemPadding') ?? f.itemPadding,
@@ -2841,6 +2858,8 @@ function navDensity(mode: NavMode): NavDensity {
     selectedBackgroundColor:
       optField<Color>(cell, 'selectedBackgroundColor') ?? f.selectedBackgroundColor,
     backgroundColor: optField<Color>(cell, 'backgroundColor') ?? null,
+    iconAnchorPadding: optField<NavPad>(cell, 'iconAnchorPadding') ?? f.iconAnchorPadding,
+    spacing: mode === 'bar' ? sizeCell.spacing : modeCell.spacing,
   };
 }
 // A per-state label leaf with the mode's role laid over it — `CoreTextStyle
@@ -3472,6 +3491,71 @@ function buildNavigationBarItem(page: PageNode, lk: VarLookup): ComponentSetNode
 //
 // Icon size traces to CoreIconSize (`via`), not CoreFontSize —
 // glyphOpts(..., 'size') binds the correct scale.
+// A composed destination restated at a bar size's density (#381): the item's
+// own inset and floor, the glyph's box, the glyph-to-caption gap and the
+// caption's role — the fields `defaultsBySize` states over the `md` cell.
+//
+// The caption keeps its state's colour and weight (the selected destination is
+// bold); only the role's size, line and tracking move. A caption whose weight
+// is still the role's own takes the role's text style; a bold one keeps the
+// variables, as `makeLabel` would leave it.
+function applyNavDestinationDensity(
+  item: InstanceNode,
+  lk: VarLookup,
+  density: NavDensity,
+): void {
+  const box = (item.findAll((n) => n.name === 'item' && n.type === 'FRAME')[0] ?? null) as FrameNode | null;
+  const anchor = (item.findAll((n) => n.name === 'iconAnchor' && n.type === 'FRAME')[0] ?? null) as FrameNode | null;
+  const content = (item.findAll((n) => n.name === 'content' && n.type === 'FRAME')[0] ?? null) as FrameNode | null;
+  if (!box || !anchor || !content) {
+    throw new Error(
+      'NavigationBar: the composed NavigationBarItem has no item / iconAnchor / ' +
+        'content frame — the stacked destination changed shape.',
+    );
+  }
+  bindPad(box, lk, density.itemPadding);
+  const floor = dimVal(density.itemMinHeight);
+  box.minHeight = floor;
+  const floorVariable = lk.sizeOrNull(floor);
+  if (floorVariable) box.setBoundVariable('minHeight', floorVariable);
+  bindPad(anchor, lk, density.iconAnchorPadding);
+  bindSpaceField(content, 'itemSpacing', lk, dimVal(density.labelSpacing));
+  if (density.labelRole == null) return;
+  const role = textStyleData(density.labelRole);
+  const labels = new Set(instanceLabelNodes(item));
+  const isLabel = (node: TextNode): boolean => labels.has(node);
+  applyInstanceTextStyle(item, lk, { ...role, color: null, fontWeight: null }, isLabel);
+  if (role.role == null) return;
+  for (const label of labels) {
+    const face = label.fontName === figma.mixed ? null : label.fontName.style;
+    if (face === weightStyle(role.fontWeight)) queueTextStyleAttach(label, role.role);
+  }
+}
+
+// The device's bottom inset under a docked bar, drawn when `Show safe area` is
+// on (#381): the bar's own face running on below it, and the home indicator —
+// `MockupDevice`'s bar, in its colour, height and corner — `gestureBarOffset`
+// above the bottom edge.
+function drawNavSafeArea(lk: VarLookup, face: ReturnType<typeof colorData>): FrameNode {
+  const g = MOCKUP_DEVICE.fields;
+  const area = autoFrame('safe area', 'VERTICAL');
+  area.primaryAxisSizingMode = 'FIXED';
+  area.primaryAxisAlignItems = 'MAX';
+  area.counterAxisAlignItems = 'CENTER';
+  area.resize(kNavHomeIndicatorPreviewWidth, kNavSafeAreaPreviewHeight);
+  bindSpaceField(area, 'paddingBottom', lk, dimVal(g.gestureBarOffset));
+  applySurfaceMaterial(area, lk, face, 'functional', {
+    radius: statedCorner(NAVIGATION_BAR.fields.barRadius.topLeft),
+  });
+  const indicator = figma.createRectangle();
+  indicator.name = 'home indicator';
+  indicator.resize(kNavHomeIndicatorPreviewWidth, dimVal(g.gestureBarHeight));
+  bindRadiusN(indicator, lk, g.gestureBarRadius);
+  fillData(indicator, lk, colorData(g.gestureBarColor));
+  area.appendChild(indicator);
+  return area;
+}
+
 function buildNavigationBar(page: PageNode, lk: VarLookup): ComponentSetNode {
   const f = NAVIGATION_BAR.fields;
   const clickable = f.clickableStyle;
@@ -3490,18 +3574,42 @@ function buildNavigationBar(page: PageNode, lk: VarLookup): ComponentSetNode {
     );
   }
   const axes: StateAxis[] = ['Hover', 'Disabled', 'Focus'];
+  // `Size` is the bottom bar's height step (`CoreNavigationBarSize`, #381),
+  // read from the exported per-size table rather than spelled here. `md` comes
+  // first so the 80-tall bar every instance already shows stays the set's
+  // first member; `sm` is drawn for the bar only — the rail and the sidebar
+  // have no size, so a rail at `sm` would be a member nothing in the code
+  // draws.
+  const sizeKeys = Object.keys(NAVIGATION_BAR.sizes.defaultsBySize) as NavSize[];
+  if (!sizeKeys.includes('md') || !sizeKeys.includes('sm')) {
+    throw new Error(
+      `NavigationBar: CoreNavigationBarStyle.defaultsBySize states ${sizeKeys.join(', ')} — ` +
+        'the canvas draws the md and sm bars.',
+    );
+  }
+  const sizeValues: NavSize[] = ['md', ...sizeKeys.filter((k) => k !== 'md')];
   const members = poseMembers(NAVIGATION_BAR.axes, axes, [
+    { axis: 'Size', values: sizeValues },
     { axis: 'Mode', values: modeAxis.members },
-  ]);
+  ]).filter((m) => {
+    const key = parseVariantKey(m.prefix);
+    return key['Size'] === 'md' || key['Mode'] === 'bar';
+  });
   const mount = mountSet(
     page,
     'NavigationBar',
     members.map((m) => m.name),
     {
       adoptLooseAs:
-        'Variant=standard, Mode=bar, Hover=false, Disabled=false, Focus=false',
+        'Variant=standard, Size=md, Mode=bar, Hover=false, Disabled=false, Focus=false',
     },
   );
+  // `Show safe area` (#381) — the device's bottom inset under a docked bar,
+  // which both widgets add below the destinations themselves. The canvas has
+  // no device, so the inset is a toggle: on, the bar's face runs 34 further
+  // down with the home indicator in it. Canvas-only — the code takes the
+  // device's own value and has no parameter for it.
+  const safeAreas: FrameNode[] = [];
   // Per-state text (role + colour) now lives entirely inside the composed
   // `NavigationBarItem` instance below — this builder no longer resolves
   // it for a destination, only for the non-destination `label` kind.
@@ -3644,7 +3752,10 @@ function buildNavigationBar(page: PageNode, lk: VarLookup): ComponentSetNode {
     // The horizontal bar's root is the margin wrapper: no chrome of its own,
     // `barMargin` as its padding. A vertical bar's root is the chrome itself
     // (below), so a designer sizes it in one step — see `chrome`.
-    applyPanelCompChrome(c, along, lk, {});
+    // The horizontal bar's wrapper stacks the bar and, under it, the safe
+    // area `Show safe area` turns on — one column, so the bar still fills the
+    // wrapper's width.
+    applyPanelCompChrome(c, vertical ? along : 'VERTICAL', lk, {});
     if (!vertical) bindPad(c, lk, f.barMargin);
     if (flags.Disabled) c.opacity = dimVal(clickable.disabledOpacity);
     // Before the items: a FILL child needs its parent fixed on that axis, and
@@ -3668,12 +3779,13 @@ function buildNavigationBar(page: PageNode, lk: VarLookup): ComponentSetNode {
     // bar (destinations pack edge to edge), `space8` for the rail, `space2`
     // for the sidebar. Passed as the `Dim` it arrives as, so the binding
     // travels with it.
-    const itemGap = NAVIGATION_BAR.variants.defaultsByMode[mode].spacing;
+    const size = combo['Size'] as NavSize;
+    const density = navDensity(mode, size);
+    const itemGap = density.spacing;
     // The padding is the mode's too — the sidebar states its own (16 above
     // and below, 12 at the sides), the bar and the rail fall through to the
     // flat one. So is the glyph step each destination is swapped to
     // (`density.iconSize`, below).
-    const density = navDensity(mode);
     const barPad = density.padding;
     // The bar's destinations stop at the mode's `itemMaxWidth` (#6406) and
     // the width left over is split on both sides — Flutter's capped cells in
@@ -3914,6 +4026,11 @@ function buildNavigationBar(page: PageNode, lk: VarLookup): ComponentSetNode {
         // hiding that left the "Label" placeholder showing (#5740).
         for (const labelNode of instanceLabelNodes(item)) labelNode.visible = false;
       }
+      // The `sm` step (#381) is the bar's own density over the same composed
+      // destination: the item drawn for the `md` bar is restated with the
+      // size cell's values, the way both resolvers hand the destination the
+      // cell they read.
+      if (size !== 'md') applyNavDestinationDensity(item, lk, density);
       // Focus is a fourth, independent axis the designer's states do not
       // model (a ring can land on any of the four), so the ring is drawn here
       // rather than taken from the item's own set.
@@ -4010,6 +4127,16 @@ function buildNavigationBar(page: PageNode, lk: VarLookup): ComponentSetNode {
     footerHolder.visible = false;
     footerHolders.push(footerHolder);
     footerContents.push(footerContent);
+    if (!vertical) {
+      const safeArea = drawNavSafeArea(
+        lk,
+        colorData(density.backgroundColor ?? variant.backgroundColor),
+      );
+      c.appendChild(safeArea);
+      safeArea.layoutSizingHorizontal = 'FILL';
+      safeArea.visible = false;
+      safeAreas.push(safeArea);
+    }
   }
   // `defaultSetLayout` over `vStackSet` — see the note at Breadcrumb's return.
   const set = mount.finish();
@@ -4036,6 +4163,8 @@ function buildNavigationBar(page: PageNode, lk: VarLookup): ComponentSetNode {
     slotStandInDefault(page, 'rectangular'),
   );
   for (const content of headerContents) bindSwapProp(content, headerProp);
+  const showSafeAreaProp = defineProp(set, 'Show safe area', 'BOOLEAN', false);
+  for (const safeArea of safeAreas) bindVisibleProp(safeArea, showSafeAreaProp);
   const showFooterProp = defineProp(set, 'Show footer', 'BOOLEAN', false);
   for (const holder of footerHolders) bindVisibleProp(holder, showFooterProp);
   const footerProp = defineProp(

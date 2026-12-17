@@ -468,6 +468,7 @@ export 'src/component/contracts/multiple_choice/multiple_choice_style.dart';
 export 'src/component/contracts/multiple_choice/multiple_choice_theme.dart';
 export 'src/component/contracts/navigation_bar/navigation_bar_contract.dart';
 export 'src/component/contracts/navigation_bar/navigation_bar_scroll_compaction.dart';
+export 'src/component/contracts/navigation_bar/navigation_bar_size.dart';
 export 'src/component/contracts/navigation_bar/navigation_bar_style.dart';
 export 'src/component/contracts/navigation_bar/navigation_bar_theme.dart';
 export 'src/component/contracts/navigation_bar/navigation_bar_variant.dart';
