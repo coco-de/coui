@@ -23,7 +23,7 @@ const _kPaddingLarge = CoreEdgeInsets.symmetric(horizontal: 12, vertical: 6);
 const double _kIconSize = 16;
 
 /// One step of the size table (display §1-3), as the spec states it — the
-/// label's role and padding, and the count's, which stay tighter.
+/// label's role and padding, and the count's.
 typedef _SizeRow = ({
   double height,
   CoreTextStyleToken role,
@@ -44,7 +44,7 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
     height: 18,
     role: CoreTextStyles.labelXs,
     roleFontSize: 11,
-    horizontalPadding: 8,
+    horizontalPadding: 6,
     countRole: CoreTextStyles.labelXs,
     countRoleFontSize: 11,
     countPadding: 6,
@@ -58,7 +58,7 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
     height: 20,
     role: CoreTextStyles.labelSmall,
     roleFontSize: 12,
-    horizontalPadding: 10,
+    horizontalPadding: 6,
     countRole: CoreTextStyles.labelXs,
     countRoleFontSize: 11,
     countPadding: 6,
@@ -72,7 +72,7 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
     height: 24,
     role: CoreTextStyles.labelMedium,
     roleFontSize: 13,
-    horizontalPadding: 12,
+    horizontalPadding: 8,
     countRole: CoreTextStyles.labelSmall,
     countRoleFontSize: 12,
     countPadding: 8,
@@ -86,7 +86,7 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
     height: 28,
     role: CoreTextStyles.labelLarge,
     roleFontSize: 14,
-    horizontalPadding: 14,
+    horizontalPadding: 10,
     countRole: CoreTextStyles.labelMedium,
     countRoleFontSize: 13,
     countPadding: 10,
@@ -100,7 +100,7 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
     height: 32,
     role: CoreTextStyles.labelLarge,
     roleFontSize: 14,
-    horizontalPadding: 16,
+    horizontalPadding: 12,
     countRole: CoreTextStyles.labelLarge,
     countRoleFontSize: 14,
     countPadding: 12,
@@ -114,7 +114,7 @@ const Map<CoreComponentSize, _SizeRow> _kSizeTable = {
     height: 36,
     role: CoreTextStyles.labelXl,
     roleFontSize: 15,
-    horizontalPadding: 18,
+    horizontalPadding: 12,
     countRole: CoreTextStyles.labelXl,
     countRoleFontSize: 15,
     countPadding: 12,
@@ -626,7 +626,7 @@ void main() {
       }
     });
 
-    test("a count keeps its step's tighter padding, a label grows", () {
+    test("a count states its step's padding, a label reads the size table", () {
       for (final entry in _kSizeTable.entries) {
         final count = _base(
           size: entry.key,

@@ -40,7 +40,7 @@ import 'package:meta/meta.dart';
 /// - [defaultsByForm] — what the form changes on top of the step: the
 ///   label's weight, and the pill corner a number and a dot take.
 /// - [defaultsByFormSize] — what a form changes on one step: a count's
-///   tighter padding and smaller role.
+///   padding and smaller role.
 /// - [defaultsByTone] — each tone's colours for all three strengths and
 ///   for the dot.
 ///
@@ -144,7 +144,11 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
   /// Flutter and Web.
   ///
   /// Each step has a minimum height ([minHeight]) and centres its content
-  /// in it, so there is no vertical padding. Wrapped or enlarged text
+  /// in it, so there is no vertical padding. The horizontal padding is
+  /// about a third of the height, taken to the nearest space step
+  /// (18 → 6, 20 → 6, 24 → 8, 28 → 10, 32 → 12, 36 → 12): a badge only
+  /// shows a state, so it stays tighter than a chip or a button, whose
+  /// padding reads as room to press. Wrapped or enlarged text
   /// can grow the label form beyond that minimum; count content stays on
   /// one line.
   ///
@@ -166,7 +170,7 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       minHeight: CoreSize.size18,
       dotSize: CoreSize.size4,
       leadingDotSize: CoreSize.size4,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space8),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space6),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius4),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
@@ -176,7 +180,7 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       minHeight: CoreSize.size20,
       dotSize: CoreSize.size6,
       leadingDotSize: CoreSize.size4,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space10),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space6),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius4),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
@@ -186,7 +190,7 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       minHeight: CoreSize.size24,
       dotSize: CoreSize.size8,
       leadingDotSize: CoreSize.size6,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space8),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius6),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
@@ -196,7 +200,7 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       minHeight: CoreSize.size28,
       dotSize: CoreSize.size12,
       leadingDotSize: CoreSize.size6,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space14),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space10),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius6),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelLarge),
@@ -206,7 +210,7 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       minHeight: CoreSize.size32,
       dotSize: CoreSize.size16,
       leadingDotSize: CoreSize.size6,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space16),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space6),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius8),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelLarge),
@@ -216,7 +220,7 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
       minHeight: CoreSize.size36,
       dotSize: CoreSize.size16,
       leadingDotSize: CoreSize.size8,
-      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space18),
+      padding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space12),
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space6),
       borderRadius: CoreBorderRadius.all(CoreRadius.radius8),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelXl),
@@ -249,12 +253,14 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
   /// What a form changes on ONE step, over [defaultsBySize] and
   /// [defaultsByForm].
   ///
-  /// The size table is the label's: its padding and role grow with the
-  /// step so a short word reads at every size. A count keeps the tighter
-  /// padding and the smaller role of each step — a figure has to read at a
-  /// glance in a small box, and with the label's padding a single digit
-  /// would stretch from a circle into an oval. Only the count has rows;
-  /// the label and the dot read the size table as it is.
+  /// The size table is the label's: its role grows with the step so a
+  /// short word reads at every size. A count states its own padding and
+  /// the smaller role of each step — a figure has to read at a glance in a
+  /// small box, and a padding wider than this would stretch a single digit
+  /// from a circle into an oval. The count's padding equals the label's
+  /// today; it is stated here so the count does not follow if the label's
+  /// padding changes. Only the count has rows; the label and the dot read
+  /// the size table as it is.
   ///
   /// Merged after [defaultsByForm], so a count keeps the form's weight
   /// (600) over the role stated here.
@@ -422,9 +428,8 @@ class CoreBadgeStyle implements CoreStyle<CoreBadgeStyle> {
   final CoreBorderRadius? borderRadius;
 
   /// Padding applied to the content row. `null` defers to the step and
-  /// form's row, `CoreBadgeStyle.defaultsFor(size, form).padding!` — a
-  /// count keeps a tighter padding than a label. Horizontal only by
-  /// default — the height is [minHeight].
+  /// form's row, `CoreBadgeStyle.defaultsFor(size, form).padding!`.
+  /// Horizontal only by default — the height is [minHeight].
   final CoreEdgeInsets? padding;
 
   /// Height of the label and count forms (logical px); the content is
