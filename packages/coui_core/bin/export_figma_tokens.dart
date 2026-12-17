@@ -1565,6 +1565,51 @@ void main() {
             '${_lineHeightNote(e.key, e.value)} · 자간 '
             'letter-spacing/${e.key}',
       },
+    // Label Strong (#376) — one more style per label role, the same size,
+    // tracking and line, drawn at SemiBold. Code states the same thing with
+    // the Text chain (`Text('…').labelLarge.semiBold`), so this is not a new
+    // role: it is the canvas name for that chain, and size and tracking stay
+    // bound to the base role's variables so the responsive modes move both.
+    // Only labels below Title's smallest size get one — a SemiBold label at
+    // a Title size is a Title.
+    for (final e in typographyRoles.entries)
+      if (_typographyGroupOf(e.key) == 'label' &&
+          e.value.fontSize! < CoreTypography.coui.titleSmall.fontSize!)
+        {
+          'name': '${_textStyleNameOf(e.key)} Strong',
+          'role': e.key,
+          'strong': true,
+          'fontFamily': {
+            'variable':
+                '$_kCollPrimitives/font/family/'
+                '${e.value.fontFamily ?? CoreFontFamily.sans}',
+            'value': e.value.fontFamily ?? CoreFontFamily.sans,
+          },
+          'fontSize': {
+            'variable': '$_kCollSemanticTypography/font-size/${e.key}',
+            'value': e.value.fontSize!,
+          },
+          'fontWeight': {
+            'variable':
+                '$_kCollPrimitives/font/weight/'
+                '${_fontWeightLeaf(_kLabelStrongWeight)}',
+            'value': _kLabelStrongWeight,
+          },
+          'letterSpacing': {
+            'variable': '$_kCollSemanticTypography/letter-spacing/${e.key}',
+            'value':
+                tracking.forRole(e.value, e.value.fontSize!) *
+                e.value.fontSize!,
+          },
+          'lineHeightPercent': (_lineHeightOf(e.key, e.value) * 100).round(),
+          'description':
+              '${e.key} 를 SemiBold 로 — 코드의 '
+              '`Text(…).${_camelOf(e.key)}.semiBold` · 크기 '
+              'font-size/${e.key}(반응형) · 굵기 font/weight/'
+              '${_fontWeightLeaf(_kLabelStrongWeight)} · 행간 '
+              '${_lineHeightNote(e.key, e.value)} · 자간 '
+              'letter-spacing/${e.key}',
+        },
   ];
   final typography = <Map<String, dynamic>>[
     for (final e in typographyFontSizes.entries)
@@ -3061,6 +3106,17 @@ List<String> _typographyProblems({
 /// The group a role belongs to — the folder of its text style and the
 /// leaf of its `font-weight/*` and `line-height/*` rows.
 String _typographyGroupOf(String role) => role.split('-').first;
+
+/// The weight a `Label/… Strong` style draws at — the Text chain's
+/// `.semiBold`, which is how code states the same emphasis (#376).
+const int _kLabelStrongWeight = CoreFontWeight.semiBold;
+
+/// `label-large` → `labelLarge`, the spelling the Text chain uses.
+String _camelOf(String role) {
+  final parts = role.split('-');
+  return parts.first +
+      parts.skip(1).map((p) => p[0].toUpperCase() + p.substring(1)).join();
+}
 
 /// The line-height multiplier [style] states. `_typographyProblems` has
 /// stopped the build for a role that states neither a multiplier nor a box,
