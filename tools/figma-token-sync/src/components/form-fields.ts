@@ -3196,7 +3196,7 @@ const kChipInputEntryPlaceholder = '태그를 입력해 주세요';
 // `filled` · `low` chip on the `sm` step, unselected (a badge never takes the
 // selected state), neutral, `rounded`, and `State` follows the field's own
 // `Enabled` (`enabled: widget.enabled`). The member carries the fill
-// (`surface-container-high`), the gap and the label (`bodyXs`,
+// (`surface-container-high`), the gap and the label (`labelSmall`,
 // `on-surface-variant`; `disabled-content` when disabled) from the Chip's own
 // `sm` row. The box is the badge's own — `CoreChipInputStyle.defaultChipStyle`
 // states a 28 floor, a 10 × 2 inset and a 6 corner so the frame keeps its
