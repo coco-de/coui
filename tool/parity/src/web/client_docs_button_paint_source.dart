@@ -24,6 +24,7 @@ import '../source/docs_original_button_role_registry.dart';
 import 'capture_settling.dart';
 import 'client_box_source_protocol.dart';
 import 'current_client_box_source.dart';
+import 'docs_authored_button_declaration.dart';
 import 'docs_original_button_role_live_read.dart';
 import 'docs_original_button_role_surface.dart';
 import 'docs_original_variant_row_factory.dart';
@@ -263,6 +264,64 @@ final class ClientDocsButtonPaintSource
   void requireRootCurrent() {
     if (_rootRoleCase == null) throw _changed('Root proposal source required');
     _rootCurrentOperation();
+  }
+
+  /// Constructor facts from the exact completed normal role selected by Root.
+  /// This returns data only and never performs another factory or source read.
+  Map<String, Object?> readRootRoleAuthoredButtonDeclaration(
+    DocsOriginalButtonRoleDeclaration binding,
+  ) {
+    if (_busy) {
+      _retired = true;
+      throw _changed('non-reentrant Root authored declaration');
+    }
+    _busy = true;
+    try {
+      return _guard(() {
+        final endpoint = _rootEndpoints[binding.recipe];
+        if (_rootRoleCase == null ||
+            !_rootReadAttempted ||
+            !identical(binding.roleCase, _rootRoleCase) ||
+            endpoint == null ||
+            !identical(endpoint.binding, binding) ||
+            !endpoint.ownerRegistered) {
+          throw _changed('exact completed Root-selected role declaration');
+        }
+        final read = endpoint.resolveRead(binding);
+        final readIdentity = read.readIdentity;
+        final surface = read.owner;
+        if (surface is! WebDocsOriginalButtonRoleSurface ||
+            !identical(surface.recipe, binding.recipe) ||
+            !identical(read.request, binding.request)) {
+          throw _changed('exact held Root role surface and request');
+        }
+        final button = surface.button;
+        void current() {
+          requireRootCurrent();
+          if (!identical(_rootEndpoints[binding.recipe], endpoint) ||
+              !identical(endpoint.resolveRead(binding), read) ||
+              !identical(read.readIdentity, readIdentity) ||
+              !identical(read.owner, surface) ||
+              !identical(surface.button, button) ||
+              !identical(surface.componentElement.component, button)) {
+            throw _changed('same held Root role Button and completed read');
+          }
+          read.requireCurrent();
+          _requireActive();
+        }
+
+        current();
+        final child = button.child;
+        final literal = jsonEncode(webAuthoredButtonConstructorFacts(button));
+        current();
+        if (!identical(button.child, child)) {
+          throw StateError('DOCS_AUTHORED_CASE_ORIGINAL_RETURN_CHANGED');
+        }
+        return (jsonDecode(literal) as Map).cast<String, Object?>();
+      });
+    } finally {
+      _busy = false;
+    }
   }
 
   String? retainedRootRoleFailure(DocsOriginalButtonRoleRecipe recipe) =>

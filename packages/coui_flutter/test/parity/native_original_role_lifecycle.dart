@@ -26,6 +26,12 @@ abstract interface class NativeDocsOriginalRoleLifecycle
   void requireOriginalRoleCurrent(
     DocsOriginalButtonRoleDeclaration declaration,
   );
+
+  /// Actual constructor data from this exact completed normal role owner.
+  /// Root separately retains acceptance and the same-session current guard.
+  Map<String, Object?> readOriginalRoleAuthoredButtonDeclaration(
+    DocsOriginalButtonRoleDeclaration declaration,
+  );
   void requireOwnersUnmounted();
   void revoke();
 }

@@ -1003,5 +1003,45 @@ class ActualDarwinPeerTests(OwnedResources):
             admit_peer(connection, self.unit_scope(), unrelated)
 
 
+class OriginalRoleAuthoredInputTests(OwnedResources):
+    def test_absent_input_preserves_old_mode_and_exact_raw_pin_is_required(self):
+        args=SimpleNamespace(original_role_authored_case_book=None)
+        self.assertIsNone(native_parent._original_role_authored_input(args,{},True))
+        path=self.root/'authored.json';path.write_bytes(b'{"inert":"data"}\n')
+        args.original_role_authored_case_book=path
+        go=dict(originalRoleAuthoredCaseBookSha256=PinnedFile.read(path).ref()['sha256'])
+        selected=native_parent._original_role_authored_input(args,go,True)
+        self.assertEqual(selected.raw,path.read_bytes())
+        for changed_args,changed_go,role in [
+            (SimpleNamespace(original_role_authored_case_book=None),go,True),
+            (args,{},True),(args,go,False),
+            (args,dict(originalRoleAuthoredCaseBookSha256='f'*64),True),
+            (SimpleNamespace(original_role_authored_case_book=Path('relative.json')),go,True),
+        ]:
+            with self.subTest(go=changed_go,role=role),self.assertRaises(Failure):
+                native_parent._original_role_authored_input(changed_args,changed_go,role)
+
+    def test_incomplete_go_file_pair_is_rejected_before_sdk_launch(self):
+        worktree=self.root/'worktree';worktree.mkdir()
+        paths={name:self.root/(name+'.json') for name in ['manifest','book','root_go','flutter']}
+        paths['manifest'].write_bytes(b'{}');paths['book'].write_bytes(b'[]')
+        paths['flutter'].write_bytes(b'not executed')
+        base=dict(operator='Root',sourceHead='a'*40,sourceTree='b'*40,runId='preflight-only')
+        for flag,pin in [(self.root/'missing-authored.json',None),(None,'f'*64)]:
+            go=dict(base)
+            if pin is not None:go['originalRoleAuthoredCaseBookSha256']=pin
+            paths['root_go'].write_bytes(encoded(go))
+            args=SimpleNamespace(worktree=worktree,output=self.root/'output',
+                source_head='a'*40,source_tree='b'*40,original_role_authored_case_book=flag,
+                **paths,**{name+'_sha256':PinnedFile.read(paths[name]).ref()['sha256']
+                          for name in ['manifest','book','root_go']})
+            with mock.patch.object(Scope,'capture'),mock.patch.object(native_parent,'git_epoch',
+                    return_value=('a'*40,'b'*40)),mock.patch.object(subprocess,'Popen') as sdk:
+                with self.assertRaises(Failure):
+                    next(native_parent._native_parent_steps(args,native_parent._RootProfile.original_roles))
+                sdk.assert_not_called()
+            self.assertFalse(args.output.exists())
+
+
 if __name__ == "__main__":
     unittest.main()
