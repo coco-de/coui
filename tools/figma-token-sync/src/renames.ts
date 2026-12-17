@@ -3679,7 +3679,7 @@ export const VARIANT_RENAMES: VariantRename[
         // `Default` lands on `enabled` directly — the R1 rename below (#4552)
         // patches this `to` rather than chaining through it, because a `from`
         // is looked up once.
-        to: `Label position=${label}, State=${st === 'Default' ? 'enabled' : st}, Selected=${sel === 'yes'}, Indicator=fill`,
+        to: `Size=md, Label position=${label}, State=${st === 'Default' ? 'enabled' : st}, Selected=${sel === 'yes'}, Indicator=fill`,
         reason:
           'Canvas `orientation` split into Label placement and presence ' +
           '(icon-only is `CoreNavigationLabelMode.none`, not a direction), ' +
@@ -3698,7 +3698,7 @@ export const VARIANT_RENAMES: VariantRename[
     (['false', 'true'] as const).map((sel) => ({
       component: 'NavigationBarItem' as const,
       from: `Label=${label}, State=Default, Selected=${sel}`,
-      to: `Label position=${label}, State=enabled, Selected=${sel}, Indicator=fill`,
+      to: `Size=md, Label position=${label}, State=enabled, Selected=${sel}, Indicator=fill`,
       reason:
         '#4552 — `State` 쉬는 칸을 R1 이름 `enabled` 로. 같은 세트가 `focus` 를 더하면서 ' +
         '`stateAxis` 를 거치게 됐고, `Default` 는 R1 밖이라 받지 않는다. 이름만 바뀌고 ' +
@@ -3715,7 +3715,7 @@ export const VARIANT_RENAMES: VariantRename[
       (['false', 'true'] as const).map((sel) => ({
         component: 'NavigationBarItem' as const,
         from: `Label=${label}, State=${st}, Selected=${sel}`,
-        to: `Label position=${label}, State=${st}, Selected=${sel}, Indicator=fill`,
+        to: `Size=md, Label position=${label}, State=${st}, Selected=${sel}, Indicator=fill`,
         reason:
           '#5740 — 선택 표시가 `Indicator` 축(fill / color)이 됐다. 있던 멤버는 모두 ' +
           '타일(fill)을 그리므로 이름에 `Indicator=fill` 만 붙고 멤버 키는 그대로다.',
@@ -3740,11 +3740,35 @@ export const VARIANT_RENAMES: VariantRename[
       (['false', 'true'] as const).map((sel) => ({
         component: 'NavigationBarItem' as const,
         from: `Label=${label}, State=${st}, Selected=${sel}, Indicator=${indicator}`,
-        to: `Label position=${label}, State=${st}, Selected=${sel}, Indicator=${indicator}`,
+        to: `Size=md, Label position=${label}, State=${st}, Selected=${sel}, Indicator=${indicator}`,
         reason:
           '변형 축 `Label` 이 같은 세트의 TEXT 속성 `Label`(목적지 이름) 과 이름이 같아 Figma 가 ' +
           '"Conflicting property name" 으로 게시에서 뺀다. 축 이름만 코드의 `labelPosition` 에 맞춰 ' +
           '`Label position` 으로 바꾸고, 값 · 그림 · 멤버 키는 그대로다.',
+      })),
+    ),
+  ),
+  // NavigationBarItem — the `Size` axis (#381). The bottom bar's `sm` step
+  // drops the destination's 64 floor, and Figma refuses a minimum-height
+  // override inside an instance, so the item carries the step itself. Every
+  // member drawn before is the `md` step: each gains `Size=md, ` and keeps its
+  // key. The rows above land on that spelling directly (a `from` is looked up
+  // once); `Size=sm` members are new (`ADDED_VARIANT_VALUES`).
+  ...(
+    [
+      ...(['bottom', 'end', 'none'] as const).map((label) => [label, 'fill'] as const),
+      ['bottom', 'color'] as const,
+    ] as const
+  ).flatMap(([label, indicator]) =>
+    (['enabled', 'hover', 'focus', 'disabled'] as const).flatMap((st) =>
+      (['false', 'true'] as const).map((sel) => ({
+        component: 'NavigationBarItem' as const,
+        from: `Label position=${label}, State=${st}, Selected=${sel}, Indicator=${indicator}`,
+        to: `Size=md, Label position=${label}, State=${st}, Selected=${sel}, Indicator=${indicator}`,
+        reason:
+          '하단 탭바의 높이 단계 `sm`(#381)은 항목의 최소 높이 64 를 없애는데, Figma 는 인스턴스 안의 ' +
+          '최소 높이를 바꾸지 못하게 한다. 그래서 항목이 단계를 `Size` 축으로 갖는다. 지금까지 그린 ' +
+          '멤버는 모두 `md` 라 키를 지킨 채 `Size=md` 가 붙는다.',
       })),
     ),
   ),
@@ -4947,6 +4971,14 @@ export const ADDED_VARIANT_VALUES: AddedVariantValue[] = [
       '옛 세대(Orientation 이전 · Orientation 세대)의 멤버는 1 ~ 3 만 있었으므로 이 값의 ' +
       '멤버는 개명이 아니라 새 멤버다.',
   })),
+  {
+    component: 'NavigationBarItem',
+    axis: 'Size' as AxisName,
+    value: 'sm',
+    reason:
+      '하단 탭바 `sm`(#381)이 쓰는 항목 — 바닥 높이 없이 아이콘 상자 여백 0 · XS 라벨로 그린다. 옛 ' +
+      '세대에는 `sm` 멤버가 없었으므로 개명이 아니라 새 멤버다.',
+  },
   {
     component: 'NavigationBar',
     axis: 'Size' as AxisName,

@@ -1078,6 +1078,7 @@ function makeNode(type: string): FakeNode {
   // that was freshly bound to a variable (`storePaints`), the way Figma does.
   let fillStore: unknown[] = [];
   let strokeStore: unknown[] = [];
+  let minHeightStore: number | null = null;
   const node: FakeNode = {
     type,
     id: `${type}:${nodeSeq}`,
@@ -1098,6 +1099,32 @@ function makeNode(type: string): FakeNode {
     // comes back out of the node at opacity 100% / NORMAL whatever it asked for —
     // the account the MockupDevice builder is written around (`assignPaints`), and
     // one a plain field would let a builder ignore.
+    // Figma refuses two minimum-height writes, and NavigationBar's `Size=sm`
+    // (#381) hit both while every harness here was green:
+    //
+    //   in set_minHeight: minHeight cannot be set to 0, use null to unset
+    //   in set_minHeight: This property cannot be overridden in an instance: min-size
+    //
+    // The first is the value; the second is the subtree rule `constraints`
+    // has — measured on a layer inside an instance, where Figma refused every
+    // value, `null` included. The bar restated its destinations' floor on the
+    // composed instances, and a plain field accepted it.
+    set minHeight(v: number | null) {
+      if (v === 0) throw new Error('in set_minHeight: minHeight cannot be set to 0, use null to unset');
+      let scan: FakeNode | null = (node.parent ?? null) as FakeNode | null;
+      while (scan != null) {
+        if (scan.type === 'INSTANCE') {
+          throw new Error(
+            'in set_minHeight: This property cannot be overridden in an instance: min-size',
+          );
+        }
+        scan = (scan.parent ?? null) as FakeNode | null;
+      }
+      minHeightStore = v;
+    },
+    get minHeight(): number | null {
+      return minHeightStore;
+    },
     set fills(v: unknown) {
       fillStore = Array.isArray(v) ? storePaints(heldPaints(v), fillStore) : (v as unknown[]);
     },
@@ -9453,6 +9480,12 @@ function navigationSelectionMarkDrill(): string {
       if (refsOf(glyph).visible !== showIcon[0]) {
         return `${member.name}'s glyph is not behind Show icon`;
       }
+      continue;
+    }
+    // The `sm` step selects by colour alone and leaves no room above the
+    // glyph (#381): it draws no mark.
+    if (member.name.includes('Size=sm')) {
+      if (marks.length !== 0) return `${member.name} draws a selection mark — the sm step has none`;
       continue;
     }
     if (marks.length !== 1) return `${member.name} draws ${marks.length} selection mark(s), not one`;
@@ -18484,22 +18517,72 @@ console.log(`PhoneInput border drill: ${phoneInputBorder}.`);
     walk(n);
     return out;
   };
+  // A bar composes destinations, and Figma refuses a floor override inside an
+  // instance — so the `sm` bar composes the item's own `Size=sm` members, and
+  // the density is the member's, not an override on the instance.
+  const destinations = (m: FakeNode): FakeNode[] => {
+    const out: FakeNode[] = [];
+    const walk = (x: FakeNode): void => {
+      for (const kid of x.children) {
+        if (kid.type === 'INSTANCE' && String(fakeMainOf(kid)?.parent?.name ?? '') === 'NavigationBarItem') out.push(kid);
+        else walk(kid);
+      }
+    };
+    walk(m);
+    return out;
+  };
   for (const m of sm) {
-    for (const box of frames(m, 'item')) {
-      if (box.paddingTop !== 0 || box.paddingBottom !== 0) fail(`${String(m.name)}: a destination keeps its inset above or below`);
-      if (box.minHeight !== 0) fail(`${String(m.name)}: a destination keeps the md floor (${String(box.minHeight)})`);
-    }
-    for (const anchor of frames(m, 'iconAnchor')) {
-      if (anchor.paddingTop !== 0 || anchor.paddingLeft !== 0) fail(`${String(m.name)}: the glyph keeps its box`);
-    }
-    for (const content of frames(m, 'content')) {
-      if (content.itemSpacing !== 2) fail(`${String(m.name)}: glyph to caption is ${String(content.itemSpacing)}, not 2`);
+    const ds = destinations(m);
+    if (ds.length === 0) fail(`${String(m.name)}: composes no destination`);
+    for (const d of ds) {
+      const main = String(fakeMainOf(d)?.name ?? '');
+      if (!main.startsWith('Size=sm, ')) fail(`${String(m.name)}: a destination composes ${main}, not a Size=sm member`);
     }
   }
   for (const m of md) {
-    for (const box of frames(m, 'item')) {
-      if (box.paddingTop === 0) fail(`${String(m.name)}: the md destination lost its inset`);
+    for (const d of destinations(m)) {
+      const main = String(fakeMainOf(d)?.name ?? '');
+      if (!main.startsWith('Size=md, ')) fail(`${String(m.name)}: a destination composes ${main}, not a Size=md member`);
     }
+  }
+  // The item's `sm` members are the size cell's density: no inset above or
+  // below, no floor, no box around the glyph, 2 from glyph to caption.
+  const itemSet = builtByName.get('NavigationBarItem') ?? fail('NavigationBarItem did not build');
+  const itemMembers = (itemSet.children as FakeNode[]).filter((c) => c.type === 'COMPONENT');
+  const smItems = itemMembers.filter((c) => String(c.name).startsWith('Size=sm, '));
+  const mdItems = itemMembers.filter((c) => String(c.name).startsWith('Size=md, '));
+  if (smItems.length !== 8) fail(`NavigationBarItem has ${smItems.length} Size=sm member(s), not 8 (stacked · color · 4 states × 2)`);
+  if (mdItems.length !== 32) fail(`NavigationBarItem has ${mdItems.length} Size=md member(s), not 32`);
+  for (const m of smItems) {
+    if (!String(m.name).includes('Label position=bottom') || !String(m.name).includes('Indicator=color')) {
+      fail(`${String(m.name)}: an sm member the sm bar does not compose`);
+    }
+    const box = frames(m, 'item')[0];
+    if (!box) fail(`${String(m.name)}: no item`);
+    if ((box.paddingTop ?? 0) !== 0 || (box.paddingBottom ?? 0) !== 0) fail(`${String(m.name)}: the destination keeps its inset above or below`);
+    if (box.minHeight != null) fail(`${String(m.name)}: the destination keeps a floor (${String(box.minHeight)})`);
+    const anchor = frames(m, 'iconAnchor')[0];
+    if ((anchor?.paddingTop ?? 0) !== 0 || (anchor?.paddingLeft ?? 0) !== 0) fail(`${String(m.name)}: the glyph keeps its box`);
+    const content = frames(m, 'content')[0];
+    if (content?.itemSpacing !== 2) fail(`${String(m.name)}: glyph to caption is ${String(content?.itemSpacing)}, not 2`);
+    const xs = (TYPOGRAPHY as Record<string, RoleMetrics>)['labelXs'].fontSize;
+    const texts: FakeNode[] = [];
+    const walkText = (x: FakeNode): void => {
+      for (const kid of x.children) {
+        if (kid.type === 'TEXT') texts.push(kid);
+        else if (kid.type !== 'INSTANCE') walkText(kid);
+      }
+    };
+    walkText(m);
+    if (texts.length === 0) fail(`${String(m.name)}: no caption`);
+    for (const label of texts) {
+      if (label.fontSize !== xs) fail(`${String(m.name)}: the caption is ${String(label.fontSize)}, labelXs is ${String(xs)}`);
+    }
+  }
+  for (const m of mdItems.filter((c) => String(c.name).includes('Label position=bottom'))) {
+    const box = frames(m, 'item')[0];
+    if (box?.paddingTop === 0) fail(`${String(m.name)}: the md destination lost its inset`);
+    if (box?.minHeight == null) fail(`${String(m.name)}: the md destination lost its floor`);
   }
   const props = (set.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue: unknown }>;
   const safeKey = Object.keys(props).find((k) => k.startsWith('Show safe area'));
@@ -27483,6 +27566,9 @@ const kBigSetFloor = 800;
   for (const m of items) {
     const keys = parseVariantKey(m.name);
     if (keys['Indicator'] !== 'color' || keys['Selected'] !== 'true' || keys['State'] !== 'enabled' || keys['Label position'] === 'none') continue;
+    // The `sm` step's caption is its own role (`labelXs`, #381); the size
+    // drill reads it there.
+    if (keys['Size'] === 'sm') continue;
     for (const label of findAllIn(m, (n) => n.type === 'TEXT' && refs(n).characters === labelKey)) {
       if (label.fontSize !== selectedRole.fontSize) {
         fail(`NavigationBarItem [${m.name}]: the selected label is ${String(label.fontSize)}, ${navFields.selectedLabelTextStyle.role} is ${String(selectedRole.fontSize)}`);
