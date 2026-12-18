@@ -45953,9 +45953,9 @@
                 "via": "CoreSpace.space12"
               },
               "t": {
-                "v": 6.0,
-                "ref": "Primitives/space/6",
-                "via": "CoreSpace.space6"
+                "v": 10.0,
+                "ref": "Primitives/space/10",
+                "via": "CoreSpace.space10"
               },
               "r": {
                 "v": 12.0,
@@ -45963,9 +45963,9 @@
                 "via": "CoreSpace.space12"
               },
               "b": {
-                "v": 2.0,
-                "ref": "Primitives/space/2",
-                "via": "CoreSpace.space2"
+                "v": 4.0,
+                "ref": "Primitives/space/4",
+                "via": "CoreSpace.space4"
               }
             },
             "itemMinHeight": {

@@ -167,12 +167,12 @@ abstract interface class CoreNavigationBarContract<W> {
   CoreNavigationBarVariant get variant;
 
   /// The height step of a bottom bar ([CoreNavigationBarMode.bar]) — `md`
-  /// (80, the default) or `sm` (a 49-tall tab area, for a device with a home
+  /// (80, the default) or `sm` (a 55-tall bar, for a device with a home
   /// indicator). The rail and the sidebar ignore it.
   ///
   /// The device's bottom safe area is not part of either step: a docked bar
   /// adds it below its items on both platforms, so `sm` on an iPhone is the
-  /// 49 the tab area states plus the inset the device reports.
+  /// 55 the step states plus the inset the device reports.
   CoreNavigationBarSize get size;
 
   /// When to show item labels. `null` → mode-appropriate default.

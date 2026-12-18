@@ -196,7 +196,7 @@ NavigationBar(
 
 ## 하단 바 높이
 
-하단 바(`bar`)에는 높이 단계가 둘 있습니다. 기본 `md`는 홈 인디케이터가 없는 화면을 위한 80 높이 바이고, `sm`은 iOS 탭 영역과 같은 49입니다. 두 단계 모두 기기의 아래 안전 영역은 따로 더해집니다([아래 안전 영역](#아래-안전-영역)). 단계마다 다른 값은 `CoreNavigationBarStyle.defaultsBySize`가 정하고, 레일과 사이드바는 `size`를 읽지 않습니다.
+하단 바(`bar`)에는 높이 단계가 둘 있습니다. 기본 `md`는 홈 인디케이터가 없는 화면을 위한 80 높이 바이고, `sm`은 홈 인디케이터가 있는 기기를 위한 55 높이 바입니다. 두 단계 모두 기기의 아래 안전 영역은 따로 더해집니다([아래 안전 영역](#아래-안전-영역)). 단계마다 다른 값은 `CoreNavigationBarStyle.defaultsBySize`가 정하고, 레일과 사이드바는 `size`를 읽지 않습니다.
 
 | 항목 | `md` (기본) | `sm` |
 | --- | --- | --- |
@@ -206,13 +206,13 @@ NavigationBar(
 | 아이콘 | 24 (48×28 상자 안) | 24 (상자 없음) |
 | 아이콘 ↔ 라벨 | 4 | 2 |
 | 라벨 글자 | `labelSmall` | `labelXs` |
-| 탭 영역 높이 | 80 | 49 |
+| 탭 영역 높이 | 80 | 55 |
 
-`sm`의 49는 위 6 + 아이콘 24 + 2 + 라벨 줄 15 + 아래 2입니다. 11px 라벨의 줄 높이 140%(15.4)는 두 플랫폼 모두 정수로 반올림해 15로 그립니다.
+`sm`의 55는 위 10 + 아이콘 24 + 2 + 라벨 줄 15 + 아래 4입니다. 11px 라벨의 줄 높이 140%(15.4)는 두 플랫폼 모두 정수로 반올림해 15로 그립니다. 위 10은 아이콘 위로 6 올라가 있는 개수 배지가 바 윗선과 4 떨어지게 하는 값입니다 — iOS 탭 영역 49보다 높지만 배지가 바 가장자리에 붙지 않습니다.
 
 | 기기 | `size` | 전체 높이 |
 | --- | --- | --- |
-| iOS (홈 인디케이터 있음) | `sm` | 49 + 기기 인셋(34) = 83 |
+| iOS (홈 인디케이터 있음) | `sm` | 55 + 기기 인셋(34) = 89 |
 | 안드로이드 · 안전 영역이 없는 화면 | `md` | 80 |
 
 ```dart
@@ -894,7 +894,7 @@ CoreNavigationBarStyle.defaultX                // 기본값. 바탕색은 defaul
 | `onSelected` | `CoreValueChanged<int>?` | `null` | 목적지를 누르면 그 번호로 불림 |
 | `mode` | `CoreNavigationBarMode` | `bar` | `bar` · `rail` · `sidebar`(0.164 부터 예고) |
 | `variant` | `CoreNavigationBarVariant` | `standard` | 지금은 `standard` 하나 |
-| `size` | `CoreNavigationBarSize` | `md` | 하단 바(`bar`)의 높이 단계 — `md`(80) · `sm`(탭 영역 49, 홈 인디케이터가 있는 기기). 레일과 사이드바는 읽지 않음 |
+| `size` | `CoreNavigationBarSize` | `md` | 하단 바(`bar`)의 높이 단계 — `md`(80) · `sm`(55, 홈 인디케이터가 있는 기기). 레일과 사이드바는 읽지 않음 |
 | `labelMode` | `CoreNavigationLabelMode?` | 모드의 값 | `all` · `selected` · `none` |
 | `labelPosition` | `CoreNavigationLabelPosition?` | 모드의 값 | 아이콘에 대한 라벨 위치 `bottom` · `top` · `start` · `end` |
 | `alignment` | `CoreNavigationAlignment` | `center` | 주축에서 남는 자리를 나누는 방식 |

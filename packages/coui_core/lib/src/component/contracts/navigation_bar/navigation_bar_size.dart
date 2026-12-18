@@ -5,10 +5,10 @@ library;
 ///
 /// Read only by a `CoreNavigationBarMode.bar` bar; the rail and the
 /// sidebar keep their own density whatever this says. Two steps because the
-/// two platforms a phone bar ships on state two heights: Material's 80 with
-/// no home indicator, and iOS's 49-tall tab area that sits above one.
+/// two kinds of phone a bar ships on want two heights: Material's 80 with
+/// no home indicator, and a shorter 55 that sits above one.
 enum CoreNavigationBarSize {
-  /// Small — the iOS tab area: a 49-tall bar of 24px glyphs with an 11px
+  /// Small — a 55-tall bar of 24px glyphs with an 11px
   /// caption, colour alone marking the selection. Pick it on a device with a
   /// home indicator; the platform still adds that inset below the bar.
   sm,

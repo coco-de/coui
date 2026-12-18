@@ -3,8 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/test_app.dart';
 
-/// #381: the bottom bar's `sm` step is the iOS tab area — 6 above, a 24px
-/// glyph, 2 to an 11px caption (a 15px line box), 2 below: 49. `md` stays the
+/// #381 · #390: the bottom bar's `sm` step — 10 above, a 24px glyph, 2 to an
+/// 11px caption (a 15px line box), 4 below: 55. `md` stays the
 /// 80-tall Material bar. Read off the rendered boxes, not the resolver.
 void main() {
   const items = [
@@ -56,21 +56,21 @@ void main() {
     expect(barHeight(tester), 80);
   });
 
-  testWidgets('sm is the 49-tall tab area', (tester) async {
+  testWidgets('sm is the 55-tall bar', (tester) async {
     await pumpBar(tester, size: CoreNavigationBarSize.sm);
-    expect(barHeight(tester), 49);
+    expect(barHeight(tester), 55);
   });
 
-  testWidgets('sm lays out 6 · glyph 24 · 2 · caption · 2', (tester) async {
+  testWidgets('sm lays out 10 · glyph 24 · 2 · caption · 4', (tester) async {
     await pumpBar(tester, size: CoreNavigationBarSize.sm);
     final bar = tester.getRect(find.byType(NavigationBar));
     final glyph = tester.getRect(find.byType(Icon).first);
     final caption = tester.getRect(find.text('Home'));
     expect(glyph.height, 24);
-    expect(glyph.top - bar.top, 6);
+    expect(glyph.top - bar.top, 10);
     expect(caption.top - glyph.bottom, 2);
     expect(caption.height, 15);
-    expect(bar.bottom - caption.bottom, 2);
+    expect(bar.bottom - caption.bottom, 4);
     expect(tester.widget<Text>(find.text('Home')).style?.fontSize, 11);
   });
 
@@ -82,7 +82,7 @@ void main() {
       size: CoreNavigationBarSize.sm,
       devicePadding: const EdgeInsets.only(bottom: 34),
     );
-    expect(barHeight(tester), 49 + 34);
+    expect(barHeight(tester), 55 + 34);
   });
 
   testWidgets('the rail ignores the size', (tester) async {
