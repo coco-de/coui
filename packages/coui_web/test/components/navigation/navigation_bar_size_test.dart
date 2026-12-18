@@ -26,10 +26,10 @@ BuildContext _themedContext(ComponentTester tester) {
 
 String _css(Styles? styles) => styles?.properties.toString() ?? '';
 
-/// #381: the bottom bar's `sm` step reads its own density cell — 6 above, 2
-/// below (plus the device inset), no item padding above or below, a 24px
+/// #381 · #390: the bottom bar's `sm` step reads its own density cell — 10
+/// above, 4 below (plus the device inset), no item padding above or below, a 24px
 /// glyph with no box around it, 2 to an `labelXs` caption, no floor. The
-/// Flutter twin measures the 49 it adds up to; this reads where each value
+/// Flutter twin measures the 55 it adds up to; this reads where each value
 /// lands in the emitted chrome. `md` keeps the 80-tall bar's values.
 void main() {
   ResolvedNavigationBar resolve(
@@ -45,16 +45,16 @@ void main() {
     labelPosition: CoreNavigationLabelPosition.bottom,
   );
 
-  testComponents('sm pads the bar 6 above and 2 + the device inset below', (
+  testComponents('sm pads the bar 10 above and 4 + the device inset below', (
     tester,
   ) async {
     final root = _css(
       resolve(tester, size: CoreNavigationBarSize.sm).root.inlineStyles,
     );
-    expect(root, contains('var(--coui-space-6)'));
+    expect(root, contains('var(--coui-space-10)'));
     expect(
       root,
-      contains('calc(var(--coui-space-2) + env(safe-area-inset-bottom))'),
+      contains('calc(var(--coui-space-4) + env(safe-area-inset-bottom))'),
     );
   });
 
