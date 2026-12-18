@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.4.0](https://github.com/coco-de/coui/compare/coui_mcp-v6.3.1...coui_mcp-v6.4.0) (2026-12-18)
+
+
+### 기능
+
+* **navigation-bar:** 개수 배지 예시를 primary 톤으로 바꾼다 ([#382](https://github.com/coco-de/coui/issues/382)) ([80a7355](https://github.com/coco-de/coui/commit/80a7355740e2625aedb1cb1a36ce7f057d9716fb))
+
 ## [6.3.1](https://github.com/coco-de/coui/compare/coui_mcp-v6.3.0...coui_mcp-v6.3.1) (2026-12-14)
 
 

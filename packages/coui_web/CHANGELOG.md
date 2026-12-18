@@ -31,6 +31,19 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Preserve TextField placeholder typography independently of its value, including body hints over code values (#6275).
 - Keep Toast content beside its icon, let Accordion follow parent width constraints, and restore the icon-only navigation rail's Core minimum width (#6274, #6276, #6277).
 
+## [0.206.0](https://github.com/coco-de/coui/compare/coui_web-v0.205.0...coui_web-v0.206.0) (2026-12-18)
+
+
+### 기능
+
+* **chip:** 라벨을 크기별 Label 역할(Medium)로 되돌린다 ([#384](https://github.com/coco-de/coui/issues/384)) ([f8af2dc](https://github.com/coco-de/coui/commit/f8af2dcec55537e53105fea0c4218111bdd1c676))
+* **navigation-bar:** 하단 탭바에 낮은 높이 단계 sm 을 더한다 ([#385](https://github.com/coco-de/coui/issues/385)) ([2f39ebc](https://github.com/coco-de/coui/commit/2f39ebc6121695b4f3cca69ddafeea3f9729148c))
+
+
+### 버그 수정
+
+* **core:** NavigationBar sm 바의 위 여백을 10, 아래 여백을 4로 늘린다 ([#391](https://github.com/coco-de/coui/issues/391)) ([4f9896e](https://github.com/coco-de/coui/commit/4f9896ed322a9e49e894475ad73ddb5205e19818))
+
 ## [0.205.0](https://github.com/coco-de/coui/compare/coui_web-v0.204.0...coui_web-v0.205.0) (2026-12-16)
 
 

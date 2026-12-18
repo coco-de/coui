@@ -1,5 +1,19 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.209.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.208.0...coui_flutter-v0.209.0) (2026-12-18)
+
+
+### 기능
+
+* **chip:** 라벨을 크기별 Label 역할(Medium)로 되돌린다 ([#384](https://github.com/coco-de/coui/issues/384)) ([f8af2dc](https://github.com/coco-de/coui/commit/f8af2dcec55537e53105fea0c4218111bdd1c676))
+* **navigation-bar:** 개수 배지 예시를 primary 톤으로 바꾼다 ([#382](https://github.com/coco-de/coui/issues/382)) ([80a7355](https://github.com/coco-de/coui/commit/80a7355740e2625aedb1cb1a36ce7f057d9716fb))
+* **navigation-bar:** 하단 탭바에 낮은 높이 단계 sm 을 더한다 ([#385](https://github.com/coco-de/coui/issues/385)) ([2f39ebc](https://github.com/coco-de/coui/commit/2f39ebc6121695b4f3cca69ddafeea3f9729148c))
+
+
+### 버그 수정
+
+* **core:** NavigationBar sm 바의 위 여백을 10, 아래 여백을 4로 늘린다 ([#391](https://github.com/coco-de/coui/issues/391)) ([4f9896e](https://github.com/coco-de/coui/commit/4f9896ed322a9e49e894475ad73ddb5205e19818))
+
 ## [0.208.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.207.0...coui_flutter-v0.208.0) (2026-12-16)
 
 
