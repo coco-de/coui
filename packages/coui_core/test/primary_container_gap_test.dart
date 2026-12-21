@@ -126,7 +126,8 @@ const Map<String, double> _kSampleHues = {
 /// palette generator or the contract moved, and the table in the issue that
 /// decided the contract no longer describes the shipped brands.
 const Map<String, ({int light, int dark})> _kExpectedSteps = {
-  'unibook': (light: 0, dark: 1),
+  // dark 2: primary #2B3BC4(이전 #3B53ED 보다 어둡다)로 바꾼 뒤 다시 잰 값.
+  'unibook': (light: 0, dark: 2),
   'gen-blue': (light: 0, dark: 1),
   'gen-red': (light: 0, dark: 1),
   'gen-orange': (light: 1, dark: 0),

@@ -42,12 +42,11 @@ final kFigmaBrands = CoreBrandRegistry([
     id: 'unibook',
     displayName: 'Unibook',
     palette: PrimitiveColors.generate(
-      // 남보라. 디자이너가 DS 파일 `01. Color` 의 Unibook 프레임에 적어둔
-      // 램프(#DFE3FC … #3B53ED … #071150)를 그대로 재현하는 유일한 시드로,
-      // 7단계 전부 byte-exact 로 일치한다. 이전 값(212, 1.0, 0.41)은 같은
-      // 프레임의 스와치가 따르던 파랑이었고, 그 프레임에서 primary 만
-      // 스와치와 적힌 색 코드가 어긋나 있었다 — 나머지 일곱 계열은 일치했다.
-      primaryHSL: (h: 232.0, s: 0.83, l: 0.58),
+      // 남색. 디자이너가 정한 primary #2B3BC4 가 base 단계에 byte-exact 로
+      // 떨어지는 시드다(#2B3BC4 의 HSL 233.7°·64.0%·46.9% 에 가장 가까운 값).
+      // 이전 값(232, 0.83, 0.58)은 DS 파일 `01. Color` 의 Unibook 프레임에
+      // 적힌 램프(#DFE3FC … #3B53ED … #071150)를 재현하던 시드였다.
+      primaryHSL: (h: 233.7, s: 0.64, l: 0.469),
       secondaryHSL: (h: 264.0, s: 0.60, l: 0.45),
       tertiaryHSL: (h: 312.0, s: 0.60, l: 0.42),
       successHSL: (h: 140.0, s: 0.70, l: 0.30),
@@ -100,7 +99,7 @@ final kFigmaBrands = CoreBrandRegistry([
 /// designer's statements from the Figma DS file synced back here — dark
 /// keeps the SATURATED primary (`base`, not the usual `light` step) with a
 /// plain white foreground, and the light-mode text slots sit on `base`
-/// (Unibook's base clears 4.5:1 on the light surface — 5.8:1 measured —
+/// (Unibook's base clears 4.5:1 on the light surface — 8.3:1 measured —
 /// where the standard mapping's hue-proof default has to stay at `darker`).
 ///
 /// High contrast raises from Unibook's own light/dark (so the two doors
