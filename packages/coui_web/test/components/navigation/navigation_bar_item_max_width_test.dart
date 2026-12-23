@@ -7,11 +7,11 @@ import 'package:jaspr_test/server_test.dart' show testServer;
 
 import '../../helpers/pump_with_theme.dart';
 
-/// The Web twin of the Flutter `navigation_bar_item_max_width_test` (#6406):
-/// the bar's destination cell — the `<nav>`'s own flex item — stops growing
-/// at 96, and the rail and the floating glass capsule state no cap. Where
-/// the browser then puts the cells is layout and is not visible here; the
-/// declaration and the root's `justify-center` are.
+/// The Web twin of the Flutter `navigation_bar_item_max_width_test`: the
+/// bar's destination cell — the `<nav>`'s own flex item — stops growing at
+/// 128 (#417), and the rail and the floating glass capsule state no cap.
+/// Where the browser then puts the cells is layout and is not visible here;
+/// the declaration and the root's `justify-center` are.
 class _ContextCapture extends StatelessComponent {
   const _ContextCapture(this.onBuild);
 
@@ -73,11 +73,11 @@ NavigationBar _bar({
   ],
 );
 
-String _cap() => '${CoreSize.size96 / kRemDivisor}rem';
+String _cap() => '${CoreSize.size128 / kRemDivisor}rem';
 
 void main() {
   group('the resolver', () {
-    testComponents('the bar caps its destination cell at 96', (tester) {
+    testComponents('the bar caps its destination cell at 128', (tester) {
       final cell = _resolve(tester, CoreNavigationBarMode.bar).destinationCell;
       expect(cell.className, contains('flex-1'));
       expect(_inline(cell)['max-width'], _cap());

@@ -105,7 +105,7 @@ NavigationBar(
 
 <VariantRow name="bar" component="navigation-bar" props="mode=bar">
 
-가로 바. 모바일 앱 아래쪽의 주요 섹션 이동에 맞습니다. 목적지가 바의 폭을 같은 몫으로 나눠 갖고, 한 칸은 96에서 더 넓어지지 않습니다.
+가로 바. 모바일 앱 아래쪽의 주요 섹션 이동에 맞습니다. 목적지가 바의 폭을 같은 몫으로 나눠 갖고, 한 칸은 128에서 더 넓어지지 않습니다.
 
 </VariantRow>
 <VariantRow name="rail" component="navigation-bar" props="mode=rail">
@@ -177,7 +177,7 @@ NavigationBar(
 | 바탕색 | `surface` | `surfaceContainerLow` | `surfaceContainerLow` |
 | 항목 사이 | 0 | 8 | 2 |
 | 항목 최소 높이 | 64 (라벨을 숨기면 40) | 64 (라벨을 숨기면 40) | 40 |
-| 항목 최대 폭 (`itemMaxWidth`) | 96 | 없음 | 없음 |
+| 항목 최대 폭 (`itemMaxWidth`) | 128 | 없음 | 없음 |
 | 항목 안쪽 여백 | 세로 6 · 가로 4 | 세로 6 · 가로 4 | 세로 10 · 가로 12 |
 | 항목 모서리 | 10 | 10 | 10 |
 | 아이콘 | 24 (48×28 상자 안) | 24 (48×28 상자 안) | 20 |
@@ -186,7 +186,7 @@ NavigationBar(
 | 라벨 표시 (`labelMode`) | `all` | `all` | `all` |
 | 선택 표시 (`indicator`) | `color` | `fill` | `fill` |
 
-하단 바의 목적지는 바의 폭을 똑같이 나눠 갖되 96에서 더 넓어지지 않습니다(`itemMaxWidth`). 휴대폰 폭(360에 목적지 넷이면 하나에 84)에서는 몫이 96보다 작아 바를 끝까지 채우고, 태블릿처럼 넓은 바에서는 목적지가 96에서 멈추고 남는 폭이 `alignment`(기본 `center`)에 따라 놓입니다. 레일과 사이드바는 목적지가 자기 열의 폭을 따르므로 상한이 없고, 리퀴드 글래스 캡슐도 상한을 두지 않습니다 — 움직이는 렌즈가 목적지를 줄 전체를 똑같이 나눈 칸으로 재기 때문입니다. 상한을 없애려면 `CoreNavigationBarStyle(itemMaxWidth: double.infinity)`를 줍니다.
+하단 바의 목적지는 바의 폭을 똑같이 나눠 갖되 128에서 더 넓어지지 않습니다(`itemMaxWidth`). 휴대폰 폭(360에 목적지 넷이면 하나에 84, 393에 셋이면 123)에서는 몫이 128보다 작아 바를 끝까지 채우고, 태블릿처럼 넓은 바에서는 목적지가 128에서 멈추고 남는 폭이 `alignment`(기본 `center`)에 따라 놓입니다. 레일과 사이드바는 목적지가 자기 열의 폭을 따르므로 상한이 없고, 리퀴드 글래스 캡슐도 상한을 두지 않습니다 — 움직이는 렌즈가 목적지를 줄 전체를 똑같이 나눈 칸으로 재기 때문입니다. 상한을 없애려면 `CoreNavigationBarStyle(itemMaxWidth: double.infinity)`를 줍니다.
 
 바탕색은 레일과 사이드바가 `surfaceContainerLow`이고, 하단 바는 `surface`입니다. 하단 바는 콘텐츠 아래에 붙어 위쪽 선으로 갈리므로, 홈 인디케이터 밑까지 다른 색을 깔지 않습니다. 선은 콘텐츠를 향한 한 변에만 긋습니다 — 하단 바는 위쪽, 레일과 사이드바는 끝(LTR에서 오른쪽) 변입니다.
 
@@ -613,7 +613,7 @@ NavigationBar(
 
 ### 남는 폭과 넘치는 목적지
 
-- **가로 바** — 목적지가 폭 안에 들어가면 같은 몫으로 나눕니다. 상한(96) 때문에 남는 폭은 `alignment`(`start` · `center` · `end` · `spaceBetween` · `spaceAround` · `spaceEvenly`)가 나눕니다. 폭에 다 들어가지 않으면 바가 가로로 스크롤합니다.
+- **가로 바** — 목적지가 폭 안에 들어가면 같은 몫으로 나눕니다. 상한(128) 때문에 남는 폭은 `alignment`(`start` · `center` · `end` · `spaceBetween` · `spaceAround` · `spaceEvenly`)가 나눕니다. 폭에 다 들어가지 않으면 바가 가로로 스크롤합니다.
 - **레일** — 목적지가 높이를 넘으면 세로로 스크롤합니다. `alignment`는 두 플랫폼이 다르게 적용합니다([알려진 제약](#알려진-제약)).
 
 Web에서 목적지가 넘칠 수 있는 바와 레일에는 `alignment`를 `start`로 주세요. `center`(기본)와 `end`에서는 넘친 목적지의 앞부분이 스크롤로 닿지 않습니다([알려진 제약](#알려진-제약)).

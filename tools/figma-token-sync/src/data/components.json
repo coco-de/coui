@@ -45753,9 +45753,9 @@
             }
           },
           "itemMaxWidth": {
-            "v": 96.0,
-            "ref": "Primitives/size/96",
-            "via": "CoreSize.size96"
+            "v": 128.0,
+            "ref": "Primitives/size/128",
+            "via": "CoreSize.size128"
           },
           "backgroundColor": {
             "ref": "Semantic/color/surface",
@@ -45838,9 +45838,9 @@
               }
             },
             "itemMaxWidth": {
-              "v": 96.0,
-              "ref": "Primitives/size/96",
-              "via": "CoreSize.size96"
+              "v": 128.0,
+              "ref": "Primitives/size/128",
+              "via": "CoreSize.size128"
             },
             "backgroundColor": {
               "ref": "Semantic/color/surface",
@@ -46151,9 +46151,9 @@
               "via": "CoreSpace.space0"
             },
             "itemMaxWidth": {
-              "v": 96.0,
-              "ref": "Primitives/size/96",
-              "via": "CoreSize.size96"
+              "v": 128.0,
+              "ref": "Primitives/size/128",
+              "via": "CoreSize.size128"
             },
             "itemPadding": {
               "l": {
@@ -46243,9 +46243,9 @@
               }
             },
             "itemMaxWidth": {
-              "v": 96.0,
-              "ref": "Primitives/size/96",
-              "via": "CoreSize.size96"
+              "v": 128.0,
+              "ref": "Primitives/size/128",
+              "via": "CoreSize.size128"
             },
             "backgroundColor": {
               "ref": "Semantic/color/surface",

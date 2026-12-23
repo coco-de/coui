@@ -8502,12 +8502,12 @@ console.log(
   `NavigationBar fill: bar is FIXED+FILL and ${destinations.length} destination(s) share the row.`,
 );
 
-// ─── NavigationBar: a bar destination stops at 96 and the row centres ────────
+// ─── NavigationBar: a bar destination stops at 128 and the row centres ────────
 //
-// #6406: the bar cell states `itemMaxWidth: CoreSize.size96` — Flutter caps
+// #417: the bar cell states `itemMaxWidth: CoreSize.size128` — Flutter caps
 // each share in a centred `Row`, Web puts `max-width` on each `flex-1` cell in
 // a `justify-center` `<nav>`. The canvas states the same with a `maxWidth`
-// bound to `size/96` on every destination cell and CENTER on the bar, so the
+// bound to `size/128` on every destination cell and CENTER on the bar, so the
 // leftover of a wide instance splits on both sides. A rail or sidebar
 // destination spans its column: no cap there.
 {
@@ -8532,7 +8532,7 @@ console.log(
   const cap = (COMPONENTS.navigation_bar.variants.defaultsByMode.bar as { itemMaxWidth?: { v?: number } })
     .itemMaxWidth?.v;
   const failures: string[] = [];
-  if (cap !== 96) failures.push(`the bar cell states a ${String(cap)} cap, the designer's is 96`);
+  if (cap !== 128) failures.push(`the bar cell states a ${String(cap)} cap, the designer's is 128`);
   let barCells = 0;
   let railCells = 0;
   for (const member of nav.children) {
@@ -8547,9 +8547,9 @@ console.log(
       const bound = ((cell.boundVariables ?? {}) as Bound).maxWidth;
       if (mode === 'bar') {
         barCells += 1;
-        if (cell.maxWidth !== 96) failures.push(`${name} "${String(cell.name)}" maxWidth is ${String(cell.maxWidth)}`);
-        if (bound?.method !== 'size' || bound.arg !== 96) {
-          failures.push(`${name} "${String(cell.name)}" maxWidth is not bound to size/96`);
+        if (cell.maxWidth !== 128) failures.push(`${name} "${String(cell.name)}" maxWidth is ${String(cell.maxWidth)}`);
+        if (bound?.method !== 'size' || bound.arg !== 128) {
+          failures.push(`${name} "${String(cell.name)}" maxWidth is not bound to size/128`);
         }
         if (cell.layoutSizingHorizontal !== 'FILL') {
           failures.push(`${name} "${String(cell.name)}" sizes ${String(cell.layoutSizingHorizontal)} under its cap`);
@@ -8569,7 +8569,7 @@ console.log(
     process.exit(1);
   }
   console.log(
-    `NavigationBar item cap drill: ${barCells} bar destination cell(s) capped at 96 in a centred bar; ${railCells} rail cell(s) uncapped.`,
+    `NavigationBar item cap drill: ${barCells} bar destination cell(s) capped at 128 in a centred bar; ${railCells} rail cell(s) uncapped.`,
   );
 }
 

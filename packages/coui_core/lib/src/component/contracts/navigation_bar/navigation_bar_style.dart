@@ -349,7 +349,7 @@ class CoreNavigationBarStyle implements CoreStyle<CoreNavigationBarStyle> {
           vertical: CoreSpace.space8,
           horizontal: CoreSpace.space12,
         ),
-        itemMaxWidth: CoreSize.size96,
+        itemMaxWidth: CoreSize.size128,
         backgroundColor: CoreColor.token(CoreColors.surface),
       );
 
@@ -380,7 +380,7 @@ class CoreNavigationBarStyle implements CoreStyle<CoreNavigationBarStyle> {
         right: CoreSpace.space12,
       ),
       itemMinHeight: CoreSpace.space0,
-      itemMaxWidth: CoreSize.size96,
+      itemMaxWidth: CoreSize.size128,
       itemPadding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space4),
       iconAnchorPadding: CoreEdgeInsets.zero,
       labelSpacing: CoreSpace.space2,
@@ -428,8 +428,9 @@ class CoreNavigationBarStyle implements CoreStyle<CoreNavigationBarStyle> {
   /// layout gives them; the rail's and the sidebar's are sized by their own
   /// column. The bar states its cap in [defaultsByMode]: without one, a bar
   /// as wide as a tablet spread four destinations about 200 apart, where a
-  /// platform tab bar packs them in the middle. A phone's share is under
-  /// the cap, so a phone draws the same bar either way.
+  /// platform tab bar packs them in the middle. The cap is wide enough that
+  /// three destinations still span a phone — a 393-wide bar shares 123 to
+  /// each — so only a bar wider than a phone gathers them.
   static const double defaultItemMaxWidth = double.infinity;
 
   /// Default minimum height of a stacked destination that hides its label
@@ -1098,7 +1099,7 @@ class CoreNavigationBarStyle implements CoreStyle<CoreNavigationBarStyle> {
   /// and shrinks below it with the others; the width left over is split on
   /// both sides, so the destinations sit together in the middle.
   /// `double.infinity` states no cap. `null` uses the mode's cap
-  /// ([defaultsByMode] — the bar caps at 96), then [defaultItemMaxWidth].
+  /// ([defaultsByMode] — the bar caps at 128), then [defaultItemMaxWidth].
   ///
   /// Reaches only destinations that share the container's main axis — a
   /// bar that scrolls because its destinations do not fit keeps their
@@ -1695,7 +1696,7 @@ class CoreNavigationBarModeStyle {
   /// Maximum width of a navigation item in this mode (logical px). `null`
   /// uses `CoreNavigationBarStyle.defaultItemMaxWidth` — no cap.
   ///
-  /// The bar states 96, so the destinations of a bar wider than a phone
+  /// The bar states 128, so the destinations of a bar wider than a phone
   /// gather in the middle instead of spreading across it; the rail and the
   /// sidebar size their destinations by their own column and state nothing.
   final double? itemMaxWidth;

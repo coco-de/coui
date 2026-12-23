@@ -61,7 +61,7 @@ CoreColor navigationBarItemFace(CoreNavigationBarMode mode) =>
     CoreNavigationBarStyle.defaultsByVariant[CoreNavigationBarVariant.defaultVariant]!.backgroundColor;
 
 /// 미리보기 판의 폭(logical px) — 사이드바 줄은 240, 이름을 아이콘 아래에
-/// 쌓는 바 · 레일 목적지는 바 칸의 상한인 96.
+/// 쌓는 바 · 레일 목적지는 폰 하단 바의 한 칸에 가까운 96.
 double navigationBarItemPreviewWidth(CoreNavigationBarMode mode) =>
     mode.isSidebar ? CoreLayout.layout240 : CoreSize.size96;
 
