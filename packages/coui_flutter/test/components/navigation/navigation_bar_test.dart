@@ -165,7 +165,7 @@ void main() {
             child: NavigationBar(
               selectedIndex: 0,
               items: items,
-              // Uncapped: the bar's own 96 cap would stop these shares
+              // Uncapped: the bar's own 128 cap would stop these shares
               // short of the edges (see navigation_bar_item_max_width_test).
               navigationBarStyle: CoreNavigationBarStyle(
                 itemMaxWidth: double.infinity,

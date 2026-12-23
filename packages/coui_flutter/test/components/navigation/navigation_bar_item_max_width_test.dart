@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../helpers/test_app.dart';
 
-/// #6406: a bar's destination stops growing at 96 and the destinations
+/// A bar's destination stops growing at 128 (#417) and the destinations
 /// gather in the middle, so a bar as wide as a tablet does not spread them
-/// about 200 apart. A phone's share is under the cap and draws as before.
+/// about 200 apart. Three destinations still span a phone.
 /// Read off the rendered boxes, not the resolver.
 void main() {
   const items = [
@@ -32,6 +32,8 @@ void main() {
     required double width,
     CoreNavigationBarMode mode = CoreNavigationBarMode.bar,
     CoreNavigationBarStyle? style,
+    CoreNavigationBarSize size = CoreNavigationBarSize.defaultSize,
+    int count = 4,
   }) async {
     await pumpTestApp(
       tester,
@@ -42,10 +44,11 @@ void main() {
           height: mode == CoreNavigationBarMode.bar ? null : 600,
           child: NavigationBar(
             mode: mode,
+            size: size,
             selectedIndex: 0,
             onSelected: (_) {},
             navigationBarStyle: style,
-            items: items,
+            items: items.sublist(0, count),
           ),
         ),
       ),
@@ -57,13 +60,13 @@ void main() {
     ];
   }
 
-  testWidgets('a wide bar caps each destination at 96 and centres them', (
+  testWidgets('a wide bar caps each destination at 128 and centres them', (
     tester,
   ) async {
     final rects = await destinations(tester, width: 834);
     expect(rects, hasLength(4));
     for (final rect in rects) {
-      expect(rect.width, 96);
+      expect(rect.width, 128);
     }
     // Flush with each other — the bar's spacing is 0.
     for (var i = 1; i < rects.length; i++) {
@@ -85,10 +88,43 @@ void main() {
     const share = (360 - 24) / 4;
     for (final rect in rects) {
       expect(rect.width, closeTo(share, 0.01));
-      expect(rect.width, lessThan(96));
+      expect(rect.width, lessThan(128));
     }
     expect(rects.first.left, closeTo(bar.left + 12, 0.01));
     expect(rects.last.right, closeTo(bar.right - 12, 0.01));
+  });
+
+  for (final size in CoreNavigationBarSize.values) {
+    testWidgets('three destinations span a phone-wide $size bar', (
+      tester,
+    ) async {
+      final rects = await destinations(
+        tester,
+        width: 393,
+        size: size,
+        count: 3,
+      );
+      expect(rects, hasLength(3));
+      final bar = tester.getRect(find.byType(NavigationBar));
+      for (final rect in rects) {
+        expect(rect.width, closeTo((393 - 24) / 3, 0.01));
+      }
+      expect(rects.first.left, closeTo(bar.left + 12, 0.01));
+      expect(rects.last.right, closeTo(bar.right - 12, 0.01));
+    });
+  }
+
+  testWidgets('three destinations stop at the cap on a wider phone', (
+    tester,
+  ) async {
+    final rects = await destinations(tester, width: 430, count: 3);
+    final bar = tester.getRect(find.byType(NavigationBar));
+    for (final rect in rects) {
+      expect(rect.width, 128);
+    }
+    // The bar's 12 plus half of what the three caps leave of its 406.
+    expect(rects.first.left - bar.left, closeTo(12 + 11, 0.01));
+    expect(bar.right - rects.last.right, closeTo(12 + 11, 0.01));
   });
 
   testWidgets('a caller can lift the cap', (tester) async {
@@ -99,7 +135,7 @@ void main() {
     );
     // Back to equal shares spanning the row, flush with each other.
     expect(rects.map((rect) => rect.width).toSet(), hasLength(1));
-    expect(rects.first.width, greaterThan(96));
+    expect(rects.first.width, greaterThan(128));
     for (var i = 1; i < rects.length; i++) {
       expect(rects[i].left, closeTo(rects[i - 1].right, 0.01));
     }
@@ -129,7 +165,7 @@ void main() {
     const glass = CoreNavigationBarStyle(surfaceStyle: .liquidGlass);
     final rects = await destinations(tester, width: 834, style: glass);
     for (final rect in rects) {
-      expect(rect.width, greaterThan(96));
+      expect(rect.width, greaterThan(128));
     }
     final widths = rects.map((rect) => rect.width).toSet();
     expect(widths, hasLength(1));

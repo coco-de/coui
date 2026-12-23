@@ -1,17 +1,24 @@
 import 'package:coui_core/coui_core.dart';
 import 'package:test/test.dart';
 
-/// The bar's destinations stop growing at 96 and gather in the middle; the
+/// The bar's destinations stop growing at 128 and gather in the middle; the
 /// rail, the sidebar and the floating glass capsule keep their own widths.
 void main() {
   group('itemMaxWidth defaults', () {
-    test('the bar cell caps a destination at 96', () {
+    test('the bar cell caps a destination at 128, at every size', () {
       expect(
         CoreNavigationBarStyle
             .defaultsByMode[CoreNavigationBarMode.bar]!
             .itemMaxWidth,
-        CoreSize.size96,
+        CoreSize.size128,
       );
+      for (final size in CoreNavigationBarSize.values) {
+        expect(
+          CoreNavigationBarStyle.defaultsBySize[size]!.itemMaxWidth,
+          CoreSize.size128,
+          reason: '$size',
+        );
+      }
     });
 
     test('the rail and the sidebar state no cap', () {
