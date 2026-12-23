@@ -328,8 +328,16 @@ void main() {
         }
       });
 
-      test('${brand.displayName}: outline-subtle is its outline-variant', () {
+      // Unibook states a lighter quiet line on its light page (#E4E5E7 under
+      // #C3C4C6); every other seat keeps the standard mapping's one step.
+      test('${brand.displayName}: outline-subtle is its outline-variant, '
+          'but for what the brand states', () {
         for (final mode in _kModes) {
+          if (brand.id == 'unibook' && mode == 'Light') {
+            expect(at('color/outline-subtle', mode), 'E4E5E7');
+            expect(at('color/outline-variant', mode), 'C3C4C6');
+            continue;
+          }
           expect(
             at('color/outline-subtle', mode),
             at('color/outline-variant', mode),
