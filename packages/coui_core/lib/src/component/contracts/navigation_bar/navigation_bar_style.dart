@@ -359,16 +359,18 @@ class CoreNavigationBarStyle implements CoreStyle<CoreNavigationBarStyle> {
   /// [defaultsByMode] whatever `size` says.
   ///
   /// `md` is [barCellMd]. `sm` is the short bar for a device with a home
-  /// indicator (designer's decisions, #381 and #390): 10 above and 4 below
-  /// the destinations, the same 12 at the sides, and a destination with no
-  /// padding of its own above or below — a 24px glyph with no box around it,
-  /// 2 to an 11px `labelXs` caption. That is 10 + 24 + 2 + 15 + 4 = 55, where
-  /// the caption's line box is 11 × 140 % rounded to the whole pixel both
+  /// indicator (designer's decisions, #381, #390 and #420): 10 above and 4
+  /// below the destinations, the same 12 at the sides, and a destination with
+  /// no padding of its own above or below — a 24px glyph with no box around
+  /// it, 2 to a caption. The caption is `md`'s own ([destinationLabelRole],
+  /// 12px), so the cell states no role: the step changes the bar's height,
+  /// not how large its labels read. That is 10 + 24 + 2 + 17 + 4 = 57, where
+  /// the caption's line box is 12 × 140 % rounded to the whole pixel both
   /// platforms draw. The 10 above leaves 4 between the bar's top edge and
   /// the count badge, which sits 6 over the glyph — taller than iOS's 49 so
-  /// the badge does not touch the edge. No floor:
-  /// the content is the height. The colour indicator is the one that fits —
-  /// a face or a mark needs room the step does not have.
+  /// the badge does not touch the edge. No floor: the content is the height.
+  /// The colour indicator is the one that fits — a face or a mark needs room
+  /// the step does not have.
   static const Map<CoreNavigationBarSize, CoreNavigationBarModeStyle>
   defaultsBySize = {
     CoreNavigationBarSize.sm: CoreNavigationBarModeStyle(
@@ -384,7 +386,6 @@ class CoreNavigationBarStyle implements CoreStyle<CoreNavigationBarStyle> {
       itemPadding: CoreEdgeInsets.symmetric(horizontal: CoreSpace.space4),
       iconAnchorPadding: CoreEdgeInsets.zero,
       labelSpacing: CoreSpace.space2,
-      labelTextStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
       backgroundColor: CoreColor.token(CoreColors.surface),
     ),
     CoreNavigationBarSize.md: barCellMd,

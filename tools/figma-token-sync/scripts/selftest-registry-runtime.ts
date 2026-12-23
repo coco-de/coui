@@ -18579,7 +18579,7 @@ console.log(`PhoneInput border drill: ${phoneInputBorder}.`);
     if ((anchor?.paddingTop ?? 0) !== 0 || (anchor?.paddingLeft ?? 0) !== 0) fail(`${String(m.name)}: the glyph keeps its box`);
     const content = frames(m, 'content')[0];
     if (content?.itemSpacing !== 2) fail(`${String(m.name)}: glyph to caption is ${String(content?.itemSpacing)}, not 2`);
-    const xs = (TYPOGRAPHY as Record<string, RoleMetrics>)['labelXs'].fontSize;
+    const captionSize = (TYPOGRAPHY as Record<string, RoleMetrics>)['labelSmall'].fontSize;
     const texts: FakeNode[] = [];
     const walkText = (x: FakeNode): void => {
       for (const kid of x.children) {
@@ -18590,7 +18590,7 @@ console.log(`PhoneInput border drill: ${phoneInputBorder}.`);
     walkText(m);
     if (texts.length === 0) fail(`${String(m.name)}: no caption`);
     for (const label of texts) {
-      if (label.fontSize !== xs) fail(`${String(m.name)}: the caption is ${String(label.fontSize)}, labelXs is ${String(xs)}`);
+      if (label.fontSize !== captionSize) fail(`${String(m.name)}: the caption is ${String(label.fontSize)}, labelSmall is ${String(captionSize)}`);
     }
   }
   for (const m of mdItems.filter((c) => String(c.name).includes('Label position=bottom'))) {
@@ -27580,9 +27580,6 @@ const kBigSetFloor = 800;
   for (const m of items) {
     const keys = parseVariantKey(m.name);
     if (keys['Indicator'] !== 'color' || keys['Selected'] !== 'true' || keys['State'] !== 'enabled' || keys['Label position'] === 'none') continue;
-    // The `sm` step's caption is its own role (`labelXs`, #381); the size
-    // drill reads it there.
-    if (keys['Size'] === 'sm') continue;
     for (const label of findAllIn(m, (n) => n.type === 'TEXT' && refs(n).characters === labelKey)) {
       if (label.fontSize !== selectedRole.fontSize) {
         fail(`NavigationBarItem [${m.name}]: the selected label is ${String(label.fontSize)}, ${navFields.selectedLabelTextStyle.role} is ${String(selectedRole.fontSize)}`);
