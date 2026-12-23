@@ -285,6 +285,7 @@ class _FormFieldState extends State<FormField> with FormFieldHandle {
     final resolved = resolveFormField(
       context,
       enabled: effectiveEnabled,
+      size: widget.size,
       formFieldStyle: widget.formFieldStyle,
     );
 

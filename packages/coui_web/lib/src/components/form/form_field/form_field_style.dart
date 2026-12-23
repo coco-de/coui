@@ -124,6 +124,7 @@ class ResolvedFormField implements WebResolvedChrome {
 ResolvedFormField resolveFormField(
   BuildContext context, {
   required bool enabled,
+  CoreComponentSize size = CoreFormFieldStyle.defaultSize,
   CoreFormFieldStyle? formFieldStyle,
 }) {
   final coreTheme = context.theme.coreComponentTheme?.formField;
@@ -150,14 +151,23 @@ ResolvedFormField resolveFormField(
             .merge(merged.disabledFormLabelStyle)
             .merge(merged.formLabelStyle);
 
+  // The size rung steps the footer's roles (`lg` and up → 14px) and sits
+  // between the defaults and the per-instance overrides.
+  final sizeStyle = CoreFormFieldStyle.defaultsBySize[size]!;
+  final descriptionTextStyle = CoreFormFieldStyle.defaultDescriptionTextStyle
+      .merge(sizeStyle.descriptionTextStyle);
+  final counterTextStyle = CoreFormFieldStyle.defaultCounterTextStyle.merge(
+    sizeStyle.counterTextStyle,
+  );
+
   // ─── EMIT Stage 2 (Web, theme-free) ───────────────────
   final descriptionEmit = emitTypography(
     merged.descriptionTextStyle,
-    CoreFormFieldStyle.defaultDescriptionTextStyle,
+    descriptionTextStyle,
   );
   final counterEmit = emitTypography(
     merged.counterTextStyle,
-    CoreFormFieldStyle.defaultCounterTextStyle,
+    counterTextStyle,
   );
   final labelActionGapStyle = CoreFormFieldStyle.defaultLabelActionGapStyle
       .merge(merged.labelActionGapStyle);
@@ -168,6 +178,7 @@ ResolvedFormField resolveFormField(
   // partial merged with the per-instance override; the ValidatorHint's
   // own resolver fills the error-type accent and the rest.
   final validatorHintStyle = CoreFormFieldStyle.defaultErrorValidatorHintStyle
+      .merge(sizeStyle.errorValidatorHintStyle)
       .merge(merged.errorValidatorHintStyle)
       .merge(merged.validatorHintStyle);
 

@@ -94,6 +94,7 @@ class ResolvedFormField {
 ResolvedFormField resolveFormField(
   BuildContext context, {
   required bool enabled,
+  CoreComponentSize size = CoreFormFieldStyle.defaultSize,
   CoreFormFieldStyle? formFieldStyle,
 }) {
   final theme = Theme.of(context);
@@ -123,15 +124,21 @@ ResolvedFormField resolveFormField(
   // Nested ValidatorHint slot (raw-forward) — historic bodySmall role
   // partial merged with the per-instance override; the ValidatorHint's
   // own resolver fills the error-type accent and the rest.
+  // The size rung steps the footer's roles (`lg` and up → 14px) and sits
+  // between the defaults and the per-instance overrides.
+  final sizeStyle = CoreFormFieldStyle.defaultsBySize[size]!;
   final validatorHintStyle = CoreFormFieldStyle.defaultErrorValidatorHintStyle
+      .merge(sizeStyle.errorValidatorHintStyle)
       .merge(merged.errorValidatorHintStyle)
       .merge(merged.validatorHintStyle);
   final descriptionTextStyle = CoreFormFieldStyle.defaultDescriptionTextStyle
+      .merge(sizeStyle.descriptionTextStyle)
       .merge(merged.descriptionTextStyle)
       .toValue(theme: theme);
   final labelActionGapStyle = CoreFormFieldStyle.defaultLabelActionGapStyle
       .merge(merged.labelActionGapStyle);
   final counterTextStyle = CoreFormFieldStyle.defaultCounterTextStyle
+      .merge(sizeStyle.counterTextStyle)
       .merge(merged.counterTextStyle)
       .toValue(theme: theme);
   final footerGapStyle = CoreFormFieldStyle.defaultFooterGapStyle.merge(

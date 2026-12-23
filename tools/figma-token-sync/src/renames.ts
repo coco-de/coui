@@ -3961,6 +3961,19 @@ export const VARIANT_RENAMES: VariantRename[
       ),
     ),
   ),
+  // #415 — FormField gained a `Size` step (md · lg): every member the set
+  // drew before is the `md` field it still is, so each keeps its key under
+  // `Size=md`. `lg` adds members (`ADDED_VARIANT_VALUES`).
+  ...(['false', 'true'] as const).flatMap((disabled) =>
+    (['false', 'true'] as const).map((error) => ({
+      component: 'FormField' as const,
+      from: `Disabled=${disabled}, Error=${error}`,
+      to: `Size=md, Disabled=${disabled}, Error=${error}`,
+      reason:
+        '폼 필드에 크기 단계 `Size` 가 생겼다(#415). 지금까지 그린 멤버는 모두 ' +
+        '`md`(13) 이므로 키를 지킨 채 `Size=md` 가 붙는다.',
+    })),
+  ),
   // #4577 — `CoreTabsContract.size` now reaches axis_reader, so both sets
   // enumerate Size. Existing members were the md row.
   //
@@ -4962,6 +4975,14 @@ export interface AddedVariantValue {
 }
 
 export const ADDED_VARIANT_VALUES: AddedVariantValue[] = [
+  {
+    component: 'FormField',
+    axis: 'Size' as AxisName,
+    value: 'lg',
+    reason:
+      '폼 필드 큰 글자 단계 신설(#415) — 라벨 · 도움말 · 글자 수 · 오류를 14 로 그린다. 옛 ' +
+      '세대에는 `lg` 멤버가 없었으므로 개명이 아니라 새 멤버다.',
+  },
   ...(['4', '5'] as const).map((value) => ({
     component: 'ToggleGroup',
     axis: 'Selected' as AxisName,

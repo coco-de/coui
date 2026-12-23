@@ -360,12 +360,28 @@ function buildFormField(page: PageNode, lk: VarLookup): ComponentSetNode {
   const hintMessageStyle = textStyleData(f.errorValidatorHintStyle.messageTextStyle);
   const counterStyle = textStyleData(f.counterTextStyle);
   const hintIconLabelGap = f.errorValidatorHintStyle.iconLabelGapStyle.size;
-  const states: { disabled: boolean; error: boolean }[] = [];
-  for (const disabled of [false, true]) {
-    for (const error of [false, true]) states.push({ disabled, error });
+  // `Size` (#415): the field's `size` steps the composed FormLabel's label
+  // (`form_label.sizes`) and this field's own footer roles
+  // (`form_field.sizes`) together — `md` 13, `lg` and up 14. The canvas draws
+  // the two pictures the ladders state, the same two cells FormLabel draws.
+  // The child input is not part of it: FormField forwards no size into its
+  // `child`, so the demo TextField stays `md` in both rows.
+  const labelRows = new Map(Object.entries(FORM_LABEL.sizes.defaultsBySize));
+  const fieldRows = new Map(Object.entries(FORM_FIELD.sizes.defaultsBySize));
+  const labelLadder = FORM_LABEL.axes.size.members;
+  type FieldState = { size: string; disabled: boolean; error: boolean };
+  const states: FieldState[] = [];
+  for (const size of ['md', 'lg']) {
+    for (const disabled of [false, true]) {
+      for (const error of [false, true]) states.push({ size, disabled, error });
+    }
   }
-  const nameOf = (s: { disabled: boolean; error: boolean }): string =>
-    `Disabled=${s.disabled}, Error=${s.error}`;
+  const nameOf = (s: FieldState): string =>
+    `Size=${s.size}, Disabled=${s.disabled}, Error=${s.error}`;
+  // A rung's role laid over the field's default — the colour stays the
+  // default's, as `defaultX.merge(rung.X)` keeps it in the resolvers.
+  const roleOver = <T extends { role?: unknown }>(base: T, rung: { role?: unknown } | undefined): T =>
+    rung?.role === undefined ? base : { ...base, role: rung.role };
   const mount = mountSet(page, 'FormField', states.map(nameOf));
   // The child input's variant is the same on every corner — FormField forwards
   // no state into it (see above), so `Disabled` is pinned to the enabled one
@@ -390,6 +406,20 @@ function buildFormField(page: PageNode, lk: VarLookup): ComponentSetNode {
   const counters: TextNode[] = [];
   for (const state of states) {
     const c = mount.getOrCreate(nameOf(state));
+    const labelRung = sizeRowFor(labelRows, state.size, labelLadder);
+    const fieldRung: {
+      descriptionTextStyle?: { role?: unknown };
+      counterTextStyle?: { role?: unknown };
+      errorValidatorHintStyle?: { messageTextStyle?: { role?: unknown } };
+    } = fieldRows.get(state.size) ?? {};
+    const rowLabelStyle = { ...labelStyle, role: labelRung.labelStyle.role };
+    const rowDisabledLabelStyle = { ...disabledLabelStyle, role: labelRung.labelStyle.role };
+    const rowDescription = roleOver(description, fieldRung.descriptionTextStyle);
+    const rowCounterStyle = roleOver(counterStyle, fieldRung.counterTextStyle);
+    const rowHintMessageStyle = roleOver(
+      hintMessageStyle,
+      fieldRung.errorValidatorHintStyle?.messageTextStyle,
+    );
     applyPanelCompChrome(c, 'VERTICAL', lk, { gap });
     // The widget states no width — it hugs its parent, and FormField's four Core
     // fields are two gaps and two nested child styles. A Figma COMPONENT still has
@@ -427,7 +457,7 @@ function buildFormField(page: PageNode, lk: VarLookup): ComponentSetNode {
     const label = makeLabel(
       '이메일',
       lk,
-      textLabelOpts(lk, state.disabled ? disabledLabelStyle : labelStyle),
+      textLabelOpts(lk, state.disabled ? rowDisabledLabelStyle : rowLabelStyle),
     );
     header.appendChild(label);
     labels.push(label);
@@ -480,7 +510,7 @@ function buildFormField(page: PageNode, lk: VarLookup): ComponentSetNode {
       // copy of ValidatorHint's recipe. Written before the append for the same
       // reason the ChipInput chips are: both address the instance's own root /
       // own text, neither is a property reference.
-      applyInstanceTextStyle(hint, lk, hintMessageStyle);
+      applyInstanceTextStyle(hint, lk, rowHintMessageStyle);
       bindInstanceBox(hint, lk, { gap: hintIconLabelGap });
       footer.appendChild(hint);
       hints.push(hint);
@@ -488,7 +518,7 @@ function buildFormField(page: PageNode, lk: VarLookup): ComponentSetNode {
       const desc = makeLabel(
         '이메일은 외부에 공개되지 않아요.',
         lk,
-        textLabelOpts(lk, description),
+        textLabelOpts(lk, rowDescription),
       );
       footer.appendChild(desc);
       descriptions.push(desc);
@@ -500,7 +530,7 @@ function buildFormField(page: PageNode, lk: VarLookup): ComponentSetNode {
     const counter = makeLabel(
       '0 / 20',
       lk,
-      textLabelOpts(lk, counterStyle),
+      textLabelOpts(lk, rowCounterStyle),
     );
     counter.visible = false;
     footer.appendChild(counter);
