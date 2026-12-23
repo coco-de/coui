@@ -10,6 +10,7 @@ import '../../../../tool/parity/src/model/docs_authored_case_projection.dart';
 import '../../../../tool/parity/src/model/docs_authored_variant_row_case.dart';
 import '../../../../tool/parity/src/model/docs_native_source_origin_projection.dart';
 import '../../../../tool/parity/src/model/docs_normal_capture_context.dart';
+import '../../../../tool/parity/src/model/docs_original_role_authored_case.dart';
 import '../../../../tool/parity/src/model/docs_original_role_source_origin_group.dart';
 import '../../../../tool/parity/src/model/docs_scene_frame_context.dart';
 import '../../../../tool/parity/src/model/docs_source_origin_projection.dart'
@@ -29,6 +30,7 @@ import 'docs_selected_root_raster.dart';
 import 'docs_variant_row_live_read_authority.dart';
 import 'docs_variant_row_viewport_frame.dart';
 import 'native_docs_authored_case_input.dart';
+import 'native_original_role_authored_case_input.dart';
 import 'native_original_role_lifecycle.dart';
 
 /// A pinned launch description, not a substitute for Root's actual OS channel.
@@ -1652,6 +1654,7 @@ final class NativeDocsOriginalRoleRootConfiguration {
     this.sourceTree,
     this.manifestSha256,
     this.roleCasesSha256,
+    this.originalRoleAuthoredCaseBookSha256,
   );
 
   factory NativeDocsOriginalRoleRootConfiguration.read({
@@ -1684,13 +1687,18 @@ final class NativeDocsOriginalRoleRootConfiguration {
       'roleCasesSha256',
       'sceneFrameContext',
     };
+    final hasAuthoredPin =
+        value is Map<String, Object?> &&
+        value.containsKey('originalRoleAuthoredCaseBookSha256');
     if (before.size != after.size ||
         before.mode != after.mode ||
         before.modified != after.modified ||
         docsSurfaceBytesSha256(bytes) != sha256 ||
         value is! Map<String, Object?> ||
-        value.length != keys.length ||
+        value.length != keys.length + (hasAuthoredPin ? 1 : 0) ||
         !keys.every(value.containsKey) ||
+        (hasAuthoredPin &&
+            !_sha(value['originalRoleAuthoredCaseBookSha256'], 64)) ||
         value['schemaVersion'] is! int ||
         value['schemaVersion'] != 2 ||
         value['namespace'] != DocsOriginalRoleSourceOriginCommand.namespace ||
@@ -1728,6 +1736,7 @@ final class NativeDocsOriginalRoleRootConfiguration {
         value['sourceTree']! as String,
         value['manifestSha256']! as String,
         value['roleCasesSha256']! as String,
+        value['originalRoleAuthoredCaseBookSha256'] as String?,
       )
       ..requireCurrent()
       ..remaining();
@@ -1744,6 +1753,7 @@ final class NativeDocsOriginalRoleRootConfiguration {
   final String sourceTree;
   final String manifestSha256;
   final String roleCasesSha256;
+  final String? originalRoleAuthoredCaseBookSha256;
 
   void requireCurrent() {
     if (FileSystemEntity.typeSync(file.path, followLinks: false) !=
@@ -1801,11 +1811,17 @@ final class NativeDocsOriginalRoleCapturePort {
     required NativeDocsOriginalRoleRootConfiguration configuration,
     required DocsOriginalButtonRoleRegistry registry,
     required List<NativeDocsOriginalRoleLifecycle> lifecycles,
+    NativeDocsOriginalRoleAuthoredCaseInput? authoredCaseInput,
   }) async {
     if (!Platform.isMacOS) {
       throw UnsupportedError('Canonical Native role custody requires macOS.');
     }
     configuration.requireCurrent();
+    if (configuration.originalRoleAuthoredCaseBookSha256 !=
+        authoredCaseInput?.sha256) {
+      throw StateError('DOCS_ORIGINAL_ROLE_AUTHORED_INPUT_PAIR_REQUIRED');
+    }
+    authoredCaseInput?.requireCurrent();
     final selected = List<NativeDocsOriginalRoleLifecycle>.unmodifiable(
       lifecycles,
     );
@@ -1818,6 +1834,16 @@ final class NativeDocsOriginalRoleCapturePort {
     }
     for (final (slot, lifecycle) in selected.indexed) {
       lifecycle.requireUnstarted();
+      final input = authoredCaseInput;
+      if (input != null) {
+        final group = input.book.forGroup(
+          DocsOriginalRoleSourceOriginGroup.fromCase(
+            lifecycle.roleCase,
+            slot: slot,
+          ),
+        );
+        lifecycle.originalRoleDeclarations.forEach(group.forBinding);
+      }
       final expected = registry.bindingsForCase(registry.cases[slot]);
       if (!identical(lifecycle.roleCase, registry.cases[slot]) ||
           lifecycle.originalRoleDeclarations.length != expected.length ||
@@ -1840,6 +1866,7 @@ final class NativeDocsOriginalRoleCapturePort {
         registry,
         selected,
         socket,
+        authoredCaseInput,
       );
       await actor.open();
       return NativeDocsOriginalRoleCapturePort._(actor);
@@ -1879,6 +1906,9 @@ final class NativeDocsOriginalRoleCapturePort {
   Future<void> dispose(WidgetTester tester, {Object? cause}) =>
       _actor.dispose(tester, cause);
   Map<String, Object?> history() => _actor.history();
+
+  /// Separate historical data; source-v2 replies and history retain their ABI.
+  Map<String, Object?>? authoredCaseHistory() => _actor.authoredCaseHistory();
 }
 
 final class _NativeOriginalRoleActor {
@@ -1887,6 +1917,7 @@ final class _NativeOriginalRoleActor {
     this.registry,
     List<NativeDocsOriginalRoleLifecycle> lifecycles,
     this.socket,
+    this.authoredCaseInput,
   ) : slots = [
         for (final (slot, lifecycle) in lifecycles.indexed)
           _NativeOriginalRoleSlot(
@@ -1897,6 +1928,21 @@ final class _NativeOriginalRoleActor {
             lifecycle,
           ),
       ] {
+    final input = authoredCaseInput;
+    input?.requireCurrent();
+    if (input != null) {
+      if (input.book.groups.length != slots.length ||
+          input.book.groups.fold<int>(
+                0,
+                (count, group) => count + group.roles.length,
+              ) !=
+              registry.supportedCases.length) {
+        throw const FormatException('Whole authored-role book required.');
+      }
+      for (final slot in slots) {
+        slot.authoredGroup = input.book.forGroup(slot.group);
+      }
+    }
     _controller = DocsLiveSourceRunController(
       registry: registry,
       runId: configuration.runId,
@@ -1940,11 +1986,12 @@ final class _NativeOriginalRoleActor {
   final DocsOriginalButtonRoleRegistry registry;
   final List<_NativeOriginalRoleSlot> slots;
   final Socket socket;
+  final NativeDocsOriginalRoleAuthoredCaseInput? authoredCaseInput;
   late final DocsLiveSourceRunController _controller;
   late final Timer _deadline;
   late final StreamSubscription<String> _subscription;
-  final _commands = Queue<DocsOriginalRoleSourceOriginCommand>();
-  Completer<DocsOriginalRoleSourceOriginCommand>? _waiter;
+  final _commands = Queue<_NativeOriginalRoleActorCommand>();
+  Completer<_NativeOriginalRoleActorCommand>? _waiter;
   _NativeOriginalRoleSlot? _active;
   int _cursor = 0;
   String _phase = 'awaiting-open';
@@ -1961,12 +2008,30 @@ final class _NativeOriginalRoleActor {
       if (utf8.encode(literal).length > _kOriginalRoleMaximumWireBytes) {
         throw StateError('DOCS_ORIGINAL_ROLE_ROOT_FRAME_LIMIT');
       }
-      final command = DocsOriginalRoleSourceOriginCommand.fromLiteral(literal);
+      final command = _NativeOriginalRoleActorCommand.fromLiteral(literal);
       if (command.runId != configuration.runId) {
         throw StateError('DOCS_ORIGINAL_ROLE_FOREIGN_RUN');
       }
-      final operation = command.operation.wireName;
-      if (operation == 'close') {
+      final operation = command.operation;
+      if (command.isAuthoredCase) {
+        final active = _active;
+        if (authoredCaseInput == null ||
+            _closed ||
+            active == null ||
+            command.originalKey != active.group.originalKey ||
+            command.slot != active.group.slot ||
+            _phase != 'awaiting-current' ||
+            !active.complete ||
+            !active.originAttempted ||
+            (operation == 'query-authored-case'
+                ? active.authoredQueryAttempted
+                : !active.authoredQueryCompleted)) {
+          throw StateError('DOCS_ORIGINAL_ROLE_AUTHORED_COMMAND_ORDER');
+        }
+        if (operation == 'query-authored-case') {
+          active.authoredQueryAttempted = true;
+        }
+      } else if (operation == 'close') {
         if (_phase == 'awaiting-open' || _closed) {
           throw StateError('DOCS_ORIGINAL_ROLE_ROOT_COMMAND_ORDER');
         }
@@ -2006,6 +2071,14 @@ final class _NativeOriginalRoleActor {
             (operation == 'finish-group' && active.currentGuards == 0)) {
           throw StateError('DOCS_ORIGINAL_ROLE_ROOT_COMMAND_ORDER');
         }
+        if (operation == 'finish-group' &&
+            authoredCaseInput != null &&
+            (!active.authoredQueryCompleted ||
+                active.authoredCurrentGuards == 0)) {
+          throw StateError(
+            'DOCS_ORIGINAL_ROLE_AUTHORED_QUERY_AND_CURRENT_REQUIRED',
+          );
+        }
       }
       // Reserve a received phase before another socket frame can arrive.
       _phase = '$operation-received';
@@ -2024,14 +2097,14 @@ final class _NativeOriginalRoleActor {
     }
   }
 
-  Future<DocsOriginalRoleSourceOriginCommand> _next() {
+  Future<_NativeOriginalRoleActorCommand> _next() {
     final failure = _failure;
     if (failure != null) return Future.error(failure);
     if (_commands.isNotEmpty) return Future.value(_commands.removeFirst());
     if (_waiter != null) {
       throw StateError('DOCS_ORIGINAL_ROLE_ROOT_CONCURRENT_WAIT');
     }
-    final waiter = _waiter = Completer<DocsOriginalRoleSourceOriginCommand>();
+    final waiter = _waiter = Completer<_NativeOriginalRoleActorCommand>();
     return waiter.future.timeout(configuration.remaining());
   }
 
@@ -2049,12 +2122,13 @@ final class _NativeOriginalRoleActor {
     String event,
     Map<String, Object?> payload, {
     _NativeOriginalRoleSlot? group,
+    String namespace = DocsOriginalRoleSourceOriginCommand.namespace,
   }) async {
     if (_socketEnded || _disposed) {
       throw StateError('DOCS_ORIGINAL_ROLE_ROOT_CHANNEL_CLOSED');
     }
     final literal = jsonEncode({
-      'namespace': DocsOriginalRoleSourceOriginCommand.namespace,
+      'namespace': namespace,
       'event': event,
       'runId': configuration.runId,
       'originalKey': (group ?? _active)?.group.originalKey,
@@ -2074,7 +2148,7 @@ final class _NativeOriginalRoleActor {
 
   Future<void> open() async {
     final command = await _next();
-    if (_closed || command.operation.wireName != 'open') {
+    if (_closed || command.operation != 'open') {
       throw StateError('DOCS_ORIGINAL_ROLE_ROOT_OPEN_REQUIRED');
     }
     _phase = 'awaiting-start';
@@ -2097,13 +2171,19 @@ final class _NativeOriginalRoleActor {
     final command = await _io(tester, _next);
     if (_closed ||
         _active != null ||
-        command.operation.wireName != 'start-group' ||
+        command.operation != 'start-group' ||
         ordinal != _cursor ||
         command.slot != ordinal ||
         ordinal >= slots.length) {
       throw StateError('DOCS_ORIGINAL_ROLE_ROOT_START_REQUIRED');
     }
     configuration.requireCurrent();
+    try {
+      authoredCaseInput?.requireCurrent();
+    } on Object catch (error) {
+      invalidate(error);
+      rethrow;
+    }
     final selected = slots[ordinal];
     if (selected.started || command.originalKey != selected.group.originalKey) {
       throw StateError('DOCS_ORIGINAL_ROLE_ROOT_GROUP_ALREADY_ATTEMPTED');
@@ -2126,6 +2206,7 @@ final class _NativeOriginalRoleActor {
     }
     active.proposalAttempted = true;
     try {
+      authoredCaseInput?.requireCurrent();
       for (final declaration in active.lifecycle.originalRoleDeclarations) {
         active.claims[declaration] = active.lifecycle.prepareOriginalRoleClaim(
           declaration: declaration,
@@ -2144,6 +2225,7 @@ final class _NativeOriginalRoleActor {
 
   void _requireCurrent(_NativeOriginalRoleSlot active) {
     configuration.requireCurrent();
+    authoredCaseInput?.requireCurrent();
     if (_closed ||
         !identical(_active, active) ||
         active.sources.length !=
@@ -2173,7 +2255,7 @@ final class _NativeOriginalRoleActor {
       return true;
     });
     final decision = await _io(tester, _next);
-    if (decision.operation.wireName != 'accept-group') {
+    if (decision.operation != 'accept-group') {
       final error = StateError('DOCS_ORIGINAL_ROLE_ROOT_GROUP_ABORTED');
       active.failure = error;
       invalidate(error);
@@ -2199,7 +2281,11 @@ final class _NativeOriginalRoleActor {
       });
       while (true) {
         final command = await _io(tester, _next);
-        final operation = command.operation.wireName;
+        final operation = command.operation;
+        if (command.isAuthoredCase) {
+          await _authoredCaseOperation(tester, active, command);
+          continue;
+        }
         if (operation == 'finish-group') {
           _requireCurrent(active);
           active.lifecycle.revoke();
@@ -2245,6 +2331,266 @@ final class _NativeOriginalRoleActor {
       invalidate(error);
       rethrow;
     }
+  }
+
+  void _requireAuthoredBarrier(
+    _NativeOriginalRoleSlot active,
+    String expectedPhase,
+  ) {
+    final input = authoredCaseInput;
+    final group = active.authoredGroup;
+    if (_closed ||
+        _failure != null ||
+        !identical(_active, active) ||
+        _phase != expectedPhase ||
+        active.finishing ||
+        active.retired ||
+        input == null ||
+        group == null ||
+        !identical(group.original.originalCase, active.lifecycle.roleCase) ||
+        configuration.originalRoleAuthoredCaseBookSha256 != input.sha256 ||
+        !identical(
+          _controller.enrollmentFor(
+            endpoint: active.lifecycle,
+            ownedChannel: socket,
+          ),
+          active.enrollment,
+        ) ||
+        active.accepted.length !=
+            active.lifecycle.originalRoleDeclarations.length ||
+        active.sources.length !=
+            active.lifecycle.originalRoleDeclarations.length ||
+        active.lifecycle.normalFactoryCalls != 1) {
+      throw StateError('DOCS_ORIGINAL_ROLE_AUTHORED_RETIRED_DURING_GUARD');
+    }
+    for (final (index, declaration)
+        in active.lifecycle.originalRoleDeclarations.indexed) {
+      final source = active.sources[declaration];
+      final accepted = active.accepted[declaration];
+      final role = group.roles[index];
+      if (source == null ||
+          accepted == null ||
+          !identical(source.originalCase, declaration) ||
+          !identical(source.originalRequest, declaration.request) ||
+          !identical(source.sourceRecord, accepted.sourceRecord) ||
+          source.sourceLiteral != accepted.sourceLiteral ||
+          !identical(declaration.roleCase, active.group.originalCase) ||
+          !identical(
+            declaration.recipe,
+            active.group.originalCase.roles[index],
+          ) ||
+          role.sourceRole != declaration.sourceRole ||
+          role.requestSha256 != active.group.roles[index].requestSha256 ||
+          role.declarationSha256 !=
+              active.group.roles[index].declarationSha256) {
+        throw StateError('DOCS_ORIGINAL_ROLE_AUTHORED_FOREIGN_ACCEPTED_SOURCE');
+      }
+    }
+  }
+
+  DocsOriginalRoleAuthoredCaseProjectionGroup _authoredGroupSnapshot(
+    _NativeOriginalRoleSlot active, {
+    String? failure,
+  }) {
+    final group = active.authoredGroup!;
+    return DocsOriginalRoleAuthoredCaseProjectionGroup(
+      group: group,
+      runId: configuration.runId,
+      platform: 'flutter',
+      roles: [
+        for (final (index, declaration)
+            in active.lifecycle.originalRoleDeclarations.indexed)
+          active.authoredResults[declaration] ??
+              DocsOriginalRoleAuthoredCaseResult(
+                authoredCase: group.roles[index],
+                status: 'not-attempted',
+              ),
+      ],
+      failure: failure,
+    );
+  }
+
+  String _queryAuthoredCase(_NativeOriginalRoleSlot active) {
+    final group = active.authoredGroup!;
+    _requireCurrent(active);
+    _requireAuthoredBarrier(active, 'query-authored-case-received');
+    for (final (index, declaration)
+        in active.lifecycle.originalRoleDeclarations.indexed) {
+      active.authoredActiveRole = index;
+      final source = active.sources[declaration]!..requireCurrent();
+      final authored = group.forBinding(declaration);
+      final facts = active.lifecycle.readOriginalRoleAuthoredButtonDeclaration(
+        declaration,
+      );
+      final projection = DocsOriginalRoleAuthoredCaseProjection(
+        authoredCase: authored,
+        runId: configuration.runId,
+        platform: 'flutter',
+        sourceSha256: docsSurfaceJsonSha256(source.sourceRecord.toJson()),
+        actualSemanticDeclaration: facts,
+        normalSceneFactoryCalls: active.lifecycle.normalFactoryCalls,
+      );
+      // Retain a constructed role before any later currentness barrier fails.
+      active.authoredResults[declaration] = DocsOriginalRoleAuthoredCaseResult(
+        authoredCase: authored,
+        status: 'completed',
+        projection: projection,
+      );
+      source.requireCurrent();
+      _requireAuthoredBarrier(active, 'query-authored-case-received');
+    }
+    final projection = active.authoredProjection = _authoredGroupSnapshot(
+      active,
+    );
+    final literal = active.authoredCaseLiteral = jsonEncode(
+      projection.toJson(),
+    );
+    _requireCurrent(active);
+    _requireAuthoredBarrier(active, 'query-authored-case-received');
+    return literal;
+  }
+
+  String _authoredCaseCurrent(_NativeOriginalRoleSlot active) {
+    final group = active.authoredGroup!;
+    final projection = active.authoredProjection;
+    final queryLiteral = active.authoredQueryLiteral;
+    if (!active.authoredQueryCompleted ||
+        projection == null ||
+        queryLiteral == null) {
+      throw StateError('DOCS_ORIGINAL_ROLE_AUTHORED_QUERY_REQUIRED');
+    }
+    _requireCurrent(active);
+    _requireAuthoredBarrier(active, 'require-case-current-received');
+    for (final declaration in active.lifecycle.originalRoleDeclarations) {
+      final source = active.sources[declaration]!..requireCurrent();
+      group
+          .forBinding(declaration)
+          .requireSemanticFacts(
+            active.lifecycle.readOriginalRoleAuthoredButtonDeclaration(
+              declaration,
+            ),
+          );
+      source.requireCurrent();
+      _requireAuthoredBarrier(active, 'require-case-current-received');
+    }
+    final literal = jsonEncode(projection.toJson());
+    _requireCurrent(active);
+    _requireAuthoredBarrier(active, 'require-case-current-received');
+    if (literal != queryLiteral ||
+        !identical(active.authoredProjection, projection)) {
+      throw StateError('DOCS_ORIGINAL_ROLE_AUTHORED_QUERY_SNAPSHOT_CHANGED');
+    }
+    return literal;
+  }
+
+  Future<void> _authoredCaseOperation(
+    WidgetTester tester,
+    _NativeOriginalRoleSlot active,
+    _NativeOriginalRoleActorCommand command,
+  ) async {
+    final query = command.operation == 'query-authored-case';
+    try {
+      final literal = query
+          ? _queryAuthoredCase(active)
+          : _authoredCaseCurrent(active);
+      await _io(tester, () async {
+        // runAsync is another await frontier before actual socket publication.
+        _requireCurrent(active);
+        _requireAuthoredBarrier(active, '${command.operation}-received');
+        if (query) {
+          active
+            ..authoredQueryLiteral = literal
+            ..authoredQueryCompleted = true;
+        } else {
+          active.authoredCurrentGuards++;
+        }
+        _phase = 'awaiting-current';
+        await _send(
+          query ? 'authored-case-projection' : 'authored-case-current',
+          {
+            'authoredCaseLiteral': literal,
+            ..._kOriginUnproved,
+          },
+          group: active,
+          namespace: DocsOriginalRoleAuthoredCaseBook.namespace,
+        );
+        return true;
+      });
+    } on Object catch (error, stack) {
+      active.authoredFailure ??= error;
+      if (query) {
+        final declarations = active.lifecycle.originalRoleDeclarations;
+        final index = active.authoredActiveRole;
+        final declaration = declarations[index];
+        final prior = active.authoredResults[declaration];
+        active.authoredResults[declaration] =
+            DocsOriginalRoleAuthoredCaseResult(
+              authoredCase: active.authoredGroup!.roles[index],
+              status: 'failed',
+              projection: prior?.projection,
+              failure: error.toString(),
+            );
+        final literal = active.authoredCaseLiteral = jsonEncode(
+          _authoredGroupSnapshot(active, failure: error.toString()).toJson(),
+        );
+        active.authoredQueryCompleted = false;
+        invalidate(error);
+        // Frozen role snapshots remain serializable after synchronous revoke.
+        // Root stores this exact failure literal before any historical decode.
+        if (!_socketEnded && !_disposed) {
+          try {
+            await _io(tester, () async {
+              await _send(
+                'authored-case-projection',
+                {
+                  'authoredCaseLiteral': literal,
+                  ..._kOriginUnproved,
+                },
+                group: active,
+                namespace: DocsOriginalRoleAuthoredCaseBook.namespace,
+              );
+              return true;
+            });
+          } on Object catch (publicationError) {
+            _errors.add(
+              'Authored query failure publication: $publicationError',
+            );
+          }
+        }
+      }
+      // Failed currentness retains the successful query literal unchanged and
+      // reaches the existing source-v2 error/normal producer cleanup path.
+      invalidate(error);
+      Error.throwWithStackTrace(error, stack);
+    }
+  }
+
+  /// Separate historical data; it cannot reconstruct an actual held session.
+  Map<String, Object?>? authoredCaseHistory() {
+    final input = authoredCaseInput;
+    if (input == null) return null;
+    return {
+      'schemaVersion': 1,
+      'namespace': DocsOriginalRoleAuthoredCaseBook.namespace,
+      'profile': DocsOriginalRoleAuthoredCaseBook.profile,
+      'runId': configuration.runId,
+      'rawBookSha256': input.sha256,
+      'semanticBookSha256': input.book.sha256,
+      'groups': [
+        for (final slot in slots)
+          {
+            'slot': slot.group.slot,
+            'originalKey': slot.group.originalKey,
+            'queryAttempted': slot.authoredQueryAttempted,
+            'queryCompleted': slot.authoredQueryCompleted,
+            'currentGuards': slot.authoredCurrentGuards,
+            'authoredCaseLiteral': slot.authoredCaseLiteral,
+            'successfulQueryLiteral': slot.authoredQueryLiteral,
+            'failure': slot.authoredFailure?.toString(),
+          },
+      ],
+      ..._kOriginUnproved,
+    };
   }
 
   Map<String, Object?> _projection(
@@ -2430,7 +2776,7 @@ final class _NativeOriginalRoleActor {
   ) async {
     if (_failure == null && !_closed) {
       final command = await _io(tester, _next);
-      if (command.operation.wireName != 'close' ||
+      if (command.operation != 'close' ||
           _cursor != slots.length ||
           _active != null) {
         invalidate(
@@ -2494,10 +2840,92 @@ final class _NativeOriginalRoleActor {
   }
 }
 
+/// Closed selectors on the same owned socket; neither branch grants authority.
+final class _NativeOriginalRoleActorCommand {
+  _NativeOriginalRoleActorCommand._(
+    this.namespace,
+    this.operation,
+    this.runId,
+    this.originalKey,
+    this.slot,
+  );
+
+  factory _NativeOriginalRoleActorCommand.fromLiteral(String literal) {
+    final value = jsonDecode(literal);
+    if (value is Map &&
+        value['namespace'] == DocsOriginalRoleAuthoredCaseBook.namespace) {
+      const keys = {
+        'schemaVersion',
+        'namespace',
+        'operation',
+        'runId',
+        'originalKey',
+        'slot',
+      };
+      if (value.length != keys.length ||
+          !keys.every(value.containsKey) ||
+          value['schemaVersion'] is! int ||
+          value['schemaVersion'] != 1 ||
+          !const {
+            'query-authored-case',
+            'require-case-current',
+          }.contains(value['operation']) ||
+          value['runId'] is! String ||
+          (value['runId']! as String).trim().isEmpty ||
+          value['originalKey'] is! String ||
+          (value['originalKey']! as String).trim().isEmpty ||
+          value['slot'] is! int ||
+          (value['slot']! as int) < 0 ||
+          (value['slot']! as int) > 9007199254740991) {
+        throw const FormatException(
+          'Closed original authored-role command required.',
+        );
+      }
+      return _NativeOriginalRoleActorCommand._(
+        DocsOriginalRoleAuthoredCaseBook.namespace,
+        value['operation']! as String,
+        value['runId']! as String,
+        value['originalKey']! as String,
+        value['slot']! as int,
+      );
+    }
+    final original = DocsOriginalRoleSourceOriginCommand.fromJson(value);
+    return _NativeOriginalRoleActorCommand._(
+      DocsOriginalRoleSourceOriginCommand.namespace,
+      original.operation.wireName,
+      original.runId,
+      original.originalKey,
+      original.slot,
+    );
+  }
+
+  final String namespace;
+  final String operation;
+  final String runId;
+  final String? originalKey;
+  final int? slot;
+  bool get isAuthoredCase =>
+      namespace == DocsOriginalRoleAuthoredCaseBook.namespace;
+}
+
 final class _NativeOriginalRoleSlot {
   _NativeOriginalRoleSlot(this.group, this.lifecycle);
   final DocsOriginalRoleSourceOriginGroup group;
   final NativeDocsOriginalRoleLifecycle lifecycle;
+  DocsOriginalRoleAuthoredCaseGroup? authoredGroup;
+  bool authoredQueryAttempted = false;
+  bool authoredQueryCompleted = false;
+  int authoredCurrentGuards = 0;
+  int authoredActiveRole = 0;
+  DocsOriginalRoleAuthoredCaseProjectionGroup? authoredProjection;
+  String? authoredCaseLiteral;
+  String? authoredQueryLiteral;
+  Object? authoredFailure;
+  final authoredResults =
+      Map<
+        DocsOriginalButtonRoleDeclaration,
+        DocsOriginalRoleAuthoredCaseResult
+      >.identity();
   late final DocsLiveSourceEnrollment enrollment;
   final claims =
       Map<

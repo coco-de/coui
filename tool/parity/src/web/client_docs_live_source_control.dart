@@ -14,6 +14,7 @@ import '../model/capture_surface.dart';
 import '../model/docs_authored_case_projection.dart';
 import '../model/docs_authored_variant_row_case.dart';
 import '../model/docs_normal_capture_context.dart';
+import '../model/docs_original_role_authored_case.dart';
 import '../model/docs_original_role_source_origin_group.dart';
 import '../model/docs_source_origin_projection.dart';
 import '../model/docs_surface_capture_request.dart';
@@ -80,6 +81,8 @@ external JSFunction? get _originBootstrap;
 external set _originBootstrap(JSFunction? value);
 @JS('__COUI_DOCS_ORIGINAL_ROLE_SOURCE_ORIGIN_BOOTSTRAP_V2__')
 external set _originalRoleBootstrap(JSFunction? value);
+@JS('__COUI_DOCS_ORIGINAL_ROLE_AUTHORED_CASE_BOOTSTRAP_V1__')
+external set _originalRoleAuthoredBootstrap(JSFunction? value);
 @JS('__COUI_DOCS_AUTHORED_CASE_BOOTSTRAP_V1__')
 external JSFunction? get _authoredCaseBootstrap;
 @JS('__COUI_DOCS_AUTHORED_CASE_BOOTSTRAP_V1__')
@@ -129,6 +132,12 @@ extension type _ViewportFrameLease._(JSObject _) implements JSObject {
 /// A separate closed transport. Neither the global nor its literals grant
 /// authority; Root must retain these four actual same-session functions.
 void installWebDocsAuthoredCaseBootstrap() {
+  final fragment = jsonDecode(Uri.decodeComponent(Uri.base.fragment));
+  if (fragment is Map &&
+      fragment.containsKey('docsOriginalRoleAuthoredCaseControl')) {
+    installWebDocsOriginalRoleAuthoredCaseBootstrap();
+    return;
+  }
   final session = _createSession(originProof: true, authoredCase: true);
   final facade = _freeze(
     _AuthoredCaseRootFacade(
@@ -184,6 +193,11 @@ void installWebDocsLiveSourceControlBootstrap() {
 void installWebDocsSourceOriginProofBootstrap() {
   final fragment = jsonDecode(Uri.decodeComponent(Uri.base.fragment));
   if (fragment is Map &&
+      fragment.containsKey('docsOriginalRoleAuthoredCaseControl')) {
+    installWebDocsOriginalRoleAuthoredCaseBootstrap();
+    return;
+  }
+  if (fragment is Map &&
       fragment.containsKey('docsOriginalRoleSourceOriginControl')) {
     installWebDocsOriginalRoleSourceOriginBootstrap();
     return;
@@ -231,6 +245,36 @@ void installWebDocsOriginalRoleSourceOriginBootstrap() {
   runApp(session.app);
 }
 
+/// The same original-role actor adds constructor reads only in this profile.
+/// Root must retain all four actual functions before its one normal factory.
+void installWebDocsOriginalRoleAuthoredCaseBootstrap() {
+  if (_bootstrapInstalled) throw StateError('Root bootstrap already installed');
+  _bootstrapInstalled = true;
+  final session = _WebOriginalRoleRootSession(
+    _OriginalRoleBootstrap.read(authoredCase: true),
+  );
+  final facade = _freeze(
+    _AuthoredCaseRootFacade(
+      command:
+          ((JSString literal) => session.command(literal.toDart).toJS).toJS,
+      queryOriginProof: (() => session.queryOriginProof().toJS).toJS,
+      queryAuthoredCase: (() => session.queryAuthoredCase().toJS).toJS,
+      requireAuthoredCaseCurrent:
+          (() => session.requireAuthoredCaseCurrent().toJS).toJS,
+    ),
+  );
+  var taken = false;
+  _originalRoleAuthoredBootstrap = (() {
+    if (taken) {
+      throw StateError('Original role authored bootstrap already taken');
+    }
+    taken = true;
+    _originalRoleAuthoredBootstrap = null;
+    return facade;
+  }).toJS;
+  runApp(session.app);
+}
+
 final class _OriginalRoleBootstrap {
   _OriginalRoleBootstrap(
     this.values,
@@ -239,14 +283,18 @@ final class _OriginalRoleBootstrap {
     this.group,
     this.config,
     this.url,
+    this.authoredCaseInput,
   );
 
-  factory _OriginalRoleBootstrap.read() {
+  factory _OriginalRoleBootstrap.read({bool authoredCase = false}) {
+    final fragmentKey = authoredCase
+        ? 'docsOriginalRoleAuthoredCaseControl'
+        : 'docsOriginalRoleSourceOriginControl';
     final fragment = _closed(
       jsonDecode(Uri.decodeComponent(Uri.base.fragment)),
-      {'docsOriginalRoleSourceOriginControl'},
+      {fragmentKey},
     );
-    final values = _closed(fragment['docsOriginalRoleSourceOriginControl'], {
+    final values = _closed(fragment[fragmentKey], {
       'schemaVersion',
       'namespace',
       'profile',
@@ -259,15 +307,24 @@ final class _OriginalRoleBootstrap {
       'cleanupMilliseconds',
       'originalKey',
       'slot',
+      if (authoredCase) 'authoredCaseBookSha256',
     });
-    if (values['schemaVersion'] != 2 ||
-        values['namespace'] != DocsOriginalRoleSourceOriginCommand.namespace ||
-        values['profile'] != DocsOriginalRoleSourceOriginGroup.profile ||
+    if ((authoredCase && values['schemaVersion'] is! int) ||
+        values['schemaVersion'] != (authoredCase ? 1 : 2) ||
+        values['namespace'] !=
+            (authoredCase
+                ? DocsOriginalRoleAuthoredCaseBook.namespace
+                : DocsOriginalRoleSourceOriginCommand.namespace) ||
+        values['profile'] !=
+            (authoredCase
+                ? DocsOriginalRoleAuthoredCaseBook.profile
+                : DocsOriginalRoleSourceOriginGroup.profile) ||
         !_text(values['runId']) ||
         !_hex(values['sourceHead'], 40) ||
         !_hex(values['sourceTree'], 40) ||
         !_hex(values['manifestSha256'], 64) ||
         !_hex(values['caseBookSha256'], 64) ||
+        (authoredCase && !_hex(values['authoredCaseBookSha256'], 64)) ||
         values['slot'] is! int ||
         values['deadlineUnixMilliseconds'] is! int ||
         values['cleanupMilliseconds'] is! int ||
@@ -329,10 +386,28 @@ final class _OriginalRoleBootstrap {
       throw const FormatException('Exact original entry group required');
     }
     final registry = DocsOriginalButtonRoleRegistry(cases: cases);
-    final group = DocsOriginalRoleSourceOriginGroup.fromBindings(
-      registry.bindingsForCase(cases[slot]),
-      slot: slot,
-    );
+    final groups = authoredCase
+        ? [
+            for (final (index, roleCase) in cases.indexed)
+              DocsOriginalRoleSourceOriginGroup.fromBindings(
+                registry.bindingsForCase(roleCase),
+                slot: index,
+              ),
+          ]
+        : null;
+    final group =
+        groups?[slot] ??
+        DocsOriginalRoleSourceOriginGroup.fromBindings(
+          registry.bindingsForCase(cases[slot]),
+          slot: slot,
+        );
+    final authored = authoredCase
+        ? _OriginalRoleAuthoredInput.read(
+            groups!,
+            group,
+            values['authoredCaseBookSha256']! as String,
+          )
+        : null;
     final config = _map(jsonDecode(carrier['normalConfigLiteral']! as String));
     if (config['key'] != group.originalKey ||
         config['component'] != 'button' ||
@@ -351,6 +426,7 @@ final class _OriginalRoleBootstrap {
       group,
       config,
       web.window.location.href,
+      authored,
     );
   }
 
@@ -360,9 +436,44 @@ final class _OriginalRoleBootstrap {
   final DocsOriginalRoleSourceOriginGroup group;
   final Map<String, Object?> config;
   final String url;
+  final _OriginalRoleAuthoredInput? authoredCaseInput;
   String get runId => values['runId']! as String;
   int get deadline => values['deadlineUnixMilliseconds']! as int;
   int get cleanup => values['cleanupMilliseconds']! as int;
+}
+
+final class _OriginalRoleAuthoredInput {
+  _OriginalRoleAuthoredInput(this.head, this.book, this.group);
+
+  factory _OriginalRoleAuthoredInput.read(
+    List<DocsOriginalRoleSourceOriginGroup> originalGroups,
+    DocsOriginalRoleSourceOriginGroup originalGroup,
+    String expectedSha256,
+  ) {
+    final head = _HeldHead.read(
+      id: '__COUI_DOCS_ORIGINAL_ROLE_AUTHORED_CASE_BOOK_V1__',
+      type: 'application/vnd.coui.docs-original-role-authored-case+json',
+    );
+    final expected = DocsOriginalRoleAuthoredCaseBook(
+      originalGroups: originalGroups,
+    );
+    final book = DocsOriginalRoleAuthoredCaseBook.fromJson(
+      jsonDecode(head.text),
+      expectedBook: expected,
+    );
+    if (book.sha256 != expectedSha256) {
+      throw const FormatException(
+        'Pinned original role authored book required',
+      );
+    }
+    final group = book.forGroup(originalGroup);
+    head.requireCurrent();
+    return _OriginalRoleAuthoredInput(head, book, group);
+  }
+
+  final _HeldHead head;
+  final DocsOriginalRoleAuthoredCaseBook book;
+  final DocsOriginalRoleAuthoredCaseGroup group;
 }
 
 final class _WebOriginalRoleRootSession {
@@ -398,6 +509,7 @@ final class _WebOriginalRoleRootSession {
   final _enrollments = <DocsLiveSourceEnrollment>[];
   final _pending = <DocsLiveSourcePendingClaim>[];
   final _accepted = <DocsLiveSourceAcceptedRead>[];
+  final _originSources = <DocsLiveSourceAcceptedSourceBinding>[];
   final _failures = <int, String>{};
   final _ownedNodes = <web.Element>[];
   DocsLiveSourceRunController? _controller;
@@ -408,6 +520,11 @@ final class _WebOriginalRoleRootSession {
   bool _visible = false;
   bool _closed = false;
   bool _queryAttempted = false;
+  bool _originQueryComplete = false;
+  bool _caseQueryAttempted = false;
+  bool _caseCurrentChecked = false;
+  String? _authoredQueryLiteral;
+  List<DocsOriginalRoleAuthoredCaseResult>? _authoredQueryResults;
   String _state = 'created';
   String? _failure;
   String? _cleanupError;
@@ -420,6 +537,7 @@ final class _WebOriginalRoleRootSession {
       throw StateError('Original role Root lifetime is closed');
     }
     setup.head.requireCurrent();
+    setup.authoredCaseInput?.head.requireCurrent();
   }
 
   void _requireCurrent() {
@@ -603,7 +721,14 @@ final class _WebOriginalRoleRootSession {
           if (_state != 'accepted' || !_queryAttempted) {
             throw StateError('Queried accepted group required before finish');
           }
-          _requireCurrent();
+          if (setup.authoredCaseInput != null) {
+            if (!_caseCurrentChecked) {
+              throw StateError('Current authored group required before finish');
+            }
+            _readAuthoredCaseCurrent(active);
+          } else {
+            _requireCurrent();
+          }
           _revoke(null);
         case DocsOriginalRoleSourceOriginOperation.abortGroup:
           _revoke(StateError('Root aborted original role group'));
@@ -678,8 +803,9 @@ final class _WebOriginalRoleRootSession {
       _requireCurrent();
       final roles = <DocsOriginalRoleSourceOriginRoleProjection>[];
       for (final (index, accepted) in _accepted.indexed) {
-        final source = _controller!.bindAcceptedSource(accepted)
-          ..requireCurrent();
+        final source = _controller!.bindAcceptedSource(accepted);
+        _originSources.add(source);
+        source.requireCurrent();
         final verifier = _controller!.originAuthenticator;
         final request = verifier.pairRequestFor(source.originalRequest);
         roles.add(
@@ -716,6 +842,10 @@ final class _WebOriginalRoleRootSession {
         ).toJson(),
       );
       _requireCurrent();
+      _originQueryComplete = true;
+      if (setup.authoredCaseInput != null) {
+        _requireAuthoredBarrier(active, _controller!, _producer!);
+      }
       return literal.toJS;
     } on Object catch (error) {
       _revoke(error);
@@ -724,6 +854,230 @@ final class _WebOriginalRoleRootSession {
       _active = null;
       active.complete();
       if (_closed) await _finishClose();
+    }
+  }
+
+  /// Always returns the complete ordered data roster, including a failed
+  /// attempt's completed prefix. Root stores these bytes before decoding them.
+  Future<JSAny?> queryAuthoredCase() async {
+    final input = setup.authoredCaseInput;
+    if (input == null) throw StateError('Original authored profile required');
+    final results = [
+      for (final role in input.group.roles)
+        DocsOriginalRoleAuthoredCaseResult(
+          authoredCase: role,
+          status: 'not-attempted',
+        ),
+    ];
+    Completer<void>? active;
+    var roleIndex = 0;
+    late String literal;
+    try {
+      if (_active != null || _caseQueryAttempted) {
+        throw StateError('One original authored query required');
+      }
+      _caseQueryAttempted = true;
+      active = Completer<void>();
+      _active = active;
+      final controller = _controller;
+      final producer = _producer;
+      if (controller == null || producer == null) {
+        throw StateError('Accepted original authored source required');
+      }
+      _requireAuthoredLive(active, controller, producer);
+      for (final (index, endpoint) in _endpoints.indexed) {
+        roleIndex = index;
+        _requireAuthoredLive(active, controller, producer);
+        final row = input.group.forBinding(endpoint.binding);
+        final facts = producer.readRootRoleAuthoredButtonDeclaration(
+          endpoint.binding,
+        );
+        row.requireSemanticFacts(facts);
+        final projection = DocsOriginalRoleAuthoredCaseProjection(
+          authoredCase: row,
+          runId: setup.runId,
+          platform: 'web',
+          sourceSha256: docsSurfaceJsonSha256(
+            _originSources[index].sourceRecord.toJson(),
+          ),
+          actualSemanticDeclaration: facts,
+          normalSceneFactoryCalls: producer.normalFactoryCalls,
+        );
+        // Retain the actual result before any fallible post-read live guard.
+        results[index] = DocsOriginalRoleAuthoredCaseResult(
+          authoredCase: row,
+          status: 'completed',
+          projection: projection,
+        );
+        _requireAuthoredLive(active, controller, producer);
+      }
+      literal = jsonEncode(
+        DocsOriginalRoleAuthoredCaseProjectionGroup(
+          group: input.group,
+          runId: setup.runId,
+          platform: 'web',
+          roles: results,
+        ).toJson(),
+      );
+      _requireAuthoredLive(active, controller, producer);
+      _requireAuthoredBarrier(active, controller, producer);
+      _authoredQueryLiteral ??= literal;
+      _authoredQueryResults ??= List.unmodifiable(results);
+    } on Object catch (error) {
+      _revoke(error);
+      final prior = results[roleIndex];
+      results[roleIndex] = DocsOriginalRoleAuthoredCaseResult(
+        authoredCase: input.group.roles[roleIndex],
+        status: 'failed',
+        projection: prior.projection,
+        failure: '$error',
+      );
+      // This uses only the frozen prefactory group and already retained data.
+      // Retirement never triggers a live case guard during historical sealing.
+      literal = jsonEncode(
+        DocsOriginalRoleAuthoredCaseProjectionGroup(
+          group: input.group,
+          runId: setup.runId,
+          platform: 'web',
+          roles: results,
+          failure: '$error',
+        ).toJson(),
+      );
+      _authoredQueryLiteral ??= literal;
+      _authoredQueryResults ??= List.unmodifiable(results);
+    } finally {
+      if (active != null) {
+        if (identical(_active, active)) _active = null;
+        active.complete();
+      }
+    }
+    if (_closed) await _finishClose();
+    return literal.toJS;
+  }
+
+  Future<JSAny?> requireAuthoredCaseCurrent() async {
+    Completer<void>? active;
+    Object? failure;
+    StackTrace? failureStack;
+    String? literal;
+    try {
+      if (_active != null || !_caseQueryAttempted) {
+        throw StateError('Queried original authored group required');
+      }
+      active = Completer<void>();
+      _active = active;
+      literal = _readAuthoredCaseCurrent(active);
+      _caseCurrentChecked = true;
+    } on Object catch (error, stack) {
+      failure = error;
+      failureStack = stack;
+      _revoke(error);
+    } finally {
+      if (active != null) {
+        if (identical(_active, active)) _active = null;
+        active.complete();
+      }
+    }
+    if (_closed) await _finishClose();
+    if (failure != null) Error.throwWithStackTrace(failure, failureStack!);
+    return literal!.toJS;
+  }
+
+  String _readAuthoredCaseCurrent(Completer<void> active) {
+    final input = setup.authoredCaseInput;
+    final controller = _controller;
+    final producer = _producer;
+    final results = _authoredQueryResults;
+    final literal = _authoredQueryLiteral;
+    if (input == null ||
+        controller == null ||
+        producer == null ||
+        results == null ||
+        literal == null ||
+        results.length != input.group.roles.length ||
+        results.any((result) => result.status != 'completed')) {
+      throw StateError('Completed same-session authored query required');
+    }
+    _requireAuthoredLive(active, controller, producer);
+    for (final (index, endpoint) in _endpoints.indexed) {
+      final row = input.group.forBinding(endpoint.binding);
+      final projection = results[index].projection!;
+      final facts = producer.readRootRoleAuthoredButtonDeclaration(
+        endpoint.binding,
+      );
+      row.requireSemanticFacts(facts);
+      if (!identical(projection.authoredCase, row) ||
+          projection.sourceSha256 !=
+              docsSurfaceJsonSha256(
+                _originSources[index].sourceRecord.toJson(),
+              ) ||
+          docsSurfaceJsonSha256(facts) !=
+              docsSurfaceJsonSha256(
+                projection.toJson()['semanticDeclaration'],
+              )) {
+        throw StateError('Retained authored constructor declaration changed');
+      }
+      _requireAuthoredLive(active, controller, producer);
+    }
+    _requireAuthoredLive(active, controller, producer);
+    _requireAuthoredBarrier(active, controller, producer);
+    return literal;
+  }
+
+  void _requireAuthoredLive(
+    Completer<void> active,
+    DocsLiveSourceRunController controller,
+    ClientDocsButtonPaintSource producer,
+  ) {
+    _requireAuthoredBarrier(active, controller, producer);
+    _requireCurrent();
+    final input = setup.authoredCaseInput!;
+    input.head.requireCurrent();
+    if (!identical(input.book.forGroup(setup.group), input.group)) {
+      throw StateError('Exact prefactory authored group required');
+    }
+    for (final (index, source) in _originSources.indexed) {
+      input.group.forBinding(_endpoints[index].binding);
+      source.requireCurrent();
+    }
+    _requireCurrent();
+    input.head.requireCurrent();
+    // No public port or DOM callback follows this private identity barrier.
+    _requireAuthoredBarrier(active, controller, producer);
+  }
+
+  void _requireAuthoredBarrier(
+    Completer<void> active,
+    DocsLiveSourceRunController controller,
+    ClientDocsButtonPaintSource producer,
+  ) {
+    final input = setup.authoredCaseInput;
+    if (_closed ||
+        _failure != null ||
+        !_visible ||
+        _state != 'accepted' ||
+        !identical(_active, active) ||
+        !identical(_controller, controller) ||
+        !identical(_producer, producer) ||
+        !identical(controller.registry, setup.registry) ||
+        input == null ||
+        !identical(input.group.original, setup.group) ||
+        !_originQueryComplete ||
+        _endpoints.length != setup.group.roles.length ||
+        _accepted.length != _endpoints.length ||
+        _originSources.length != _endpoints.length) {
+      throw StateError('Current private accepted authored group required');
+    }
+    for (final (index, source) in _originSources.indexed) {
+      final endpoint = _endpoints[index];
+      final accepted = _accepted[index];
+      if (!identical(source.originalCase, endpoint.binding) ||
+          !identical(source.originalRequest, endpoint.binding.request) ||
+          !identical(source.sourceRecord, accepted.sourceRecord) ||
+          source.sourceLiteral != accepted.sourceLiteral ||
+          source.sourceLiteral != endpoint.retainedSourceLiteral) {
+        throw StateError('Same accepted authored role owner required');
+      }
     }
   }
 

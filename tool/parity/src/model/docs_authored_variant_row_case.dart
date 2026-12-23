@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:coui_core/coui_core.dart' show CoreSurfaceRole;
 import 'package:docs_core/internal/preview/selection.dart';
 
+import 'docs_authored_button_declaration.dart';
 import 'docs_surface_capture_request.dart';
 import 'docs_variant_row_body.dart';
 
@@ -87,45 +87,9 @@ final class DocsAuthoredVariantRowCase {
         // Never reduce the supported roster or silently infer a new recipe.
         throw const FormatException('Current authored Button recipe changed.');
       }
-      _semanticLiteral = jsonEncode({
-        'component': 'button',
-        'variant': selection.props['variant'],
-        // These are checks of the ordinary preview factories' explicit inputs.
-        // They are never supplied as component/style overrides by this model.
-        'size': 'md',
-        'shape': 'rectangle',
-        'role': CoreSurfaceRole.defaultRole.name,
-        'enabledDeclaration': null,
-        'expanded': false,
-        'href': null,
-        'external': false,
-        'hasOnPressed': true,
-        'hasButtonStyleOverride': false,
-        'hasAlignmentOverride': false,
-        'hasMarginAlignmentOverride': false,
-        'disableTransition': false,
-        'disableFocusOutline': false,
-        'disableHoverEffect': false,
-        'leadingIconId': selection.props['leading'] == null
-            ? null
-            : 'lucide:trash-2',
-        'trailingIconId': null,
-        'childKind': 'plain-CoUI-Text',
-        'childText': selection.label ?? '버튼',
-        // Only common exposed constructor inputs; never resolved typography.
-        'childDeclaredInputs': {
-          'style': null,
-          'textSpan': null,
-          'softWrap': null,
-          'overflow': null,
-          'maxLines': null,
-          'textAlign': null,
-          'textDirection': null,
-          'locale': null,
-          'semanticsLabel': null,
-          'textScaler': null,
-        },
-      });
+      _semanticLiteral = jsonEncode(
+        docsAuthoredButtonDeclaration(selection),
+      );
     } else {
       _semanticLiteral = null;
     }
