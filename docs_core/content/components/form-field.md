@@ -83,9 +83,9 @@ FormField(
 
 <SizeSpec component="form-field" props="width=compact;required=true" label="이메일" />
 
-`size` 는 라벨 글자만 바꿉니다. FormField 는 값을 FormLabel 에 그대로 넘기고, FormLabel 의 크기 행이 `xs` · `sm` · `md` 에는 `labelMedium`, `lg` · `xl` · `xl2` 에는 `labelLarge` 를 씁니다. 두 역할 모두 Medium 이고 줄 높이는 140% 입니다. 필수 표시 `*` 도 라벨과 같은 글자 크기입니다. 기본값은 `md` 입니다.
+`size` 는 필드가 그리는 글자의 크기를 바꿉니다. 라벨은 FormField 가 값을 FormLabel 에 그대로 넘겨, FormLabel 의 크기 행이 `xs` · `sm` · `md` 에는 `labelMedium`(13), `lg` · `xl` · `xl2` 에는 `labelLarge`(14)를 씁니다. 두 역할 모두 Medium 이고 줄 높이는 140% 입니다. 필수 표시 `*` 도 라벨과 같은 글자 크기입니다. 도움말 · 오류 · 글자 수도 같은 단계에서 함께 커져, `xs` · `sm` · `md` 에는 `bodySmall`(13), `lg` 이상에는 `bodyMedium`(14)을 씁니다. 큰 글자가 필요한 화면은 `lg` 를 고르면 필드의 모든 글자가 14 가 됩니다. 기본값은 `md` 입니다.
 
-도움말 · 오류 · 글자 수 · 간격은 크기와 상관없이 같습니다. `child` 의 크기도 바뀌지 않으므로, 입력의 크기는 입력의 `size` 로 따로 정합니다.
+간격은 크기와 상관없이 같습니다. `child` 의 크기도 바뀌지 않으므로, 입력의 크기는 입력의 `size` 로 따로 정합니다.
 
 <a id="동작-스펙-behavior"></a>
 
@@ -132,8 +132,8 @@ FormField(
 
 | 상태 | 정하는 값 | 모습과 동작 |
 | --- | --- | --- |
-| 도움말 | `description` | 입력 아래에 `bodySmall` · `onSurfaceVariant` 로 보입니다. |
-| 오류 | `validator` 의 결과 또는 `error` | 도움말 자리에 오류 아이콘과 문구를 `bodySmall` · `error` 색으로 보입니다. TextField 와 TextField 를 상자로 쓰는 입력은 테두리도 `error` 가 됩니다([비활성과 오류가 닿는 입력](/components/form-field#비활성과-오류가-닿는-입력)). |
+| 도움말 | `description` | 입력 아래에 `bodySmall`(`lg` 이상은 `bodyMedium`) · `onSurfaceVariant` 로 보입니다. |
+| 오류 | `validator` 의 결과 또는 `error` | 도움말 자리에 오류 아이콘과 문구를 `bodySmall`(`lg` 이상은 `bodyMedium`) · `error` 색으로 보입니다. TextField 와 TextField 를 상자로 쓰는 입력은 테두리도 `error` 가 됩니다([비활성과 오류가 닿는 입력](/components/form-field#비활성과-오류가-닿는-입력)). |
 | 필수 | `required` | 라벨 뒤에 `error` 색의 `*` 를 붙입니다. 표시일 뿐이며, 빈 값을 막으려면 `validator` 를 줍니다. |
 | 비활성 | `enabled: false`, 또는 비활성 [Fieldset](/components/fieldset) 이나 비활성 FormField 의 안 | 라벨 글자가 `onSurfaceSubtle` 이 됩니다. 필수 표시는 `error` 색 그대로이고 도움말 · 글자 수의 색도 그대로입니다. 필드 전체(`labelAction` 포함)가 포인터 입력을 받지 않고, 안쪽 입력에 비활성 상태를 전합니다. |
 
@@ -307,9 +307,9 @@ ThemeData.fromCore(
 | 라벨 | `labelMedium` 또는 `labelLarge`(크기별) · `onSurfaceVariant` | `formLabelStyle` |
 | 비활성 라벨 | `onSurfaceSubtle` | `disabledFormLabelStyle` |
 | 필수 표시 | `error` 색, 라벨과 4 | `formLabelStyle` 의 `requiredColor` · `requiredIndicatorGapStyle` |
-| 도움말 | `bodySmall` · `onSurfaceVariant` | `descriptionTextStyle` |
-| 오류 문구 | `bodySmall` · `error` 색, 아이콘 16, 아이콘과 글자 사이 4 | `errorValidatorHintStyle` · `validatorHintStyle` |
-| 글자 수 | `bodySmall` · `onSurfaceVariant` | `counterTextStyle` |
+| 도움말 | `bodySmall` 또는 `bodyMedium`(크기별) · `onSurfaceVariant` | `descriptionTextStyle` |
+| 오류 문구 | `bodySmall` 또는 `bodyMedium`(크기별) · `error` 색, 아이콘 16, 아이콘과 글자 사이 4 | `errorValidatorHintStyle` · `validatorHintStyle` |
+| 글자 수 | `bodySmall` 또는 `bodyMedium`(크기별) · `onSurfaceVariant` | `counterTextStyle` |
 | 라벨 줄 ↔ 입력 ↔ 아래 줄 | 8 | `labelInputGapStyle` |
 | 라벨 ↔ `labelAction` | 8 이상 | `labelActionGapStyle` |
 | 문구 ↔ 글자 수 | 8 이상 | `footerGapStyle` |
@@ -320,7 +320,7 @@ ThemeData.fromCore(
 ### 값이 정해지는 순서
 
 ```text
-기본값 (CoreFormFieldStyle.default* · FormLabel 의 크기 행)
+기본값 (CoreFormFieldStyle.default* · 크기 행 defaultsBySize · FormLabel 의 크기 행)
   → CoreComponentTheme.formField.style   // 앱 전체
   → formFieldStyle                       // 필드 하나
 
@@ -328,7 +328,7 @@ ThemeData.fromCore(
 오류 문구:   오류 기본값   → errorValidatorHintStyle → validatorHintStyle
 ```
 
-뒤에 있는 값이 앞의 값을 덮습니다. 라벨과 오류 문구에는 `CoreComponentTheme.formLabel` 과 `CoreComponentTheme.validatorHint` 의 값도 적용되지만, FormField 가 정한 값(비활성 라벨 색, 오류 문구의 `bodySmall`)이 그보다 우선합니다.
+뒤에 있는 값이 앞의 값을 덮습니다. 라벨과 오류 문구에는 `CoreComponentTheme.formLabel` 과 `CoreComponentTheme.validatorHint` 의 값도 적용되지만, FormField 가 정한 값(비활성 라벨 색, 크기별 오류 문구 역할)이 그보다 우선합니다.
 
 <a id="빠른-오버라이드-chain"></a>
 
@@ -556,7 +556,7 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다. `W` 는 Flutter 의 `Widge
 | --- | --- | --- | --- |
 | `required` | `bool` | `false` | 라벨에 필수 표시를 붙입니다. 검사하지 않습니다. |
 | `enabled` | `bool` | `true` | `false` 면 비활성입니다. 비활성 Fieldset 이나 비활성 FormField 안에서는 `true` 여도 비활성입니다. |
-| `size` | `CoreComponentSize` | `md` | 라벨의 크기 단계. FormLabel 에 넘깁니다. |
+| `size` | `CoreComponentSize` | `md` | 글자의 크기 단계. 라벨은 FormLabel 에 넘기고, 도움말 · 오류 · 글자 수는 `lg` 이상에서 `bodyMedium` 이 됩니다. |
 
 ### 검증
 

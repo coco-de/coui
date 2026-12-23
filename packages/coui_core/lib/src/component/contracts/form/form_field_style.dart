@@ -130,6 +130,37 @@ class CoreFormFieldStyle implements CoreStyle<CoreFormFieldStyle> {
     color: CoreColor.token(CoreColors.onSurfaceVariant),
   );
 
+  /// The `lg`-and-up rung of [defaultsBySize] — the footer's helper,
+  /// counter and error message at `bodyMedium` (14px), one step up from
+  /// the `bodySmall` (13px) the smaller rungs keep. Roles only: the
+  /// colours stay those of [defaultDescriptionTextStyle],
+  /// [defaultCounterTextStyle] and the ValidatorHint's error accent.
+  static const CoreFormFieldStyle defaultLargeTextStyle = CoreFormFieldStyle(
+    descriptionTextStyle: CoreTextStyle.token(CoreTextStyles.bodyMedium),
+    counterTextStyle: CoreTextStyle.token(CoreTextStyles.bodyMedium),
+    errorValidatorHintStyle: CoreValidatorHintStyle(
+      messageTextStyle: CoreTextStyle.token(CoreTextStyles.bodyMedium),
+    ),
+  );
+
+  /// Per-size footer typography ladder, read at the field's `size`.
+  ///
+  /// The composed `FormLabel` already steps its label from 13 to 14 at
+  /// `lg` (`CoreFormLabelStyle.defaultsBySize`); this ladder steps the
+  /// helper, counter and error message with it, so a field chosen at
+  /// `lg` for a screen that needs larger type reads 14 on every line it
+  /// draws (designer's decision, #415). `xs`/`sm`/`md` state nothing and
+  /// keep the defaults above. The resolver merges a rung over those
+  /// defaults and the per-instance [CoreFormFieldStyle] over the rung.
+  static const Map<CoreComponentSize, CoreFormFieldStyle> defaultsBySize = {
+    CoreComponentSize.xs: CoreFormFieldStyle(),
+    CoreComponentSize.sm: CoreFormFieldStyle(),
+    CoreComponentSize.md: CoreFormFieldStyle(),
+    CoreComponentSize.lg: defaultLargeTextStyle,
+    CoreComponentSize.xl: defaultLargeTextStyle,
+    CoreComponentSize.xl2: defaultLargeTextStyle,
+  };
+
   // ── Chrome (nested gap-style slots) ──────────
 
   /// Nested [CoreGapStyle] slot for the gap between the form field's

@@ -276,6 +276,7 @@ class _FormFieldState extends State<FormField> implements CoreFormFieldHandle {
     final resolved = resolveFormField(
       context,
       enabled: effectiveEnabled,
+      size: component.size,
       formFieldStyle: component.formFieldStyle,
     );
 

@@ -32717,12 +32717,189 @@
       "constants": {
         "size": {
           "choice": "md"
+        },
+        "largeTextStyle": {
+          "labelInputGapStyle": {
+            "size": {
+              "v": 8.0,
+              "ref": "Primitives/space/8",
+              "via": "CoreSpace.space8"
+            }
+          },
+          "disabledFormLabelStyle": {
+            "labelStyle": {
+              "role": null,
+              "color": {
+                "ref": "Semantic/color/on-surface-subtle",
+                "argb": 4285756534,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
+            },
+            "requiredColor": {
+              "ref": "Semantic/color/error",
+              "argb": 4292288034,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "disabledColor": {
+              "ref": "Semantic/color/disabled-content",
+              "argb": 4290033078,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "requiredIndicatorGapStyle": {
+              "size": {
+                "v": 4.0,
+                "ref": "Primitives/space/4",
+                "via": "CoreSpace.space4"
+              }
+            }
+          },
+          "errorValidatorHintStyle": {
+            "messageTextStyle": {
+              "role": "bodyMedium"
+            },
+            "iconStyle": {
+              "size": {
+                "v": 16.0,
+                "ref": "Component/icon-size/16",
+                "via": "CoreIconSize.size16 -> CoreSize.size16"
+              }
+            },
+            "iconLabelGapStyle": {
+              "size": {
+                "v": 4.0,
+                "ref": "Primitives/space/4",
+                "via": "CoreSpace.space4"
+              }
+            }
+          },
+          "descriptionTextStyle": {
+            "role": "bodyMedium",
+            "color": {
+              "ref": "Semantic/color/on-surface-variant",
+              "argb": 4283980122,
+              "opacity": 1.0,
+              "fallbacks": []
+            }
+          },
+          "labelActionGapStyle": {
+            "size": {
+              "v": 8.0,
+              "ref": "Primitives/space/8",
+              "via": "CoreSpace.space8"
+            }
+          },
+          "footerGapStyle": {
+            "size": {
+              "v": 8.0,
+              "ref": "Primitives/space/8",
+              "via": "CoreSpace.space8"
+            }
+          },
+          "counterTextStyle": {
+            "role": "bodyMedium",
+            "color": {
+              "ref": "Semantic/color/on-surface-variant",
+              "argb": 4283980122,
+              "opacity": 1.0,
+              "fallbacks": []
+            }
+          }
         }
       },
       "constantsUnroutable": [],
       "behaviour": {},
       "variants": {},
-      "sizes": {},
+      "sizes": {
+        "defaultsBySize": {
+          "xs": {},
+          "sm": {},
+          "md": {},
+          "lg": {
+            "descriptionTextStyle": {
+              "role": "bodyMedium"
+            },
+            "counterTextStyle": {
+              "role": "bodyMedium"
+            },
+            "errorValidatorHintStyle": {
+              "messageTextStyle": {
+                "role": "bodyMedium"
+              },
+              "iconStyle": {
+                "size": {
+                  "v": 16.0,
+                  "ref": "Component/icon-size/16",
+                  "via": "CoreIconSize.size16 -> CoreSize.size16"
+                }
+              },
+              "iconLabelGapStyle": {
+                "size": {
+                  "v": 4.0,
+                  "ref": "Primitives/space/4",
+                  "via": "CoreSpace.space4"
+                }
+              }
+            }
+          },
+          "xl": {
+            "descriptionTextStyle": {
+              "role": "bodyMedium"
+            },
+            "counterTextStyle": {
+              "role": "bodyMedium"
+            },
+            "errorValidatorHintStyle": {
+              "messageTextStyle": {
+                "role": "bodyMedium"
+              },
+              "iconStyle": {
+                "size": {
+                  "v": 16.0,
+                  "ref": "Component/icon-size/16",
+                  "via": "CoreIconSize.size16 -> CoreSize.size16"
+                }
+              },
+              "iconLabelGapStyle": {
+                "size": {
+                  "v": 4.0,
+                  "ref": "Primitives/space/4",
+                  "via": "CoreSpace.space4"
+                }
+              }
+            }
+          },
+          "xl2": {
+            "descriptionTextStyle": {
+              "role": "bodyMedium"
+            },
+            "counterTextStyle": {
+              "role": "bodyMedium"
+            },
+            "errorValidatorHintStyle": {
+              "messageTextStyle": {
+                "role": "bodyMedium"
+              },
+              "iconStyle": {
+                "size": {
+                  "v": 16.0,
+                  "ref": "Component/icon-size/16",
+                  "via": "CoreIconSize.size16 -> CoreSize.size16"
+                }
+              },
+              "iconLabelGapStyle": {
+                "size": {
+                  "v": 4.0,
+                  "ref": "Primitives/space/4",
+                  "via": "CoreSpace.space4"
+                }
+              }
+            }
+          }
+        }
+      },
       "slots": {
         "child": {
           "type": "W?",
