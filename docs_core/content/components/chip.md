@@ -56,7 +56,7 @@ Chip(
 
 ## 구조
 
-칩은 면 하나 안에 앞 위젯, 키 글자, 라벨, 뒤 위젯, 지우기 버튼을 이 순서로 한 줄에 놓습니다. 라벨에 줄 수를 늘리면 라벨만 여러 줄이 됩니다. 값을 주지 않은 부분은 그리지 않고, 놓인 부분 사이에는 같은 간격(`iconLabelGapStyle`)을 둡니다.
+칩은 면 하나 안에 앞 위젯, 키 글자, 라벨, 뒤 위젯, 지우기 버튼을 이 순서로 한 줄에 놓습니다. 라벨에 줄 수를 늘리면 라벨만 여러 줄이 됩니다. 값을 주지 않은 부분은 그리지 않고, 앞 위젯 · 키 글자 · 라벨 사이에는 같은 간격(`iconLabelGapStyle`)을, 뒤 위젯과 지우기 버튼 앞에는 4(`trailingGapStyle`)를 둡니다.
 
 <Anatomy demo="chip/anatomy">
 <AnatomyItem part="container" name="Container">
@@ -99,7 +99,7 @@ Chip(
 | 라벨 | `label` 또는 `child` | `labelStyle` (`child` 는 아래 설명) |
 | 뒤 위젯 | `trailing` | `trailingIconStyle` |
 | 지우기 버튼 | `onRemove` | `closeButtonStyle` · `closeIconStyle` |
-| 부품 사이 간격 | 없음 | `iconLabelGapStyle` |
+| 부품 사이 간격 | 없음 | `iconLabelGapStyle` · `trailingGapStyle` |
 
 ### 라벨과 내용
 
@@ -129,7 +129,7 @@ Chip(
 
 <VariantRow name="outlined" component="chip" props="variant=outlined" label="추천">
 
-투명한 채움에 옅은 테두리(`high` 는 `outlineVariant`, `low` 는 더 옅은 `outlineSubtle`)입니다. 선택과 필터 묶음에 두루 씁니다. 기본값입니다.
+투명한 채움에 옅은 테두리(`outlineSubtle`)입니다. 선택과 필터 묶음에 두루 씁니다. 기본값입니다.
 
 </VariantRow>
 
@@ -220,7 +220,7 @@ Chip(
 | `selected` | `emphasis` | 채움 | 테두리 | 라벨 |
 | --- | --- | --- | --- | --- |
 | 꺼짐 | `low` | 없음 | `outlineSubtle` | `onSurfaceVariant` |
-| 꺼짐 | `high` | 없음 | `outlineVariant` | `onSurface` |
+| 꺼짐 | `high` | 없음 | `outlineSubtle` | `onSurface` |
 | 켜짐 | `low` | `surface` | 색의 진한 선(`neutral` 은 `onSurface`, `primary` 는 `primary`) | 색 표의 `low` 글자색 |
 | 켜짐 | `high` | 색의 진한 채움 | 채움과 같은 색 | 색 표의 `high` 글자색 |
 
@@ -242,13 +242,14 @@ Chip(
 
 <Preview demo="chip/sizes" />
 
-| `size` | 최소 높이 | 좌우 · 위아래 여백 | 모서리 | 라벨 | 키 글자 | 앞뒤 아이콘 | 부품 간격 | 지우기 버튼 · `x` |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `sm` | 32 | 12 · 2 | 8 | `labelSmall` 12 | `labelXs` 11 | 12 | 4 | 16 · 12 |
-| `md` | 36 | 16 · 2 | 8 | `labelMedium` 13 | `labelSmall` 12 | 14 | 6 | 18 · 14 |
-| `lg` | 40 | 20 · 2 | 10 | `labelLarge` 14 | `labelMedium` 13 | 16 | 6 | 20 · 16 |
+| `size` | 최소 높이 | 좌우 · 위아래 여백 | 뒤 위젯 · 지우기 뒤 여백 | 모서리 | 라벨 | 키 글자 | 앞뒤 아이콘 | 부품 간격 | 지우기 버튼 · `x` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `sm` | 32 | 12 · 2 | 8 · 4 | 8 | `labelSmall` 12 | `labelXs` 11 | 12 | 4 | 24 · 12 |
+| `md` | 36 | 16 · 2 | 10 · 8 | 8 | `labelMedium` 13 | `labelSmall` 12 | 14 | 6 | 24 · 14 |
+| `lg` | 40 | 20 · 2 | 12 · 8 | 10 | `labelLarge` 14 | `labelMedium` 13 | 16 | 6 | 28 · 16 |
 
 - 높이는 최소 높이(`minHeight`)입니다. 내용이 더 크면 칩도 커지며, 위아래 여백 2는 그때 의미가 있습니다.
+- 끝에 무엇이 놓이느냐가 끝 쪽 여백을 정합니다. 지우기 버튼은 `x` 둘레에 이미 빈 곳이 있어 여백이 더 좁고, 뒤 위젯만 있으면 그 중간입니다. 둘 다 있으면 맨 끝인 지우기 버튼의 여백을 씁니다. `padding` 을 직접 주면 양쪽 모두 그 값을 쓰고, `trailingInset` · `closeInset` 으로 끝 쪽만 따로 정할 수 있습니다.
 - 라벨과 키 글자는 둘 다 글자 역할의 굵기(500)이고, 키 글자가 한 단계 작습니다([타이포그래피](/guides/typography)). 칩은 누르는 컨트롤이라 옆 Button · 탭의 라벨과 같은 굵기로 읽히고, 진한 면의 켜진 칩에서도 글자가 묻히지 않습니다. 선택해도 굵기가 바뀌지 않아 칩 줄이 다시 흐르지 않습니다.
 - 모서리는 높이 × 0.25 를 반경 단계로 내린 값입니다(36 × 0.25 = 9 는 단계가 아니어서 8).
 - 표의 값과 굵기는 기본 서페이스 스타일 · 표준 밀도 기준입니다. 다른 [서페이스 스타일](/guides/surface-styles)이나 밀도(density) 설정은 모서리 같은 값을 옮길 수 있습니다.
@@ -529,7 +530,7 @@ ChipInput(
 ### 파라미터와 스타일
 
 - **종류 · 상태 · 내용 · 동작** — 위젯 파라미터로 직접 넘깁니다: `chipColor`, `variant`, `emphasis`, `size`, `shape`, `selected`, `enabled`, `prefixLabel`, `label`, `labelMaxLines`, `labelOverflow`, `maxLength`, `child`, `leading`, `trailing`, `seedColor`, `onTap`, `onRemove`.
-- **겉모습** — `chipStyle` 로 넘깁니다. 안쪽 부품은 `labelStyle` · `prefixLabelStyle` · `leadingIconStyle` · `trailingIconStyle` · `closeIconStyle` · `closeButtonStyle` · `clickableStyle` · `iconLabelGapStyle` 로 바꿉니다.
+- **겉모습** — `chipStyle` 로 넘깁니다. 안쪽 부품은 `labelStyle` · `prefixLabelStyle` · `leadingIconStyle` · `trailingIconStyle` · `closeIconStyle` · `closeButtonStyle` · `clickableStyle` · `iconLabelGapStyle` · `trailingGapStyle` 로 바꿉니다.
 - **지우기 버튼** — 버튼 위젯을 바꿔 끼우는 파라미터는 없습니다. 칩이 `ghost` Button 을 그리며, 겉모습은 `closeButtonStyle` 로, `x` 아이콘은 `closeIconStyle` 로 바꿉니다.
 
 <a id="resolve-chain"></a>
@@ -821,7 +822,7 @@ Web 의 `attributes` 는 누를 수 있는 칩의 `role="button"` 요소에 붙�
 | Web | `onTap` 과 `onRemove` 를 함께 준 칩은 지우기 버튼을 눌러도 `onTap` 이 실행됩니다. 마우스와 키보드가 같습니다. |
 | Web | `onTap` 과 `onRemove` 를 함께 준 칩은 `role="button"` 요소 안에 `<button>` 이 들어가는 구조입니다. 버튼 안에 버튼이 놓이므로, 대상 보조 기술에서 둘이 따로 읽히고 눌리는지 확인하세요. |
 | 공통 | 지우기 버튼의 이름은 `prefixLabel` 과 `label` 에서만 만듭니다. `child` 만 준 칩은 항목 이름이 빠지므로 `label` 도 함께 주세요. |
-| 공통 | 누를 수 있는 칩의 지우기 버튼은 그린 크기(기본 16 · 18 · 20)가 곧 누르는 영역입니다. 칩 전체에 이미 24 하한(`CoreTouchTarget.minimum`)이 있어 안쪽 버튼은 따로 넓히지 않습니다. 표시 전용 칩의 지우기 버튼은 누르는 영역을 24 까지 넓힙니다. |
+| 공통 | 누를 수 있는 칩의 지우기 버튼은 그린 크기(기본 24 · 24 · 28)가 곧 누르는 영역입니다. 칩 전체에 이미 24 하한(`CoreTouchTarget.minimum`)이 있어 안쪽 버튼은 따로 넓히지 않습니다. 표시 전용 칩의 지우기 버튼은 누르는 영역을 24 까지 넓힙니다. |
 | 공통 | `filled` + `low` 는 꺼진 채움과 켜진 채움의 차이가 작습니다(Variant 섹션). |
 | 공통 | 선택을 알리는 체크 아이콘 같은 모양 표시가 없습니다. 상태는 채움 · 글자 · 테두리 색으로 나뉩니다. 색에 기대기 어렵다면 `leading` 에 체크 아이콘을 두는 식으로 모양 차이를 함께 주세요. |
 
@@ -919,7 +920,10 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 | `padding` | `CoreEdgeInsets?` | Padding. |
 | `minHeight` | `double?` | Minimum chip height (logical px). Per-size default from [defaultsBySize] — the spec's height ladder, stated as a floor so the chip matches the control tier beside it rather than its own label. |
 | `contentAlignment` | `CoreMainAxisAlignment?` | Where the content row (leading · key · label · trailing · close) sits along the chip's main axis when the chip is drawn wider than its content — a caller's fixed or stretched width. A chip that hugs its content has no free space, so the value changes nothing there. `null` defers to [defaultContentAlignment]. |
-| `iconLabelGapStyle` | `CoreGapStyle?` | Gap between the parts of the content row — leading, key, label, trailing and close button. `null` uses the size row's gap, `CoreChipStyle.defaultsBySize[size]!.iconLabelGapStyle!`. |
+| `iconLabelGapStyle` | `CoreGapStyle?` | Gap between the parts of the content row — leading, key and label. When stated it also spaces the trailing content and the close button, unless [trailingGapStyle] says otherwise. `null` uses the size row's gap, `CoreChipStyle.defaultsBySize[size]!.iconLabelGapStyle!`. |
+| `trailingGapStyle` | `CoreGapStyle?` | Gap in front of what follows the label — the trailing content and the close button. `null` uses [iconLabelGapStyle] when that is stated, else the size row's 4. See [trailingGapFor]. |
+| `trailingInset` | `double?` | Space between the trailing content and the chip's end edge, when the chip draws trailing content and no close button. `null` keeps the end side of a stated [padding], else uses the size row's 8 / 10 / 12. |
+| `closeInset` | `double?` | Space between the close button and the chip's end edge, when the chip draws one. `null` keeps the end side of a stated [padding], else uses the size row's 4 / 8 / 8. |
 | `closeIconStyle` | `CoreIconStyle?` | Style of the X icon inside the `onRemove` close button, passed to `Icon(iconStyle: …)` as is. Separate from [leadingIconStyle] / [trailingIconStyle], which style the leading / trailing content slots. |
 | `transitionDuration` | `Duration?` | Transition duration for hover / focus / state colour changes. When null falls back to [defaultTransitionDuration]. |
 | `castHideDuration` | `Duration?` | The engage-squash pair's shared clock — how long the shadow takes to hide and the chip takes to travel into the space it vacated. `null` defers to [defaultCastHideDuration]. Reduced-motion collapses this to zero on both platforms — state (the hide, the travel) is unaffected. |
@@ -959,7 +963,7 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 | `unselectedBg` | transparent | transparent |
 | `unselectedFg` | onSurface | onSurface |
 | `unselectedPrefixFg` | onSurfaceVariant | onSurfaceVariant |
-| `borderColor` | outlineVariant | outlineVariant |
+| `borderColor` | outlineSubtle | outlineSubtle |
 | `disabledBg` | surface | surface |
 | `disabledFg` | disabledContent | disabledContent |
 | `disabledBorderColor` | disabledOutline | disabledOutline |

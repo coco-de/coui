@@ -127,7 +127,7 @@
       "nodes": [
         {"t":"physical","e":0.0,"c":{"r":0,"g":0,"b":0,"a":0.0},"sc":{"r":0,"g":0,"b":0,"a":1.0}},
         {"t":"ShapeDecoration","v":"ShapeDecoration(shape: RoundedRectangleBorder(BorderSide(color: Color(alpha: 0.0000, red: 0.0000, green: 0.0000, blue: 0.0000, colorSpace: ColorSpace.sRGB), width: 2.0), BorderRadius.circular(10.0)))"},
-        {"t":"box","fill":{"r":0,"g":0,"b":0,"a":0.0},"border":{"top":{"w":1.0,"c":{"r":113,"g":114,"b":115,"a":1.0},"s":"solid"},"right":{"w":1.0,"c":{"r":113,"g":114,"b":115,"a":1.0},"s":"solid"},"bottom":{"w":1.0,"c":{"r":113,"g":114,"b":115,"a":1.0},"s":"solid"},"left":{"w":1.0,"c":{"r":113,"g":114,"b":115,"a":1.0},"s":"solid"}},"radius":[8.0,8.0,8.0,8.0],"shadows":[],"shape":"rectangle"},
+        {"t":"box","fill":{"r":0,"g":0,"b":0,"a":0.0},"border":{"top":{"w":1.0,"c":{"r":126,"g":127,"b":129,"a":1.0},"s":"solid"},"right":{"w":1.0,"c":{"r":126,"g":127,"b":129,"a":1.0},"s":"solid"},"bottom":{"w":1.0,"c":{"r":126,"g":127,"b":129,"a":1.0},"s":"solid"},"left":{"w":1.0,"c":{"r":126,"g":127,"b":129,"a":1.0},"s":"solid"}},"radius":[8.0,8.0,8.0,8.0],"shadows":[],"shape":"rectangle"},
         {"t":"box","radius":[7.0,7.0,7.0,7.0],"shape":"rectangle"},
         {"t":"box","border":{"top":{"w":2.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"},"right":{"w":2.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"},"bottom":{"w":2.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"},"left":{"w":2.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"}},"radius":[12.0,12.0,12.0,12.0],"shape":"rectangle"}
       ]

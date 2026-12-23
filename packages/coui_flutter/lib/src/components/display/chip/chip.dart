@@ -210,10 +210,13 @@ class Chip extends StatelessWidget implements CoreChipContract<Widget> {
       enabled: enabled,
       seedColor: seedColor,
       chipStyle: chipStyle,
+      hasTrailing: trailing != null,
+      hasClose: onRemove != null && enabled,
     );
 
     // ─── Paint-ready chrome (scaling applied at use site) ─────────
     final iconLabelGapStyle = resolved.iconLabelGapStyle;
+    final trailingGapStyle = resolved.trailingGapStyle;
     final leadingIconSize = resolved.leadingIconSize;
     final trailingIconSize = resolved.trailingIconSize;
 
@@ -313,7 +316,7 @@ class Chip extends StatelessWidget implements CoreChipContract<Widget> {
         ],
         if (labelWidget != null) Flexible(child: labelWidget),
         if (trailing != null) ...[
-          Gap(gapStyle: iconLabelGapStyle),
+          Gap(gapStyle: trailingGapStyle),
           IconTheme(
             data: IconThemeData(
               size: trailingIconSize,
@@ -323,7 +326,7 @@ class Chip extends StatelessWidget implements CoreChipContract<Widget> {
           ),
         ],
         if (closeButton != null) ...[
-          Gap(gapStyle: iconLabelGapStyle),
+          Gap(gapStyle: trailingGapStyle),
           closeButton,
         ],
       ],

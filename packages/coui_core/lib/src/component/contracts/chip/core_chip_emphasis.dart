@@ -11,8 +11,8 @@ import 'package:coui_core/src/component/contracts/chip/chip_variant.dart';
 ///
 /// | selected | emphasis | fill | border | label |
 /// |---|---|---|---|---|
-/// | no | low | none | `outlineVariant` | `onSurfaceVariant` |
-/// | no | high | none | `outlineVariant` | `onSurface` |
+/// | no | low | none | `outlineSubtle` | `onSurfaceVariant` |
+/// | no | high | none | `outlineSubtle` | `onSurface` |
 /// | yes | low | `{color}Container` | — | `on{color}Container` |
 /// | yes | high | `{color}` | — | `on{color}` |
 ///

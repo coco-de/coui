@@ -33,8 +33,8 @@ void main() {
         CoreChipSize.md: CoreIconSize.size14,
         CoreChipSize.lg: CoreIconSize.size16,
       };
-      // 닫기 글리프는 12 / 14 / 16, 그 버튼은 16 / 18 / 20 정사각 (#6068 —
-      // 닫기 아이콘이 라벨보다 커 보여서 줄였다). 칸이 따로라 앞·뒤 슬롯이
+      // 닫기 글리프는 12 / 14 / 16 (#6068 — 닫기 아이콘이 라벨보다 커 보여서
+      // 줄였다), 그 버튼은 누르는 영역이 되는 24 / 24 / 28 정사각 (#422). 칸이 따로라 앞·뒤 슬롯이
       // 닫기 글리프를 끌고 가지 않는다.
       const closeGlyphs = {
         CoreChipSize.sm: CoreIconSize.size12,
@@ -42,9 +42,9 @@ void main() {
         CoreChipSize.lg: CoreIconSize.size16,
       };
       const closeBoxes = {
-        CoreChipSize.sm: CoreSize.size16,
-        CoreChipSize.md: CoreSize.size18,
-        CoreChipSize.lg: CoreSize.size20,
+        CoreChipSize.sm: CoreSize.size24,
+        CoreChipSize.md: CoreSize.size24,
+        CoreChipSize.lg: CoreSize.size28,
       };
       for (final size in CoreChipSize.values) {
         final row = CoreChipStyle.defaultsBySize[size]!;
@@ -130,7 +130,7 @@ void main() {
       final neutral = CoreChipStyle.defaultsByColor[CoreChipColor.neutral]!;
       expect(
         neutral.borderColor,
-        const CoreColor.token(CoreColors.outlineVariant),
+        const CoreColor.token(CoreColors.outlineSubtle),
       );
       // 꺼진 high 의 라벨은 그대로 on-surface — 바뀐 것은 테두리뿐.
       expect(neutral.unselectedFg, const CoreColor.token(CoreColors.onSurface));
@@ -175,7 +175,7 @@ void main() {
       expect(v.unselectedFg, const CoreColor.token(CoreColors.onSurface));
       expect(
         v.borderColor,
-        const CoreColor.token(CoreColors.outlineVariant),
+        const CoreColor.token(CoreColors.outlineSubtle),
       );
     });
 

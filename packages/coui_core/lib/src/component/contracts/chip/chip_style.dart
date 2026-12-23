@@ -69,6 +69,9 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
     this.minHeight,
     this.contentAlignment,
     this.iconLabelGapStyle,
+    this.trailingGapStyle,
+    this.trailingInset,
+    this.closeInset,
     this.closeIconStyle,
     this.transitionDuration,
     this.castHideDuration,
@@ -436,9 +439,16 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   ///
   /// Icon sizes are 12 / 14 / 14 for the leading and trailing slots — `md`
   /// and `lg` share the 14 step, and the 40px chip's glyph does not grow
-  /// with its face. The close glyph is 12 / 14 / 16 inside its 16 / 18 / 20
+  /// with its face. The close glyph is 12 / 14 / 16 inside its 24 / 24 / 28
   /// button — sized below the label so the remove affordance does not read
-  /// larger than the text it removes.
+  /// larger than the text it removes, in a box that reaches the 24 pointer
+  /// minimum by itself.
+  ///
+  /// The end of the row is narrower than its start when something sits there
+  /// (designer's decision, #422): the close box carries its own air around
+  /// the glyph, so the chip states 4 / 8 / 8 after it rather than the 12 /
+  /// 16 / 20 a label gets, and a trailing glyph with no box around it sits
+  /// between the two at 8 / 10 / 12. See [endInsetFor].
   ///
   /// The corner is the chip's own height × 0.25, on its own ladder
   /// (32 · 36 · 40 — [CoreChipSize]), each a `CoreRadius` rung: sm 8 and lg
@@ -468,14 +478,17 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       ),
       minHeight: CoreSize.size32,
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space4),
+      trailingGapStyle: CoreGapStyle(size: CoreSpace.space4),
+      trailingInset: CoreSpace.space8,
+      closeInset: CoreSpace.space4,
       closeIconStyle: CoreIconStyle(size: CoreIconSize.size12),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
       prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
       leadingIconStyle: CoreIconStyle(size: CoreIconSize.size12),
       trailingIconStyle: CoreIconStyle(size: CoreIconSize.size12),
       closeButtonStyle: CoreButtonStyle(
-        height: CoreSize.size16,
-        width: CoreSize.size16,
+        height: CoreSize.size24,
+        width: CoreSize.size24,
       ),
     ),
     CoreChipSize.md: const CoreChipStyle(
@@ -486,14 +499,17 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       ),
       minHeight: CoreSize.size36,
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space6),
+      trailingGapStyle: CoreGapStyle(size: CoreSpace.space4),
+      trailingInset: CoreSpace.space10,
+      closeInset: CoreSpace.space8,
       closeIconStyle: CoreIconStyle(size: CoreIconSize.size14),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
       prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
       leadingIconStyle: CoreIconStyle(size: CoreIconSize.size14),
       trailingIconStyle: CoreIconStyle(size: CoreIconSize.size14),
       closeButtonStyle: CoreButtonStyle(
-        height: CoreSize.size18,
-        width: CoreSize.size18,
+        height: CoreSize.size24,
+        width: CoreSize.size24,
       ),
     ),
     CoreChipSize.lg: const CoreChipStyle(
@@ -504,17 +520,53 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       ),
       minHeight: CoreSize.size40,
       iconLabelGapStyle: CoreGapStyle(size: CoreSpace.space6),
+      trailingGapStyle: CoreGapStyle(size: CoreSpace.space4),
+      trailingInset: CoreSpace.space12,
+      closeInset: CoreSpace.space8,
       closeIconStyle: CoreIconStyle(size: CoreIconSize.size16),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelLarge),
       prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
       leadingIconStyle: CoreIconStyle(size: CoreIconSize.size16),
       trailingIconStyle: CoreIconStyle(size: CoreIconSize.size16),
       closeButtonStyle: CoreButtonStyle(
-        height: CoreSize.size20,
-        width: CoreSize.size20,
+        height: CoreSize.size28,
+        width: CoreSize.size28,
       ),
     ),
   };
+
+  /// The end inset of a [size] chip, or `null` where the end side of its
+  /// padding stands.
+  ///
+  /// [overrides] is what the theme and the caller state, WITHOUT the size
+  /// row merged in: a caller who states [padding] means both sides, so the
+  /// row's own inset must not answer over it, and only a merge that leaves
+  /// the row out can tell the two apart. The close button outranks the
+  /// trailing content because it is the last thing in the row.
+  static double? endInsetFor(
+    CoreChipSize size, {
+    required CoreChipStyle overrides,
+    required bool hasTrailing,
+    required bool hasClose,
+  }) {
+    if (!hasTrailing && !hasClose) return null;
+    final stated = hasClose ? overrides.closeInset : overrides.trailingInset;
+    if (stated != null || overrides.padding != null) return stated;
+    final row = defaultsBySize[size]!;
+
+    return hasClose ? row.closeInset : row.trailingInset;
+  }
+
+  /// The gap in front of the trailing content and the close button of a
+  /// [size] chip. [overrides] is as in [endInsetFor]: a caller's
+  /// [iconLabelGapStyle] keeps spacing every part of the row unless
+  /// [trailingGapStyle] is stated too.
+  static CoreGapStyle trailingGapFor(
+    CoreChipSize size, {
+    required CoreChipStyle overrides,
+  }) => defaultsBySize[size]!.trailingGapStyle!
+      .merge(overrides.iconLabelGapStyle)
+      .merge(overrides.trailingGapStyle);
 
   /// What each [CoreChipShape] changes on top of its size row in
   /// [defaultsBySize] — single source of truth shared by Flutter and Web.
@@ -575,7 +627,7 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       unselectedBg: .transparent,
       unselectedFg: CoreColor.token(CoreColors.onSurface),
       unselectedPrefixFg: CoreColor.token(CoreColors.onSurfaceVariant),
-      borderColor: CoreColor.token(CoreColors.outlineVariant),
+      borderColor: CoreColor.token(CoreColors.outlineSubtle),
       disabledBg: CoreColor.token(CoreColors.surface),
       disabledFg: CoreColor.token(CoreColors.disabledContent),
       disabledBorderColor: CoreColor.token(CoreColors.disabledOutline),
@@ -593,7 +645,7 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       unselectedBg: .transparent,
       unselectedFg: CoreColor.token(CoreColors.onSurface),
       unselectedPrefixFg: CoreColor.token(CoreColors.onSurfaceVariant),
-      borderColor: CoreColor.token(CoreColors.outlineVariant),
+      borderColor: CoreColor.token(CoreColors.outlineSubtle),
       disabledBg: CoreColor.token(CoreColors.surface),
       disabledFg: CoreColor.token(CoreColors.disabledContent),
       disabledBorderColor: CoreColor.token(CoreColors.disabledOutline),
@@ -677,13 +729,29 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   /// `null` defers to [defaultContentAlignment].
   final CoreMainAxisAlignment? contentAlignment;
 
-  /// Gap between the parts of the content row — leading, key, label,
-  /// trailing and close button. `null` uses the size row's gap,
+  /// Gap between the parts of the content row — leading, key and label. When
+  /// stated it also spaces the trailing content and the close button, unless
+  /// [trailingGapStyle] says otherwise. `null` uses the size row's gap,
   /// `CoreChipStyle.defaultsBySize[size]!.iconLabelGapStyle!`.
   ///
   /// Both platforms hand it to the `Gap(gapStyle: …)` widgets that
   /// separate the slots.
   final CoreGapStyle? iconLabelGapStyle;
+
+  /// Gap in front of what follows the label — the trailing content and the
+  /// close button. `null` uses [iconLabelGapStyle] when that is stated, else
+  /// the size row's 4. See [trailingGapFor].
+  final CoreGapStyle? trailingGapStyle;
+
+  /// Space between the trailing content and the chip's end edge, when the
+  /// chip draws trailing content and no close button. `null` keeps the end
+  /// side of a stated [padding], else uses the size row's 8 / 10 / 12.
+  final double? trailingInset;
+
+  /// Space between the close button and the chip's end edge, when the chip
+  /// draws one. `null` keeps the end side of a stated [padding], else uses
+  /// the size row's 4 / 8 / 8.
+  final double? closeInset;
 
   /// Style of the X icon inside the `onRemove` close button, passed to
   /// `Icon(iconStyle: …)` as is. Separate from [leadingIconStyle] /
@@ -826,6 +894,12 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
         iconLabelGapStyle,
         other.iconLabelGapStyle,
       ),
+      trailingGapStyle: _mergeGapStyle(
+        trailingGapStyle,
+        other.trailingGapStyle,
+      ),
+      trailingInset: other.trailingInset ?? trailingInset,
+      closeInset: other.closeInset ?? closeInset,
       closeIconStyle: _mergeIcon(closeIconStyle, other.closeIconStyle),
       transitionDuration: other.transitionDuration ?? transitionDuration,
       castHideDuration: other.castHideDuration ?? castHideDuration,
@@ -878,6 +952,9 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
     double? minHeight,
     CoreMainAxisAlignment? contentAlignment,
     CoreGapStyle? iconLabelGapStyle,
+    CoreGapStyle? trailingGapStyle,
+    double? trailingInset,
+    double? closeInset,
     CoreIconStyle? closeIconStyle,
     Duration? transitionDuration,
     Duration? castHideDuration,
@@ -911,6 +988,9 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       minHeight: minHeight ?? this.minHeight,
       contentAlignment: contentAlignment ?? this.contentAlignment,
       iconLabelGapStyle: iconLabelGapStyle ?? this.iconLabelGapStyle,
+      trailingGapStyle: trailingGapStyle ?? this.trailingGapStyle,
+      trailingInset: trailingInset ?? this.trailingInset,
+      closeInset: closeInset ?? this.closeInset,
       closeIconStyle: closeIconStyle ?? this.closeIconStyle,
       transitionDuration: transitionDuration ?? this.transitionDuration,
       castHideDuration: castHideDuration ?? this.castHideDuration,
@@ -965,6 +1045,9 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
           minHeight == other.minHeight &&
           contentAlignment == other.contentAlignment &&
           iconLabelGapStyle == other.iconLabelGapStyle &&
+          trailingGapStyle == other.trailingGapStyle &&
+          trailingInset == other.trailingInset &&
+          closeInset == other.closeInset &&
           closeIconStyle == other.closeIconStyle &&
           transitionDuration == other.transitionDuration &&
           castHideDuration == other.castHideDuration &&
@@ -1006,6 +1089,9 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
     minHeight,
     contentAlignment,
     iconLabelGapStyle,
+    trailingGapStyle,
+    trailingInset,
+    closeInset,
     closeIconStyle,
     transitionDuration,
     castHideDuration,
@@ -1221,7 +1307,8 @@ class CoreChipColorStyle {
   final CoreColor unselectedPrefixFg;
 
   /// Border colour when unselected at [CoreChipEmphasis.high] — the quiet
-  /// `outlineVariant` in every row.
+  /// `outlineSubtle` hairline in every row, the same line `low` draws: the
+  /// two volumes differ in how dark the label reads, not in the edge.
   final CoreColor borderColor;
 
   /// Label colour when unselected at [CoreChipEmphasis.low] — neutral

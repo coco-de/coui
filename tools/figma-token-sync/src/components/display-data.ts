@@ -9,6 +9,9 @@ import {
   ChipEmphasis,
   _kChipCloseGlyph,
   setCentringInset,
+  buildChipEnd,
+  chipEndGroup,
+  kChipContentName,
   kChipPrefixLabelName,
 } from '../chip-composition';
 
@@ -1405,10 +1408,19 @@ async function buildChip(page: PageNode, lk: VarLookup): Promise<ComponentSetNod
       // no size-independent corner; a `pill` binds the full rung, which no
       // size or density moves.
       radius: corner,
-      pl: sz.padding.l, pr: sz.padding.r, pt: sz.padding.t, pb: sz.padding.b,
-      gap: sz.iconLabelGapStyle.size,
+      pl: sz.padding.l, pr: sz.closeInset, pt: sz.padding.t, pb: sz.padding.b,
+      gap: chipEndGroup(sz).rootGap,
     });
     c.counterAxisAlignItems = 'CENTER';
+    // The row in two halves, because a BOOLEAN can hide a node and cannot move
+    // an inset: `content` (leading · key · label, on the row's own gap) and
+    // `end`, whose floor and strut make the end side read 12 / 16 / 20 when it
+    // is empty and the stated insets when it is not (`chipEndGroup`).
+    const content = autoFrame(kChipContentName, 'HORIZONTAL');
+    content.counterAxisAlignItems = 'CENTER';
+    content.setBoundVariable('itemSpacing', lk.space(dimVal(sz.iconLabelGapStyle.size)));
+    c.appendChild(content);
+    const end = buildChipEnd(c, lk, sz);
     // Where the content row sits when the chip is drawn wider than it — both
     // resolvers read `merged.contentAlignment ?? defaultContentAlignment`
     // (Flutter `Row.mainAxisAlignment`, Web `justify-*`). A hugging member has
@@ -1442,7 +1454,7 @@ async function buildChip(page: PageNode, lk: VarLookup): Promise<ComponentSetNod
     // swapped one level in, the way `Icon` already works. Same for `trailing`
     // below.
     const leadingHolder = slotHolder('leading');
-    c.appendChild(leadingHolder);
+    content.appendChild(leadingHolder);
     const leading = makeIcon(
       _kChipLeadingGlyph,
       lk,
@@ -1471,15 +1483,17 @@ async function buildChip(page: PageNode, lk: VarLookup): Promise<ComponentSetNod
     );
     prefixLabel.name = kChipPrefixLabelName;
     prefixLabel.visible = false;
-    c.appendChild(prefixLabel);
+    content.appendChild(prefixLabel);
     // The row's role over the field default — `chip_style.dart` merges the
     // same way (see `chipLabelStyle` above the loop).
     const labelStyle = chipLabelStyle(sz.labelStyle);
     const label = makeLabel(_kChipLabel, lk, textLabelOpts(lk, labelStyle, fg));
-    c.appendChild(label);
-    // Between label and close, which is where `chipContent` puts it.
+    content.appendChild(label);
+    // Between label and close, which is where `chipContent` puts it. Its own
+    // end inset is what it needs past the close button's.
     const trailingHolder = slotHolder('trailing');
-    c.appendChild(trailingHolder);
+    trailingHolder.setBoundVariable('paddingRight', lk.space(chipEndGroup(sz).trailingPad));
+    end.appendChild(trailingHolder);
     const trailing = makeIcon(
       _kChipTrailingGlyph,
       lk,
@@ -1530,7 +1544,7 @@ async function buildChip(page: PageNode, lk: VarLookup): Promise<ComponentSetNod
         width: sz.closeButtonStyle.width,
         height: sz.closeButtonStyle.height,
       });
-      c.appendChild(close);
+      end.appendChild(close);
     }
     // Read ONCE, after the last in-flow child: every read of a laid-out
     // property flushes the layout, and both overlays below want the same

@@ -207,7 +207,7 @@ void main() {
         );
         expect(
           unselected.resolved.containerStyle.borderColor,
-          const CoreColor.token(CoreColors.outlineVariant),
+          const CoreColor.token(CoreColors.outlineSubtle),
         );
         expect(
           unselected.resolved.foregroundColor,
@@ -245,7 +245,7 @@ void main() {
       );
       expect(
         unselected.resolved.containerStyle.borderColor,
-        const CoreColor.token(CoreColors.outlineVariant),
+        const CoreColor.token(CoreColors.outlineSubtle),
         reason: 'resting border',
       );
       expect(
@@ -299,8 +299,8 @@ void main() {
     // `emphasis` entirely and the low values simply happened to match.
     testWidgets('low actually renders differently from high', (tester) async {
       // Selected: the fill and the label both change register. Unselected:
-      // low sits on the quietest hairline and high on the quiet one, and the
-      // label is darker at high.
+      // both sit on the one quiet hairline (#422), and the label is darker at
+      // high.
       final lowSel = await _resolve(
         tester,
         chipColor: CoreChipColor.primary,
@@ -336,7 +336,7 @@ void main() {
       );
       expect(
         highUn.resolved.containerStyle.borderColor,
-        const CoreColor.token(CoreColors.outlineVariant),
+        const CoreColor.token(CoreColors.outlineSubtle),
       );
       expect(
         lowUn.resolved.foregroundColor,
@@ -572,7 +572,7 @@ void main() {
       expect(r.resolved.containerStyle.backgroundColor, CoreColor.transparent);
       expect(
         r.resolved.containerStyle.borderColor,
-        const CoreColor.token(CoreColors.outlineVariant),
+        const CoreColor.token(CoreColors.outlineSubtle),
       );
     });
 

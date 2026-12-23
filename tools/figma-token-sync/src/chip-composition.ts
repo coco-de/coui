@@ -28,6 +28,83 @@ export function setCentringInset(cell: FrameNode, w: number, h: number, side: nu
   cell.paddingBottom = y;
 }
 
+/** The two halves of a chip's row, named so a host can find them. */
+export const kChipContentName = 'content';
+export const kChipEndName = 'end';
+
+type ChipSizeRow = {
+  padding: { r: Dim };
+  trailingGapStyle: { size: Dim };
+  trailingInset: Dim;
+  closeInset: Dim;
+};
+
+/**
+ * The numbers that make one fixed layout draw every end a chip has.
+ *
+ * In code the end inset follows what sits there (`CoreChipStyle.endInsetFor`).
+ * On the canvas a BOOLEAN only hides a node, so the root states the close
+ * button's inset and the `end` group makes up the rest:
+ *
+ *  - nothing shown: the group is its floor — `rootGap + floor + closeInset`
+ *    is the row's own 12 / 16 / 20.
+ *  - trailing alone: the holder carries the `trailingPad` it needs past the
+ *    close inset.
+ *  - trailing and close: `trailingPad + groupGap` is the stated gap.
+ *  - the first part shown sits one `groupGap` behind the strut, so the root
+ *    gap gives that much back and the label is `trailingGap` away either way.
+ *
+ * The strut is what lets the group close again: an auto-layout frame whose
+ * children are all hidden keeps the size it last had, and one child that is
+ * always there makes it lay out (measured on the canvas, on and back off).
+ */
+export function chipEndGroup(row: ChipSizeRow): {
+  rootGap: number;
+  groupGap: number;
+  trailingPad: number;
+  floor: number;
+} {
+  const gap = dimVal(row.trailingGapStyle.size);
+  const close = dimVal(row.closeInset);
+  const trailingPad = dimVal(row.trailingInset) - close;
+  const groupGap = gap - trailingPad;
+  const rootGap = gap - groupGap;
+  const floor = dimVal(row.padding.r) - rootGap - close;
+  if (trailingPad < 0 || groupGap < 0 || floor <= 0) {
+    throw new Error(
+      `Chip end group: trailing inset ${close + trailingPad}, close inset ${close}, gap ${gap} and ` +
+        `padding ${dimVal(row.padding.r)} have no layout — the trailing inset must exceed the close ` +
+        'inset by no more than the gap, and the padding must exceed both.',
+    );
+  }
+  return { rootGap, groupGap, trailingPad, floor };
+}
+
+/** The `end` group of a chip member, empty but for its strut. */
+export function buildChipEnd(c: ComponentNode, lk: VarLookup, row: ChipSizeRow): FrameNode {
+  const { groupGap, floor } = chipEndGroup(row);
+  const end = figma.createFrame();
+  end.name = kChipEndName;
+  end.fills = [];
+  end.layoutMode = 'HORIZONTAL';
+  end.primaryAxisSizingMode = 'AUTO';
+  end.counterAxisSizingMode = 'AUTO';
+  end.counterAxisAlignItems = 'CENTER';
+  end.setBoundVariable('itemSpacing', lk.space(groupGap));
+  const strut = figma.createFrame();
+  strut.name = 'strut';
+  strut.fills = [];
+  // The smallest box Figma accepts — it holds the layout, not a space.
+  strut.resize(0.01, 0.01);
+  end.appendChild(strut);
+  c.appendChild(end);
+  // Off the ladder rather than the density row: the root's own insets move
+  // with a density, and this is only the difference between them.
+  end.minWidth = floor;
+  end.setBoundVariable('minWidth', lk.spaceLadder(floor));
+  return end;
+}
+
 /**
  * Restates the close affordance of a composed `Chip` instance at the box and
  * glyph its host forwards (`chipStyle.closeButtonStyle.width` / `height`,
@@ -103,9 +180,26 @@ export function forwardChipCloseBox(
 export function forwardChipBox(
   chip: InstanceNode,
   lk: VarLookup,
-  o: { minHeight: number | Dim; padding: PadData; corner: number | Dim },
+  o: {
+    minHeight: number | Dim;
+    padding: PadData;
+    corner: number | Dim;
+    /// The size row the instance was picked from, and whether the host shows
+    /// its close button. A stated padding means both sides; an instance that
+    /// shows nothing at its end already holds the row's floor there, so the
+    /// root states what is left of the inset.
+    row: ChipSizeRow;
+    showsClose: boolean;
+  },
 ): void {
   bindPad(chip, lk, o.padding);
+  if (!o.showsClose) {
+    const { rootGap, floor } = chipEndGroup(o.row);
+    const stated = 'end' in o.padding ? o.padding.end : o.padding.r;
+    const rest = dimVal(stated) - rootGap - floor;
+    chip.paddingRight = rest;
+    chip.setBoundVariable('paddingRight', lk.space(rest));
+  }
   chip.minHeight = dimVal(o.minHeight);
   chip.setBoundVariable('minHeight', lk.spaceLadder(dimVal(o.minHeight)));
   bindRadiusN(chip, lk, o.corner);

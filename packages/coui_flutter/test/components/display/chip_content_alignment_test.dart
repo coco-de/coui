@@ -52,9 +52,10 @@ void main() {
     final close = tester.getRect(find.byType(Button).last);
     final leftGap = label.left - chip.left;
     final rightGap = chip.right - close.right;
-    // The close glyph sits inside its own box, so the gaps differ by at most
-    // that inset; what must not happen is the whole slack piling on one side.
-    expect((leftGap - rightGap).abs(), lessThan(8));
+    // The row is centred between the chip's insets, 16 before the label and 8
+    // after the close button (`md`, #422), so the slack is what is equal;
+    // what must not happen is it piling on one side.
+    expect(leftGap - 16, moreOrLessEquals(rightGap - 8, epsilon: 0.5));
     expect(leftGap, greaterThan(40));
   });
 
