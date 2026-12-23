@@ -20694,16 +20694,59 @@ function chipSizeLadderDrill(): string | null {
       leadingIconStyle: { size: { v: number } };
       trailingIconStyle: { size: { v: number } };
     }>)[size];
-    const box = member as unknown as { paddingLeft?: number; paddingRight?: number; children: FakeNode[] };
-    if (box.paddingLeft !== geometry.padding.l.v || box.paddingRight !== geometry.padding.r.v) {
-      return `${size} member insets ${String(box.paddingLeft)} / ${String(box.paddingRight)}, not the row's ${geometry.padding.l.v} / ${geometry.padding.r.v}`;
-    }
-    for (const [slot, wantGlyph] of [['leading', geometry.leadingIconStyle.size.v], ['trailing', geometry.trailingIconStyle.size.v]] as const) {
-      const glyph = box.children.find((c) => c.name === slot)?.children[0];
+    const box = member as unknown as { paddingLeft?: number; paddingRight?: number; itemSpacing?: number; children: FakeNode[] };
+    const half = (name: string): FakeNode | undefined => box.children.find((c) => c.name === name);
+    const content = half('content');
+    const end = half('end') as (FakeNode & { minWidth?: number; itemSpacing?: number }) | undefined;
+    if (!content || !end) return `${size} member has no content / end halves`;
+    for (const [slot, holder, wantGlyph] of [
+      ['leading', content, geometry.leadingIconStyle.size.v],
+      ['trailing', end, geometry.trailingIconStyle.size.v],
+    ] as const) {
+      const glyph = holder.children.find((c) => c.name === slot)?.children[0];
       if (glyph?.name !== `Size=${wantGlyph}`) {
         return `${size} ${slot} glyph is "${String(glyph?.name)}", not the row's Size=${wantGlyph}`;
       }
     }
+    // The end side (#422). The harness lays nothing out, so each of the four
+    // things a designer can switch on is added up from what the nodes state —
+    // against numbers written here, the designer's own table.
+    const want422 = ({
+      sm: { padding: 12, trailing: 8, close: 4, box: 24 },
+      md: { padding: 16, trailing: 10, close: 8, box: 24 },
+      lg: { padding: 20, trailing: 12, close: 8, box: 28 },
+    } as Record<string, { padding: number; trailing: number; close: number; box: number }>)[size];
+    // A gap or inset is stated as a bound variable; the harness keeps the
+    // handle's argument, not a resolved number.
+    const stated = (n: FakeNode, field: string): number => {
+      const arg = ((n.boundVariables ?? {}) as Record<string, Bound>)[field]?.arg;
+      return typeof arg === 'number' ? arg : Number((n as unknown as Record<string, unknown>)[field]);
+    };
+    const strut = end.children[0];
+    if (strut?.name !== 'strut' || strut.visible === false) {
+      return `${size} end group opens with "${String(strut?.name)}", not a strut that is always there — with every part hidden Figma would keep the group's last width`;
+    }
+    const trailing = end.children.find((c) => c.name === 'trailing');
+    const close = end.children.find((c) => c.name === 'close');
+    if (!trailing || !close) return `${size} end group is missing its trailing or close cell`;
+    const rootGap = stated(member, 'itemSpacing');
+    const groupGap = stated(end, 'itemSpacing');
+    const pad = stated(trailing, 'paddingRight');
+    const right = stated(member, 'paddingRight');
+    const sums: [string, number, number][] = [
+      ['start inset', stated(member, 'paddingLeft'), want422.padding],
+      ['end inset with nothing shown', rootGap + stated(end, 'minWidth') + right, want422.padding],
+      ['end inset after trailing', pad + right, want422.trailing],
+      ['end inset after the close button', right, want422.close],
+      ['gap before the first end part', rootGap + groupGap, 4],
+      ['gap between trailing and close', pad + groupGap, 4],
+    ];
+    for (const [what, got, expectedSum] of sums) {
+      if (got !== expectedSum) return `${size} ${what} is ${got}, expected ${expectedSum}`;
+    }
+    const cell = close as unknown as { paddingLeft: number; paddingRight: number; children: FakeNode[] };
+    const closeWidth = cell.paddingLeft + cell.paddingRight + cell.children[cell.children.length - 1].width!;
+    if (closeWidth !== want422.box) return `${size} close box is ${closeWidth} wide, expected ${want422.box}`;
     // The weight is the row's, over its role's: a face off the role's own cannot
     // ride the role's text style (the style writes the role's face back over
     // it), so such a label draws the stated face and binds none of the role's

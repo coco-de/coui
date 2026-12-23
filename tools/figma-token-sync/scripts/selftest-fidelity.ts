@@ -118,6 +118,8 @@ const mk = (type: string, name = ''): Node => {
     // failure this harness exists to catch, and it has caught it six times on
     // other properties.
     strokeWeight: 1,
+    // Figma's own default — a child is in the flow until it is pinned out.
+    layoutPositioning: 'AUTO',
     itemSpacing: 0,
     // Figma's own default for an unset corner. Its absence is why the radius
     // check skipped 15 components here and reported all 15 from the real file:

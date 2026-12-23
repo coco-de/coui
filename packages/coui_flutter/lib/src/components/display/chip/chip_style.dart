@@ -20,8 +20,8 @@ import 'package:coui_flutter/coui_flutter.dart';
 ///                  ├─ Text (prefixLabelTextStyle)                     // prefixLabel != null — one line, never shrinks
 ///                  ├─ Gap (iconLabelGapStyle)                        // prefixLabel != null && labelWidget != null
 ///                  ├─ Flexible > label | child                        // labelWidget != null
-///                  ├─ Gap (iconLabelGapStyle) + IconTheme (trailing*) // trailing != null
-///                  └─ Gap (iconLabelGapStyle) +
+///                  ├─ Gap (trailingGapStyle) + IconTheme (trailing*) // trailing != null
+///                  └─ Gap (trailingGapStyle) +
 ///                       Button(ghost, closeButtonStyle)
 ///                       └─ Icon (closeIconStyle)  // onRemove != null
 /// ```
@@ -54,6 +54,7 @@ class ResolvedChip {
     required this.minHeight,
     required this.contentAlignment,
     required this.iconLabelGapStyle,
+    required this.trailingGapStyle,
     required this.labelTextStyle,
     required this.prefixLabelTextStyle,
     required this.leadingIconSize,
@@ -107,10 +108,14 @@ class ResolvedChip {
   final MainAxisAlignment contentAlignment;
 
   /// Nested [CoreGapStyle] forwarded straight to `Gap(gapStyle: …)`
-  /// for the leading↔label / label↔trailing / label↔close spacers.
+  /// for the leading↔label and key↔label spacers.
   /// `Gap` self-applies `theme.scaling`, so the resolver passes this
   /// through without multiplying.
   final CoreGapStyle iconLabelGapStyle;
+
+  /// The spacer in front of the trailing content and the close button —
+  /// forwarded raw to `Gap`, like [iconLabelGapStyle].
+  final CoreGapStyle trailingGapStyle;
 
   /// Paint-ready label [TextStyle] — the size row's label typography role
   /// (`labelSmall` / `labelMedium` / `labelLarge`, semi-bold) with the
@@ -253,6 +258,8 @@ ResolvedChip resolveChip(
   CoreChipShape shape = CoreChipShape.defaultShape,
   CoreColor? seedColor,
   CoreChipStyle? chipStyle,
+  bool hasTrailing = false,
+  bool hasClose = false,
 }) {
   final theme = Theme.of(context);
   final scheme = theme.colorScheme;
@@ -266,16 +273,28 @@ ResolvedChip resolveChip(
   // per-instance overrides then win over both, so a stated `borderRadius`
   // draws every shape with that corner.
   final sizeDefault = CoreChipStyle.defaultsBySize[size]!;
-  final merged = resolveStyleChain(
-    const CoreChipStyle()
-        .merge(sizeDefault)
-        .merge(CoreChipStyle.defaultsByShape[shape]),
-    [
-      chipTheme?.style,
-      chipTheme?.colorStyles?[chipColor],
-      chipTheme?.variantStyles?[variant],
-      chipStyle,
-    ],
+  // What the theme and the caller state, without the size row — the end of
+  // the row needs to know whether a `padding` came from them
+  // (`CoreChipStyle.endInsetFor`).
+  final overrides = resolveStyleChain(const CoreChipStyle(), [
+    chipTheme?.style,
+    chipTheme?.colorStyles?[chipColor],
+    chipTheme?.variantStyles?[variant],
+    chipStyle,
+  ]);
+  final merged = const CoreChipStyle()
+      .merge(sizeDefault)
+      .merge(CoreChipStyle.defaultsByShape[shape])
+      .merge(overrides);
+  final endInset = CoreChipStyle.endInsetFor(
+    size,
+    overrides: overrides,
+    hasTrailing: hasTrailing,
+    hasClose: hasClose,
+  );
+  final trailingGapStyle = CoreChipStyle.trailingGapFor(
+    size,
+    overrides: overrides,
   );
 
   // ─── State colour resolution (custom-seed | variant table) ─────
@@ -558,13 +577,24 @@ ResolvedChip resolveChip(
   // `Avatar` a disc). Resolved once so the face, the state washes, the cast
   // beneath it and the focus ring all follow the same corner.
   final borderRadius = merged.borderRadius ?? sizeDefault.borderRadius!;
+  // The end side gives way to what sits there; it is logical, so it follows
+  // the reading direction the row does.
+  final rowPadding = merged.padding ?? CoreEdgeInsets.zero;
+  final padding = endInset == null
+      ? rowPadding
+      : CoreEdgeInsets.directional(
+          start: rowPadding.start,
+          top: rowPadding.top,
+          end: endInset,
+          bottom: rowPadding.bottom,
+        );
   final containerStyle = CoreOutlinedContainerStyle(
     backgroundColor: backgroundCore,
     borderColor: borderCore,
     borderRadius: borderRadius,
     borderWidth: merged.borderWidth ?? CoreChipStyle.defaultBorderWidth,
     boxShadow: const [],
-    padding: merged.padding ?? CoreEdgeInsets.zero,
+    padding: padding,
     duration: transitionDuration,
     clipBehavior: .none,
   );
@@ -575,7 +605,7 @@ ResolvedChip resolveChip(
         borderRadius: borderRadius,
         borderWidth: merged.borderWidth ?? CoreChipStyle.defaultBorderWidth,
         boxShadow: const [],
-        padding: merged.padding ?? CoreEdgeInsets.zero,
+        padding: padding,
         duration: transitionDuration,
         clipBehavior: .none,
       );
@@ -678,6 +708,7 @@ ResolvedChip resolveChip(
     minHeight: minHeight,
     contentAlignment: contentAlignment,
     iconLabelGapStyle: iconLabelGapStyle,
+    trailingGapStyle: trailingGapStyle,
     labelTextStyle: labelTextStyle,
     prefixLabelTextStyle: prefixLabelTextStyle,
     leadingIconSize: leadingIconSize,

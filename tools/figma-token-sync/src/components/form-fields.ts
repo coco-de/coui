@@ -3348,6 +3348,8 @@ function buildChipInput(page: PageNode, lk: VarLookup): ComponentSetNode {
         minHeight: f.chipStyle.minHeight,
         padding: f.chipStyle.padding,
         corner: f.chipStyle.borderRadius.topLeft,
+        row: COMPONENTS.chip.sizes.defaultsBySize.sm,
+        showsClose: !disabled,
       });
       // `Chip(onRemove: …)` — every badge the widget builds is removable, and
       // an enabled chip with a handler draws its close button. A disabled chip

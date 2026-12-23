@@ -36,9 +36,9 @@ const _kChipStateResetRule =
 ///   ├─ Gap (iconLabelGapStyle)                    // co_chip renders only when prefixLabel != null and a label / child follows
 ///   ├─ child (caller-supplied Component) | label (<span>)
 ///   │                                               // co_chip prefers `child`; falls back to default `<span>` label
-///   ├─ Gap (iconLabelGapStyle)                    // co_chip renders only when trailing != null
+///   ├─ Gap (trailingGapStyle)                     // co_chip renders only when trailing != null
 ///   ├─ trailing (caller-supplied Component)         // co_chip renders only when trailing != null
-///   ├─ Gap (iconLabelGapStyle)                    // co_chip renders only when onRemove != null && enabled
+///   ├─ Gap (trailingGapStyle)                     // co_chip renders only when onRemove != null && enabled
 ///   └─ closeButton (Button)                       // co_chip renders only when onRemove != null && enabled
 /// ```
 ///
@@ -75,6 +75,7 @@ class ResolvedChip implements WebResolvedChrome {
     required this.trailing,
     required this.closeButton,
     required this.iconLabelGapStyle,
+    required this.trailingGapStyle,
     required this.leadingIconStyle,
     required this.trailingIconStyle,
     required this.closeIconStyle,
@@ -116,11 +117,15 @@ class ResolvedChip implements WebResolvedChrome {
 
   /// Nested [CoreGapStyle] slot forwarded to `Gap(gapStyle: …)`
   /// rendered between every adjacent sibling pair inside the chip —
-  /// `leading ↔ label`, `label ↔ trailing`, `trailing ↔ closeButton`.
+  /// `leading ↔ label` and `key ↔ label`; [trailingGapStyle] spaces the end.
   /// Mirrors the Flutter widget's per-side `Gap` insertions so the
   /// nested slot is the **single source** of horizontal gap (no inline
   /// `gap` CSS on the root).
   final CoreGapStyle iconLabelGapStyle;
+
+  /// The spacer in front of the trailing content and the close button —
+  /// forwarded raw to `Gap`, like [iconLabelGapStyle].
+  final CoreGapStyle trailingGapStyle;
 
   /// Nested [CoreIconStyle] slot `co_chip` hands the `leading` slot as
   /// its nearest `IconTheme`, so a caller-supplied `Icon` with no size of
@@ -199,6 +204,8 @@ ResolvedChip resolveChip(
   CoreChipShape shape = CoreChipShape.defaultShape,
   CoreColor? seedColor,
   CoreChipStyle? chipStyle,
+  bool hasTrailing = false,
+  bool hasClose = false,
   int? labelMaxLines,
   CoreTextOverflow? labelOverflow,
 }) {
@@ -213,16 +220,28 @@ ResolvedChip resolveChip(
   // corner, `pill` states the full corner — and a corner the theme or the
   // instance states still wins over both (mirrors the Flutter resolver).
   final sizeDefault = CoreChipStyle.defaultsBySize[size]!;
-  final merged = resolveStyleChain(
-    const CoreChipStyle()
-        .merge(sizeDefault)
-        .merge(CoreChipStyle.defaultsByShape[shape]),
-    [
-      csTheme?.style,
-      csTheme?.colorStyles?[chipColor],
-      csTheme?.variantStyles?[variant],
-      chipStyle,
-    ],
+  // What the theme and the caller state, without the size row — the end of
+  // the row needs to know whether a `padding` came from them
+  // (`CoreChipStyle.endInsetFor`).
+  final overrides = resolveStyleChain(const CoreChipStyle(), [
+    csTheme?.style,
+    csTheme?.colorStyles?[chipColor],
+    csTheme?.variantStyles?[variant],
+    chipStyle,
+  ]);
+  final merged = const CoreChipStyle()
+      .merge(sizeDefault)
+      .merge(CoreChipStyle.defaultsByShape[shape])
+      .merge(overrides);
+  final endInset = CoreChipStyle.endInsetFor(
+    size,
+    overrides: overrides,
+    hasTrailing: hasTrailing,
+    hasClose: hasClose,
+  );
+  final trailingGapStyle = CoreChipStyle.trailingGapFor(
+    size,
+    overrides: overrides,
   );
 
   // What this chip wants its cast to *do*. `noShadow` withholds the
@@ -593,6 +612,9 @@ ResolvedChip resolveChip(
     return Styles(
       raw: {
         'padding': padding.toValue(),
+        // After the shorthand, so it wins on the end side alone — and
+        // logical, so it follows the reading direction the row does.
+        if (endInset != null) 'padding-inline-end': spaceCss(endInset),
         // The size tier's height floor — same rem scale as the padding so
         // it follows the browser's text setting the way Flutter's
         // `theme.scaling` does.
@@ -777,6 +799,7 @@ ResolvedChip resolveChip(
     trailing: WebElementChrome(className: buildTrailingClassName()),
     closeButton: WebElementChrome(className: buildCloseButtonClassName()),
     iconLabelGapStyle: iconLabelGapStyle,
+    trailingGapStyle: trailingGapStyle,
     leadingIconStyle: leadingIconStyle,
     trailingIconStyle: trailingIconStyle,
     closeIconStyle: closeIconStyle,

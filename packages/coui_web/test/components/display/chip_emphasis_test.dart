@@ -179,7 +179,7 @@ void main() {
         );
         expect(
           unselected.root.className,
-          contains('border-${CoreColors.outlineVariant.name}'),
+          contains('border-${CoreColors.outlineSubtle.name}'),
         );
         expect(
           unselected.root.className,
@@ -224,7 +224,7 @@ void main() {
         );
         expect(
           unselected.root.className,
-          contains('border-${CoreColors.outlineVariant.name}'),
+          contains('border-${CoreColors.outlineSubtle.name}'),
         );
         expect(
           unselected.root.className,
@@ -438,7 +438,7 @@ void main() {
           );
           expect(
             resolved.root.className,
-            isNot(contains('border-${CoreColors.outlineVariant.name}')),
+            isNot(contains('border-${CoreColors.outlineSubtle.name}')),
             reason: reason,
           );
         }
@@ -494,7 +494,7 @@ void main() {
       );
       expect(
         resolved.root.className,
-        contains('border-${CoreColors.outlineVariant.name}'),
+        contains('border-${CoreColors.outlineSubtle.name}'),
       );
     });
 

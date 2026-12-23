@@ -449,6 +449,7 @@ function checkPadding(
     if (wanted.length === 0) continue;
     tally.n += 1;
     if (wanted.some((want) => insetSomewhere(member, prop, want))) continue;
+    if (key === 'r' && wanted.some((want) => flooredEndInset(member) === want)) continue;
     out.push({
       component: name,
       field: `padding.${key}`,
@@ -460,6 +461,24 @@ function checkPadding(
     });
   }
   return out;
+}
+
+// The end inset of a row whose last part is a group with a width floor, or null.
+//
+// A row that states one inset after an optional part and another without it
+// cannot carry both on `paddingRight` — a BOOLEAN hides a node and moves no
+// inset. Such a row ends in an auto-layout group held open at a floor, and with
+// every part of it hidden the space after the content is the gap to the group,
+// the floor, and the root's own inset together (`chipEndGroup`). That sum is
+// the stated padding; none of the three numbers is.
+function flooredEndInset(member: ComponentNode): number | null {
+  if (member.layoutMode !== 'HORIZONTAL') return null;
+  const last = [...member.children]
+    .reverse()
+    .find((n) => (n as { layoutPositioning?: string }).layoutPositioning !== 'ABSOLUTE');
+  if (last == null || last.type !== 'FRAME' || last.layoutMode !== 'HORIZONTAL') return null;
+  if (last.minWidth == null) return null;
+  return member.itemSpacing + last.minWidth + member.paddingRight;
 }
 
 // Whether any auto-layout frame at or under `node` carries `want` on `prop`.

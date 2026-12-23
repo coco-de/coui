@@ -234,6 +234,8 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
       shape: shape,
       seedColor: seedColor,
       chipStyle: chipStyle,
+      hasTrailing: trailing != null,
+      hasClose: onRemove != null && enabled,
       labelMaxLines: labelMaxLines,
       labelOverflow: labelOverflow,
     );
@@ -309,6 +311,7 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
     // (matching the Flutter widget). `Gap` runs its own resolve /
     // scaling step.
     final gap = Gap(gapStyle: resolved.iconLabelGapStyle);
+    final trailingGap = Gap(gapStyle: resolved.trailingGapStyle);
 
     // Both `null` leaves the clamp to the resolver's `truncate` utility —
     // the shape this component has always drawn. Once the caller states
@@ -342,8 +345,8 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
     //   if leading: [leading, gap]
     //   if prefixLabel: [prefixLabel, (gap if labelComponent)]
     //   if labelComponent: [labelComponent]
-    //   if trailing: [gap, trailing]
-    //   if closeBtn: [gap, closeBtn]
+    //   if trailing: [trailingGap, trailing]
+    //   if closeBtn: [trailingGap, closeBtn]
     final children = <Component>[
       // `<style>` is `display: none` — never joins the pill's flex row.
       // Only the interactive branch below wears the scope class the
@@ -383,7 +386,7 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
       ],
       ?labelComponent,
       if (trailing != null) ...[
-        gap,
+        trailingGap,
         span(
           [
             // The trailing slot takes the same nearest `IconTheme`.
@@ -398,7 +401,7 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
         ),
       ],
       if (closeBtn != null) ...[
-        gap,
+        trailingGap,
         span(
           [closeBtn],
           classes: resolved.closeButton.className,

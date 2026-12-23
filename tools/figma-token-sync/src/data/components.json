@@ -13605,8 +13605,8 @@
               "fallbacks": []
             },
             "borderColor": {
-              "ref": "Semantic/color/outline-variant",
-              "argb": 4291875282,
+              "ref": "Semantic/color/outline-subtle",
+              "argb": 4293783280,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -13703,8 +13703,8 @@
               "fallbacks": []
             },
             "borderColor": {
-              "ref": "Semantic/color/outline-variant",
-              "argb": 4291875282,
+              "ref": "Semantic/color/outline-subtle",
+              "argb": 4293783280,
               "opacity": 1.0,
               "fallbacks": []
             },
@@ -13787,6 +13787,23 @@
                 "ref": "Primitives/space/4",
                 "via": "CoreSpace.space4"
               }
+            },
+            "trailingGapStyle": {
+              "size": {
+                "v": 4.0,
+                "ref": "Primitives/space/4",
+                "via": "CoreSpace.space4"
+              }
+            },
+            "trailingInset": {
+              "v": 8.0,
+              "ref": "Primitives/space/8",
+              "via": "CoreSpace.space8"
+            },
+            "closeInset": {
+              "v": 4.0,
+              "ref": "Primitives/space/4",
+              "via": "CoreSpace.space4"
             },
             "closeIconStyle": {
               "size": {
@@ -13964,14 +13981,14 @@
                 }
               },
               "height": {
-                "v": 16.0,
-                "ref": "Primitives/size/16",
-                "via": "CoreSize.size16"
+                "v": 24.0,
+                "ref": "Primitives/size/24",
+                "via": "CoreSize.size24"
               },
               "width": {
-                "v": 16.0,
-                "ref": "Primitives/size/16",
-                "via": "CoreSize.size16"
+                "v": 24.0,
+                "ref": "Primitives/size/24",
+                "via": "CoreSize.size24"
               }
             }
           },
@@ -14031,6 +14048,23 @@
                 "ref": "Primitives/space/6",
                 "via": "CoreSpace.space6"
               }
+            },
+            "trailingGapStyle": {
+              "size": {
+                "v": 4.0,
+                "ref": "Primitives/space/4",
+                "via": "CoreSpace.space4"
+              }
+            },
+            "trailingInset": {
+              "v": 10.0,
+              "ref": "Primitives/space/10",
+              "via": "CoreSpace.space10"
+            },
+            "closeInset": {
+              "v": 8.0,
+              "ref": "Primitives/space/8",
+              "via": "CoreSpace.space8"
             },
             "closeIconStyle": {
               "size": {
@@ -14208,14 +14242,14 @@
                 }
               },
               "height": {
-                "v": 18.0,
-                "ref": "Primitives/size/18",
-                "via": "CoreSize.size18"
+                "v": 24.0,
+                "ref": "Primitives/size/24",
+                "via": "CoreSize.size24"
               },
               "width": {
-                "v": 18.0,
-                "ref": "Primitives/size/18",
-                "via": "CoreSize.size18"
+                "v": 24.0,
+                "ref": "Primitives/size/24",
+                "via": "CoreSize.size24"
               }
             }
           },
@@ -14275,6 +14309,23 @@
                 "ref": "Primitives/space/6",
                 "via": "CoreSpace.space6"
               }
+            },
+            "trailingGapStyle": {
+              "size": {
+                "v": 4.0,
+                "ref": "Primitives/space/4",
+                "via": "CoreSpace.space4"
+              }
+            },
+            "trailingInset": {
+              "v": 12.0,
+              "ref": "Primitives/space/12",
+              "via": "CoreSpace.space12"
+            },
+            "closeInset": {
+              "v": 8.0,
+              "ref": "Primitives/space/8",
+              "via": "CoreSpace.space8"
             },
             "closeIconStyle": {
               "size": {
@@ -14452,14 +14503,14 @@
                 }
               },
               "height": {
-                "v": 20.0,
-                "ref": "Primitives/size/20",
-                "via": "CoreSize.size20"
+                "v": 28.0,
+                "ref": "Primitives/size/28",
+                "via": "CoreSize.size28"
               },
               "width": {
-                "v": 20.0,
-                "ref": "Primitives/size/20",
-                "via": "CoreSize.size20"
+                "v": 28.0,
+                "ref": "Primitives/size/28",
+                "via": "CoreSize.size28"
               }
             }
           }
