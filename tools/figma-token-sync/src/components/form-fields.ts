@@ -378,10 +378,15 @@ function buildFormField(page: PageNode, lk: VarLookup): ComponentSetNode {
   }
   const nameOf = (s: FieldState): string =>
     `Size=${s.size}, Disabled=${s.disabled}, Error=${s.error}`;
-  // A rung's role laid over the field's default — the colour stays the
-  // default's, as `defaultX.merge(rung.X)` keeps it in the resolvers.
-  const roleOver = <T extends { role?: unknown }>(base: T, rung: { role?: unknown } | undefined): T =>
-    rung?.role === undefined ? base : { ...base, role: rung.role };
+  // A rung laid over the field's default — `defaultX.merge(rung.X)` as the
+  // resolvers do it: the rung's metrics come with its role, and the colour it
+  // does not state stays the default's. The rung goes through `textStyleData`
+  // FIRST, because that is where a role becomes a size and a line height;
+  // renaming the role on an already-filled style keeps the old metrics, and
+  // the label is then drawn at the wrong size with no text style on it.
+  type Rung = Parameters<typeof textStyleData>[0];
+  const over = (base: ReturnType<typeof textStyleData>, rung: Rung) =>
+    mergeTextStyleData(base, textStyleData(rung));
   const mount = mountSet(page, 'FormField', states.map(nameOf));
   // The child input's variant is the same on every corner — FormField forwards
   // no state into it (see above), so `Disabled` is pinned to the enabled one
@@ -408,15 +413,15 @@ function buildFormField(page: PageNode, lk: VarLookup): ComponentSetNode {
     const c = mount.getOrCreate(nameOf(state));
     const labelRung = sizeRowFor(labelRows, state.size, labelLadder);
     const fieldRung: {
-      descriptionTextStyle?: { role?: unknown };
-      counterTextStyle?: { role?: unknown };
-      errorValidatorHintStyle?: { messageTextStyle?: { role?: unknown } };
+      descriptionTextStyle?: Rung;
+      counterTextStyle?: Rung;
+      errorValidatorHintStyle?: { messageTextStyle?: Rung };
     } = fieldRows.get(state.size) ?? {};
-    const rowLabelStyle = { ...labelStyle, role: labelRung.labelStyle.role };
-    const rowDisabledLabelStyle = { ...disabledLabelStyle, role: labelRung.labelStyle.role };
-    const rowDescription = roleOver(description, fieldRung.descriptionTextStyle);
-    const rowCounterStyle = roleOver(counterStyle, fieldRung.counterTextStyle);
-    const rowHintMessageStyle = roleOver(
+    const rowLabelStyle = over(labelStyle, labelRung.labelStyle);
+    const rowDisabledLabelStyle = { ...rowLabelStyle, color: disabledLabelStyle.color };
+    const rowDescription = over(description, fieldRung.descriptionTextStyle);
+    const rowCounterStyle = over(counterStyle, fieldRung.counterTextStyle);
+    const rowHintMessageStyle = over(
       hintMessageStyle,
       fieldRung.errorValidatorHintStyle?.messageTextStyle,
     );
