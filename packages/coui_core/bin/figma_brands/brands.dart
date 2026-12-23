@@ -131,6 +131,11 @@ CoreColorScheme _unibookLight(PrimitiveColors c) =>
       surface: c.neutral.pureWhite,
       primaryText: c.primary.base,
       primaryTextLarge: c.primary.base,
+      // Two steps lighter than `outlineVariant` (#E4E5E7 over #C3C4C6),
+      // the designer's statement: the standard mapping reads both slots at
+      // one step, and a quiet chip's edge was then heavier than its label.
+      // Light only — dark keeps the two together, as CoUI's own dark does.
+      outlineSubtle: c.neutral.whiteDarker,
     );
 
 CoreColorScheme _unibookDark(PrimitiveColors c) =>
