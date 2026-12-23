@@ -13679,8 +13679,22 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
       if (fillSem(label) !== want) {
         fail(`${owner}: the label is painted ${String(fillSem(label))}, expected ${want}`);
       }
+      // Every line the field owns steps with `Size` (#415) — the numbers are
+      // written out, so a rung that names a role and keeps the old metrics
+      // fails here rather than on the canvas.
+      const wantSize = ({ md: 13, lg: 14 } as Record<string, number>)[parseVariantKey(member.name)['Size']] ??
+        fail(`${owner}: no size expected for this member`);
+      const footer = findAllIn(oneNamed(member, 'FRAME', 'footer', owner), (n) => n.type === 'TEXT');
+      if (footer.length < 2) fail(`${owner}: ${footer.length} footer text(s), wanted the message and the counter`);
+      for (const text of [label, ...footer]) {
+        const drawn = (text as unknown as { fontSize: number }).fontSize;
+        if (drawn !== wantSize) {
+          fail(`${owner}: "${String((text as unknown as { characters: string }).characters)}" is drawn at ${drawn}, expected ${wantSize}`);
+        }
+      }
       seen += 1;
     }
+    if (seen !== 8) fail(`FormField: ${seen} member(s) read, wanted Size 2 × Disabled 2 × Error 2`);
     notes.push(`FormLabel ${cells} enabled cell(s) on the row colour · FormField ${seen} label(s), disabled ≠ enabled`);
   }
   console.log(`input boundary and tone drill: ${notes.join('; ')}.`);
