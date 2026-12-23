@@ -26,10 +26,10 @@ BuildContext _themedContext(ComponentTester tester) {
 
 String _css(Styles? styles) => styles?.properties.toString() ?? '';
 
-/// #381 · #390: the bottom bar's `sm` step reads its own density cell — 10
+/// #381 · #390 · #420: the bottom bar's `sm` step reads its own density cell — 10
 /// above, 4 below (plus the device inset), no item padding above or below, a 24px
-/// glyph with no box around it, 2 to an `labelXs` caption, no floor. The
-/// Flutter twin measures the 55 it adds up to; this reads where each value
+/// glyph with no box around it, 2 to `md`'s own caption, no floor. The
+/// Flutter twin measures the 57 it adds up to; this reads where each value
 /// lands in the emitted chrome. `md` keeps the 80-tall bar's values.
 void main() {
   ResolvedNavigationBar resolve(
@@ -68,7 +68,7 @@ void main() {
     );
   });
 
-  testComponents('sm draws the glyph with no box and a labelXs caption', (
+  testComponents('sm draws the glyph with no box and the md caption', (
     tester,
   ) async {
     final sm = resolve(tester, size: CoreNavigationBarSize.sm);
@@ -78,9 +78,9 @@ void main() {
         'var(--coui-space-0) var(--coui-space-0)';
     expect(_css(sm.iconAnchor.inlineStyles), contains(noBox));
     expect(_css(md.iconAnchor.inlineStyles), isNot(contains(noBox)));
-    expect(sm.label.className, contains('label-xs'));
+    expect(sm.label.className, contains('label-small'));
     expect(md.label.className, contains('label-small'));
-    expect(sm.labelSelected.className, contains('label-xs'));
+    expect(sm.labelSelected.className, contains('label-small'));
   });
 
   testComponents('the rail reads the same chrome whatever the size', (

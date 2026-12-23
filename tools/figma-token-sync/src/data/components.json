@@ -46204,9 +46204,6 @@
               "ref": "Primitives/space/2",
               "via": "CoreSpace.space2"
             },
-            "labelTextStyle": {
-              "role": "labelXs"
-            },
             "backgroundColor": {
               "ref": "Semantic/color/surface",
               "argb": 4294967295,
