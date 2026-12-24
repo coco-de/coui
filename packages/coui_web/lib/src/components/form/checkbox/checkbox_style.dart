@@ -2,6 +2,7 @@ import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/base/web_element_chrome.dart';
 import 'package:coui_web/src/base/web_layout.dart';
 import 'package:coui_web/src/base/web_resolved_chrome.dart';
+import 'package:coui_web/src/components/form/first_line_chrome.dart';
 import 'package:coui_web/src/theme/coui_theme.dart';
 import 'package:coui_web/src/util/core_to_css.dart';
 import 'package:coui_web/src/util/web_constants.dart';
@@ -69,19 +70,21 @@ const kCheckboxBoxMarker = 'co-checkbox-box';
 ///   └─ root (<span>)                                      // content wrapper, always present
 ///        ├─ <style>                                       // scoped halo + ring rules, when enabled
 ///        ├─ hiddenInput (<input>)                         // checkbox.dart renders only when name != null
-///        ├─ prefix                                        // checkbox.dart renders only when prefix != null
+///        ├─ prefix                                        // checkbox.dart renders only when prefix != null; in a firstLineSlot once a description is present
 ///        ├─ Gap(gapStyle: indicatorLabelGapStyle)         // checkbox.dart renders only when prefix != null
-///        ├─ box (<div class="co-checkbox-box">)           // always present (the square)
-///        │    │  ::before                                 // halo — box + 2·spread, washed on :hover / :active
-///        │    └─ glyphStack (<span class="contents">)     // fragment-equivalent — anchors the two stacked glyphs
-///        │         ├─ checkGlyph (<span>)                 // CSS-anim scale slot, always mounted (visible when checked == true)
-///        │         │    └─ Icon(iconStyle: checkmarkIconStyle)
-///        │         └─ indeterminateGlyph (<span>)         // CSS-anim scale slot, always mounted (visible when checked == null)
-///        │              └─ indicator (<div>)              // the dash — indeterminateLength × markThickness, pill
-///        ├─ Gap(gapStyle: indicatorLabelGapStyle)         // checkbox.dart renders only when suffix / label / description
-///        ├─ suffix                                        // checkbox.dart renders only when suffix != null
-///        ├─ labelWrapper (<span>)                         // label text (+ Gap + description)
-///        └─ trailing                                      // checkbox.dart renders only when trailing != null
+///        ├─ [firstLineRow (<span>)]                       // wraps the next three for a label with no description
+///        │    ├─ firstLineSlot (<span>)                   // one line tall, centres the box; omitted beside a bare suffix or nothing
+///        │    │    └─ box (<div class="co-checkbox-box">) // always present (the square)
+///        │    │         │  ::before                       // halo — box + 2·spread, washed on :hover / :active
+///        │    │         └─ glyphStack (<span class="contents">)  // fragment-equivalent — anchors the two stacked glyphs
+///        │    │              ├─ checkGlyph (<span>)       // CSS-anim scale slot, always mounted (visible when checked == true)
+///        │    │              │    └─ Icon(iconStyle: checkmarkIconStyle)
+///        │    │              └─ indeterminateGlyph (<span>)  // CSS-anim scale slot, always mounted (visible when checked == null)
+///        │    │                   └─ indicator (<div>)    // the dash — indeterminateLength × markThickness, pill
+///        │    ├─ Gap(gapStyle: indicatorLabelGapStyle)    // checkbox.dart renders only when suffix / label / description
+///        │    └─ labelWrapper (<span>)                    // label text (+ Gap + description)
+///        ├─ suffix                                        // checkbox.dart renders only when suffix != null; before labelWrapper
+///        └─ trailing                                      // checkbox.dart renders only when trailing != null; in a firstLineSlot once a description is present
 /// ```
 ///
 /// All chrome slots are paint-ready ([WebElementChrome]) — `checkbox.dart`
@@ -111,6 +114,8 @@ class ResolvedCheckbox implements WebResolvedChrome {
     required this.checkmarkIconStyle,
     required this.clickableStyle,
     required this.indicatorLabelGapStyle,
+    required this.firstLineRow,
+    required this.firstLineSlot,
     required this.labelWrapper,
     required this.description,
     required this.labelDescriptionGapStyle,
@@ -152,6 +157,14 @@ class ResolvedCheckbox implements WebResolvedChrome {
   /// the merged design-system default + per-instance override in
   /// pre-scaling units (mirrors the Flutter resolver pattern).
   final CoreGapStyle indicatorLabelGapStyle;
+
+  /// Paint-ready chrome for the `<span>` holding the control and its label
+  /// when there is no description — see [FirstLineChrome.row].
+  final WebElementChrome firstLineRow;
+
+  /// Paint-ready chrome for a slot standing on the first line of text — see
+  /// [FirstLineChrome.slot].
+  final WebElementChrome firstLineSlot;
 
   /// Paint-ready chrome for the label-text wrapper `<span>` — a
   /// shrinkable flex item (`min-w-0`) so the label wraps within the
@@ -201,6 +214,9 @@ ResolvedCheckbox resolveCheckbox(
   // resolver signature (widget/render-only.md). It picks the row's
   // cross-axis alignment and whether the content wrapper is a column.
   bool hasDescription = false,
+  // Whether a label or suffix stands over the description. Without one the
+  // description is the first line, and the box centres on its line instead.
+  bool hasLabel = true,
   CoreCheckboxStyle? checkboxStyle,
 }) {
   final merged = _mergedCheckboxStyle(context, checkboxStyle);
@@ -381,10 +397,10 @@ ResolvedCheckbox resolveCheckbox(
   /// emitted here.
   String buildRootClassName() {
     final classList = [
-      // Top-aligned once a description is present — the canvas states
-      // `counterAxisAlignItems: MIN`, and centring the box against a
-      // two-line block floats it against neither line. Without one the
-      // row keeps `items-center`, which is what it always rendered.
+      // Top-aligned once a description is present — each slot is one line
+      // tall and centres its own content, so they all stand on the first
+      // line. Without one the row centres, which keeps a one-line label in
+      // the middle of a stated `minHeight` or beside a taller `trailing`.
       if (hasDescription)
         '${WebLayout.inlineFlex} ${WebLayout.itemsStart}'
       else
@@ -597,6 +613,22 @@ ResolvedCheckbox resolveCheckbox(
     return inline == null ? null : Styles(raw: inline);
   }
 
+  final descriptionLeads = hasDescription && !hasLabel;
+  final firstLine = FirstLineChrome(
+    controlHeight: boxSize,
+    typographyClassName: descriptionLeads ? descriptionEmit.className : '',
+    typographyInline: descriptionLeads ? descriptionEmit.inline : null,
+  );
+  final labelWrapperClassName = [
+    // Two lines stack, so the wrapper becomes the canvas's `content` column.
+    // The gap between them is an explicit `Gap` child (Flutter parity), not
+    // a `gap-*` class.
+    if (hasDescription)
+      '${WebLayout.flex} ${WebLayout.flexCol} ${WebLayout.itemsStart}',
+    WebLayout.minWZero,
+    if (firstLine.contentClassName.isNotEmpty) firstLine.contentClassName,
+  ].join(' ');
+
   return ResolvedCheckbox(
     root: WebElementChrome(
       className: buildRootClassName(),
@@ -622,14 +654,11 @@ ResolvedCheckbox resolveCheckbox(
     checkmarkIconStyle: checkmarkIconStyle,
     clickableStyle: clickableStyle,
     indicatorLabelGapStyle: indicatorLabelGapStyle,
+    firstLineRow: FirstLineChrome.row,
+    firstLineSlot: firstLine.slot,
     labelWrapper: WebElementChrome(
-      className: hasDescription
-          // Two lines stack, so the wrapper becomes the canvas's
-          // `content` column. The gap between them is an explicit `Gap`
-          // child (Flutter parity), not a `gap-*` class.
-          ? '${WebLayout.flex} ${WebLayout.flexCol} ${WebLayout.itemsStart} '
-                '${WebLayout.minWZero}'
-          : WebLayout.minWZero,
+      className: labelWrapperClassName,
+      inlineStyles: Styles(raw: firstLine.contentInline),
     ),
     description: WebElementChrome(
       className: buildDescriptionClassName(),

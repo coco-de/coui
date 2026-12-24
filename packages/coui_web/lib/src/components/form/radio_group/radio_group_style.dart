@@ -2,6 +2,7 @@ import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/base/web_element_chrome.dart';
 import 'package:coui_web/src/base/web_layout.dart';
 import 'package:coui_web/src/base/web_resolved_chrome.dart';
+import 'package:coui_web/src/components/form/first_line_chrome.dart';
 import 'package:coui_web/src/theme/coui_theme.dart';
 import 'package:coui_web/src/util/core_to_css.dart';
 import 'package:coui_web/src/util/web_constants.dart';
@@ -79,8 +80,13 @@ class ResolvedRadioGroup implements WebResolvedChrome {
 ///   │    ├─ halo (<div>)                // absolute, `spread` beyond the border box on every side — the hover / pressed state layer
 ///   │    └─ dot (<div>)                 // inner-dot always mounted (scale-anim); zero-size unless restated
 ///   ├─ Gap(gapStyle: indicatorLabelGapStyle)  // rendered only when label / description / suffix present
-///   ├─ label text | content             // label alone, or the column below once a description is present
+///   ├─ labelWrapper (<span>) | content  // label alone, or the column below once a description is present
 ///   └─ suffix                           // caller-supplied; inside content once a description is present
+///
+/// firstLineSlot (<span>) wraps `button` beside a label or a description (and
+/// `prefix` beside a description) — one line tall, centring its content on the
+/// first line. A label with no description shares a firstLineRow (<span>) with
+/// the slot and the Gap between them.
 ///
 /// content (<span>)                      // flex column — the label slot over the description
 ///   ├─ label text | suffix | labelLine  // whichever fills the label slot; omitted when neither is set
@@ -129,6 +135,9 @@ class ResolvedRadioOption implements WebResolvedChrome {
     required this.halo,
     required this.dot,
     required this.indicatorLabelGapStyle,
+    required this.firstLineRow,
+    required this.firstLineSlot,
+    required this.labelWrapper,
     required this.content,
     required this.labelLine,
     required this.description,
@@ -163,6 +172,18 @@ class ResolvedRadioOption implements WebResolvedChrome {
   /// per-instance override in pre-scaling units (mirrors the Flutter
   /// widget's [CoreGapStyle] forwarding).
   final CoreGapStyle indicatorLabelGapStyle;
+
+  /// Paint-ready chrome for the `<span>` holding the control and its label
+  /// when there is no description — see [FirstLineChrome.row].
+  final WebElementChrome firstLineRow;
+
+  /// Paint-ready chrome for a slot standing on the first line of text — see
+  /// [FirstLineChrome.slot].
+  final WebElementChrome firstLineSlot;
+
+  /// Paint-ready chrome for the `<span>` around a label with no description —
+  /// shrinkable, and pushed down where the ring is taller than its line.
+  final WebElementChrome labelWrapper;
 
   /// Paint-ready chrome for the column that stacks the label slot over the
   /// description — rendered only when a description is present, so a
@@ -333,6 +354,9 @@ ResolvedRadioOption resolveRadioOption(
   // resolver signature (widget/render-only.md). It picks the row's
   // cross-axis alignment.
   bool hasDescription = false,
+  // Whether a label or suffix stands over the description. Without one the
+  // description is the first line, and the ring centres on its line instead.
+  bool hasLabel = true,
 }) {
   // ─── Token tables ─────────────────────────────────────
   final variantStyle = CoreRadioGroupStyle.defaultsByVariant[variant]!;
@@ -601,8 +625,9 @@ ResolvedRadioOption resolveRadioOption(
       tileBorderEmit.className,
       if (enabled) ...webSurfaceMarkerFor(.content),
     ] else if (hasDescription)
-      // Top-aligned once a description is present — centring the ring
-      // against a two-line block floats it against neither line.
+      // Top-aligned once a description is present — each slot is one line
+      // tall and centres its own content, so they all stand on the first
+      // line.
       '${WebLayout.inlineFlex} ${WebLayout.itemsStart}'
     else
       WebLayout.inlineFlexItemsCenter,
@@ -853,6 +878,17 @@ ResolvedRadioOption resolveRadioOption(
     },
   );
 
+  final descriptionLeads = hasDescription && !hasLabel;
+  final firstLine = FirstLineChrome(
+    controlHeight: indicatorSize,
+    typographyClassName: descriptionLeads
+        ? descriptionTypographyEmit.className
+        : '',
+    typographyInline: descriptionLeads
+        ? descriptionTypographyEmit.inline
+        : null,
+  );
+
   // ─── Compose paint-ready chrome ───────────────────────
   return ResolvedRadioOption(
     root: WebElementChrome(
@@ -872,7 +908,19 @@ ResolvedRadioOption resolveRadioOption(
       inlineStyles: buildDotInlineStyles(),
     ),
     indicatorLabelGapStyle: indicatorLabelGapStyle,
-    content: WebElementChrome(className: buildContentClassName()),
+    firstLineRow: FirstLineChrome.row,
+    firstLineSlot: firstLine.slot,
+    labelWrapper: WebElementChrome(
+      className: WebLayout.minWZero,
+      inlineStyles: Styles(raw: firstLine.contentInline),
+    ),
+    content: WebElementChrome(
+      className: [
+        buildContentClassName(),
+        if (firstLine.contentClassName.isNotEmpty) firstLine.contentClassName,
+      ].join(' '),
+      inlineStyles: Styles(raw: firstLine.contentInline),
+    ),
     labelLine: WebElementChrome(className: buildLabelLineClassName()),
     description: WebElementChrome(
       className: buildDescriptionClassName(),

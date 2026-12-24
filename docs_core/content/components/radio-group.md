@@ -130,7 +130,7 @@ Jaspr Web 에서는 `child` 에 `div([...], classes: 'flex flex-col gap-${CoreSp
 | 비활성 | 링 안 `disabledContainer`, 라벨 · 설명 `disabledContent`. 고르지 않은 링은 `disabledOutline` 의 쉬는 두께, 고른 링은 `disabledContent` 의 고른 두께라 비활성에서도 선택이 구분됩니다. |
 | 전환 시간 | 링의 색 · 두께와 hover 표시가 100ms 동안 바뀝니다. 동작 줄이기를 켜면 바로 바뀝니다. |
 | 활성 여부 | 그룹의 `enabled` 를 지정하지 않으면 `onChanged` 가 있을 때 활성입니다. 선택지는 자기 `enabled` 와 그룹의 활성이 모두 참일 때 활성입니다. |
-| 정렬 | 선택지에 `description` 이 있으면 인디케이터를 라벨 첫 줄 위쪽에 맞춥니다. |
+| 정렬 | 인디케이터는 라벨 첫 줄의 가운데에 놓입니다. 설명이 붙거나 라벨이 여러 줄이어도 같은 자리입니다. |
 
 <a id="선택을-누가-들고-있는가-value-vs-initialvalue"></a>
 

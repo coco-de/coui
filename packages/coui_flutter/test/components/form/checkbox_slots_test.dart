@@ -5,15 +5,8 @@
 // up the label to get it, and a caller who wanted a supporting line under
 // the label had no field at all. `description` and `trailing` are the two
 // slots that fix each half; this file pins that they render, that they
-// render *alongside* the label rather than instead of it, and that the
-// row re-aligns when the content becomes two lines tall.
-//
-// The alignment assertion is the one worth stating plainly: a box centred
-// against a label-plus-description block sits against neither line, and
-// the canvas states `counterAxisAlignItems: MIN` for exactly that reason.
-// A single-line row keeps centre, which is what every checkbox already
-// rendered — so this also pins that nothing moved for callers who never
-// pass a description.
+// render *alongside* the label rather than instead of it. Where the box
+// stands beside them is `first_line_alignment_test.dart`'s.
 import 'package:coui_flutter/coui_flutter.dart';
 import 'package:flutter/material.dart' as material;
 import 'package:flutter_test/flutter_test.dart';
@@ -129,52 +122,6 @@ void main() {
         reason:
             'the two lines resolve to the same foreground, so the '
             'hierarchy the description exists to state is not drawn',
-      );
-    });
-  });
-
-  group('the row re-aligns only when the content is two lines', () {
-    testWidgets('a labelled checkbox keeps centre alignment', (tester) async {
-      await tester.pumpWidget(
-        _buildApp(
-          Checkbox(
-            onChanged: (_) {},
-            checked: false,
-            label: 'Accept terms',
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        _row(tester).crossAxisAlignment,
-        CrossAxisAlignment.center,
-        reason:
-            'this is the alignment every checkbox rendered with before '
-            'the description slot existed — adding a slot must not move '
-            'rows that never use it',
-      );
-    });
-
-    testWidgets('a described checkbox top-aligns the box', (tester) async {
-      await tester.pumpWidget(
-        _buildApp(
-          Checkbox(
-            onChanged: (_) {},
-            checked: false,
-            label: 'Accept terms',
-            description: 'Supporting text',
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(
-        _row(tester).crossAxisAlignment,
-        CrossAxisAlignment.start,
-        reason:
-            'centred against a two-line block the box sits against '
-            'neither line; the canvas states MIN for this pose',
       );
     });
   });

@@ -267,6 +267,7 @@ class _CheckboxState extends State<Checkbox>
       checked: component.checked,
       enabled: component._effectiveEnabled,
       hasDescription: component.description != null,
+      hasLabel: component.label != null || component.suffix != null,
       checkboxStyle: component.checkboxStyle,
     );
     // The halo + ring ride scoped rules keyed on the `Clickable` root's
@@ -367,6 +368,81 @@ class _CheckboxState extends State<Checkbox>
         currentLabel != null ||
         currentDescription != null;
 
+    final labelWrapper = currentLabel != null || currentDescription != null
+        ? Component.element(
+            tag: 'span',
+            classes: resolved.labelWrapper.className,
+            styles: resolved.labelWrapper.inlineStyles,
+            children: [
+              if (currentLabel != null)
+                Text(
+                  currentLabel,
+                  maxLines: component.labelMaxLines,
+                  overflow: component.labelOverflow,
+                ),
+              // The label↔description gap is an explicit `Gap` child
+              // rather than a `gap-*` class on the wrapper, matching
+              // the Flutter twin's `Column` + `Gap` so the slot runs
+              // one nested-resolve path on both platforms.
+              if (currentLabel != null && currentDescription != null)
+                Gap(gapStyle: resolved.labelDescriptionGapStyle),
+              if (currentDescription != null)
+                Component.element(
+                  tag: 'span',
+                  classes: resolved.description.className,
+                  styles: resolved.description.inlineStyles,
+                  children: [Text(currentDescription)],
+                ),
+            ],
+          )
+        : null;
+
+    // A slot standing on the first line of text: one line tall, its content
+    // centred — Flutter's `FirstLineRow`.
+    Component onFirstLine(Component child) => Component.element(
+      tag: 'span',
+      classes: resolved.firstLineSlot.className,
+      styles: resolved.firstLineSlot.inlineStyles,
+      children: [child],
+    );
+    final prefix = component.prefix;
+    final suffix = component.suffix;
+    final trailing = component.trailing;
+    final List<Component> rowChildren;
+    if (currentDescription != null) {
+      rowChildren = [
+        if (prefix != null) ...[onFirstLine(prefix), indicatorLabelGap],
+        onFirstLine(checkboxSquare),
+        indicatorLabelGap,
+        ?suffix,
+        ?labelWrapper,
+        if (trailing != null) ...[indicatorLabelGap, onFirstLine(trailing)],
+      ];
+    } else {
+      rowChildren = [
+        if (prefix != null) ...[prefix, indicatorLabelGap],
+        // A caller's own `suffix` widget has no first line this row knows,
+        // so the box centres on it.
+        if (labelWrapper != null && suffix == null)
+          Component.element(
+            tag: 'span',
+            classes: resolved.firstLineRow.className,
+            children: [
+              onFirstLine(checkboxSquare),
+              indicatorLabelGap,
+              labelWrapper,
+            ],
+          )
+        else ...[
+          checkboxSquare,
+          if (hasTrailingContent) indicatorLabelGap,
+          ?suffix,
+          ?labelWrapper,
+        ],
+        if (trailing != null) ...[indicatorLabelGap, trailing],
+      ];
+    }
+
     final currentOnChanged = component.onChanged;
 
     // Flutter twin: `Clickable(child: Row(prefix, box, label))` —
@@ -421,41 +497,7 @@ class _CheckboxState extends State<Checkbox>
               children: [RawText(rules.css)],
             ),
           ?hiddenInput,
-          ?component.prefix,
-          if (component.prefix != null) indicatorLabelGap,
-          checkboxSquare,
-          if (hasTrailingContent) indicatorLabelGap,
-          ?component.suffix,
-          if (currentLabel != null || currentDescription != null)
-            Component.element(
-              tag: 'span',
-              classes: resolved.labelWrapper.className,
-              children: [
-                if (currentLabel != null)
-                  Text(
-                    currentLabel,
-                    maxLines: component.labelMaxLines,
-                    overflow: component.labelOverflow,
-                  ),
-                // The label↔description gap is an explicit `Gap` child
-                // rather than a `gap-*` class on the wrapper, matching
-                // the Flutter twin's `Column` + `Gap` so the slot runs
-                // one nested-resolve path on both platforms.
-                if (currentLabel != null && currentDescription != null)
-                  Gap(gapStyle: resolved.labelDescriptionGapStyle),
-                if (currentDescription != null)
-                  Component.element(
-                    tag: 'span',
-                    classes: resolved.description.className,
-                    styles: resolved.description.inlineStyles,
-                    children: [Text(currentDescription)],
-                  ),
-              ],
-            ),
-          if (component.trailing != null) ...[
-            indicatorLabelGap,
-            component.trailing!,
-          ],
+          ...rowChildren,
         ],
       ),
     );

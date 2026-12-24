@@ -588,6 +588,7 @@ class _RadioState extends State<Radio> {
       isSelected: isSelected,
       enabled: enabled,
       hasDescription: currentDescription != null,
+      hasLabel: component.label != null || component.suffix != null,
     );
     final stateLayerRules = resolveRadioRules(
       context,
@@ -741,6 +742,7 @@ class _RadioState extends State<Radio> {
         ? Component.element(
             tag: 'span',
             classes: resolved.content.className,
+            styles: resolved.content.inlineStyles,
             children: [
               ?labelSlot,
               if (labelSlot != null)
@@ -755,15 +757,52 @@ class _RadioState extends State<Radio> {
           )
         : labelText;
 
-    final rowChildren = [
-      ?component.prefix,
-      if (component.prefix != null) gap,
-      ringedRadio,
-      if (labelContent != null || suffix != null) gap,
-      ?labelContent,
-      // With a description the suffix already sits in the column above.
-      if (currentDescription == null) ?suffix,
-    ];
+    // A slot standing on the first line of text: one line tall, its content
+    // centred — Flutter's `FirstLineRow`.
+    Component onFirstLine(Component child) => Component.element(
+      tag: 'span',
+      classes: resolved.firstLineSlot.className,
+      styles: resolved.firstLineSlot.inlineStyles,
+      children: [child],
+    );
+    final prefix = component.prefix;
+    final List<Component> rowChildren;
+    if (currentDescription != null) {
+      // The suffix already sits in the column.
+      rowChildren = [
+        if (prefix != null) ...[onFirstLine(prefix), gap],
+        onFirstLine(ringedRadio),
+        gap,
+        ?labelContent,
+      ];
+    } else {
+      rowChildren = [
+        if (prefix != null) ...[prefix, gap],
+        // A caller's own `suffix` widget has no first line this row knows,
+        // so the ring centres on it.
+        if (labelContent != null && suffix == null)
+          Component.element(
+            tag: 'span',
+            classes: resolved.firstLineRow.className,
+            children: [
+              onFirstLine(ringedRadio),
+              gap,
+              Component.element(
+                tag: 'span',
+                classes: resolved.labelWrapper.className,
+                styles: resolved.labelWrapper.inlineStyles,
+                children: [labelContent],
+              ),
+            ],
+          )
+        else ...[
+          ringedRadio,
+          if (labelContent != null || suffix != null) gap,
+          ?labelContent,
+          ?suffix,
+        ],
+      ];
+    }
 
     final root = Component.element(
       tag: 'label',

@@ -17172,6 +17172,30 @@ function selectionControlsDrill(): string {
     if (node.strokeAlign !== 'INSIDE') fail(`${what}: strokes ${String(node.strokeAlign)}, not INSIDE — the box would grow with its width`);
   };
 
+  // The control stands on the label's first line: the row starts at the top
+  // left, and the control's slot centres it beside a strut one label line tall
+  // that takes no width. The strut goes with the label, so a bare control hugs
+  // itself. A 1 px strut without the −1 gap, or a row left centred, is drawn
+  // wrong only once a description shows or an instance is widened — neither of
+  // which a resting member has.
+  const firstLineOf = (what: string, member: FakeNode, control: FakeNode, label: FakeNode): void => {
+    if (member.primaryAxisAlignItems !== 'MIN' || member.counterAxisAlignItems !== 'MIN') {
+      fail(`${what}: the row aligns ${String(member.primaryAxisAlignItems)}/${String(member.counterAxisAlignItems)}, not from the top left`);
+    }
+    const slot = member.children.find((c) => c.name === 'control') ?? fail(`${what}: no control slot`);
+    if (within(slot, (n) => n === control).length !== 1) fail(`${what}: the control is not in its slot`);
+    if (slot.counterAxisAlignItems !== 'CENTER') fail(`${what}: the slot does not centre the control`);
+    const line = slot.children.find((c) => c.name === 'line') ?? fail(`${what}: the slot has no line strut`);
+    if (line.height !== label.height) fail(`${what}: the strut is ${line.height} tall, the label line ${label.height}`);
+    if (line.width + (slot.itemSpacing as number) !== 0) fail(`${what}: the strut adds width to the slot`);
+    const visibleRef = (n: FakeNode): string | undefined =>
+      (n.componentPropertyReferences as { visible?: string } | null | undefined)?.visible;
+    const content = member.children.find((c) => c.name === 'content') ?? fail(`${what}: no content column`);
+    if (visibleRef(line) == null || visibleRef(line) !== visibleRef(content)) {
+      fail(`${what}: the strut follows ${String(visibleRef(line))}, the label ${String(visibleRef(content))}`);
+    }
+  };
+
   // ── Checkbox: the box strokes the one flat width, inside, and the description
   //    never outgrows its label ───────────────────────────────────────────────
   const checkbox = doc('checkbox');
@@ -17185,7 +17209,7 @@ function selectionControlsDrill(): string {
     const size = parseVariantKey(member.name).Size;
     const row = checkboxRows[size] ?? fail(`${member.name}: no size row for ${size}`);
     const box =
-      member.children.find((c) => c.type === 'FRAME' && c.children.some((k) => k.name === 'glyphs')) ??
+      within(member, (c) => c.type === 'FRAME' && c.children.some((k) => k.name === 'glyphs'))[0] ??
       fail(`Checkbox ${member.name}: no box`);
     strokeStepOf(`Checkbox ${member.name} box`, box, boxWidth);
     if (box.width !== row.boxSize.v || box.height !== row.boxSize.v) {
@@ -17196,6 +17220,7 @@ function selectionControlsDrill(): string {
       fail(`Checkbox ${member.name}: no "${characters}"`);
     const label = textOf('이용약관에 동의합니다');
     const description = textOf('선택 사항이에요.');
+    firstLineOf(`Checkbox ${member.name}`, member, box, label);
     if (label.fontSize !== row.labelStyle.fontSize.v) {
       fail(`Checkbox ${member.name}: the label draws ${String(label.fontSize)}, the row states ${row.labelStyle.fontSize.v}`);
     }
@@ -17270,6 +17295,12 @@ function selectionControlsDrill(): string {
       : ((within(member, (n) => n.name === 'focus outline')[0] ?? fail(`RadioGroup ${member.name}: no indicator wrapper`))
           .children[0] ?? fail(`RadioGroup ${member.name}: empty indicator wrapper`));
     const width = selected ? row.selectedIndicatorBorderWidth : row.indicatorBorderWidth;
+    firstLineOf(
+      `RadioGroup ${member.name}`,
+      member,
+      ring,
+      within(member, (n) => n.type === 'TEXT' && n.characters === '월간 결제')[0] ?? fail(`RadioGroup ${member.name}: no label`),
+    );
     strokeStepOf(`RadioGroup ${member.name} ring`, ring, width);
     if (ring.width !== row.indicatorSize.v || ring.height !== row.indicatorSize.v) {
       fail(`RadioGroup ${member.name}: the ring is ${ring.width}×${ring.height}, the row states ${row.indicatorSize.v}`);

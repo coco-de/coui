@@ -287,10 +287,6 @@ void main() {
         find.ancestor(of: find.text('Alpha'), matching: find.byType(Column)),
         findsNothing,
       );
-      final row = tester.widget<Row>(
-        find.ancestor(of: find.text('Alpha'), matching: find.byType(Row)).first,
-      );
-      expect(row.crossAxisAlignment, CrossAxisAlignment.center);
       // Still a plain row: no tile, a halo around the ring, a circular ring.
       expect(_tiles(), findsNothing);
       expect(_halo(), findsOneWidget);

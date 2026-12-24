@@ -8,11 +8,12 @@ import 'package:jaspr_test/jaspr_test.dart';
 
 import '../../helpers/pump_with_theme.dart';
 
-/// `min-height` of every DOM element that declares one.
+/// `min-height` of every DOM element that declares one, past the `1lh` a
+/// first-line slot carries (`first_line_alignment_test.dart` reads those).
 List<String> _minHeights() => [
   for (final element in find.byType(DomComponent).evaluate())
     if ((element.component as DomComponent).styles?.properties['min-height']
-        case final String value)
+        case final String value when value != '1lh')
       value,
 ];
 

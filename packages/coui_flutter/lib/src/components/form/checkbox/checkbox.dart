@@ -1,4 +1,5 @@
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:coui_flutter/src/components/form/first_line_row.dart';
 
 /// Unified cross-platform checkbox with token-based rendering.
 ///
@@ -448,6 +449,55 @@ class _CheckboxState extends State<Checkbox>
       content = effectiveSuffix;
     }
 
+    final gap = Gap(gapStyle: indicatorLabelGapStyle);
+    // The ambient default for caller-supplied slots — a raw widget handed to
+    // `prefix` / `suffix` reads the label's typography instead of whatever
+    // the surrounding screen happened to set. The label and description
+    // `Text`s above already carry their own resolved style and are unaffected
+    // by an ambient one.
+    final prefix = widget.prefix == null
+        ? null
+        : DefaultTextStyle.merge(
+            style: mergedLabelStyle,
+            child: widget.prefix!,
+          );
+    final styledContent = content == null
+        ? null
+        : DefaultTextStyle.merge(style: mergedLabelStyle, child: content);
+    final Widget row;
+    if (styledContent != null &&
+        (widget.description != null || widget.suffix == null)) {
+      row = FirstLineRow(
+        prefix: prefix,
+        control: focusedSquare,
+        controlHeight: resolved.boxSize,
+        gap: gap,
+        content: styledContent,
+        // With neither a label nor a suffix the description is the first line.
+        firstLineStyle: effectiveSuffix == null
+            ? mergedDescriptionStyle
+            : mergedLabelStyle,
+        pinSlotsToFirstLine: widget.description != null,
+        trailing: widget.trailing,
+      );
+    } else {
+      // A bare box, or a caller's own `suffix` widget with no description —
+      // nothing here knows where that widget's first line is, so the box
+      // centres on it.
+      row = Row(
+        mainAxisSize: .min,
+        children: [
+          if (prefix != null) ...[prefix, gap],
+          focusedSquare,
+          if (styledContent != null) ...[
+            gap,
+            Flexible(child: styledContent),
+          ],
+          if (widget.trailing != null) ...[gap, widget.trailing!],
+        ],
+      );
+    }
+
     // The Web twin carries this state as `role="checkbox"` + `aria-checked`
     // on its interactive root (its hidden native input is `aria-hidden`
     // and only carries the form value), and Flutter announces it here. The
@@ -493,45 +543,7 @@ class _CheckboxState extends State<Checkbox>
           // target a theme asks for.
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: resolved.minHeight),
-            child: Row(
-              mainAxisSize: .min,
-              // Top-aligned once the column is two lines tall — the canvas
-              // states `counterAxisAlignItems: MIN`, and centring a box
-              // against a label-plus-description block floats it against
-              // neither line. Single-line rows keep centre, which is the
-              // alignment every checkbox already rendered with.
-              crossAxisAlignment: widget.description != null
-                  ? CrossAxisAlignment.start
-                  : CrossAxisAlignment.center,
-              children: [
-                // The ambient default for caller-supplied slots — a raw widget
-                // handed to `prefix` / `suffix` reads the label's typography
-                // instead of whatever the surrounding screen happened to set.
-                // The label and description `Text`s above already carry their
-                // own resolved style and are unaffected by an ambient one.
-                if (widget.prefix != null) ...[
-                  DefaultTextStyle.merge(
-                    style: mergedLabelStyle,
-                    child: widget.prefix!,
-                  ),
-                  Gap(gapStyle: indicatorLabelGapStyle),
-                ],
-                focusedSquare,
-                if (content != null) ...[
-                  Gap(gapStyle: indicatorLabelGapStyle),
-                  Flexible(
-                    child: DefaultTextStyle.merge(
-                      style: mergedLabelStyle,
-                      child: content,
-                    ),
-                  ),
-                ],
-                if (widget.trailing != null) ...[
-                  Gap(gapStyle: indicatorLabelGapStyle),
-                  widget.trailing!,
-                ],
-              ],
-            ),
+            child: row,
           ),
         ),
       ),
