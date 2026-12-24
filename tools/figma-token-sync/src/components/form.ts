@@ -201,6 +201,37 @@ function iconSlotDefaultId(): string {
   return iconMainId(figma.currentPage);
 }
 
+// ─── A control on the first line of its text ─────────────────────────────────
+//
+// Checkbox and Radio stand the box / ring in a slot one line of the label tall
+// and centre it there, with the row pinned to the start — `FirstLineRow` on
+// Flutter, `FirstLineChrome` on Web. `Show description` is a BOOLEAN, so the
+// row's own alignment cannot follow it; pinned to the top, a one-line row draws
+// exactly what the centred one did, because every size's line is at least as
+// tall as its control.
+function pinRowToFirstLine(row: ComponentNode): void {
+  row.primaryAxisAlignItems = 'MIN';
+  row.counterAxisAlignItems = 'MIN';
+}
+
+// Gives `slot` the height of one line without fixing its size: an unpainted
+// 1 px strut that the slot hugs, pulled back over the content by a −1 gap so it
+// adds no width. A strut rather than a `minHeight` because it can be hidden —
+// a bare control (`Show label` off) then hugs itself, as the code draws it.
+function holdFirstLine(slot: FrameNode, lineHeight: number): FrameNode {
+  slot.primaryAxisAlignItems = 'MIN';
+  slot.counterAxisAlignItems = 'CENTER';
+  // The halo and the ring overhang the control.
+  slot.clipsContent = false;
+  slot.itemSpacing = -1;
+  const line = figma.createFrame();
+  line.name = 'line';
+  line.fills = [];
+  line.resize(1, lineHeight);
+  slot.appendChild(line);
+  return line;
+}
+
 // An icon-filled slot region, hidden.
 //
 // Hidden because every slot this file wires is `W?` and none of these
@@ -1875,7 +1906,9 @@ function buildCheckbox(page: PageNode, lk: VarLookup): ComponentSetNode {
     label: TextNode;
     prefix: SlotNodes;
     description: TextNode;
+    line: FrameNode;
     trailing: SlotNodes;
+    trailingSlot: FrameNode;
   }[] = [];
   const markThicknessVar = lk.tryGet('Component', kCheckboxMarkThicknessVar);
   for (const { name: comboName, values } of members) {
@@ -1919,11 +1952,7 @@ function buildCheckbox(page: PageNode, lk: VarLookup): ComponentSetNode {
     // to draw. Its `Gap(gapStyle: indicatorLabelGapStyle)` siblings are the
     // row's itemSpacing.
     applyFormRowChrome(c, lk, dimVal(sz.indicatorLabelGapStyle.size));
-    // The widget picks `.start` vs `.center` at build time from whether
-    // `description` is non-null — a static node can't follow that: `Show
-    // description` is a BOOLEAN property, not a variant axis, so this row
-    // draws the branch the overwhelming majority of callers get — `CENTER`.
-    c.counterAxisAlignItems = 'CENTER';
+    pinRowToFirstLine(c);
     // The halo and the ring overhang the box; nothing between them and the
     // page may clip.
     c.clipsContent = false;
@@ -2031,7 +2060,9 @@ function buildCheckbox(page: PageNode, lk: VarLookup): ComponentSetNode {
       });
     }
 
-    c.appendChild(b);
+    const control = autoFrame('control', 'HORIZONTAL');
+    control.appendChild(b);
+    c.appendChild(control);
 
     // The label IS the `suffix` slot — checkbox.dart resolves
     // `widget.suffix ?? Text(widget.label)`, so this node is the one that
@@ -2063,6 +2094,8 @@ function buildCheckbox(page: PageNode, lk: VarLookup): ComponentSetNode {
     content.layoutSizingHorizontal = 'HUG';
     content.layoutSizingVertical = 'HUG';
 
+    const line = holdFirstLine(control, lb.height);
+
     // `trailing` sits after the content column — the end of the row. A
     // glyph slot rather than copy, because what it holds is an affordance
     // (a disclosure chevron), not a second label. Its size is the app root's
@@ -2079,14 +2112,20 @@ function buildCheckbox(page: PageNode, lk: VarLookup): ComponentSetNode {
       labelColor,
       trailingSwap.variant,
     );
-    trailing.holder.visible = false;
-    c.appendChild(trailing.holder);
+    // In a slot one line tall, so the glyph centres on the first line rather
+    // than hanging from its top. The slot is what `Show trailing` hides.
+    const trailingSlot = autoFrame('trailing slot', 'HORIZONTAL');
+    trailingSlot.appendChild(trailing.holder);
+    trailing.holder.visible = true;
+    holdFirstLine(trailingSlot, lb.height);
+    trailingSlot.visible = false;
+    c.appendChild(trailingSlot);
     if (trailing.icon) {
       trailing.icon.layoutSizingHorizontal = 'FILL';
       trailing.icon.layoutSizingVertical = 'FILL';
     }
 
-    slots.push({ content, label: lb, prefix, description: desc, trailing });
+    slots.push({ content, label: lb, line, prefix, description: desc, trailing, trailingSlot });
   }
   const set = mount.finish();
   // Both slots are TEXT, not INSTANCE_SWAP, because both are drawn as copy:
@@ -2126,11 +2165,13 @@ function buildCheckbox(page: PageNode, lk: VarLookup): ComponentSetNode {
   for (const s of slots) {
     bindTextProp(s.label, suffixId);
     bindVisibleProp(s.content, showLabelId);
+    // With the label goes the line it stood on, so a bare box hugs itself.
+    bindVisibleProp(s.line, showLabelId);
     bindVisibleProp(s.prefix.holder, showPrefixId);
     bindTextProp(s.prefix.text!, prefixId);
     bindVisibleProp(s.description, showDescriptionId);
     bindTextProp(s.description, descriptionId);
-    bindVisibleProp(s.trailing.holder, showTrailingId);
+    bindVisibleProp(s.trailingSlot, showTrailingId);
     bindSwapProp(s.trailing.icon!, trailingId);
   }
   vStackSet(set);
@@ -2491,6 +2532,7 @@ const kRadioDescription = '매달 자동으로 결제돼요.';
 interface RadioGroupSlots {
   content: FrameNode;
   label: TextNode;
+  line: FrameNode;
   description: TextNode;
   ring: FocusRingNodes;
 }
@@ -2621,6 +2663,7 @@ function buildRadioGroup(page: PageNode, lk: VarLookup): ComponentSetNode {
     // The Row inside `Clickable`, whose `Gap(gapStyle: indicatorLabelGapStyle)`
     // siblings are this row's itemSpacing — see the same note in buildCheckbox.
     applyFormRowChrome(c, lk, dimVal(indicatorLabelGap));
+    pinRowToFirstLine(c);
     if (isCard) {
       // The tile — face, border and corner on the member itself, its content
       // inset by `tilePadding`. The state layer and the focus ring below hang
@@ -2634,10 +2677,6 @@ function buildRadioGroup(page: PageNode, lk: VarLookup): ComponentSetNode {
         : selected
           ? RADIO_GROUP.fields.tileSelectedBorderColor
           : RADIO_GROUP.fields.tileBorderColor;
-      // The row inside the tile is `mainAxisSize: .min` at the tile's start,
-      // so a tile stretched across a group keeps its content at the leading
-      // edge rather than centring it.
-      c.primaryAxisAlignItems = 'MIN';
       bindPad(c, lk, cardRow.tilePadding);
       bindRadiusN(c, lk, cardRow.tileBorderRadius.topLeft);
       // An enabled tile is a content surface on both platforms: Flutter
@@ -2751,16 +2790,19 @@ function buildRadioGroup(page: PageNode, lk: VarLookup): ComponentSetNode {
     // the row. A card's indicator is the bare ring; its ring goes around the
     // tile below.
     let ring: FocusRingNodes | null = null;
+    const control = autoFrame('control', 'HORIZONTAL');
+    control.clipsContent = false;
+    c.appendChild(control);
     if (isCard) {
       b.name = 'indicator';
-      c.appendChild(b);
+      control.appendChild(b);
     } else {
       const outline = autoFrame('focus outline', 'HORIZONTAL');
       outline.primaryAxisAlignItems = 'CENTER';
       outline.counterAxisAlignItems = 'CENTER';
       outline.clipsContent = false;
       outline.appendChild(b);
-      c.appendChild(outline);
+      control.appendChild(outline);
       ring = focusRing(b, lk, {
         outline: {
           align: FOCUS_OUTLINE.fields.align,
@@ -2803,6 +2845,8 @@ function buildRadioGroup(page: PageNode, lk: VarLookup): ComponentSetNode {
     content.layoutSizingHorizontal = 'HUG';
     content.layoutSizingVertical = 'HUG';
 
+    const line = holdFirstLine(control, lb.height);
+
     if (isCard) {
       // Read once the content has settled the tile's box; both overlays are
       // absolute, so neither moves it.
@@ -2836,7 +2880,7 @@ function buildRadioGroup(page: PageNode, lk: VarLookup): ComponentSetNode {
       });
     }
     if (!ring) throw new Error(`RadioGroup: no focus ring drawn for combo "${comboName}"`);
-    slots.push({ content, label: lb, description: desc, ring });
+    slots.push({ content, label: lb, line, description: desc, ring });
   }
   const set = mount.finish();
   // `CoreRadioItem.label` is a `String?`, not a `W?` slot, so a BOOLEAN for its
@@ -2874,6 +2918,8 @@ function buildRadioGroup(page: PageNode, lk: VarLookup): ComponentSetNode {
   const showFocusId = defineShowFocusRing(set);
   for (const s of slots) {
     bindVisibleProp(s.content, showLabelId);
+    // With the label goes the line it stood on, so a bare ring hugs itself.
+    bindVisibleProp(s.line, showLabelId);
     bindTextProp(s.label, labelId);
     bindVisibleProp(s.description, showDescriptionId);
     bindTextProp(s.description, descriptionId);

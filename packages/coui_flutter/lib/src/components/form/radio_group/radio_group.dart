@@ -1,4 +1,5 @@
 import 'package:coui_flutter/coui_flutter.dart';
+import 'package:coui_flutter/src/components/form/first_line_row.dart';
 import 'package:flutter/rendering.dart' show RenderProxyBox;
 
 /// Unified cross-platform radio group with token-based rendering.
@@ -818,24 +819,35 @@ class _RadioState<T> extends State<Radio<T>> {
       content = effectiveSuffix;
     }
 
-    final row = Row(
-      mainAxisSize: .min,
-      // Top-aligned once the column is two lines tall — centring the ring
-      // against a label-plus-description block floats it against neither
-      // line. A single line stays centred against the ring.
-      crossAxisAlignment: widget.description != null ? .start : .center,
-      children: [
-        if (widget.prefix != null) ...[
-          widget.prefix!,
-          Gap(gapStyle: resolved.indicatorLabelGapStyle),
+    final gap = Gap(gapStyle: resolved.indicatorLabelGapStyle);
+    final Widget row;
+    if (content != null &&
+        (widget.description != null || widget.suffix == null)) {
+      row = FirstLineRow(
+        prefix: widget.prefix,
+        control: radioIndicator,
+        controlHeight: resolved.indicatorSize,
+        gap: gap,
+        content: content,
+        // With neither a label nor a suffix the description is the first line.
+        firstLineStyle: effectiveSuffix == null
+            ? descriptionTextStyle
+            : labelTextStyle,
+        pinSlotsToFirstLine: widget.description != null,
+      );
+    } else {
+      // A bare ring, or a caller's own `suffix` widget with no description —
+      // nothing here knows where that widget's first line is, so the ring
+      // centres on it.
+      row = Row(
+        mainAxisSize: .min,
+        children: [
+          if (widget.prefix != null) ...[widget.prefix!, gap],
+          radioIndicator,
+          if (content != null) ...[gap, Flexible(child: content)],
         ],
-        radioIndicator,
-        if (content != null) ...[
-          Gap(gapStyle: resolved.indicatorLabelGapStyle),
-          Flexible(child: content),
-        ],
-      ],
-    );
+      );
+    }
 
     // The card's tile: the state layer covers the whole face, clipped to the
     // tile's corner by the container, and the focus ring goes around the

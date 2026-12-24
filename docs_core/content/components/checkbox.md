@@ -85,7 +85,7 @@ source: form/checkbox
 | 비활성 | 박스 채움 `disabledContainer`, 테두리 `disabledOutline`, 체크 표시 · 라벨 · 설명 `disabledContent`. Tab 순서에서 빠지고 hover 표시와 포커스 링이 없습니다 — Jaspr Web 은 마우스로 누르면 포커스가 가지만 링은 그리지 않습니다. `labelStyle` · `descriptionStyle` 에 직접 준 색은 비활성에서도 남습니다. |
 | 전환 시간 | 박스 색 · 체크 표시 · hover 표시가 300ms 동안 바뀝니다. 동작 줄이기를 켜면 바로 바뀝니다. |
 | 활성 여부 | `enabled` 를 지정하지 않으면 `onChanged` 가 있을 때 활성입니다. |
-| 정렬 | `description` 이 있으면 박스를 라벨 첫 줄 위쪽에 맞추고, 없으면 가운데에 맞춥니다. |
+| 정렬 | 박스는 라벨 첫 줄의 가운데에 놓입니다. 설명이 붙거나 라벨이 여러 줄이어도 같은 자리입니다. `description` 이 있으면 `prefix` 와 `trailing` 도 첫 줄에 맞추고, 없으면 행의 가운데에 둡니다. |
 
 <a id="상태-전환"></a>
 

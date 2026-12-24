@@ -56,6 +56,7 @@ class ResolvedCheckbox {
     required this.disabledCheckmarkIconStyle,
     required this.checkmarkColor,
     required this.disabledCheckmarkColor,
+    required this.boxSize,
     required this.indeterminateLength,
     required this.markThickness,
     required this.indeterminateBorderRadius,
@@ -101,6 +102,10 @@ class ResolvedCheckbox {
   /// indeterminate box still shows its mark. The check takes the same ink
   /// through [disabledCheckmarkIconStyle].
   final Color disabledCheckmarkColor;
+
+  /// Side of the box (logical px, scaling pre-applied) — what the row centres
+  /// on the first line of text.
+  final double boxSize;
 
   /// Indeterminate dash length (logical px, scaling pre-applied).
   final double indeterminateLength;
@@ -467,6 +472,7 @@ ResolvedCheckbox resolveCheckbox(
     disabledCheckmarkIconStyle: disabledCheckmarkIconStyle,
     checkmarkColor: checkmarkColor,
     disabledCheckmarkColor: disabledCheckmarkColor,
+    boxSize: boxSize,
     indeterminateLength: indeterminateLength,
     markThickness: markThickness,
     indeterminateBorderRadius: indeterminateBorderRadius,
