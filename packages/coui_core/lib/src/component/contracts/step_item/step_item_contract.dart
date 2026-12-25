@@ -2,6 +2,7 @@
 library;
 
 import 'package:coui_core/src/component/contracts/step_item/step_item_style.dart';
+import 'package:coui_core/src/component/contracts/step_item/step_item_variant.dart';
 import 'package:coui_core/src/component/contracts/steps/step_status.dart';
 
 /// One row of a step list — a status glyph, the step's title on one line,
@@ -22,8 +23,15 @@ import 'package:coui_core/src/component/contracts/steps/step_status.dart';
 /// and ends with an ellipsis rather than wrap; the trailing note keeps its
 /// own width at the end.
 ///
+/// Two optional parts turn the row into a checklist entry: a [description]
+/// under the title, and a [stepNumber] that draws a filled circle in place
+/// of the glyph — the number while the step is ahead or in progress, the
+/// status's own mark ([CoreStepStatus.indicatorGlyph]) once it is over.
+/// [variant] puts the row in a card of its own.
+///
 /// Chrome flows through the single [stepItemStyle] slot; everything else
-/// here is data (the title and the note) or semantic (the status).
+/// here is data (the texts and the number) or semantic (the status and the
+/// variant).
 abstract interface class CoreStepItemContract {
   /// The step's name. One line — a longer title is cut with an ellipsis.
   String get title;
@@ -35,11 +43,25 @@ abstract interface class CoreStepItemContract {
   /// `null` draws nothing there.
   String? get trailing;
 
+  /// A second text under the title — what the step is about. It wraps onto
+  /// as many lines as it needs. `null` draws nothing there.
+  String? get description;
+
+  /// The step's position, drawn in a circle at the start of the row in place
+  /// of the status glyph. A done or failed step shows its mark in the circle
+  /// instead of the number. `null` keeps the bare glyph.
+  int? get stepNumber;
+
+  /// Whether the row is bare or sits in its own card.
+  CoreStepItemVariant get variant;
+
   /// Per-instance chrome override.
   ///
   /// ```text
-  /// CoreStepItemStyle.default* + defaultsByStatus[status]
+  /// CoreStepItemStyle.default* + defaultsByVariant[variant]
+  ///     + defaultsByStatus[status] (+ cardDefaultsByStatus[status])
   ///   → CoreStepItemTheme.style
+  ///   → CoreStepItemTheme.variantStyles[variant]
   ///   → CoreStepItemTheme.statusStyles[status]
   ///   → stepItemStyle
   /// ```

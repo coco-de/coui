@@ -31,6 +31,7 @@ import 'chip/chip_web.dart' as chip;
 import 'chip_group/chip_group_web.dart' as chip_group;
 import 'chip_input/chip_input_web.dart' as chip_input;
 import 'clickable/clickable_web.dart' as clickable;
+import 'coach_mark/coach_mark_web.dart' as coach_mark;
 import 'code_diff/code_diff_web.dart' as code_diff;
 import 'code_snippet/code_snippet_web.dart' as code_snippet;
 import 'collapsible/collapsible_web.dart' as collapsible;
@@ -198,6 +199,7 @@ final Map<String, WebPropPreviewBuilder> kWebPropPreviews = {
   if (chip_group.propPreview case final builder?) 'chip-group': builder,
   if (chip_input.propPreview case final builder?) 'chip-input': builder,
   if (clickable.propPreview case final builder?) 'clickable': builder,
+  if (coach_mark.propPreview case final builder?) 'coach-mark': builder,
   if (code_diff.propPreview case final builder?) 'code-diff': builder,
   if (code_snippet.propPreview case final builder?) 'code-snippet': builder,
   if (collapsible.propPreview case final builder?) 'collapsible': builder,
@@ -366,6 +368,7 @@ final Map<String, Component Function()> kWebDocDemos = {
   ...chip_group.demos,
   ...chip_input.demos,
   ...clickable.demos,
+  ...coach_mark.demos,
   ...code_diff.demos,
   ...code_snippet.demos,
   ...collapsible.demos,

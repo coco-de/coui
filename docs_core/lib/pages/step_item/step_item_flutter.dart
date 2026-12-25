@@ -49,7 +49,10 @@ final Map<String, Widget Function()> demos = {
 
 Widget _stepItem(Map<String, String> props, String? label) => _host([
   StepItem(
+    variant: page.stepItemPreviewVariant(props),
+    stepNumber: page.stepItemPreviewNumber(props),
     title: page.stepItemPreviewTitle(props),
+    description: page.stepItemPreviewDescription(props),
     status: page.stepItemPreviewStatus(props),
     trailing: page.stepItemPreviewTrailing(props),
   ),

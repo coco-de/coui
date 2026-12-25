@@ -8,10 +8,17 @@ import {
   VarLookup,
   applySurfaceMaterial,
   bestVariantName,
+  bindLayerOpacity,
+  bindSurfaceShare,
   bindSwapProp,
+  bindTextProp,
   bindVisibleProp,
+  borderData,
+  defaultSetLayout,
   defineProp,
   fillData,
+  bindRadiusN,
+  pinInFlow,
   glyphOpts,
   iconMainId,
   iconSwapDefault,
@@ -42,11 +49,13 @@ import {
   kDraggablePanelExample,
   kHoverCardExample,
 } from '../default-examples';
-import { Dim, colorData, optField, textStyleData } from '../compat/v1';
+import { Dim, colorData, dimVal, optField, textStyleData } from '../compat/v1';
 import { kPopupContentSlotName, popupInstance, popupPaddingOverride } from '../popup-composition';
 import { COMPONENTS } from '../data';
 import { axisSpecsOf, composeVariantName, enumerateAxisCombos, restingValueOf } from '../axis-combos';
 import { parseVariantKey } from '../variant-safety';
+const COACH_MARK = COMPONENTS.coach_mark;
+const COACH_MARK_SPOTLIGHT = COMPONENTS.coach_mark_spotlight;
 const HOVER_CARD = COMPONENTS.hover_card;
 const DRAGGABLE_PANEL = COMPONENTS.draggable_panel;
 const SWIPER = COMPONENTS.swiper;
@@ -249,6 +258,234 @@ function fillPopupContentWidth(popup: InstanceNode): void {
   }
   holder.layoutSizingHorizontal = 'FILL';
   (stand[0] as InstanceNode).layoutSizingHorizontal = 'FILL';
+}
+
+// ─── CoachMark ───────────────────────────────────────────────────────────────
+
+/** Preview copy — one stop of a tour, the docs example's own words. */
+const kCoachMarkCopy = {
+  step: '1 / 3',
+  title: '템플릿 고르기',
+  description: '비슷한 템플릿에서 시작하면 바꿀 곳만 고치면 됩니다.',
+  leading: '건너뛰기',
+  trailing: '다음',
+} as const;
+
+// One member per `CoreCoachMarkArrowSide`:
+//
+// ```text
+// member (hugs)                       // arrow and panel, no gap
+//   ├─ arrow                          // on the named edge, centred
+//   └─ panel (panelStyle, 320 wide)
+//        ├─ stepLabel · title · description
+//        └─ actions (actionsPadding)  // leading … trailing
+// ```
+//
+// The panel is a `Popup` in code, and this one is drawn: a coach mark's four
+// parts sit INSIDE that panel, Figma does not reparent a node into an instance,
+// and `Popup`'s one `Content` slot would hide every label behind a swap. The
+// values are the exported `panelStyle` all the same — the full `CorePopupStyle`,
+// so nothing is restated here.
+//
+// `start` / `end` are drawn left-to-right (start = left); `arrowOffset` is a
+// measured distance with no default, so the arrow is drawn at the middle, where
+// a null offset puts it. The dim that goes under
+// it is a component of its own, `CoachMarkSpotlight`.
+function buildCoachMark(page: PageNode, lk: VarLookup): ComponentSetNode {
+  const f = COACH_MARK.fields;
+  const sides = COACH_MARK.axes.other.find((o) => o.enum === 'CoreCoachMarkArrowSide');
+  if (!sides) {
+    throw new Error(
+      'CoachMark: CoreCoachMarkArrowSide is gone from the exported axes — the ' +
+        'canvas has a Side axis that nothing in the contract now backs.',
+    );
+  }
+  const memberName = (side: string): string => composeVariantName([['Side', side]]);
+  const mount = mountSet(page, 'CoachMark', sides.members.map(memberName));
+  const leadingVariant = bestVariantName(page, 'Button', {
+    Variant: 'ghost', Size: 'sm', State: 'enabled',
+  });
+  const trailingVariant = bestVariantName(page, 'Button', {
+    Variant: 'primary', Size: 'sm', State: 'enabled',
+  });
+  const steps: TextNode[] = [];
+  const titles: TextNode[] = [];
+  const descriptions: TextNode[] = [];
+  const leading: SlotNodes[] = [];
+  const trailing: SlotNodes[] = [];
+  const fill = colorData(f.panelStyle.backgroundColor);
+  for (const side of sides.members) {
+    const c = mount.getOrCreate(memberName(side));
+    c.layoutMode = side === 'start' || side === 'end' ? 'HORIZONTAL' : 'VERTICAL';
+    c.primaryAxisSizingMode = 'AUTO';
+    c.counterAxisSizingMode = 'AUTO';
+    c.counterAxisAlignItems = 'CENTER';
+    c.fills = [];
+    // The panel's cast falls outside the member's box.
+    c.clipsContent = false;
+
+    const box = panel('panel', 'VERTICAL', lk, {
+      gap: f.panelStyle.spacing,
+      radius: f.panelStyle.borderRadius.topLeft,
+      pl: f.panelStyle.padding.l,
+      pr: f.panelStyle.padding.r,
+      pt: f.panelStyle.padding.t,
+      pb: f.panelStyle.padding.b,
+    });
+    applySurfaceMaterial(box, lk, fill, 'functional', {
+      radius: f.panelStyle.borderRadius.topLeft,
+      rim: true,
+    });
+    borderData(box, lk, colorData(f.panelStyle.borderColor), f.panelStyle.borderWidth);
+    setShadow(box, f.panelStyle.boxShadow, lk, colorData(f.panelStyle.shadowBaseColor));
+
+    const arrow = coachMarkArrow(side, dimVal(f.arrowWidth), dimVal(f.arrowDepth));
+    if (arrow) {
+      for (const node of arrow.findAll(() => true)) {
+        if ('fills' in node) fillData(node, lk, fill);
+      }
+      // The arrow is painted in the panel's own fill, share included.
+      bindSurfaceShare(arrow, lk, 'functional');
+    }
+    const arrowFirst = side === 'top' || side === 'start';
+    if (arrow && arrowFirst) c.appendChild(arrow);
+    c.appendChild(box);
+    if (arrow && !arrowFirst) c.appendChild(arrow);
+    lockWidth(box, f.panelStyle.maxWidth);
+
+    const addText = (name: string, copy: string, style: Parameters<typeof textStyleData>[0]): TextNode => {
+      const node = makeLabel(copy, lk, textLabelOpts(lk, textStyleData(style)));
+      node.name = name;
+      box.appendChild(node);
+      node.layoutSizingHorizontal = 'FILL';
+      return node;
+    };
+    steps.push(addText('stepLabel', kCoachMarkCopy.step, f.stepLabelStyle));
+    titles.push(addText('title', kCoachMarkCopy.title, f.titleStyle));
+    descriptions.push(addText('description', kCoachMarkCopy.description, f.descriptionStyle));
+
+    const actions = panel('actions', 'HORIZONTAL', lk, {
+      gap: f.actionsGapStyle.size,
+      pl: f.actionsPadding.l,
+      pr: f.actionsPadding.r,
+      pt: f.actionsPadding.t,
+      pb: f.actionsPadding.b,
+    });
+    actions.primaryAxisAlignItems = 'SPACE_BETWEEN';
+    actions.counterAxisAlignItems = 'CENTER';
+    box.appendChild(actions);
+    actions.layoutSizingHorizontal = 'FILL';
+    const skip = instanceOf(page, 'Button', leadingVariant);
+    setInstanceTextNamed(skip, 'Child', kCoachMarkCopy.leading);
+    const next = instanceOf(page, 'Button', trailingVariant);
+    setInstanceTextNamed(next, 'Child', kCoachMarkCopy.trailing);
+    const skipSlot = slotNodes('leadingAction', skip);
+    const nextSlot = slotNodes('trailingAction', next);
+    actions.appendChild(skipSlot.holder);
+    actions.appendChild(nextSlot.holder);
+    leading.push(skipSlot);
+    trailing.push(nextSlot);
+  }
+  const set = mount.finish();
+  const titleProp = defineProp(set, 'Title', 'TEXT', kCoachMarkCopy.title);
+  for (const node of titles) bindTextProp(node, titleProp);
+  const optionalText = (nodes: readonly TextNode[], name: string, copy: string): void => {
+    const shown = defineProp(set, `Show ${name.toLowerCase()}`, 'BOOLEAN', true);
+    const text = defineProp(set, name, 'TEXT', copy);
+    for (const node of nodes) {
+      bindVisibleProp(node, shown);
+      bindTextProp(node, text);
+    }
+  };
+  optionalText(steps, 'Step label', kCoachMarkCopy.step);
+  optionalText(descriptions, 'Description', kCoachMarkCopy.description);
+  const optionalSlot = (nodes: readonly SlotNodes[], name: string, id: string): void => {
+    const shown = defineProp(set, `Show ${name.toLowerCase()}`, 'BOOLEAN', true);
+    const swap = defineProp(set, name, 'INSTANCE_SWAP', id);
+    for (const node of nodes) {
+      bindVisibleProp(node.holder, shown);
+      bindSwapProp(node.instance, swap);
+    }
+  };
+  optionalSlot(leading, 'Leading action', mainId(page, 'Button', leadingVariant));
+  optionalSlot(trailing, 'Trailing action', mainId(page, 'Button', trailingVariant));
+  defaultSetLayout(set);
+  return set;
+}
+
+// CoachMarkSpotlight — the dim with one clear box in it, ringed in primary.
+//
+// The layer fills its host and the box sits on a rect only the host knows, so
+// both sizes here are a preview; the dim, ring and corners are the exported
+// fields. The dim is one even-odd shape, so what lies under the box shows
+// through on the canvas as it does on screen.
+function buildCoachMarkSpotlight(page: PageNode, lk: VarLookup): ComponentNode {
+  const f = COACH_MARK_SPOTLIGHT.fields;
+  const c = mintPanelComp(page, 'CoachMarkSpotlight', 'HORIZONTAL', lk, {});
+  // g7-preview-only: the host screen and the target on it — no default in code.
+  const at = { width: 360, height: 240, x: 24, y: 24, w: 120, h: 40 };
+  c.clipsContent = true;
+
+  const pad = dimVal(f.targetPadding);
+  const x = at.x - pad;
+  const y = at.y - pad;
+  const w = at.w + pad * 2;
+  const h = at.h + pad * 2;
+  const r = Math.min(dimVal(f.borderRadius.topLeft), w / 2, h / 2);
+  const hole =
+    `M${x + r} ${y} H${x + w - r} A${r} ${r} 0 0 1 ${x + w} ${y + r} V${y + h - r} ` +
+    `A${r} ${r} 0 0 1 ${x + w - r} ${y + h} H${x + r} A${r} ${r} 0 0 1 ${x} ${y + h - r} ` +
+    `V${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z`;
+  const dim = figma.createNodeFromSvg(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${at.width}" height="${at.height}" ` +
+      `viewBox="0 0 ${at.width} ${at.height}"><path fill-rule="evenodd" ` +
+      `d="M0 0 H${at.width} V${at.height} H0 Z ${hole}" fill="#000000"/></svg>`,
+  );
+  dim.name = 'dim';
+  dim.fills = [];
+  for (const node of dim.findAll(() => true)) {
+    if ('fills' in node) fillData(node, lk, colorData(f.barrierColor));
+  }
+  bindLayerOpacity(dim, lk, f.barrierOpacity);
+  // In the flow, so the root hugs the preview host rather than fixing a size.
+  c.appendChild(dim);
+
+  const ring = figma.createFrame();
+  ring.name = 'ring';
+  ring.fills = [];
+  ring.resize(w, h);
+  bindRadiusN(ring, lk, f.borderRadius.topLeft);
+  borderData(ring, lk, colorData(f.ringColor), f.ringWidth);
+  // The ring is drawn around the clear box, not over it.
+  ring.strokeAlign = 'OUTSIDE';
+  c.appendChild(ring);
+  pinInFlow(c, ring);
+  ring.x = x;
+  ring.y = y;
+  return c;
+}
+
+// The triangle on `side`, tip outward — `null` for the side that draws none.
+function coachMarkArrow(side: string, width: number, depth: number): FrameNode | null {
+  if (!(width > 0 && depth > 0)) return null;
+  const along = side === 'top' || side === 'bottom';
+  const w = along ? width : depth;
+  const h = along ? depth : width;
+  const paths: Readonly<Record<string, string>> = {
+    top: `M${w / 2} 0 L${w} ${h} L0 ${h} Z`,
+    bottom: `M0 0 L${w} 0 L${w / 2} ${h} Z`,
+    start: `M0 ${h / 2} L${w} 0 L${w} ${h} Z`,
+    end: `M0 0 L${w} ${h / 2} L0 ${h} Z`,
+  };
+  const path = paths[side];
+  if (!path) return null;
+  const arrow = figma.createNodeFromSvg(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" ` +
+      `viewBox="0 0 ${w} ${h}"><path d="${path}" fill="#000000"/></svg>`,
+  );
+  arrow.name = 'arrow';
+  arrow.fills = [];
+  return arrow;
 }
 
 // ─── DraggablePanel ──────────────────────────────────────────────────────────
@@ -643,6 +880,8 @@ function buildSwitcher(page: PageNode, lk: VarLookup): ComponentNode {
 }
 
 export const OVERLAY_VIEWS: RegistryEntry[] = [
+  { section: 'Overlay', name: 'CoachMark', build: buildCoachMark, needs: ['Button'] },
+  { section: 'Overlay', name: 'CoachMarkSpotlight', build: buildCoachMarkSpotlight },
   { section: 'Overlay', name: 'HoverCard', build: buildHoverCard, needs: ['Popup', 'Link', kHoverCardExample] },
   { section: 'Overlay', name: 'DraggablePanel', sizing: { width: 'fixed', height: 'fixed', why: 'stage — 기본 숨김인 child 슬롯만 Position.fill 로 박스를 채우고(STRETCH), 보이는 것은 panelWidth 고정 패널과 핸들뿐이라 따라올 내용이 없다' }, build: buildDraggablePanel, needs: ['Icon', kSlotStandInComponent, kDraggablePanelExample] },
   { section: 'Overlay', name: 'Swiper', build: buildSwiper, needs: ['Drawer', kSlotStandInComponent] },

@@ -403,8 +403,10 @@ const kDocsPreviewConstraints = <String, DocsPreviewConstraints>{
   'menu-item/description': kDocsMediumConstraints,
   'steps': kDocsTallConstraints,
   // StepItem — four 32px rows (one per status) stacked in the default
-  // example fit the medium tier; the chain example is one row.
+  // example fit the medium tier; the chain example is one row. The
+  // checklist cards carry a description each and stand taller.
   'step-item': kDocsMediumConstraints,
+  'step-item/card': kDocsTallConstraints,
   'timeline': kDocsTallConstraints,
   'breadcrumb': kDocsDefaultConstraints,
   'pagination': kDocsDefaultConstraints,
@@ -478,6 +480,7 @@ const kDocsPreviewConstraints = <String, DocsPreviewConstraints>{
   // Display components.
   'code-snippet': kDocsTallConstraints,
   'hover-gallery': kDocsTallConstraints,
+  'coach-mark': kDocsTallConstraints,
   'hover-card': kDocsTallConstraints,
   'swiper': kDocsTallConstraints,
   'refresh-trigger': kDocsTallConstraints,

@@ -293,6 +293,7 @@ Dialogs, popovers, and overlays.
 
 - [Dialog](https://coui.cocode.im/components/dialog) (`dialog`; Flutter `Dialog`, Jaspr `Dialog`): Modal dialog
 - [Drawer](https://coui.cocode.im/components/drawer) (`drawer`; Flutter `Drawer`, Jaspr `Drawer`): Side drawer
+- [CoachMark](https://coui.cocode.im/components/coach-mark) (`coach_mark`; Flutter `CoachMark`, Jaspr `CoachMark`): Card that points at one control and explains it
 - [HoverCard](https://coui.cocode.im/components/hover-card) (`hover_card`; Flutter `HoverCard`, Jaspr `HoverCard`): Hover popup
 - [Popover](https://coui.cocode.im/components/popover) (`popover`; Flutter `Popover`, Jaspr `Popover`): Popover panel
 - [Toast](https://coui.cocode.im/components/toast) (`toast`; Flutter `Toast`, Jaspr `Toast`): Notification toast

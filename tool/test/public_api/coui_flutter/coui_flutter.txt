@@ -126,6 +126,9 @@ CoUISemantics
 CoUISkeletonizerConfigLayer
 CoUIUI
 CoUIValidationContext
+CoachMark
+CoachMarkSpotlight
+CoachMarkStyleChain
 CodeDiff
 CodeDiffStyleChain
 CodeSnippet
@@ -512,6 +515,8 @@ ResolvedChip
 ResolvedChipGroup
 ResolvedChipInput
 ResolvedClickable
+ResolvedCoachMark
+ResolvedCoachMarkSpotlight
 ResolvedCodeDiff
 ResolvedCodeSnippet
 ResolvedCollapsible
@@ -972,6 +977,8 @@ resolveChip
 resolveChipGroup
 resolveChipInput
 resolveClickable
+resolveCoachMark
+resolveCoachMarkSpotlight
 resolveCodeDiff
 resolveCodeSnippet
 resolveCollapsible

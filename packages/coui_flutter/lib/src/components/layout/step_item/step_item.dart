@@ -23,6 +23,19 @@ import 'package:coui_flutter/coui_flutter.dart';
 /// of the row (the start in a right-to-left locale). The row fills the
 /// width it is given.
 ///
+/// A checklist entry adds a [description] under the title, a [stepNumber]
+/// drawn in a circle in place of the glyph, and a card of its own:
+///
+/// ```dart
+/// StepItem(
+///   variant: CoreStepItemVariant.card,
+///   stepNumber: 2,
+///   title: 'Invite your team',
+///   description: 'They can comment right away.',
+///   status: CoreStepStatus.current,
+/// )
+/// ```
+///
 /// A row on its own announces nothing beyond its text; inside a list
 /// [Steps] marks it as a list entry.
 ///
@@ -34,6 +47,9 @@ class StepItem extends StatelessWidget implements CoreStepItemContract {
     required this.title,
     this.status = CoreStepStatus.defaultStatus,
     this.trailing,
+    this.description,
+    this.stepNumber,
+    this.variant = CoreStepItemVariant.defaultVariant,
     this.stepItemStyle,
     super.key,
   });
@@ -48,6 +64,15 @@ class StepItem extends StatelessWidget implements CoreStepItemContract {
   final String? trailing;
 
   @override
+  final String? description;
+
+  @override
+  final int? stepNumber;
+
+  @override
+  final CoreStepItemVariant variant;
+
+  @override
   final CoreStepItemStyle? stepItemStyle;
 
   /// Returns a copy of this [StepItem] with the given fields replaced.
@@ -57,6 +82,9 @@ class StepItem extends StatelessWidget implements CoreStepItemContract {
     String? title,
     CoreStepStatus? status,
     String? trailing,
+    String? description,
+    int? stepNumber,
+    CoreStepItemVariant? variant,
     CoreStepItemStyle? stepItemStyle,
   }) {
     return StepItem(
@@ -64,7 +92,39 @@ class StepItem extends StatelessWidget implements CoreStepItemContract {
       title: title ?? this.title,
       status: status ?? this.status,
       trailing: trailing ?? this.trailing,
+      description: description ?? this.description,
+      stepNumber: stepNumber ?? this.stepNumber,
+      variant: variant ?? this.variant,
       stepItemStyle: stepItemStyle ?? this.stepItemStyle,
+    );
+  }
+
+  /// The start of the row: the status glyph, or — with a [stepNumber] — a
+  /// filled circle that holds the number, or the status's own mark once the
+  /// step is over (`CoreStepStatus.indicatorGlyph`).
+  Widget _buildLeading(ResolvedStepItem resolved) {
+    final number = stepNumber;
+    if (number == null) {
+      return Icon(status.glyph, iconStyle: resolved.iconStyle);
+    }
+    final mark = status.indicatorGlyph;
+
+    return OutlinedContainer(
+      containerStyle: resolved.indicatorStyle,
+      child: Center(
+        // The circle keeps its size at any text scale, so a number that
+        // outgrows it is scaled back down rather than cut.
+        child: FittedBox(
+          fit: .scaleDown,
+          child: mark == null
+              ? Text(
+                  number.toString(),
+                  maxLines: 1,
+                  style: resolved.indicatorLabelTextStyle,
+                )
+              : Icon(mark, iconStyle: resolved.indicatorIconStyle),
+        ),
+      ),
     );
   }
 
@@ -72,26 +132,40 @@ class StepItem extends StatelessWidget implements CoreStepItemContract {
   Widget build(BuildContext context) {
     final resolved = resolveStepItem(
       context,
+      variant: variant,
       status: status,
       stepItemStyle: stepItemStyle,
     );
     final note = trailing;
+    final details = description;
 
-    return ConstrainedBox(
+    final titleText = Text(
+      title, // one line — a longer title is cut, not wrapped
+      maxLines: 1,
+      overflow: .ellipsis,
+      style: resolved.titleTextStyle,
+    );
+
+    final row = ConstrainedBox(
       constraints: BoxConstraints(minHeight: resolved.minHeight),
       child: Padding(
         padding: resolved.padding,
         child: Row(
           children: [
-            Icon(status.glyph, iconStyle: resolved.iconStyle),
+            _buildLeading(resolved),
             Gap(gapStyle: resolved.iconTitleGapStyle),
             Expanded(
-              child: Text(
-                title, // one line — the row's height is the row's own
-                maxLines: 1,
-                overflow: .ellipsis,
-                style: resolved.titleTextStyle,
-              ),
+              child: details == null
+                  ? titleText
+                  : Column(
+                      mainAxisSize: .min,
+                      crossAxisAlignment: .start,
+                      children: [
+                        titleText,
+                        Gap(gapStyle: resolved.titleDescriptionGapStyle),
+                        Text(details, style: resolved.descriptionTextStyle),
+                      ],
+                    ),
             ),
             if (note != null) ...[
               Gap(gapStyle: resolved.titleTrailingGapStyle),
@@ -105,6 +179,14 @@ class StepItem extends StatelessWidget implements CoreStepItemContract {
         ),
       ),
     );
+
+    return switch (variant) {
+      .row => row,
+      .card => OutlinedContainer(
+        containerStyle: resolved.containerStyle,
+        child: row,
+      ),
+    };
   }
 }
 

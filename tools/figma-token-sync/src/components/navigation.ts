@@ -1873,12 +1873,24 @@ function stepStatusMembers(builder: string): readonly string[] {
   return status.members;
 }
 
+// The `CoreStepItemVariant` member a `Steps` list stacks and the code rests on.
+const kStepItemDefaultVariant = 'row';
+// Preview copy for the parts a checklist entry adds.
+const kStepItemNumber = '2';
+const kStepItemDescription = '초대받은 사람은 바로 의견을 남길 수 있습니다';
+// What a numbered circle draws in place of its number once a step has ended —
+// `CoreStepStatus.indicatorGlyph`, the glyphs `Steps`' own circles take.
+const kStepIndicatorGlyphs: Readonly<Record<string, string>> = { done: 'check', failed: 'x' };
+
+// Variant (`CoreStepItemVariant`) × Status (`CoreStepStatus`).
+//
+// `row` draws the status glyph; `card` draws the numbered circle, because a
+// number is what a checklist card is placed with. In code the circle is its own
+// parameter (`stepNumber`) and either variant takes either mark — two pictures of
+// one node the canvas would need a third axis for, so each variant shows the one
+// it is normally used with. `Show description` is off, as the parameter is null.
 function buildStepItem(page: PageNode, lk: VarLookup): ComponentSetNode {
   const f = STEP_ITEM.fields;
-  // One axis, so `planAxisGrid` has no grid to read and `defaultSetLayout`'s
-  // lead is not honoured: the set wraps in the order its members were made.
-  // The member in the top-left corner is the one Figma hands a new instance,
-  // and that has to be the status the code rests on — so it is made first.
   const allStatuses = stepStatusMembers('StepItem');
   if (!allStatuses.includes(kStepItemDefaultStatus)) {
     throw new Error(
@@ -1886,16 +1898,41 @@ function buildStepItem(page: PageNode, lk: VarLookup): ComponentSetNode {
         `CoreStepStatus makes ${JSON.stringify(allStatuses)}.`,
     );
   }
+  // The status the code rests on is made first: the top-left member is the one
+  // Figma hands a new instance.
   const statuses = [kStepItemDefaultStatus, ...allStatuses.filter((s) => s !== kStepItemDefaultStatus)];
   const rows = new Map(Object.entries(STEP_ITEM.variants.defaultsByStatus));
-  const names = statuses.map((s) => composeVariantName([['Status', s]]));
-  const mount = mountSet(page, 'StepItem', names);
+  const cardRows = new Map<string, (typeof STEP_ITEM.variants.cardDefaultsByStatus)['current']>(
+    Object.entries(STEP_ITEM.variants.cardDefaultsByStatus),
+  );
+  // Partial: `row` states nothing of its own — the shared fields are its whole row.
+  type VariantRow = Partial<(typeof STEP_ITEM.variants.defaultsByVariant)['card']>;
+  const variantRows = new Map<string, VariantRow>(Object.entries(STEP_ITEM.variants.defaultsByVariant));
+  const members: { variant: string; status: string; name: string }[] = [];
+  for (const variant of STEP_ITEM.axes.variant.members) {
+    for (const status of statuses) {
+      members.push({
+        variant: variant,
+        status: status,
+        name: composeVariantName([['Variant', variant], ['Status', status]]),
+      });
+    }
+  }
+  const mount = mountSet(page, 'StepItem', members.map((m) => m.name));
   const titleText = textStyleData(f.titleStyle);
   const trailingText = textStyleData(f.trailingStyle);
+  const descriptionText = textStyleData(f.descriptionStyle);
+  const numberText = textStyleData(f.indicatorLabelStyle);
   const titles: TextNode[] = [];
+  const descriptions: TextNode[] = [];
+  const numbers: TextNode[] = [];
   const trailings: TextNode[] = [];
-  for (let i = 0; i < statuses.length; i++) {
-    const status = statuses[i];
+  for (const member of members) {
+    const status = member.status;
+    const variantRow = variantRows.get(member.variant) ?? {};
+    // The variant that states a box is the one drawn in it.
+    const box = variantRow.containerStyle;
+    const isCard = box !== undefined;
     const row = rows.get(status);
     if (!row) {
       throw new Error(
@@ -1903,15 +1940,26 @@ function buildStepItem(page: PageNode, lk: VarLookup): ComponentSetNode {
           'the Status axis names a status the style does not colour.',
       );
     }
-    const c = mount.getOrCreate(names[i]);
+    const cardRow = isCard ? cardRows.get(status) : undefined;
+    const padding = variantRow.padding ?? f.padding;
+    const c = mount.getOrCreate(member.name);
     applyPanelCompChrome(c, 'HORIZONTAL', lk, {
-      pl: f.padding.l,
-      pr: f.padding.r,
-      pt: f.padding.t,
-      pb: f.padding.b,
-      gap: f.iconTitleGapStyle.size,
+      pl: padding.l,
+      pr: padding.r,
+      pt: padding.t,
+      pb: padding.b,
+      gap: (variantRow.iconTitleGapStyle ?? f.iconTitleGapStyle).size,
+      ...(box ? { radius: box.borderRadius.topLeft } : {}),
     });
     c.counterAxisAlignItems = 'CENTER';
+    if (box) {
+      const paint = cardRow ? cardRow.containerStyle : box;
+      // A content surface, as the `OutlinedContainer` the widget draws it with.
+      applySurfaceMaterial(c, lk, colorData(paint.backgroundColor), 'content', {
+        radius: box.borderRadius.topLeft,
+      });
+      borderData(c, lk, colorData(paint.borderColor), box.borderWidth);
+    }
     // `ConstrainedBox(minHeight:)`. The row's own height, not a rung of the
     // control ladder, so it binds the PRIMITIVE size and a density axis does not
     // move it (its padding and gap still do) — `lk.controlHeightOrNull` would
@@ -1922,21 +1970,55 @@ function buildStepItem(page: PageNode, lk: VarLookup): ComponentSetNode {
     if (minHeightVar) c.setBoundVariable('minHeight', minHeightVar);
     // A row takes the width of the list that hosts it, so the set draws it at a
     // width that shows the note pinned to the row's end.
-    // g7-preview-only: the hosting list's width, 240 — room for a row in a card.
-    lockWidth(c, 240);
+    // g7-preview-only: the hosting list's width — 240, or 320 for a card of its own.
+    lockWidth(c, isCard ? 320 : 240);
 
-    c.appendChild(
-      makeIcon(
-        stepStatusGlyph(status),
-        lk,
-        glyphOpts(lk, colorData(row.iconStyle.color), f.iconStyle.size, 'size'),
-      ),
-    );
+    if (isCard) {
+      const circle = panel('indicator', 'HORIZONTAL', lk, {
+        radius: f.indicatorStyle.borderRadius.topLeft,
+      });
+      circle.primaryAxisAlignItems = 'CENTER';
+      circle.counterAxisAlignItems = 'CENTER';
+      fillData(circle, lk, colorData(row.indicatorStyle.backgroundColor));
+      const glyph = kStepIndicatorGlyphs[status];
+      if (glyph) {
+        circle.appendChild(
+          makeIcon(
+            glyph,
+            lk,
+            glyphOpts(lk, colorData(row.indicatorIconStyle.color), f.indicatorIconStyle.size, 'size'),
+          ),
+        );
+      } else {
+        const number = makeLabel(
+          kStepItemNumber,
+          lk,
+          typographyColorOpts(lk, numberText, colorData(row.indicatorLabelStyle.color)),
+        );
+        number.name = 'number';
+        circle.appendChild(number);
+        numbers.push(number);
+      }
+      bindSize(circle, lk, f.indicatorStyle.width, f.indicatorStyle.height);
+      c.appendChild(circle);
+    } else {
+      c.appendChild(
+        makeIcon(
+          stepStatusGlyph(status),
+          lk,
+          glyphOpts(lk, colorData(row.iconStyle.color), f.iconStyle.size, 'size'),
+        ),
+      );
+    }
 
     const body = panel('body', 'HORIZONTAL', lk, { gap: f.titleTrailingGapStyle.size });
     body.counterAxisAlignItems = 'CENTER';
     c.appendChild(body);
     body.layoutSizingHorizontal = 'FILL';
+
+    const text = panel('text', 'VERTICAL', lk, { gap: f.titleDescriptionGapStyle.size });
+    body.appendChild(text);
+    text.layoutSizingHorizontal = 'FILL';
 
     const title = makeLabel(
       kStepItemTitle,
@@ -1944,16 +2026,31 @@ function buildStepItem(page: PageNode, lk: VarLookup): ComponentSetNode {
       typographyColorOpts(lk, titleText, colorData(row.titleStyle.color)),
     );
     title.name = 'title';
-    body.appendChild(title);
+    text.appendChild(title);
     title.layoutSizingHorizontal = 'FILL';
     title.textTruncation = 'ENDING';
     title.maxLines = 1;
     titles.push(title);
 
+    // Wraps where the title is cut — the widget sets no line limit on it.
+    const description = makeLabel(
+      kStepItemDescription,
+      lk,
+      typographyColorOpts(lk, descriptionText, colorData(f.descriptionStyle.color)),
+    );
+    description.name = 'description';
+    text.appendChild(description);
+    description.layoutSizingHorizontal = 'FILL';
+    descriptions.push(description);
+
     const trailing = makeLabel(
       kStepItemTrailing,
       lk,
-      typographyColorOpts(lk, trailingText, colorData(row.trailingStyle.color)),
+      typographyColorOpts(
+        lk,
+        trailingText,
+        colorData(cardRow ? cardRow.trailingStyle.color : row.trailingStyle.color),
+      ),
     );
     trailing.name = 'trailing';
     body.appendChild(trailing);
@@ -1962,13 +2059,22 @@ function buildStepItem(page: PageNode, lk: VarLookup): ComponentSetNode {
   const set = mount.finish();
   const titleProp = defineProp(set, 'Title', 'TEXT', kStepItemTitle);
   for (const t of titles) bindTextProp(t, titleProp);
+  const showDescriptionProp = defineProp(set, 'Show description', 'BOOLEAN', false);
+  const descriptionProp = defineProp(set, 'Description', 'TEXT', kStepItemDescription);
+  for (const t of descriptions) {
+    t.visible = false;
+    bindVisibleProp(t, showDescriptionProp);
+    bindTextProp(t, descriptionProp);
+  }
+  const numberProp = defineProp(set, 'Number', 'TEXT', kStepItemNumber);
+  for (const t of numbers) bindTextProp(t, numberProp);
   const showTrailingProp = defineProp(set, 'Show trailing', 'BOOLEAN', true);
   const trailingProp = defineProp(set, 'Trailing', 'TEXT', kStepItemTrailing);
   for (const t of trailings) {
     bindVisibleProp(t, showTrailingProp);
     bindTextProp(t, trailingProp);
   }
-  defaultSetLayout(set, { Status: kStepItemDefaultStatus });
+  defaultSetLayout(set, { Variant: kStepItemDefaultVariant, Status: kStepItemDefaultStatus });
   return set;
 }
 
@@ -2286,7 +2392,7 @@ function buildSteps(page: PageNode, lk: VarLookup): ComponentSetNode {
       const row = instanceOf(
         page,
         'StepItem',
-        bestVariantName(page, 'StepItem', { Status: status }),
+        bestVariantName(page, 'StepItem', { Variant: kStepItemDefaultVariant, Status: status }),
       );
       row.name = `Step ${i + 1}`;
       c.appendChild(row);

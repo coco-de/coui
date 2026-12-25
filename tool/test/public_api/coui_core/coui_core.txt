@@ -198,6 +198,12 @@ CoreClip
 CoreClipBehavior
 CoreClipMode
 CoreClockFormat
+CoreCoachMarkArrowSide
+CoreCoachMarkContract
+CoreCoachMarkSpotlightContract
+CoreCoachMarkSpotlightStyle
+CoreCoachMarkStyle
+CoreCoachMarkTheme
 CoreCodeDiffContract
 CoreCodeDiffLine
 CoreCodeDiffLineType
@@ -1006,6 +1012,7 @@ CoreStepItem
 CoreStepItemContract
 CoreStepItemStyle
 CoreStepItemTheme
+CoreStepItemVariant
 CoreStepStatus
 CoreStepperContract
 CoreStepperOrientation

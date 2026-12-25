@@ -2005,13 +2005,13 @@
         "supported": true,
         "package": "package:coui_flutter/coui_flutter.dart",
         "className": "StepItem",
-        "exampleCount": 2
+        "exampleCount": 3
       },
       "jaspr": {
         "supported": true,
         "package": "package:coui_web/coui_web.dart",
         "className": "StepItem",
-        "exampleCount": 2
+        "exampleCount": 3
       }
     }
   },
@@ -3020,6 +3020,27 @@
         "package": "package:coui_web/coui_web.dart",
         "className": "Drawer",
         "exampleCount": 5
+      }
+    }
+  },
+  {
+    "name": "coach_mark",
+    "displayName": "CoachMark",
+    "description": "Card that points at one control and explains it",
+    "category": "overlay",
+    "documentation": "https://coui.cocode.im/components/coach-mark",
+    "platforms": {
+      "flutter": {
+        "supported": true,
+        "package": "package:coui_flutter/coui_flutter.dart",
+        "className": "CoachMark",
+        "exampleCount": 3
+      },
+      "jaspr": {
+        "supported": true,
+        "package": "package:coui_web/coui_web.dart",
+        "className": "CoachMark",
+        "exampleCount": 3
       }
     }
   },

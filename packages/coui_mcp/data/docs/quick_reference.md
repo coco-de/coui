@@ -189,6 +189,7 @@ Visual overrides go through a single `xxxStyle: CoreXxxStyle?` parameter per com
 |---|---|---|---|
 | `dialog` | Dialog | `Dialog` | `Dialog` |
 | `drawer` | Drawer | `Drawer` | `Drawer` |
+| `coach_mark` | CoachMark | `CoachMark` | `CoachMark` |
 | `hover_card` | HoverCard | `HoverCard` | `HoverCard` |
 | `popover` | Popover | `Popover` | `Popover` |
 | `toast` | Toast | `Toast` | `Toast` |

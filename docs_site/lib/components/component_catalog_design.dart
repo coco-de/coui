@@ -249,7 +249,7 @@ const _families = {
         description: "요소에 붙어 뜨는 작은 창과 말풍선",
         stage: "fit",
         scale: 0.78,
-        children: <String>["hover-card", "tooltip"],
+        children: <String>["hover-card", "tooltip", "coach-mark"],
       ),
       (slug: "toast", description: "잠깐 떴다 사라지는 알림", stage: "fit", scale: 1.0, children: <String>[]),
       (slug: "swiper", description: "넘겨서 고르는 카드", stage: "fit", scale: 1.0, children: <String>[]),

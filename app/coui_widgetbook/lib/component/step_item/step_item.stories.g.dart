@@ -44,6 +44,19 @@ and ends with an ellipsis; the trailing note keeps its width at the end
 of the row (the start in a right-to-left locale). The row fills the
 width it is given.
 
+A checklist entry adds a [description] under the title, a [stepNumber]
+drawn in a circle in place of the glyph, and a card of its own:
+
+```dart
+StepItem(
+  variant: CoreStepItemVariant.card,
+  stepNumber: 2,
+  title: 'Invite your team',
+  description: 'They can comment right away.',
+  status: CoreStepStatus.current,
+)
+```
+
 A row on its own announces nothing beyond its text; inside a list
 [Steps] marks it as a list entry.
 
@@ -56,6 +69,7 @@ by [resolveStepItem] into a [ResolvedStepItem].''',
     $Failed..$generatedName = 'Failed',
     $WithoutTrailing..$generatedName = 'WithoutTrailing',
     $LongTitle..$generatedName = 'LongTitle',
+    $ChecklistCard..$generatedName = 'ChecklistCard',
   ],
 );
 typedef StepItemScenario = Scenario<StepItem, StepItemInputArgs>;
@@ -83,6 +97,9 @@ class StepItemInputArgs extends StoryArgs<StepItem> {
     Arg<String>? title,
     Arg<CoreStepStatus>? status,
     Arg<String>? trailing,
+    Arg<CoreStepItemVariant>? variant,
+    Arg<String>? description,
+    Arg<bool>? numbered,
   }) : this.titleArg = $initArg('title', title, StringArg('Run tests'))!,
        this.statusArg = $initArg(
          'status',
@@ -92,15 +109,39 @@ class StepItemInputArgs extends StoryArgs<StepItem> {
            values: CoreStepStatus.values,
          ),
        )!,
-       this.trailingArg = $initArg('trailing', trailing, StringArg('41s'))!;
+       this.trailingArg = $initArg('trailing', trailing, StringArg('41s'))!,
+       this.variantArg = $initArg(
+         'variant',
+         variant,
+         EnumArg<CoreStepItemVariant>(
+           CoreStepItemVariant.defaultVariant,
+           values: CoreStepItemVariant.values,
+         ),
+       )!,
+       this.descriptionArg = $initArg(
+         'description',
+         description,
+         StringArg(''),
+       )!,
+       this.numberedArg = $initArg('numbered', numbered, BoolArg(false))!;
 
   StepItemInputArgs.fixed({
     String title = 'Run tests',
     CoreStepStatus status = CoreStepStatus.defaultStatus,
     String trailing = '41s',
+    CoreStepItemVariant variant = CoreStepItemVariant.defaultVariant,
+    String description = '',
+    bool numbered = false,
   }) : this.titleArg = $initArg('title', Arg.fixed(title), null)!,
        this.statusArg = $initArg('status', Arg.fixed(status), null)!,
-       this.trailingArg = $initArg('trailing', Arg.fixed(trailing), null)!;
+       this.trailingArg = $initArg('trailing', Arg.fixed(trailing), null)!,
+       this.variantArg = $initArg('variant', Arg.fixed(variant), null)!,
+       this.descriptionArg = $initArg(
+         'description',
+         Arg.fixed(description),
+         null,
+       )!,
+       this.numberedArg = $initArg('numbered', Arg.fixed(numbered), null)!;
 
   final Arg<String> titleArg;
 
@@ -108,12 +149,31 @@ class StepItemInputArgs extends StoryArgs<StepItem> {
 
   final Arg<String> trailingArg;
 
+  final Arg<CoreStepItemVariant> variantArg;
+
+  final Arg<String> descriptionArg;
+
+  final Arg<bool> numberedArg;
+
   String get title => titleArg.value;
 
   CoreStepStatus get status => statusArg.value;
 
   String get trailing => trailingArg.value;
 
+  CoreStepItemVariant get variant => variantArg.value;
+
+  String get description => descriptionArg.value;
+
+  bool get numbered => numberedArg.value;
+
   @override
-  List<Arg?> get list => [titleArg, statusArg, trailingArg];
+  List<Arg?> get list => [
+    titleArg,
+    statusArg,
+    trailingArg,
+    variantArg,
+    descriptionArg,
+    numberedArg,
+  ];
 }

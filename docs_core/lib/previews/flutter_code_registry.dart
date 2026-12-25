@@ -135,6 +135,7 @@ final Map<String, FlutterCodeSnippetBuilder> kFlutterCodeSnippetRegistry = {
   'popup': popupCode,
   'drawer': drawerCode,
   'hover': hoverCode,
+  'coach-mark': coachMarkCode,
   'hover-card': hoverCardCode,
   'context-menu': contextMenuCode,
   'dropdown-menu': dropdownMenuCode,

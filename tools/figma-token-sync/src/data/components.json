@@ -1087,7 +1087,7 @@
         "description": "결제 확인이나 저장 실패처럼 화면 안에서 알려야 할 소식을 정보 · 성공 · 경고 · 오류 톤으로 보여 주는 알림 상자입니다. 제목과 설명을 쌓은 패널과 한 줄 상태 띠, 두 레이아웃이 있습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/alert",
-        "order": 150,
+        "order": 151,
         "slugs": {
           "kebab": "alert",
           "snake": "alert",
@@ -14802,7 +14802,7 @@
         "description": "임의의 child 를 인터랙티브하게 만드는 크로스플랫폼 클릭 래퍼 (인프라)",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/clickable",
-        "order": 157,
+        "order": 158,
         "slugs": {
           "kebab": "clickable",
           "snake": "clickable",
@@ -14812,6 +14812,358 @@
       "examples": {
         "withStyle": "Clickable(\n  onPressed: () {},\n  child: Card(child: Text('클릭 가능한 영역').bodyMedium),\n)\n.withStyle(\n  const CoreClickableStyle(\n    disabledOpacity: CoreOpacity.opacity30,\n    duration: Duration(milliseconds: CoreDuration.fast),\n    pressDuration: Duration(milliseconds: CoreDuration.instant),\n  ),\n)\n.radius16",
         "tokenChain": "Clickable(…).radius0"
+      }
+    },
+    "coach_mark_spotlight": {
+      "fields": {
+        "barrierColor": {
+          "ref": "Semantic/color/scrim",
+          "argb": 4278190080,
+          "opacity": 1.0,
+          "fallbacks": []
+        },
+        "barrierOpacity": {
+          "v": 0.3,
+          "ref": "Primitives/opacity/30",
+          "via": "CoreDialogStyle.defaultBarrierOpacity -> CoreOpacity.scrim -> opacity30"
+        },
+        "targetPadding": {
+          "v": 0.0,
+          "ref": null,
+          "via": null
+        },
+        "borderRadius": {
+          "topLeft": {
+            "v": 12.0,
+            "ref": "Primitives/radius/12",
+            "via": "CoreRadiusRole.panel -> CoreRadius.radius12"
+          },
+          "topRight": {
+            "v": 12.0,
+            "ref": "Primitives/radius/12",
+            "via": "CoreRadiusRole.panel -> CoreRadius.radius12"
+          },
+          "bottomLeft": {
+            "v": 12.0,
+            "ref": "Primitives/radius/12",
+            "via": "CoreRadiusRole.panel -> CoreRadius.radius12"
+          },
+          "bottomRight": {
+            "v": 12.0,
+            "ref": "Primitives/radius/12",
+            "via": "CoreRadiusRole.panel -> CoreRadius.radius12"
+          }
+        },
+        "ringColor": {
+          "ref": "Semantic/color/primary",
+          "argb": 4280953644,
+          "opacity": 1.0,
+          "fallbacks": []
+        },
+        "ringWidth": {
+          "v": 2.0,
+          "ref": "Primitives/stroke/2",
+          "via": "CoreStrokeWidth.stroke2"
+        }
+      },
+      "constants": {},
+      "constantsUnroutable": [],
+      "behaviour": {},
+      "variants": {},
+      "sizes": {},
+      "slots": {},
+      "absent": {},
+      "deprecated": [],
+      "hostDerived": [],
+      "derivedDefaults": {},
+      "untokenized": [],
+      "section": {
+        "name": "Overlay",
+        "sourceCategory": "overlay"
+      },
+      "axes": {
+        "variant": null,
+        "size": null,
+        "state": null,
+        "enabled": false,
+        "other": []
+      },
+      "props": {
+        "slots": []
+      },
+      "docs": {
+        "description": null,
+        "lang": null,
+        "url": "https://coui.cocode.im/components/coach-mark-spotlight",
+        "order": null,
+        "slugs": {
+          "kebab": "coach-mark-spotlight",
+          "snake": "coach_mark_spotlight",
+          "pascal": "CoachMarkSpotlight"
+        }
+      },
+      "examples": {
+        "withStyle": null,
+        "tokenChain": null
+      }
+    },
+    "coach_mark": {
+      "fields": {
+        "panelStyle": {
+          "padding": {
+            "l": {
+              "v": 20.0,
+              "ref": "Primitives/space/20",
+              "via": "CoreSpace.space20"
+            },
+            "t": {
+              "v": 18.0,
+              "ref": "Primitives/space/18",
+              "via": "CoreSpace.space18"
+            },
+            "r": {
+              "v": 20.0,
+              "ref": "Primitives/space/20",
+              "via": "CoreSpace.space20"
+            },
+            "b": {
+              "v": 18.0,
+              "ref": "Primitives/space/18",
+              "via": "CoreSpace.space18"
+            }
+          },
+          "borderRadius": {
+            "topLeft": {
+              "v": 14.0,
+              "ref": "Primitives/radius/14",
+              "via": "CoreRadius.radius14"
+            },
+            "topRight": {
+              "v": 14.0,
+              "ref": "Primitives/radius/14",
+              "via": "CoreRadius.radius14"
+            },
+            "bottomLeft": {
+              "v": 14.0,
+              "ref": "Primitives/radius/14",
+              "via": "CoreRadius.radius14"
+            },
+            "bottomRight": {
+              "v": 14.0,
+              "ref": "Primitives/radius/14",
+              "via": "CoreRadius.radius14"
+            }
+          },
+          "borderWidth": {
+            "v": 0.0,
+            "ref": null,
+            "via": null
+          },
+          "backgroundColor": {
+            "ref": "Semantic/color/surface-bright",
+            "argb": 4294967295,
+            "opacity": 1.0,
+            "fallbacks": []
+          },
+          "borderColor": {
+            "ref": "Semantic/color/outline-variant",
+            "argb": 4291875282,
+            "opacity": 1.0,
+            "fallbacks": []
+          },
+          "boxShadow": {
+            "layers": [
+              {
+                "x": 0.0,
+                "y": 8.0,
+                "blur": 24.0,
+                "spread": 0.0,
+                "opacity": 0.18,
+                "inset": false
+              }
+            ],
+            "step": "lg"
+          },
+          "shadowBaseColor": {
+            "ref": "Semantic/color/shadow",
+            "argb": 4278190080,
+            "opacity": 1.0,
+            "fallbacks": []
+          },
+          "minWidth": {
+            "v": 320.0,
+            "ref": "Primitives/layout/320",
+            "via": "CoreLayout.layout320"
+          },
+          "maxWidth": {
+            "unbounded": true,
+            "ref": "Primitives/layout/320",
+            "via": "CoreLayout.layout320",
+            "v": 320.0
+          },
+          "spacing": {
+            "v": 8.0,
+            "ref": "Primitives/space/8",
+            "via": "CoreSpace.space8"
+          },
+          "contentColor": {
+            "ref": "Semantic/color/on-surface",
+            "argb": 4280229921,
+            "opacity": 1.0,
+            "fallbacks": []
+          },
+          "openAnimationDuration": {
+            "v": 150.0,
+            "ref": "Primitives/duration/150",
+            "via": "CoreDuration.fast -> ms150"
+          },
+          "closeAnimationDuration": {
+            "v": 100.0,
+            "ref": "Primitives/duration/100",
+            "via": "CoreDuration.instant -> ms100"
+          }
+        },
+        "stepLabelStyle": {
+          "role": "labelMedium",
+          "color": {
+            "ref": "Semantic/color/primary",
+            "argb": 4280953644,
+            "opacity": 1.0,
+            "fallbacks": []
+          }
+        },
+        "titleStyle": {
+          "role": "titleMedium",
+          "color": {
+            "ref": "Semantic/color/on-surface",
+            "argb": 4280229921,
+            "opacity": 1.0,
+            "fallbacks": []
+          }
+        },
+        "descriptionStyle": {
+          "role": "bodyMedium",
+          "color": {
+            "ref": "Semantic/color/on-surface-variant",
+            "argb": 4283980122,
+            "opacity": 1.0,
+            "fallbacks": []
+          }
+        },
+        "actionsPadding": {
+          "l": {
+            "v": 0.0,
+            "ref": null,
+            "via": null
+          },
+          "t": {
+            "v": 8.0,
+            "ref": "Primitives/space/8",
+            "via": "CoreSpace.space8"
+          },
+          "r": {
+            "v": 0.0,
+            "ref": null,
+            "via": null
+          },
+          "b": {
+            "v": 0.0,
+            "ref": null,
+            "via": null
+          }
+        },
+        "actionsGapStyle": {
+          "size": {
+            "v": 8.0,
+            "ref": "Primitives/space/8",
+            "via": "CoreSpace.space8"
+          }
+        },
+        "arrowWidth": {
+          "v": 20.0,
+          "ref": "Primitives/space/20",
+          "via": "CoreSpace.space20"
+        },
+        "arrowDepth": {
+          "v": 10.0,
+          "ref": "Primitives/space/10",
+          "via": "CoreSpace.space10"
+        }
+      },
+      "constants": {},
+      "constantsUnroutable": [],
+      "behaviour": {},
+      "variants": {},
+      "sizes": {},
+      "slots": {
+        "leadingAction": {
+          "type": "W?",
+          "required": false,
+          "repeated": false
+        },
+        "trailingAction": {
+          "type": "W?",
+          "required": false,
+          "repeated": false
+        }
+      },
+      "absent": {},
+      "deprecated": [],
+      "hostDerived": [],
+      "derivedDefaults": {},
+      "untokenized": [],
+      "section": {
+        "name": "Overlay",
+        "sourceCategory": "overlay"
+      },
+      "axes": {
+        "variant": null,
+        "size": null,
+        "state": null,
+        "enabled": false,
+        "other": [
+          {
+            "enum": "CoreCoachMarkArrowSide",
+            "members": [
+              "none",
+              "top",
+              "bottom",
+              "start",
+              "end"
+            ],
+            "hidden": [],
+            "fields": {}
+          }
+        ]
+      },
+      "props": {
+        "slots": [
+          {
+            "name": "leadingAction",
+            "required": false,
+            "repeated": false
+          },
+          {
+            "name": "trailingAction",
+            "required": false,
+            "repeated": false
+          }
+        ]
+      },
+      "docs": {
+        "description": "화면의 한 곳을 가리키며 설명하는 카드와, 그곳만 밝게 남기는 층",
+        "lang": "ko",
+        "url": "https://coui.cocode.im/components/coach-mark",
+        "order": 144,
+        "slugs": {
+          "kebab": "coach-mark",
+          "snake": "coach_mark",
+          "pascal": "CoachMark"
+        }
+      },
+      "examples": {
+        "withStyle": "const CoachMark(\n  title: '템플릿 고르기',\n  description: '비슷한 템플릿에서 시작하면 바꿀 곳만 고치면 됩니다.',\n  arrowSide: CoreCoachMarkArrowSide.top,\n  arrowOffset: 40,\n)\n.contentPadding(const CoreEdgeInsets.all(CoreSpace.space16))\n.withStyle(\n  const CoreCoachMarkStyle(\n    panelStyle: CorePopupStyle(\n      minWidth: CoreLayout.layout280,\n      maxWidth: CoreLayout.layout280,\n    ),\n    titleStyle: CoreTextStyle(color: CoreColor.primary),\n  ),\n)",
+        "tokenChain": null
       }
     },
     "code_diff": {
@@ -22387,7 +22739,7 @@
         "description": "용어와 설명을 한 쌍씩 묶어 보여 주는 정의 목록입니다. 위아래 · 두 열 · 한 줄 흐름 가운데 하나로 놓습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/definition-list",
-        "order": 156,
+        "order": 157,
         "slugs": {
           "kebab": "definition-list",
           "snake": "definition_list",
@@ -32173,7 +32525,7 @@
         "description": "focused 일 때 child 둘레에 포커스 링을 그리는 시각 전용 래퍼",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/focus-outline",
-        "order": 158,
+        "order": 159,
         "slugs": {
           "kebab": "focus-outline",
           "snake": "focus_outline",
@@ -34622,7 +34974,7 @@
         "description": "트리거 요소에 호버 시 추가 정보를 표시하는 카드 컴포넌트",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/hover-card",
-        "order": 144,
+        "order": 145,
         "slugs": {
           "kebab": "hover-card",
           "snake": "hover_card",
@@ -34888,7 +35240,7 @@
         "description": "Iconify 아이콘을 이름 하나로 가리켜 Flutter와 Web에서 같은 코드로 그립니다. 크기와 색은 직접 정하거나 놓인 자리의 값을 따릅니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/icon",
-        "order": 151,
+        "order": 152,
         "slugs": {
           "kebab": "icon",
           "snake": "icon",
@@ -37213,7 +37565,7 @@
         "description": "다른 화면이나 URL 로 이동하는 글자 링크입니다. 문장 안에는 늘 밑줄이 있는 Link.inlineSpan 을, 목록 · 푸터처럼 홀로 놓이는 자리에는 Link 를 씁니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/link",
-        "order": 155,
+        "order": 156,
         "slugs": {
           "kebab": "link",
           "snake": "link",
@@ -49365,7 +49717,7 @@
         "description": "테두리 · 모서리 · 여백 · 그림자 · 블러를 토큰으로 입혀 child 를 감싸는 박스 (다른 컴포넌트의 바탕 부품)",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/outlined-container",
-        "order": 159,
+        "order": 160,
         "slugs": {
           "kebab": "outlined-container",
           "snake": "outlined_container",
@@ -52319,7 +52671,7 @@
         "description": "팝오버 컴포넌트",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/popover",
-        "order": 145,
+        "order": 146,
         "slugs": {
           "kebab": "popover",
           "snake": "popover",
@@ -52533,7 +52885,7 @@
         "description": "메뉴 · 드롭다운 · 팝오버처럼 화면 위에 뜨는 콘텐츠를 담는 패널 상자입니다. 겉모습만 그리고, 위치와 열고 닫기는 이것을 띄우는 쪽이 맡습니다.",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/popup",
-        "order": 162,
+        "order": 163,
         "slugs": {
           "kebab": "popup",
           "snake": "popup",
@@ -54527,7 +54879,7 @@
         "description": "스크롤을 당겨서 콘텐츠를 새로고침하는 Pull-to-Refresh 컴포넌트",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/refresh-trigger",
-        "order": 149,
+        "order": 150,
         "slugs": {
           "kebab": "refresh-trigger",
           "snake": "refresh_trigger",
@@ -57942,7 +58294,7 @@
         "description": "스크롤 영역에 테마된 스크롤바를 입히는 래퍼",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/scrollbar",
-        "order": 163,
+        "order": 164,
         "slugs": {
           "kebab": "scrollbar",
           "snake": "scrollbar",
@@ -58915,7 +59267,7 @@
         "description": "사용자가 선택하고 복사할 수 있는 텍스트 컴포넌트",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/selectable-text",
-        "order": 153,
+        "order": 154,
         "slugs": {
           "kebab": "selectable-text",
           "snake": "selectable_text",
@@ -63294,12 +63646,286 @@
         },
         "trailingStyle": {
           "role": "labelSmall"
+        },
+        "titleDescriptionGapStyle": {
+          "size": {
+            "v": 2.0,
+            "ref": "Primitives/space/2",
+            "via": "CoreSpace.space2"
+          }
+        },
+        "descriptionStyle": {
+          "role": "bodySmall",
+          "color": {
+            "ref": "Semantic/color/on-surface-variant",
+            "argb": 4283980122,
+            "opacity": 1.0,
+            "fallbacks": []
+          }
+        },
+        "indicatorStyle": {
+          "backgroundColor": {
+            "ref": "Semantic/color/surface",
+            "argb": 4294967295,
+            "opacity": 1.0,
+            "fallbacks": []
+          },
+          "borderColor": {
+            "ref": "Semantic/color/outline-variant",
+            "argb": 4291875282,
+            "opacity": 1.0,
+            "fallbacks": []
+          },
+          "borderWidth": {
+            "v": 0.0,
+            "ref": null,
+            "via": null
+          },
+          "preserveTransparentBorder": {
+            "v": false
+          },
+          "dashLength": {
+            "v": 3.0,
+            "ref": null,
+            "via": "CoreDashedBorder.dashLength"
+          },
+          "dashSpacing": {
+            "v": 2.0,
+            "ref": null,
+            "via": "CoreDashedBorder.dashGap"
+          },
+          "borderRadius": {
+            "topLeft": {
+              "v": 9999.0,
+              "ref": "Primitives/radius/9999",
+              "via": "CoreRadius.radius9999"
+            },
+            "topRight": {
+              "v": 9999.0,
+              "ref": "Primitives/radius/9999",
+              "via": "CoreRadius.radius9999"
+            },
+            "bottomLeft": {
+              "v": 9999.0,
+              "ref": "Primitives/radius/9999",
+              "via": "CoreRadius.radius9999"
+            },
+            "bottomRight": {
+              "v": 9999.0,
+              "ref": "Primitives/radius/9999",
+              "via": "CoreRadius.radius9999"
+            }
+          },
+          "borderStyle": {
+            "choice": "solid"
+          },
+          "elevation": {
+            "choice": "none"
+          },
+          "boxShadow": {
+            "layers": []
+          },
+          "shadowBaseColor": {
+            "ref": "Semantic/color/shadow",
+            "argb": 4278190080,
+            "opacity": 1.0,
+            "fallbacks": []
+          },
+          "shadowStrengthens": {
+            "v": true
+          },
+          "padding": {
+            "l": {
+              "v": 0.0,
+              "ref": null,
+              "via": null
+            },
+            "t": {
+              "v": 0.0,
+              "ref": null,
+              "via": null
+            },
+            "r": {
+              "v": 0.0,
+              "ref": null,
+              "via": null
+            },
+            "b": {
+              "v": 0.0,
+              "ref": null,
+              "via": null
+            }
+          },
+          "duration": {
+            "v": 0.0,
+            "ref": null,
+            "via": null
+          },
+          "clipBehavior": {
+            "choice": "antiAlias"
+          },
+          "width": {
+            "v": 28.0,
+            "ref": "Primitives/size/28",
+            "via": "CoreSize.size28"
+          },
+          "height": {
+            "v": 28.0,
+            "ref": "Primitives/size/28",
+            "via": "CoreSize.size28"
+          }
+        },
+        "indicatorLabelStyle": {
+          "role": "labelMedium"
+        },
+        "indicatorIconStyle": {
+          "size": {
+            "v": 16.0,
+            "ref": "Component/icon-size/16",
+            "via": "CoreIconSize.size16 -> CoreSize.size16"
+          }
         }
       },
       "constants": {},
       "constantsUnroutable": [],
       "behaviour": {},
       "variants": {
+        "defaultsByVariant": {
+          "row": {},
+          "card": {
+            "padding": {
+              "l": {
+                "v": 16.0,
+                "ref": "Primitives/space/16",
+                "via": "CoreSpace.space16"
+              },
+              "t": {
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
+              },
+              "r": {
+                "v": 16.0,
+                "ref": "Primitives/space/16",
+                "via": "CoreSpace.space16"
+              },
+              "b": {
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
+              }
+            },
+            "iconTitleGapStyle": {
+              "size": {
+                "v": 12.0,
+                "ref": "Primitives/space/12",
+                "via": "CoreSpace.space12"
+              }
+            },
+            "containerStyle": {
+              "backgroundColor": {
+                "ref": "Semantic/color/surface",
+                "argb": 4294967295,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderColor": {
+                "ref": "Semantic/color/outline-variant",
+                "argb": 4291875282,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderWidth": {
+                "v": 1.0,
+                "ref": "Primitives/stroke/1",
+                "via": "CoreStrokeWidth.stroke1"
+              },
+              "preserveTransparentBorder": {
+                "v": false
+              },
+              "dashLength": {
+                "v": 3.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashLength"
+              },
+              "dashSpacing": {
+                "v": 2.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashGap"
+              },
+              "borderRadius": {
+                "topLeft": {
+                  "v": 12.0,
+                  "ref": "Primitives/radius/12",
+                  "via": "CoreRadiusRole.panel -> CoreRadius.radius12"
+                },
+                "topRight": {
+                  "v": 12.0,
+                  "ref": "Primitives/radius/12",
+                  "via": "CoreRadiusRole.panel -> CoreRadius.radius12"
+                },
+                "bottomLeft": {
+                  "v": 12.0,
+                  "ref": "Primitives/radius/12",
+                  "via": "CoreRadiusRole.panel -> CoreRadius.radius12"
+                },
+                "bottomRight": {
+                  "v": 12.0,
+                  "ref": "Primitives/radius/12",
+                  "via": "CoreRadiusRole.panel -> CoreRadius.radius12"
+                }
+              },
+              "borderStyle": {
+                "choice": "solid"
+              },
+              "elevation": {
+                "choice": "none"
+              },
+              "boxShadow": {
+                "layers": []
+              },
+              "shadowBaseColor": {
+                "ref": "Semantic/color/shadow",
+                "argb": 4278190080,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "shadowStrengthens": {
+                "v": true
+              },
+              "padding": {
+                "l": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "t": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "r": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "b": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                }
+              },
+              "duration": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "clipBehavior": {
+                "choice": "antiAlias"
+              }
+            }
+          }
+        },
         "defaultsByStatus": {
           "done": {
             "iconStyle": {
@@ -63324,6 +63950,125 @@
               "color": {
                 "ref": "Semantic/color/on-surface-subtle",
                 "argb": 4285756534,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
+            },
+            "indicatorStyle": {
+              "backgroundColor": {
+                "ref": "Semantic/color/success",
+                "argb": 4278222643,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderColor": {
+                "ref": "Semantic/color/outline-variant",
+                "argb": 4291875282,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderWidth": {
+                "v": 1.0,
+                "ref": "Primitives/stroke/1",
+                "via": "CoreStrokeWidth.stroke1"
+              },
+              "preserveTransparentBorder": {
+                "v": false
+              },
+              "dashLength": {
+                "v": 3.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashLength"
+              },
+              "dashSpacing": {
+                "v": 2.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashGap"
+              },
+              "borderRadius": {
+                "topLeft": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "topRight": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "bottomLeft": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "bottomRight": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                }
+              },
+              "borderStyle": {
+                "choice": "solid"
+              },
+              "elevation": {
+                "choice": "none"
+              },
+              "boxShadow": {
+                "layers": []
+              },
+              "shadowBaseColor": {
+                "ref": "Semantic/color/shadow",
+                "argb": 4278190080,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "shadowStrengthens": {
+                "v": true
+              },
+              "padding": {
+                "l": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "t": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "r": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "b": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                }
+              },
+              "duration": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "clipBehavior": {
+                "choice": "antiAlias"
+              }
+            },
+            "indicatorLabelStyle": {
+              "role": null,
+              "color": {
+                "ref": "Semantic/color/on-success",
+                "argb": 4294967295,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
+            },
+            "indicatorIconStyle": {
+              "color": {
+                "ref": "Semantic/color/on-success",
+                "argb": 4294967295,
                 "opacity": 1.0,
                 "fallbacks": []
               }
@@ -63355,6 +64100,125 @@
                 "opacity": 1.0,
                 "fallbacks": []
               }
+            },
+            "indicatorStyle": {
+              "backgroundColor": {
+                "ref": "Semantic/color/primary",
+                "argb": 4280953644,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderColor": {
+                "ref": "Semantic/color/outline-variant",
+                "argb": 4291875282,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderWidth": {
+                "v": 1.0,
+                "ref": "Primitives/stroke/1",
+                "via": "CoreStrokeWidth.stroke1"
+              },
+              "preserveTransparentBorder": {
+                "v": false
+              },
+              "dashLength": {
+                "v": 3.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashLength"
+              },
+              "dashSpacing": {
+                "v": 2.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashGap"
+              },
+              "borderRadius": {
+                "topLeft": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "topRight": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "bottomLeft": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "bottomRight": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                }
+              },
+              "borderStyle": {
+                "choice": "solid"
+              },
+              "elevation": {
+                "choice": "none"
+              },
+              "boxShadow": {
+                "layers": []
+              },
+              "shadowBaseColor": {
+                "ref": "Semantic/color/shadow",
+                "argb": 4278190080,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "shadowStrengthens": {
+                "v": true
+              },
+              "padding": {
+                "l": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "t": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "r": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "b": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                }
+              },
+              "duration": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "clipBehavior": {
+                "choice": "antiAlias"
+              }
+            },
+            "indicatorLabelStyle": {
+              "role": null,
+              "color": {
+                "ref": "Semantic/color/on-primary",
+                "argb": 4294967295,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
+            },
+            "indicatorIconStyle": {
+              "color": {
+                "ref": "Semantic/color/on-primary",
+                "argb": 4294967295,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
             }
           },
           "todo": {
@@ -63380,6 +64244,125 @@
               "color": {
                 "ref": "Semantic/color/on-surface-subtle",
                 "argb": 4285756534,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
+            },
+            "indicatorStyle": {
+              "backgroundColor": {
+                "ref": "Semantic/color/surface-container-high",
+                "argb": 4293783280,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderColor": {
+                "ref": "Semantic/color/outline-variant",
+                "argb": 4291875282,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderWidth": {
+                "v": 1.0,
+                "ref": "Primitives/stroke/1",
+                "via": "CoreStrokeWidth.stroke1"
+              },
+              "preserveTransparentBorder": {
+                "v": false
+              },
+              "dashLength": {
+                "v": 3.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashLength"
+              },
+              "dashSpacing": {
+                "v": 2.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashGap"
+              },
+              "borderRadius": {
+                "topLeft": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "topRight": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "bottomLeft": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "bottomRight": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                }
+              },
+              "borderStyle": {
+                "choice": "solid"
+              },
+              "elevation": {
+                "choice": "none"
+              },
+              "boxShadow": {
+                "layers": []
+              },
+              "shadowBaseColor": {
+                "ref": "Semantic/color/shadow",
+                "argb": 4278190080,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "shadowStrengthens": {
+                "v": true
+              },
+              "padding": {
+                "l": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "t": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "r": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "b": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                }
+              },
+              "duration": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "clipBehavior": {
+                "choice": "antiAlias"
+              }
+            },
+            "indicatorLabelStyle": {
+              "role": null,
+              "color": {
+                "ref": "Semantic/color/on-surface-variant",
+                "argb": 4283980122,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
+            },
+            "indicatorIconStyle": {
+              "color": {
+                "ref": "Semantic/color/on-surface-variant",
+                "argb": 4283980122,
                 "opacity": 1.0,
                 "fallbacks": []
               }
@@ -63411,6 +64394,240 @@
                 "opacity": 1.0,
                 "fallbacks": []
               }
+            },
+            "indicatorStyle": {
+              "backgroundColor": {
+                "ref": "Semantic/color/error",
+                "argb": 4292288034,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderColor": {
+                "ref": "Semantic/color/outline-variant",
+                "argb": 4291875282,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderWidth": {
+                "v": 1.0,
+                "ref": "Primitives/stroke/1",
+                "via": "CoreStrokeWidth.stroke1"
+              },
+              "preserveTransparentBorder": {
+                "v": false
+              },
+              "dashLength": {
+                "v": 3.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashLength"
+              },
+              "dashSpacing": {
+                "v": 2.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashGap"
+              },
+              "borderRadius": {
+                "topLeft": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "topRight": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "bottomLeft": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "bottomRight": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                }
+              },
+              "borderStyle": {
+                "choice": "solid"
+              },
+              "elevation": {
+                "choice": "none"
+              },
+              "boxShadow": {
+                "layers": []
+              },
+              "shadowBaseColor": {
+                "ref": "Semantic/color/shadow",
+                "argb": 4278190080,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "shadowStrengthens": {
+                "v": true
+              },
+              "padding": {
+                "l": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "t": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "r": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "b": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                }
+              },
+              "duration": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "clipBehavior": {
+                "choice": "antiAlias"
+              }
+            },
+            "indicatorLabelStyle": {
+              "role": null,
+              "color": {
+                "ref": "Semantic/color/on-error",
+                "argb": 4294967295,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
+            },
+            "indicatorIconStyle": {
+              "color": {
+                "ref": "Semantic/color/on-error",
+                "argb": 4294967295,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
+            }
+          }
+        },
+        "cardDefaultsByStatus": {
+          "current": {
+            "containerStyle": {
+              "backgroundColor": {
+                "ref": "Semantic/color/primary-container",
+                "argb": 4293191399,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderColor": {
+                "ref": "Semantic/color/primary",
+                "argb": 4280953644,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "borderWidth": {
+                "v": 1.0,
+                "ref": "Primitives/stroke/1",
+                "via": "CoreStrokeWidth.stroke1"
+              },
+              "preserveTransparentBorder": {
+                "v": false
+              },
+              "dashLength": {
+                "v": 3.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashLength"
+              },
+              "dashSpacing": {
+                "v": 2.0,
+                "ref": null,
+                "via": "CoreDashedBorder.dashGap"
+              },
+              "borderRadius": {
+                "topLeft": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "topRight": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "bottomLeft": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                },
+                "bottomRight": {
+                  "v": 16.0,
+                  "ref": "Primitives/radius/16",
+                  "via": "CoreRadius.radius16"
+                }
+              },
+              "borderStyle": {
+                "choice": "solid"
+              },
+              "elevation": {
+                "choice": "none"
+              },
+              "boxShadow": {
+                "layers": []
+              },
+              "shadowBaseColor": {
+                "ref": "Semantic/color/shadow",
+                "argb": 4278190080,
+                "opacity": 1.0,
+                "fallbacks": []
+              },
+              "shadowStrengthens": {
+                "v": true
+              },
+              "padding": {
+                "l": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "t": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "r": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                },
+                "b": {
+                  "v": 0.0,
+                  "ref": null,
+                  "via": null
+                }
+              },
+              "duration": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "clipBehavior": {
+                "choice": "antiAlias"
+              }
+            },
+            "trailingStyle": {
+              "role": null,
+              "color": {
+                "ref": "Semantic/color/on-primary-container",
+                "argb": 4280953644,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
             }
           }
         }
@@ -63427,7 +64644,15 @@
         "sourceCategory": "layout"
       },
       "axes": {
-        "variant": null,
+        "variant": {
+          "enum": "CoreStepItemVariant",
+          "members": [
+            "row",
+            "card"
+          ],
+          "hidden": [],
+          "default": "row"
+        },
         "size": null,
         "state": null,
         "enabled": false,
@@ -64104,6 +65329,144 @@
           },
           "trailingStyle": {
             "role": "labelSmall"
+          },
+          "titleDescriptionGapStyle": {
+            "size": {
+              "v": 2.0,
+              "ref": "Primitives/space/2",
+              "via": "CoreSpace.space2"
+            }
+          },
+          "descriptionStyle": {
+            "role": "bodySmall",
+            "color": {
+              "ref": "Semantic/color/on-surface-variant",
+              "argb": 4283980122,
+              "opacity": 1.0,
+              "fallbacks": []
+            }
+          },
+          "indicatorStyle": {
+            "backgroundColor": {
+              "ref": "Semantic/color/surface",
+              "argb": 4294967295,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "borderColor": {
+              "ref": "Semantic/color/outline-variant",
+              "argb": 4291875282,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "borderWidth": {
+              "v": 0.0,
+              "ref": null,
+              "via": null
+            },
+            "preserveTransparentBorder": {
+              "v": false
+            },
+            "dashLength": {
+              "v": 3.0,
+              "ref": null,
+              "via": "CoreDashedBorder.dashLength"
+            },
+            "dashSpacing": {
+              "v": 2.0,
+              "ref": null,
+              "via": "CoreDashedBorder.dashGap"
+            },
+            "borderRadius": {
+              "topLeft": {
+                "v": 9999.0,
+                "ref": "Primitives/radius/9999",
+                "via": "CoreRadius.radius9999"
+              },
+              "topRight": {
+                "v": 9999.0,
+                "ref": "Primitives/radius/9999",
+                "via": "CoreRadius.radius9999"
+              },
+              "bottomLeft": {
+                "v": 9999.0,
+                "ref": "Primitives/radius/9999",
+                "via": "CoreRadius.radius9999"
+              },
+              "bottomRight": {
+                "v": 9999.0,
+                "ref": "Primitives/radius/9999",
+                "via": "CoreRadius.radius9999"
+              }
+            },
+            "borderStyle": {
+              "choice": "solid"
+            },
+            "elevation": {
+              "choice": "none"
+            },
+            "boxShadow": {
+              "layers": []
+            },
+            "shadowBaseColor": {
+              "ref": "Semantic/color/shadow",
+              "argb": 4278190080,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "shadowStrengthens": {
+              "v": true
+            },
+            "padding": {
+              "l": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "t": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "r": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              },
+              "b": {
+                "v": 0.0,
+                "ref": null,
+                "via": null
+              }
+            },
+            "duration": {
+              "v": 0.0,
+              "ref": null,
+              "via": null
+            },
+            "clipBehavior": {
+              "choice": "antiAlias"
+            },
+            "width": {
+              "v": 28.0,
+              "ref": "Primitives/size/28",
+              "via": "CoreSize.size28"
+            },
+            "height": {
+              "v": 28.0,
+              "ref": "Primitives/size/28",
+              "via": "CoreSize.size28"
+            }
+          },
+          "indicatorLabelStyle": {
+            "role": "labelMedium"
+          },
+          "indicatorIconStyle": {
+            "size": {
+              "v": 16.0,
+              "ref": "Component/icon-size/16",
+              "via": "CoreIconSize.size16 -> CoreSize.size16"
+            }
           }
         }
       },
@@ -64251,7 +65614,7 @@
         "description": "자식 Subfocus 항목 간 방향키 포커스 이동을 관리하는 스코프 (인프라)",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/subfocus",
-        "order": 160,
+        "order": 161,
         "slugs": {
           "kebab": "subfocus",
           "snake": "subfocus",
@@ -64741,7 +66104,7 @@
         "description": "스와이프 제스처로 가장자리에서 오버레이 패널을 여는 컴포넌트",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/swiper",
-        "order": 148,
+        "order": 149,
         "slugs": {
           "kebab": "swiper",
           "snake": "swiper",
@@ -69811,7 +71174,7 @@
         "description": "시맨틱 역할(문단·제목·인용)을 가진 prose 텍스트 블록",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/text-block",
-        "order": 154,
+        "order": 155,
         "slugs": {
           "kebab": "text-block",
           "snake": "text_block",
@@ -75301,7 +76664,7 @@
         "description": "토스트 알림 컴포넌트",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/toast",
-        "order": 146,
+        "order": 147,
         "slugs": {
           "kebab": "toast",
           "snake": "toast",
@@ -76930,7 +78293,7 @@
         "description": "툴팁 컴포넌트",
         "lang": "ko",
         "url": "https://coui.cocode.im/components/tooltip",
-        "order": 147,
+        "order": 148,
         "slugs": {
           "kebab": "tooltip",
           "snake": "tooltip",

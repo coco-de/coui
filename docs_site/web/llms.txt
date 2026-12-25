@@ -213,6 +213,7 @@ Dialogs, popovers, and overlays.
 
 - [Dialog](https://coui.cocode.im/components/dialog): Modal dialog
 - [Drawer](https://coui.cocode.im/components/drawer): Side drawer
+- [CoachMark](https://coui.cocode.im/components/coach-mark): Card that points at one control and explains it
 - [HoverCard](https://coui.cocode.im/components/hover-card): Hover popup
 - [Popover](https://coui.cocode.im/components/popover): Popover panel
 - [Toast](https://coui.cocode.im/components/toast): Notification toast

@@ -1501,6 +1501,30 @@ const List<ChainAxisEntry> kChainAxisTable = [
     hasDocsExampleDir: true,
   ),
   ChainAxisEntry(
+    component: 'coach-mark',
+    tier: ChainTier.t3,
+    primaryTarget: 'CoachMark',
+    flutterTargets: [
+      ChainTargetSurface(
+        target: 'CoachMark',
+        hasWithStyle: true,
+        radiusGetters: [],
+        colorGetters: [],
+      ),
+    ],
+    webTargets: [
+      ChainTargetSurface(
+        target: 'CoachMark',
+        hasWithStyle: true,
+        radiusGetters: [],
+        colorGetters: [],
+      ),
+    ],
+    hasFlutterChainExample: true,
+    hasWebChainExample: true,
+    hasDocsExampleDir: true,
+  ),
+  ChainAxisEntry(
     component: 'code-diff',
     tier: ChainTier.t3,
     primaryTarget: 'CodeDiff',
@@ -7137,6 +7161,7 @@ const Set<String> kChainExcludedComponents = {
   'mockup',
   'overlay',
   'rich-editor',
+  'roving-focus',
   'scrollable-client',
   'stacks',
   'text',

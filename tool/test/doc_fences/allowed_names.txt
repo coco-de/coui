@@ -26,6 +26,7 @@ Future
 List
 Map
 Object
+Rectangle
 RegExp
 Set
 String
@@ -91,6 +92,7 @@ Opacity
 Padding
 PageView
 PlaceholderAlignment
+Rect
 Row
 SafeArea
 ScrollController

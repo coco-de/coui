@@ -360,6 +360,7 @@ export 'steps/steps_horizontal_example.dart';
 export 'steps/steps_list_example.dart';
 export 'steps/steps_chain_example.dart';
 export 'step_item/step_item_default_example.dart';
+export 'step_item/step_item_card_example.dart';
 export 'step_item/step_item_chain_example.dart';
 
 // RefreshTrigger
@@ -723,6 +724,11 @@ export 'drawer/drawer_footer_example.dart';
 // DropdownMenu
 export 'dropdown_menu/dropdown_menu_default_example.dart';
 export 'dropdown_menu/dropdown_menu_chain_example.dart';
+
+// CoachMark
+export 'coach_mark/coach_mark_default_example.dart';
+export 'coach_mark/coach_mark_spotlight_example.dart';
+export 'coach_mark/coach_mark_chain_example.dart';
 
 // HoverCard
 export 'hover_card/hover_card_default_example.dart';

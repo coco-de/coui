@@ -557,6 +557,14 @@ export 'src/components/navigation/tabs/tabs.dart';
 export 'src/components/overlay/alert/alert.dart';
 export 'src/components/overlay/alert/alert_style.dart'
     show ResolvedAlert, resolveAlert;
+export 'src/components/overlay/coach_mark/coach_mark.dart';
+export 'src/components/overlay/coach_mark/coach_mark_spotlight.dart';
+export 'src/components/overlay/coach_mark/coach_mark_style.dart'
+    show
+        ResolvedCoachMark,
+        ResolvedCoachMarkSpotlight,
+        resolveCoachMark,
+        resolveCoachMarkSpotlight;
 export 'src/components/overlay/dialog/dialog.dart';
 export 'src/components/overlay/drawer/drawer.dart';
 export 'src/components/overlay/drawer/drawer_style.dart'

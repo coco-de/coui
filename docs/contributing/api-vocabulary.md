@@ -94,7 +94,7 @@ Web의 `UiComponent`가 받는 `onChange`, `onClick`, `onInput`은 이 규칙의
 | open-state | `expanded` | 6 | 4 | open |
 | open-state | `open` | 5 | 5 | open |
 | close-request | `onClose` | 6 | 5 | open |
-| close-request | `onDismiss` | 4 | 4 | open |
+| close-request | `onDismiss` | 6 | 5 | open |
 | close-request | `onClosed` | 1 | 0 | open |
 | selected-index | `index` | 4 | 3 | open |
 | selected-index | `selectedIndex` | 3 | 3 | open |

@@ -1153,11 +1153,12 @@ bool _isProgressMark(RenderedCouple couple) =>
     couple.name.startsWith('progress/') &&
     couple.name.contains(' fill on track');
 
-/// Whether [couple] is a step's status glyph, or the cross a failed numbered
-/// step draws on its fill — drawn, not text.
+/// Whether [couple] is a step's status glyph, or the check or cross a numbered
+/// step draws on its fill once it has ended — drawn, not text.
 bool _isStepMark(RenderedCouple couple) =>
     (couple.name.startsWith('step-item/') &&
-        couple.name.contains(' glyph on ')) ||
+        (couple.name.contains(' glyph on ') ||
+            couple.name.endsWith(' indicator mark rest'))) ||
     couple.name == 'steps/failed indicator mark rest';
 
 /// Whether [couple] is a glyph or bar a component draws without words — the
