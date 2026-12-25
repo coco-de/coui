@@ -20,6 +20,14 @@ void main() {
       expect(CoreCoachMarkStyle.defaultArrowDepth, 10);
     });
 
+    test('states the collapsed row', () {
+      const title = CoreCoachMarkStyle.defaultCollapsedTitleStyle;
+      expect(title.token, CoreTextStyles.labelLarge);
+      expect(title.color, CoreColor.onSurface);
+      expect(CoreCoachMarkStyle.defaultCollapsedTextGapStyle.size, 2);
+      expect(CoreCoachMarkStyle.defaultCollapsedActionGapStyle.size, 12);
+    });
+
     test('merge keeps what the patch does not state, slot by slot', () {
       const base = CoreCoachMarkStyle(
         panelStyle: CorePopupStyle(spacing: 4, borderWidth: 1),
@@ -51,6 +59,9 @@ void main() {
         empty.copyWith(descriptionStyle: const CoreTextStyle(fontSize: 1)),
         empty.copyWith(actionsPadding: const CoreEdgeInsets.all(1)),
         empty.copyWith(actionsGapStyle: const CoreGapStyle(size: 1)),
+        empty.copyWith(collapsedTitleStyle: const CoreTextStyle(fontSize: 1)),
+        empty.copyWith(collapsedTextGapStyle: const CoreGapStyle(size: 1)),
+        empty.copyWith(collapsedActionGapStyle: const CoreGapStyle(size: 1)),
         empty.copyWith(arrowWidth: 1),
         empty.copyWith(arrowDepth: 1),
       ];

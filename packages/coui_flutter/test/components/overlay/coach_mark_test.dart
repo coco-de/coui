@@ -153,6 +153,166 @@ void main() {
     });
   });
 
+  group('CoachMark collapsed', () {
+    const next = SizedBox(key: ValueKey('next'), width: 60, height: 30);
+
+    CoachMark card({
+      String title = 'Pick',
+      bool expanded = false,
+      CoreCoachMarkArrowSide side = CoreCoachMarkArrowSide.none,
+      Widget trailing = next,
+    }) => CoachMark(
+      stepLabel: '1 of 3',
+      title: title,
+      description: 'Start here',
+      leadingAction: const Text('Skip'),
+      trailingAction: trailing,
+      expanded: expanded,
+      arrowSide: side,
+    );
+
+    for (final direction in TextDirection.values) {
+      testWidgets('is one row in ${direction.name}', (tester) async {
+        await tester.pumpWidget(_app(card(), direction: direction));
+        final box = tester.getRect(find.byType(CoachMark));
+        final label = tester.getRect(find.text('1 of 3'));
+        final title = tester.getRect(find.text('Pick'));
+        final action = tester.getRect(find.byKey(const ValueKey('next')));
+        expect(box.width, 320);
+        expect(title.top, label.bottom + 2);
+        expect(action.center.dy, moreOrLessEquals(box.center.dy));
+        if (direction == TextDirection.ltr) {
+          expect((title.left, action.right), (box.left + 20, box.right - 20));
+          expect(action.left, title.right + 12);
+        } else {
+          expect((title.right, action.left), (box.right - 20, box.left + 20));
+          expect(title.left, action.right + 12);
+        }
+      });
+    }
+
+    testWidgets('leaves out the description and the leading action', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_app(card()));
+      expect(find.text('Start here'), findsNothing);
+      expect(find.text('Skip'), findsNothing);
+      await tester.pumpWidget(_app(card(expanded: true)));
+      expect(find.text('Start here'), findsOneWidget);
+      expect(find.text('Skip'), findsOneWidget);
+    });
+
+    testWidgets('keeps the focus of the trailing action across the change', (
+      tester,
+    ) async {
+      final node = FocusNode();
+      addTearDown(node.dispose);
+      final action = Focus(focusNode: node, child: next);
+      await tester.pumpWidget(_app(card(expanded: true, trailing: action)));
+      node.requestFocus();
+      await tester.pump();
+      for (final expanded in [false, true]) {
+        await tester.pumpWidget(
+          _app(card(expanded: expanded, trailing: action)),
+        );
+        await tester.pump();
+        expect(node.hasFocus, isTrue);
+      }
+    });
+
+    testWidgets('wraps a long title at 1.3 text scale on a narrow line', (
+      tester,
+    ) async {
+      const title = 'Unterrichtsvorbereitungsvorlage für die Klasse auswählen';
+      await tester.pumpWidget(
+        _app(
+          SizedBox(
+            width: 280,
+            child: card(
+              title: title,
+              trailing: Button(
+                size: CoreComponentSize.sm,
+                onPressed: () {},
+                child: const Text('Weiter'),
+              ),
+            ),
+          ),
+          textScale: 1.3,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final text = tester.getRect(find.text(title));
+      expect(text.height, greaterThan(40));
+      expect(
+        tester.getRect(find.byType(Button)).left,
+        greaterThanOrEqualTo(text.right + 12),
+      );
+    });
+
+    for (final side in CoreCoachMarkArrowSide.values) {
+      testWidgets('keeps the ${side.name} arrow', (tester) async {
+        await tester.pumpWidget(_app(card(side: side)));
+        final panel = tester.getSize(find.byType(Popup));
+        final box = tester.getSize(find.byType(CoachMark));
+        final grown = Offset(
+          box.width - panel.width,
+          box.height - panel.height,
+        );
+        expect(grown, switch (side) {
+          .none => Offset.zero,
+          .top || .bottom => const Offset(0, 10),
+          .start || .end => const Offset(10, 0),
+        });
+      });
+    }
+
+    testWidgets('its styles merge theme under widget, apart from the card', (
+      tester,
+    ) async {
+      late ResolvedCoachMark open;
+      late ResolvedCoachMark collapsed;
+      await tester.pumpWidget(
+        _app(
+          Builder(
+            builder: (context) {
+              const style = CoreCoachMarkStyle(
+                collapsedTitleStyle: CoreTextStyle(fontSize: 19),
+                collapsedActionGapStyle: CoreGapStyle(size: 30),
+              );
+              open = resolveCoachMark(context, coachMarkStyle: style);
+              collapsed = resolveCoachMark(
+                context,
+                expanded: false,
+                coachMarkStyle: style,
+              );
+              return const SizedBox();
+            },
+          ),
+          componentTheme: const CoreComponentTheme(
+            coachMark: CoreCoachMarkTheme(
+              style: CoreCoachMarkStyle(
+                titleStyle: CoreTextStyle(fontSize: 31),
+                collapsedTitleStyle: CoreTextStyle(
+                  fontSize: 11,
+                  color: CoreColor.error,
+                ),
+                collapsedTextGapStyle: CoreGapStyle(size: 5),
+              ),
+            ),
+          ),
+        ),
+      );
+      final error = Theme.of(
+        tester.element(find.byType(SizedBox).last),
+      ).colorScheme.resolve(CoreColor.error).toValue();
+      expect(open.titleTextStyle.fontSize, 31);
+      expect((open.textGap, open.actionsLead), (8, 8));
+      expect(collapsed.titleTextStyle.fontSize, 19);
+      expect(collapsed.titleTextStyle.color, error);
+      expect((collapsed.textGap, collapsed.actionsLead), (5, 30));
+    });
+  });
+
   group('CoachMark arrow', () {
     /// The tip's own pixel row or column is thin, so probe 4 in from it.
     Offset probe(Rect box, CoreCoachMarkArrowSide side, double at, bool rtl) {
@@ -259,6 +419,51 @@ void main() {
       expect(dismissed, 1);
       handle.dispose();
     });
+
+    for (final (expanded, order) in [
+      (true, ['1 of 3\nPick\nStart here', 'Skip', 'Next']),
+      (false, ['1 of 3\nPick', 'Next']),
+    ]) {
+      testWidgets('reads the texts, then each action (expanded: $expanded)', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await tester.pumpWidget(
+          _app(
+            CoachMark(
+              stepLabel: '1 of 3',
+              title: 'Pick',
+              description: 'Start here',
+              expanded: expanded,
+              leadingAction: Button(
+                onPressed: () {},
+                child: const Text('Skip'),
+              ),
+              trailingAction: Button(
+                onPressed: () {},
+                child: const Text('Next'),
+              ),
+            ),
+          ),
+        );
+        final root = tester.getSemantics(find.byType(CoachMark));
+        expect(root.role, ui.SemanticsRole.dialog);
+        expect(root.label, 'Pick');
+        final read = <String>[];
+        void visit(SemanticsNode node) {
+          for (final child in node.debugListChildrenInOrder(
+            DebugSemanticsDumpOrder.traversalOrder,
+          )) {
+            if (child.label.isNotEmpty) read.add(child.label);
+            visit(child);
+          }
+        }
+
+        visit(root);
+        expect(read, order);
+        handle.dispose();
+      });
+    }
   });
 
   group('CoachMarkSpotlight', () {

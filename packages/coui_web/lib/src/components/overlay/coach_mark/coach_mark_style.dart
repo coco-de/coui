@@ -22,9 +22,10 @@ import 'package:jaspr/jaspr.dart' show BuildContext;
 /// ```text
 /// root (<div role="dialog">)        // relative, room for the arrow on its edge
 ///   ├─ panel (<div>)                // the composed `Popup` box
-///   │    ├─ stepLabel (<div>)
-///   │    ├─ title (<div>)
-///   │    ├─ description (<div>)
+///   │    ├─ texts (<div>)          // beside the actions while collapsed
+///   │    │    ├─ stepLabel (<div>)
+///   │    │    ├─ title (<div>)
+///   │    │    └─ description (<div>)
 ///   │    └─ actions (<div>)         // wraps when the two do not fit
 ///   └─ arrow (<div>)                // clips the diamond to its outer half
 ///        └─ arrowShape (<svg>)      // a diamond centred on the card's edge
@@ -38,6 +39,7 @@ class ResolvedCoachMark implements WebResolvedChrome {
   const ResolvedCoachMark({
     required this.root,
     required this.panel,
+    required this.texts,
     required this.stepLabel,
     required this.title,
     required this.description,
@@ -52,6 +54,9 @@ class ResolvedCoachMark implements WebResolvedChrome {
 
   /// Paint-ready chrome for the card box — the `Popup` resolver's output.
   final WebElementChrome panel;
+
+  /// Paint-ready chrome for the column the texts share.
+  final WebElementChrome texts;
 
   /// Paint-ready chrome for the step label.
   final WebElementChrome stepLabel;
@@ -119,6 +124,7 @@ ResolvedCoachMark resolveCoachMark(
   BuildContext context, {
   required CoreCoachMarkArrowSide arrowSide,
   required bool hasLeadingAction,
+  bool expanded = true,
   double? arrowOffset,
   CoreCoachMarkStyle? coachMarkStyle,
 }) {
@@ -132,7 +138,7 @@ ResolvedCoachMark resolveCoachMark(
   // The card box is a composed `Popup`; its resolver emits all of it.
   final popup = resolvePopup(
     context,
-    direction: .vertical,
+    direction: expanded ? .vertical : .horizontal,
     popupStyle: CoreCoachMarkStyle.defaultPanelStyle.merge(merged.panelStyle),
   );
   final panelStyle = popup.style;
@@ -141,6 +147,11 @@ ResolvedCoachMark resolveCoachMark(
   final actionsGapStyle = CoreCoachMarkStyle.defaultActionsGapStyle.merge(
     merged.actionsGapStyle,
   );
+  final collapsedTextGapStyle = CoreCoachMarkStyle.defaultCollapsedTextGapStyle
+      .merge(merged.collapsedTextGapStyle);
+  final collapsedActionGapStyle = CoreCoachMarkStyle
+      .defaultCollapsedActionGapStyle
+      .merge(merged.collapsedActionGapStyle);
   final arrowWidth = merged.arrowWidth ?? CoreCoachMarkStyle.defaultArrowWidth;
   final arrowDepth = merged.arrowDepth ?? CoreCoachMarkStyle.defaultArrowDepth;
   final borderWidth = panelStyle.borderWidth!;
@@ -151,8 +162,10 @@ ResolvedCoachMark resolveCoachMark(
     CoreCoachMarkStyle.defaultStepLabelStyle,
   );
   final titleEmit = emitTypography(
-    merged.titleStyle,
-    CoreCoachMarkStyle.defaultTitleStyle,
+    expanded ? merged.titleStyle : merged.collapsedTitleStyle,
+    expanded
+        ? CoreCoachMarkStyle.defaultTitleStyle
+        : CoreCoachMarkStyle.defaultCollapsedTitleStyle,
   );
   final descriptionEmit = emitTypography(
     merged.descriptionStyle,
@@ -202,6 +215,7 @@ ResolvedCoachMark resolveCoachMark(
         raw: {
           'min-width': 'min(${rem(panelStyle.minWidth!)}, 100vw)',
           if (maxWidth.isFinite) 'max-width': 'min(${rem(maxWidth)}, 100vw)',
+          if (!expanded) 'gap': spaceCss(collapsedActionGapStyle.size!),
         },
       ),
     ]);
@@ -277,8 +291,26 @@ ResolvedCoachMark resolveCoachMark(
       inlineStyles: buildRootInlineStyles(),
     ),
     panel: WebElementChrome(
-      className: popup.root.className,
+      className: expanded
+          ? popup.root.className
+          : '${popup.root.className} ${WebLayout.itemsCenter}',
       inlineStyles: buildPanelInlineStyles(),
+    ),
+    texts: WebElementChrome(
+      // Beside the actions it takes what they leave, down to nothing, so a
+      // long word wraps inside the card.
+      className: [
+        WebLayout.flex,
+        WebLayout.flexCol,
+        if (!expanded) ...[WebLayout.flex1, WebLayout.minWZero],
+      ].join(' '),
+      inlineStyles: Styles(
+        raw: {
+          'gap': spaceCss(
+            expanded ? panelStyle.spacing! : collapsedTextGapStyle.size!,
+          ),
+        },
+      ),
     ),
     stepLabel: buildText(stepLabelEmit),
     title: buildText(titleEmit),
@@ -294,7 +326,8 @@ ResolvedCoachMark resolveCoachMark(
       ].join(' '),
       inlineStyles: Styles(
         raw: {
-          ...actionsPadding.toLogicalDeclarations('padding'),
+          // Beside the texts there is no line above to keep away from.
+          if (expanded) ...actionsPadding.toLogicalDeclarations('padding'),
           'gap': spaceCss(actionsGapStyle.size!),
         },
       ),

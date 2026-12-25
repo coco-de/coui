@@ -12,6 +12,7 @@ class CoachMarkInput {
     this.description = 'Start from a template and change only what you need.',
     this.arrowSide = CoreCoachMarkArrowSide.top,
     this.hasLeadingAction = true,
+    this.expanded = true,
   });
 
   /// Short note above the title — hidden when empty.
@@ -28,6 +29,9 @@ class CoachMarkInput {
 
   /// Whether the quiet action at the start is drawn.
   final bool hasLeadingAction;
+
+  /// Whether the whole card is drawn, or one row of it.
+  final bool expanded;
 }
 
 /// Builds a [CoachMark] from [args].
@@ -35,6 +39,7 @@ CoachMark _card(_Args args) => CoachMark(
   stepLabel: args.stepLabel.isEmpty ? null : args.stepLabel,
   title: args.title,
   description: args.description.isEmpty ? null : args.description,
+  expanded: args.expanded,
   arrowSide: args.arrowSide,
   leadingAction: args.hasLeadingAction
       ? Button(
@@ -88,6 +93,9 @@ final $LongText = _Story(
     ),
   ),
 );
+
+/// One row — label, title and the trailing action — while the step is done.
+final $Collapsed = _Story(args: _Args(expanded: BoolArg(false)));
 
 /// The card over a spotlight — everything but the button is dimmed.
 final $Spotlight = _Story(

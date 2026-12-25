@@ -18,7 +18,7 @@ import 'package:meta/meta.dart';
 ///
 /// The card box is a composed `Popup`, so its fill, border, radius, padding,
 /// shadow and width live in the nested [panelStyle]; this style adds the
-/// three text roles, the actions row and the arrow.
+/// three text roles, the actions row, the collapsed row and the arrow.
 ///
 /// Which edge the arrow is on, and where along it, are widget parameters —
 /// they say where the target is, not how the card looks.
@@ -32,6 +32,9 @@ class CoreCoachMarkStyle implements CoreStyle<CoreCoachMarkStyle> {
     this.descriptionStyle,
     this.actionsPadding,
     this.actionsGapStyle,
+    this.collapsedTitleStyle,
+    this.collapsedTextGapStyle,
+    this.collapsedActionGapStyle,
     this.arrowWidth,
     this.arrowDepth,
   });
@@ -98,6 +101,24 @@ class CoreCoachMarkStyle implements CoreStyle<CoreCoachMarkStyle> {
     size: CoreSpace.space8,
   );
 
+  /// Default title typography while collapsed — the `labelLarge` role, a step
+  /// quieter than [defaultTitleStyle].
+  static const CoreTextStyle defaultCollapsedTitleStyle = CoreTextStyle.token(
+    CoreTextStyles.labelLarge,
+    color: CoreColor.onSurface,
+  );
+
+  /// Default gap between the step label and the title while collapsed.
+  static const CoreGapStyle defaultCollapsedTextGapStyle = CoreGapStyle(
+    size: CoreSpace.space2,
+  );
+
+  /// Default gap between the texts and the action beside them while
+  /// collapsed.
+  static const CoreGapStyle defaultCollapsedActionGapStyle = CoreGapStyle(
+    size: CoreSpace.space12,
+  );
+
   /// Default length of the arrow's base (logical px).
   static const double defaultArrowWidth = CoreSpace.space20;
 
@@ -131,6 +152,18 @@ class CoreCoachMarkStyle implements CoreStyle<CoreCoachMarkStyle> {
   /// wrap. Merged on top of [defaultActionsGapStyle].
   final CoreGapStyle? actionsGapStyle;
 
+  /// Title typography and colour while the card is collapsed. Merged on top
+  /// of [defaultCollapsedTitleStyle]; [titleStyle] does not reach it.
+  final CoreTextStyle? collapsedTitleStyle;
+
+  /// Gap between the step label and the title while the card is collapsed.
+  /// Merged on top of [defaultCollapsedTextGapStyle].
+  final CoreGapStyle? collapsedTextGapStyle;
+
+  /// Gap between the texts and the action beside them while the card is
+  /// collapsed. Merged on top of [defaultCollapsedActionGapStyle].
+  final CoreGapStyle? collapsedActionGapStyle;
+
   /// Length of the arrow's base along the edge (logical px). Falls back to
   /// [defaultArrowWidth].
   final double? arrowWidth;
@@ -157,6 +190,15 @@ class CoreCoachMarkStyle implements CoreStyle<CoreCoachMarkStyle> {
       actionsGapStyle:
           actionsGapStyle?.merge(other.actionsGapStyle) ??
           other.actionsGapStyle,
+      collapsedTitleStyle:
+          collapsedTitleStyle?.merge(other.collapsedTitleStyle) ??
+          other.collapsedTitleStyle,
+      collapsedTextGapStyle:
+          collapsedTextGapStyle?.merge(other.collapsedTextGapStyle) ??
+          other.collapsedTextGapStyle,
+      collapsedActionGapStyle:
+          collapsedActionGapStyle?.merge(other.collapsedActionGapStyle) ??
+          other.collapsedActionGapStyle,
       arrowWidth: other.arrowWidth ?? arrowWidth,
       arrowDepth: other.arrowDepth ?? arrowDepth,
     );
@@ -171,6 +213,9 @@ class CoreCoachMarkStyle implements CoreStyle<CoreCoachMarkStyle> {
     CoreTextStyle? descriptionStyle,
     CoreEdgeInsets? actionsPadding,
     CoreGapStyle? actionsGapStyle,
+    CoreTextStyle? collapsedTitleStyle,
+    CoreGapStyle? collapsedTextGapStyle,
+    CoreGapStyle? collapsedActionGapStyle,
     double? arrowWidth,
     double? arrowDepth,
   }) {
@@ -181,6 +226,11 @@ class CoreCoachMarkStyle implements CoreStyle<CoreCoachMarkStyle> {
       descriptionStyle: descriptionStyle ?? this.descriptionStyle,
       actionsPadding: actionsPadding ?? this.actionsPadding,
       actionsGapStyle: actionsGapStyle ?? this.actionsGapStyle,
+      collapsedTitleStyle: collapsedTitleStyle ?? this.collapsedTitleStyle,
+      collapsedTextGapStyle:
+          collapsedTextGapStyle ?? this.collapsedTextGapStyle,
+      collapsedActionGapStyle:
+          collapsedActionGapStyle ?? this.collapsedActionGapStyle,
       arrowWidth: arrowWidth ?? this.arrowWidth,
       arrowDepth: arrowDepth ?? this.arrowDepth,
     );
@@ -197,6 +247,9 @@ class CoreCoachMarkStyle implements CoreStyle<CoreCoachMarkStyle> {
           descriptionStyle == other.descriptionStyle &&
           actionsPadding == other.actionsPadding &&
           actionsGapStyle == other.actionsGapStyle &&
+          collapsedTitleStyle == other.collapsedTitleStyle &&
+          collapsedTextGapStyle == other.collapsedTextGapStyle &&
+          collapsedActionGapStyle == other.collapsedActionGapStyle &&
           arrowWidth == other.arrowWidth &&
           arrowDepth == other.arrowDepth;
 
@@ -208,6 +261,9 @@ class CoreCoachMarkStyle implements CoreStyle<CoreCoachMarkStyle> {
     descriptionStyle,
     actionsPadding,
     actionsGapStyle,
+    collapsedTitleStyle,
+    collapsedTextGapStyle,
+    collapsedActionGapStyle,
     arrowWidth,
     arrowDepth,
   );

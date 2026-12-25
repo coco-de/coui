@@ -21,6 +21,16 @@ import 'package:coui_core/src/component/contracts/coach_mark/core_coach_mark_arr
 /// └──────────────────────────┘
 /// ```
 ///
+/// Collapsed ([expanded] `false`) it is one row, for the time the reader is
+/// doing what the card asked and only needs to know where they are:
+///
+/// ```text
+/// ┌──────────────────────────┐
+/// │ stepLabel                │
+/// │ title     [trailingAction]
+/// └──────────────────────────┘
+/// ```
+///
 /// The card is only the card: it draws no scrim and does not place itself.
 /// The host measures the target, puts the card beside it, and dims the rest
 /// with [CoreCoachMarkSpotlightContract].
@@ -44,6 +54,16 @@ abstract interface class CoreCoachMarkContract<W> {
 
   /// The action that moves the tour on, at the end of the actions row.
   W? get trailingAction;
+
+  /// Whether the whole card is drawn. `false` folds it to one row — step
+  /// label over title, and [trailingAction] beside them — so it covers less
+  /// of the screen.
+  ///
+  /// [description] and [leadingAction] are neither drawn nor announced while
+  /// collapsed, and come back with the card; the caller keeps passing them.
+  /// The arrow stays where [arrowSide] puts it. The card does not fold by
+  /// itself: the host decides when.
+  bool get expanded;
 
   /// The edge the arrow grows from.
   CoreCoachMarkArrowSide get arrowSide;

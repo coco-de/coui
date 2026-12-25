@@ -55,6 +55,18 @@ source: overlay/coach_mark
 - `arrowOffset`은 화면에서 잰 길이라 테마의 배율을 곱하지 않습니다.
 - 화살표가 붙은 변으로 위젯의 크기가 화살표 높이만큼 커집니다. 대상과의 거리는 카드의 변이 아니라 화살표 끝에서 잽니다.
 
+## 접은 카드
+
+`expanded: false`를 주면 카드가 한 줄로 줄어듭니다. 앞쪽에는 단계 글과 제목이, 끝쪽에는 `trailingAction`이 남습니다. 좁은 화면에서 사용자가 안내한 일을 시작한 뒤, 카드가 내용을 덜 가리게 할 때 씁니다.
+
+<Preview demo="coach-mark/collapsed" />
+
+- `description`과 `leadingAction`은 접은 동안 그리지 않고 스크린 리더도 읽지 않습니다. 값은 계속 넘겨 두면 됩니다. 다시 펼치면 돌아옵니다.
+- 화살표와 카드 폭은 그대로입니다. 긴 제목은 자르지 않고 줄을 바꿉니다.
+- `trailingAction`은 접고 펼쳐도 상태와 포커스를 잃지 않습니다. 접힐 때 사라지는 `leadingAction`에 포커스가 있었다면 앱이 옮겨 줍니다.
+- 카드가 스스로 접히지는 않습니다. 언제 접을지는 앱이 정합니다.
+- 접은 카드의 제목과 간격은 `collapsedTitleStyle` · `collapsedTextGapStyle` · `collapsedActionGapStyle`로 따로 바꿉니다. `titleStyle`은 펼친 카드에만 적용됩니다.
+
 ## 스포트라이트
 
 `CoachMarkSpotlight`는 대상 자리만 남기고 나머지를 어둡게 합니다. 대상 둘레에는 `primary` 색 고리를 그립니다.
@@ -181,7 +193,7 @@ ThemeData.fromCore(
     → spotlightStyle
 ```
 
-카드의 폭은 최소와 최대가 모두 320입니다. 폭을 바꿀 때는 `panelStyle`의 `minWidth`와 `maxWidth`를 함께 적습니다. 카드가 놓인 자리가 그보다 좁으면 자리에 맞춰 줄어듭니다.
+카드의 폭은 최소와 최대가 모두 320입니다. 폭을 바꿀 때는 `panelStyle`의 `minWidth`와 `maxWidth`를 함께 적습니다. Flutter에서는 놓인 자리가 그보다 좁으면 자리에 맞춰 줄어들고, Web에서는 브라우저 화면보다 넓어지지 않습니다.
 
 ### 빠른 오버라이드 (Chain)
 
@@ -276,7 +288,8 @@ class CoachMarkChainExample extends StatelessComponent {
 ### 스크린 리더
 
 - Flutter에서 `onDismiss`를 주면 스크린 리더의 닫기 동작으로도 카드를 닫을 수 있습니다.
-- 카드가 나타났다고 스스로 알리지 않습니다. 카드로 포커스를 옮기면 이름과 내용을 읽습니다.
+- 카드의 글을 먼저 읽고, 행동을 앞쪽부터 하나씩 읽습니다. 접은 카드는 단계 글 · 제목 · 뒤쪽 행동만 읽습니다.
+- 카드가 나타나거나 접혔다고 스스로 알리지 않습니다. 카드로 포커스를 옮기면 이름과 내용을 읽습니다.
 
 ### 포커스 관리
 
@@ -316,6 +329,7 @@ class CoachMarkChainExample extends StatelessComponent {
 | `stepLabel` | `String?` | `null` | 제목 위의 짧은 글(몇 번째 걸음인지) |
 | `leadingAction` | `Widget?` · `Component?` | `null` | 앞쪽의 조용한 행동 |
 | `trailingAction` | `Widget?` · `Component?` | `null` | 뒤쪽의 주된 행동 |
+| `expanded` | `bool` | `true` | `false`면 단계 글 · 제목 · 뒤쪽 행동만 한 줄로 그립니다 |
 | `arrowSide` | `CoreCoachMarkArrowSide` | `none` | 화살표가 붙는 변 |
 | `arrowOffset` | `double?` | `null` | 변의 시작에서 화살표 가운데까지의 거리. `null`이면 가운데 |
 | `onDismiss` | `VoidCallback?` | `null` | 사용자가 카드를 닫으려 할 때 |
@@ -363,6 +377,9 @@ class CoachMarkChainExample extends StatelessComponent {
 | `descriptionStyle` | `CoreTextStyle?` | Description typography and colour. Merged on top of [defaultDescriptionStyle]. |
 | `actionsPadding` | `CoreEdgeInsets?` | Space around the actions row, on top of the card's own line gap. Falls back to [defaultActionsPadding]. |
 | `actionsGapStyle` | `CoreGapStyle?` | Gap kept between the two actions, and between their lines once they wrap. Merged on top of [defaultActionsGapStyle]. |
+| `collapsedTitleStyle` | `CoreTextStyle?` | Title typography and colour while the card is collapsed. Merged on top of [defaultCollapsedTitleStyle]; [titleStyle] does not reach it. |
+| `collapsedTextGapStyle` | `CoreGapStyle?` | Gap between the step label and the title while the card is collapsed. Merged on top of [defaultCollapsedTextGapStyle]. |
+| `collapsedActionGapStyle` | `CoreGapStyle?` | Gap between the texts and the action beside them while the card is collapsed. Merged on top of [defaultCollapsedActionGapStyle]. |
 | `arrowWidth` | `double?` | Length of the arrow's base along the edge (logical px). Falls back to [defaultArrowWidth]. |
 | `arrowDepth` | `double?` | How far the arrow reaches out of the edge (logical px). Falls back to [defaultArrowDepth]. |
 

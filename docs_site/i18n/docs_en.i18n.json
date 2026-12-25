@@ -33047,7 +33047,6 @@
     "m92e27ad2d7b91830": "There is no connecting line. The ⟦1:numbered⟧ variant of ⟦0:Steps⟧ draws progress with numbered circles joined by lines. Descriptions and numbers are covered in ⟦2:체크리스트⟧.",
     "m95174e7ed4499214": "Calls ⟦0:onDismiss⟧ when focus is inside the card. Not handled without ⟦1:onDismiss⟧",
     "m990bbe3c57aff82f": "⟦0:variant: CoreStepItemVariant.card⟧ puts the row in a box. Its padding is 12 above and below and 16 on the sides, its gap is 12, its corners are 12, and its border is 1px ⟦1:outlineVariant⟧. The card in progress uses a ⟦2:primaryContainer⟧ fill with a ⟦3:primary⟧ border. The parent sets the space between cards.",
-    "m997f9db62d4fec96": "The card's minimum and maximum width are both 320. To change the width, set ⟦1:minWidth⟧ and ⟦2:maxWidth⟧ of ⟦0:panelStyle⟧ together. Where the space is narrower than that, the card shrinks to fit.",
     "m9c74f37c60fab413": "The card form of ⟦0:StepItem⟧",
     "ma4525f431633fc71": "⟦0:arrowOffset⟧ is a length measured on the screen, so the theme's scale is not applied to it.",
     "ma4b9f16af2077d55": "Text is never cut. Long text wraps and the card grows downward. When the two actions do not fit on one line they split into two. A single action sits at the end.",
@@ -33061,7 +33060,6 @@
     "mb1b7339ec51f21b3": "Spotlight",
     "mb2482d4cdbd52315": "Values per variant, applied over ⟦0:style⟧.",
     "mb3e59b66996339d6": "Keyboard focus still reaches controls in the dimmed area.",
-    "mb56b5add706da4dd": "The card does not announce that it appeared. Move focus to it and its name and content are read.",
     "mb6b37f57c4214e41": "⟦0:CoachMarkSpotlight⟧ leaves only the target bright and dims everything else. It draws a ring in ⟦1:primary⟧ around the target.",
     "mbdf01241608cb40c": "Short text saying which step this is",
     "mbfea4afdc6469b55": "Values per status, applied over ⟦0:variantStyles⟧.",
@@ -33086,6 +33084,18 @@
     "mf5251a5d30b21585": "Long description",
     "mfc479f4c16001b9b": "Both components take these.",
     "mfe6181b4bc768d7b": "The card's title, which is also its accessible name",
-    "mfea884a5cd35adb3": "⟦0:Tooltip⟧ — short help text"
+    "mfea884a5cd35adb3": "⟦0:Tooltip⟧ — short help text",
+    "m204554b4a7f24575": "The card's texts are read first, then the actions one by one from the start. A collapsed card reads only the step label, the title and the trailing action.",
+    "m230b93130e54fb66": "⟦0:description⟧ and ⟦1:leadingAction⟧ are neither drawn nor read by screen readers while the card is collapsed. Keep passing them; they come back when the card is expanded.",
+    "m316921e8010d36e6": "Change the collapsed card's title and gaps separately with ⟦0:collapsedTitleStyle⟧, ⟦1:collapsedTextGapStyle⟧ and ⟦2:collapsedActionGapStyle⟧. ⟦3:titleStyle⟧ applies only to the expanded card.",
+    "m521f4c791c43d61f": "The card does not collapse by itself. The app decides when.",
+    "m612ff6bcd43b4264": "When ⟦0:false⟧, draws only the step label, the title and the trailing action, in one row",
+    "m7c0d5d20dfbd9e8d": "The arrow and the card width stay the same. A long title wraps and is never cut.",
+    "m836995885fea41c6": "Collapsed card",
+    "m90a23df2555d69ad": "⟦0:trailingAction⟧ keeps its state and focus when the card collapses or expands. If focus was on ⟦1:leadingAction⟧, which goes away when the card collapses, the app moves it.",
+    "ma706e8b51a6a3cbe": "The card does not announce that it appeared or collapsed. Moving focus to the card reads its name and contents.",
+    "maba0885359f9179b": "Collapse",
+    "mb04c4103582f904f": "With ⟦0:expanded: false⟧ the card shrinks to one row. The step label and title stay at the start and ⟦1:trailingAction⟧ at the end. Use it on small screens, once the user has started the step, so the card covers less of the content.",
+    "m432cea4c12021669": "The card's minimum and maximum width are both 320. To change the width, set ⟦1:minWidth⟧ and ⟦2:maxWidth⟧ of ⟦0:panelStyle⟧ together. In Flutter the card shrinks to fit a narrower place; on the Web it never gets wider than the browser window."
   }
 }

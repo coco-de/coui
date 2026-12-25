@@ -27,6 +27,11 @@ import 'package:flutter/services.dart';
 /// widget's size on [arrowSide], so a host lines up the arrow's tip, not the
 /// card's edge, with the target.
 ///
+/// With [expanded] `false` the card folds to one row — step label over title,
+/// [trailingAction] beside them. Keep passing [description] and
+/// [leadingAction]: they are left out until the card is expanded again, and
+/// [trailingAction] keeps its state and its focus across the change.
+///
 /// The card does not place itself and draws no scrim. Put it over the page in
 /// a `Stack` or an `Overlay`, above a [CoachMarkSpotlight].
 ///
@@ -46,6 +51,7 @@ class CoachMark extends StatelessWidget
     this.stepLabel,
     this.leadingAction,
     this.trailingAction,
+    this.expanded = true,
     this.arrowSide = CoreCoachMarkArrowSide.defaultSide,
     this.arrowOffset,
     this.onDismiss,
@@ -69,6 +75,9 @@ class CoachMark extends StatelessWidget
   final Widget? trailingAction;
 
   @override
+  final bool expanded;
+
+  @override
   final CoreCoachMarkArrowSide arrowSide;
 
   @override
@@ -89,6 +98,7 @@ class CoachMark extends StatelessWidget
     String? stepLabel,
     Widget? leadingAction,
     Widget? trailingAction,
+    bool? expanded,
     CoreCoachMarkArrowSide? arrowSide,
     double? arrowOffset,
     VoidCallback? onDismiss,
@@ -101,6 +111,7 @@ class CoachMark extends StatelessWidget
       stepLabel: stepLabel ?? this.stepLabel,
       leadingAction: leadingAction ?? this.leadingAction,
       trailingAction: trailingAction ?? this.trailingAction,
+      expanded: expanded ?? this.expanded,
       arrowSide: arrowSide ?? this.arrowSide,
       arrowOffset: arrowOffset ?? this.arrowOffset,
       onDismiss: onDismiss ?? this.onDismiss,
@@ -108,37 +119,94 @@ class CoachMark extends StatelessWidget
     );
   }
 
-  Widget _buildActions(ResolvedCoachMark resolved) {
-    return Padding(
-      padding: resolved.actionsPadding,
-      child: Wrap(
-        // One action keeps its own end of the row: the quiet one the start,
-        // the one that moves on the end.
-        alignment: leadingAction == null ? .end : .spaceBetween,
-        crossAxisAlignment: .center,
-        spacing: resolved.actionsGap,
-        runSpacing: resolved.actionsGap,
-        children: [?leadingAction, ?trailingAction],
+  /// The step label, title and description, one under the other.
+  Widget _buildTexts(ResolvedCoachMark resolved) {
+    final label = stepLabel;
+    final details = expanded ? description : null;
+
+    return Column(
+      mainAxisSize: .min,
+      crossAxisAlignment: .stretch,
+      spacing: resolved.textGap,
+      children: [
+        if (label != null) Text(label, style: resolved.stepLabelTextStyle),
+        Text(title, style: resolved.titleTextStyle),
+        if (details != null)
+          Text(details, style: resolved.descriptionTextStyle),
+      ],
+    );
+  }
+
+  Widget _buildActions(ResolvedCoachMark resolved, Widget? leading) {
+    final trailing = trailingAction;
+
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: resolved.actionsMaxWidth),
+      child: Padding(
+        padding: resolved.actionsPadding,
+        child: Wrap(
+          // One action keeps its own end of the row: the quiet one the start,
+          // the one that moves on the end.
+          alignment: leading == null ? .end : .spaceBetween,
+          crossAxisAlignment: .center,
+          spacing: resolved.actionsGap,
+          runSpacing: resolved.actionsGap,
+          // Keyed, so the trailing action is the same element with and without
+          // the leading one before it.
+          children: [
+            if (leading != null)
+              CoUISemantics(
+                key: const ValueKey('leading'),
+                container: true,
+                child: leading,
+              ),
+            if (trailing != null)
+              CoUISemantics(
+                key: const ValueKey('trailing'),
+                container: true,
+                child: trailing,
+              ),
+          ],
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final resolved = resolveCoachMark(context, coachMarkStyle: coachMarkStyle);
-    final label = stepLabel;
-    final details = description;
+    final resolved = resolveCoachMark(
+      context,
+      expanded: expanded,
+      coachMarkStyle: coachMarkStyle,
+    );
+    final leading = expanded ? leadingAction : null;
     final dismiss = onDismiss;
 
+    // One tree for both forms — only the direction and the numbers change —
+    // so folding the card under a focused action does not drop the focus.
     Widget card = Popup(
       popupStyle: resolved.panelStyle,
       children: [
-        if (label != null) Text(label, style: resolved.stepLabelTextStyle),
-        Text(title, style: resolved.titleTextStyle),
-        if (details != null)
-          Text(details, style: resolved.descriptionTextStyle),
-        if (leadingAction != null || trailingAction != null)
-          _buildActions(resolved),
+        Flex(
+          direction: expanded ? .vertical : .horizontal,
+          mainAxisSize: .min,
+          crossAxisAlignment: expanded ? .stretch : .center,
+          spacing: resolved.actionsLead,
+          children: [
+            Flexible(
+              flex: expanded ? 0 : 1,
+              fit: .tight,
+              // The texts and each action are nodes of their own: a button
+              // that opens no boundary would take the texts into its name.
+              child: CoUISemantics(
+                container: true,
+                child: _buildTexts(resolved),
+              ),
+            ),
+            if (leading != null || trailingAction != null)
+              _buildActions(resolved, leading),
+          ],
+        ),
       ],
     );
 

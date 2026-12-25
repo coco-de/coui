@@ -271,7 +271,7 @@ const kCoachMarkCopy = {
   trailing: '다음',
 } as const;
 
-// One member per `CoreCoachMarkArrowSide`:
+// One member per `CoreCoachMarkArrowSide`, expanded and collapsed:
 //
 // ```text
 // member (hugs)                       // arrow and panel, no gap
@@ -279,6 +279,10 @@ const kCoachMarkCopy = {
 //   └─ panel (panelStyle, 320 wide)
 //        ├─ stepLabel · title · description
 //        └─ actions (actionsPadding)  // leading … trailing
+//
+// collapsed panel (row, collapsedActionGapStyle)
+//   ├─ texts (fills, collapsedTextGapStyle)  // stepLabel · title
+//   └─ trailing                              // no description, no leading
 // ```
 //
 // The panel is a `Popup` in code, and this one is drawn: a coach mark's four
@@ -300,8 +304,16 @@ function buildCoachMark(page: PageNode, lk: VarLookup): ComponentSetNode {
         'canvas has a Side axis that nothing in the contract now backs.',
     );
   }
-  const memberName = (side: string): string => composeVariantName([['Side', side]]);
-  const mount = mountSet(page, 'CoachMark', sides.members.map(memberName));
+  const memberName = (side: string, expanded: boolean): string =>
+    composeVariantName([['Side', side], ['Expanded', String(expanded)]]);
+  const members = [true, false].flatMap((expanded) =>
+    sides.members.map((side) => ({ side, expanded })),
+  );
+  const mount = mountSet(
+    page,
+    'CoachMark',
+    members.map((m) => memberName(m.side, m.expanded)),
+  );
   const leadingVariant = bestVariantName(page, 'Button', {
     Variant: 'ghost', Size: 'sm', State: 'enabled',
   });
@@ -314,8 +326,8 @@ function buildCoachMark(page: PageNode, lk: VarLookup): ComponentSetNode {
   const leading: SlotNodes[] = [];
   const trailing: SlotNodes[] = [];
   const fill = colorData(f.panelStyle.backgroundColor);
-  for (const side of sides.members) {
-    const c = mount.getOrCreate(memberName(side));
+  for (const { side, expanded } of members) {
+    const c = mount.getOrCreate(memberName(side, expanded));
     c.layoutMode = side === 'start' || side === 'end' ? 'HORIZONTAL' : 'VERTICAL';
     c.primaryAxisSizingMode = 'AUTO';
     c.counterAxisSizingMode = 'AUTO';
@@ -324,8 +336,8 @@ function buildCoachMark(page: PageNode, lk: VarLookup): ComponentSetNode {
     // The panel's cast falls outside the member's box.
     c.clipsContent = false;
 
-    const box = panel('panel', 'VERTICAL', lk, {
-      gap: f.panelStyle.spacing,
+    const box = panel('panel', expanded ? 'VERTICAL' : 'HORIZONTAL', lk, {
+      gap: expanded ? f.panelStyle.spacing : f.collapsedActionGapStyle.size,
       radius: f.panelStyle.borderRadius.topLeft,
       pl: f.panelStyle.padding.l,
       pr: f.panelStyle.padding.r,
@@ -353,15 +365,33 @@ function buildCoachMark(page: PageNode, lk: VarLookup): ComponentSetNode {
     if (arrow && !arrowFirst) c.appendChild(arrow);
     lockWidth(box, f.panelStyle.maxWidth);
 
+    // Collapsed, the texts share a column beside the action.
+    let column = box;
+    if (!expanded) {
+      box.counterAxisAlignItems = 'CENTER';
+      column = panel('texts', 'VERTICAL', lk, { gap: f.collapsedTextGapStyle.size });
+      box.appendChild(column);
+      column.layoutSizingHorizontal = 'FILL';
+    }
     const addText = (name: string, copy: string, style: Parameters<typeof textStyleData>[0]): TextNode => {
       const node = makeLabel(copy, lk, textLabelOpts(lk, textStyleData(style)));
       node.name = name;
-      box.appendChild(node);
+      column.appendChild(node);
       node.layoutSizingHorizontal = 'FILL';
       return node;
     };
     steps.push(addText('stepLabel', kCoachMarkCopy.step, f.stepLabelStyle));
-    titles.push(addText('title', kCoachMarkCopy.title, f.titleStyle));
+    titles.push(
+      addText('title', kCoachMarkCopy.title, expanded ? f.titleStyle : f.collapsedTitleStyle),
+    );
+    const next = instanceOf(page, 'Button', trailingVariant);
+    setInstanceTextNamed(next, 'Child', kCoachMarkCopy.trailing);
+    const nextSlot = slotNodes('trailingAction', next);
+    trailing.push(nextSlot);
+    if (!expanded) {
+      box.appendChild(nextSlot.holder);
+      continue;
+    }
     descriptions.push(addText('description', kCoachMarkCopy.description, f.descriptionStyle));
 
     const actions = panel('actions', 'HORIZONTAL', lk, {
@@ -377,14 +407,10 @@ function buildCoachMark(page: PageNode, lk: VarLookup): ComponentSetNode {
     actions.layoutSizingHorizontal = 'FILL';
     const skip = instanceOf(page, 'Button', leadingVariant);
     setInstanceTextNamed(skip, 'Child', kCoachMarkCopy.leading);
-    const next = instanceOf(page, 'Button', trailingVariant);
-    setInstanceTextNamed(next, 'Child', kCoachMarkCopy.trailing);
     const skipSlot = slotNodes('leadingAction', skip);
-    const nextSlot = slotNodes('trailingAction', next);
     actions.appendChild(skipSlot.holder);
     actions.appendChild(nextSlot.holder);
     leading.push(skipSlot);
-    trailing.push(nextSlot);
   }
   const set = mount.finish();
   const titleProp = defineProp(set, 'Title', 'TEXT', kCoachMarkCopy.title);

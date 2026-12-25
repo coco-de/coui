@@ -142,6 +142,93 @@ void main() {
       expect(of(leading: true).actions.className, contains('flex-wrap'));
     });
 
+    group('collapsed', () {
+      const card = CoachMark(
+        stepLabel: '1 of 3',
+        title: 'Pick',
+        description: 'Start here',
+        leadingAction: Text('Skip'),
+        trailingAction: Text('Next'),
+        expanded: false,
+        arrowSide: CoreCoachMarkArrowSide.top,
+      );
+
+      ResolvedCoachMark resolve(
+        ComponentTester tester, {
+        required bool expanded,
+        CoreCoachMarkStyle? style,
+      }) => _resolve(
+        tester,
+        (context) => resolveCoachMark(
+          context,
+          arrowSide: CoreCoachMarkArrowSide.top,
+          hasLeadingAction: false,
+          expanded: expanded,
+          coachMarkStyle: style,
+        ),
+      );
+
+      testComponents('draws label, title and the trailing action only', (
+        tester,
+      ) async {
+        pumpWithTheme(tester, card);
+        expect(find.text('Start here'), findsNothing);
+        expect(find.text('Skip'), findsNothing);
+        expect(find.tag('svg'), findsOneComponent);
+        final root = _tags('div').first;
+        expect(root.attributes, containsPair('role', 'dialog'));
+        expect(root.attributes, containsPair('aria-label', 'Pick'));
+        final read = find
+            .byType(Text)
+            .evaluate()
+            .map((element) => (element.component as Text).data);
+        expect(read, ['1 of 3', 'Pick', 'Next']);
+      });
+
+      testComponents('is a row whose texts take what the action leaves', (
+        tester,
+      ) async {
+        final row = resolve(tester, expanded: false);
+        expect(row.panel.className, contains('flex-row'));
+        expect(row.panel.className, contains('items-center'));
+        expect(row.texts.className, contains('flex-1'));
+        expect(row.texts.className, contains('min-w-0'));
+        expect(row.title.className, contains('break-words'));
+        expect(_css(row.panel)['gap'], spaceCss(12));
+        expect(_css(row.texts)['gap'], spaceCss(2));
+        expect(
+          _css(row.actions).keys.where((key) => key.startsWith('padding')),
+          isEmpty,
+        );
+
+        final open = resolve(tester, expanded: true);
+        expect(open.panel.className, contains('flex-col'));
+        expect(open.texts.className, isNot(contains('flex-1')));
+        expect(_css(open.texts)['gap'], spaceCss(8));
+      });
+
+      testComponents('takes its own styles, not those of the card', (
+        tester,
+      ) async {
+        const style = CoreCoachMarkStyle(
+          titleStyle: CoreTextStyle(fontSize: 31),
+          collapsedTitleStyle: CoreTextStyle(fontSize: 19),
+          collapsedTextGapStyle: CoreGapStyle(size: 5),
+          collapsedActionGapStyle: CoreGapStyle(size: 30),
+        );
+        final row = resolve(tester, expanded: false, style: style);
+        final open = resolve(tester, expanded: true, style: style);
+        expect(_css(row.panel)['gap'], spaceCss(30));
+        expect(_css(row.texts)['gap'], spaceCss(5));
+        expect(_css(open.panel)['gap'], spaceCss(8));
+        expect(_css(row.title)['font-size'], isNotNull);
+        expect(
+          _css(row.title)['font-size'],
+          isNot(_css(open.title)['font-size']),
+        );
+      });
+    });
+
     test('withStyle merges on top of the style already there', () {
       final mark = const CoachMark(title: 't')
           .contentPadding(const CoreEdgeInsets.all(4))

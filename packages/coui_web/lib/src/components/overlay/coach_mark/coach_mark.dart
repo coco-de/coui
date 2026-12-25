@@ -38,6 +38,11 @@ const _kDivTag = 'div';
 /// element's size on [arrowSide], so a host lines up the arrow's tip, not the
 /// card's edge, with the target.
 ///
+/// With [expanded] `false` the card folds to one row — step label over title,
+/// [trailingAction] beside them. Keep passing [description] and
+/// [leadingAction]: they are left out until the card is expanded again, and
+/// [trailingAction] keeps its state and its focus across the change.
+///
 /// The card does not place itself and draws no scrim. Put it over the page in
 /// a positioned box, above a `CoachMarkSpotlight`.
 ///
@@ -57,6 +62,7 @@ class CoachMark extends UiComponent
     this.stepLabel,
     this.leadingAction,
     this.trailingAction,
+    this.expanded = true,
     this.arrowSide = CoreCoachMarkArrowSide.defaultSide,
     this.arrowOffset,
     this.onDismiss,
@@ -85,6 +91,9 @@ class CoachMark extends UiComponent
   final Component? trailingAction;
 
   @override
+  final bool expanded;
+
+  @override
   final CoreCoachMarkArrowSide arrowSide;
 
   @override
@@ -108,6 +117,7 @@ class CoachMark extends UiComponent
     String? stepLabel,
     Component? leadingAction,
     Component? trailingAction,
+    bool? expanded,
     CoreCoachMarkArrowSide? arrowSide,
     double? arrowOffset,
     CoreVoidCallback? onDismiss,
@@ -121,6 +131,7 @@ class CoachMark extends UiComponent
       stepLabel: stepLabel ?? this.stepLabel,
       leadingAction: leadingAction ?? this.leadingAction,
       trailingAction: trailingAction ?? this.trailingAction,
+      expanded: expanded ?? this.expanded,
       arrowSide: arrowSide ?? this.arrowSide,
       arrowOffset: arrowOffset ?? this.arrowOffset,
       onDismiss: onDismiss ?? this.onDismiss,
@@ -135,15 +146,18 @@ class CoachMark extends UiComponent
 
   @override
   Component build(BuildContext context) {
+    final leading = expanded ? leadingAction : null;
+    final trailing = trailingAction;
     final resolved = resolveCoachMark(
       context,
       arrowSide: arrowSide,
       arrowOffset: arrowOffset,
-      hasLeadingAction: leadingAction != null,
+      expanded: expanded,
+      hasLeadingAction: leading != null,
       coachMarkStyle: coachMarkStyle,
     );
     final label = stepLabel;
-    final details = description;
+    final details = expanded ? description : null;
     final dismiss = onDismiss;
     final arrow = resolved.arrow;
 
@@ -172,26 +186,43 @@ class CoachMark extends UiComponent
       children: [
         div(
           [
-            if (label != null)
-              div(
-                [Text(label)],
-                classes: resolved.stepLabel.className,
-                styles: resolved.stepLabel.inlineStyles,
-              ),
             div(
-              [Text(title)],
-              classes: resolved.title.className,
-              styles: resolved.title.inlineStyles,
+              [
+                if (label != null)
+                  div(
+                    [Text(label)],
+                    classes: resolved.stepLabel.className,
+                    styles: resolved.stepLabel.inlineStyles,
+                  ),
+                div(
+                  [Text(title)],
+                  classes: resolved.title.className,
+                  styles: resolved.title.inlineStyles,
+                ),
+                if (details != null)
+                  div(
+                    [Text(details)],
+                    classes: resolved.description.className,
+                    styles: resolved.description.inlineStyles,
+                  ),
+              ],
+              classes: resolved.texts.className,
+              styles: resolved.texts.inlineStyles,
             ),
-            if (details != null)
+            if (leading != null || trailing != null)
               div(
-                [Text(details)],
-                classes: resolved.description.className,
-                styles: resolved.description.inlineStyles,
-              ),
-            if (leadingAction != null || trailingAction != null)
-              div(
-                [?leadingAction, ?trailingAction],
+                // Keyed, so the trailing action keeps its element — and the
+                // focus on it — when the leading one goes.
+                [
+                  if (leading != null)
+                    Component.fragment(key: const ValueKey('leading'), [
+                      leading,
+                    ]),
+                  if (trailing != null)
+                    Component.fragment(key: const ValueKey('trailing'), [
+                      trailing,
+                    ]),
+                ],
                 classes: resolved.actions.className,
                 styles: resolved.actions.inlineStyles,
               ),

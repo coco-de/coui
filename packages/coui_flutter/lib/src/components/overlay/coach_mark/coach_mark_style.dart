@@ -25,6 +25,9 @@ class ResolvedCoachMark {
     required this.stepLabelTextStyle,
     required this.titleTextStyle,
     required this.descriptionTextStyle,
+    required this.textGap,
+    required this.actionsLead,
+    required this.actionsMaxWidth,
     required this.actionsPadding,
     required this.actionsGap,
     required this.arrowWidth,
@@ -47,6 +50,17 @@ class ResolvedCoachMark {
 
   /// Description [TextStyle].
   final TextStyle descriptionTextStyle;
+
+  /// Gap between the texts (density and scaling pre-applied).
+  final double textGap;
+
+  /// Gap between the texts and the actions — under them, or beside them while
+  /// collapsed (density and scaling pre-applied).
+  final double actionsLead;
+
+  /// Widest the actions may be. Unbounded under the texts; beside them, two
+  /// thirds of the line, so a long label cannot push the title out.
+  final double actionsMaxWidth;
 
   /// Insets around the actions row (density and scaling pre-applied).
   final EdgeInsetsGeometry actionsPadding;
@@ -116,6 +130,7 @@ class ResolvedCoachMarkSpotlight {
 /// ```
 ResolvedCoachMark resolveCoachMark(
   BuildContext context, {
+  bool expanded = true,
   CoreCoachMarkStyle? coachMarkStyle,
 }) {
   final theme = Theme.of(context);
@@ -135,6 +150,17 @@ ResolvedCoachMark resolveCoachMark(
     merged.actionsGapStyle,
   );
 
+  final titleStyle = expanded
+      ? CoreCoachMarkStyle.defaultTitleStyle.merge(merged.titleStyle)
+      : CoreCoachMarkStyle.defaultCollapsedTitleStyle.merge(
+          merged.collapsedTitleStyle,
+        );
+  final collapsedTextGapStyle = CoreCoachMarkStyle.defaultCollapsedTextGapStyle
+      .merge(merged.collapsedTextGapStyle);
+  final collapsedActionGapStyle = CoreCoachMarkStyle
+      .defaultCollapsedActionGapStyle
+      .merge(merged.collapsedActionGapStyle);
+
   // The arrow is one shape with the card, so its paint is read off the card's
   // own resolver — a popup theme or a surface style that changes the card
   // changes the arrow with it.
@@ -146,16 +172,25 @@ ResolvedCoachMark resolveCoachMark(
     stepLabelTextStyle: CoreCoachMarkStyle.defaultStepLabelStyle
         .merge(merged.stepLabelStyle)
         .toValue(theme: theme),
-    titleTextStyle: CoreCoachMarkStyle.defaultTitleStyle
-        .merge(merged.titleStyle)
-        .toValue(theme: theme),
+    titleTextStyle: titleStyle.toValue(theme: theme),
     descriptionTextStyle: CoreCoachMarkStyle.defaultDescriptionStyle
         .merge(merged.descriptionStyle)
         .toValue(theme: theme),
-    actionsPadding:
-        (merged.actionsPadding ?? CoreCoachMarkStyle.defaultActionsPadding)
-            .toGeometry(geometry: theme.geometry) *
-        scaling,
+    textGap: expanded
+        ? panel.spacing
+        : theme.geometry.space(collapsedTextGapStyle.size!) * scaling,
+    actionsLead: expanded
+        ? panel.spacing
+        : theme.geometry.space(collapsedActionGapStyle.size!) * scaling,
+    actionsMaxWidth: expanded
+        ? double.infinity
+        : (panel.maxWidth - panel.padding.horizontal) * 2 / 3,
+    // Beside the texts there is no line above the actions to keep away from.
+    actionsPadding: expanded
+        ? (merged.actionsPadding ?? CoreCoachMarkStyle.defaultActionsPadding)
+                  .toGeometry(geometry: theme.geometry) *
+              scaling
+        : EdgeInsets.zero,
     actionsGap: theme.geometry.space(actionsGapStyle.size!) * scaling,
     arrowWidth:
         (merged.arrowWidth ?? CoreCoachMarkStyle.defaultArrowWidth) * scaling,

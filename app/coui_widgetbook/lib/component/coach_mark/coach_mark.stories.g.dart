@@ -45,6 +45,11 @@ fit side by side wrap onto two lines. The arrow adds its own depth to the
 widget's size on [arrowSide], so a host lines up the arrow's tip, not the
 card's edge, with the target.
 
+With [expanded] `false` the card folds to one row — step label over title,
+[trailingAction] beside them. Keep passing [description] and
+[leadingAction]: they are left out until the card is expanded again, and
+[trailingAction] keeps its state and its focus across the change.
+
 The card does not place itself and draws no scrim. Put it over the page in
 a `Stack` or an `Overlay`, above a [CoachMarkSpotlight].
 
@@ -59,6 +64,7 @@ the keyboard — `Escape` calls [onDismiss] only while focus is inside.
     $Default..$generatedName = 'Default',
     $WithoutArrow..$generatedName = 'WithoutArrow',
     $LongText..$generatedName = 'LongText',
+    $Collapsed..$generatedName = 'Collapsed',
     $Spotlight..$generatedName = 'Spotlight',
   ],
 );
@@ -88,6 +94,7 @@ class CoachMarkInputArgs extends StoryArgs<CoachMark> {
     Arg<String>? description,
     Arg<CoreCoachMarkArrowSide>? arrowSide,
     Arg<bool>? hasLeadingAction,
+    Arg<bool>? expanded,
   }) : this.stepLabelArg = $initArg(
          'stepLabel',
          stepLabel,
@@ -111,7 +118,8 @@ class CoachMarkInputArgs extends StoryArgs<CoachMark> {
          'hasLeadingAction',
          hasLeadingAction,
          BoolArg(true),
-       )!;
+       )!,
+       this.expandedArg = $initArg('expanded', expanded, BoolArg(true))!;
 
   CoachMarkInputArgs.fixed({
     String stepLabel = '1 of 3',
@@ -119,6 +127,7 @@ class CoachMarkInputArgs extends StoryArgs<CoachMark> {
     String description = 'Start from a template and change only what you need.',
     CoreCoachMarkArrowSide arrowSide = CoreCoachMarkArrowSide.top,
     bool hasLeadingAction = true,
+    bool expanded = true,
   }) : this.stepLabelArg = $initArg('stepLabel', Arg.fixed(stepLabel), null)!,
        this.titleArg = $initArg('title', Arg.fixed(title), null)!,
        this.descriptionArg = $initArg(
@@ -131,7 +140,8 @@ class CoachMarkInputArgs extends StoryArgs<CoachMark> {
          'hasLeadingAction',
          Arg.fixed(hasLeadingAction),
          null,
-       )!;
+       )!,
+       this.expandedArg = $initArg('expanded', Arg.fixed(expanded), null)!;
 
   final Arg<String> stepLabelArg;
 
@@ -143,6 +153,8 @@ class CoachMarkInputArgs extends StoryArgs<CoachMark> {
 
   final Arg<bool> hasLeadingActionArg;
 
+  final Arg<bool> expandedArg;
+
   String get stepLabel => stepLabelArg.value;
 
   String get title => titleArg.value;
@@ -153,6 +165,8 @@ class CoachMarkInputArgs extends StoryArgs<CoachMark> {
 
   bool get hasLeadingAction => hasLeadingActionArg.value;
 
+  bool get expanded => expandedArg.value;
+
   @override
   List<Arg?> get list => [
     stepLabelArg,
@@ -160,5 +174,6 @@ class CoachMarkInputArgs extends StoryArgs<CoachMark> {
     descriptionArg,
     arrowSideArg,
     hasLeadingActionArg,
+    expandedArg,
   ];
 }

@@ -4,9 +4,9 @@
 /// 폴더의 `coach_mark_web.dart` · `coach_mark_flutter.dart` 가 그린다. 이 폴더는
 /// `tool/gen_page_registry.dart` 가 찾아 레지스트리에 싣는다.
 ///
-/// 속성은 다섯이다: `side`(`CoreCoachMarkArrowSide` 값의 이름) · `offset`(화살표
+/// 속성은 여섯이다: `side`(`CoreCoachMarkArrowSide` 값의 이름) · `offset`(화살표
 /// 자리, 없으면 가운데) · `step`(켜면 단계 글) · `skip`(켜면 앞쪽 행동) ·
-/// `body`(`long` 이면 긴 설명).
+/// `body`(`long` 이면 긴 설명) · `collapsed`(켜면 한 줄로 접은 카드).
 library;
 
 import 'package:coui_core/coui_core.dart';
@@ -66,6 +66,9 @@ String? demoStepOf(Map<String, String> props) => previewFlag(props, 'step') ? de
 /// 속성의 `skip` → 앞쪽 행동을 그릴지.
 bool demoHasSkip(Map<String, String> props) => previewFlag(props, 'skip');
 
+/// 속성의 `collapsed` → `expanded`.
+bool demoExpandedOf(Map<String, String> props) => !previewFlag(props, 'collapsed');
+
 /// 속성의 `body` → 설명.
 String demoBodyOf(Map<String, String> props) => props['body'] == 'long' ? demoLongBody : demoBody;
 
@@ -87,6 +90,7 @@ final DocsPlaygroundSpec _playground = DocsPlaygroundSpec(
     const DocsPlaygroundFlag(label: '단계 글', on: {'step': 'true'}),
     const DocsPlaygroundFlag(label: '앞쪽 행동', on: {'skip': 'true'}),
     const DocsPlaygroundFlag(label: '긴 설명', on: {'body': 'long'}),
+    const DocsPlaygroundFlag(label: '접기', on: {'collapsed': 'true'}),
   ],
   code: _code,
 );
@@ -101,6 +105,7 @@ String _code(Map<String, String> props, String? label) {
     if (step != null) "  stepLabel: '$step',",
     "  title: '$demoTitle',",
     "  description: '${demoBodyOf(props)}',",
+    if (!demoExpandedOf(props)) '  expanded: false,',
     if (side != CoreCoachMarkArrowSide.defaultSide) '  arrowSide: CoreCoachMarkArrowSide.${side.name},',
     if (offset != null) '  arrowOffset: ${offset.toInt()},',
     if (demoHasSkip(props)) ...[

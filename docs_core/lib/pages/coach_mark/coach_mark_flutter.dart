@@ -25,6 +25,7 @@ final Map<String, Widget Function()> demos = {
       for (final side in page.demoSides) CoachMark(title: side.name, description: page.demoBody, arrowSide: side),
     ],
   ),
+  'coach-mark/collapsed': () => _card(expanded: false),
   'coach-mark/spotlight': () => _stage(),
   'coach-mark/do-one-thing': () => _card(),
   'coach-mark/dont-many': () => const CoachMark(
@@ -38,16 +39,18 @@ Widget _coachMark(Map<String, String> props, String? label) => CoachMark(
   stepLabel: page.demoStepOf(props),
   title: page.demoTitle,
   description: page.demoBodyOf(props),
+  expanded: page.demoExpandedOf(props),
   arrowSide: page.demoSideOf(props),
   arrowOffset: page.demoOffsetOf(props),
   leadingAction: page.demoHasSkip(props) ? _skip() : null,
   trailingAction: _next(),
 );
 
-Widget _card({double? arrowOffset}) => CoachMark(
+Widget _card({double? arrowOffset, bool expanded = true}) => CoachMark(
   stepLabel: page.demoStep,
   title: page.demoTitle,
   description: page.demoBody,
+  expanded: expanded,
   arrowSide: CoreCoachMarkArrowSide.top,
   arrowOffset: arrowOffset,
   leadingAction: _skip(),
