@@ -15148,7 +15148,7 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
     if (rows.length !== statuses.length) fail(`the list member stacks ${rows.length} row(s); CoreStepStatus has ${statuses.length}`);
     rows.forEach((row, i) => {
       const main = (row.mainComponent as FakeNode | undefined)?.name;
-      if (main !== `Status=${statuses[i]}`) fail(`list row ${i} is an instance of "${String(main)}", wanted "Status=${statuses[i]}"`);
+      if (main !== `Variant=row, Status=${statuses[i]}`) fail(`list row ${i} is an instance of "${String(main)}", wanted "Variant=row, Status=${statuses[i]}"`);
       if (row.layoutSizingHorizontal !== 'FILL') fail(`list row ${i} sizes ${String(row.layoutSizingHorizontal)} — the widget stacks it Column(stretch)`);
       if (!exposedInstances.has(row)) fail(`list row ${i} is not exposed — its Title, Trailing and Status are reachable only by drilling into the list`);
     });
@@ -15186,6 +15186,7 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
         iconStyle: { color: { ref: string | null } };
         titleStyle: { color: { ref: string | null } };
         trailingStyle: { color: { ref: string | null } };
+        indicatorStyle: { backgroundColor: { ref: string | null } };
       }
     >;
     const iconSwapKey =
@@ -15193,13 +15194,15 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
         (k) => iconSet.componentPropertyDefinitions[k].type === 'INSTANCE_SWAP',
       ) ?? fail('the Icon set defines no INSTANCE_SWAP property to read a glyph off');
     const members = stepItem.children.filter((n) => n.type === 'COMPONENT');
-    if (JSON.stringify(members.map((m) => m.name).sort()) !== JSON.stringify(statuses.map((s) => `Status=${s}`).sort())) {
-      fail(`StepItem has ${JSON.stringify(members.map((m) => m.name))}; CoreStepStatus makes ${JSON.stringify(statuses)}`);
+    if (JSON.stringify(members.map((m) => m.name).sort()) !== JSON.stringify(si.axes.variant.members.flatMap((v) => statuses.map((s) => `Variant=${v}, Status=${s}`)).sort())) {
+      fail(`StepItem has ${JSON.stringify(members.map((m) => m.name))}; the axes make ${JSON.stringify(si.axes.variant.members)} × ${JSON.stringify(statuses)}`);
     }
-    // One axis means no axis grid: the set wraps in member order, so the
-    // first member is the top-left one — the member a new instance gets.
-    if (members[0]?.name !== `Status=${kStepItemDefaultStatus}`) {
-      fail(`StepItem's top-left member is "${String(members[0]?.name)}"; the code rests on "Status=${kStepItemDefaultStatus}"`);
+    // The top-left member is the one a new instance gets, and it has to be the
+    // variant and the status the code rests on.
+    const restName = `Variant=${String(si.axes.variant.default)}, Status=${kStepItemDefaultStatus}`;
+    const topLeft = members.slice().sort((a, b) => Number(a.y) - Number(b.y) || Number(a.x) - Number(b.x))[0];
+    if (topLeft?.name !== restName) {
+      fail(`StepItem's top-left member is "${String(topLeft?.name)}"; the code rests on "${restName}"`);
     }
     const titleKey = keyOf(stepItem, 'Title', 'TEXT');
     const trailingKey = keyOf(stepItem, 'Trailing', 'TEXT');
@@ -15219,8 +15222,13 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
       if (semOf(title[0]) !== semNameOf(row.titleStyle.color)) {
         fail(`${member.name} title is painted ${String(semOf(title[0]))}, not the status row's ${semNameOf(row.titleStyle.color)}`);
       }
-      if (semOf(trailing[0]) !== semNameOf(row.trailingStyle.color)) {
-        fail(`${member.name} note is painted ${String(semOf(trailing[0]))}, not the status row's ${semNameOf(row.trailingStyle.color)}`);
+      const isCard = member.name.startsWith('Variant=card');
+      const cardRow = isCard
+        ? (si.variants.cardDefaultsByStatus as Record<string, { trailingStyle: { color: { ref: string | null } } } | undefined>)[status]
+        : undefined;
+      const noteInk = semNameOf((cardRow ?? row).trailingStyle.color);
+      if (semOf(trailing[0]) !== noteInk) {
+        fail(`${member.name} note is painted ${String(semOf(trailing[0]))}, not the status row's ${noteInk}`);
       }
       // The glyph is the status's own (`CoreStepStatus.glyph`) and is painted in
       // the status row's icon colour — a wrong glyph or a wrong ink on one
@@ -15229,6 +15237,19 @@ console.log(`Calendar labels drill: ${calendarLabelsDrill()}.`);
         member,
         (n) => n.type === 'INSTANCE' && (n.mainComponent as FakeNode | undefined)?.parent === iconSet,
       );
+      // A card draws the numbered circle: the number, or the mark of a step that
+      // has ended (`CoreStepStatus.indicatorGlyph`), on the status row's fill.
+      if (isCard) {
+        const circle = findAllIn(member, (n) => n.name === 'indicator');
+        const wantFill = semNameOf(row.indicatorStyle.backgroundColor);
+        if (circle.length !== 1 || semOf(circle[0]) !== wantFill) fail(`${member.name} does not draw one circle on ${wantFill}`);
+        const numbers = findAllIn(member, (n) => n.type === 'TEXT' && n.name === 'number');
+        const ended = status === 'done' || status === 'failed';
+        if (numbers.length !== (ended ? 0 : 1) || glyphs.length !== (ended ? 1 : 0)) {
+          fail(`${member.name} draws ${numbers.length} number(s) and ${glyphs.length} mark(s)`);
+        }
+        continue;
+      }
       if (glyphs.length !== 1) fail(`${member.name} draws ${glyphs.length} status glyph(s), wanted 1`);
       const glyphProps = glyphs[0].componentProperties as Record<string, { value: unknown }>;
       const drawnGlyph = glyphNameById.get(String(glyphProps[iconSwapKey]?.value));

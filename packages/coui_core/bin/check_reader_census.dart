@@ -375,7 +375,20 @@ import 'figma_reader/token_scale.dart';
 ///   All six reach the exported `components.json` with their fields, and the
 ///   plugin's runtime self-test reads them back from the drawn Fab menu; only
 ///   this census cannot give the slot a kind.
-const _kG3MaxDeficit = 201;
+///
+/// 201 → 209: two components state nested component Style slots, the same
+/// shape as the entries above — and no emitted leaf dropped:
+///
+/// - `StepItem` (+7): the numbered circle's `indicatorStyle`
+///   (`CoreOutlinedContainerStyle`) as a scalar default and in each of the
+///   four status rows, and the card's `containerStyle` in the `card` variant
+///   row and the `current` card row.
+/// - `CoachMark` (+1): `defaultPanelStyle`, the composed `CorePopupStyle`.
+///
+/// All eight reach the exported `components.json` with their fields, and the
+/// plugin's builders draw from them; only this census cannot give the slot a
+/// kind.
+const _kG3MaxDeficit = 209;
 
 /// G4 — exact structural exception counts. Not a ceiling: both a rise
 /// (new exception appeared uncounted) and a fall (an exception was fixed
@@ -421,13 +434,22 @@ const _kG3MaxDeficit = 201;
 /// conventional axis. The reader discovers and emits it by type like
 /// `defaultsByMode`. (`CoreSidebarStyle.defaultsByType` uses a conventional
 /// name and does not count.)
+///
+/// 5 → 6 (off-convention dispatch names): `CoreStepItemStyle`'s
+/// `cardDefaultsByStatus` is the `card` variant's status table, flat for the
+/// reason `cardDefaultsBySize` is.
+///
+/// 7 → 8 (off-convention filenames): `coach_mark_spotlight_style.dart` is the
+/// style of `CoachMarkSpotlight`, the layer that belongs with the card and
+/// lives in its `coach_mark/` directory. One file holds one style, so its
+/// filename cannot also be the directory's.
 const _kG4Baseline = {
   'enum-shaped *_style.dart files': 4,
-  'off-convention dispatch names': 5,
+  'off-convention dispatch names': 6,
   'typedef-record dispatch': 0,
   'private dispatch tables': 2,
   'multi-MAIN files': 2,
-  'off-convention filenames': 7,
+  'off-convention filenames': 8,
 };
 
 /// Read the same component and reference roots as the exporter when run

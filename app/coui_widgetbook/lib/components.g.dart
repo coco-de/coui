@@ -5,6 +5,7 @@
 // ignore_for_file: type=lint
 // ignore_for_file: unused_import, prefer_relative_imports, directives_ordering, unused_element, strict_raw_type
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+
 import 'package:widgetbook/widgetbook.dart' as _widgetbook;
 import 'package:coui_widgetbook/component/accordion/accordion.stories.dart' as _coui_widgetbook_component_accordion_accordion_stories;
 import 'package:coui_widgetbook/component/alert/alert.stories.dart' as _coui_widgetbook_component_alert_alert_stories;
@@ -35,6 +36,7 @@ import 'package:coui_widgetbook/component/chip/chip.stories.dart' as _coui_widge
 import 'package:coui_widgetbook/component/chip_group/chip_group.stories.dart' as _coui_widgetbook_component_chip_group_chip_group_stories;
 import 'package:coui_widgetbook/component/chip_input/chip_input.stories.dart' as _coui_widgetbook_component_chip_input_chip_input_stories;
 import 'package:coui_widgetbook/component/clickable/clickable.stories.dart' as _coui_widgetbook_component_clickable_clickable_stories;
+import 'package:coui_widgetbook/component/coach_mark/coach_mark.stories.dart' as _coui_widgetbook_component_coach_mark_coach_mark_stories;
 import 'package:coui_widgetbook/component/code_diff/code_diff.stories.dart' as _coui_widgetbook_component_code_diff_code_diff_stories;
 import 'package:coui_widgetbook/component/code_snippet/code_snippet.stories.dart' as _coui_widgetbook_component_code_snippet_code_snippet_stories;
 import 'package:coui_widgetbook/component/collapsible/collapsible.stories.dart' as _coui_widgetbook_component_collapsible_collapsible_stories;
@@ -204,6 +206,7 @@ final components = <_widgetbook.Component>[
   _coui_widgetbook_component_chip_group_chip_group_stories.ChipGroupDemoComponent,
   _coui_widgetbook_component_chip_input_chip_input_stories.ChipInputDemoComponent,
   _coui_widgetbook_component_clickable_clickable_stories.ClickableDemoComponent,
+  _coui_widgetbook_component_coach_mark_coach_mark_stories.CoachMarkComponent,
   _coui_widgetbook_component_code_diff_code_diff_stories.CodeDiffComponent,
   _coui_widgetbook_component_code_snippet_code_snippet_stories.CodeSnippetComponent,
   _coui_widgetbook_component_collapsible_collapsible_stories.CollapsibleComponent,

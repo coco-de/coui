@@ -268,6 +268,7 @@ Dialogs, popovers, and overlays.
 
 - [Dialog](references/dialog.md): Modal dialog
 - [Drawer](references/drawer.md): Side drawer
+- [CoachMark](references/coach-mark.md): Card that points at one control and explains it
 - [HoverCard](references/hover-card.md): Hover popup
 - [Popover](references/popover.md): Popover panel
 - [Toast](references/toast.md): Notification toast

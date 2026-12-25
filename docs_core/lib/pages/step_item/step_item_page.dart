@@ -4,7 +4,8 @@
 /// 폴더의 `step_item_web.dart` · `step_item_flutter.dart` 가 그린다. 이 폴더는
 /// `tool/gen_page_registry.dart` 가 찾아 레지스트리에 싣는다.
 ///
-/// 속성은 넷이다: `status`(`CoreStepStatus` 값의 이름) · `trailing`(켜면 상태에
+/// 속성은 일곱이다: `variant`(`CoreStepItemVariant` 값의 이름) · `number`(켜면
+/// 번호 원) · `description`(켜면 설명) · `status`(`CoreStepStatus` 값의 이름) · `trailing`(켜면 상태에
 /// 맞는 오른쪽 글) · `title`(`long` 이면 긴 이름) · `width`(행을 담는 부모의
 /// 폭). 해석은 [stepItemPreviewStatus] · [stepItemPreviewTitle] ·
 /// [stepItemPreviewTrailing] · [stepItemPreviewWidth] 한 곳에 두어 두 플랫폼의
@@ -107,6 +108,21 @@ const String stepItemRelatedStatusLabel = '정상 운영 중';
 CoreStepStatus stepItemPreviewStatus(Map<String, String> props) =>
     previewEnum(CoreStepStatus.values, props['status'], CoreStepStatus.defaultStatus);
 
+/// 플레이그라운드의 번호와 설명.
+const int stepItemSampleNumber = 2;
+const String stepItemSampleDescription = '실패하면 배포하지 않습니다.';
+
+/// 속성의 `variant` → 변형. 없거나 모르는 이름이면 위젯 생성자의 기본값.
+CoreStepItemVariant stepItemPreviewVariant(Map<String, String> props) =>
+    previewEnum(CoreStepItemVariant.values, props['variant'], CoreStepItemVariant.defaultVariant);
+
+/// 속성의 `number` → 번호. 켜지 않으면 `null`.
+int? stepItemPreviewNumber(Map<String, String> props) => previewFlag(props, 'number') ? stepItemSampleNumber : null;
+
+/// 속성의 `description` → 설명. 켜지 않으면 `null`.
+String? stepItemPreviewDescription(Map<String, String> props) =>
+    previewFlag(props, 'description') ? stepItemSampleDescription : null;
+
 /// 속성의 `title` → 단계 이름. `long` 이면 긴 이름.
 String stepItemPreviewTitle(Map<String, String> props) =>
     props['title'] == 'long' ? stepItemLongTitle : stepItemShortTitle;
@@ -123,17 +139,26 @@ double stepItemPreviewWidth(Map<String, String> props) {
 
 final DocsPlaygroundSpec _playground = DocsPlaygroundSpec(
   initial: {
+    'variant': CoreStepItemVariant.defaultVariant.name,
     'status': CoreStepStatus.current.name,
     'trailing': 'true',
     'width': '${stepItemNarrowWidth.toInt()}',
   },
   controls: [
     DocsPlaygroundChoice(
+      label: 'variant',
+      prop: 'variant',
+      options: [for (final variant in CoreStepItemVariant.values) variant.name],
+      segmented: true,
+    ),
+    DocsPlaygroundChoice(
       label: 'status',
       prop: 'status',
       options: [for (final status in CoreStepStatus.values) status.name],
       segmented: true,
     ),
+    const DocsPlaygroundFlag(label: '번호', on: {'number': 'true'}),
+    const DocsPlaygroundFlag(label: '설명', on: {'description': 'true'}),
     const DocsPlaygroundFlag(label: '오른쪽 글', on: {'trailing': 'true'}),
     const DocsPlaygroundFlag(label: '긴 이름', on: {'title': 'long'}),
     DocsPlaygroundChoice(
@@ -173,8 +198,14 @@ String _stepItemWebCode(Map<String, String> props, String? label) => [
 List<String> _stepItemArguments(Map<String, String> props) {
   final status = stepItemPreviewStatus(props);
   final trailing = stepItemPreviewTrailing(props);
+  final variant = stepItemPreviewVariant(props);
+  final number = stepItemPreviewNumber(props);
+  final description = stepItemPreviewDescription(props);
   return [
+    if (variant != CoreStepItemVariant.defaultVariant) 'variant: CoreStepItemVariant.${variant.name},',
+    if (number != null) 'stepNumber: $number,',
     "title: '${stepItemPreviewTitle(props)}',",
+    if (description != null) "description: '$description',",
     if (status != CoreStepStatus.defaultStatus) 'status: CoreStepStatus.${status.name},',
     if (trailing != null) "trailing: '$trailing',",
   ];

@@ -17,6 +17,9 @@ class StepItemInput {
     this.title = 'Run tests',
     this.status = CoreStepStatus.defaultStatus,
     this.trailing = '41s',
+    this.variant = CoreStepItemVariant.defaultVariant,
+    this.description = '',
+    this.numbered = false,
   });
 
   /// Step name — one line, cut with an ellipsis when it does not fit.
@@ -27,6 +30,15 @@ class StepItemInput {
 
   /// Note pinned to the end of the row — hidden when empty.
   final String trailing;
+
+  /// A bare row, or the row in a card of its own.
+  final CoreStepItemVariant variant;
+
+  /// Text under the title — hidden when empty.
+  final String description;
+
+  /// Whether a numbered circle takes the glyph's place.
+  final bool numbered;
 }
 
 /// Builds a [StepItem] from [args].
@@ -34,6 +46,9 @@ StepItem _row(_Args args) => StepItem(
   title: args.title,
   status: args.status,
   trailing: args.trailing.isEmpty ? null : args.trailing,
+  variant: args.variant,
+  description: args.description.isEmpty ? null : args.description,
+  stepNumber: args.numbered ? 2 : null,
 );
 
 /// Navigation metadata for the StepItem component.
@@ -91,5 +106,21 @@ final $LongTitle = _Story(
   name: 'Long Title',
   args: _Args(
     title: StringArg('Install dependencies from the private package registry'),
+  ),
+);
+
+/// The current step of a numbered checklist, in its own card.
+final $ChecklistCard = _Story(
+  name: 'Checklist Card',
+  args: _Args(
+    title: StringArg('Invite your team'),
+    description: StringArg('People you invite can comment right away.'),
+    status: EnumArg(CoreStepStatus.current, values: CoreStepStatus.values),
+    trailing: StringArg(''),
+    variant: EnumArg(
+      CoreStepItemVariant.card,
+      values: CoreStepItemVariant.values,
+    ),
+    numbered: BoolArg(true),
   ),
 );

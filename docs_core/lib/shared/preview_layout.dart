@@ -345,6 +345,8 @@ const kDocsFullRowGalleryComponents = <String>{
   // a gallery row its 32px figure and unit run out of width.
   'stat',
   'step-item',
+  // The card is 320 wide by default.
+  'coach-mark',
   'trend-chart',
   // A card tile's indicator, title and description, and a text area's
   // footer action, need the single-preview width: at 104.5px the three

@@ -960,6 +960,64 @@ List<RenderedCouple> renderedCouples() {
     }
   }
 
+  // StepItem as a card, and its numbered circle. The card's own face replaces
+  // the page, so the text is read against that; the circle's number is text and
+  // its check or cross is a status mark.
+  for (final MapEntry(key: status, value: row)
+      in CoreStepItemStyle.defaultsByStatus.entries) {
+    final card = CoreStepItemStyle.defaultsByVariant[CoreStepItemVariant.card]!
+        .merge(CoreStepItemStyle.cardDefaultsByStatus[status]);
+    final ground = card.containerStyle!.backgroundColor!;
+    for (final (part, ink) in [
+      ('title', row.titleStyle!.color!),
+      ('description', CoreStepItemStyle.defaultDescriptionStyle.color),
+      ('trailing', card.trailingStyle?.color ?? row.trailingStyle!.color!),
+    ]) {
+      add(
+        'step-item',
+        'card ${status.name}',
+        ground,
+        ink,
+        exempt: false,
+        state: part,
+      );
+    }
+    final circle = row.indicatorStyle!.backgroundColor!;
+    if (status.indicatorGlyph == null) {
+      add(
+        'step-item',
+        'number ${status.name}',
+        circle,
+        row.indicatorLabelStyle!.color,
+        exempt: false,
+      );
+    } else {
+      out.add(
+        RenderedCouple(
+          'step-item/${status.name} indicator mark rest',
+          circle,
+          row.indicatorIconStyle!.color!,
+          _kComponentMinimum,
+        ),
+      );
+    }
+  }
+
+  // CoachMark — its three texts on the panel's own face.
+  for (final (part, ink) in [
+    ('step-label', CoreCoachMarkStyle.defaultStepLabelStyle.color),
+    ('title', CoreCoachMarkStyle.defaultTitleStyle.color),
+    ('description', CoreCoachMarkStyle.defaultDescriptionStyle.color),
+  ]) {
+    add(
+      'coach-mark',
+      part,
+      CoreCoachMarkStyle.defaultPanelStyle.backgroundColor,
+      ink,
+      exempt: false,
+    );
+  }
+
   // A numbered step that failed draws a cross on its own fill — a status
   // mark, so it owes the component bar against that fill.
   out.add(

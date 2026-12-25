@@ -23,6 +23,7 @@ import 'package:coui_core/src/component/contracts/chip/chip_theme.dart';
 import 'package:coui_core/src/component/contracts/chip_group/core_chip_group_theme.dart';
 import 'package:coui_core/src/component/contracts/chip_input/chip_input_theme.dart';
 import 'package:coui_core/src/component/contracts/clickable/clickable_theme.dart';
+import 'package:coui_core/src/component/contracts/coach_mark/coach_mark_theme.dart';
 import 'package:coui_core/src/component/contracts/code_diff/core_code_diff_theme.dart';
 import 'package:coui_core/src/component/contracts/code_snippet/code_snippet_theme.dart';
 import 'package:coui_core/src/component/contracts/collapsible/collapsible_theme.dart';
@@ -202,6 +203,7 @@ class CoreComponentTheme {
     this.chipGroup,
     this.chipInput,
     this.clickable,
+    this.coachMark,
     this.codeDiff,
     this.codeSnippet,
     this.collapsible,
@@ -426,6 +428,9 @@ class CoreComponentTheme {
 
   /// Clickable component theme overrides.
   final CoreClickableTheme? clickable;
+
+  /// Coach mark component theme overrides (the card and its spotlight layer).
+  final CoreCoachMarkTheme? coachMark;
 
   /// Code diff component theme overrides.
   final CoreCodeDiffTheme? codeDiff;
@@ -893,6 +898,7 @@ class CoreComponentTheme {
     CoreChipGroupTheme? chipGroup,
     CoreChipInputTheme? chipInput,
     CoreClickableTheme? clickable,
+    CoreCoachMarkTheme? coachMark,
     CoreCodeDiffTheme? codeDiff,
     CoreCodeSnippetTheme? codeSnippet,
     CoreCollapsibleTheme? collapsible,
@@ -1064,6 +1070,7 @@ class CoreComponentTheme {
       chipGroup: chipGroup ?? this.chipGroup,
       chipInput: chipInput ?? this.chipInput,
       clickable: clickable ?? this.clickable,
+      coachMark: coachMark ?? this.coachMark,
       codeDiff: codeDiff ?? this.codeDiff,
       codeSnippet: codeSnippet ?? this.codeSnippet,
       collapsible: collapsible ?? this.collapsible,
@@ -1241,6 +1248,7 @@ class CoreComponentTheme {
       chipGroup: chipGroup ?? other.chipGroup,
       chipInput: chipInput ?? other.chipInput,
       clickable: clickable ?? other.clickable,
+      coachMark: coachMark ?? other.coachMark,
       codeDiff: codeDiff ?? other.codeDiff,
       codeSnippet: codeSnippet ?? other.codeSnippet,
       collapsible: collapsible ?? other.collapsible,
@@ -1416,6 +1424,7 @@ class CoreComponentTheme {
         other.chipGroup == chipGroup &&
         other.chipInput == chipInput &&
         other.clickable == clickable &&
+        other.coachMark == coachMark &&
         other.codeSnippet == codeSnippet &&
         other.collapsible == collapsible &&
         other.colorPicker == colorPicker &&
@@ -1586,6 +1595,7 @@ class CoreComponentTheme {
     chipGroup,
     chipInput,
     clickable,
+    coachMark,
     codeDiff,
     codeSnippet,
     collapsible,

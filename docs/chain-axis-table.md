@@ -10,7 +10,7 @@
 - Text 체인(`TextExtension on Widget`)은 `*StyleChain` 명명 스코프 + framework-target 펜스로 구조 배제.
 - 셀 표기: `r{radius getter 수}·c{색 getter 수}`.
 
-집계: 총 157 · T1 36 · T2(radius) 12 · T2(색) 8 · T3 101 · 제외 23
+집계: 총 158 · T1 36 · T2(radius) 12 · T2(색) 8 · T3 102 · 제외 24
 
 | 컴포넌트 | 티어 | primary | Flutter | Web | chain 예제 | 비고 |
 |---|---|---|---|---|---|---|
@@ -38,6 +38,7 @@
 | `chip-group` | T3 | `ChipGroup` | r0·c0 | r0·c0 | 양쪽 |  |
 | `chip-input` | T1 | `ChipInput` | r19·c11 | r19·c11 | 양쪽 |  |
 | `clickable` | T2(radius) | `Clickable` | r19·c0 | r19·c0 | 양쪽 |  |
+| `coach-mark` | T3 | `CoachMark` | r0·c0 | r0·c0 | 양쪽 |  |
 | `code-diff` | T3 | `CodeDiff` | r0·c0 | r0·c0 | 양쪽 |  |
 | `code-snippet` | T1 | `CodeSnippet` | r19·c11 | r19·c11 | 양쪽 |  |
 | `collapsible` | T3 | `Collapsible` | r0·c0 | r0·c0 | 양쪽 |  |
@@ -217,6 +218,7 @@
 - `mockup`
 - `overlay`
 - `rich-editor`
+- `roving-focus`
 - `scrollable-client`
 - `stacks`
 - `text`

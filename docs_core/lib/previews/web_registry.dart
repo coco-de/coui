@@ -173,6 +173,7 @@ final Map<String, WebPreviewBuilder> _kRawWebPreviewRegistry = {
   'popup': _popupPreview,
   'drawer': _drawerPreview,
   'hover': _hoverPreview,
+  'coach-mark': _coachMarkPreview,
   'hover-card': _hoverCardPreview,
   'context-menu': _contextMenuPreview,
   'dropdown-menu': _dropdownMenuPreview,
@@ -966,6 +967,7 @@ Component _stepsPreview(BuildContext context, String? variant) {
 
 Component _stepItemPreview(BuildContext context, String? variant) {
   return switch (variant) {
+    'card' => const StepItemCardExample(),
     'chain' => const StepItemChainExample(),
     _ => const StepItemDefaultExample(),
   };
@@ -1372,6 +1374,14 @@ Component _hoverPreview(BuildContext context, String? variant) {
     'fade' => const HoverFadeExample(),
     'shadow' => const HoverShadowExample(),
     _ => const HoverDefaultExample(),
+  };
+}
+
+Component _coachMarkPreview(BuildContext context, String? variant) {
+  return switch (variant) {
+    'spotlight' => const CoachMarkSpotlightExample(),
+    'chain' => const CoachMarkChainExample(),
+    _ => const CoachMarkDefaultExample(),
   };
 }
 

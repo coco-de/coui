@@ -136,6 +136,7 @@ export 'alert/alert_code.dart';
 export 'banner/banner_code.dart';
 export 'drawer/drawer_code.dart';
 export 'dropdown_menu/dropdown_menu_code.dart' show dropdownMenuCode;
+export 'coach_mark/coach_mark_code.dart';
 export 'hover_card/hover_card_code.dart';
 export 'popover/popover_code.dart';
 export 'popup/popup_code.dart' show popupCode;

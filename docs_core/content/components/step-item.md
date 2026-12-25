@@ -20,7 +20,7 @@ source: layout/step_item
 
 [Steps](/components/steps) 의 `variant: CoreStepsVariant.list` 가 이 행을 세로로 쌓습니다. 행을 하나씩 놓아야 하는 화면(실행 기록, 배포 로그 카드)을 위해 단독으로도 공개되어 있고, Figma 의 `StepItem` 세트와 1:1 로 이어집니다.
 
-`긴 이름` 을 켜면 이름은 말줄임표로 끊기고 오른쪽 글은 그대로 남습니다. `부모 폭` 은 행을 담은 부모의 폭입니다. 상자 선은 그 폭을 보이려고 미리보기가 그린 것이고, `StepItem` 은 배경과 테두리를 그리지 않습니다. `current` · `todo` 의 글리프는 실행 중에 가져옵니다([알려진 제약](#알려진-제약)).
+`긴 이름` 을 켜면 이름은 말줄임표로 끊기고 오른쪽 글은 그대로 남습니다. `부모 폭` 은 행을 담은 부모의 폭입니다. 바깥 상자 선은 그 폭을 보이려고 미리보기가 그린 것입니다. 기본 행은 배경과 테두리를 그리지 않고, `variant` 를 `card` 로 바꾸면 자기 상자를 그립니다. `current` · `todo` 의 글리프는 실행 중에 가져옵니다([알려진 제약](#알려진-제약)).
 
 <Playground component="step-item" />
 
@@ -47,7 +47,7 @@ StepItem(
 <Anatomy demo="step-item/anatomy">
 <AnatomyItem part="container" name="Container">
 
-행 상자입니다. 받은 폭을 채우고, 최소 높이는 32, 안쪽 여백은 위아래 6 · 좌우 0 입니다. 배경과 테두리는 그리지 않습니다.
+행 상자입니다. 받은 폭을 채우고, 최소 높이는 32, 안쪽 여백은 위아래 6 · 좌우 0 입니다. 배경과 테두리는 `card` 변형만 그립니다.
 
 </AnatomyItem>
 <AnatomyItem part="leading" name="glyph">
@@ -67,9 +67,9 @@ StepItem(
 </AnatomyItem>
 </Anatomy>
 
-연결선도 번호도 없습니다. 번호 원과 연결선은 [Steps](/components/steps) 의 `numbered` 변형이 그립니다.
+연결선은 없습니다. 번호 원을 선으로 잇는 진행 표시는 [Steps](/components/steps) 의 `numbered` 변형이 그립니다. 설명과 번호는 [체크리스트](#체크리스트-checklist)에서 다룹니다.
 
-`title` 과 `trailing` 은 문자열이고, 위젯 슬롯이 아닙니다. 행은 글자 한 줄씩만 받습니다. 다른 내용이 필요한 목록은 [Menu](/components/menu) 나 [Listing](/components/listing) 을 씁니다.
+`title` · `description` · `trailing` 은 문자열이고, 위젯 슬롯이 아닙니다. 다른 내용이 필요한 목록은 [Menu](/components/menu) 나 [Listing](/components/listing) 을 씁니다.
 
 <a id="상태-status"></a>
 
@@ -95,6 +95,45 @@ StepItem(
 - `status` 는 위젯 파라미터입니다. 테마와 `stepItemStyle` 은 각 상태가 어떻게 **보이는지**만 정하고, 어느 상태인지는 정하지 않습니다.
 - `status` 가 글리프를 고릅니다. 색은 상태별 기본값(`defaultsByStatus`) 위에 테마와 `stepItemStyle` 을 얹어 정합니다.
 - 행은 누를 수 없고 hover · pressed · focus · disabled 모양이 없습니다. 단계가 어디에 있는지 **보여 주기만** 합니다.
+
+<a id="체크리스트-checklist"></a>
+
+## 체크리스트
+
+할 일을 하나씩 해 나가는 목록에는 번호 · 설명 · 카드를 더합니다. 셋은 따로 켤 수 있고, 모두 끄면 위의 행 그대로입니다.
+
+<Preview component="step-item" example="card" />
+
+```dart
+StepItem(
+  variant: CoreStepItemVariant.card,
+  stepNumber: 2,
+  title: '팀원 초대하기',
+  description: '초대받은 사람은 바로 의견을 남길 수 있습니다.',
+  status: CoreStepStatus.current,
+)
+```
+
+### 번호 원
+
+`stepNumber` 를 주면 글리프 대신 28 크기의 채운 원을 그립니다. 원의 색은 `status` 를 따릅니다.
+
+| `status` | 원의 바탕 | 원 안 |
+| --- | --- | --- |
+| `done` | `success` | 체크 |
+| `current` | `primary` | 번호 |
+| `todo` | `surfaceContainerHigh` | 번호 |
+| `failed` | `error` | 가위표 |
+
+원의 크기는 글자 크기 설정을 따라 커지지 않습니다. 번호가 원보다 커지면 원 안에 맞춰 줄어듭니다.
+
+### 설명
+
+`description` 은 이름 아래에 `bodySmall` · `onSurfaceVariant` 로 적습니다. 이름과 달리 자르지 않고 줄을 바꿉니다.
+
+### 카드
+
+`variant: CoreStepItemVariant.card` 는 행을 상자에 담습니다. 안쪽 여백은 위아래 12 · 좌우 16, 간격은 12, 모서리는 12, 테두리는 1px `outlineVariant` 입니다. 진행 중인 카드는 `primaryContainer` 바탕에 `primary` 테두리를 씁니다. 카드끼리의 간격은 부모가 정합니다.
 
 <a id="사용-시기-when-to-use"></a>
 <a id="사용-가이드라인-usage-guidelines"></a>
@@ -251,8 +290,8 @@ Steps(
 
 ### 파라미터와 스타일
 
-- **위젯 파라미터** — `status`
-- **데이터** — `title`, `trailing`
+- **위젯 파라미터** — `variant`, `status`
+- **데이터** — `title`, `description`, `stepNumber`, `trailing`
 - **겉모습(색 · 크기 · 간격)** — `CoreStepItemStyle` 한 곳. 최소 높이, 안쪽 여백, 두 간격, 글리프 · 글자 스타일과 색
 
 ### 행의 치수와 `defaultsByStatus`
@@ -276,8 +315,9 @@ Steps(
 뒤에 있을수록 우선합니다.
 
 ```text
-CoreStepItemStyle.default* + defaultsByStatus[status]   // 기본값
+CoreStepItemStyle.defaultsFor(variant, status)          // 기본값
   → CoreStepItemTheme.style                              // 프로젝트 공통
+  → CoreStepItemTheme.variantStyles[variant]             // 프로젝트 · 변형별
   → CoreStepItemTheme.statusStyles[status]               // 프로젝트 · 상태별
   → stepItemStyle                                        // 인스턴스별
 ```
@@ -410,7 +450,7 @@ class StepItemChainExample extends StatelessComponent {
 
 ### 스크린 리더
 
-- 이름과 오른쪽 글은 문자열이라 글자 그대로 접근성 정보에 들어갑니다.
+- 이름 · 설명 · 번호 · 오른쪽 글은 문자열이라 글자 그대로 접근성 정보에 들어갑니다.
 - **상태는 글리프의 모양과 색으로 전달되고, 상태를 읽어 주는 문구가 없습니다.** 글리프 아이콘에는 접근 가능한 이름이 없습니다.
 - 상태를 말로도 알려야 하면 `title` 이나 `trailing` 에 상태가 드러나는 문구를 담습니다(예: `trailing: '실패 · exit 1'`). 두 플랫폼 모두 평범한 글자로 다룹니다.
 - `status` 를 바꿔도 따로 알리지 않습니다. 행은 live region 이 아닙니다.
@@ -440,7 +480,7 @@ class StepItemChainExample extends StatelessComponent {
 
 ## 플랫폼 차이
 
-`title` · `status` · `trailing` · `stepItemStyle` 은 두 플랫폼에서 이름과 기본값이 같습니다.
+`title` · `description` · `stepNumber` · `variant` · `status` · `trailing` · `stepItemStyle` 은 두 플랫폼에서 이름과 기본값이 같습니다.
 
 | 항목 | Flutter | Jaspr Web |
 | --- | --- | --- |
@@ -468,6 +508,9 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다.
 | 이름 | 타입 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `title` | `String` | 필수 | 단계 이름. 한 줄이고 길면 말줄임표로 끊깁니다. |
+| `variant` | `CoreStepItemVariant` | `CoreStepItemVariant.defaultVariant` (`row`) | `row` 는 행만, `card` 는 행을 상자에 담습니다. |
+| `description` | `String?` | `null` | 이름 아래의 설명. 길면 줄을 바꿉니다. |
+| `stepNumber` | `int?` | `null` | 주면 글리프 대신 번호 원을 그립니다. |
 | `status` | `CoreStepStatus` | `CoreStepStatus.defaultStatus` (`todo`) | 단계가 지금 어디에 있는지. 글리프와 색을 정합니다. |
 | `trailing` | `String?` | `null` | 행 끝의 짧은 글(걸린 시간 · 개수 · 사유). `null` 이면 그 칸과 간격이 없습니다. |
 | `stepItemStyle` | `CoreStepItemStyle?` | `null` | 이 행의 겉모습을 덮어쓰는 값 |
@@ -490,7 +533,8 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다.
 | 이름 | 타입 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `style` | `CoreStepItemStyle?` | `null` | 모든 행에 적용하는 값 |
-| `statusStyles` | `Map<CoreStepStatus, CoreStepItemStyle>?` | `null` | 상태별 값. `style` 위에 얹습니다. |
+| `variantStyles` | `Map<CoreStepItemVariant, CoreStepItemStyle>?` | `null` | 변형별 값. `style` 위에 얹습니다. |
+| `statusStyles` | `Map<CoreStepStatus, CoreStepItemStyle>?` | `null` | 상태별 값. `variantStyles` 위에 얹습니다. |
 
 <!-- STYLE_TABLE:BEGIN — auto-generated by `dart run tool/generate_style_tables.dart` (write mode). Do not hand-edit between these markers; edit the CoreXxxStyle source and regenerate. -->
 
@@ -505,6 +549,20 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다.
 | `iconStyle` | `CoreIconStyle?` | Style of the status glyph — size and colour. Merged on top of [defaultIconStyle] and the status row. |
 | `titleStyle` | `CoreTextStyle?` | Title typography and colour. Merged on top of [defaultTitleStyle] and the status row. |
 | `trailingStyle` | `CoreTextStyle?` | Trailing-note typography and colour. Merged on top of [defaultTrailingStyle] and the status row. |
+| `titleDescriptionGapStyle` | `CoreGapStyle?` | Gap between the title and the description. Merged on top of [defaultTitleDescriptionGapStyle]. |
+| `descriptionStyle` | `CoreTextStyle?` | Description typography and colour. Merged on top of [defaultDescriptionStyle]. |
+| `containerStyle` | `CoreOutlinedContainerStyle?` | The box around a `card` row — fill, border, radius. Merged on top of the card row of [defaultsByVariant]. A bare row draws no box and ignores it. |
+| `indicatorStyle` | `CoreOutlinedContainerStyle?` | The circle a `stepNumber` is drawn in — size, fill, border, radius. Merged on top of [defaultIndicatorStyle] and the status row. |
+| `indicatorLabelStyle` | `CoreTextStyle?` | Typography and colour of the number in the circle. Merged on top of [defaultIndicatorLabelStyle] and the status row. |
+| `indicatorIconStyle` | `CoreIconStyle?` | Size and colour of the check or cross in the circle. Merged on top of [defaultIndicatorIconStyle] and the status row. |
+
+### `CoreStepItemStyle` 변형별 기본값 (`CoreStepItemStyle`)
+
+| 필드 | `row` | `card` |
+|------|------|------|
+| `padding` | — | CoreEdgeInsets.symmetric(vertical: CoreSpace.space12, horizon… |
+| `iconTitleGapStyle` | — | CoreGapStyle(size: CoreSpace.space12) |
+| `containerStyle` | — | CoreOutlinedContainerStyle(backgroundColor: CoreColor.surface… |
 
 <!-- STYLE_TABLE:END -->
 

@@ -30,6 +30,7 @@ import 'chip/chip_page.dart' as chip;
 import 'chip_group/chip_group_page.dart' as chip_group;
 import 'chip_input/chip_input_page.dart' as chip_input;
 import 'clickable/clickable_page.dart' as clickable;
+import 'coach_mark/coach_mark_page.dart' as coach_mark;
 import 'code_diff/code_diff_page.dart' as code_diff;
 import 'code_snippet/code_snippet_page.dart' as code_snippet;
 import 'collapsible/collapsible_page.dart' as collapsible;
@@ -197,6 +198,7 @@ final Map<String, DocsPlaygroundSpec> kDocsPlaygrounds = {
   if (chip_group.playground case final spec?) chip_group.slug: spec,
   if (chip_input.playground case final spec?) chip_input.slug: spec,
   if (clickable.playground case final spec?) clickable.slug: spec,
+  if (coach_mark.playground case final spec?) coach_mark.slug: spec,
   if (code_diff.playground case final spec?) code_diff.slug: spec,
   if (code_snippet.playground case final spec?) code_snippet.slug: spec,
   if (collapsible.playground case final spec?) collapsible.slug: spec,
@@ -365,6 +367,7 @@ final Map<String, DocsSizeSpec Function()> kDocsSizeSpecs = {
   if (chip_group.sizeSpec case final spec?) chip_group.slug: spec,
   if (chip_input.sizeSpec case final spec?) chip_input.slug: spec,
   if (clickable.sizeSpec case final spec?) clickable.slug: spec,
+  if (coach_mark.sizeSpec case final spec?) coach_mark.slug: spec,
   if (code_diff.sizeSpec case final spec?) code_diff.slug: spec,
   if (code_snippet.sizeSpec case final spec?) code_snippet.slug: spec,
   if (collapsible.sizeSpec case final spec?) collapsible.slug: spec,

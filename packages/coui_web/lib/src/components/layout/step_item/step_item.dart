@@ -1,6 +1,8 @@
 import 'package:coui_core/coui_core.dart';
 import 'package:coui_web/src/base/ui_component.dart';
+import 'package:coui_web/src/base/web_layout.dart';
 import 'package:coui_web/src/components/icon/icon.dart';
+import 'package:coui_web/src/components/infra/outlined_container/outlined_container.dart';
 import 'package:coui_web/src/components/layout/gap/gap.dart';
 import 'package:coui_web/src/components/layout/step_item/step_item_style.dart';
 import 'package:coui_web/src/components/text/text.dart';
@@ -32,6 +34,19 @@ const _kDivTag = 'div';
 /// of the row (the start in a right-to-left page). The row fills the width
 /// it is given.
 ///
+/// A checklist entry adds a [description] under the title, a [stepNumber]
+/// drawn in a circle in place of the glyph, and a card of its own:
+///
+/// ```dart
+/// StepItem(
+///   variant: CoreStepItemVariant.card,
+///   stepNumber: 2,
+///   title: 'Invite your team',
+///   description: 'They can comment right away.',
+///   status: CoreStepStatus.current,
+/// )
+/// ```
+///
 /// A row on its own announces nothing beyond its text; inside a list
 /// `Steps` marks it as a list entry through `attributes`.
 ///
@@ -42,6 +57,9 @@ class StepItem extends UiComponent implements CoreStepItemContract {
     required this.title,
     this.status = CoreStepStatus.defaultStatus,
     this.trailing,
+    this.description,
+    this.stepNumber,
+    this.variant = CoreStepItemVariant.defaultVariant,
     this.stepItemStyle,
     super.key,
     super.attributes,
@@ -61,6 +79,15 @@ class StepItem extends UiComponent implements CoreStepItemContract {
   final String? trailing;
 
   @override
+  final String? description;
+
+  @override
+  final int? stepNumber;
+
+  @override
+  final CoreStepItemVariant variant;
+
+  @override
   final CoreStepItemStyle? stepItemStyle;
 
   @override
@@ -73,6 +100,9 @@ class StepItem extends UiComponent implements CoreStepItemContract {
     String? title,
     CoreStepStatus? status,
     String? trailing,
+    String? description,
+    int? stepNumber,
+    CoreStepItemVariant? variant,
     CoreStepItemStyle? stepItemStyle,
     Key? key,
   }) {
@@ -81,6 +111,9 @@ class StepItem extends UiComponent implements CoreStepItemContract {
       title: title ?? this.title,
       status: status ?? this.status,
       trailing: trailing ?? this.trailing,
+      description: description ?? this.description,
+      stepNumber: stepNumber ?? this.stepNumber,
+      variant: variant ?? this.variant,
       stepItemStyle: stepItemStyle ?? this.stepItemStyle,
       attributes: attributes ?? userProvidedAttributes,
       classes: mergeClasses(this.classes, classes),
@@ -90,39 +123,106 @@ class StepItem extends UiComponent implements CoreStepItemContract {
     );
   }
 
-  @override
-  Component build(BuildContext context) {
-    final resolved = resolveStepItem(
-      context,
-      status: status,
-      stepItemStyle: stepItemStyle,
-    );
-    final note = trailing;
+  /// The start of the row: the status glyph, or — with a [stepNumber] — a
+  /// filled circle that holds the number, or the status's own mark once the
+  /// step is over (`CoreStepStatus.indicatorGlyph`).
+  Component _buildLeading(ResolvedStepItem resolved) {
+    final number = stepNumber;
+    if (number == null) {
+      return Icon(status.glyph, iconStyle: resolved.iconStyle);
+    }
+    final mark = status.indicatorGlyph;
 
-    return Component.element(
-      tag: tag,
-      id: id,
-      classes: rootClasses(resolved.root.className),
-      styles: Styles.combine([?resolved.root.inlineStyles, ?css]),
-      attributes: componentAttributes.isEmpty ? null : componentAttributes,
-      events: events.isEmpty ? null : events,
-      children: [
-        Icon(status.glyph, iconStyle: resolved.iconStyle),
-        Gap(gapStyle: resolved.iconTitleGapStyle),
-        span(
+    return OutlinedContainer(
+      containerStyle: resolved.indicatorStyle,
+      classes: '${WebLayout.flexCenter} ${WebLayout.shrinkZero}',
+      child: mark == null
+          ? span(
+              [Text(number.toString())],
+              classes: resolved.indicatorLabel.className,
+              styles: resolved.indicatorLabel.inlineStyles,
+            )
+          : Icon(mark, iconStyle: resolved.indicatorIconStyle),
+    );
+  }
+
+  /// The texts: the title alone, or the title over its [description].
+  Component _buildTexts(ResolvedStepItem resolved) {
+    final details = description;
+    if (details == null) {
+      return span(
+        [Text(title)],
+        classes: resolved.title.className,
+        styles: resolved.title.inlineStyles,
+      );
+    }
+
+    return div(
+      [
+        div(
           [Text(title)],
           classes: resolved.title.className,
           styles: resolved.title.inlineStyles,
         ),
-        if (note != null) ...[
-          Gap(gapStyle: resolved.titleTrailingGapStyle),
-          span(
-            [Text(note)],
-            classes: resolved.trailing.className,
-            styles: resolved.trailing.inlineStyles,
-          ),
-        ],
+        Gap(gapStyle: resolved.titleDescriptionGapStyle),
+        div(
+          [Text(details)],
+          classes: resolved.description.className,
+          styles: resolved.description.inlineStyles,
+        ),
       ],
+      classes: '${WebLayout.flex1} ${WebLayout.minWZero}',
+    );
+  }
+
+  @override
+  Component build(BuildContext context) {
+    final resolved = resolveStepItem(
+      context,
+      variant: variant,
+      status: status,
+      stepItemStyle: stepItemStyle,
+    );
+    final note = trailing;
+    final row = [
+      _buildLeading(resolved),
+      Gap(gapStyle: resolved.iconTitleGapStyle),
+      _buildTexts(resolved),
+      if (note != null) ...[
+        Gap(gapStyle: resolved.titleTrailingGapStyle),
+        span(
+          [Text(note)],
+          classes: resolved.trailing.className,
+          styles: resolved.trailing.inlineStyles,
+        ),
+      ],
+    ];
+
+    final isCard = variant == .card;
+
+    return Component.element(
+      tag: tag,
+      id: id,
+      classes: rootClasses(
+        isCard ? WebLayout.wFull : resolved.root.className,
+      ),
+      styles: isCard
+          ? css
+          : Styles.combine([?resolved.root.inlineStyles, ?css]),
+      attributes: componentAttributes.isEmpty ? null : componentAttributes,
+      events: events.isEmpty ? null : events,
+      children: isCard
+          ? [
+              OutlinedContainer(
+                containerStyle: resolved.containerStyle,
+                child: div(
+                  row,
+                  classes: resolved.root.className,
+                  styles: resolved.root.inlineStyles,
+                ),
+              ),
+            ]
+          : row,
     );
   }
 }

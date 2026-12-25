@@ -41,6 +41,7 @@ class CoUISemantics extends StatelessWidget {
     this.minValue,
     this.maxValue,
     this.onTap,
+    this.onDismiss,
     this.container = false,
     this.explicitChildNodes = false,
   });
@@ -87,6 +88,10 @@ class CoUISemantics extends StatelessWidget {
   /// [CoreSemanticRole.tab].
   final VoidCallback? onTap;
 
+  /// Dismiss action — what a screen reader's dismiss gesture runs. It sits on
+  /// the same node as the [role], so the reader hears one thing it can close.
+  final VoidCallback? onDismiss;
+
   /// Whether this node introduces a semantics boundary.
   final bool container;
 
@@ -120,6 +125,7 @@ class CoUISemantics extends StatelessWidget {
 
     return Semantics(
       onTap: onTap,
+      onDismiss: onDismiss,
       container: container || resolved.container,
       explicitChildNodes: explicitChildNodes,
       enabled: enabled,

@@ -17,12 +17,20 @@ import 'package:jaspr/jaspr.dart' show BuildContext;
 /// DOM shape:
 ///
 /// ```text
-/// root (<div>)                         // flex row, centred, full width
-///   ├─ Icon (status glyph, iconStyle)
-///   ├─ Gap (iconTitleGapStyle)
-///   ├─ title (<span>)                  // flex-1, one line, ellipsis
-///   ├─ Gap (titleTrailingGapStyle)     // when trailing
-///   └─ trailing (<span>)               // when trailing, keeps its width
+/// <tag>                                  // card only — id, classes, attributes
+/// └─ OutlinedContainer (containerStyle)  // card only
+/// └─ root (<div>)                        // flex row, centred, full width
+///      ├─ Icon (status glyph, iconStyle) // no stepNumber
+///      │  or OutlinedContainer (indicatorStyle)
+///      │       └─ indicatorLabel (<span>) or Icon (indicatorIconStyle)
+///      ├─ Gap (iconTitleGapStyle)
+///      ├─ title (<span>)                 // flex-1, one line, ellipsis
+///      │  or texts (<div>)               // description
+///      │       ├─ title (<div>)
+///      │       ├─ Gap (titleDescriptionGapStyle)
+///      │       └─ description (<div>)    // wraps
+///      ├─ Gap (titleTrailingGapStyle)    // when trailing
+///      └─ trailing (<span>)              // when trailing, keeps its width
 /// ```
 ///
 /// `step_item.dart` reads each slot's `className` + `inlineStyles` straight
@@ -38,6 +46,12 @@ class ResolvedStepItem implements WebResolvedChrome {
     required this.iconStyle,
     required this.iconTitleGapStyle,
     required this.titleTrailingGapStyle,
+    required this.description,
+    required this.indicatorLabel,
+    required this.titleDescriptionGapStyle,
+    required this.containerStyle,
+    required this.indicatorStyle,
+    required this.indicatorIconStyle,
   });
 
   /// Paint-ready chrome for the row `<div>` — `flex items-center w-full`,
@@ -64,6 +78,30 @@ class ResolvedStepItem implements WebResolvedChrome {
   /// Nested [CoreGapStyle] slot — forwarded to the `Gap` between the title
   /// and the trailing note.
   final CoreGapStyle titleTrailingGapStyle;
+
+  /// Paint-ready chrome for the description `<div>` — wraps; the role +
+  /// colour.
+  final WebElementChrome description;
+
+  /// Paint-ready chrome for the number `<span>` in the circle — the role +
+  /// status colour.
+  final WebElementChrome indicatorLabel;
+
+  /// Nested [CoreGapStyle] slot — forwarded to the `Gap` between the title
+  /// and the description.
+  final CoreGapStyle titleDescriptionGapStyle;
+
+  /// Nested [CoreOutlinedContainerStyle] slot — forwarded to the card around
+  /// the row. `null` on a bare row, which draws none.
+  final CoreOutlinedContainerStyle? containerStyle;
+
+  /// Nested [CoreOutlinedContainerStyle] slot — forwarded to the numbered
+  /// circle: its size and status fill.
+  final CoreOutlinedContainerStyle indicatorStyle;
+
+  /// Nested [CoreIconStyle] slot — forwarded to the check or cross in the
+  /// circle.
+  final CoreIconStyle indicatorIconStyle;
 }
 
 // ═══════════════════════════════════════════════════
@@ -75,53 +113,56 @@ class ResolvedStepItem implements WebResolvedChrome {
 /// Merge chain (the same as the Flutter twin):
 ///
 /// ```text
-/// CoreStepItemStyle.default* + defaultsByStatus[status]   // defaults
+/// CoreStepItemStyle.defaultsFor(variant, status)   // defaults
 ///   → theme.coreComponentTheme.stepItem.style
+///   → theme.coreComponentTheme.stepItem.variantStyles[variant]
 ///   → theme.coreComponentTheme.stepItem.statusStyles[status]
 ///   → stepItemStyle
 /// ```
 ResolvedStepItem resolveStepItem(
   BuildContext context, {
   required CoreStepStatus status,
+  CoreStepItemVariant variant = .defaultVariant,
   CoreStepItemStyle? stepItemStyle,
 }) {
   final stepItemTheme = context.theme.coreComponentTheme?.stepItem;
 
   // ─── Merge chain ──────────────────────────────────────
-  // The status comes straight from the widget — the theme only answers how
-  // each status looks (render-only.md (c)).
+  // The status and the variant come straight from the widget — the theme only
+  // answers how each looks (render-only.md (c)).
   final merged = resolveStyleChain(const CoreStepItemStyle(), [
     stepItemTheme?.style,
+    stepItemTheme?.variantStyles?[variant],
     stepItemTheme?.statusStyles?[status],
     stepItemStyle,
   ]);
 
-  // The status row — what this status paints (the glyph, the title and
-  // the trailing note's colours).
-  final chrome = CoreStepItemStyle.defaultsByStatus[status]!;
-
-  // ─── Stage 1 — RESOLVE ────────────────────────────────
-  final iconStyle = CoreStepItemStyle.defaultIconStyle
-      .merge(chrome.iconStyle)
-      .merge(merged.iconStyle);
-  final iconTitleGapStyle = CoreStepItemStyle.defaultIconTitleGapStyle.merge(
-    merged.iconTitleGapStyle,
+  // What this variant and status start from, every slot stated — except the
+  // card box, which a bare row does not have.
+  final defaults = CoreStepItemStyle.defaultsFor(
+    variant: variant,
+    status: status,
   );
-  final titleTrailingGapStyle = CoreStepItemStyle.defaultTitleTrailingGapStyle
-      .merge(merged.titleTrailingGapStyle);
-  final minHeight = merged.minHeight ?? CoreStepItemStyle.defaultMinHeight;
-  final padding = merged.padding ?? CoreStepItemStyle.defaultPadding;
+  // Both layers together, for the slots handed on raw to a composed child.
+  final settled = defaults.merge(merged);
+  final minHeight = settled.minHeight!;
+  final padding = settled.padding!;
 
   // ─── Stage 2 — EMIT ───────────────────────────────────
   // Typography + colour through the emit family: the role stays a class,
   // a token colour a class, a raw override inline.
-  final titleEmit = emitTypography(
-    merged.titleStyle,
-    CoreStepItemStyle.defaultTitleStyle.merge(chrome.titleStyle),
-  );
+  final titleEmit = emitTypography(merged.titleStyle, defaults.titleStyle!);
   final trailingEmit = emitTypography(
     merged.trailingStyle,
-    CoreStepItemStyle.defaultTrailingStyle.merge(chrome.trailingStyle),
+    defaults.trailingStyle!,
+  );
+  final descriptionEmit = emitTypography(
+    merged.descriptionStyle,
+    defaults.descriptionStyle!,
+  );
+  final indicatorLabelEmit = emitTypography(
+    merged.indicatorLabelStyle,
+    defaults.indicatorLabelStyle!,
   );
 
   // ─── Local builders ───────────────────────────────────
@@ -163,6 +204,18 @@ ResolvedStepItem resolveStepItem(
     return raw == null || raw.isEmpty ? null : Styles(raw: raw);
   }
 
+  /// The description's raw-override typography / colour overlays.
+  Styles? buildDescriptionInlineStyles() {
+    final raw = descriptionEmit.inline;
+    return raw == null || raw.isEmpty ? null : Styles(raw: raw);
+  }
+
+  /// The number's raw-override typography / colour overlays.
+  Styles? buildIndicatorLabelInlineStyles() {
+    final raw = indicatorLabelEmit.inline;
+    return raw == null || raw.isEmpty ? null : Styles(raw: raw);
+  }
+
   return ResolvedStepItem(
     root: WebElementChrome(
       className: WebLayout.flexItemsCenterFull,
@@ -176,8 +229,20 @@ ResolvedStepItem resolveStepItem(
       className: buildTrailingClassName(),
       inlineStyles: buildTrailingInlineStyles(),
     ),
-    iconStyle: iconStyle,
-    iconTitleGapStyle: iconTitleGapStyle,
-    titleTrailingGapStyle: titleTrailingGapStyle,
+    iconStyle: settled.iconStyle!,
+    iconTitleGapStyle: settled.iconTitleGapStyle!,
+    titleTrailingGapStyle: settled.titleTrailingGapStyle!,
+    description: WebElementChrome(
+      className: descriptionEmit.className,
+      inlineStyles: buildDescriptionInlineStyles(),
+    ),
+    indicatorLabel: WebElementChrome(
+      className: indicatorLabelEmit.className,
+      inlineStyles: buildIndicatorLabelInlineStyles(),
+    ),
+    titleDescriptionGapStyle: settled.titleDescriptionGapStyle!,
+    containerStyle: variant == .card ? settled.containerStyle : null,
+    indicatorStyle: settled.indicatorStyle!,
+    indicatorIconStyle: settled.indicatorIconStyle!,
   );
 }

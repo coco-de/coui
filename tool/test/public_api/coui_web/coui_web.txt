@@ -78,6 +78,9 @@ CoFileSaver
 CoUIThemeController
 CoUIWeb
 CoUIWebValidationContext
+CoachMark
+CoachMarkSpotlight
+CoachMarkStyleChain
 CodeDiff
 CodeDiffStyleChain
 CodeSnippet
@@ -376,6 +379,8 @@ ResolvedChip
 ResolvedClickable
 ResolvedClickableRules
 ResolvedClickableTiming
+ResolvedCoachMark
+ResolvedCoachMarkSpotlight
 ResolvedCodeDiff
 ResolvedCodeDiffRow
 ResolvedCodeSnippet
@@ -836,6 +841,8 @@ resolveChip
 resolveClickable
 resolveClickableRules
 resolveClickableTiming
+resolveCoachMark
+resolveCoachMarkSpotlight
 resolveCodeDiff
 resolveCodeSnippet
 resolveColorPicker

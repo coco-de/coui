@@ -2,6 +2,7 @@
 library;
 
 import 'package:coui_core/src/component/contracts/step_item/step_item_style.dart';
+import 'package:coui_core/src/component/contracts/step_item/step_item_variant.dart';
 import 'package:coui_core/src/component/contracts/steps/step_status.dart';
 import 'package:meta/meta.dart';
 
@@ -10,29 +11,38 @@ import 'package:meta/meta.dart';
 /// Holds the project [style] applied to every `StepItem`, plus
 /// [statusStyles] — keyed by [CoreStepStatus], looked up by the row's
 /// `status` — so a project can recolour one status (a failed step in its
-/// own red) without restating the others. The same shape as
-/// `CoreBadgeTheme.toneStyles`: the component has no variant enum, and its
-/// colour axis is the status.
+/// own red) without restating the others. [variantStyles] — keyed by
+/// [CoreStepItemVariant] — does the same for the bare row or the card.
 ///
-/// The status itself is **widget-only** — a theme that picked it would
-/// overwrite what the caller reports.
+/// The status and the variant themselves are **widget-only** — a theme that
+/// picked the status would overwrite what the caller reports.
 ///
 /// ```text
-/// CoreStepItemStyle.default* + defaultsByStatus[status]
+/// CoreStepItemStyle.default* + defaultsByVariant[variant]
+///     + defaultsByStatus[status] (+ cardDefaultsByStatus[status])
 ///   → CoreStepItemTheme.style                       // 프로젝트 공통
+///   → CoreStepItemTheme.variantStyles[variant]
 ///   → CoreStepItemTheme.statusStyles[status]
 ///   → widget.stepItemStyle
 /// ```
 @immutable
 class CoreStepItemTheme {
   /// Creates a [CoreStepItemTheme].
-  const CoreStepItemTheme({this.style, this.statusStyles});
+  const CoreStepItemTheme({
+    this.style,
+    this.variantStyles,
+    this.statusStyles,
+  });
 
   /// Chrome applied to every step row in the project.
   final CoreStepItemStyle? style;
 
-  /// Per-status override styles. Looked up by the row's `status`, merged on
+  /// Per-variant override styles. Looked up by the row's `variant`, merged on
   /// top of [style].
+  final Map<CoreStepItemVariant, CoreStepItemStyle>? variantStyles;
+
+  /// Per-status override styles. Looked up by the row's `status`, merged on
+  /// top of [style] and [variantStyles].
   final Map<CoreStepStatus, CoreStepItemStyle>? statusStyles;
 
   @override
@@ -41,10 +51,15 @@ class CoreStepItemTheme {
       other is CoreStepItemTheme &&
           runtimeType == other.runtimeType &&
           style == other.style &&
+          _mapEquals(variantStyles, other.variantStyles) &&
           _mapEquals(statusStyles, other.statusStyles);
 
   @override
-  int get hashCode => Object.hash(style, _mapHash(statusStyles));
+  int get hashCode => Object.hash(
+    style,
+    _mapHash(variantStyles),
+    _mapHash(statusStyles),
+  );
 
   /// Order-independent hash of the entries, so two maps [_mapEquals] calls
   /// equal hash alike — hashing the map object would use its identity.

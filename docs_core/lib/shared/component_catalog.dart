@@ -1149,6 +1149,14 @@ const List<DocsComponentGroup> kDocsComponentGroups = [
         icon: '\u{1F4E5}',
       ),
       DocsComponentEntry(
+        name: 'CoachMark',
+        slug: 'coach-mark',
+        searchKeywords: ['코치마크 튜토리얼 온보딩 투어 스포트라이트'],
+        description: '화면의 한 곳을 가리키며 설명하는 카드',
+        englishDescription: 'Card that points at one control and explains it',
+        icon: '\u{1F4CD}',
+      ),
+      DocsComponentEntry(
         name: 'HoverCard',
         slug: 'hover-card',
         searchKeywords: ['호버 카드 미리보기'],

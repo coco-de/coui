@@ -4138,6 +4138,19 @@ export const VARIANT_RENAMES: VariantRename[
   // `progressSegmentedAxisRows` 가 만든다.
   ...progressSegmentedAxisRows(),
   ...loadingToneAxisRows(),
+  // StepItem gained `Variant` (`CoreStepItemVariant`). The four members it had
+  // are the bare row, which is what `Variant=row` still draws.
+  ...(['todo', 'done', 'current', 'failed'] as const).map((status) => ({
+    component: 'StepItem' as const,
+    from: `Status=${status}`,
+    to: composeVariantName([
+      ['Variant', 'row'],
+      ['Status', status],
+    ]),
+    reason:
+      '`Variant` 축 신설(`CoreStepItemVariant`) — 옛 네 멤버는 상자 없는 행이고 `row` 가 그 그림이다. ' +
+      '개명이라 key 가 유지되어 그 멤버를 쓰던 인스턴스가 남는다.',
+  })),
   // Steps — `Variant` axis (`CoreStepsVariant`: numbered | list). The two
   // members the set drew were the numbered layout in its two orientations, and
   // `numbered` is the variant the widget has always had, so they take it as a

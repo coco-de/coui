@@ -4,14 +4,14 @@
 import 'package:coui_core/coui_core.dart';
 import 'package:test/test.dart';
 
-const _kSuccess = CoreColor.token(CoreColors.success);
-const _kPrimary = CoreColor.token(CoreColors.primary);
-const _kOutline = CoreColor.token(CoreColors.outline);
-const _kError = CoreColor.token(CoreColors.error);
-const _kOnSurface = CoreColor.token(CoreColors.onSurface);
-const _kOnSurfaceVariant = CoreColor.token(CoreColors.onSurfaceVariant);
-const _kOnSurfaceSubtle = CoreColor.token(CoreColors.onSurfaceSubtle);
-const _kOnErrorContainer = CoreColor.token(CoreColors.onErrorContainer);
+const CoreColor _kSuccess = CoreColor.success;
+const CoreColor _kPrimary = CoreColor.primary;
+const CoreColor _kOutline = CoreColor.outline;
+const CoreColor _kError = CoreColor.error;
+const CoreColor _kOnSurface = CoreColor.onSurface;
+const CoreColor _kOnSurfaceVariant = CoreColor.onSurfaceVariant;
+const CoreColor _kOnSurfaceSubtle = CoreColor.onSurfaceSubtle;
+const CoreColor _kOnErrorContainer = CoreColor.onErrorContainer;
 
 void main() {
   group('CoreStepItemStyle defaults', () {
@@ -217,5 +217,120 @@ void main() {
       expect(const CoreComponentTheme().mergeWith(a).stepItem, stepItem);
       expect(const CoreComponentTheme().copyWith(stepItem: stepItem), a);
     });
+  });
+
+  group('CoreStepItemStyle.defaultsFor', () {
+    test('a bare row keeps the geometry it always had', () {
+      for (final status in CoreStepStatus.values) {
+        final row = CoreStepItemStyle.defaultsFor(
+          variant: CoreStepItemVariant.row,
+          status: status,
+        );
+        expect(row.minHeight, 32);
+        expect(row.padding, CoreStepItemStyle.defaultPadding);
+        expect(row.iconTitleGapStyle!.size, 10);
+        expect(row.containerStyle, isNull);
+      }
+      expect(CoreStepItemVariant.defaultVariant, CoreStepItemVariant.row);
+    });
+
+    test('a card states its insets, gap and box', () {
+      final card = CoreStepItemStyle.defaultsFor(
+        variant: CoreStepItemVariant.card,
+        status: CoreStepStatus.todo,
+      );
+      expect(
+        card.padding,
+        const CoreEdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      );
+      expect(card.iconTitleGapStyle!.size, 12);
+      expect(
+        card.containerStyle!.borderRadius,
+        const CoreBorderRadius.all(12),
+      );
+      expect(card.containerStyle!.borderWidth, 1);
+    });
+
+    test('only the current card is tinted', () {
+      CoreOutlinedContainerStyle box(CoreStepStatus status) =>
+          CoreStepItemStyle.defaultsFor(
+            variant: CoreStepItemVariant.card,
+            status: status,
+          ).containerStyle!;
+
+      expect(
+        box(CoreStepStatus.current).backgroundColor,
+        CoreColor.primaryContainer,
+      );
+      expect(box(CoreStepStatus.current).borderColor, CoreColor.primary);
+      for (final status in [
+        CoreStepStatus.done,
+        CoreStepStatus.todo,
+        CoreStepStatus.failed,
+      ]) {
+        expect(box(status).backgroundColor, CoreColor.surface);
+        expect(box(status).borderColor, CoreColor.outlineVariant);
+      }
+    });
+
+    test('the circle is filled in the status colour', () {
+      CoreStepItemStyle of(CoreStepStatus status) =>
+          CoreStepItemStyle.defaultsFor(
+            variant: CoreStepItemVariant.row,
+            status: status,
+          );
+      final fills = {
+        for (final status in CoreStepStatus.values)
+          status: of(status).indicatorStyle!.backgroundColor,
+      };
+      expect(fills, {
+        CoreStepStatus.done: CoreColor.success,
+        CoreStepStatus.current: CoreColor.primary,
+        CoreStepStatus.todo: CoreColor.surfaceContainerHigh,
+        CoreStepStatus.failed: CoreColor.error,
+      });
+      expect(of(CoreStepStatus.todo).indicatorStyle!.width, 28);
+      expect(of(CoreStepStatus.done).indicatorIconStyle!.size, 16);
+    });
+  });
+
+  test('the checklist fields take part in merge, equality and hashCode', () {
+    const empty = CoreStepItemStyle();
+    final variants = [
+      empty.copyWith(titleDescriptionGapStyle: const CoreGapStyle(size: 1)),
+      empty.copyWith(descriptionStyle: const CoreTextStyle(fontSize: 1)),
+      empty.copyWith(
+        containerStyle: const CoreOutlinedContainerStyle(borderWidth: 1),
+      ),
+      empty.copyWith(
+        indicatorStyle: const CoreOutlinedContainerStyle(width: 1),
+      ),
+      empty.copyWith(indicatorLabelStyle: const CoreTextStyle(fontSize: 1)),
+      empty.copyWith(indicatorIconStyle: const CoreIconStyle(size: 1)),
+    ];
+    expect({empty, ...variants}, hasLength(variants.length + 1));
+    for (final variant in variants) {
+      expect(variant.copyWith().hashCode, variant.hashCode);
+      expect(empty.merge(variant), variant);
+    }
+  });
+
+  test('theme variantStyles take part in equality', () {
+    const theme = CoreStepItemTheme(
+      variantStyles: {
+        CoreStepItemVariant.card: CoreStepItemStyle(minHeight: 60),
+      },
+    );
+    expect(theme, isNot(const CoreStepItemTheme()));
+    expect(
+      theme.hashCode,
+      // ignore: prefer_const_constructors, a second instance is the point.
+      CoreStepItemTheme(
+        // ignore: prefer_const_literals_to_create_immutables, same reason.
+        variantStyles: {
+          CoreStepItemVariant.card: const CoreStepItemStyle(minHeight: 60),
+        },
+      ).hashCode,
+    );
   });
 }

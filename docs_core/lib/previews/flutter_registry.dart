@@ -140,6 +140,7 @@ final Map<String, FlutterPreviewBuilder> _kFlutterComponentBuilders = {
   'popup': _popupPreview,
   'drawer': _drawerPreview,
   'hover': _hoverPreview,
+  'coach-mark': _coachMarkPreview,
   'hover-card': _hoverCardPreview,
   'context-menu': _contextMenuPreview,
   'dropdown-menu': _dropdownMenuPreview,
@@ -930,6 +931,7 @@ Widget _stepsPreview(String? variant) {
 
 Widget _stepItemPreview(String? variant) {
   return switch (variant) {
+    'card' => const StepItemCardExample(),
     'chain' => const StepItemChainExample(),
     _ => const StepItemDefaultExample(),
   };
@@ -1340,6 +1342,14 @@ Widget _hoverPreview(String? variant) {
     'fade' => const HoverFadeExample(),
     'shadow' => const HoverShadowExample(),
     _ => const HoverDefaultExample(),
+  };
+}
+
+Widget _coachMarkPreview(String? variant) {
+  return switch (variant) {
+    'spotlight' => const CoachMarkSpotlightExample(),
+    'chain' => const CoachMarkChainExample(),
+    _ => const CoachMarkDefaultExample(),
   };
 }
 
