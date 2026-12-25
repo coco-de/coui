@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/coco-de/coui/compare/coui-v0.6.0...coui-v0.7.0) (2026-12-25)
+
+
+### 기능
+
+* **navigation-bar:** 개수 배지 예시를 primary 톤으로 바꾼다 ([#382](https://github.com/coco-de/coui/issues/382)) ([80a7355](https://github.com/coco-de/coui/commit/80a7355740e2625aedb1cb1a36ce7f057d9716fb))
+* **overlay:** ✨ CoachMark 를 더하고 StepItem 에 카드형 · 번호 · 설명을 둔다 ([#428](https://github.com/coco-de/coui/issues/428)) ([47587e9](https://github.com/coco-de/coui/commit/47587e9a964612300cad32e4f15fdbb98fa71c19)), closes [#427](https://github.com/coco-de/coui/issues/427)
+
 ## [0.6.0](https://github.com/coco-de/coui/compare/coui-v0.5.0...coui-v0.6.0) (2026-12-12)
 
 
