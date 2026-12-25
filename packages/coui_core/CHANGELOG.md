@@ -15,6 +15,29 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Add `CoreStrokeWidth.hairlineAt` and `CoreSurfaceGeometryConstraint.hairline` / `atDevicePixelRatio`: the hairline step draws one pixel wide below a 2x screen on both platforms, as the Web's `--coui-stroke-width-0_5` already did (#6131).
 - Add the optional `NumberInput.errorText` contract so validation messages are distinct from normal descriptions.
 
+## [0.204.0](https://github.com/coco-de/coui/compare/coui_core-v0.203.0...coui_core-v0.204.0) (2026-12-25)
+
+
+### 기능
+
+* **badge:** label 좌우 여백을 높이의 약 1/3 로 줄인다 ([#387](https://github.com/coco-de/coui/issues/387)) ([a9a7a1e](https://github.com/coco-de/coui/commit/a9a7a1eccc14c6339fdf66f9e36bcc9aafed8b7e))
+* **brand:** Unibook primary 를 [#2](https://github.com/coco-de/coui/issues/2)B3BC4 로 바꾼다 ([#392](https://github.com/coco-de/coui/issues/392)) ([c295c80](https://github.com/coco-de/coui/commit/c295c802d705380ce71451b5869c231d87c297b2))
+* **brand:** Unibook 의 라이트 outline-subtle 을 #E4E5E7 로 연하게 한다 ([#423](https://github.com/coco-de/coui/issues/423)) ([71cc37c](https://github.com/coco-de/coui/commit/71cc37ca016de2c595e08edf024c58628fd97ac4))
+* **chip:** 라벨을 크기별 Label 역할(Medium)로 되돌린다 ([#384](https://github.com/coco-de/coui/issues/384)) ([f8af2dc](https://github.com/coco-de/coui/commit/f8af2dcec55537e53105fea0c4218111bdd1c676))
+* **core:** FormField 를 lg 로 고르면 도움말 · 오류 · 글자 수도 14 로 그린다 ([#416](https://github.com/coco-de/coui/issues/416)) ([f599e04](https://github.com/coco-de/coui/commit/f599e049ed484c7e94feb19226a6e20ae09be649))
+* **core:** 칩의 뒤 여백이 끝에 놓인 것을 따르고 지우기를 키운다 ([#424](https://github.com/coco-de/coui/issues/424)) ([27ba5c8](https://github.com/coco-de/coui/commit/27ba5c88686063f7506403b8add942299d3ded87))
+* **figma:** Label 크기마다 SemiBold 텍스트 스타일을 파생한다 ([#377](https://github.com/coco-de/coui/issues/377)) ([96c5038](https://github.com/coco-de/coui/commit/96c50387c1a9af1166847986827fd376f97fd382))
+* **navigation-bar:** 개수 배지 예시를 primary 톤으로 바꾼다 ([#382](https://github.com/coco-de/coui/issues/382)) ([80a7355](https://github.com/coco-de/coui/commit/80a7355740e2625aedb1cb1a36ce7f057d9716fb))
+* **navigation-bar:** 하단 탭바에 낮은 높이 단계 sm 을 더한다 ([#385](https://github.com/coco-de/coui/issues/385)) ([2f39ebc](https://github.com/coco-de/coui/commit/2f39ebc6121695b4f3cca69ddafeea3f9729148c))
+* **overlay:** ✨ CoachMark 를 더하고 StepItem 에 카드형 · 번호 · 설명을 둔다 ([#428](https://github.com/coco-de/coui/issues/428)) ([47587e9](https://github.com/coco-de/coui/commit/47587e9a964612300cad32e4f15fdbb98fa71c19)), closes [#427](https://github.com/coco-de/coui/issues/427)
+
+
+### 버그 수정
+
+* **core:** NavigationBar sm 바의 위 여백을 10, 아래 여백을 4로 늘린다 ([#391](https://github.com/coco-de/coui/issues/391)) ([4f9896e](https://github.com/coco-de/coui/commit/4f9896ed322a9e49e894475ad73ddb5205e19818))
+* **core:** NavigationBar sm 하단 바의 라벨을 12로 키운다 ([#421](https://github.com/coco-de/coui/issues/421)) ([fa210e5](https://github.com/coco-de/coui/commit/fa210e58856335982fa4075b89a06f584b0bb0c0))
+* **core:** NavigationBar 하단 바 항목의 최대 폭을 128로 늘린다 ([#418](https://github.com/coco-de/coui/issues/418)) ([b353d90](https://github.com/coco-de/coui/commit/b353d905ec75d003c42022c99bb765723ffe49f4))
+
 ## [0.203.0](https://github.com/coco-de/coui/compare/coui_core-v0.202.0...coui_core-v0.203.0) (2026-12-16)
 
 
