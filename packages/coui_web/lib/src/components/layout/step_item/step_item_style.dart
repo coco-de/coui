@@ -123,6 +123,7 @@ ResolvedStepItem resolveStepItem(
   BuildContext context, {
   required CoreStepStatus status,
   CoreStepItemVariant variant = .defaultVariant,
+  bool titleWraps = false,
   CoreStepItemStyle? stepItemStyle,
 }) {
   final stepItemTheme = context.theme.coreComponentTheme?.stepItem;
@@ -177,10 +178,11 @@ ResolvedStepItem resolveStepItem(
     },
   );
 
-  /// The title `<span>`: takes the space left, one line with an ellipsis,
-  /// plus the title role + status colour classes.
+  /// The title `<span>`: takes the space left, one line with an ellipsis
+  /// unless [titleWraps], plus the title role + status colour classes.
   String buildTitleClassName() => <String>[
-    '${WebLayout.flex1} ${WebLayout.minWZero} ${WebLayout.truncate}',
+    '${WebLayout.flex1} ${WebLayout.minWZero}',
+    if (titleWraps) WebLayout.breakWords else WebLayout.truncate,
     titleEmit.className,
   ].where((cls) => cls.isNotEmpty).join(' ');
 

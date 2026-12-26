@@ -16,12 +16,13 @@ import 'package:coui_core/src/component/contracts/steps/step_status.dart';
 /// input flow the user moves through. This row only reports where a step
 /// stands.
 ///
-/// Anatomy, start to end: `[ glyph ] [ title … ] [ trailing ]`. The glyph
+/// Anatomy, start to end:
+/// `[ glyph ] [ title … ] [ trailing ] [ trailingAction ]`. The glyph
 /// is the [status]'s ([CoreStepStatus.glyph]); its colour, the title's and
 /// the trailing note's come from the status row in
 /// [CoreStepItemStyle.defaultsByStatus]. The title takes the space left
-/// and ends with an ellipsis rather than wrap; the trailing note keeps its
-/// own width at the end.
+/// and ends with an ellipsis rather than wrap, unless [titleWraps]; the
+/// trailing note and the action keep their own width at the end.
 ///
 /// Two optional parts turn the row into a checklist entry: a [description]
 /// under the title, and a [stepNumber] that draws a filled circle in place
@@ -32,9 +33,17 @@ import 'package:coui_core/src/component/contracts/steps/step_status.dart';
 /// Chrome flows through the single [stepItemStyle] slot; everything else
 /// here is data (the texts and the number) or semantic (the status and the
 /// variant).
-abstract interface class CoreStepItemContract {
-  /// The step's name. One line — a longer title is cut with an ellipsis.
+///
+/// [W] is the platform widget type (`Widget` on Flutter, `Component` on Web).
+abstract interface class CoreStepItemContract<W> {
+  /// The step's name. One line — a longer title is cut with an ellipsis,
+  /// unless [titleWraps].
   String get title;
+
+  /// Whether a [title] longer than the row wraps onto more lines instead of
+  /// being cut. For a checklist, where the title says what to do and an
+  /// action beside it leaves little room.
+  bool get titleWraps;
 
   /// Where the step stands. Picks the glyph and the colours.
   CoreStepStatus get status;
@@ -42,6 +51,11 @@ abstract interface class CoreStepItemContract {
   /// A short note at the end of the row — a duration, a count, a reason.
   /// `null` draws nothing there.
   String? get trailing;
+
+  /// A control at the very end of the row, after [trailing] — a small button
+  /// that starts the step. `null` draws nothing there. The row itself stays
+  /// unpressable: only the control takes presses and focus.
+  W? get trailingAction;
 
   /// A second text under the title — what the step is about. It wraps onto
   /// as many lines as it needs. `null` draws nothing there.
