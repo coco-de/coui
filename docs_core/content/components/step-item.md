@@ -38,10 +38,10 @@ StepItem(
 
 ## 구조
 
-행은 시작부터 끝까지 세 칸입니다.
+행은 시작부터 끝까지 네 칸입니다. 오른쪽 글과 단추는 줄 때만 있습니다.
 
 ```text
-[ 글리프 ]  [ 이름 …… ]  [ 오른쪽 글 ]
+[ 글리프 ]  [ 이름 …… ]  [ 오른쪽 글 ]  [ 단추 ]
 ```
 
 <Anatomy demo="step-item/anatomy">
@@ -57,7 +57,7 @@ StepItem(
 </AnatomyItem>
 <AnatomyItem part="label" name="title">
 
-단계 이름 `title` 입니다. `labelLarge` 역할(14 · 500)의 한 줄이고, 남는 폭을 모두 차지합니다. 길면 줄바꿈하지 않고 **말줄임표로 끊깁니다**.
+단계 이름 `title` 입니다. `labelLarge` 역할(14 · 500)의 한 줄이고, 남는 폭을 모두 차지합니다. 길면 줄바꿈하지 않고 **말줄임표로 끊깁니다**. `titleWraps` 를 켜면 줄을 바꿉니다.
 
 </AnatomyItem>
 <AnatomyItem select="span + div + span" side="top" name="trailing">
@@ -69,7 +69,7 @@ StepItem(
 
 연결선은 없습니다. 번호 원을 선으로 잇는 진행 표시는 [Steps](/components/steps) 의 `numbered` 변형이 그립니다. 설명과 번호는 [체크리스트](#체크리스트-checklist)에서 다룹니다.
 
-`title` · `description` · `trailing` 은 문자열이고, 위젯 슬롯이 아닙니다. 다른 내용이 필요한 목록은 [Menu](/components/menu) 나 [Listing](/components/listing) 을 씁니다.
+`title` · `description` · `trailing` 은 문자열이고, 위젯을 받는 자리는 [`trailingAction`](#단추) 하나입니다. 다른 내용이 필요한 목록은 [Menu](/components/menu) 나 [Listing](/components/listing) 을 씁니다.
 
 <a id="상태-status"></a>
 
@@ -94,13 +94,13 @@ StepItem(
 
 - `status` 는 위젯 파라미터입니다. 테마와 `stepItemStyle` 은 각 상태가 어떻게 **보이는지**만 정하고, 어느 상태인지는 정하지 않습니다.
 - `status` 가 글리프를 고릅니다. 색은 상태별 기본값(`defaultsByStatus`) 위에 테마와 `stepItemStyle` 을 얹어 정합니다.
-- 행은 누를 수 없고 hover · pressed · focus · disabled 모양이 없습니다. 단계가 어디에 있는지 **보여 주기만** 합니다.
+- 행 자체는 누를 수 없고 hover · pressed · focus · disabled 모양이 없습니다. 단계가 어디에 있는지 **보여 주기만** 합니다.
 
 <a id="체크리스트-checklist"></a>
 
 ## 체크리스트
 
-할 일을 하나씩 해 나가는 목록에는 번호 · 설명 · 카드를 더합니다. 셋은 따로 켤 수 있고, 모두 끄면 위의 행 그대로입니다.
+할 일을 하나씩 해 나가는 목록에는 번호 · 설명 · 단추 · 카드를 더합니다. 넷은 따로 켤 수 있고, 모두 끄면 위의 행 그대로입니다.
 
 <Preview component="step-item" example="card" />
 
@@ -130,6 +130,26 @@ StepItem(
 ### 설명
 
 `description` 은 이름 아래에 `bodySmall` · `onSurfaceVariant` 로 적습니다. 이름과 달리 자르지 않고 줄을 바꿉니다.
+
+### 단추
+
+`trailingAction` 은 행 끝에 두는 위젯입니다. 그 단계를 바로 시작하는 `sm` 크기의 [Button](/components/button) 하나를 둡니다. 오른쪽 글이 있으면 그 뒤에 서고, 간격은 이름 · 오른쪽 글 간격과 같습니다. 누름과 포커스는 단추만 받습니다.
+
+단추가 있으면 이름에 남는 폭이 좁습니다. 이름이 할 일을 말하는 목록에서는 `titleWraps: true` 로 줄을 바꿔 끝까지 보입니다.
+
+```dart
+StepItem(
+  variant: CoreStepItemVariant.card,
+  stepNumber: 3,
+  title: '첫 배포 일정을 정하고 팀에 알리기',
+  titleWraps: true,
+  trailingAction: Button(
+    size: CoreComponentSize.sm,
+    onPressed: () {},
+    child: const Text('하기'),
+  ),
+)
+```
 
 ### 카드
 
@@ -206,7 +226,7 @@ StepItem(title: '린트 (실패)').withStyle(
 
 ### 한 줄
 
-- 이름은 남는 폭을 차지하는 한 줄이고, 길면 말줄임표로 끊깁니다.
+- 이름은 남는 폭을 차지하는 한 줄이고, 길면 말줄임표로 끊깁니다. `titleWraps` 를 켜면 필요한 만큼 줄을 바꿉니다.
 - 오른쪽 글은 자기 폭을 지키며 행 끝에 고정됩니다. 이름이 길어져도 오른쪽 글은 밀려나거나 잘리지 않습니다.
 - 오른쪽 글은 스스로 줄어들지 않으므로 짧게 적습니다([알려진 제약](#알려진-제약)).
 
@@ -290,8 +310,9 @@ Steps(
 
 ### 파라미터와 스타일
 
-- **위젯 파라미터** — `variant`, `status`
+- **위젯 파라미터** — `variant`, `status`, `titleWraps`
 - **데이터** — `title`, `description`, `stepNumber`, `trailing`
+- **위젯 슬롯** — `trailingAction`
 - **겉모습(색 · 크기 · 간격)** — `CoreStepItemStyle` 한 곳. 최소 높이, 안쪽 여백, 두 간격, 글리프 · 글자 스타일과 색
 
 ### 행의 치수와 `defaultsByStatus`
@@ -446,7 +467,7 @@ class StepItemChainExample extends StatelessComponent {
 
 ### 키보드
 
-없음. 두 플랫폼 모두 처리하는 키가 없습니다. 행은 누를 수 없고 포커스를 받지 않습니다. 생성자에 누름 콜백이 없고, Web 생성자는 이벤트 파라미터를 받지 않습니다.
+없음. 두 플랫폼 모두 처리하는 키가 없습니다. 행은 누를 수 없고 포커스를 받지 않습니다. `trailingAction` 에 둔 단추는 자기 키 동작과 포커스를 그대로 가집니다. 생성자에 누름 콜백이 없고, Web 생성자는 이벤트 파라미터를 받지 않습니다.
 
 ### 스크린 리더
 
@@ -458,7 +479,7 @@ class StepItemChainExample extends StatelessComponent {
 
 ### 포커스 관리
 
-없음. 오버레이가 아니고 포커스를 받는 노드가 없어(Flutter 에 `Focus` 없음, Web 에 `tabindex` 없음) 두 플랫폼 모두 Tab 순서의 정지점이 되지 않습니다. 포커스를 옮기거나 가두거나 되돌리지 않고, `status` 가 바뀌어도 포커스는 움직이지 않습니다.
+행 자체에는 없음. 오버레이가 아니고 포커스를 받는 노드가 없어(Flutter 에 `Focus` 없음, Web 에 `tabindex` 없음) 두 플랫폼 모두 Tab 순서의 정지점이 되지 않습니다. 포커스를 옮기거나 가두거나 되돌리지 않고, `status` 가 바뀌어도 포커스는 움직이지 않습니다.
 
 ### 알려진 제약
 
@@ -468,7 +489,8 @@ class StepItemChainExample extends StatelessComponent {
   - Web 은 두 글리프를 `<iconify-icon>` 으로 그립니다. 페이지 `<head>` 에 `iconScript()` 를 넣어야 하고, 브라우저가 스크립트와 아이콘 데이터를 받아야 보입니다.
   - Flutter 는 두 글리프가 캐시에 없으면 Iconify API 에서 가져옵니다. 가져오기 전이나 가져오지 못했을 때(오프라인 · 차단)는 글리프 자리가 비어 있습니다. 앱을 시작할 때 `IconResolver.instance.preload([LucideIcons.circleDot.id, LucideIcons.circle.id])` 로 미리 받을 수 있고, 네트워크 없이 그려야 하면 `IconResolver.instance.register` 로 두 글리프의 데이터를 직접 등록합니다.
   - 글리프가 비어 있으면, 기본 스타일의 `current` 행과 `todo` 행은 이름 색으로만 갈립니다.
-- **오른쪽 글은 줄어들거나 말줄임표로 끊기지 않습니다.** 행에 남는 자리보다 길면 Flutter 는 `Row` 넘침 오류가 나고, Web 은 글이 행 밖으로 넘칩니다.
+- **오른쪽 글과 단추는 줄어들거나 말줄임표로 끊기지 않습니다.** 행에 남는 자리보다 길면 Flutter 는 `Row` 넘침 오류가 나고, Web 은 행 밖으로 넘칩니다.
+- **단추의 이름만으로는 어느 단계인지 알 수 없습니다.** 목록에 「하기」 단추가 여럿이면 단추의 접근성 이름에 단계 이름을 함께 넣습니다.
 - **끊긴 이름을 마저 보여 주는 툴팁은 없습니다.**
 - **CoUI 기본 라이트에서 `surfaceContainer` 면(채운 카드의 기본 바탕) 위의 오른쪽 글은 4.29:1 입니다.** `done` · `current` · `todo` 행의 오른쪽 글이 쓰는 세 번째 글자 단계(`onSurfaceSubtle`)가 이 면에서 4.5:1 에 못 미치며, 대비 검사의 예외 목록(`contrast_baseline.txt`)에 기록되어 있습니다. `surfaceContainerLow` 위도 4.48:1 로 조금 못 미칩니다. 페이지 면(`surface`) 위와, 기본 다크의 `surface` · `surfaceContainer` 위에서는 4.5:1 을 넘습니다. 실패한 단계의 오른쪽 글은 `onErrorContainer` 라 해당하지 않습니다.
 - **CoUI 기본 다크에서 `surfaceContainer` 와 `surfaceBright` 는 같은 색입니다.** 다이얼로그나 팝업 면 위에 채운 카드를 한 겹 더 얹고 행을 담으면 두 면이 구분되지 않습니다.
@@ -480,7 +502,7 @@ class StepItemChainExample extends StatelessComponent {
 
 ## 플랫폼 차이
 
-`title` · `description` · `stepNumber` · `variant` · `status` · `trailing` · `stepItemStyle` 은 두 플랫폼에서 이름과 기본값이 같습니다.
+`title` · `titleWraps` · `description` · `stepNumber` · `variant` · `status` · `trailing` · `trailingAction` · `stepItemStyle` 은 두 플랫폼에서 이름과 기본값이 같습니다.
 
 | 항목 | Flutter | Jaspr Web |
 | --- | --- | --- |
@@ -508,11 +530,13 @@ Flutter 와 Jaspr Web 이 같은 속성을 씁니다.
 | 이름 | 타입 | 기본값 | 설명 |
 | --- | --- | --- | --- |
 | `title` | `String` | 필수 | 단계 이름. 한 줄이고 길면 말줄임표로 끊깁니다. |
+| `titleWraps` | `bool` | `false` | 켜면 긴 이름을 끊지 않고 줄을 바꿉니다. |
 | `variant` | `CoreStepItemVariant` | `CoreStepItemVariant.defaultVariant` (`row`) | `row` 는 행만, `card` 는 행을 상자에 담습니다. |
 | `description` | `String?` | `null` | 이름 아래의 설명. 길면 줄을 바꿉니다. |
 | `stepNumber` | `int?` | `null` | 주면 글리프 대신 번호 원을 그립니다. |
 | `status` | `CoreStepStatus` | `CoreStepStatus.defaultStatus` (`todo`) | 단계가 지금 어디에 있는지. 글리프와 색을 정합니다. |
 | `trailing` | `String?` | `null` | 행 끝의 짧은 글(걸린 시간 · 개수 · 사유). `null` 이면 그 칸과 간격이 없습니다. |
+| `trailingAction` | `Widget?` · Web `Component?` | `null` | 행 맨 끝의 단추. `null` 이면 그 칸과 간격이 없습니다. |
 | `stepItemStyle` | `CoreStepItemStyle?` | `null` | 이 행의 겉모습을 덮어쓰는 값 |
 | `key` | `Key?` | `null` | 위젯 · 컴포넌트의 키 |
 

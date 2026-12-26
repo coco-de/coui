@@ -60,6 +60,8 @@ import {
   slotStandInDefault,
   setInstanceSwapNamed,
 } from '../helpers';
+import { slotNodes } from '../overlay-preview';
+import type { SlotNodes } from '../overlay-preview';
 import { popupInstance, popupPaddingOverride } from '../popup-composition';
 import { exampleMainId, kNavigationMenuExample } from '../default-examples';
 import { bindShowFocusRing, defineShowFocusRing, stateAxis } from '../state-axis';
@@ -89,7 +91,7 @@ import { boundOrNull } from '../layout-bound';
 import { repointSurfaceMaterial } from '../surface-material';
 import { queueTextStyleAttach } from '../text-nodes';
 import { linkShadowStyle } from '../shadow-style';
-import { kMenuRestingSize } from '../overlay-composition';
+import { kMenuRestingSize, mainId } from '../overlay-composition';
 
 const BREADCRUMB = COMPONENTS.breadcrumb;
 const PAGINATION = COMPONENTS.pagination;
@@ -1877,6 +1879,7 @@ function stepStatusMembers(builder: string): readonly string[] {
 const kStepItemDefaultVariant = 'row';
 // Preview copy for the parts a checklist entry adds.
 const kStepItemNumber = '2';
+const kStepItemAction = '하기';
 const kStepItemDescription = '초대받은 사람은 바로 의견을 남길 수 있습니다';
 // What a numbered circle draws in place of its number once a step has ended —
 // `CoreStepStatus.indicatorGlyph`, the glyphs `Steps`' own circles take.
@@ -1927,6 +1930,10 @@ function buildStepItem(page: PageNode, lk: VarLookup): ComponentSetNode {
   const descriptions: TextNode[] = [];
   const numbers: TextNode[] = [];
   const trailings: TextNode[] = [];
+  const actions: SlotNodes[] = [];
+  const actionVariant = bestVariantName(page, 'Button', {
+    Variant: 'outline', Size: 'sm', State: 'enabled',
+  });
   for (const member of members) {
     const status = member.status;
     const variantRow = variantRows.get(member.variant) ?? {};
@@ -2028,6 +2035,8 @@ function buildStepItem(page: PageNode, lk: VarLookup): ComponentSetNode {
     title.name = 'title';
     text.appendChild(title);
     title.layoutSizingHorizontal = 'FILL';
+    // The `titleWraps: false` picture. No component property drives a line
+    // limit, so a wrapped title is set on the instance's text layer.
     title.textTruncation = 'ENDING';
     title.maxLines = 1;
     titles.push(title);
@@ -2055,6 +2064,13 @@ function buildStepItem(page: PageNode, lk: VarLookup): ComponentSetNode {
     trailing.name = 'trailing';
     body.appendChild(trailing);
     trailings.push(trailing);
+
+    // `trailingAction` — after the note, behind the same gap.
+    const action = instanceOf(page, 'Button', actionVariant);
+    setInstanceTextNamed(action, 'Child', kStepItemAction);
+    const actionSlot = slotNodes('trailingAction', action);
+    body.appendChild(actionSlot.holder);
+    actions.push(actionSlot);
   }
   const set = mount.finish();
   const titleProp = defineProp(set, 'Title', 'TEXT', kStepItemTitle);
@@ -2073,6 +2089,15 @@ function buildStepItem(page: PageNode, lk: VarLookup): ComponentSetNode {
   for (const t of trailings) {
     bindVisibleProp(t, showTrailingProp);
     bindTextProp(t, trailingProp);
+  }
+  const showActionProp = defineProp(set, 'Show trailing action', 'BOOLEAN', false);
+  const actionProp = defineProp(
+    set, 'Trailing action', 'INSTANCE_SWAP', mainId(page, 'Button', actionVariant),
+  );
+  for (const slot of actions) {
+    slot.holder.visible = false;
+    bindVisibleProp(slot.holder, showActionProp);
+    bindSwapProp(slot.instance, actionProp);
   }
   defaultSetLayout(set, { Variant: kStepItemDefaultVariant, Status: kStepItemDefaultStatus });
   return set;
@@ -4785,7 +4810,7 @@ export const NAVIGATION_BUILDERS: RegistryEntry[] = [
     needs: ['Badge'],
   },
   { section: 'Navigation', name: 'Tabs', build: buildTabs, needs: ['TabItem'] },
-  { section: 'Navigation', name: 'StepItem', build: buildStepItem, needs: ['Icon'] },
+  { section: 'Navigation', name: 'StepItem', build: buildStepItem, needs: ['Button', 'Icon'] },
   { section: 'Navigation', name: 'Steps', build: buildSteps, needs: ['Divider', 'Icon', 'StepItem'] },
   { section: 'Navigation', name: 'Link', build: buildLink },
   { section: 'Navigation', name: 'Menubar', build: buildMenubar, needs: ['Button', 'Menu'] },

@@ -20,6 +20,8 @@ class StepItemInput {
     this.variant = CoreStepItemVariant.defaultVariant,
     this.description = '',
     this.numbered = false,
+    this.titleWraps = false,
+    this.action = '',
   });
 
   /// Step name — one line, cut with an ellipsis when it does not fit.
@@ -39,6 +41,12 @@ class StepItemInput {
 
   /// Whether a numbered circle takes the glyph's place.
   final bool numbered;
+
+  /// Whether a long title wraps instead of being cut.
+  final bool titleWraps;
+
+  /// Label of the button at the end of the row — hidden when empty.
+  final String action;
 }
 
 /// Builds a [StepItem] from [args].
@@ -49,6 +57,15 @@ StepItem _row(_Args args) => StepItem(
   variant: args.variant,
   description: args.description.isEmpty ? null : args.description,
   stepNumber: args.numbered ? 2 : null,
+  titleWraps: args.titleWraps,
+  trailingAction: args.action.isEmpty
+      ? null
+      : Button(
+          variant: CoreButtonVariant.outline,
+          size: CoreComponentSize.sm,
+          onPressed: () {},
+          child: Text(args.action),
+        ),
 );
 
 /// Navigation metadata for the StepItem component.
@@ -122,5 +139,22 @@ final $ChecklistCard = _Story(
       values: CoreStepItemVariant.values,
     ),
     numbered: BoolArg(true),
+  ),
+);
+
+/// A checklist card the reader can start from — a wrapped title beside a
+/// button.
+final $ChecklistAction = _Story(
+  name: 'Checklist Action',
+  args: _Args(
+    title: StringArg('Invite everyone on the team to the workspace'),
+    trailing: StringArg(''),
+    variant: EnumArg(
+      CoreStepItemVariant.card,
+      values: CoreStepItemVariant.values,
+    ),
+    numbered: BoolArg(true),
+    titleWraps: BoolArg(true),
+    action: StringArg('Start'),
   ),
 );
