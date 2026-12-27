@@ -15,6 +15,13 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Add `CoreStrokeWidth.hairlineAt` and `CoreSurfaceGeometryConstraint.hairline` / `atDevicePixelRatio`: the hairline step draws one pixel wide below a 2x screen on both platforms, as the Web's `--coui-stroke-width-0_5` already did (#6131).
 - Add the optional `NumberInput.errorText` contract so validation messages are distinct from normal descriptions.
 
+## [0.205.0](https://github.com/coco-de/coui/compare/coui_core-v0.204.0...coui_core-v0.205.0) (2026-12-27)
+
+
+### 기능
+
+* **layout:** ✨ StepItem 끝에 단추를 두고 긴 제목을 줄바꿈할 수 있게 한다 ([#431](https://github.com/coco-de/coui/issues/431)) ([a9fb6b7](https://github.com/coco-de/coui/commit/a9fb6b7dc1e4d8c2a3f38e5defb10d2d5b513cc0)), closes [#430](https://github.com/coco-de/coui/issues/430)
+
 ## [0.204.0](https://github.com/coco-de/coui/compare/coui_core-v0.203.0...coui_core-v0.204.0) (2026-12-25)
 
 
