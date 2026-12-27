@@ -31,6 +31,13 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Preserve TextField placeholder typography independently of its value, including body hints over code values (#6275).
 - Keep Toast content beside its icon, let Accordion follow parent width constraints, and restore the icon-only navigation rail's Core minimum width (#6274, #6276, #6277).
 
+## [0.207.0](https://github.com/coco-de/coui/compare/coui_web-v0.206.0...coui_web-v0.207.0) (2026-12-27)
+
+
+### 기능
+
+* **layout:** ✨ StepItem 끝에 단추를 두고 긴 제목을 줄바꿈할 수 있게 한다 ([#431](https://github.com/coco-de/coui/issues/431)) ([a9fb6b7](https://github.com/coco-de/coui/commit/a9fb6b7dc1e4d8c2a3f38e5defb10d2d5b513cc0)), closes [#430](https://github.com/coco-de/coui/issues/430)
+
 ## [0.206.0](https://github.com/coco-de/coui/compare/coui_web-v0.205.0...coui_web-v0.206.0) (2026-12-25)
 
 

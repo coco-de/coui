@@ -1,5 +1,12 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.210.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.209.0...coui_flutter-v0.210.0) (2026-12-27)
+
+
+### 기능
+
+* **layout:** ✨ StepItem 끝에 단추를 두고 긴 제목을 줄바꿈할 수 있게 한다 ([#431](https://github.com/coco-de/coui/issues/431)) ([a9fb6b7](https://github.com/coco-de/coui/commit/a9fb6b7dc1e4d8c2a3f38e5defb10d2d5b513cc0)), closes [#430](https://github.com/coco-de/coui/issues/430)
+
 ## [0.209.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.208.0...coui_flutter-v0.209.0) (2026-12-25)
 
 
