@@ -33,20 +33,32 @@ import 'package:coui_flutter/coui_flutter.dart';
 ///   title: 'Invite your team',
 ///   description: 'They can comment right away.',
 ///   status: CoreStepStatus.current,
+///   titleWraps: true,
+///   trailingAction: Button(
+///     size: CoreComponentSize.sm,
+///     onPressed: invite,
+///     child: const Text('Start'),
+///   ),
 /// )
 /// ```
+///
+/// [trailingAction] sits after the trailing note and is the only part of the
+/// row that takes presses. [titleWraps] lets a long title run onto more lines
+/// instead of being cut.
 ///
 /// A row on its own announces nothing beyond its text; inside a list
 /// [Steps] marks it as a list entry.
 ///
 /// `StepItem` is render-only — every colour / size / gap is pre-resolved
 /// by [resolveStepItem] into a [ResolvedStepItem].
-class StepItem extends StatelessWidget implements CoreStepItemContract {
+class StepItem extends StatelessWidget implements CoreStepItemContract<Widget> {
   /// Creates a [StepItem].
   const StepItem({
     required this.title,
     this.status = CoreStepStatus.defaultStatus,
+    this.titleWraps = false,
     this.trailing,
+    this.trailingAction,
     this.description,
     this.stepNumber,
     this.variant = CoreStepItemVariant.defaultVariant,
@@ -61,7 +73,13 @@ class StepItem extends StatelessWidget implements CoreStepItemContract {
   final CoreStepStatus status;
 
   @override
+  final bool titleWraps;
+
+  @override
   final String? trailing;
+
+  @override
+  final Widget? trailingAction;
 
   @override
   final String? description;
@@ -81,7 +99,9 @@ class StepItem extends StatelessWidget implements CoreStepItemContract {
     Key? key,
     String? title,
     CoreStepStatus? status,
+    bool? titleWraps,
     String? trailing,
+    Widget? trailingAction,
     String? description,
     int? stepNumber,
     CoreStepItemVariant? variant,
@@ -91,7 +111,9 @@ class StepItem extends StatelessWidget implements CoreStepItemContract {
       key: key ?? this.key,
       title: title ?? this.title,
       status: status ?? this.status,
+      titleWraps: titleWraps ?? this.titleWraps,
       trailing: trailing ?? this.trailing,
+      trailingAction: trailingAction ?? this.trailingAction,
       description: description ?? this.description,
       stepNumber: stepNumber ?? this.stepNumber,
       variant: variant ?? this.variant,
@@ -137,12 +159,13 @@ class StepItem extends StatelessWidget implements CoreStepItemContract {
       stepItemStyle: stepItemStyle,
     );
     final note = trailing;
+    final action = trailingAction;
     final details = description;
 
     final titleText = Text(
-      title, // one line — a longer title is cut, not wrapped
-      maxLines: 1,
-      overflow: .ellipsis,
+      title,
+      maxLines: titleWraps ? null : 1,
+      overflow: titleWraps ? null : .ellipsis,
       style: resolved.titleTextStyle,
     );
 
@@ -174,6 +197,10 @@ class StepItem extends StatelessWidget implements CoreStepItemContract {
                 maxLines: 1,
                 style: resolved.trailingTextStyle,
               ),
+            ],
+            if (action != null) ...[
+              Gap(gapStyle: resolved.titleTrailingGapStyle),
+              action,
             ],
           ],
         ),

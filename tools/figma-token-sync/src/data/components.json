@@ -64656,7 +64656,13 @@
         }
       },
       "sizes": {},
-      "slots": {},
+      "slots": {
+        "trailingAction": {
+          "type": "W?",
+          "required": false,
+          "repeated": false
+        }
+      },
       "absent": {},
       "deprecated": [],
       "hostDerived": [],
@@ -64682,7 +64688,13 @@
         "other": []
       },
       "props": {
-        "slots": []
+        "slots": [
+          {
+            "name": "trailingAction",
+            "required": false,
+            "repeated": false
+          }
+        ]
       },
       "docs": {
         "description": "진행 단계 한 줄 — 상태 글리프 · 이름 · 오른쪽 글, Steps 의 list 변형이 쌓는 행",

@@ -3,6 +3,7 @@
 // `step_item_style_test.dart`.
 
 import 'package:coui_web/coui_web.dart' hide css, events;
+import 'package:coui_web/src/components/layout/step_item/step_item_style.dart';
 import 'package:jaspr_test/jaspr_test.dart';
 
 import '../../helpers/pump_with_theme.dart';
@@ -76,14 +77,59 @@ void main() {
     });
   }
 
+  testComponents('an action is drawn after the note', (tester) async {
+    pumpWithTheme(
+      tester,
+      StepItem(
+        title: 'Invite',
+        trailing: 'Now',
+        trailingAction: Button(child: const Text('Start')),
+      ),
+    );
+    final texts = find
+        .byType(Text)
+        .evaluate()
+        .map((element) => (element.component as Text).data)
+        .toList();
+    expect(texts, ['Invite', 'Now', 'Start']);
+  });
+
+  for (final wraps in [false, true]) {
+    testComponents('titleWraps: $wraps picks how a long title ends', (
+      tester,
+    ) async {
+      late ResolvedStepItem resolved;
+      pumpWithTheme(
+        tester,
+        Builder(
+          builder: (context) {
+            resolved = resolveStepItem(
+              context,
+              status: CoreStepStatus.todo,
+              titleWraps: wraps,
+            );
+            return StepItem(title: 'Invite', titleWraps: wraps);
+          },
+        ),
+      );
+      final classes = resolved.title.className.split(' ');
+      expect(classes.contains('truncate'), !wraps);
+      expect(classes.contains('break-words'), wraps);
+    });
+  }
+
   test('copyWith carries the checklist fields', () {
     const item = StepItem(
       title: 'a',
       description: 'b',
       stepNumber: 3,
       variant: CoreStepItemVariant.card,
+      titleWraps: true,
+      trailingAction: Text('x'),
     );
     final copy = item.copyWith(title: 'c');
+    expect(copy.titleWraps, isTrue);
+    expect(copy.trailingAction, same(item.trailingAction));
     expect(
       (copy.description, copy.stepNumber, copy.variant),
       ('b', 3, CoreStepItemVariant.card),

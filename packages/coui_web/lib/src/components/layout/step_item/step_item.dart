@@ -44,19 +44,31 @@ const _kDivTag = 'div';
 ///   title: 'Invite your team',
 ///   description: 'They can comment right away.',
 ///   status: CoreStepStatus.current,
+///   titleWraps: true,
+///   trailingAction: Button(
+///     size: CoreComponentSize.sm,
+///     onPressed: invite,
+///     child: const Text('Start'),
+///   ),
 /// )
 /// ```
+///
+/// [trailingAction] sits after the trailing note and is the only part of the
+/// row that takes presses. [titleWraps] lets a long title run onto more lines
+/// instead of being cut.
 ///
 /// A row on its own announces nothing beyond its text; inside a list
 /// `Steps` marks it as a list entry through `attributes`.
 ///
 /// All paint resolution is delegated to [resolveStepItem].
-class StepItem extends UiComponent implements CoreStepItemContract {
+class StepItem extends UiComponent implements CoreStepItemContract<Component> {
   /// Creates a [StepItem].
   const StepItem({
     required this.title,
     this.status = CoreStepStatus.defaultStatus,
+    this.titleWraps = false,
     this.trailing,
+    this.trailingAction,
     this.description,
     this.stepNumber,
     this.variant = CoreStepItemVariant.defaultVariant,
@@ -76,7 +88,13 @@ class StepItem extends UiComponent implements CoreStepItemContract {
   final CoreStepStatus status;
 
   @override
+  final bool titleWraps;
+
+  @override
   final String? trailing;
+
+  @override
+  final Component? trailingAction;
 
   @override
   final String? description;
@@ -99,7 +117,9 @@ class StepItem extends UiComponent implements CoreStepItemContract {
     String? tag,
     String? title,
     CoreStepStatus? status,
+    bool? titleWraps,
     String? trailing,
+    Component? trailingAction,
     String? description,
     int? stepNumber,
     CoreStepItemVariant? variant,
@@ -110,7 +130,9 @@ class StepItem extends UiComponent implements CoreStepItemContract {
       key: key ?? this.key,
       title: title ?? this.title,
       status: status ?? this.status,
+      titleWraps: titleWraps ?? this.titleWraps,
       trailing: trailing ?? this.trailing,
+      trailingAction: trailingAction ?? this.trailingAction,
       description: description ?? this.description,
       stepNumber: stepNumber ?? this.stepNumber,
       variant: variant ?? this.variant,
@@ -181,9 +203,11 @@ class StepItem extends UiComponent implements CoreStepItemContract {
       context,
       variant: variant,
       status: status,
+      titleWraps: titleWraps,
       stepItemStyle: stepItemStyle,
     );
     final note = trailing;
+    final action = trailingAction;
     final row = [
       _buildLeading(resolved),
       Gap(gapStyle: resolved.iconTitleGapStyle),
@@ -195,6 +219,10 @@ class StepItem extends UiComponent implements CoreStepItemContract {
           classes: resolved.trailing.className,
           styles: resolved.trailing.inlineStyles,
         ),
+      ],
+      if (action != null) ...[
+        Gap(gapStyle: resolved.titleTrailingGapStyle),
+        div([action], classes: WebLayout.shrinkZero),
       ],
     ];
 

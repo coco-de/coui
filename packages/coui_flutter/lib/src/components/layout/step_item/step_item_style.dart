@@ -19,11 +19,13 @@ import 'package:coui_flutter/coui_flutter.dart';
 ///                  │          or Icon (indicatorIconStyle)
 ///                  ├─ Gap (iconTitleGapStyle)
 ///                  ├─ Expanded
-///                  │    ├─ Text title (titleTextStyle, one line, ellipsis)
+///                  │    ├─ Text title (titleTextStyle; one line or titleWraps)
 ///                  │    ├─ Gap (titleDescriptionGapStyle)   // description
 ///                  │    └─ Text (descriptionTextStyle)      // description
 ///                  ├─ Gap (titleTrailingGapStyle)        // when trailing
-///                  └─ Text trailing (trailingTextStyle)  // when trailing
+///                  ├─ Text trailing (trailingTextStyle)  // when trailing
+///                  ├─ Gap (titleTrailingGapStyle)        // trailingAction
+///                  └─ trailingAction                     // trailingAction
 /// ```
 ///
 /// The geometry carries `theme.scaling` (and the density bend on the

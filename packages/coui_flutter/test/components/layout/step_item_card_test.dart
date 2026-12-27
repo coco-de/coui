@@ -181,14 +181,68 @@ void main() {
     });
   });
 
+  group('trailing action', () {
+    const long = 'Invite everyone on the team to the shared workspace';
+
+    testWidgets('sits after the note and takes the press', (tester) async {
+      var pressed = 0;
+      await tester.pumpWidget(
+        _app(
+          StepItem(
+            variant: CoreStepItemVariant.card,
+            title: long,
+            trailing: 'Now',
+            trailingAction: Button(
+              onPressed: () => pressed++,
+              child: const Text('Start'),
+            ),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final note = tester.getRect(find.text('Now'));
+      final button = tester.getRect(find.byType(Button));
+      expect(button.left, note.right + 10);
+      // The card's 16 of padding and its 1px border.
+      expect(tester.getRect(find.byType(StepItem)).right - button.right, 17);
+      await tester.tap(find.text(long));
+      expect(pressed, 0);
+      await tester.tap(find.byType(Button));
+      expect(pressed, 1);
+    });
+
+    testWidgets('a title is one line until it may wrap', (tester) async {
+      Future<double> height({required bool wraps}) async {
+        await tester.pumpWidget(
+          _app(
+            StepItem(
+              title: long,
+              titleWraps: wraps,
+              trailingAction: const SizedBox(width: 120, height: 20),
+            ),
+          ),
+        );
+        expect(tester.takeException(), isNull);
+        return tester.getSize(find.text(long)).height;
+      }
+
+      final oneLine = await height(wraps: false);
+      expect(await height(wraps: true), greaterThanOrEqualTo(oneLine * 2));
+    });
+  });
+
   test('copyWith carries the checklist fields', () {
     const item = StepItem(
       title: 'a',
       description: 'b',
       stepNumber: 3,
       variant: CoreStepItemVariant.card,
+      titleWraps: true,
+      trailingAction: SizedBox(),
     );
     final copy = item.copyWith(title: 'c');
+    expect(copy.titleWraps, isTrue);
+    expect(copy.trailingAction, same(item.trailingAction));
     expect(
       (copy.description, copy.stepNumber, copy.variant),
       ('b', 3, CoreStepItemVariant.card),
