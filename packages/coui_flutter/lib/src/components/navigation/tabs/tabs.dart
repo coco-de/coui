@@ -163,7 +163,7 @@ class Tabs extends StatelessWidget implements CoreTabsContract<Widget> {
   }
 
   /// The tab's content — the coloured [label], and after it the item's
-  /// caller-supplied `badge` behind a 1-off `Gap`. Shared by both
+  /// `count` and caller-supplied `badge`, each behind a 1-off `Gap`. Shared by both
   /// variants so the badge sits at the same distance in each. A `Badge`
   /// paints its own colours, so it deliberately sits outside the
   /// `DefaultTextStyle.merge` that tints the label; an item without a
@@ -173,19 +173,25 @@ class Tabs extends StatelessWidget implements CoreTabsContract<Widget> {
   ///
   /// [fill] — `expand` without `scrollable` — bounds each tab to an equal
   /// share, so the label alone gives way: it is [Flexible] here, and its
-  /// `Text` is cut to one line ending in an ellipsis. The badge and its
-  /// `Gap` keep their own size. Hugging and scrolling tabs are never
+  /// `Text` is cut to one line ending in an ellipsis. The count, the badge
+  /// and their `Gap`s keep their own size. Hugging and scrolling tabs are never
   /// bounded, so they keep the plain row.
   static Widget _labelWithBadge(
     CoreTabItem<Widget> item,
     Widget label,
     CoreGapStyle labelBadgeGapStyle, {
+    required TextStyle countTextStyle,
     required bool fill,
   }) {
+    final count = item.count;
     return Row(
       mainAxisSize: .min,
       children: [
         if (fill) Flexible(child: label) else label,
+        if (count != null) ...[
+          Gap(gapStyle: labelBadgeGapStyle),
+          Text(count, maxLines: 1, style: countTextStyle),
+        ],
         if (item.badge != null) Gap(gapStyle: labelBadgeGapStyle),
         ?item.badge,
       ],
@@ -399,6 +405,7 @@ class _TabButton extends StatefulWidget {
     CoreTabItem<Widget>,
     Widget,
     CoreGapStyle, {
+    required TextStyle countTextStyle,
     required bool fill,
   })
   labelWithBadge;
@@ -463,6 +470,9 @@ class _TabButtonState extends State<_TabButton> {
       item,
       label,
       resolved.labelBadgeGapStyle,
+      countTextStyle: disabled
+          ? resolved.disabledCountTextStyle
+          : resolved.countTextStyle,
       fill: widget.fill,
     );
 

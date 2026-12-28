@@ -27248,6 +27248,64 @@ const kBigSetFloor = 800;
   );
 }
 
+// #433 — `CoreTabItem.count` is text, not a badge: `TabItem` and `TabPaneTab`
+// carry a hidden `number` TEXT node right after the label, driven by the set's
+// own `Show number` / `Number`, in the row's `countTextStyle` on every
+// selection. A disabled TabItem swaps the colour for its label's.
+{
+  const fail = (message: string): never => {
+    console.error(`✗ tab number drill: ${message}`);
+    process.exit(1);
+  };
+  type Role = { token?: string; color?: unknown };
+  type Bound = { boundVariables?: { color?: { method?: string; arg?: unknown } } };
+  const inkOf = (n: FakeNode): string => String((n.fills as Bound[])[0]?.boundVariables?.color?.arg);
+  const tokenOf = (c: unknown): string =>
+    colorData(c as Parameters<typeof colorData>[0])?.color ?? fail(`no colour token in ${JSON.stringify(c)}`);
+  const tabs = COMPONENTS.tabs as unknown as {
+    fields: { disabledContentColor: unknown };
+    sizes: { defaultsBySize: Record<string, { countTextStyle: Role }> };
+  };
+  const pane = COMPONENTS.tab_pane as unknown as {
+    fields: { countTextStyle: Role };
+    variants: { defaultsByVariant: Record<string, { countTextStyle?: Role }> };
+  };
+  // The issue's own sizes, stated here rather than read back: a wrong row in
+  // the data would otherwise draw and pass.
+  const kTabItemSizes: Record<string, number> = { sm: 12, md: 13, lg: 14 };
+  const kPaneSizes: Record<string, number> = { boxed: 13, editorStrip: 11 };
+  let checked = 0;
+  for (const host of ['TabItem', 'TabPaneTab']) {
+    const set = builtByName.get(host) ?? fail(`no built ${host}`);
+    const defs = (set.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue: unknown }>;
+    const show = Object.keys(defs).find((k) => k.startsWith('Show number#')) ?? fail(`${host} declares no Show number`);
+    const text = Object.keys(defs).find((k) => k.startsWith('Number#')) ?? fail(`${host} declares no Number`);
+    if (defs[show].type !== 'BOOLEAN' || defs[show].defaultValue !== false) fail(`${host}: Show number must be a BOOLEAN that defaults off`);
+    if (defs[text].type !== 'TEXT') fail(`${host}: Number must be a TEXT property`);
+    for (const m of set.children.filter((c) => c.type === 'COMPONENT')) {
+      const where = `${host} ${m.name}`;
+      const pose = parseVariantKey(m.name);
+      const row = host === 'TabItem' ? (m.children.find((c) => c.name === 'content') ?? fail(`${where}: no label row`)) : m;
+      const at = row.children.findIndex((c) => c.name === 'number');
+      const number = row.children[at] ?? fail(`${where}: no number`);
+      if (row.children[at - 1]?.type !== 'TEXT') fail(`${where}: the number does not follow the label`);
+      if (number.type !== 'TEXT' || number.visible !== false) fail(`${where}: the number must be a TEXT node hidden at rest`);
+      const refs = (number.componentPropertyReferences ?? {}) as Record<string, string>;
+      if (refs.visible !== show || refs.characters !== text) fail(`${where}: the number is not bound to Show number / Number`);
+      const size = host === 'TabItem' ? kTabItemSizes[pose['Size']] : kPaneSizes[pose['Variant']];
+      if (number.fontSize !== size) fail(`${where}: the number is ${String(number.fontSize)}, expected ${size}`);
+      const style =
+        host === 'TabItem'
+          ? tabs.sizes.defaultsBySize[pose['Size']].countTextStyle
+          : (pane.variants.defaultsByVariant[pose['Variant']].countTextStyle ?? pane.fields.countTextStyle);
+      const ink = tokenOf(pose['State'] === 'disabled' ? tabs.fields.disabledContentColor : style.color);
+      if (inkOf(number) !== ink) fail(`${where}: the number is inked ${inkOf(number)}, expected ${ink}`);
+      checked += 1;
+    }
+  }
+  console.log(`tab number drill: ${checked} tab(s) carry a hidden number after the label on Show number / Number.`);
+}
+
 // #6470 — DescriptionCard's title leading slot is shown by default on the
 // canvas (an example `credit-card` glyph the designer chose) though the
 // widget's slot is `null`; the glyph sits at the size row's

@@ -69,6 +69,7 @@ class TabPaneTabState {
 ///   │              │    └─ <span inline-flex>
 ///   │              │         ├─ leading           // * only with a leading slot
 ///   │              │         ├─ Text (label)
+///   │              │         ├─ count             // * only with a count
 ///   │              │         └─ badge             // * only with a badge
 ///   │              ├─ trailing                    // * outside the select Clickable
 ///   │              └─ Button (close ×)            // * only with onClose
@@ -100,6 +101,7 @@ class ResolvedTabPane implements WebResolvedChrome {
     required this.closeButtonStyle,
     required this.closeIconStyle,
     required this.slotIcon,
+    required this.count,
     this.slotIconStyle = CoreTabPaneStyle.defaultSlotIconStyle,
   });
 
@@ -172,6 +174,10 @@ class ResolvedTabPane implements WebResolvedChrome {
   /// Paint-ready chrome for the wrapper `<span>` around a tab's `leading` /
   /// `trailing` glyph, including the size inherited by CSS-based icons.
   final WebElementChrome slotIcon;
+
+  /// Paint-ready chrome for the `<span>` around an item's `count` — role and
+  /// colour, the variant row's and the per-instance override merged in.
+  final WebElementChrome count;
 
   /// Nested slot size handed to the caller's leading / trailing `Icon`
   /// through its ambient `IconTheme`. An explicit icon size still wins.
@@ -398,6 +404,10 @@ ResolvedTabPane resolveTabPane(
   final labelEmit = emitTypography(
     merged.contentTextStyle,
     CoreTabPaneStyle.defaultContentTextStyle.merge(chrome.contentTextStyle),
+  );
+  final countEmit = emitTypography(
+    merged.countTextStyle,
+    CoreTabPaneStyle.defaultCountTextStyle.merge(chrome.countTextStyle),
   );
   // Nested Clickable slot — partial default, then the variant row (the
   // editorStrip's inset focus ring), then the override, raw-forwarded (the
@@ -666,6 +676,16 @@ ResolvedTabPane resolveTabPane(
     closeButtonStyle: closeButtonStyle,
     closeIconStyle: closeIconStyle,
     slotIconStyle: slotIconStyle,
+    count: WebElementChrome(
+      className: <String>[
+        WebLayout.shrinkZero,
+        WebLayout.whitespaceNowrap,
+        countEmit.className,
+      ].where((s) => s.isNotEmpty).join(' '),
+      inlineStyles: countEmit.inline == null
+          ? null
+          : Styles(raw: countEmit.inline),
+    ),
     slotIcon: WebElementChrome(
       className: '${WebLayout.inlineFlex} ${WebLayout.itemsCenter}',
       inlineStyles: Styles(

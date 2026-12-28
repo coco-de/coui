@@ -255,6 +255,7 @@ class _TabPaneState extends State<TabPane> {
     required CoreIconStyle closeIconStyle,
     required CoreIconStyle slotIconStyle,
     required WebElementChrome slotIconChrome,
+    required WebElementChrome countChrome,
   }) {
     final handler = component.onChanged;
     final reorderEnabled = component.reorderable && component.onReorder != null;
@@ -265,7 +266,8 @@ class _TabPaneState extends State<TabPane> {
       color: IconTheme.maybeOf(context)?.color,
     );
 
-    // Label + badge (+ leading) live inside the select Clickable.
+    final count = item.count;
+    // Label + count + badge (+ leading) live inside the select Clickable.
     // `trailing` and the synthesised close × sit OUTSIDE it so their hit
     // targets do not fire `onChanged` (P1 — close must not select).
     final selectChildren = <Component>[
@@ -283,6 +285,15 @@ class _TabPaneState extends State<TabPane> {
         ),
       if (item.leading != null) Gap(gapStyle: labelBadgeGapStyle),
       Text(item.label),
+      if (count != null) ...[
+        Gap(gapStyle: labelBadgeGapStyle),
+        Component.element(
+          tag: 'span',
+          classes: countChrome.className,
+          styles: countChrome.inlineStyles,
+          children: [Text(count)],
+        ),
+      ],
       if (item.badge != null) Gap(gapStyle: labelBadgeGapStyle),
       ?item.badge,
     ];
@@ -446,6 +457,7 @@ class _TabPaneState extends State<TabPane> {
           closeIconStyle: resolved.closeIconStyle,
           slotIconStyle: resolved.slotIconStyle,
           slotIconChrome: resolved.slotIcon,
+          countChrome: resolved.count,
         ),
     ];
 

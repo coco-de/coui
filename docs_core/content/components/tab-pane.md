@@ -188,7 +188,15 @@ TabPane(
 
 ## 배지 · 슬롯 · 닫기 버튼
 
-탭 하나(`CoreTabItem`)에는 앞에서부터 `leading` · 라벨 · `badge` · `trailing` · 닫기 버튼이 놓입니다. 사이 간격은 `labelBadgeGapStyle`(6)이고, 비운 자리는 간격도 차지하지 않습니다.
+탭 하나(`CoreTabItem`)에는 앞에서부터 `leading` · 라벨 · `count` · `badge` · `trailing` · 닫기 버튼이 놓입니다. 사이 간격은 `labelBadgeGapStyle`(6)이고, 비운 자리는 간격도 차지하지 않습니다.
+
+### 숫자
+
+`count` 에 문자열을 넘기면 라벨 바로 뒤에 숫자만 그려집니다. 글자는 `boxed` 13, `editorStrip` 11 이고 선택해도 색이 바뀌지 않습니다. 모양은 `countTextStyle` 로 바꿉니다. 확인해야 하는 개수에는 배지를 쓰세요.
+
+```dart
+CoreTabItem(label: '받은편지함', count: '191')
+```
 
 ### 배지
 
@@ -222,10 +230,10 @@ CoreTabItem(
 )
 ```
 
-- `leading` 과 `badge` 는 탭을 고르는 영역 안에 있습니다.
+- `leading` · `count` · `badge` 는 탭을 고르는 영역 안에 있습니다.
 - `trailing` 과 닫기 버튼은 그 영역 밖이라, 눌러도 `onChanged` 를 부르지 않습니다.
 - 슬롯의 `Icon` 은 크기를 직접 적지 않으면 16(`slotIconStyle`)입니다.
-- [Tabs](/components/tabs) 는 `leading` · `trailing` · `content` 를 그리지 않고, `badge` 와 `onClose` 만 씁니다.
+- [Tabs](/components/tabs) 는 `leading` · `trailing` · `content` 를 그리지 않고, `count` · `badge` · `onClose` 만 씁니다.
 
 <a id="닫기-와-hit-test"></a>
 
@@ -663,7 +671,8 @@ CoreTabPaneStyle.defaultX / defaultsByVariant   // 디자인 시스템 기본값
 | `activeContentColor` | `onSurface` | `onSurface` | 선택한 탭의 라벨 색 |
 | `inactiveContentColor` | `onSurfaceVariant` | `onSurfaceVariant` | 선택하지 않은 탭의 라벨 색 |
 | `contentTextStyle` | `labelLarge` | `codeSm` | 탭 라벨 글자. 패널에는 닿지 않습니다 |
-| `labelBadgeGapStyle` | 6 | 6 | 탭 안에서 라벨 · 슬롯 · 배지 · 닫기 버튼 사이의 간격 |
+| `countTextStyle` | `labelMedium` · `onSurfaceSubtle` | `labelXs` · `onSurfaceSubtle` | 라벨 뒤 숫자(`count`)의 글자와 색 |
+| `labelBadgeGapStyle` | 6 | 6 | 탭 안에서 라벨 · 숫자 · 슬롯 · 배지 · 닫기 버튼 사이의 간격 |
 | `slotIconStyle` | 크기 16 | 크기 16 | `leading` · `trailing` 아이콘의 크기. 크기만 읽으며, 크기를 직접 적은 아이콘은 그 크기를 지킵니다 |
 | `closeButtonStyle` | ghost `sm` 그대로(높이 32, 너비는 글리프 + 좌우 여백) | 20 × 20 · 모서리 4 · 패딩 0 | 닫기 버튼의 상자 |
 | `closeIconStyle` | 정하지 않음(버튼 색을 따름) | 12 · `onSurfaceSubtle` | 닫기 글리프 |
@@ -714,7 +723,7 @@ Web 의 키보드 동작은 야간 CI 가 실제 브라우저에서 확인합니
 
 ### 스크린 리더
 
-- 탭 이름은 라벨이며, `badge` 나 `leading` 에 글자가 있으면 함께 읽습니다.
+- 탭 이름은 라벨이며, `count` 와, `badge` 나 `leading` 의 글자를 함께 읽습니다.
 - 선택 상태는 Flutter 의 `Semantics(selected:)`, Web 의 `aria-selected` 로 알립니다.
 - 비활성 탭은 Flutter 의 `enabled: false`, Web 의 `aria-disabled="true"` 로 알립니다.
 - 닫기 버튼의 이름은 로케일의 닫기 문구뿐입니다. [Tabs](/components/tabs) 의 닫기 버튼도 같습니다.
@@ -817,6 +826,7 @@ Flutter 와 Jaspr Web 은 같은 이름의 속성을 같은 뜻으로 씁니다(
 | `enabled` | `bool` | `true` | `false` 면 고를 수 없습니다 |
 | `content` | `W?` | `null` | `boxed` 인 `TabPane` 의 패널에 그립니다. `Tabs` 와 `editorStrip` 은 읽지 않습니다 |
 | `leading` | `W?` | `null` | 라벨 앞, 탭을 고르는 영역 안. `TabPane` 만 그립니다 |
+| `count` | `String?` | `null` | 라벨 뒤의 숫자. 면 없이 글자만 그리며, 탭을 고르는 영역 안에 있습니다. |
 | `badge` | `W?` | `null` | 라벨 뒤, 탭을 고르는 영역 안 |
 | `trailing` | `W?` | `null` | `badge` 뒤, 탭을 고르는 영역 밖. `TabPane` 만 그립니다 |
 | `onClose` | `CoreVoidCallback?` | `null` | 주면 닫기 버튼을 그립니다 |
