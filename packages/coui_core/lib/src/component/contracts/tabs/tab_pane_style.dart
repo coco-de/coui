@@ -56,6 +56,7 @@ class CoreTabPaneStyle implements CoreStyle<CoreTabPaneStyle> {
     this.tabSeparatorWidth,
     this.dragOpacity,
     this.contentTextStyle,
+    this.countTextStyle,
     this.activeContentColor,
     this.inactiveContentColor,
     this.clickableStyle,
@@ -193,6 +194,15 @@ class CoreTabPaneStyle implements CoreStyle<CoreTabPaneStyle> {
   /// was carried over from there.)
   static const CoreTextStyle defaultContentTextStyle = CoreTextStyle.token(
     CoreTextStyles.bodyMedium,
+  );
+
+  /// Default typography of a tab's `CoreTabItem.count` — `labelMedium`
+  /// (13 / 500) in `onSurfaceSubtle`, one role below the boxed strip's
+  /// `labelLarge` label. The [editorStrip] preset states `labelXs`, one
+  /// step below its 12 px label.
+  static const CoreTextStyle defaultCountTextStyle = CoreTextStyle.token(
+    CoreTextStyles.labelMedium,
+    color: CoreColor.token(CoreColors.onSurfaceSubtle),
   );
 
   /// Default nested [CoreClickableStyle] slot for the composed boxed-tab
@@ -336,6 +346,10 @@ class CoreTabPaneStyle implements CoreStyle<CoreTabPaneStyle> {
       end: CoreSpace.space8,
     ),
     contentTextStyle: CoreTextStyle.token(CoreTextStyles.codeSm),
+    countTextStyle: CoreTextStyle.token(
+      CoreTextStyles.labelXs,
+      color: CoreColor.token(CoreColors.onSurfaceSubtle),
+    ),
     tabSpacing: 0,
     tabSeparatorColor: CoreColor.token(CoreColors.outlineVariant),
     stripBackgroundColor: CoreColor.token(CoreColors.surfaceContainerLow),
@@ -475,6 +489,11 @@ class CoreTabPaneStyle implements CoreStyle<CoreTabPaneStyle> {
   /// .content`) that this component never types, on either platform.
   final CoreTextStyle? contentTextStyle;
 
+  /// Text style of a tab's `CoreTabItem.count`. `null` → the variant row's
+  /// (`labelXs` on [editorStrip]), else [defaultCountTextStyle]. The same
+  /// style is drawn on a focused and an unfocused tab.
+  final CoreTextStyle? countTextStyle;
+
   /// Nested style for the composed boxed-tab `Clickable` — carries any
   /// press / focus-ring / cursor chrome overrides for the tab
   /// affordance (the `Clickable` owns the keyboard focus ring). Merged
@@ -484,7 +503,8 @@ class CoreTabPaneStyle implements CoreStyle<CoreTabPaneStyle> {
   final CoreClickableStyle? clickableStyle;
 
   /// Nested [CoreGapStyle] slot for the spacer inside a boxed tab —
-  /// between its label and its `CoreTabItem.badge`. `null` → token default
+  /// between its label, its `CoreTabItem.count` and its
+  /// `CoreTabItem.badge`. `null` → token default
   /// ([defaultLabelBadgeGapStyle]). Merged on top of that default and
   /// raw-forwarded to the `Gap` widget the tab composes.
   /// Also the gap around `CoreTabItem.leading` / `.trailing`.
@@ -558,6 +578,7 @@ class CoreTabPaneStyle implements CoreStyle<CoreTabPaneStyle> {
       tabSeparatorWidth: other.tabSeparatorWidth ?? tabSeparatorWidth,
       dragOpacity: other.dragOpacity ?? dragOpacity,
       contentTextStyle: _mergeText(contentTextStyle, other.contentTextStyle),
+      countTextStyle: _mergeText(countTextStyle, other.countTextStyle),
       activeContentColor: other.activeContentColor ?? activeContentColor,
       inactiveContentColor: other.inactiveContentColor ?? inactiveContentColor,
       clickableStyle:
@@ -592,6 +613,7 @@ class CoreTabPaneStyle implements CoreStyle<CoreTabPaneStyle> {
     double? tabSeparatorWidth,
     double? dragOpacity,
     CoreTextStyle? contentTextStyle,
+    CoreTextStyle? countTextStyle,
     CoreColor? activeContentColor,
     CoreColor? inactiveContentColor,
     CoreClickableStyle? clickableStyle,
@@ -618,6 +640,7 @@ class CoreTabPaneStyle implements CoreStyle<CoreTabPaneStyle> {
       tabSeparatorWidth: tabSeparatorWidth ?? this.tabSeparatorWidth,
       dragOpacity: dragOpacity ?? this.dragOpacity,
       contentTextStyle: contentTextStyle ?? this.contentTextStyle,
+      countTextStyle: countTextStyle ?? this.countTextStyle,
       activeContentColor: activeContentColor ?? this.activeContentColor,
       inactiveContentColor: inactiveContentColor ?? this.inactiveContentColor,
       clickableStyle: clickableStyle ?? this.clickableStyle,
@@ -651,6 +674,7 @@ class CoreTabPaneStyle implements CoreStyle<CoreTabPaneStyle> {
           tabSeparatorWidth == other.tabSeparatorWidth &&
           dragOpacity == other.dragOpacity &&
           contentTextStyle == other.contentTextStyle &&
+          countTextStyle == other.countTextStyle &&
           activeContentColor == other.activeContentColor &&
           inactiveContentColor == other.inactiveContentColor &&
           clickableStyle == other.clickableStyle &&
@@ -678,6 +702,7 @@ class CoreTabPaneStyle implements CoreStyle<CoreTabPaneStyle> {
     tabSeparatorWidth,
     dragOpacity,
     contentTextStyle,
+    countTextStyle,
     activeContentColor,
     inactiveContentColor,
     clickableStyle,

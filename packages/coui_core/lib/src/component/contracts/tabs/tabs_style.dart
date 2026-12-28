@@ -32,7 +32,7 @@ import 'package:meta/meta.dart';
 /// dimensional flat fields plus the nested per-tab slots — the content
 /// text style, the composed `Clickable`'s style, and the 1-off
 /// label↔badge spacer ([labelBadgeGapStyle]) for a tab that carries a
-/// `CoreTabItem.badge`. Variant-dependent chrome (background,
+/// `CoreTabItem.count` or `CoreTabItem.badge`. Variant-dependent chrome (background,
 /// active-indicator colour, separator border) lives in
 /// [defaultsByVariant].
 ///
@@ -65,6 +65,7 @@ class CoreTabsStyle implements CoreStyle<CoreTabsStyle> {
     this.swipeSensitivity,
     this.itemHeight,
     this.contentTextStyle,
+    this.countTextStyle,
     this.disabledContentColor,
     this.hoverStateLayerColor,
     this.pressedStateLayerColor,
@@ -223,14 +224,23 @@ class CoreTabsStyle implements CoreStyle<CoreTabsStyle> {
     CoreTabsSize.sm: CoreTabsStyle(
       itemHeight: CoreSize.size32,
       contentTextStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
+      countTextStyle: CoreTextStyle.token(
+        CoreTextStyles.labelSmall,
+        color: CoreColor.token(CoreColors.onSurfaceSubtle),
+      ),
     ),
     CoreTabsSize.md: CoreTabsStyle(
       itemHeight: CoreSize.size40,
       contentTextStyle: defaultContentTextStyle,
+      countTextStyle: defaultCountTextStyle,
     ),
     CoreTabsSize.lg: CoreTabsStyle(
       itemHeight: CoreSize.size48,
       contentTextStyle: CoreTextStyle.token(CoreTextStyles.labelXl),
+      countTextStyle: CoreTextStyle.token(
+        CoreTextStyles.labelLarge,
+        color: CoreColor.token(CoreColors.onSurfaceSubtle),
+      ),
     ),
   };
 
@@ -245,6 +255,16 @@ class CoreTabsStyle implements CoreStyle<CoreTabsStyle> {
   /// side looked complete.
   static const CoreTextStyle defaultContentTextStyle = CoreTextStyle.token(
     CoreTextStyles.labelLarge,
+  );
+
+  /// Default typography of a tab's `CoreTabItem.count` — the `md` rung of
+  /// [defaultsBySize]: `labelMedium` (13 / 500), one role below the label,
+  /// in `onSurfaceSubtle`. That is the colour an unselected label already
+  /// carries, so the count never reads louder than the label beside it and
+  /// a selection strengthens the label alone.
+  static const CoreTextStyle defaultCountTextStyle = CoreTextStyle.token(
+    CoreTextStyles.labelMedium,
+    color: CoreColor.token(CoreColors.onSurfaceSubtle),
   );
 
   /// The height of one tab in a bar standing at [rung].
@@ -428,13 +448,21 @@ class CoreTabsStyle implements CoreStyle<CoreTabsStyle> {
   /// variant row's per-selection weights.
   final CoreTextStyle? contentTextStyle;
 
+  /// Text style of a tab's `CoreTabItem.count`. `null` → the widget's
+  /// `size`-keyed entry in [defaultsBySize], one label role below the
+  /// tab's label (`md` being [defaultCountTextStyle]). The same style is
+  /// drawn on a selected and an unselected tab; a disabled tab swaps its
+  /// colour for [disabledContentColor].
+  final CoreTextStyle? countTextStyle;
+
   /// Style for each tab's `Clickable` — press scale, durations, focus
   /// ring, disabled opacity. Laid over [defaultClickableStyle] and passed
   /// to the `Clickable` as is; it fills the unset fields with its own
   /// defaults.
   final CoreClickableStyle? clickableStyle;
 
-  /// Gap between a tab's label and its `CoreTabItem.badge`. `null` → token
+  /// Gap between a tab's label, its `CoreTabItem.count` and its
+  /// `CoreTabItem.badge`. `null` → token
   /// default ([defaultLabelBadgeGapStyle]). Laid over that default and
   /// passed to the tab's `Gap` as is. The same gap separates the label
   /// (and badge) from the close button.
@@ -480,6 +508,7 @@ class CoreTabsStyle implements CoreStyle<CoreTabsStyle> {
       pressedStateLayerColor:
           other.pressedStateLayerColor ?? pressedStateLayerColor,
       contentTextStyle: _mergeText(contentTextStyle, other.contentTextStyle),
+      countTextStyle: _mergeText(countTextStyle, other.countTextStyle),
       clickableStyle:
           clickableStyle?.merge(other.clickableStyle) ?? other.clickableStyle,
       labelBadgeGapStyle:
@@ -515,6 +544,7 @@ class CoreTabsStyle implements CoreStyle<CoreTabsStyle> {
     CoreColor? hoverStateLayerColor,
     CoreColor? pressedStateLayerColor,
     CoreTextStyle? contentTextStyle,
+    CoreTextStyle? countTextStyle,
     CoreClickableStyle? clickableStyle,
     CoreGapStyle? labelBadgeGapStyle,
     CoreButtonStyle? closeButtonStyle,
@@ -544,6 +574,7 @@ class CoreTabsStyle implements CoreStyle<CoreTabsStyle> {
       pressedStateLayerColor:
           pressedStateLayerColor ?? this.pressedStateLayerColor,
       contentTextStyle: contentTextStyle ?? this.contentTextStyle,
+      countTextStyle: countTextStyle ?? this.countTextStyle,
       clickableStyle: clickableStyle ?? this.clickableStyle,
       labelBadgeGapStyle: labelBadgeGapStyle ?? this.labelBadgeGapStyle,
       closeButtonStyle: closeButtonStyle ?? this.closeButtonStyle,
@@ -575,12 +606,13 @@ class CoreTabsStyle implements CoreStyle<CoreTabsStyle> {
           hoverStateLayerColor == other.hoverStateLayerColor &&
           pressedStateLayerColor == other.pressedStateLayerColor &&
           contentTextStyle == other.contentTextStyle &&
+          countTextStyle == other.countTextStyle &&
           clickableStyle == other.clickableStyle &&
           labelBadgeGapStyle == other.labelBadgeGapStyle &&
           closeButtonStyle == other.closeButtonStyle &&
           closeIconStyle == other.closeIconStyle;
 
-  // 23 fields — past `Object.hash`'s 20-positional-arg cap (repo
+  // 24 fields — past `Object.hash`'s 20-positional-arg cap (repo
   // precedent: `alert_style.dart:523`, `accordion_style.dart:372`).
   @override
   int get hashCode => Object.hashAll([
@@ -603,6 +635,7 @@ class CoreTabsStyle implements CoreStyle<CoreTabsStyle> {
     hoverStateLayerColor,
     pressedStateLayerColor,
     contentTextStyle,
+    countTextStyle,
     clickableStyle,
     labelBadgeGapStyle,
     closeButtonStyle,

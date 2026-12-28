@@ -49,6 +49,8 @@ class ResolvedTabs {
     required this.itemHeight,
     required this.activeContentTextStyle,
     required this.inactiveContentTextStyle,
+    required this.countTextStyle,
+    required this.disabledCountTextStyle,
     required this.disabledContentColor,
     required this.hoverStateLayerColor,
     required this.pressedStateLayerColor,
@@ -150,6 +152,14 @@ class ResolvedTabs {
   /// same role as [activeContentTextStyle] with the variant's
   /// `inactiveFontWeight`.
   final TextStyle inactiveContentTextStyle;
+
+  /// Paint-ready text style of a tab's `CoreTabItem.count` — the rung's role
+  /// and colour with the per-instance `countTextStyle` merged in. The same on
+  /// a selected and an unselected tab.
+  final TextStyle countTextStyle;
+
+  /// [countTextStyle] in [disabledContentColor], for a disabled tab.
+  final TextStyle disabledCountTextStyle;
 
   /// Label / indicator colour when a tab item is disabled.
   final Color disabledContentColor;
@@ -416,6 +426,14 @@ ResolvedTabs resolveTabs(
             CoreTabsStyle.defaultDisabledContentColor,
       )
       .toValue();
+  // The count reads the same whichever tab is selected; only a disabled tab
+  // swaps its colour, for the one its label takes.
+  final countTextStyle = sizeChrome.countTextStyle!
+      .merge(merged.countTextStyle)
+      .toValue(theme: theme);
+  final disabledCountTextStyle = countTextStyle.copyWith(
+    color: disabledContentColor,
+  );
   final hoverStateLayerColor = scheme
       .resolve(
         merged.hoverStateLayerColor ??
@@ -455,6 +473,8 @@ ResolvedTabs resolveTabs(
     itemHeight: itemHeight,
     activeContentTextStyle: activeContentTextStyle,
     inactiveContentTextStyle: inactiveContentTextStyle,
+    countTextStyle: countTextStyle,
+    disabledCountTextStyle: disabledCountTextStyle,
     disabledContentColor: disabledContentColor,
     hoverStateLayerColor: hoverStateLayerColor,
     pressedStateLayerColor: pressedStateLayerColor,
@@ -507,6 +527,7 @@ class ResolvedTabPane {
     required this.tabSpacing,
     required this.dragOpacity,
     required this.contentTextStyle,
+    required this.countTextStyle,
     required this.clickableStyle,
     required this.panelBackgroundColor,
     required this.panelBorderColor,
@@ -626,6 +647,10 @@ class ResolvedTabPane {
   /// Paint-ready content / label text style (base typography + the
   /// per-instance `contentTextStyle` override merged in).
   final TextStyle contentTextStyle;
+
+  /// Paint-ready text style of a tab's `CoreTabItem.count` — role and colour,
+  /// the variant row's and the per-instance override merged in.
+  final TextStyle countTextStyle;
 
   /// Nested style for the composed boxed-tab `Clickable` — raw-forwarded
   /// (the Clickable's own resolver fills the rest).
@@ -896,6 +921,10 @@ ResolvedTabPane resolveTabPane(
       .merge(chrome.contentTextStyle)
       .merge(merged.contentTextStyle)
       .toValue(theme: theme);
+  final countTextStyle = CoreTabPaneStyle.defaultCountTextStyle
+      .merge(chrome.countTextStyle)
+      .merge(merged.countTextStyle)
+      .toValue(theme: theme);
   // Nested Clickable slot — partial default, then the variant row (the
   // editorStrip's inset focus ring), then the override, raw-forwarded (the
   // Clickable's own resolver fills the rest, including the keyboard focus
@@ -940,6 +969,7 @@ ResolvedTabPane resolveTabPane(
     tabSpacing: tabSpacing,
     dragOpacity: dragOpacity,
     contentTextStyle: contentTextStyle,
+    countTextStyle: countTextStyle,
     clickableStyle: clickableStyle,
     panelBackgroundColor: panelBackgroundColor,
     panelBorderColor: panelBorderColor,

@@ -173,6 +173,7 @@ class ResolvedTabsTab implements WebResolvedChrome {
     required this.root,
     required this.select,
     required this.selectContent,
+    required this.count,
     this.underlineIndicator,
   });
 
@@ -189,6 +190,10 @@ class ResolvedTabsTab implements WebResolvedChrome {
   /// The `<span>` inside [select] that lays the label (and badge) out on
   /// one centred row.
   final WebElementChrome selectContent;
+
+  /// The `<span>` around an item's `count` — its role and colour, held at
+  /// its own width so an equal share cuts the label and never the count.
+  final WebElementChrome count;
 
   /// Optional paint-only underline, positioned against the whole tab.
   final WebElementChrome? underlineIndicator;
@@ -630,6 +635,18 @@ ResolvedTabsTab resolveTabsTab({
     ).merge(merged.contentTextStyle),
     sizeChrome.contentTextStyle!.merge(chrome.contentTextStyle),
   );
+  // The count reads the same whichever tab is selected; only a disabled tab
+  // swaps its colour, for the one its label takes.
+  final countEmit = emitTypography(
+    enabled
+        ? merged.countTextStyle
+        : (merged.countTextStyle ?? const CoreTextStyle()).copyWith(
+            color:
+                merged.disabledContentColor ??
+                CoreTabsStyle.defaultDisabledContentColor,
+          ),
+    sizeChrome.countTextStyle!,
+  );
   // The group's Element-owned class selects enabled faces. Token faces
   // publish the canonical wash over the same base the indicator paints;
   // raw/mixed groups keep their existing registered-gradient path.
@@ -791,6 +808,15 @@ ResolvedTabsTab resolveTabsTab({
       className: expand
           ? '${WebLayout.inlineFlexItemsCenter} ${WebLayout.minWZero}'
           : WebLayout.inlineFlexItemsCenter,
+    ),
+    count: WebElementChrome(
+      className: <String>[
+        WebLayout.shrinkZero,
+        countEmit.className,
+      ].where((s) => s.isNotEmpty).join(' '),
+      inlineStyles: countEmit.inline == null
+          ? null
+          : Styles(raw: countEmit.inline),
     ),
     underlineIndicator: buildUnderlineIndicator(),
   );

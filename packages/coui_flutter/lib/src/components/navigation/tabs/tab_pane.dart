@@ -168,7 +168,8 @@ class _TabPaneState extends State<TabPane> {
         tabBorderColor != null &&
         resolved.borderWidth > 0;
 
-    // Label + badge (+ leading) live inside the select Clickable.
+    final count = item.count;
+    // Label + count + badge (+ leading) live inside the select Clickable.
     // `trailing` and the synthesised close × sit OUTSIDE it so their hit
     // targets do not fire `onChanged` (P1 — close must not select).
     final selectRow = Row(
@@ -188,6 +189,10 @@ class _TabPaneState extends State<TabPane> {
           ),
           child: Text(item.label),
         ),
+        if (count != null) ...[
+          Gap(gapStyle: resolved.labelBadgeGapStyle),
+          Text(count, maxLines: 1, style: resolved.countTextStyle),
+        ],
         if (item.badge != null) Gap(gapStyle: resolved.labelBadgeGapStyle),
         ?item.badge,
       ],

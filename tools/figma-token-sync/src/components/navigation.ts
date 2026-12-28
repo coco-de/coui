@@ -86,7 +86,7 @@ import {
   enumerateAxisCombos,
 } from '../axis-combos';
 import { parseVariantKey } from '../variant-safety';
-import { kBadgeDefaultTone } from '../instance-reach';
+import { kBadgeDefaultTone, kCountBadgeDefault } from '../instance-reach';
 import { boundOrNull } from '../layout-bound';
 import { repointSurfaceMaterial } from '../surface-material';
 import { queueTextStyleAttach } from '../text-nodes';
@@ -1182,6 +1182,11 @@ function setTabItemLabel(instance: InstanceNode, text: string): void {
 //     drives the badge is the exposed `Child`. `Label` IS adopted — it is
 //     `CoreTabItem.label`.
 //
+// A count that is information rather than a notice is `CoreTabItem.count`:
+// text after the label with no fill, in `CoreTabsStyle.countTextStyle`. It is
+// `Show number` (BOOLEAN) and `Number` (TEXT) here — two properties, not a
+// variant axis, which would double the set for a slot.
+//
 // Two values have no CoreTabsStyle field and stay literal (#3755 OQ-2):
 // - the intra-tab label→indicator gap (8) — `tabSpacing` is the BAR-level
 //   inter-tab gap, not this one, and the widget has no gap here at all: the
@@ -1237,6 +1242,8 @@ function buildTabItem(page: PageNode, lk: VarLookup): ComponentSetNode {
   // Each row's close box, by the same index — the badge is placed before it
   // after `finish()`, so the row reads label → badge → ×.
   const closeBoxes: FrameNode[] = [];
+  // Each row's plain count, bound to `Show number` / `Number` after `finish()`.
+  const numbers: TextNode[] = [];
   for (const comboName of combos) {
     const combo = parseVariantKey(comboName);
     const variant = variantData.get(combo['Variant']);
@@ -1338,6 +1345,23 @@ function buildTabItem(page: PageNode, lk: VarLookup): ComponentSetNode {
     });
     labelRow.counterAxisAlignItems = 'CENTER';
     labelRow.appendChild(label);
+    // The plain count (`CoreTabItem.count`) — the rung's own role and colour,
+    // the same on both selections; a disabled tab swaps the colour for the one
+    // its label takes. A TEXT node of this set, so `Number` can drive it.
+    const numberStyle = textStyleData(sizeRow.countTextStyle);
+    const number = makeLabel(
+      kCountBadgeDefault,
+      lk,
+      typographyColorOpts(
+        lk,
+        numberStyle,
+        disabled ? colorData(f.disabledContentColor) : numberStyle.color,
+      ),
+    );
+    number.name = 'number';
+    number.visible = false;
+    labelRow.appendChild(number);
+    numbers.push(number);
     // The badge — a composed `Badge`, the way the widget takes one from the
     // caller — joins this row after `finish()` (`composeCountBadge`). Hidden
     // at rest there AND bound to `Show count`, so the node and the property's
@@ -1538,8 +1562,19 @@ function buildTabItem(page: PageNode, lk: VarLookup): ComponentSetNode {
   for (let i = 0; i < labelRows.length; i++) {
     const row = labelRows[i];
     const badge = composeCountBadge(page, row, showCountProp);
-    // Before the close box, which the loop already placed: label → badge → ×.
+    // Before the close box, which the loop already placed: label → number →
+    // badge → ×.
     row.insertChild(row.children.indexOf(closeBoxes[i]), badge);
+  }
+  // `Show number` / `Number` — `CoreTabItem.count`, the count drawn as text
+  // alone. Both live on this set: the number is its own TEXT node, not a
+  // nested instance's, so one property writes it. BOOLEAN default `false`, for
+  // `Show count`'s reason.
+  const showNumberProp = defineProp(set, 'Show number', 'BOOLEAN', false);
+  const numberProp = defineProp(set, 'Number', 'TEXT', kCountBadgeDefault);
+  for (const node of numbers) {
+    bindVisibleProp(node, showNumberProp);
+    bindTextProp(node, numberProp);
   }
   // `Show close` — the name `TabPaneTab` gives the same `CoreTabItem.onClose`
   // slot. BOOLEAN, default `false`: the resting tab is the one the docs
@@ -4794,6 +4829,7 @@ export const NAVIGATION_BUILDERS: RegistryEntry[] = [
       'closeButtonStyle',
       'closeIconStyle',
       'contentTextStyle',
+      'countTextStyle',
       'disabledContentColor',
       'disabledIndicatorColor',
       'hoverStateLayerColor',

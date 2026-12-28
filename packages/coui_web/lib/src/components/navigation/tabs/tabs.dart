@@ -343,8 +343,18 @@ class Tabs extends UiComponent implements CoreTabsContract<Component> {
     // already pinned). The Flutter twin makes the label `Flexible`.
     final fill = expand && !scrollable;
     final badge = item.badge;
+    final count = item.count;
     final content = [
       Text(item.label, overflow: fill ? .ellipsis : null),
+      if (count != null) ...[
+        Gap(gapStyle: labelBadgeGapStyle),
+        Component.element(
+          tag: 'span',
+          classes: tabChrome.count.className,
+          styles: tabChrome.count.inlineStyles,
+          children: [Text(count)],
+        ),
+      ],
       if (badge != null) Gap(gapStyle: labelBadgeGapStyle),
       if (fill && badge != null)
         Component.element(
