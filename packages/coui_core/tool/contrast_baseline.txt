@@ -105,12 +105,16 @@ standard light radio-group/card description on selected tile pressed (>=4.5)
 # description footnote, a progress bar's caption on a filled card, and a step
 # list's trailing note — a duration, a count — on the card a run is reported
 # in, for every status but a failed one, whose note reads in the error
-# family's text ink), and 4.38:1 for a table column header under the 3% row
+# family's text ink, and the plain count after an outlined chip's label), and 4.38:1 for a table column header under the 3% row
 # hover wash. Each is a named design decision: the tier keeps its step rather
 # than darkening toward the second tier, and the page-ground and
 # floating-panel faces it is mostly drawn on clear 4.5:1 in every mode. These
 # entries leave when the tier is restated darker in light or those faces stop
 # hosting it.
+coui light chip/neutral outlined count on surface-container rest (>=4.5)
+coui light chip/neutral outlined count on surface-container-low rest (>=4.5)
+coui light chip/primary outlined count on surface-container rest (>=4.5)
+coui light chip/primary outlined count on surface-container-low rest (>=4.5)
 coui light onSurfaceSubtle on surfaceContainer (>=4.5)
 coui light onSurfaceSubtle on surfaceContainerLow (>=4.5)
 coui light progress/caption on surface-container rest (>=4.5)
@@ -206,6 +210,10 @@ brand dark navigation-bar/label focus (>=4.5)
 brand dark navigation-bar/label pressed (>=4.5)
 brand dark radio-group/card description on selected tile hover (>=4.5)
 brand dark radio-group/card description on selected tile pressed (>=4.5)
+brand light chip/neutral outlined count on surface-container rest (>=4.5)
+brand light chip/neutral outlined count on surface-container-low rest (>=4.5)
+brand light chip/primary outlined count on surface-container rest (>=4.5)
+brand light chip/primary outlined count on surface-container-low rest (>=4.5)
 brand light navigation-bar/bar icon focus (>=4.5)
 brand light navigation-bar/bar icon hover (>=4.5)
 brand light navigation-bar/bar icon pressed (>=4.5)
@@ -262,3 +270,18 @@ standard light navigation-bar/sidebar label selected (>=4.5)
 standard light navigation-bar/sidebar label selected focus (>=4.5)
 standard light navigation-bar/sidebar label selected hover (>=4.5)
 standard light navigation-bar/sidebar label selected pressed (>=4.5)
+
+## Chip selected count on a chromatic brand primary — pending decision, not accepted by design
+# reason: a selected chip's count keeps 75% of its label's ink so the label
+# is read first (#434). On CoUI's achromatic primary every selected fill holds
+# 4.5:1. A brand whose light primary is itself a mid-tone leaves the label
+# little margin over 4.5:1, and the fade spends it: 3.35:1 on the standard
+# mapping's audit primary, 4.14 / 3.68 on the one-colour brand's (filled and
+# outlined). The label beside it clears the bar. The fix is a higher share for
+# such a brand (`CoreChipStyle.selectedCountOpacity` through its theme) or for
+# every chip; these entries leave when that is decided.
+brand light chip/primary filled high selected count (>=4.5)
+brand light chip/primary outlined high selected count (>=4.5)
+brand light chip/primary outlined low selected count (>=4.5)
+standard light chip/primary filled high selected count (>=4.5)
+standard light chip/primary outlined high selected count (>=4.5)

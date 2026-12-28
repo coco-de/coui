@@ -20,6 +20,8 @@ import 'package:coui_flutter/coui_flutter.dart';
 ///                  ├─ Text (prefixLabelTextStyle)                     // prefixLabel != null — one line, never shrinks
 ///                  ├─ Gap (iconLabelGapStyle)                        // prefixLabel != null && labelWidget != null
 ///                  ├─ Flexible > label | child                        // labelWidget != null
+///                  ├─ Gap (iconLabelGapStyle)                        // count != null && labelWidget != null
+///                  ├─ Text (countTextStyle)                           // count != null — one line, never shrinks
 ///                  ├─ Gap (trailingGapStyle) + IconTheme (trailing*) // trailing != null
 ///                  └─ Gap (trailingGapStyle) +
 ///                       Button(ghost, closeButtonStyle)
@@ -57,6 +59,7 @@ class ResolvedChip {
     required this.trailingGapStyle,
     required this.labelTextStyle,
     required this.prefixLabelTextStyle,
+    required this.countTextStyle,
     required this.leadingIconSize,
     required this.trailingIconSize,
     required this.closeIconStyle,
@@ -134,6 +137,13 @@ class ResolvedChip {
   /// label's own colour once selected or disabled. Not multiplied by
   /// `theme.scaling`, for the same reason as [labelTextStyle].
   final TextStyle prefixLabelTextStyle;
+
+  /// Paint-ready [TextStyle] for the count after the label (`count`) — the
+  /// size row's label role with the per-instance `countStyle` slot layered
+  /// on, bound to the count's state-resolved colour
+  /// ([CoreChipStyle.countColorFor]). Not multiplied by `theme.scaling`, for
+  /// the same reason as [labelTextStyle].
+  final TextStyle countTextStyle;
 
   /// Leading icon size (logical px, pre-scaling).
   final double leadingIconSize;
@@ -321,6 +331,9 @@ ResolvedChip resolveChip(
   // quieter than the high label, the same as the low one); selected and
   // disabled chips draw it in the label's colour.
   final CoreColor prefixBase;
+  // The count after the label. Only a resting chip gives it a column of its
+  // own; `null` hands it to the label's colour (`CoreChipStyle.countColorFor`).
+  CoreColor? restingCount;
   // A custom seed speaks only when the chip is selected: an unselected
   // chip states no colour, so an enabled one falls through to the
   // neutral table row below like every other colour (a raw seed cannot
@@ -431,6 +444,9 @@ ResolvedChip resolveChip(
                   : colorStyle.borderColor,
             );
       prefixBase = scheme.resolve(colorStyle.unselectedPrefixFg);
+      restingCount = filled
+          ? colorStyle.filledUnselectedCountFg
+          : colorStyle.unselectedCountFg;
     }
   }
 
@@ -468,6 +484,19 @@ ResolvedChip resolveChip(
       : merged.foregroundColor != null
       ? foregroundCore
       : prefixBase;
+  // The count's own slot colour, else Core's pick: its resting column, or the
+  // label's colour — which the `foregroundColor` escape hatch also selects.
+  final countCore = scheme.resolve(
+    merged.countStyle?.color ??
+        CoreChipStyle.countColorFor(
+          labelColor: labelCore,
+          restingColor: merged.foregroundColor == null ? restingCount : null,
+          enabled: enabled,
+          selectedOpacity:
+              merged.selectedCountOpacity ??
+              CoreChipStyle.defaultSelectedCountOpacity,
+        ),
+  );
 
   // ─── Paint-ready Flutter colours (single `.toValue()` per surface) ──
   // `backgroundCore` / `borderCore` are forwarded raw to the composed
@@ -479,6 +508,7 @@ ResolvedChip resolveChip(
   final leadingIconColor = leadingIconCore.toValue();
   final trailingIconColor = trailingIconCore.toValue();
   final prefixColor = prefixCore.toValue();
+  final countColor = countCore.toValue();
 
   // ─── Label typography (paint-ready TextStyle) ──────────────────────
   // Single-primitive conversion: the ladder's base role default merged
@@ -498,6 +528,9 @@ ResolvedChip resolveChip(
   final prefixLabelTextStyle = CoreChipStyle.defaultPrefixLabelStyle
       .merge(merged.prefixLabelStyle)
       .toValue(color: prefixColor, theme: theme);
+  final countTextStyle = CoreChipStyle.defaultCountStyle
+      .merge(merged.countStyle)
+      .toValue(color: countColor, theme: theme);
 
   // Close-button chrome — bind the chip foreground as the button's
   // idle foreground base so the X glyph tracks the chip colours, while
@@ -711,6 +744,7 @@ ResolvedChip resolveChip(
     trailingGapStyle: trailingGapStyle,
     labelTextStyle: labelTextStyle,
     prefixLabelTextStyle: prefixLabelTextStyle,
+    countTextStyle: countTextStyle,
     leadingIconSize: leadingIconSize,
     trailingIconSize: trailingIconSize,
     closeIconStyle: closeIconStyle,

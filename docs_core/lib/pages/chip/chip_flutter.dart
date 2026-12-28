@@ -88,6 +88,12 @@ final Map<String, Widget Function()> demos = {
         onTap: () {},
       ),
   ]),
+  'chip/count': () => docsFlutterDemoRow([
+    Chip(label: '전체', count: '851', onTap: () {}),
+    Chip(label: '필기', count: '3', selected: true, onTap: () {}),
+    Chip(label: '하이라이트', count: '7', variant: CoreChipVariant.filled, onTap: () {}),
+    Chip(label: '북마크', count: '4', enabled: false, onTap: () {}),
+  ]),
   'chip/states': () => docsFlutterDemoRow([
     Chip(label: '기본', onTap: () {}),
     Chip(label: '선택', selected: true, onTap: () {}),

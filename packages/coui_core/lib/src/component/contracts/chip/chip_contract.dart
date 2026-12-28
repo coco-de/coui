@@ -49,15 +49,20 @@ abstract interface class CoreChipContract<W> {
       'see (WCAG 1.4.1). Pair `filled` with CoreChipEmphasis.high, or use '
       'CoreChipVariant.outlined for a low-emphasis chip.';
 
-  /// The chip's name as a reader hears it — the key, then the value
-  /// ("필터 전체"), in the order both are drawn.
+  /// The chip's name as a reader hears it — the key, the value, then the
+  /// count ("필터 전체 851"), in the order they are drawn.
   ///
   /// One function so the two platforms name the chip the same way wherever
   /// they have to spell the name out (the remove button carries it, since
-  /// its glyph has no text of its own). Either half may be absent.
-  static String accessibleName({String? prefixLabel, String? label}) => [
+  /// its glyph has no text of its own). Any part may be absent.
+  static String accessibleName({
+    String? prefixLabel,
+    String? label,
+    String? count,
+  }) => [
     ?prefixLabel,
     ?label,
+    ?count,
   ].join(' ');
 
   /// Whether the chip is selected.
@@ -90,6 +95,17 @@ abstract interface class CoreChipContract<W> {
 
   /// Text label displayed on the chip.
   String? get label;
+
+  /// A plain count drawn right after the label — how many entries the chip
+  /// stands for, `'851'`.
+  ///
+  /// Text only, in the label's own role and quieter than the label, so the
+  /// label is read first. Its own field rather than part of [label], because
+  /// the two are inked differently and a narrow row cuts the label, never the
+  /// count. Drawn in `CoreChipStyle.countStyle`, spaced by
+  /// `CoreChipStyle.iconLabelGapStyle`, ahead of the trailing content and the
+  /// remove button. `null` (default) draws no count and no gap.
+  String? get count;
 
   /// Maximum number of lines for [label] before it overflows.
   ///

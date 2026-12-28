@@ -36,6 +36,8 @@ const _kChipStateResetRule =
 ///   ├─ Gap (iconLabelGapStyle)                    // co_chip renders only when prefixLabel != null and a label / child follows
 ///   ├─ child (caller-supplied Component) | label (<span>)
 ///   │                                               // co_chip prefers `child`; falls back to default `<span>` label
+///   ├─ Gap (iconLabelGapStyle)                    // co_chip renders only when count != null and a label / child precedes
+///   ├─ count (<span>)                               // co_chip renders only when count != null — one line, never shrinks
 ///   ├─ Gap (trailingGapStyle)                     // co_chip renders only when trailing != null
 ///   ├─ trailing (caller-supplied Component)         // co_chip renders only when trailing != null
 ///   ├─ Gap (trailingGapStyle)                     // co_chip renders only when onRemove != null && enabled
@@ -71,6 +73,7 @@ class ResolvedChip implements WebResolvedChrome {
     required this.root,
     required this.label,
     required this.prefixLabel,
+    required this.count,
     required this.leading,
     required this.trailing,
     required this.closeButton,
@@ -98,6 +101,11 @@ class ResolvedChip implements WebResolvedChrome {
   /// not follow) and holds one line
   /// at full width, so the label is the half that truncates.
   final WebElementChrome prefixLabel;
+
+  /// Paint-ready chrome for the count `<span>` after the label — `co_chip`
+  /// renders this element only when `count != null`. Like [prefixLabel] it
+  /// carries its own role class and colour and holds one line at full width.
+  final WebElementChrome count;
 
   /// Paint-ready chrome for the leading slot wrapper — `co_chip`
   /// renders this element only when `leading != null`. The wrapper is
@@ -341,6 +349,9 @@ ResolvedChip resolveChip(
   // quieter than the high label, the same as the low one); selected and
   // disabled chips draw it in the label's colour.
   final CoreColor prefixBase;
+  // The count after the label. Only a resting chip gives it a column of its
+  // own; `null` hands it to the label's colour (`CoreChipStyle.countColorFor`).
+  CoreColor? restingCount;
 
   // A custom seed speaks only when the chip is selected: an unselected
   // chip states no colour, so an enabled one falls through to the
@@ -429,6 +440,9 @@ ResolvedChip resolveChip(
                 CoreChipStyle.defaultLowUnselectedBorderColor
           : colorStyle.borderColor;
       prefixBase = colorStyle.unselectedPrefixFg;
+      restingCount = filled
+          ? colorStyle.filledUnselectedCountFg
+          : colorStyle.unselectedCountFg;
     }
   }
 
@@ -530,6 +544,30 @@ ResolvedChip resolveChip(
   final prefixColorEmit = merged.prefixLabelStyle?.color != null
       ? null
       : emitColor(merged.foregroundColor, prefixBase, .text);
+
+  // ─── Count typography + colour ────────────────────────
+  // The size row's label role on a `text-{role}` class, any caller overlay
+  // inline. Its colour is its own slot colour (already carried by
+  // [countEmit]), else Core's pick — the resting column, or a share of the
+  // label's colour — stated on the count's own `<span>`.
+  final countEmit = emitTypography(
+    merged.countStyle,
+    CoreChipStyle.defaultCountStyle.merge(sizeDefault.countStyle),
+  );
+  final countColorEmit = merged.countStyle?.color != null
+      ? null
+      : emitColor(
+          null,
+          CoreChipStyle.countColorFor(
+            labelColor: merged.labelStyle?.color ?? resolvedForeground,
+            restingColor: merged.foregroundColor == null ? restingCount : null,
+            enabled: enabled,
+            selectedOpacity:
+                merged.selectedCountOpacity ??
+                CoreChipStyle.defaultSelectedCountOpacity,
+          ),
+          .text,
+        );
 
   // ─── Local builders ───────────────────────────────────
 
@@ -758,6 +796,22 @@ ResolvedChip resolveChip(
     return inline.isEmpty ? null : Styles(raw: inline);
   }
 
+  /// Composes the count `<span>` Tailwind className — like the key, full
+  /// width on one line, so the label is what a narrow chip cuts.
+  String buildCountClassName() => <String>[
+    WebLayout.shrinkZero,
+    WebLayout.whitespaceNowrap,
+    countEmit.className,
+    ?countColorEmit?.className,
+  ].where((cls) => cls.isNotEmpty).join(' ');
+
+  /// Composes the count `<span>` inline CSS — any explicit typography overlay
+  /// and a raw (token-less) colour.
+  Styles? buildCountInlineStyles() {
+    final inline = {...?countEmit.inline, ...?countColorEmit?.inline};
+    return inline.isEmpty ? null : Styles(raw: inline);
+  }
+
   /// Composes the leading slot wrapper Tailwind className.
   String buildLeadingClassName() =>
       '${WebLayout.inlineFlex} ${WebLayout.itemsCenter} '
@@ -794,6 +848,10 @@ ResolvedChip resolveChip(
     prefixLabel: WebElementChrome(
       className: buildPrefixLabelClassName(),
       inlineStyles: buildPrefixLabelInlineStyles(),
+    ),
+    count: WebElementChrome(
+      className: buildCountClassName(),
+      inlineStyles: buildCountInlineStyles(),
     ),
     leading: WebElementChrome(className: buildLeadingClassName()),
     trailing: WebElementChrome(className: buildTrailingClassName()),

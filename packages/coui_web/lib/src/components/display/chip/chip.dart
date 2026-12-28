@@ -57,6 +57,7 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
     super.key,
     this.prefixLabel,
     this.label,
+    this.count,
     this.labelMaxLines,
     this.labelOverflow,
     this.child,
@@ -101,6 +102,9 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
 
   @override
   final String? label;
+
+  @override
+  final String? count;
 
   @override
   final int? labelMaxLines;
@@ -152,6 +156,7 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
     Key? key,
     String? prefixLabel,
     String? label,
+    String? count,
     int? labelMaxLines,
     CoreTextOverflow? labelOverflow,
     Component? child,
@@ -175,6 +180,7 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
       onTap: onTap ?? this.onTap,
       prefixLabel: prefixLabel ?? this.prefixLabel,
       label: label ?? this.label,
+      count: count ?? this.count,
       labelMaxLines: labelMaxLines ?? this.labelMaxLines,
       labelOverflow: labelOverflow ?? this.labelOverflow,
       chipColor: chipColor ?? this.chipColor,
@@ -293,6 +299,7 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
             CoreChipContract.accessibleName(
               prefixLabel: prefixLabel,
               label: label,
+              count: count,
             ),
           ),
         },
@@ -345,6 +352,7 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
     //   if leading: [leading, gap]
     //   if prefixLabel: [prefixLabel, (gap if labelComponent)]
     //   if labelComponent: [labelComponent]
+    //   if count: [(gap if labelComponent), count]
     //   if trailing: [trailingGap, trailing]
     //   if closeBtn: [trailingGap, closeBtn]
     final children = <Component>[
@@ -385,6 +393,15 @@ class Chip extends UiComponent implements CoreChipContract<Component> {
         if (labelComponent != null) gap,
       ],
       ?labelComponent,
+      // Like the key, the count holds its width: a narrow row cuts the label.
+      if (count != null) ...[
+        if (labelComponent != null) gap,
+        span(
+          [Text(count!)],
+          classes: resolved.count.className,
+          styles: resolved.count.inlineStyles,
+        ),
+      ],
       if (trailing != null) ...[
         trailingGap,
         span(

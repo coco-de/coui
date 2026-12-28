@@ -56,7 +56,7 @@ Chip(
 
 ## 구조
 
-칩은 면 하나 안에 앞 위젯, 키 글자, 라벨, 뒤 위젯, 지우기 버튼을 이 순서로 한 줄에 놓습니다. 라벨에 줄 수를 늘리면 라벨만 여러 줄이 됩니다. 값을 주지 않은 부분은 그리지 않고, 앞 위젯 · 키 글자 · 라벨 사이에는 같은 간격(`iconLabelGapStyle`)을, 뒤 위젯과 지우기 버튼 앞에는 4(`trailingGapStyle`)를 둡니다.
+칩은 면 하나 안에 앞 위젯, 키 글자, 라벨, 숫자, 뒤 위젯, 지우기 버튼을 이 순서로 한 줄에 놓습니다. 라벨에 줄 수를 늘리면 라벨만 여러 줄이 됩니다. 값을 주지 않은 부분은 그리지 않고, 앞 위젯 · 키 글자 · 라벨 · 숫자 사이에는 같은 간격(`iconLabelGapStyle`)을, 뒤 위젯과 지우기 버튼 앞에는 4(`trailingGapStyle`)를 둡니다.
 
 <Anatomy demo="chip/anatomy">
 <AnatomyItem part="container" name="Container">
@@ -97,6 +97,7 @@ Chip(
 | 앞 위젯 | `leading` | `leadingIconStyle` |
 | 키 글자 | `prefixLabel` | `prefixLabelStyle` |
 | 라벨 | `label` 또는 `child` | `labelStyle` (`child` 는 아래 설명) |
+| 숫자 | `count` | `countStyle` · `selectedCountOpacity` |
 | 뒤 위젯 | `trailing` | `trailingIconStyle` |
 | 지우기 버튼 | `onRemove` | `closeButtonStyle` · `closeIconStyle` |
 | 부품 사이 간격 | 없음 | `iconLabelGapStyle` · `trailingGapStyle` |
@@ -319,6 +320,34 @@ Chip(
 - `child` 에 `Row` 를 넣어 같은 모양을 만들면 크기별 키 글자 역할과 상태별 키 색을 받지 못합니다.
 - 칩은 목록을 열지 않습니다. 값을 고르는 화면은 `onTap` 에서 띄웁니다.
 
+## 숫자
+
+`count` 에 문자열을 넘기면 라벨 바로 뒤에 숫자가 라벨보다 흐리게 그려집니다. 필터마다 몇 건이 있는지처럼 라벨을 거드는 정보에 씁니다.
+
+<Preview demo="chip/count" />
+
+```dart
+Chip(
+  label: '필기',
+  count: '3',
+  selected: isNoteSelected,
+  onTap: toggleNote,
+)
+```
+
+| 상태 | 숫자 색 |
+| --- | --- |
+| 꺼짐 · `outlined` | `onSurfaceSubtle` |
+| 꺼짐 · `filled` | `onSurfaceVariant` |
+| 켜짐 | 라벨 색의 75% |
+| 비활성 | `disabledContent` |
+
+- 글자는 라벨과 같은 크기(12 · 13 · 14)와 굵기입니다. 선택해도 굵기가 바뀌지 않습니다.
+- 라벨과의 간격은 `iconLabelGapStyle`(4 · 6 · 6)입니다. `count` 를 주지 않으면 간격도 생기지 않습니다.
+- 칩이 좁아지면 라벨이 줄어들고 숫자는 잘리지 않습니다.
+- 글자 모양과 색은 `countStyle` 로, 켜진 칩의 75% 는 `selectedCountOpacity` 로 바꿉니다. `countStyle` 에 적은 색은 모든 상태에 적용됩니다.
+- 켜진 칩의 채움과 라벨 색의 대비가 4.5:1 에 가까운 브랜드 색에서는 숫자가 흐려 보일 수 있습니다. 그때는 `CoreChipTheme` 의 `selectedCountOpacity` 를 올리세요.
+
 <a id="동작-스펙-behavior"></a>
 
 ## 상태
@@ -399,6 +428,7 @@ Chip(
 - 고른 항목을 지울 수 있는 태그로 보여 줄 때 (예: 메일 받는 사람 목록)
 - 여러 개를 고르는 화면에서 고른 항목을 보여 줄 때
 - 필터가 무엇을 거르는지와 지금 값을 한 번에 보여 줄 때 (`prefixLabel`)
+- 필터마다 몇 건이 있는지 함께 보여 줄 때 (`count`)
 
 ### 다른 컴포넌트가 더 맞는 경우
 
@@ -529,8 +559,8 @@ ChipInput(
 
 ### 파라미터와 스타일
 
-- **종류 · 상태 · 내용 · 동작** — 위젯 파라미터로 직접 넘깁니다: `chipColor`, `variant`, `emphasis`, `size`, `shape`, `selected`, `enabled`, `prefixLabel`, `label`, `labelMaxLines`, `labelOverflow`, `maxLength`, `child`, `leading`, `trailing`, `seedColor`, `onTap`, `onRemove`.
-- **겉모습** — `chipStyle` 로 넘깁니다. 안쪽 부품은 `labelStyle` · `prefixLabelStyle` · `leadingIconStyle` · `trailingIconStyle` · `closeIconStyle` · `closeButtonStyle` · `clickableStyle` · `iconLabelGapStyle` · `trailingGapStyle` 로 바꿉니다.
+- **종류 · 상태 · 내용 · 동작** — 위젯 파라미터로 직접 넘깁니다: `chipColor`, `variant`, `emphasis`, `size`, `shape`, `selected`, `enabled`, `prefixLabel`, `label`, `count`, `labelMaxLines`, `labelOverflow`, `maxLength`, `child`, `leading`, `trailing`, `seedColor`, `onTap`, `onRemove`.
+- **겉모습** — `chipStyle` 로 넘깁니다. 안쪽 부품은 `labelStyle` · `prefixLabelStyle` · `countStyle` · `leadingIconStyle` · `trailingIconStyle` · `closeIconStyle` · `closeButtonStyle` · `clickableStyle` · `iconLabelGapStyle` · `trailingGapStyle` 로 바꿉니다.
 - **지우기 버튼** — 버튼 위젯을 바꿔 끼우는 파라미터는 없습니다. 칩이 `ghost` Button 을 그리며, 겉모습은 `closeButtonStyle` 로, `x` 아이콘은 `closeIconStyle` 로 바꿉니다.
 
 <a id="resolve-chain"></a>
@@ -766,9 +796,9 @@ class _ChipChainExampleState extends State<ChipChainExample> {
 
 ### 스크린 리더
 
-- **칩의 내용** — 칩은 이름을 따로 붙이지 않습니다. 이름이 될 내용은 안에 그린 글이며, `prefixLabel` 이 라벨 앞에 놓입니다.
+- **칩의 내용** — 칩은 이름을 따로 붙이지 않습니다. 이름이 될 내용은 안에 그린 글이며, `prefixLabel` 이 라벨 앞에, `count` 가 라벨 뒤에 놓입니다.
 - **잘린 라벨** — `maxLength` 로 자른 칩의 글은 잘린 문자열과 `...` 입니다. 지우기 버튼의 이름에는 자르기 전의 `label` 전체가 들어갑니다.
-- **지우기 버튼의 이름** — 아이콘만 있는 버튼이라 칩이 이름을 붙입니다. `prefixLabel` 과 `label` 을 이은 말을 현재 로케일의 `chipRemoveLabel` 에 넣습니다(영어 `Remove {label}`, 한국어 `{label} 제거`). 로케일 문구를 찾지 못하면 영어를 씁니다. 칩마다 글이 다르면 버튼 이름도 서로 갈립니다.
+- **지우기 버튼의 이름** — 아이콘만 있는 버튼이라 칩이 이름을 붙입니다. `prefixLabel` · `label` · `count` 를 이은 말을 현재 로케일의 `chipRemoveLabel` 에 넣습니다(영어 `Remove {label}`, 한국어 `{label} 제거`). 로케일 문구를 찾지 못하면 영어를 씁니다. 칩마다 글이 다르면 버튼 이름도 서로 갈립니다.
 - **비활성** — 누를 수 있는 칩은 Web `aria-disabled="true"`, Flutter `Semantics(enabled: false)` 로 알립니다. 표시 전용 비활성 칩은 Web 에만 `aria-disabled` 가 남고 Flutter 에는 표시가 없습니다.
 - **알림** — 칩이 선택되거나 지워진 것을 알리는 라이브 영역은 두 플랫폼 모두 없습니다.
 
@@ -821,7 +851,7 @@ Web 의 `attributes` 는 누를 수 있는 칩의 `role="button"` 요소에 붙�
 | 공통 | 선택 상태를 보조 기술에 전달하지 않습니다. 위의 방법으로 직접 실어 주세요. |
 | Web | `onTap` 과 `onRemove` 를 함께 준 칩은 지우기 버튼을 눌러도 `onTap` 이 실행됩니다. 마우스와 키보드가 같습니다. |
 | Web | `onTap` 과 `onRemove` 를 함께 준 칩은 `role="button"` 요소 안에 `<button>` 이 들어가는 구조입니다. 버튼 안에 버튼이 놓이므로, 대상 보조 기술에서 둘이 따로 읽히고 눌리는지 확인하세요. |
-| 공통 | 지우기 버튼의 이름은 `prefixLabel` 과 `label` 에서만 만듭니다. `child` 만 준 칩은 항목 이름이 빠지므로 `label` 도 함께 주세요. |
+| 공통 | 지우기 버튼의 이름은 `prefixLabel` · `label` · `count` 에서만 만듭니다. `child` 만 준 칩은 항목 이름이 빠지므로 `label` 도 함께 주세요. |
 | 공통 | 누를 수 있는 칩의 지우기 버튼은 그린 크기(기본 24 · 24 · 28)가 곧 누르는 영역입니다. 칩 전체에 이미 24 하한(`CoreTouchTarget.minimum`)이 있어 안쪽 버튼은 따로 넓히지 않습니다. 표시 전용 칩의 지우기 버튼은 누르는 영역을 24 까지 넓힙니다. |
 | 공통 | `filled` + `low` 는 꺼진 채움과 켜진 채움의 차이가 작습니다(Variant 섹션). |
 | 공통 | 선택을 알리는 체크 아이콘 같은 모양 표시가 없습니다. 상태는 채움 · 글자 · 테두리 색으로 나뉩니다. 색에 기대기 어렵다면 `leading` 에 체크 아이콘을 두는 식으로 모양 차이를 함께 주세요. |
@@ -877,6 +907,7 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 | --- | --- | --- | --- |
 | `prefixLabel` | `String?` | `null` | 라벨 앞의 키 글자 |
 | `label` | `String?` | `null` | 칩의 글. 지우기 버튼의 이름에도 쓰입니다. |
+| `count` | `String?` | `null` | 라벨 뒤의 숫자. 라벨보다 흐리게 그립니다. |
 | `labelMaxLines` | `int?` | `null` | 라벨의 최대 줄 수. `null` 은 한 줄입니다. |
 | `labelOverflow` | `CoreTextOverflow?` | `null` | 넘친 라벨의 처리. `null` 은 `ellipsis` 입니다. |
 | `maxLength` | `int?` | `null` | 라벨을 이 길이(UTF-16 코드 단위)에서 자르고 `...` 을 붙입니다. 0 이상의 값을 줍니다. |
@@ -919,8 +950,8 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 | `borderRadius` | `CoreBorderRadius?` | Border radius. `null` defers to the shape's corner ([defaultsByShape] — the full corner for `CoreChipShape.pill`), and for `CoreChipShape.rounded` to the size row's, `CoreChipStyle.defaultsBySize[size]!.borderRadius` — 8 · 8 · 10, the chip's height × 0.25 on a `CoreRadius` rung. A value here wins over both shapes. It is also the corner the focus ring follows. |
 | `padding` | `CoreEdgeInsets?` | Padding. |
 | `minHeight` | `double?` | Minimum chip height (logical px). Per-size default from [defaultsBySize] — the spec's height ladder, stated as a floor so the chip matches the control tier beside it rather than its own label. |
-| `contentAlignment` | `CoreMainAxisAlignment?` | Where the content row (leading · key · label · trailing · close) sits along the chip's main axis when the chip is drawn wider than its content — a caller's fixed or stretched width. A chip that hugs its content has no free space, so the value changes nothing there. `null` defers to [defaultContentAlignment]. |
-| `iconLabelGapStyle` | `CoreGapStyle?` | Gap between the parts of the content row — leading, key and label. When stated it also spaces the trailing content and the close button, unless [trailingGapStyle] says otherwise. `null` uses the size row's gap, `CoreChipStyle.defaultsBySize[size]!.iconLabelGapStyle!`. |
+| `contentAlignment` | `CoreMainAxisAlignment?` | Where the content row (leading · key · label · count · trailing · close) sits along the chip's main axis when the chip is drawn wider than its content — a caller's fixed or stretched width. A chip that hugs its content has no free space, so the value changes nothing there. `null` defers to [defaultContentAlignment]. |
+| `iconLabelGapStyle` | `CoreGapStyle?` | Gap between the parts of the content row — leading, key, label and count. When stated it also spaces the trailing content and the close button, unless [trailingGapStyle] says otherwise. `null` uses the size row's gap, `CoreChipStyle.defaultsBySize[size]!.iconLabelGapStyle!`. |
 | `trailingGapStyle` | `CoreGapStyle?` | Gap in front of what follows the label — the trailing content and the close button. `null` uses [iconLabelGapStyle] when that is stated, else the size row's 4. See [trailingGapFor]. |
 | `trailingInset` | `double?` | Space between the trailing content and the chip's end edge, when the chip draws trailing content and no close button. `null` keeps the end side of a stated [padding], else uses the size row's 8 / 10 / 12. |
 | `closeInset` | `double?` | Space between the close button and the chip's end edge, when the chip draws one. `null` keeps the end side of a stated [padding], else uses the size row's 4 / 8 / 8. |
@@ -929,6 +960,8 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 | `castHideDuration` | `Duration?` | The engage-squash pair's shared clock — how long the shadow takes to hide and the chip takes to travel into the space it vacated. `null` defers to [defaultCastHideDuration]. Reduced-motion collapses this to zero on both platforms — state (the hide, the travel) is unaffected. |
 | `labelStyle` | `CoreTextStyle?` | Label text style override. |
 | `prefixLabelStyle` | `CoreTextStyle?` | Text style of the key drawn in front of the label (the widget's `prefixLabel`). `null` uses the size row's role, `CoreChipStyle.defaultsBySize[size]!.prefixLabelStyle`, over [defaultPrefixLabelStyle]. A colour set here wins over the key colour for the chip's current state and over [foregroundColor], the way a [labelStyle] colour does for the label. |
+| `countStyle` | `CoreTextStyle?` | Text style of the count drawn after the label (the widget's `count`). `null` uses the size row's role, `CoreChipStyle.defaultsBySize[size]!.countStyle` — the label's own. A colour set here wins over the count colour for the chip's current state and over [foregroundColor]. |
+| `selectedCountOpacity` | `double?` | How much of the label's colour the count keeps on a selected chip, from 0 to 1. Also applies at rest when [foregroundColor] is stated. `null` uses [defaultSelectedCountOpacity]. A [countStyle] colour ignores it. |
 | `leadingIconStyle` | `CoreIconStyle?` | Leading icon style override. |
 | `trailingIconStyle` | `CoreIconStyle?` | Trailing icon style override (does **not** affect the close button — [closeButtonStyle] does). |
 | `closeButtonStyle` | `CoreButtonStyle?` | Style for the close (`onRemove`) button — its padding, corners and colours. Each close button is a `Button(variant: ghost)` inside; the X icon in it takes [closeIconStyle]. |
@@ -963,6 +996,8 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. 표의 `W` 는 Flutter 의 `
 | `unselectedBg` | transparent | transparent |
 | `unselectedFg` | onSurface | onSurface |
 | `unselectedPrefixFg` | onSurfaceVariant | onSurfaceVariant |
+| `unselectedCountFg` | onSurfaceSubtle | onSurfaceSubtle |
+| `filledUnselectedCountFg` | onSurfaceVariant | onSurfaceVariant |
 | `borderColor` | outlineSubtle | outlineSubtle |
 | `disabledBg` | surface | surface |
 | `disabledFg` | disabledContent | disabledContent |
