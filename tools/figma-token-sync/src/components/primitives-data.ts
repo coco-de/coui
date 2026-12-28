@@ -117,6 +117,7 @@ import {
   textStyleData,
 } from '../compat/v1';
 import { COMPONENTS } from '../data';
+import { kCountBadgeDefault } from '../instance-reach';
 import { applyValidatorHintStyle } from '../validator-hint-composition';
 import { composeVariantName, enumerateAxisAssignments } from '../axis-combos';
 
@@ -964,6 +965,7 @@ function closeGlyphOf(style: Partial<TabPaneCloseIcon>): TabPaneCloseIcon | null
 function tabPaneChrome(name: string, row: object) {
   const f = TAB_PANE.fields;
   const contentRole = optField<typeof f.contentTextStyle>(row, 'contentTextStyle');
+  const countRole = optField<typeof f.countTextStyle>(row, 'countTextStyle');
   return {
     // `editorStrip` is the strip-only member. The widget branches on the enum
     // (`stripOnly`), not on a second axis.
@@ -1015,6 +1017,12 @@ function tabPaneChrome(name: string, row: object) {
       contentRole == null
         ? textStyleData(f.contentTextStyle)
         : mergeTextStyleData(textStyleData(f.contentTextStyle), textStyleData(contentRole)),
+    // The plain count's role and colour, by the same rule (`editorStrip`:
+    // `labelXs`).
+    countStyle:
+      countRole == null
+        ? textStyleData(f.countTextStyle)
+        : mergeTextStyleData(textStyleData(f.countTextStyle), textStyleData(countRole)),
   };
 }
 
@@ -1037,7 +1045,8 @@ function tabPaneChrome(name: string, row: object) {
 //
 // Properties, every one a slot of `CoreTabItem` the strip used to state on its
 // own panel: `Label`, `Show leading` + `Leading`, `Show trailing` +
-// `Trailing`, `Show count` (the composed count `Badge`, `composeCountBadge`),
+// `Trailing`, `Show number` / `Number` (the plain `count`), `Show count` (the
+// composed count `Badge`, `composeCountBadge`),
 // and — on the `editorStrip` members, the only row that states the close slot
 // — `Show close`: the widget's close `Button(buttonStyle: closeButtonStyle,
 // child: Icon(x, iconStyle: closeIconStyle))`, drawn as a box of that size,
@@ -1069,6 +1078,7 @@ function buildTabPaneTab(page: PageNode, lk: VarLookup): ComponentSetNode {
   }
   const mount = mountSet(page, kTabPaneTabName, names);
   const labels: TextNode[] = [];
+  const numbers: TextNode[] = [];
   const leadingSlots: { holder: FrameNode; glyph: InstanceNode }[] = [];
   const trailingSlots: { holder: FrameNode; glyph: InstanceNode }[] = [];
   const closeBoxes: FrameNode[] = [];
@@ -1150,6 +1160,13 @@ function buildTabPaneTab(page: PageNode, lk: VarLookup): ComponentSetNode {
       tab.appendChild(leadHolder);
       leadingSlots.push({ holder: leadHolder, glyph: leadGlyph });
       tab.appendChild(label);
+      // The plain count (`CoreTabItem.count`), right after the label — the
+      // variant row's role and colour, whatever the focus.
+      const number = makeLabel(kCountBadgeDefault, lk, textLabelOpts(lk, chrome.countStyle));
+      number.name = 'number';
+      number.visible = false;
+      tab.appendChild(number);
+      numbers.push(number);
       const trailHolder = autoFrame('trailing', 'HORIZONTAL');
       trailHolder.counterAxisAlignItems = 'CENTER';
       const trailGlyph = makeIcon(TAB_PANE_TRAILING_GLYPH, lk, {
@@ -1231,6 +1248,12 @@ function buildTabPaneTab(page: PageNode, lk: VarLookup): ComponentSetNode {
   const showTrailingProp = defineProp(set, 'Show trailing', 'BOOLEAN', false);
   const trailingProp = defineProp(set, 'Trailing', 'INSTANCE_SWAP', trailingSwap.id);
   const showCountProp = defineProp(set, 'Show count', 'BOOLEAN', false);
+  const showNumberProp = defineProp(set, 'Show number', 'BOOLEAN', false);
+  const numberProp = defineProp(set, 'Number', 'TEXT', kCountBadgeDefault);
+  for (const node of numbers) {
+    bindVisibleProp(node, showNumberProp);
+    bindTextProp(node, numberProp);
+  }
   // Only a row that states the close slot draws a box for it; the property is
   // defined when one does and binds on those members.
   if (closeBoxes.length > 0) {

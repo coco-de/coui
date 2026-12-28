@@ -14,19 +14,20 @@ import 'package:coui_core/src/component/contracts/tabs/tabs_variant.dart';
 /// A single tab item within a tab bar.
 ///
 /// Represents one selectable tab with a label, optional disabled
-/// state, an optional trailing [badge], and an optional [content]
+/// state, an optional [count] and trailing [badge], and an optional [content]
 /// panel widget. The [content] slot is consumed by `TabPane` (the
 /// boxed tab + integrated panel component) when its variant is
 /// [CoreTabPaneVariant.boxed]; plain `Tabs` ignores it, and so does
-/// `TabPane` in [CoreTabPaneVariant.editorStrip]. The [badge] slot is
-/// consumed by both.
+/// `TabPane` in [CoreTabPaneVariant.editorStrip]. The [count] and [badge]
+/// are consumed by both.
 class CoreTabItem<W> {
   /// Creates a [CoreTabItem] with the given [label], optional
-  /// [enabled] flag, optional trailing [badge], and optional
+  /// [enabled] flag, optional [count] and trailing [badge], and optional
   /// [content] panel widget.
   const CoreTabItem({
     required this.label,
     this.enabled = true,
+    this.count,
     this.badge,
     this.content,
     this.leading,
@@ -39,6 +40,18 @@ class CoreTabItem<W> {
 
   /// Whether this tab is enabled and can be selected.
   final bool enabled;
+
+  /// A plain count drawn after the label — how many entries the tab holds,
+  /// `'191'`. Consumed by both `Tabs` and `TabPane`.
+  ///
+  /// Text only, with no fill and no border: it is information about the
+  /// tab, not something to attend to. A number the reader has to act on —
+  /// unread messages — is a [badge] instead. Drawn in
+  /// `CoreTabsStyle.countTextStyle` / `CoreTabPaneStyle.countTextStyle`,
+  /// the same whether or not the tab is selected, and spaced from the
+  /// label by `labelBadgeGapStyle`. An item that states both draws the
+  /// label, the count, then the badge. `null` renders no count and no gap.
+  final String? count;
 
   /// Trailing badge rendered after the label — typically a count,
   /// `Badge(variant: .filled, form: .count, size: .xs, child: Text('3'))`.
@@ -122,7 +135,7 @@ abstract interface class CoreTabsContract<W> {
 
   /// Whether the tabs expand to fill the available horizontal space, each
   /// taking an equal share. A label longer than its share is cut to one
-  /// line ending in an ellipsis; a badge and a close × keep their size.
+  /// line ending in an ellipsis; a count, a badge and a close × keep their size.
   bool get expand;
 
   /// Whether labels retain their intrinsic width in a horizontally scrollable

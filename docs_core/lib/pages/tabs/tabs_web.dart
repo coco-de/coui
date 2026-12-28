@@ -32,6 +32,15 @@ final Map<String, Component Function()> demos = {
     onChanged: (_) {},
   ),
   'tabs/states': _tabsStates,
+  'tabs/count': () => Tabs(
+    tabs: const [
+      CoreTabItem(label: '목차', count: '191'),
+      CoreTabItem(label: '북마크', count: '4'),
+      CoreTabItem(label: '전체'),
+    ],
+    selectedIndex: 0,
+    onChanged: (_) {},
+  ),
   'tabs/badge': () => Tabs(
     tabs: [
       CoreTabItem(label: '받은편지함', badge: _countBadge('3')),

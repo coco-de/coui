@@ -47,7 +47,7 @@ Tabs.labels(
 
 ## 구조
 
-탭 바는 탭을 늘어놓은 목록과, 선택된 탭을 알리는 지시자로 이루어집니다. 탭 하나는 라벨을 갖고, 필요하면 배지와 닫기 버튼을 더합니다.
+탭 바는 탭을 늘어놓은 목록과, 선택된 탭을 알리는 지시자로 이루어집니다. 탭 하나는 라벨을 갖고, 필요하면 숫자, 배지, 닫기 버튼을 더합니다.
 
 <Anatomy demo="tabs/anatomy">
 <AnatomyItem part="container" name="Container">
@@ -121,7 +121,28 @@ pill은 트랙이 단계 높이에 서고, 탭은 트랙 안쪽 여백(`tabBarPa
 
 ## 배지와 닫기 버튼
 
-탭 하나에 숫자 배지와 닫기 버튼을 더할 수 있습니다. 두 플랫폼이 같은 모양으로 그리고, 두 변형도 같은 자리에 둡니다.
+탭 하나에 숫자, 배지, 닫기 버튼을 더할 수 있습니다. 두 플랫폼이 같은 모양으로 그리고, 두 변형도 같은 자리에 둡니다.
+
+<a id="숫자-탭"></a>
+
+### 숫자
+
+`CoreTabItem`의 `count`에 문자열을 넘기면 라벨 뒤에 숫자만 그려집니다. 목차나 북마크의 개수처럼 알아 두면 되는 정보에 씁니다.
+
+<Preview demo="tabs/count" />
+
+```dart
+Tabs(
+  tabs: const [
+    CoreTabItem(label: '목차', count: '191'),
+    CoreTabItem(label: '북마크', count: '4'),
+  ],
+  selectedIndex: index,
+  onChanged: (i) => setState(() => index = i),
+)
+```
+
+숫자는 라벨보다 한 단계 작은 글자(12 · 13 · 14)이고, 탭을 골라도 색과 굵기가 바뀌지 않습니다. 글자 모양은 `CoreTabsStyle`의 `countTextStyle`로 바꿉니다. 읽지 않은 메일처럼 확인해야 하는 개수에는 아래 배지를 쓰세요. 둘을 함께 주면 라벨, 숫자, 배지 순서로 놓입니다.
 
 <a id="배지-탭"></a>
 
@@ -150,7 +171,7 @@ Tabs(
 )
 ```
 
-배지는 호출자가 다 만들어 넘기는 위젯 슬롯이라 자기 색을 직접 칠하고, 라벨 색을 물려받지 않습니다. 라벨과의 간격만 `CoreTabsStyle`의 `labelBadgeGapStyle`(기본 `CoreSpace.space6`)이 정합니다. 배지가 없는 탭에는 간격도 생기지 않습니다. TabPane은 자기 간격(`CoreTabPaneStyle`의 `labelBadgeGapStyle`)을 따로 가집니다.
+배지는 호출자가 다 만들어 넘기는 위젯 슬롯이라 자기 색을 직접 칠하고, 라벨 색을 물려받지 않습니다. 앞 요소와의 간격만 `CoreTabsStyle`의 `labelBadgeGapStyle`(기본 `CoreSpace.space6`)이 정합니다. 배지가 없는 탭에는 간격도 생기지 않습니다. TabPane은 자기 간격(`CoreTabPaneStyle`의 `labelBadgeGapStyle`)을 따로 가집니다.
 
 <a id="닫을-수-있는-탭"></a>
 
@@ -595,7 +616,8 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. `W`는 위젯 슬롯의 타�
 | --- | --- | --- | --- |
 | `label` | `String` | 필수 | 탭 이름. 접근 가능한 이름이 됩니다. |
 | `enabled` | `bool` | `true` | `false`면 고를 수 없는 비활성 탭입니다. |
-| `badge` | `W?` | `null` | 라벨 뒤의 배지 |
+| `count` | `String?` | `null` | 라벨 뒤의 숫자. 면 없이 글자만 그립니다. |
+| `badge` | `W?` | `null` | 라벨과 숫자 뒤의 배지 |
 | `onClose` | `CoreVoidCallback?` | `null` | 지정하면 닫기 버튼을 그립니다. 눌러도 `onChanged`는 불리지 않습니다. |
 | `content` | `W?` | `null` | 내용 패널. TabPane의 `boxed` 변형만 그립니다. `Tabs`는 무시합니다. |
 | `leading` | `W?` | `null` | 라벨 앞 위젯. TabPane만 그립니다. |
@@ -626,8 +648,9 @@ Flutter와 Jaspr Web이 같은 속성을 씁니다. `W`는 위젯 슬롯의 타�
 | `hoverStateLayerColor` | `CoreColor?` | Hover state-layer colour, laid over the tab item while the pointer is over it (and the item is enabled). `null` → token default ([defaultHoverStateLayerColor]). |
 | `pressedStateLayerColor` | `CoreColor?` | Pressed state-layer colour. `null` → token default ([defaultPressedStateLayerColor]). |
 | `contentTextStyle` | `CoreTextStyle?` | Content / tab-label text style override. `null` → the variant row's [CoreTabVariantStyle.contentTextStyle] where it states one, else the widget's `size`-keyed entry in [defaultsBySize], which varies by rung (one label role per rung, `md` being [defaultContentTextStyle]) — not a single flat default. A `fontWeight` stated here wins over the variant row's per-selection weights. |
+| `countTextStyle` | `CoreTextStyle?` | Text style of a tab's `CoreTabItem.count`. `null` → the widget's `size`-keyed entry in [defaultsBySize], one label role below the tab's label (`md` being [defaultCountTextStyle]). The same style is drawn on a selected and an unselected tab; a disabled tab swaps its colour for [disabledContentColor]. |
 | `clickableStyle` | `CoreClickableStyle?` | Style for each tab's `Clickable` — press scale, durations, focus ring, disabled opacity. Laid over [defaultClickableStyle] and passed to the `Clickable` as is; it fills the unset fields with its own defaults. |
-| `labelBadgeGapStyle` | `CoreGapStyle?` | Gap between a tab's label and its `CoreTabItem.badge`. `null` → token default ([defaultLabelBadgeGapStyle]). Laid over that default and passed to the tab's `Gap` as is. The same gap separates the label (and badge) from the close button. |
+| `labelBadgeGapStyle` | `CoreGapStyle?` | Gap between a tab's label, its `CoreTabItem.count` and its `CoreTabItem.badge`. `null` → token default ([defaultLabelBadgeGapStyle]). Laid over that default and passed to the tab's `Gap` as is. The same gap separates the label (and badge) from the close button. |
 | `closeButtonStyle` | `CoreButtonStyle?` | Style for the close button a tab draws after its label and badge when given `CoreTabItem.onClose`. Laid over [defaultCloseButtonStyle] and passed to that `Button` as is; it fills the unset fields with its own defaults. |
 | `closeIconStyle` | `CoreIconStyle?` | Style for the close glyph. Laid over [defaultCloseIconStyle] and passed to its `Icon` as is. |
 

@@ -66562,6 +66562,15 @@
         "contentTextStyle": {
           "role": "bodyMedium"
         },
+        "countTextStyle": {
+          "role": "labelMedium",
+          "color": {
+            "ref": "Semantic/color/on-surface-subtle",
+            "argb": 4285756534,
+            "opacity": 1.0,
+            "fallbacks": []
+          }
+        },
         "clickableStyle": {
           "borderRadius": {
             "topLeft": {
@@ -67330,6 +67339,15 @@
           "contentTextStyle": {
             "role": "codeSm"
           },
+          "countTextStyle": {
+            "role": "labelXs",
+            "color": {
+              "ref": "Semantic/color/on-surface-subtle",
+              "argb": 4285756534,
+              "opacity": 1.0,
+              "fallbacks": []
+            }
+          },
           "clickableStyle": {
             "borderRadius": {
               "topLeft": {
@@ -67834,6 +67852,15 @@
           "contentTextStyle": {
             "role": "labelLarge"
           },
+          "countTextStyle": {
+            "role": "labelMedium",
+            "color": {
+              "ref": "Semantic/color/on-surface-subtle",
+              "argb": 4285756534,
+              "opacity": 1.0,
+              "fallbacks": []
+            }
+          },
           "clickableStyle": {
             "borderRadius": {
               "topLeft": {
@@ -68313,6 +68340,15 @@
             },
             "contentTextStyle": {
               "role": "codeSm"
+            },
+            "countTextStyle": {
+              "role": "labelXs",
+              "color": {
+                "ref": "Semantic/color/on-surface-subtle",
+                "argb": 4285756534,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
             },
             "tabSpacing": {
               "v": 0.0,
@@ -69407,6 +69443,15 @@
         },
         "contentTextStyle": {
           "role": "labelLarge"
+        },
+        "countTextStyle": {
+          "role": "labelMedium",
+          "color": {
+            "ref": "Semantic/color/on-surface-subtle",
+            "argb": 4285756534,
+            "opacity": 1.0,
+            "fallbacks": []
+          }
         }
       },
       "constants": {},
@@ -69602,6 +69647,15 @@
             },
             "contentTextStyle": {
               "role": "labelMedium"
+            },
+            "countTextStyle": {
+              "role": "labelSmall",
+              "color": {
+                "ref": "Semantic/color/on-surface-subtle",
+                "argb": 4285756534,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
             }
           },
           "md": {
@@ -69612,6 +69666,15 @@
             },
             "contentTextStyle": {
               "role": "labelLarge"
+            },
+            "countTextStyle": {
+              "role": "labelMedium",
+              "color": {
+                "ref": "Semantic/color/on-surface-subtle",
+                "argb": 4285756534,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
             }
           },
           "lg": {
@@ -69622,6 +69685,15 @@
             },
             "contentTextStyle": {
               "role": "labelXl"
+            },
+            "countTextStyle": {
+              "role": "labelLarge",
+              "color": {
+                "ref": "Semantic/color/on-surface-subtle",
+                "argb": 4285756534,
+                "opacity": 1.0,
+                "fallbacks": []
+              }
             }
           }
         }
