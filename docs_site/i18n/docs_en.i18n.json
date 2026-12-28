@@ -33118,7 +33118,6 @@
     "m8acfe5d5a0fd9518": "The badge is a widget slot created entirely by the caller, so it colors itself and does not inherit the label color. Only the gap to the element before it comes from ⟦0:CoreTabsStyle⟧'s ⟦1:labelBadgeGapStyle⟧ (default ⟦2:CoreSpace.space6⟧). Tabs without badges do not have spacing either. TabPane has its own spacing (⟦3:CoreTabPaneStyle⟧'s ⟦4:labelBadgeGapStyle⟧).",
     "ma6e9ebe4668189c1": "Badge after the label and number",
     "mb2ed163968ae9b6b": "Pass a string to ⟦1:count⟧ on ⟦0:CoreTabItem⟧ to draw just a number after the label. Use it for information that is simply good to know, such as how many chapters or bookmarks there are.",
-    "mc92d1efab72b5765": "Bookmarks",
     "mc9cf9aca854ae1cf": "Number after the label. Drawn as text only, with no fill, inside the area that selects the tab.",
     "me5651ce1312b8aee": "A tab bar is a row of tabs plus an indicator for the selected one. Each tab has a label and, when needed, a number, a badge, and a close button."
   }
