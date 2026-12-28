@@ -452,6 +452,11 @@ _Roles _read(DocsCaptureSurface contract, ValidatedPreviewReceipt receipt) {
               ? 2
               : 1) +
           (hasLabel ? 1 : 0) +
+          (input.count == null
+              ? 0
+              : hasLabel
+              ? 2
+              : 1) +
           (input.trailing == null ? 0 : 2) +
           (input.onRemove != null && input.enabled ? 2 : 0);
       if (rowInput.children.length != expected) {

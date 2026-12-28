@@ -1760,7 +1760,7 @@ void _addRadioGroupCouples(List<RenderedCouple> out) {
   }
 }
 
-/// The couples a chip's key (`prefixLabel`) paints — at rest, its own ink,
+/// The couples a chip's key (`prefixLabel`) and count (`count`) paint — at rest, its own ink,
 /// [CoreChipColorStyle.unselectedPrefixFg], on every face a resting chip is
 /// drawn with: an outlined chip's fill paints nothing, so its key is
 /// measured on each ground in [_kContentGroundTones]; a filled chip's key
@@ -1814,24 +1814,49 @@ void _addChipCouples(List<RenderedCouple> out) {
       final face = variant == CoreChipVariant.filled
           ? CoreChipStyle.defaultFilledUnselectedBackgroundColor
           : row.unselectedBg;
-      final name = 'chip/${color.name} ${variant.name} key';
-      if (_paintsSomething(face)) {
-        out.add(
-          RenderedCouple(
-            '$name rest',
-            face,
-            row.unselectedPrefixFg,
-            _kTextMinimum,
-          ),
-        );
-        continue;
+      for (final (part, ink) in [
+        ('key', row.unselectedPrefixFg),
+        (
+          'count',
+          variant == CoreChipVariant.filled
+              ? row.filledUnselectedCountFg
+              : row.unselectedCountFg,
+        ),
+      ]) {
+        final name = 'chip/${color.name} ${variant.name} $part';
+        if (_paintsSomething(face)) {
+          out.add(RenderedCouple('$name rest', face, ink, _kTextMinimum));
+          continue;
+        }
+        for (final ground in _kContentGroundTones) {
+          out.add(
+            RenderedCouple(
+              '$name on ${ground.name} rest',
+              CoreColor.token(ground),
+              ink,
+              _kTextMinimum,
+            ),
+          );
+        }
       }
-      for (final ground in _kContentGroundTones) {
+      // The selected count keeps a share of the label's ink on the selected
+      // fill, so — unlike the key — no declared pair holds its contrast.
+      for (final emphasis in CoreChipEmphasis.values) {
+        final colors = row.selectedColorsFor(
+          emphasis: emphasis,
+          variant: variant,
+        );
         out.add(
           RenderedCouple(
-            '$name on ${ground.name} rest',
-            CoreColor.token(ground),
-            row.unselectedPrefixFg,
+            'chip/${color.name} ${variant.name} ${emphasis.name} '
+            'selected count',
+            colors.background,
+            CoreChipStyle.countColorFor(
+              labelColor: colors.foreground,
+              restingColor: null,
+              enabled: true,
+              selectedOpacity: CoreChipStyle.defaultSelectedCountOpacity,
+            ),
             _kTextMinimum,
           ),
         );

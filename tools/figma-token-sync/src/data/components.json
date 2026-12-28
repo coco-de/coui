@@ -12128,6 +12128,14 @@
           "prefixLabelStyle": {
             "role": "labelSmall"
           },
+          "countStyle": {
+            "role": "labelMedium"
+          },
+          "selectedCountOpacity": {
+            "v": 0.75,
+            "ref": "Primitives/opacity/75",
+            "via": "CoreOpacity.opacity75"
+          },
           "stateLayer": {
             "hover": 0.03,
             "focus": 0.08,
@@ -13127,6 +13135,14 @@
         "prefixLabelStyle": {
           "role": "labelSmall"
         },
+        "countStyle": {
+          "role": "labelMedium"
+        },
+        "selectedCountOpacity": {
+          "v": 0.75,
+          "ref": "Primitives/opacity/75",
+          "via": "CoreOpacity.opacity75"
+        },
         "stateLayer": {
           "hover": 0.03,
           "focus": 0.08,
@@ -13604,6 +13620,18 @@
               "opacity": 1.0,
               "fallbacks": []
             },
+            "unselectedCountFg": {
+              "ref": "Semantic/color/on-surface-subtle",
+              "argb": 4285756534,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "filledUnselectedCountFg": {
+              "ref": "Semantic/color/on-surface-variant",
+              "argb": 4283980122,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
             "borderColor": {
               "ref": "Semantic/color/outline-subtle",
               "argb": 4293783280,
@@ -13697,6 +13725,18 @@
               "fallbacks": []
             },
             "unselectedPrefixFg": {
+              "ref": "Semantic/color/on-surface-variant",
+              "argb": 4283980122,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "unselectedCountFg": {
+              "ref": "Semantic/color/on-surface-subtle",
+              "argb": 4285756534,
+              "opacity": 1.0,
+              "fallbacks": []
+            },
+            "filledUnselectedCountFg": {
               "ref": "Semantic/color/on-surface-variant",
               "argb": 4283980122,
               "opacity": 1.0,
@@ -13817,6 +13857,9 @@
             },
             "prefixLabelStyle": {
               "role": "labelXs"
+            },
+            "countStyle": {
+              "role": "labelSmall"
             },
             "leadingIconStyle": {
               "size": {
@@ -14079,6 +14122,9 @@
             "prefixLabelStyle": {
               "role": "labelSmall"
             },
+            "countStyle": {
+              "role": "labelMedium"
+            },
             "leadingIconStyle": {
               "size": {
                 "v": 14.0,
@@ -14339,6 +14385,9 @@
             },
             "prefixLabelStyle": {
               "role": "labelMedium"
+            },
+            "countStyle": {
+              "role": "labelLarge"
             },
             "leadingIconStyle": {
               "size": {
@@ -18274,6 +18323,14 @@
           },
           "prefixLabelStyle": {
             "role": "labelSmall"
+          },
+          "countStyle": {
+            "role": "labelMedium"
+          },
+          "selectedCountOpacity": {
+            "v": 0.75,
+            "ref": "Primitives/opacity/75",
+            "via": "CoreOpacity.opacity75"
           },
           "stateLayer": {
             "hover": 0.03,
@@ -44888,6 +44945,14 @@
           },
           "prefixLabelStyle": {
             "role": "labelSmall"
+          },
+          "countStyle": {
+            "role": "labelMedium"
+          },
+          "selectedCountOpacity": {
+            "v": 0.75,
+            "ref": "Primitives/opacity/75",
+            "via": "CoreOpacity.opacity75"
           },
           "stateLayer": {
             "hover": 0.03,
@@ -78937,6 +79002,14 @@
           },
           "prefixLabelStyle": {
             "role": "labelSmall"
+          },
+          "countStyle": {
+            "role": "labelMedium"
+          },
+          "selectedCountOpacity": {
+            "v": 0.75,
+            "ref": "Primitives/opacity/75",
+            "via": "CoreOpacity.opacity75"
           },
           "stateLayer": {
             "hover": 0.03,

@@ -871,6 +871,13 @@ void main() {
             for (final ground in _kContentGrounds)
               'chip/${color.name} outlined key on $ground rest',
             'chip/${color.name} filled key rest',
+            for (final ground in _kContentGrounds)
+              'chip/${color.name} outlined count on $ground rest',
+            'chip/${color.name} filled count rest',
+            for (final variant in CoreChipVariant.values)
+              for (final emphasis in CoreChipEmphasis.values)
+                'chip/${color.name} ${variant.name} ${emphasis.name} '
+                    'selected count',
           ],
           for (final color in [
             CoreChipColor.custom,
@@ -972,10 +979,17 @@ void main() {
         c.name.startsWith('$card description on ') &&
         (c.name.endsWith(' pressed') || c.name.endsWith(' hover'));
 
+    // The chip's count is quieter than its label by design (#434); where that
+    // costs it the bar is recorded in the baseline and pinned below.
+    bool isChipCount(RenderedCouple c) =>
+        c.name.startsWith('chip/') && c.name.contains(' count');
+
     test('clears its bar in every audited scheme', () {
       for (final s in schemes) {
         for (final c in couples) {
-          if (isWashedDescription(c) && !s.highContrast) continue;
+          if ((isWashedDescription(c) || isChipCount(c)) && !s.highContrast) {
+            continue;
+          }
           expect(
             renderedRatio(s.scheme, c),
             greaterThanOrEqualTo(c.minimum),
@@ -983,6 +997,29 @@ void main() {
           );
         }
       }
+    });
+
+    test('the chip count misses exactly where the baseline records it — never '
+        "on a selected chip of CoUI's own palette", () {
+      final misses = {
+        for (final s in schemes)
+          for (final c in couples.where(isChipCount))
+            if (renderedRatio(s.scheme, c)! < c.minimum) '${s.key} ${c.name}',
+      };
+
+      expect(misses, {
+        // The third text tier on the grey containers.
+        for (final source in ['coui', 'brand'])
+          for (final color in ['neutral', 'primary'])
+            for (final ground in ['surface-container-low', 'surface-container'])
+              '$source light chip/$color outlined count on $ground rest',
+        // 75% of the label on a chromatic brand primary.
+        'standard light chip/primary outlined high selected count',
+        'standard light chip/primary filled high selected count',
+        'brand light chip/primary outlined high selected count',
+        'brand light chip/primary filled high selected count',
+        'brand light chip/primary outlined low selected count',
+      });
     });
 
     test("the description under a tile's wash misses exactly where the "

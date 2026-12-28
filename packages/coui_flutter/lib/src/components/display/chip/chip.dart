@@ -37,6 +37,7 @@ class Chip extends StatelessWidget implements CoreChipContract<Widget> {
   const Chip({
     this.prefixLabel,
     this.label,
+    this.count,
     this.labelMaxLines,
     this.labelOverflow,
     super.key,
@@ -78,6 +79,9 @@ class Chip extends StatelessWidget implements CoreChipContract<Widget> {
 
   @override
   final String? label;
+
+  @override
+  final String? count;
 
   @override
   final int? labelMaxLines;
@@ -134,6 +138,7 @@ class Chip extends StatelessWidget implements CoreChipContract<Widget> {
     VoidCallback? onTap,
     String? prefixLabel,
     String? label,
+    String? count,
     int? labelMaxLines,
     CoreTextOverflow? labelOverflow,
     CoreChipColor? chipColor,
@@ -156,6 +161,7 @@ class Chip extends StatelessWidget implements CoreChipContract<Widget> {
       onTap: onTap ?? this.onTap,
       prefixLabel: prefixLabel ?? this.prefixLabel,
       label: label ?? this.label,
+      count: count ?? this.count,
       labelMaxLines: labelMaxLines ?? this.labelMaxLines,
       labelOverflow: labelOverflow ?? this.labelOverflow,
       chipColor: chipColor ?? this.chipColor,
@@ -261,6 +267,7 @@ class Chip extends StatelessWidget implements CoreChipContract<Widget> {
           CoreChipContract.accessibleName(
             prefixLabel: prefixLabel,
             label: label,
+            count: count,
           ),
         ),
         child: Button(
@@ -315,6 +322,17 @@ class Chip extends StatelessWidget implements CoreChipContract<Widget> {
           if (labelWidget != null) Gap(gapStyle: iconLabelGapStyle),
         ],
         if (labelWidget != null) Flexible(child: labelWidget),
+        // Like the key, the count holds its width: a narrow row cuts the
+        // label.
+        if (count != null) ...[
+          if (labelWidget != null) Gap(gapStyle: iconLabelGapStyle),
+          Text(
+            count!,
+            style: resolved.countTextStyle,
+            maxLines: 1,
+            softWrap: false,
+          ),
+        ],
         if (trailing != null) ...[
           Gap(gapStyle: trailingGapStyle),
           IconTheme(

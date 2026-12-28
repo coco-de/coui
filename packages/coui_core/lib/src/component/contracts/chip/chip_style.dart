@@ -78,6 +78,8 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
     this.castMotion,
     this.labelStyle,
     this.prefixLabelStyle,
+    this.countStyle,
+    this.selectedCountOpacity,
     this.leadingIconStyle,
     this.trailingIconStyle,
     this.closeButtonStyle,
@@ -163,6 +165,25 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   static const CoreTextStyle defaultPrefixLabelStyle = CoreTextStyle.token(
     CoreTextStyles.labelSmall,
   );
+
+  /// Default count text style — the label's own role on every size row
+  /// (`labelSmall` / `labelMedium` / `labelLarge`), this being the default
+  /// size's (`md`). The count is set apart from the label by colour alone:
+  /// one role smaller would draw it at 11 on an `sm` chip.
+  ///
+  /// Colour is omitted for the same reason as [defaultLabelStyle] — each
+  /// platform's resolver picks it by state ([countColorFor]).
+  static const CoreTextStyle defaultCountStyle = CoreTextStyle.token(
+    CoreTextStyles.labelMedium,
+  );
+
+  /// How much of the label's colour the count keeps on a selected chip.
+  ///
+  /// A share of the label's own ink rather than a colour of its own: a
+  /// selected chip's fill moves with its colour, emphasis and variant, and
+  /// one fixed ink would vanish on some of them. 75% holds 4.5:1 on every
+  /// selected fill of the CoUI palette in both brightness modes.
+  static const double defaultSelectedCountOpacity = CoreOpacity.opacity75;
 
   /// Disabled chrome comes from dedicated tokens
   /// ([CoreColors.disabledContainer] / [CoreColors.disabledOutline], with
@@ -484,6 +505,7 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       closeIconStyle: CoreIconStyle(size: CoreIconSize.size12),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
       prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelXs),
+      countStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
       leadingIconStyle: CoreIconStyle(size: CoreIconSize.size12),
       trailingIconStyle: CoreIconStyle(size: CoreIconSize.size12),
       closeButtonStyle: CoreButtonStyle(
@@ -505,6 +527,7 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       closeIconStyle: CoreIconStyle(size: CoreIconSize.size14),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
       prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelSmall),
+      countStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
       leadingIconStyle: CoreIconStyle(size: CoreIconSize.size14),
       trailingIconStyle: CoreIconStyle(size: CoreIconSize.size14),
       closeButtonStyle: CoreButtonStyle(
@@ -526,6 +549,7 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       closeIconStyle: CoreIconStyle(size: CoreIconSize.size16),
       labelStyle: CoreTextStyle.token(CoreTextStyles.labelLarge),
       prefixLabelStyle: CoreTextStyle.token(CoreTextStyles.labelMedium),
+      countStyle: CoreTextStyle.token(CoreTextStyles.labelLarge),
       leadingIconStyle: CoreIconStyle(size: CoreIconSize.size16),
       trailingIconStyle: CoreIconStyle(size: CoreIconSize.size16),
       closeButtonStyle: CoreButtonStyle(
@@ -568,6 +592,25 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       .merge(overrides.iconLabelGapStyle)
       .merge(overrides.trailingGapStyle);
 
+  /// The count's colour when no `countStyle` colour is stated — one pick both
+  /// resolvers read.
+  ///
+  /// [labelColor] is the colour the label is drawn in. [restingColor] is the
+  /// count's own column on a resting chip
+  /// ([CoreChipColorStyle.unselectedCountFg] /
+  /// [CoreChipColorStyle.filledUnselectedCountFg]), and `null` where the count
+  /// follows the label instead: on a selected chip, and wherever
+  /// [foregroundColor] is stated. A disabled count is the label's colour as
+  /// is; an enabled one that follows the label keeps [selectedOpacity] of it.
+  static CoreColor countColorFor({
+    required CoreColor labelColor,
+    required CoreColor? restingColor,
+    required bool enabled,
+    required double selectedOpacity,
+  }) => enabled
+      ? restingColor ?? labelColor.scaleAlpha(selectedOpacity)
+      : labelColor;
+
   /// What each [CoreChipShape] changes on top of its size row in
   /// [defaultsBySize] — single source of truth shared by Flutter and Web.
   ///
@@ -602,7 +645,8 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   ///
   /// Keyed by [CoreChipColor], not by [CoreChipVariant]: a row states the
   /// colour a chip *takes on when selected*. The unselected columns
-  /// (`unselectedBg` / `unselectedFg` / `unselectedPrefixFg` / `borderColor` /
+  /// (`unselectedBg` / `unselectedFg` / `unselectedPrefixFg` /
+  /// `unselectedCountFg` / `filledUnselectedCountFg` / `borderColor` /
   /// `lowUnselectedFg`) are the same in every row — a resting chip is
   /// colourless — and are kept per row only so a reader finds a chip's whole
   /// palette in one place; a test pins that they agree. How an unselected
@@ -627,6 +671,8 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       unselectedBg: .transparent,
       unselectedFg: CoreColor.token(CoreColors.onSurface),
       unselectedPrefixFg: CoreColor.token(CoreColors.onSurfaceVariant),
+      unselectedCountFg: CoreColor.token(CoreColors.onSurfaceSubtle),
+      filledUnselectedCountFg: CoreColor.token(CoreColors.onSurfaceVariant),
       borderColor: CoreColor.token(CoreColors.outlineSubtle),
       disabledBg: CoreColor.token(CoreColors.surface),
       disabledFg: CoreColor.token(CoreColors.disabledContent),
@@ -645,6 +691,8 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       unselectedBg: .transparent,
       unselectedFg: CoreColor.token(CoreColors.onSurface),
       unselectedPrefixFg: CoreColor.token(CoreColors.onSurfaceVariant),
+      unselectedCountFg: CoreColor.token(CoreColors.onSurfaceSubtle),
+      filledUnselectedCountFg: CoreColor.token(CoreColors.onSurfaceVariant),
       borderColor: CoreColor.token(CoreColors.outlineSubtle),
       disabledBg: CoreColor.token(CoreColors.surface),
       disabledFg: CoreColor.token(CoreColors.disabledContent),
@@ -722,14 +770,15 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   /// chip matches the control tier beside it rather than its own label.
   final double? minHeight;
 
-  /// Where the content row (leading · key · label · trailing · close)
+  /// Where the content row (leading · key · label · count · trailing · close)
   /// sits along the chip's main axis when the chip is drawn wider than
   /// its content — a caller's fixed or stretched width. A chip that hugs
   /// its content has no free space, so the value changes nothing there.
   /// `null` defers to [defaultContentAlignment].
   final CoreMainAxisAlignment? contentAlignment;
 
-  /// Gap between the parts of the content row — leading, key and label. When
+  /// Gap between the parts of the content row — leading, key, label and
+  /// count. When
   /// stated it also spaces the trailing content and the close button, unless
   /// [trailingGapStyle] says otherwise. `null` uses the size row's gap,
   /// `CoreChipStyle.defaultsBySize[size]!.iconLabelGapStyle!`.
@@ -781,6 +830,18 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
   /// for the chip's current state and over [foregroundColor], the way a
   /// [labelStyle] colour does for the label.
   final CoreTextStyle? prefixLabelStyle;
+
+  /// Text style of the count drawn after the label (the widget's `count`).
+  /// `null` uses the size row's role,
+  /// `CoreChipStyle.defaultsBySize[size]!.countStyle` — the label's own. A
+  /// colour set here wins over the count colour for the chip's current state
+  /// and over [foregroundColor].
+  final CoreTextStyle? countStyle;
+
+  /// How much of the label's colour the count keeps on a selected chip, from
+  /// 0 to 1. Also applies at rest when [foregroundColor] is stated. `null`
+  /// uses [defaultSelectedCountOpacity]. A [countStyle] colour ignores it.
+  final double? selectedCountOpacity;
 
   /// Leading icon style override.
   final CoreIconStyle? leadingIconStyle;
@@ -906,6 +967,8 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       castMotion: other.castMotion ?? castMotion,
       labelStyle: _mergeText(labelStyle, other.labelStyle),
       prefixLabelStyle: _mergeText(prefixLabelStyle, other.prefixLabelStyle),
+      countStyle: _mergeText(countStyle, other.countStyle),
+      selectedCountOpacity: other.selectedCountOpacity ?? selectedCountOpacity,
       leadingIconStyle: _mergeIcon(leadingIconStyle, other.leadingIconStyle),
       trailingIconStyle: _mergeIcon(trailingIconStyle, other.trailingIconStyle),
       closeButtonStyle: _mergeButton(closeButtonStyle, other.closeButtonStyle),
@@ -961,6 +1024,8 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
     CoreCastMotion? castMotion,
     CoreTextStyle? labelStyle,
     CoreTextStyle? prefixLabelStyle,
+    CoreTextStyle? countStyle,
+    double? selectedCountOpacity,
     CoreIconStyle? leadingIconStyle,
     CoreIconStyle? trailingIconStyle,
     CoreButtonStyle? closeButtonStyle,
@@ -997,6 +1062,8 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
       castMotion: castMotion ?? this.castMotion,
       labelStyle: labelStyle ?? this.labelStyle,
       prefixLabelStyle: prefixLabelStyle ?? this.prefixLabelStyle,
+      countStyle: countStyle ?? this.countStyle,
+      selectedCountOpacity: selectedCountOpacity ?? this.selectedCountOpacity,
       leadingIconStyle: leadingIconStyle ?? this.leadingIconStyle,
       trailingIconStyle: trailingIconStyle ?? this.trailingIconStyle,
       closeButtonStyle: closeButtonStyle ?? this.closeButtonStyle,
@@ -1054,6 +1121,8 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
           castMotion == other.castMotion &&
           labelStyle == other.labelStyle &&
           prefixLabelStyle == other.prefixLabelStyle &&
+          countStyle == other.countStyle &&
+          selectedCountOpacity == other.selectedCountOpacity &&
           leadingIconStyle == other.leadingIconStyle &&
           trailingIconStyle == other.trailingIconStyle &&
           closeButtonStyle == other.closeButtonStyle &&
@@ -1098,6 +1167,8 @@ class CoreChipStyle implements CoreStyle<CoreChipStyle> {
     castMotion,
     labelStyle,
     prefixLabelStyle,
+    countStyle,
+    selectedCountOpacity,
     leadingIconStyle,
     trailingIconStyle,
     closeButtonStyle,
@@ -1206,6 +1277,10 @@ class CoreChipColorStyle {
     required this.unselectedBg,
     required this.unselectedFg,
     required this.unselectedPrefixFg,
+    this.unselectedCountFg = const CoreColor.token(CoreColors.onSurfaceSubtle),
+    this.filledUnselectedCountFg = const CoreColor.token(
+      CoreColors.onSurfaceVariant,
+    ),
     required this.borderColor,
     required this.disabledBg,
     required this.disabledFg,
@@ -1305,6 +1380,19 @@ class CoreChipColorStyle {
   /// new slot is needed on an inverse or tinted fill, where a quieter second
   /// ink has no token to sit on.
   final CoreColor unselectedPrefixFg;
+
+  /// Colour of the count after the label (the widget's `count`) when
+  /// unselected on [CoreChipVariant.outlined], at either emphasis.
+  ///
+  /// `onSurfaceSubtle`, one step quieter than the low label
+  /// ([lowUnselectedFg]) — on `onSurfaceVariant` the two would share an ink
+  /// and, at the same size, nothing would tell them apart.
+  final CoreColor unselectedCountFg;
+
+  /// [unselectedCountFg] on [CoreChipVariant.filled] — `onSurfaceVariant`,
+  /// because `onSurfaceSubtle` falls to about 4:1 on the grey fill. At low
+  /// emphasis it is the label's own ink.
+  final CoreColor filledUnselectedCountFg;
 
   /// Border colour when unselected at [CoreChipEmphasis.high] — the quiet
   /// `outlineSubtle` hairline in every row, the same line `low` draws: the

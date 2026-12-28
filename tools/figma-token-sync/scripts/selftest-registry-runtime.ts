@@ -136,7 +136,7 @@ import {
 import { CONTROL_ROW_TIERS, strokeKey } from '../src/variables';
 import { kToggleTrackName } from '../src/form-drawing';
 import { kInputOtpRestingSize } from '../src/components/form-fields';
-import { kChipPrefixLabelName } from '../src/chip-composition';
+import { kChipContentName, kChipNumberName, kChipPrefixLabelName } from '../src/chip-composition';
 import { timelineConnectorSpan } from '../src/components/display-media';
 import { isSurfaceLayer } from '../src/surface-layers';
 import { hidePopupContent, kPopupContentSlotName, kPopupShowContentProp } from '../src/popup-composition';
@@ -21432,6 +21432,55 @@ function chipRenameTableDrill(): string | null {
     return `the drill reached ${renamed} renamed, ${gone} retired and ${shaped} pre-Shape names — it checked nothing`;
   }
   return null;
+}
+
+// #434 — `Chip.count`: every member carries a hidden `number` TEXT node right
+// after the label, driven by the set's own `Show number` / `Number`, in the
+// label's role. Its ink is the resting column of its `Variant`, the label's
+// colour once selected or disabled, and a selected one is held at 75% on the
+// node, bound to the opacity step.
+{
+  const fail = (message: string): never => {
+    console.error(`✗ chip number drill: ${message}`);
+    process.exit(1);
+  };
+  type Bound = { boundVariables?: { color?: { method?: string; arg?: unknown } } };
+  const inkOf = (n: FakeNode): string => String((n.fills as Bound[])[0]?.boundVariables?.color?.arg);
+  const set = builtByName.get('Chip') ?? fail('no built Chip');
+  const defs = (set.componentPropertyDefinitions ?? {}) as Record<string, { type: string; defaultValue: unknown }>;
+  const show = Object.keys(defs).find((k) => k.startsWith('Show number#')) ?? fail('Chip declares no Show number');
+  const text = Object.keys(defs).find((k) => k.startsWith('Number#')) ?? fail('Chip declares no Number');
+  if (defs[show].type !== 'BOOLEAN' || defs[show].defaultValue !== false) fail('Show number must be a BOOLEAN that defaults off');
+  if (defs[text].type !== 'TEXT') fail('Number must be a TEXT property');
+  // The issue's own values, stated here rather than read back: a wrong row in
+  // the data would otherwise draw and pass.
+  const kSizes: Record<string, number> = { sm: 12, md: 13, lg: 14 };
+  const kResting: Record<string, string> = { outlined: 'on-surface-subtle', filled: 'on-surface-variant' };
+  let checked = 0;
+  for (const m of set.children.filter((c) => c.type === 'COMPONENT')) {
+    const pose = parseVariantKey(m.name);
+    const row = m.children.find((c) => c.name === kChipContentName) ?? fail(`${m.name}: no content row`);
+    const at = row.children.findIndex((c) => c.name === kChipNumberName);
+    const number = row.children[at] ?? fail(`${m.name}: no number`);
+    const label = row.children[at - 1];
+    if (label?.type !== 'TEXT' || label.name === kChipPrefixLabelName) fail(`${m.name}: the number does not follow the label`);
+    if (number.type !== 'TEXT' || number.visible !== false) fail(`${m.name}: the number must be a TEXT node hidden at rest`);
+    const refs = (number.componentPropertyReferences ?? {}) as Record<string, string>;
+    if (refs.visible !== show || refs.characters !== text) fail(`${m.name}: the number is not bound to Show number / Number`);
+    if (number.fontSize !== kSizes[pose['Size']] || label.fontSize !== number.fontSize) {
+      fail(`${m.name}: the number is ${String(number.fontSize)}, the label ${String(label.fontSize)}`);
+    }
+    const disabled = pose['State'] === 'disabled';
+    const selected = pose['Selected'] === 'true';
+    const ink = selected || disabled ? inkOf(label) : kResting[pose['Variant']];
+    if (inkOf(number) !== ink) fail(`${m.name}: the number is inked ${inkOf(number)}, expected ${ink}`);
+    const opacity = selected && !disabled ? 0.75 : 1;
+    if ((number.opacity ?? 1) !== opacity) fail(`${m.name}: the number's opacity is ${String(number.opacity)}, expected ${opacity}`);
+    if ((opacity < 1) !== ((number.boundVariables as Record<string, unknown> | undefined)?.opacity != null)) fail(`${m.name}: the number's opacity binding is wrong`);
+    checked += 1;
+  }
+  if (checked !== 384) fail(`${checked} members, expected 384`);
+  console.log(`chip number drill: ${checked} chip(s) carry a hidden number after the label on Show number / Number.`);
 }
 const chipRenameTable = chipRenameTableDrill();
 if (chipRenameTable) {

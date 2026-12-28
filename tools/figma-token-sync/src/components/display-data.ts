@@ -12,8 +12,10 @@ import {
   buildChipEnd,
   chipEndGroup,
   kChipContentName,
+  kChipNumberName,
   kChipPrefixLabelName,
 } from '../chip-composition';
+import { kCountBadgeDefault } from '../instance-reach';
 
 import {
   mainComponentIdOf as mainIdOf,
@@ -1248,6 +1250,7 @@ function chipCustomColors(
 interface ChipSlots {
   label: TextNode;
   prefixLabel: TextNode;
+  number: TextNode;
   leadingHolder: FrameNode;
   leading: InstanceNode;
   trailingHolder: FrameNode;
@@ -1367,6 +1370,8 @@ async function buildChip(page: PageNode, lk: VarLookup): Promise<ComponentSetNod
   // its key one role under its label and at the role's own weight, so the
   // merge below is the row's role whenever the row states one.
   const prefixLabelBase = textStyleData(CHIP.fields.prefixLabelStyle);
+  // The count's base role — each row states the label's own over it.
+  const countBase = textStyleData(CHIP.fields.countStyle);
   const slots: ChipSlots[] = [];
   for (let index = 0; index < members.length; index++) {
     const { name: comboName, values } = members[index];
@@ -1489,6 +1494,23 @@ async function buildChip(page: PageNode, lk: VarLookup): Promise<ComponentSetNod
     const labelStyle = chipLabelStyle(sz.labelStyle);
     const label = makeLabel(_kChipLabel, lk, textLabelOpts(lk, labelStyle, fg));
     content.appendChild(label);
+    // The count (`count`), right after the label on the row's own gap. The
+    // `Show number` / `Number` pair is spelled as on `TabItem`. Its colour is
+    // `CoreChipStyle.countColorFor`: a resting chip's own column, a disabled
+    // chip's label colour, and on a selected chip a share of the label's —
+    // stated on the node and bound to the opacity step, since a paint bound to
+    // a colour variable has no alpha of its own to bind.
+    const countStyle = mergeTextStyleData(countBase, textStyleData(sz.countStyle));
+    const restingCount = values.Variant === 'filled' ? colour.filledUnselectedCountFg : colour.unselectedCountFg;
+    const number = makeLabel(
+      kCountBadgeDefault,
+      lk,
+      textLabelOpts(lk, countStyle, selected || disabled ? fg : colorData(restingCount)),
+    );
+    number.name = kChipNumberName;
+    number.visible = false;
+    content.appendChild(number);
+    if (selected && !disabled) bindLayerOpacity(number, lk, dimVal(CHIP.fields.selectedCountOpacity));
     // Between label and close, which is where `chipContent` puts it. Its own
     // end inset is what it needs past the close button's.
     const trailingHolder = slotHolder('trailing');
@@ -1613,6 +1635,7 @@ async function buildChip(page: PageNode, lk: VarLookup): Promise<ComponentSetNod
     slots.push({
       label,
       prefixLabel,
+      number,
       leadingHolder,
       leading,
       trailingHolder,
@@ -1637,6 +1660,8 @@ async function buildChip(page: PageNode, lk: VarLookup): Promise<ComponentSetNod
   // caller gives it a key.
   const prefixLabelShownProp = defineProp(set, 'Show prefix label', 'BOOLEAN', false);
   const prefixLabelProp = defineProp(set, 'Prefix label', 'TEXT', _kChipPrefixLabel);
+  const showNumberProp = defineProp(set, 'Show number', 'BOOLEAN', false);
+  const numberProp = defineProp(set, 'Number', 'TEXT', kCountBadgeDefault);
   const leadingShownProp = defineProp(set, 'Show leading', 'BOOLEAN', false);
   const trailingShownProp = defineProp(set, 'Show trailing', 'BOOLEAN', false);
   // `onClose == null` by default — a chip is a label, and the ✕ is the pose
@@ -1648,6 +1673,8 @@ async function buildChip(page: PageNode, lk: VarLookup): Promise<ComponentSetNod
     bindTextProp(s.label, childProp);
     bindVisibleProp(s.prefixLabel, prefixLabelShownProp);
     bindTextProp(s.prefixLabel, prefixLabelProp);
+    bindVisibleProp(s.number, showNumberProp);
+    bindTextProp(s.number, numberProp);
     bindVisibleProp(s.leadingHolder, leadingShownProp);
     bindVisibleProp(s.trailingHolder, trailingShownProp);
     if (s.close) bindVisibleProp(s.close, closeProp);

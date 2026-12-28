@@ -214,6 +214,8 @@ export const _kChipCloseGlyph = 'x';
 // The key's node — named so a parent forwarding a `CoreChipStyle` can tell the
 // key from the label it sits beside (`ChipInput`'s pills).
 export const kChipPrefixLabelName = 'prefix label';
+/** The count after the label (`Chip.count`). */
+export const kChipNumberName = 'number';
 export type ChipEmphasis = 'low' | 'high';
 
 // `chip_style.dart`'s table branch, in the resolver's own precedence order:
