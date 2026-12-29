@@ -15,6 +15,14 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 - Add `CoreStrokeWidth.hairlineAt` and `CoreSurfaceGeometryConstraint.hairline` / `atDevicePixelRatio`: the hairline step draws one pixel wide below a 2x screen on both platforms, as the Web's `--coui-stroke-width-0_5` already did (#6131).
 - Add the optional `NumberInput.errorText` contract so validation messages are distinct from normal descriptions.
 
+## [0.206.0](https://github.com/coco-de/coui/compare/coui_core-v0.205.0...coui_core-v0.206.0) (2026-12-29)
+
+
+### 기능
+
+* **chip:** 라벨 뒤에 흐린 숫자를 두는 count 를 더한다 ([#436](https://github.com/coco-de/coui/issues/436)) ([c39fe86](https://github.com/coco-de/coui/commit/c39fe867ddd465cc69f0c8ef89bb110d7680593f))
+* **tabs:** 탭 라벨 뒤에 숫자만 두는 count 를 더한다 ([#435](https://github.com/coco-de/coui/issues/435)) ([34cba9c](https://github.com/coco-de/coui/commit/34cba9cc2e54c26b9f47f869d63106761a0c307b))
+
 ## [0.205.0](https://github.com/coco-de/coui/compare/coui_core-v0.204.0...coui_core-v0.205.0) (2026-12-27)
 
 

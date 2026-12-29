@@ -1,5 +1,18 @@
 Earlier releases are available in the [changelog archive](https://github.com/coco-de/coui/blob/main/docs/changelog/coui_flutter.md).
 
+## [0.211.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.210.0...coui_flutter-v0.211.0) (2026-12-29)
+
+
+### 기능
+
+* **chip:** 라벨 뒤에 흐린 숫자를 두는 count 를 더한다 ([#436](https://github.com/coco-de/coui/issues/436)) ([c39fe86](https://github.com/coco-de/coui/commit/c39fe867ddd465cc69f0c8ef89bb110d7680593f))
+* **tabs:** 탭 라벨 뒤에 숫자만 두는 count 를 더한다 ([#435](https://github.com/coco-de/coui/issues/435)) ([34cba9c](https://github.com/coco-de/coui/commit/34cba9cc2e54c26b9f47f869d63106761a0c307b))
+
+
+### 버그 수정
+
+* **tabs:** 🐛 탭·사이드바 선택이 옮겨 갈 때 회색으로 번쩍이지 않게 한다 ([#439](https://github.com/coco-de/coui/issues/439)) ([7203a4a](https://github.com/coco-de/coui/commit/7203a4ac6e8d0135742d5ac115c7340f315b01b6)), closes [#438](https://github.com/coco-de/coui/issues/438)
+
 ## [0.210.0](https://github.com/coco-de/coui/compare/coui_flutter-v0.209.0...coui_flutter-v0.210.0) (2026-12-27)
 
 
