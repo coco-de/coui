@@ -201,6 +201,9 @@ class Command extends UiStatefulComponent
   State<Command> createState() => _CommandState();
 }
 
+// Legacy IME Process key, also handled by TextField and ChipInput.
+const int _kComposingKeyCode = 229;
+
 int _coCommandIdCounter = 0;
 
 class _CommandState extends State<Command> {
@@ -310,6 +313,9 @@ class _CommandState extends State<Command> {
     web.KeyboardEvent event,
     List<CoreCommandItem<Component>> navigable,
   ) {
+    // Leave candidate navigation and confirmation to the input method.
+    if (event.isComposing || event.keyCode == _kComposingKeyCode) return;
+
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
