@@ -2,6 +2,7 @@ Earlier releases are available in the [changelog archive](https://github.com/coc
 
 ## Unreleased
 
+- Leave composing key events to the IME in `Command` so confirming a candidate does not run the highlighted command (#12).
 - Ignore NumberTicker's queued initial animation after disposal while preserving its active interpolation and public API (#6553).
 - Keep disabled ColorPicker panels visible while blocking keyboard and pointer edits, preserving external color/history updates and ignoring late eyedropper results after disable or disposal (#6548).
 - Hide ColorPicker's eyedropper on unsupported hosts after client initialization, preserving initial SSR and supported-host output (#6543).
