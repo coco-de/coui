@@ -48,8 +48,20 @@ Finder _box(String label) => find
     .ancestor(of: find.text(label), matching: find.byType(AnimatedContainer))
     .first;
 
-Color? _boxFill(WidgetTester tester, String label) =>
-    (tester.widget<AnimatedContainer>(_box(label)).decoration! as BoxDecoration)
+/// The hover / pressed wash of the tab holding [label] — its own layer
+/// inside the box, over the indicator.
+Finder _washLayer(String label) => find
+    .descendant(
+      of: find.descendant(
+        of: _box(label),
+        matching: find.byType(TweenAnimationBuilder<Color?>),
+      ),
+      matching: find.byType(DecoratedBox),
+    )
+    .first;
+
+Color? _washFill(WidgetTester tester, String label) =>
+    (tester.widget<DecoratedBox>(_washLayer(label)).decoration as BoxDecoration)
         .color;
 
 ResolvedTabs _resolved(
@@ -271,7 +283,7 @@ void main() {
           ),
         );
         await tester.pump();
-        final resting = _boxFill(tester, 'main.dart');
+        final resting = _washFill(tester, 'main.dart');
         final hover = _resolved(tester, variant: variant).hoverStateLayerColor;
 
         final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -279,15 +291,19 @@ void main() {
         addTearDown(mouse.removePointer);
         await mouse.moveTo(tester.getCenter(_closeButton));
         await tester.pumpAndSettle();
-        expect(_boxFill(tester, 'main.dart'), hover);
+        expect(_washFill(tester, 'main.dart'), hover);
+        expect(
+          tester.getSize(_washLayer('main.dart')),
+          tester.getSize(_box('main.dart')),
+        );
 
         await mouse.moveTo(tester.getCenter(find.text('main.dart')));
         await tester.pumpAndSettle();
-        expect(_boxFill(tester, 'main.dart'), hover);
+        expect(_washFill(tester, 'main.dart'), hover);
 
         await mouse.moveTo(Offset.zero);
         await tester.pumpAndSettle();
-        expect(_boxFill(tester, 'main.dart'), resting);
+        expect(_washFill(tester, 'main.dart'), resting);
       });
     }
 
@@ -309,11 +325,11 @@ void main() {
 
       final press = await tester.startGesture(tester.getCenter(_closeButton));
       await tester.pumpAndSettle();
-      expect(_boxFill(tester, 'main.dart'), pressed);
+      expect(_washFill(tester, 'main.dart'), pressed);
 
       await press.up();
       await tester.pumpAndSettle();
-      expect(_boxFill(tester, 'main.dart'), isNot(pressed));
+      expect(_washFill(tester, 'main.dart'), isNot(pressed));
     });
 
     testWidgets('a tab without onClose keeps its tree', (tester) async {

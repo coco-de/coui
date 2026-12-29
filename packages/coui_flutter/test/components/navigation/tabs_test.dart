@@ -403,15 +403,15 @@ void main() {
         // the decoration rather than trusted from the resolver: the fill
         // used to be `activeIndicatorColor` here while the resolver had
         // the right value sitting unused one field over.
-        final box = tester.widget<DecoratedBox>(
+        final box = tester.widget<AnimatedContainer>(
           find
               .ancestor(
                 of: find.text('Disabled'),
-                matching: find.byType(DecoratedBox),
+                matching: find.byType(AnimatedContainer),
               )
               .first,
         );
-        final decoration = box.decoration as BoxDecoration;
+        final decoration = box.decoration! as BoxDecoration;
         expect(decoration.color, resolved.disabledIndicatorColor);
       },
     );

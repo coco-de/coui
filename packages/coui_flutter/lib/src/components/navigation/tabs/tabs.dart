@@ -426,19 +426,18 @@ class _TabButtonState extends State<_TabButton> {
 
   bool get _isEnabled => widget.item.enabled && widget.onSelected != null;
 
-  /// The item's own foreground/indicator base — `on-surface` 8%/16% state
-  /// layer alpha-blended over it. `Color.alphaBlend` over `transparent`
-  /// hands back the overlay unchanged, so a tab with no active fill still
-  /// shows a plain wash — no `base == null` branch needed.
-  Color _withStateLayer(Color? base) {
-    if (!_isEnabled) return base ?? const Color(0x00000000);
-    final overlay = _pressed
-        ? widget.resolved.pressedStateLayerColor
-        : _hovered
-        ? widget.resolved.hoverStateLayerColor
-        : null;
-    if (overlay == null) return base ?? const Color(0x00000000);
-    return Color.alphaBlend(overlay, base ?? const Color(0x00000000));
+  /// The hover / pressed wash — `on-surface` 8% / 16%, its own layer over
+  /// whatever the tab already paints. Blended into the indicator colour it
+  /// would lerp from a translucent ink to an opaque fill on release,
+  /// passing through grey.
+  ///
+  /// At rest it is the hover ink at alpha 0 (hue held), so it fades in and
+  /// out without shifting colour.
+  Color get _stateLayerColor {
+    final hover = widget.resolved.hoverStateLayerColor;
+    if (!_isEnabled) return hover.withAlpha(0);
+    if (_pressed) return widget.resolved.pressedStateLayerColor;
+    return _hovered ? hover : hover.withAlpha(0);
   }
 
   @override
@@ -477,16 +476,14 @@ class _TabButtonState extends State<_TabButton> {
     );
 
     final decoration = widget.variant == .underline
-        ? BoxDecoration(color: _withStateLayer(null))
+        ? const BoxDecoration()
         : BoxDecoration(
             // A disabled selected pill keeps its indicator as an area.
-            color: _withStateLayer(
-              isActive
-                  ? (disabled
-                        ? resolved.disabledIndicatorColor
-                        : resolved.activeIndicatorColor)
-                  : null,
-            ),
+            color: isActive
+                ? (disabled
+                      ? resolved.disabledIndicatorColor
+                      : resolved.activeIndicatorColor)
+                : resolved.inactiveIndicatorColor,
             borderRadius: resolved.activeIndicatorRadius,
           );
     final foregroundDecoration = widget.variant == .underline
@@ -515,8 +512,6 @@ class _TabButtonState extends State<_TabButton> {
     // The tab's box: the indicator, the state-layer wash, the padding and
     // the height floor.
     Widget tabBox(Widget child) => AnimatedContainer(
-      alignment: Alignment.center,
-      padding: resolved.tabPadding,
       decoration: decoration,
       // Container adds a decoration border to its padding. The underline
       // paints at the edge while content stays centered in the full box.
@@ -527,7 +522,24 @@ class _TabButtonState extends State<_TabButton> {
       constraints: BoxConstraints(minHeight: resolved.itemHeight),
       curve: CoreEasing.move.toValue(),
       duration: resolved.indicatorTransitionDuration,
-      child: child,
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: _stateLayerColor),
+        curve: CoreEasing.move.toValue(),
+        duration: resolved.indicatorTransitionDuration,
+        builder: (_, color, padded) => DecoratedBox(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: widget.variant == .underline
+                ? null
+                : resolved.activeIndicatorRadius,
+          ),
+          child: padded,
+        ),
+        child: Padding(
+          padding: resolved.tabPadding,
+          child: Align(child: child),
+        ),
+      ),
     );
 
     final onClose = item.onClose;
