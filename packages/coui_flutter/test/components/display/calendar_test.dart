@@ -661,16 +661,21 @@ void main() {
     testWidgets('a selected date that is today keeps the selected label', (
       tester,
     ) async {
-      final now = DateTime.now();
-      await tester.pumpWidget(
-        _buildApp(
-          Calendar(
-            value: CoreCalendarValue.single(now),
-            initialView: CoreCalendarView(now.year, now.month),
+      // A fixed today: on the wall clock a neighbouring month can draw the
+      // same number first (November 29 heads December 2026).
+      final today = DateTime(_kTestYear, _kTestMonth, _kTestDay);
+      await withClock(
+        Clock.fixed(today),
+        () => tester.pumpWidget(
+          _buildApp(
+            Calendar(
+              value: CoreCalendarValue.single(today),
+              initialView: const CoreCalendarView(_kTestYear, _kTestMonth),
+            ),
           ),
         ),
       );
-      final painted = paintedDay(tester, now.day);
+      final painted = paintedDay(tester, _kTestDay);
       expect(painted?.fontWeight, FontWeight.w500);
       expect(painted?.color, resolve(tester, CoreColors.onPrimary));
     });

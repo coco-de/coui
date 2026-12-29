@@ -849,8 +849,10 @@
         {"t":"paint","p":"_CastPainter"},
         {"t":"box","fill":{"r":244,"g":245,"b":246,"a":1.0},"radius":[2.0,2.0,2.0,2.0],"shape":"rectangle"},
         {"t":"box","fill":{"r":255,"g":255,"b":255,"a":1.0},"radius":[2.0,2.0,2.0,2.0],"shape":"rectangle"},
+        {"t":"box","fill":{"r":31,"g":32,"b":33,"a":0.0},"radius":[2.0,2.0,2.0,2.0],"shape":"rectangle"},
         {"t":"box","border":{"top":{"w":4.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"},"right":{"w":4.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"},"bottom":{"w":4.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"},"left":{"w":4.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"}},"radius":[6.0,6.0,6.0,6.0],"shape":"rectangle"},
-        {"t":"box","fill":{"r":0,"g":0,"b":0,"a":0.0},"radius":[2.0,2.0,2.0,2.0],"shape":"rectangle"},
+        {"t":"box","fill":{"r":255,"g":255,"b":255,"a":0.0},"radius":[2.0,2.0,2.0,2.0],"shape":"rectangle"},
+        {"t":"box","fill":{"r":31,"g":32,"b":33,"a":0.0},"radius":[2.0,2.0,2.0,2.0],"shape":"rectangle"},
         {"t":"box","border":{"top":{"w":4.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"},"right":{"w":4.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"},"bottom":{"w":4.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"},"left":{"w":4.0,"c":{"r":64,"g":65,"b":67,"a":1.0},"s":"solid"}},"radius":[6.0,6.0,6.0,6.0],"shape":"rectangle"}
       ]
     },

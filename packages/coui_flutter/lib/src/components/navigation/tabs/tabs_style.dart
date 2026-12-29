@@ -78,8 +78,8 @@ class ResolvedTabs {
   final Color disabledIndicatorColor;
 
   /// Inactive indicator colour — [activeIndicatorColor] at alpha 0
-  /// (hue held). `AnimatedContainer` lerps the underline border
-  /// between states; a plain transparent BLACK would drag the
+  /// (hue held). `AnimatedContainer` lerps the underline border and the
+  /// pill fill between states; a plain transparent BLACK would drag the
   /// midpoints through dark grey and flash on every tab switch.
   final Color inactiveIndicatorColor;
 
@@ -319,7 +319,7 @@ ResolvedTabs resolveTabs(
   final disabledIndicatorColor = scheme
       .resolve(chrome.disabledIndicatorColor)
       .toValue();
-  // Hue-held transparent counterpart for the underline lerp (see
+  // Hue-held transparent counterpart for the indicator lerp (see
   // `ResolvedTabs.inactiveIndicatorColor`).
   final inactiveIndicatorColor = activeIndicatorColor.withAlpha(0);
   // Nested Clickable slot — partial default merged with the override,

@@ -198,7 +198,7 @@ ResolvedSidebarItem resolveSidebarItem(
       (merged.dotSize ?? CoreSidebarItemStyle.defaultDotSize) * scaling;
 
   // ─── Stage 2 — EMIT: colours ──────────────────────────
-  final backgroundColor = scheme
+  final statedBackgroundColor = scheme
       .resolve(
         merged.backgroundColor ?? CoreSidebarItemStyle.defaultBackgroundColor,
       )
@@ -209,6 +209,11 @@ ResolvedSidebarItem resolveSidebarItem(
             CoreSidebarItemStyle.defaultSelectedBackgroundColor,
       )
       .toValue();
+  // A transparent rest face takes the selected face's hue: the row lerps
+  // between the two, and a transparent BLACK would pass through grey.
+  final backgroundColor = statedBackgroundColor.a == 0
+      ? selectedBackgroundColor.withAlpha(0)
+      : statedBackgroundColor;
   final ink = scheme.resolve(stateLayerColor).toValue();
   final hoverWashColor = ink.withValues(alpha: stateLayer.hover);
   final focusWashColor = ink.withValues(alpha: stateLayer.focus);
